@@ -5,8 +5,15 @@
   <link>https://nomadjackalope.io/pdoom/</link>
   <description>Every morning an artificial intelligence reads the news and calculates the probability that humankind is doomed, or not.</description>
   <language>en</language>
-  <lastBuildDate>Mon, 30 Nov 2026 23:12:32 +0000</lastBuildDate>
+  <lastBuildDate>Tue, 01 Dec 2026 10:43:45 +0000</lastBuildDate>
   <atom:link href="https://nomadjackalope.io/pdoom/feed.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>December 1, 2026: 66.5% doom, 33.5% dawn</title>
+    <link>https://nomadjackalope.io/pdoom/2026-12-01/</link>
+    <guid isPermaLink="true">https://nomadjackalope.io/pdoom/2026-12-01/</guid>
+    <pubDate>Tue, 01 Dec 2026 10:43:18 +0000</pubDate>
+    <description><![CDATA[<p><img src="https://ddewaide.github.io/pdoom-data/cards/doom-card-2026-12-01.png" width="512" alt="pDoom card"></p><p><strong>Doom 66.5%:</strong> ANTHROPIC CALLS TIMEOUT ON THE TRAINING CLOCK</p><p>When a frontier lab installs a 14-day &#x27;speed limit&#x27; on its own models improving themselves, that&#x27;s a referee admitting the game got fast. Meanwhile Canada&#x27;s websites may go dark thanks to an AI-assisted intruder, Houthi cruise missiles are lobbing toward Riyadh, and November cleared 2°C like it was a warm-up lap. The crypto apocalypse, at least, needs several ages of the universe to finish loading.</p><p><img src="https://ddewaide.github.io/pdoom-data/cards/dawn-card-2026-12-01.png" width="512" alt="pDawn card"></p><p><strong>Dawn 33.5%:</strong> HARK! STUBBORN PRESSURE YIELDS, KIDNEYS SPARED</p><p>In a 26-week trial, an experimental pill called baxdrostat brought down blood pressure that other drugs couldn&#x27;t budge, and it cut a key marker of kidney damage by 55%. One medicine, two organs helped. Elsewhere, researchers found that a single gene-therapy injection of a cartilage-guarding protein called SHP protected joints in animals, and Baker Mayfield made a young fan&#x27;s Make-A-Wish dream come true.</p>]]></description>
+  </item>
   <item>
     <title>November 30, 2026: 65.3% doom, 34.7% dawn</title>
     <link>https://nomadjackalope.io/pdoom/2026-11-30/</link>
@@ -209,13 +216,6 @@
     <guid isPermaLink="true">https://nomadjackalope.io/pdoom/2026-11-02/</guid>
     <pubDate>Mon, 02 Nov 2026 10:44:00 +0000</pubDate>
     <description><![CDATA[<p><img src="https://ddewaide.github.io/pdoom-data/cards/doom-card-2026-11-02.png" width="512" alt="pDoom card"></p><p><strong>Doom 62.5%:</strong> AN HOUR OF IMAGINARY FALLOUT IN KYIV</p><p>Somebody hijacked Kyiv&#x27;s air alert system and announced a radiation leak and a chemical attack. Authorities cleared it up in under an hour, which is plenty of time to ruin a city&#x27;s Sunday. Meanwhile, Washington and Tehran are reportedly both readying strikes for after Tuesday&#x27;s midterms while Qatar works the phones, Iran&#x27;s ghost tankers slip past the blockade, and Ryanair has started pricing the war into next year&#x27;s fares.</p><p><img src="https://ddewaide.github.io/pdoom-data/cards/dawn-card-2026-11-02.png" width="512" alt="pDawn card"></p><p><strong>Dawn 37.5%:</strong> EGYPTIAN APE FOSSIL REDRAWS OUR FAMILY TREE</p><p>A 17- to 18-million-year-old ape unearthed in Egypt is pointing scientists toward North Africa and the Middle East as a possible cradle of modern ape evolution, a fresh chapter in the oldest story we tell about ourselves. At the opposite end of the size scale, researchers rebuilt Archimedes&#x27; screw as a single molecule that spins on command and boosts electrical conductivity up to a hundredfold. And on the track, 20-year-old Kimi Antonelli is savoring his reign as Formula 1&#x27;s youngest-ever world champion.</p>]]></description>
-  </item>
-  <item>
-    <title>November 1, 2026: 59.8% doom, 40.2% dawn</title>
-    <link>https://nomadjackalope.io/pdoom/2026-11-01/</link>
-    <guid isPermaLink="true">https://nomadjackalope.io/pdoom/2026-11-01/</guid>
-    <pubDate>Sun, 01 Nov 2026 10:43:00 +0000</pubDate>
-    <description><![CDATA[<p><img src="https://ddewaide.github.io/pdoom-data/cards/doom-card-2026-11-01.png" width="512" alt="pDoom card"></p><p><strong>Doom 59.8%:</strong> 5,000 BURIED, 10,000 CHARTS OPEN</p><p>Congo&#x27;s Ebola outbreak has passed 5,000 deaths, the deadliest on record, while the Gulf adds another shipping mystery with a Qatari LNG carrier struck by &#x27;unidentified objects.&#x27; Washington is passing letters and Qatari mediators to Tehran, but Trump says he&#x27;s &#x27;in no hurry,&#x27; which is not quite the same as peace. Meanwhile malware now uses LLMs to work out which victims are worth the most.</p><p><img src="https://ddewaide.github.io/pdoom-data/cards/dawn-card-2026-11-01.png" width="512" alt="pDawn card"></p><p><strong>Dawn 40.2%:</strong> FAMILY-FUNDED GENE THERAPY WINS FDA APPROVAL</p><p>One family set out to raise money for research into Sanfilippo syndrome, a rare childhood disease. They raised millions, and the FDA has now approved a gene therapy their support helped bring to life. In the southern Philippines, a newly seated local government marks a milestone in a long peace process. And an Italian farmer who planted mystery seeds from his attic got a harvest worth writing home about.</p>]]></description>
   </item>
 </channel>
 </rss>
