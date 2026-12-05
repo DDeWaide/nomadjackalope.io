@@ -131,6 +131,37 @@ body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(-
 .share button { height: 36px; padding: 0 14px; font: inherit; font-weight: 600; color: var(--paper); background: var(--paper-ink);
   border: 0; border-radius: 0; cursor: pointer; }
 
+/* the episode picker: a dated dropdown, titles link to the news story */
+.eppick { margin-bottom: var(--line); }
+#ds-eplist > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 44px; padding: 0 12px; font-weight: 600; color: var(--paper); background: var(--paper-ink); }
+#ds-eplist > summary::-webkit-details-marker { display: none; }
+#ds-eplist > summary::after { content: ""; flex: none; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid currentColor; }
+#ds-eplist[open] > summary::after { transform: rotate(180deg); }
+#ds-eplist > summary:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+#ds-eplist-items { list-style: none; margin: 0; padding: 0; border: 1px solid var(--paper-ink); border-top: 0; background: var(--paper); max-height: 360px; overflow: auto; }
+.ep-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 8px 12px; border-top: 1px dashed var(--paper-edge); }
+.ep-row:first-child { border-top: 0; }
+.ep-row.is-current { background: var(--bar); }
+.ep-row > span, .ep-row > a { grid-column: 1; min-width: 0; }
+.ep-date, .ep-meta { font-size: 12px; line-height: 20px; }
+.ep-title { font-weight: 600; overflow-wrap: anywhere; }
+.ep-new { margin-left: 8px; color: #c4202f; font-weight: 600; letter-spacing: 0.08em; }
+.ep-play { grid-column: 2; grid-row: 1 / span 3; align-self: center; height: 40px; min-width: 64px; padding: 0 14px; font: inherit; font-weight: 600;
+  color: var(--paper); background: var(--paper-ink); border: 0; border-radius: 0; cursor: pointer; }
+.ep-play:focus-visible, .linkish:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+.printout h3 { font-size: 14px; font-weight: 600; line-height: var(--line); margin: var(--line) 0 0; }
+.printout ol.facts { margin: 0; padding-left: 22px; }
+.fact-locked { color: var(--paper-ink); font-style: italic; }
+.fact-locked .linkish { font-style: normal; }
+.linkish { padding: 0; font: inherit; color: var(--link); background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.ep-line { overflow-wrap: anywhere; }
+/* pixel stars, matching the ones on the board */
+.ds-stars { display: inline-block; position: relative; width: 58px; height: 10px; vertical-align: -1px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 5' shape-rendering='crispEdges'%3E%3Cg fill='%23b5af9b'%3E%3Crect x='2' width='1' height='1'/%3E%3Crect x='1' y='1' width='3' height='1'/%3E%3Crect y='2' width='5' height='1'/%3E%3Crect x='1' y='3' width='3' height='1'/%3E%3Crect x='1' y='4' width='1' height='1'/%3E%3Crect x='3' y='4' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 12px 10px repeat-x; }
+.ds-stars-fill { position: absolute; left: 0; top: 0; bottom: 0; max-width: 100%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 5' shape-rendering='crispEdges'%3E%3Cg fill='%23c08f00'%3E%3Crect x='2' width='1' height='1'/%3E%3Crect x='1' y='1' width='3' height='1'/%3E%3Crect y='2' width='5' height='1'/%3E%3Crect x='1' y='3' width='3' height='1'/%3E%3Crect x='1' y='4' width='1' height='1'/%3E%3Crect x='3' y='4' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 12px 10px repeat-x; }
+
 /* phone held sideways: screen in the middle, keys on either side */
 @media (orientation: landscape) and (max-height: 520px) {
   .desk { max-width: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 16px;
@@ -172,7 +203,7 @@ body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(-
     </div>
     <div class="brandbar">
       <span><i class="led" aria-hidden="true"></i>DOOMSCROLLER</span>
-      <span id="ds-ep">EP 002</span>
+      <span id="ds-ep">EP 003</span>
     </div>
   </div>
 
@@ -186,13 +217,13 @@ body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(-
     </div>
     <div class="side side-r">
       <div class="ab">
-        <button class="key key-b" type="button" id="ds-b" data-btn="t" aria-label="B: throw a printout">B<small>X</small></button>
+        <button class="key key-b" type="button" id="ds-b" data-btn="t" aria-label="B: throw, flag or tear down">B<small>X</small></button>
         <button class="key key-a" type="button" id="ds-a" data-btn="j" aria-label="A: jump or confirm">A<small>Z</small></button>
       </div>
       <button class="key pill" type="button" id="ds-start" data-btn="start" aria-label="Start, pause or skip">Start</button>
     </div>
   </div>
-  <p class="hint">Keyboard: arrows move, Z or Space jumps, X throws, Enter starts and pauses, M mutes.</p>
+  <p class="hint">Keyboard: arrows move, Z or Space is A, X is B, Enter starts and pauses, M mutes.</p>
 
   <section class="printout" aria-label="Episode notes">
     <div class="share" id="ds-share" hidden>
@@ -200,22 +231,22 @@ body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(-
       <input id="ds-share-text" type="text" readonly value="">
       <button type="button" id="ds-copy">Copy</button>
     </div>
+    <div class="eppick">
+      <details id="ds-eplist">
+        <summary><span class="eplist-label">All episodes</span></summary>
+        <ol id="ds-eplist-items"></ol>
+      </details>
+    </div>
+    <div id="ds-notes">
+      <p>The notes for each episode, with links to the news story, show up here once the game loads.</p>
+    </div>
     <h2>How to play</h2>
-    <p>Run right. Jump on things or throw printouts at them. Pins are clues. Bonk the yellow question boxes from below. Springs throw you up, higher if you hold jump. Lifts carry you over gaps. Stomp several things without touching the ground for bigger points. Cocoa heals. Red yarn makes you unstoppable for a few seconds. Corkboards save your spot. Follow the "Read more" link at the end of each stage. Tap A for a small hop, hold it for a full jump. Every episode stays pinned on the board after the title screen, so you can replay any of them.</p>
+    <p>Each episode is three short levels, and they are not all the same kind of game. On a platform level, run right, jump on things or throw printouts at them with B, bonk the yellow question boxes from below, and pick up clues. Tap A for a small hop and hold it for a full jump; on the Moon, holding A makes you float. On a feed level, slide along the bottom of the feed: catch the true details, flag the scams with B before they hit you, and catch the one listing the story is about. On an evidence board, pick a card with the arrows, string the real records together with A in the order they happened, and tear down his theories with B. A wrong move costs a heart.</p>
+    <p>Every level hides a few real facts about the story. Finding one pauses the game so you can read it, and each one you find is listed in the notes above with its source. Finish an episode to rate it from one to five stars. Every story from the last three months stays pinned on the board after the title screen, and the list above has all of them.</p>
     <p>The key under the arrows says whether sound is on. Tap it once if it says "Tap for sound". If it says "Sound on" and a phone stays quiet, turn the volume up with the side buttons.</p>
-    <div data-ep="1" hidden>
-    <h2>What is real (episode 001)</h2>
-    <p>As of October 4, 2026: a lab worker at the Irkutsk anti-plague institute died in early October, and about 200 people were put under medical observation. No other cases are confirmed. The cause is disputed. A regional leader said plague, while the federal health watchdog says pneumonia of unknown cause. Reports of a lab accident are not officially confirmed. The suits, drones, moon and marmots are invented.</p>
-    <p>Sources: <a target="_blank" rel="noopener" href="https://www.themoscowtimes.com/2026/10/02/nearly-200-people-under-observation-after-irkutsk-lab-worker-dies-from-plague-a93857">The Moscow Times</a>, <a target="_blank" rel="noopener" href="https://www.euronews.com/2026/10/04/has-plague-returned-to-siberia-panic-in-russia-after-death-of-lab-worker">Euronews</a>.</p>
-    </div>
-    <div data-ep="2">
-    <h2>What is real (episode 002)</h2>
-    <p>As of November 24, 2026: the Army plans a controlled detonation of about 10,000 pounds of degraded lead azide, a primer explosive that has partly crystallized in storage, at the Iowa Army Ammunition Plant near Middletown, Iowa. It is set for about 9 a.m. on November 25, inside earth-covered bunkers behind sand barriers, a water wall, gel and foam, and high wind or rain would push it back. People near Middletown are urged to relocate for a few days, and everyone else is told to shelter in place. A federal appeals court paused the plan on November 19 and lifted the pause on November 23. The EPA expects airborne lead to be "low but elevated" for a few hours. A retired EPA official questions the cold-weather urgency, and an engineer says some byproducts were not evaluated. The suits, pheasants, water tower and corn are invented.</p>
-    <p>Sources: <a target="_blank" rel="noopener" href="https://www.aljazeera.com/news/2026/11/24/us-army-says-detonation-of-lead-explosives-in-iowa-will-proceed">Al Jazeera</a>, <a target="_blank" rel="noopener" href="https://www.iowapublicradio.org/ipr-news/2026-11-22/army-detonation-toxic-explosives-iowa-tuesday-epa-permit">Iowa Public Radio</a>, <a target="_blank" rel="noopener" href="https://www.kcrg.com/2026/11/24/government-agencies-give-update-detonation-iowa/">KCRG</a>, <a target="_blank" rel="noopener" href="https://www.army.mil/article/297039/public_safety_advisory_controlled_mitigated_detonation_of_unstable_lead_azide_at_iowa_army_ammunition_plant">U.S. Army</a>.</p>
-    </div>
     <h2>How the episode is built</h2>
-    <p>The engine is fixed. Everything about today's story sits in one data pack: the headlines, the crawl, three hero skins on one animated body, the list of pre-built level chunks for each stage, which enemy fills each slot, and the notes for the music. Before this version went up, a test bot finished all three stages and the boss with each of the three heroes.</p>
-    <p class="studio">Made by <a href="/">NomadJackalope</a>. No tracking: your best scores stay on this device.</p>
+    <p>The engine is fixed. Everything about a story sits in one data pack: the headlines, the facts and their sources, the crawl, three hero skins on one animated body, and the three levels, each a platform level, a feed or an evidence board with its own settings. Before this version went up, test bots finished all three levels of the newest episode with each of the three heroes.</p>
+    <p class="studio">Made by <a href="/">NomadJackalope</a>. No cookies: your best scores and the facts you find stay on this device, star ratings are pooled as a count and a total for each episode, and visits are counted with GoatCounter.</p>
   </section>
 </div>
 
@@ -801,6 +832,69 @@ const KERNEL = [
 ];
 
 // ---- items -----------------------------------------------------------------
+// ---- EP 003: moon rocks that hop, tiny three-wheeled rovers, ice ---------
+const ROCK_L = { G: '#9aa0ad', g: '#5f6472', L: '#c9ced8', K: '#16121c', W: '#ffffff' };
+const ROCK = [
+  [
+    '...GGGGG....',
+    '..GLLGGGG...',
+    '.GLGGGGGGg..',
+    'GGGGGWKGWKg.',
+    'GGgGGWKGWKg.',
+    'GGGGGGGGGgg.',
+    '.gGGGgGGGg..',
+    '..ggggggg...',
+    '...g...g....',
+  ],
+  [
+    '...GGGGG....',
+    '..GLLGGGG...',
+    '.GLGGGWKGWK.',
+    '.GGGGWKGWKg.',
+    '.GGgGGGGGGg.',
+    '..GGGGGGGg..',
+    '..gGGgGGg...',
+    '...gggggg...',
+    '...g....g...',
+  ],
+];
+const MINIROVER_L = { W: '#f4f1e8', w: '#b9b6aa', P: '#2f4f9a', p: '#4a6fd8', K: '#16121c', D: '#3a3f4a', R: '#e02f3f', Y: '#f2c230' };
+const MINIROVER = [
+  [
+    '...........KK...',
+    '...........KY...',
+    '............K...',
+    '..ppppppppppK...',
+    '..PPPPPPPPPPP...',
+    '.WWWWWWWWWWWWW..',
+    '.WwWWWWWRRWWWW..',
+    '.DKD..DKD.......',
+    '.KDK..KDK....R..',
+  ],
+  [
+    '...........KK...',
+    '...........KY...',
+    '............K...',
+    '..ppppppppppK...',
+    '..PPPPPPPPPPP...',
+    '.WWWWWWWWWWWWW..',
+    '.WwWWWWWRRWWWW..',
+    '.KDK..KDK.......',
+    '.DKD..DKD...R...',
+  ],
+];
+const ICE = bakeLater([
+  '...WW...',
+  '..WCCW..',
+  '.WCcCCW.',
+  'WCCcCCCW',
+  '.WCCcCW.',
+  '..WCCW..',
+  '...WW...',
+  '........',
+  '........',
+], { W: '#ffffff', C: '#9fe8ff', c: '#4de3ff' });
+
 const PIN = bakeLater([
   '..RRRR..',
   '.RrrRRR.',
@@ -862,7 +956,8 @@ function bakeLater(rows, legend) { return { rows: rows, legend: legend, img: nul
 
 const SPR = {};
 function buildSprites() {
-  [PIN, COCOA, YARN, PAPER, HEART, HEART_EMPTY].forEach((s) => { s.img = bake(s.rows, s.legend); });
+  [PIN, COCOA, YARN, PAPER, HEART, HEART_EMPTY, ICE].forEach((s) => { s.img = bake(s.rows, s.legend); });
+  SPR.ice = ICE.img;
   SPR.pin = PIN.img; SPR.cocoa = COCOA.img; SPR.yarn = YARN.img; SPR.paper = PAPER.img;
   SPR.heart = HEART.img; SPR.heartEmpty = HEART_EMPTY.img;
 
@@ -883,10 +978,12 @@ function buildSprites() {
   SPR.pheasant = { r: ph, l: ph.map(flipX), white: whiten(ph[0]) };
   const du = DUST.map((f) => bake(f, DUST_L));
   SPR.dust = { f: du, white: whiten(du[0]) };
-  [['flea', FLEA, FLEA_L], ['kernel', KERNEL, KERNEL_L]].forEach((d) => {
+  [['flea', FLEA, FLEA_L], ['kernel', KERNEL, KERNEL_L], ['rock', ROCK, ROCK_L]].forEach((d) => {
     const fr = d[1].map((f) => bake(f, d[2]));
     SPR[d[0]] = { r: fr, l: fr.map(flipX), white: whiten(fr[0]) };
   });
+  const mr = MINIROVER.map((f) => bake(f, MINIROVER_L));
+  SPR.minirover = { r: mr, l: mr.map(flipX), white: whiten(mr[0]) };
   const co = bake(CORN_STAND, CORN_L);
   SPR.corn = { standR: co, standL: flipX(co) };
   SPR.reveal = { marmot: SPR.marmot.standL, corn: SPR.corn.standL };
@@ -1096,6 +1193,41 @@ function buildTiles() {
       set.hazard.push(h);
     }
     TILES.farm = set;
+  })();
+
+  // ---- moon: gray regolith, little craters, spikes of frozen water ---------
+  (function () {
+    const set = { top: [], fill: [], plat: null, hazard: [] };
+    for (let v = 0; v < 3; v++) {
+      const r = rng(700 + v);
+      const f = makeCanvas(TILE, TILE), fg = f.getContext('2d');
+      R(fg, 0, 0, TILE, TILE, '#3a3d48');
+      speckle(fg, r, ['#2e3039', '#454955', '#50545f'], 16);
+      set.fill.push(f);
+      const t = makeCanvas(TILE, TILE), tg = t.getContext('2d');
+      tg.drawImage(f, 0, 0);
+      R(tg, 0, 0, TILE, 4, '#8a909d'); R(tg, 0, 0, TILE, 1, '#c9ced8');
+      for (let x = 0; x < TILE; x++) if (r() < 0.3) R(tg, x, 1, 1, 1, '#aab0bc');
+      const cx = 3 + ((r() * 9) | 0);                    // a small crater on the surface
+      R(tg, cx, 1, 4, 1, '#5f6472'); R(tg, cx + 1, 2, 2, 1, '#4a4e5a'); R(tg, cx + 4, 1, 1, 1, '#d8dce4');
+      R(tg, 0, 4, TILE, 1, '#2a2c35');
+      set.top.push(t);
+    }
+    const p = makeCanvas(TILE, TILE), pg = p.getContext('2d');
+    R(pg, 0, 0, TILE, 6, '#6b707d'); R(pg, 0, 0, TILE, 1, '#b9bfcb');
+    for (let x = 2; x < TILE; x += 5) R(pg, x, 2, 2, 2, '#55596a');
+    R(pg, 0, 6, TILE, 1, '#2a2c35');
+    set.plat = p;
+    for (let fr = 0; fr < 2; fr++) {                   // spikes of frozen water
+      const h = makeCanvas(TILE, TILE), hg = h.getContext('2d');
+      for (let i = 0; i < 4; i++) {
+        const cx = 1 + i * 4, ht = 6 + ((i + fr) % 2) * 3;
+        R(hg, cx, 16 - ht, 2, ht, '#9fe8ff'); R(hg, cx, 16 - ht, 1, ht, '#d8f6ff');
+        R(hg, cx, 16 - ht - 1, 1, 1, '#ffffff');
+      }
+      set.hazard.push(h);
+    }
+    TILES.moon = set;
   })();
 
   // ---- plant: concrete apron, steel grate, mitigation foam -------------------
@@ -1562,6 +1694,61 @@ function buildBackgrounds() {
     };
   })();
 
+  // ---- moon: black sky, Earth hanging over the ridge, dust in the air -------
+  (function () {
+    const r = rng(77);
+    const sky = makeCanvas(VW, VH), sg = sky.getContext('2d');
+    ditherGradient(sg, VW, VH, ['#020208', '#04050d', '#070914', '#0b0d1c']);
+    for (let i = 0; i < 140; i++) R(sg, (r() * VW) | 0, (r() * 120) | 0, 1, 1, ['#ffffff', '#b9c6ea', '#7f86b8', '#d8dce4'][(r() * 4) | 0]);
+    const far = makeCanvas(480, VH), fg = far.getContext('2d');
+    for (let x = 0; x < 480; x++) {                    // a long crater ridge
+      const h = 18 + Math.round(Math.sin(x * 0.021) * 8 + Math.sin(x * 0.067 + 1.3) * 4 + Math.sin(x * 0.19) * 1.5);
+      R(fg, x, 120 - h, 1, h + 40, '#161823');
+      if (r() < 0.04) R(fg, x, 120 - h, 1, 1, '#2a2d3a');
+    }
+    const mid = makeCanvas(480, VH), mg = mid.getContext('2d');
+    for (let x = 0; x < 480; x++) {
+      const h = 10 + Math.round(Math.sin(x * 0.034 + 2) * 5 + Math.sin(x * 0.11) * 2);
+      R(mg, x, 132 - h, 1, h + 30, '#20232e');
+    }
+    for (let i = 0; i < 6; i++) {                       // crater rims
+      const cx = 30 + i * 80 + ((r() * 30) | 0), w = 18 + ((r() * 14) | 0);
+      for (let k = 0; k < w; k++) { const e = Math.round(Math.sin((k / w) * Math.PI) * 3); R(mg, cx + k, 124 - e, 1, 1, '#3a3d4a'); }
+    }
+    const near = makeCanvas(480, VH), ng = near.getContext('2d');
+    for (let i = 0; i < 70; i++) R(ng, (r() * 480) | 0, 140 + ((r() * 16) | 0), 2, 1, '#2e3140');
+    const dust = [];
+    for (let i = 0; i < 18; i++) dust.push({ x: r() * VW, y: r() * VH, s: 2 + r() * 4, d: r() * 6.28 });
+    BG.moon = {
+      draw(ctx, camX, t) {
+        ctx.drawImage(sky, 0, 0);
+        const ex = 176 - Math.round(camX * 0.03) % 40, ey = 26;     // Earth, very far away and very blue
+        for (let y = -9; y <= 9; y++) {
+          const w = Math.round(Math.sqrt(81 - y * y));
+          R(ctx, ex - w, ey + y, w * 2 + 1, 1, '#2f6bd6');
+          if (y > -6 && y < 3) R(ctx, ex - w + 3 + ((y * 7) & 3), ey + y, Math.max(1, w - 4), 1, '#3f9a5a');
+        }
+        R(ctx, ex - 9, ey - 1, 3, 2, '#ffffff'); R(ctx, ex + 2, ey + 4, 5, 1, '#ffffff');
+        for (let y = -9; y <= 9; y++) { const w = Math.round(Math.sqrt(81 - y * y)); R(ctx, ex + w - 3, ey + y, 3, 1, '#0b1a3a'); }
+        if ((t % 9) < 0.5) {                                          // a meteor, now and then
+          const k = (t % 9) / 0.5, mx = 40 + k * 90, my = 12 + k * 30;
+          R(ctx, mx | 0, my | 0, 3, 1, '#ffffff'); R(ctx, (mx - 4) | 0, (my - 1) | 0, 3, 1, '#7f86b8');
+        }
+        drawLooped(ctx, far, camX * 0.1);
+        drawLooped(ctx, mid, camX * 0.3);
+        drawLooped(ctx, near, camX * 0.6);
+      },
+      drawFront(ctx, camX, t) {
+        for (let i = 0; i < dust.length; i++) {
+          const f = dust[i];
+          const fx = (((f.x - camX * 0.7 + Math.sin(t * 0.5 + f.d) * 6) % VW) + VW) % VW;
+          const fy = (((f.y - t * f.s) % VH) + VH) % VH;
+          R(ctx, fx | 0, fy | 0, 1, 1, i % 3 ? '#8a909d' : '#d8dce4');
+        }
+      },
+    };
+  })();
+
   // ---- plant: earth-covered bunkers, fence, floodlights, misting -----------
   (function () {
     const r = rng(52);
@@ -1708,7 +1895,7 @@ function buildBackgrounds() {
   })();
 }
 
-// ==== 05_episode.js ====
+// ==== 05_pack_001_002.js ====
 // ---------------------------------------------------------------------------
 // EPISODE PACK. Everything story-specific lives in this one object: the text,
 // the hero reskins, which pre-tested chunks make up each stage, which enemy
@@ -1716,6 +1903,9 @@ function buildBackgrounds() {
 // pipeline would generate; the engine below it never changes.
 // ---------------------------------------------------------------------------
 const SKIN = { S: '#e8b98f', s: '#c48f68', E: '#ffffff', e: '#16121c', O: '#f4f1e8', o: '#a9a79c', G: '#0b0a12' };
+
+// Every pack file pushes its episode here; 05_registry.js turns the list into the board.
+const PACKS = [];
 
 const EP002 = {
   brand: 'DOOMSCROLLER',
@@ -2040,18 +2230,235 @@ const EP001 = {
   ],
 };
 
+// Board and notes data for the first two episodes (later packs carry these inline).
+EP001.iso = '2026-10-04';
+EP001.link = { name: 'The Moscow Times', url: 'https://www.themoscowtimes.com/2026/10/02/nearly-200-people-under-observation-after-irkutsk-lab-worker-dies-from-plague-a93857' };
+EP001.notes = {
+  text: 'As of October 4, 2026: a lab worker at the Irkutsk anti-plague institute died in early October, and about 200 people were put under medical observation. No other cases are confirmed. The cause is disputed. A regional leader said plague, while the federal health watchdog says pneumonia of unknown cause. Reports of a lab accident are not officially confirmed. The suits, drones, moon and marmots are invented.',
+  sources: [
+    { name: 'The Moscow Times', url: 'https://www.themoscowtimes.com/2026/10/02/nearly-200-people-under-observation-after-irkutsk-lab-worker-dies-from-plague-a93857' },
+    { name: 'Euronews', url: 'https://www.euronews.com/2026/10/04/has-plague-returned-to-siberia-panic-in-russia-after-death-of-lab-worker' },
+  ],
+};
+EP002.iso = '2026-11-24';
+EP002.link = { name: 'Al Jazeera', url: 'https://www.aljazeera.com/news/2026/11/24/us-army-says-detonation-of-lead-explosives-in-iowa-will-proceed' };
+EP002.notes = {
+  text: 'As of November 24, 2026: the Army plans a controlled detonation of about 10,000 pounds of degraded lead azide, a primer explosive that has partly crystallized in storage, at the Iowa Army Ammunition Plant near Middletown, Iowa. It is set for about 9 a.m. on November 25, inside earth-covered bunkers behind sand barriers, a water wall, gel and foam, and high wind or rain would push it back. People near Middletown are urged to relocate for a few days, and everyone else is told to shelter in place. A federal appeals court paused the plan on November 19 and lifted the pause on November 23. The EPA expects airborne lead to be "low but elevated" for a few hours. A retired EPA official questions the cold-weather urgency, and an engineer says some byproducts were not evaluated. The suits, pheasants, water tower and corn are invented.',
+  sources: [
+    { name: 'Al Jazeera', url: 'https://www.aljazeera.com/news/2026/11/24/us-army-says-detonation-of-lead-explosives-in-iowa-will-proceed' },
+    { name: 'Iowa Public Radio', url: 'https://www.iowapublicradio.org/ipr-news/2026-11-22/army-detonation-toxic-explosives-iowa-tuesday-epa-permit' },
+    { name: 'KCRG', url: 'https://www.kcrg.com/2026/11/24/government-agencies-give-update-detonation-iowa/' },
+    { name: 'U.S. Army', url: 'https://www.army.mil/article/297039/public_safety_advisory_controlled_mitigated_detonation_of_unstable_lead_azide_at_iowa_army_ammunition_plant' },
+  ],
+};
+PACKS.push(EP001, EP002);
+// ==== 05_pack_003.js ====
+// ---------------------------------------------------------------------------
+// EPISODE 003: THE MOON WHEEL (news of Dec 2-5, 2026).
+// Three levels, three modes: a Marketplace feed, the Moon in low gravity and
+// an evidence board. The seller is never named or shown.
+// ---------------------------------------------------------------------------
+const EP003 = {
+  brand: 'DOOMSCROLLER',
+  number: 3,
+  iso: '2026-12-05',
+  date: 'DEC 5, 2026',
+  title: 'THE MOON WHEEL',
+  board: 'MOON-ROVER WHEEL LISTED ON FACEBOOK FOR $2,000',
+  selectTitle: 'WHO GOES TO THE MOON?',
+  link: { name: 'Space.com', url: 'https://www.space.com/space-exploration/a-stolen-nasa-moon-rover-wheel-ended-up-for-sale-on-facebook-and-landed-a-contractor-in-handcuffs' },
+  cast: { HIM: ['HIM', '#7ed957'], MOM: ['MOM (UPSTAIRS)', '#ff9ac4'] },
 
-// Every episode stays on the corkboard. Newest last; the newest is the default.
-const EPISODES = [EP001, EP002];
+  sources: [
+    { name: 'Space.com', url: 'https://www.space.com/space-exploration/a-stolen-nasa-moon-rover-wheel-ended-up-for-sale-on-facebook-and-landed-a-contractor-in-handcuffs' },
+    { name: 'The National Desk', url: 'https://thenationaldesk.com/news/americas-news-now/nasa-contractor-pleads-guilty-to-stealing-lunar-rover-wheel-trying-to-sell-it-on-facebook-marketplace-air-force-reservist-volatiles-investigating-polar-exploration-rover-viper-program-justice-department-johnson-space-center' },
+    { name: 'NASA', url: 'https://www.nasa.gov/solar-system/artemis-moon-rovers-wheels-are-ready-to-roll/' },
+  ],
+
+  // Facts the player uncovers, three per level. src points into sources.
+  facts: [
+    { text: 'It was listed on Facebook Marketplace for $2,000 in June 2025.', src: [1] },
+    { text: 'The Justice Department values the wheel at more than $40,000.', src: [0] },
+    { text: 'A NASA employee found the listing and reported it to Johnson Space Center.', src: [0] },
+    { text: 'The wheel came from VIPER: the Volatiles Investigating Polar Exploration Rover.', src: [2] },
+    { text: "VIPER is built to hunt for water at the Moon's south pole. It flies no earlier than late 2027.", src: [2, 0] },
+    { text: "VIPER's all-metal wheels have no tires. One rolled about 25 miles over Moon-like rocks in tests.", src: [2] },
+    { text: 'The seller deleted the ad. Investigators still traced it to a former NASA contractor.', src: [0] },
+    { text: 'On Dec 2, 2026 he pleaded guilty to theft of government property.', src: [0] },
+    { text: 'Sentencing is set for Feb 25, 2027. The charge carries up to 10 years in prison.', src: [0] },
+  ],
+
+  // Cold open: real headlines (paraphrased), then what he does with them.
+  feed: [
+    { head: 'A NASA MOON-ROVER WHEEL SHOWED UP ON FACEBOOK MARKETPLACE',
+      think: 'CONDITION: USED. USED WHERE, EXACTLY?' },
+    { head: 'ASKING $2,000. THE GOVERNMENT VALUES IT AT OVER $40,000',
+      think: 'NINETY-FIVE PERCENT OFF. NOBODY DISCOUNTS THE MOON THAT HARD.' },
+    { head: 'A NASA EMPLOYEE SPOTTED THE LISTING AND REPORTED IT',
+      think: 'THEY BROWSE MARKETPLACE TOO. WHAT ELSE ARE THEY WATCHING?' },
+    { head: 'THE AD WAS DELETED. INVESTIGATORS TRACED IT ANYWAY',
+      think: 'DELETED. EVERYTHING GOOD GETS DELETED.' },
+    { head: 'A FORMER CONTRACTOR PLEADED GUILTY TO THEFT OF GOVERNMENT PROPERTY',
+      think: 'ONE WHEEL. THE ROVER HAS FOUR. DO THE MATH.' },
+    { head: 'THE WHEEL WAS BUILT FOR VIPER, A ROVER MEANT TO HUNT FOR WATER ON THE MOON',
+      think: 'WATER. ON THE MOON. WHO IS MAKING ICE UP THERE, AND FOR WHAT DRINKS?' },
+  ],
+  snap: "IT'S ALL CONNECTED.",
+
+  crawlLead: ['3:07 A.M.', 'SAME BASEMENT. ELEVEN DAYS LATER.'],
+  crawl: [
+    "It is a period of online bargains. On Facebook Marketplace, a wheel built for NASA's VIPER moon rover was listed for $2,000.",
+    'The government values it at more than $40,000. A NASA employee recognized the listing and reported it. The ad vanished, but investigators traced the seller.',
+    'This week a former contractor pleaded guilty to theft of government property. The sensible conclusion: one very bad sale.',
+    'But one man in a bathrobe has noticed something else. If the wheel is down here... what is driving around up there....',
+  ],
+
+  heroes: [
+    { id: 'researcher', name: 'THE RESEARCHER', short: 'RESEARCHER', tag: 'FOIL HELMET RATED FOR SPACE. PROBABLY.',
+      perk: 'FAST PRINTOUTS', head: 'foil', hp: 4, speed: 1.0, tossCd: 0.18,
+      legend: Object.assign({}, SKIN, { H: '#5a3d2b', A: '#d8dde6', a: '#8e97a8', h: '#ffffff', m: '#8a3b3b',
+        R: '#4a6fb5', r: '#34508a', L: '#8fb0e8', b: '#e0c060', P: '#9ec7e8', p: '#6f9bc4', W: '#f4f1e8', w: '#f0a0b8' }) },
+    { id: 'reseller', name: 'THE RESELLER', short: 'RESELLER', tag: 'KNOWS WHAT EVERYTHING IS WORTH.',
+      perk: 'FAST FEET', head: 'cap', hp: 3, speed: 1.12, tossCd: 0.28,
+      legend: Object.assign({}, SKIN, { H: '#2a1e16', A: '#2f8f7a', a: '#1f5f52', h: '#f4f1e8', m: '#8a3b3b',
+        R: '#6a4fb5', r: '#4a3585', L: '#b9a8ef', b: '#f2c230', P: '#3a3a52', p: '#2a2a3e', W: '#f4f1e8', w: '#c9c4b5' }) },
+    { id: 'astronaut', name: 'BACKYARD ASTRONAUT', short: 'ASTRONAUT', tag: 'HELMET IS A FISHBOWL.',
+      perk: 'EXTRA HEARTS', head: 'mask', hp: 6, speed: 0.93, tossCd: 0.3,
+      legend: Object.assign({}, SKIN, { A: '#f4f1e8', a: '#b9b6aa', G: '#22303a', E: '#f2c230', m: '#8e97a8', M: '#3a3f4a',
+        R: '#f4f1e8', r: '#b9b6aa', L: '#d8dde6', b: '#e02f3f', P: '#e8e6dc', p: '#b9b6aa', W: '#8e97a8', w: '#5a606e',
+        S: '#f4f1e8', s: '#b9b6aa' }) },
+  ],
+
+  stages: [
+    { mode: 'feed', name: 'MARKETPLACE', music: 'market',
+      intro: ['ONE MORE SCROLL.', 'THE GOOD DEALS ARE ALWAYS', 'AT THE BOTTOM.'],
+      facts: [0, 1, 2],
+      feed: {
+        waves: [{ dur: 20, speed: 32, every: 1.15 }, { dur: 22, speed: 42, every: 0.95 }, { dur: 24, speed: 52, every: 0.8 }],
+        scams: ['FREE|PS6', 'IPHONE|$9', 'GOLD|BAR $5', 'MOON|ROCK $1', 'ROLEX|$20', 'CRYPTO|X100', 'NASA|SUIT $3'],
+        junk: ['COUCH|$40', 'LAMP|$5', 'BIKE|$60', 'CABLES|FREE', 'TREAD|MILL', 'BREAD|MAKER', 'TIRES|$25'],
+        wheel: 'MOON WHEEL|$2,000',
+        thoughts: ['MARKETPLACE AT 3 A.M. THE REAL DEALS COME OUT AT NIGHT.',
+          'TOO CHEAP TO BE TRUE? FLAG IT WITH B. CATCH ANYTHING TRUE.',
+          'FASTER. THE ALGORITHM KNOWS I AM CLOSE.',
+          'THERE IT IS. ONE MOON WHEEL. GENTLY USED. CATCH IT!'],
+      } },
+    { mode: 'platform', name: 'THE SOUTH POLE (I ASSUME)', theme: 'moon', music: 'moon',
+      intro: ['LOW GRAVITY.', 'HIGH SUSPICION.', 'HOLD A TO FLOAT.'],
+      facts: [3, 4, 5],
+      phys: { g: 430, holdG: 150, jumpV: 160, maxFall: 260 },
+      clueArt: 'ice', exitArt: 'rover',
+      slots: { a: 'minirover', b: 'dust', c: 'minirover', d: 'drone', h: 'rock' },
+      chunks: ['start', 'flat_a', 'gap1', 'steps', 'box_row', 'checkpoint', 'pits_plat', 'hopper_field', 'spring_up',
+        'ledges', 'checkpoint', 'double_gap', 'tower', 'germ_cloud', 'yarn_room', 'cocoa_stop', 'spring_chain', 'checkpoint',
+        'zigzag', 'high_road', 'exit'],
+      thoughts: [
+        { at: 0, text: 'THE SOUTH POLE OF THE MOON. COLDER THAN THE BASEMENT. BARELY.' },
+        { at: 1, text: 'A LITTLE ROVER. THREE WHEELS. I KNEW IT.' },
+        { at: 3, text: 'HOLD A AND I FLOAT. THE MOON WANTS ME TO SEE SOMETHING.' },
+        { at: 5, text: 'A CORKBOARD. ON THE MOON. SOMEONE ELSE IS ON THE CASE.' },
+        { at: 6, text: 'ICE. REAL ICE. THEY BUILT A WHOLE ROVER TO COME FIND THIS?' },
+        { at: 7, text: 'HOPPING ROCKS. NOBODY TOLD ME THE ROCKS HOP.' },
+        { at: 13, text: 'DUST CLOUDS WITH EYES. MOON DUST IS VERY JUDGMENTAL.' },
+        { at: 14, text: 'RED YARN. EVEN UP HERE. ESPECIALLY UP HERE.' },
+        { at: 16, text: 'SPRINGS. ON THE MOON. HOLD A AND SEE HOW FAR THIS GOES.' },
+        { at: 20, text: 'THERE IT IS. THE ROVER. LET ME COUNT THE WHEELS.' },
+      ] },
+    { mode: 'deduce', name: 'HOW THEY CAUGHT HIM', music: 'deduce',
+      intro: ['PIN IT ALL UP.', 'STRING IT IN ORDER.', 'NO SKIPPING AHEAD.'],
+      facts: [6, 7, 8],
+      deduce: {
+        cards: [
+          { id: 'part', head: 'THE PART', text: "A WHEEL MADE FOR NASA'S VIPER MOON ROVER. VALUE: OVER $40,000." },
+          { id: 'list', head: 'THE LISTING', text: 'FACEBOOK MARKETPLACE, JUNE 2025. ASKING $2,000.' },
+          { id: 'tip', head: 'THE TIP', text: 'A NASA EMPLOYEE SPOTS THE LISTING AND REPORTS IT TO JOHNSON SPACE CENTER.' },
+          { id: 'trace', head: 'THE TRACE', text: 'THE AD COMES DOWN. INVESTIGATORS IDENTIFY THE SELLER ANYWAY.' },
+          { id: 'plea', head: 'THE PLEA', text: 'DEC 2, 2026: GUILTY OF THEFT OF GOVERNMENT PROPERTY.' },
+          { id: 'next', head: 'WHAT NEXT', text: 'SENTENCING IS SET FOR FEB 25, 2027.' },
+          { id: 'three', head: 'THE ROVER', text: 'IT IS UP THERE RIGHT NOW, DRIVING ON THREE WHEELS.',
+            debunk: 'VIPER HAS NOT FLOWN. LAUNCH IS NO EARLIER THAN LATE 2027.' },
+          { id: 'tape', head: 'THE TAPE', text: 'THE MOON LANDING WAS FILMED IN A BASEMENT. LIKE THIS ONE.',
+            debunk: 'NOTHING IN THIS CASE SAYS ANYTHING LIKE THAT.' },
+          { id: 'car', head: 'MOON CAR', text: 'THE MISSING PARTS ARE BEING BUILT INTO A SECRET MOON CAR.',
+            debunk: 'THE TREADS CAME BACK. PROSECUTORS SAY OTHER PARTS ARE STILL MISSING. NOBODY SAID CAR.' },
+        ],
+        chain: ['part', 'list', 'tip', 'trace', 'plea', 'next'],
+        factAt: { trace: 6, plea: 7, next: 8 },
+        thoughts: ['PIN IT ALL UP. STRING IT IN THE ORDER IT HAPPENED.',
+          'NOT ALL OF THESE ARE... STRICTLY... EVIDENCE.'],
+      } },
+  ],
+
+  boss: null,
+
+  ending: [
+    { who: 'HIM', text: 'ONE WHEEL. ON FACEBOOK. FOR TWO THOUSAND DOLLARS.' },
+    { who: 'HIM', text: 'SO THE MOON IS OUT A WHEEL. OR THE MOON IS OUT A ROVER. OR...' },
+    { who: 'HIM', text: '...OR SOMEBODY MADE A VERY BAD SALE. HUH.' },
+    { who: 'MOM', text: 'HONEY? WHY ARE YOU MESSAGING STRANGERS ABOUT WHEELS AT 4 A.M.?' },
+    { who: 'HIM', text: 'LUNAR RESEARCH, MOM. IT IS TIME SENSITIVE.' },
+    { who: 'MOM', text: 'COCOA. BED. NOW.' },
+  ],
+
+  reality: {
+    header: 'BACK IN REALITY',
+    asOf: 'WHAT IS KNOWN AS OF DEC 5, 2026',
+    pages: [
+      { label: 'REPORTED', color: '#7ed957', items: [
+        'A former NASA contractor pleaded guilty Dec 2 to stealing it.',
+        "The wheel was made for NASA's VIPER rover. Value: over $40,000.",
+        'It was listed on Facebook Marketplace for $2,000 in June 2025.',
+      ] },
+      { label: 'ALSO REPORTED', color: '#7ed957', items: [
+        'A NASA employee spotted the ad and reported it.',
+        'He returned the treads. Prosecutors say other parts are missing.',
+        'Sentencing is set for Feb 25, 2027.',
+      ] },
+      { label: 'MADE UP BY A MAN IN A BATHROBE', color: '#ff4d9a', items: [
+        'The three-wheeled rover. VIPER has not even flown yet.',
+        'The hopping rocks. The judgmental dust. The ice cocktails.',
+      ] },
+      { label: 'FOR THE RECORD', color: '#4de3ff', items: [
+        'VIPER is real: a rover built to hunt for water on the Moon.',
+        'The seller is not named or shown here. The joke is the bathrobe.',
+      ] },
+    ],
+  },
+
+  notes: {
+    text: "As of December 5, 2026: a former NASA contractor pleaded guilty on December 2 to theft of government property. The wheel, made for NASA's VIPER moon-rover program and valued at more than $40,000, had been listed on Facebook Marketplace for $2,000 in June 2025. A NASA employee spotted the listing and reported it to Johnson Space Center; the ad was deleted, but investigators traced the seller. He returned the treads, and prosecutors say other parts are still missing. Sentencing is set for February 25, 2027. VIPER, built to hunt for water at the Moon's south pole, is set to fly no earlier than late 2027. The three-wheeled rovers, the hopping rocks and the ice cocktails are invented.",
+  },
+
+  ranks: [
+    { max: 20, name: 'WINDOW SHOPPING' },
+    { max: 45, name: 'LOWBALLER' },
+    { max: 70, name: 'CONNECTING DOTS' },
+    { max: 90, name: 'OUT OF YARN' },
+    { max: 101, name: 'FULLY UNWHEELED' },
+  ],
+};
+PACKS.push(EP003);
+// ==== 05_registry.js ====
+// ---------------------------------------------------------------------------
+// The episode registry: every pack, oldest first (the newest is the default),
+// best results kept on this device, and star ratings.
+// ---------------------------------------------------------------------------
+const EPISODES = PACKS.slice().sort((a, b) => a.number - b.number);
 let EPISODE = EPISODES[EPISODES.length - 1];
 function useEpisode(ep) {
   EPISODE = ep;
   try {
-    document.querySelectorAll('[data-ep]').forEach((el) => { el.hidden = el.getAttribute('data-ep') !== String(ep.number); });
     const lab = document.getElementById('ds-ep');
     if (lab) lab.textContent = 'EP ' + pad3(ep.number);
+    renderNotes(ep);
   } catch (err) { /* page furniture is optional */ }
 }
+function epDay(ep) {
+  const p = String(ep.iso || '2026-01-01').split('-').map(Number);
+  return Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / 86400000);
+}
+function hasFacts(ep) { return !!(ep && ep.facts && ep.facts.length); }
+
 // Best result per episode, kept on this device only.
 const BEST_KEY = 'doomscroller.best.v1';
 function loadBest() { try { return JSON.parse(localStorage.getItem(BEST_KEY) || '{}') || {}; } catch (err) { return {}; } }
@@ -2066,6 +2473,46 @@ function saveBest(ep, run, rank) {
   } catch (err) { /* private mode: nothing kept */ }
 }
 
+// Ratings. Everyone's stars are pooled by a tiny service that keeps only a sum and a
+// count per episode; this device remembers its own rating so it rates each episode once.
+// If the service can't be reached the board shows your own stars instead.
+const RATINGS_URL = 'https://api.nomadjackalope.io/doomscroller';
+const RATED_KEY = 'doomscroller.rated.v1';
+let RATINGS = {}, RATINGS_LIVE = false;
+function myRatings() { try { return JSON.parse(localStorage.getItem(RATED_KEY) || '{}') || {}; } catch (err) { return {}; } }
+function myRating(num) { return myRatings()[String(num)] | 0; }
+function ratingFor(num) {
+  const r = RATINGS_LIVE ? RATINGS[String(num)] : null, mine = myRating(num);
+  if (r && r.n > 0) return { avg: r.sum / r.n, n: r.n, mine: mine };
+  return mine ? { avg: mine, n: 0, mine: mine } : null;
+}
+function fetchRatings() {
+  if (!RATINGS_URL || typeof fetch !== 'function') return;
+  try {
+    fetch(RATINGS_URL + '/ratings', { mode: 'cors', credentials: 'omit' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (j && typeof j === 'object') { RATINGS = j; RATINGS_LIVE = true; refreshEpisodeList(); } })
+      .catch(() => {});
+  } catch (err) { /* offline, or a sandbox that blocks requests */ }
+}
+function submitRating(num, stars) {
+  stars = Math.max(1, Math.min(5, stars | 0));
+  const k = String(num), mine = myRatings();
+  if (mine[k]) return;                                   // one rating per episode per device
+  mine[k] = stars;
+  try { localStorage.setItem(RATED_KEY, JSON.stringify(mine)); } catch (err) { /* private mode */ }
+  if (RATINGS_LIVE) { const r = RATINGS[k] || { sum: 0, n: 0 }; RATINGS[k] = { sum: r.sum + stars, n: r.n + 1 }; }
+  refreshEpisodeList();
+  if (window.njStat) njStat('doomscroller/ep' + pad3(num) + '/rated-' + stars, 'Doomscroller #' + pad3(num) + ': rated ' + stars + ' of 5');
+  if (!RATINGS_URL || typeof fetch !== 'function') return;
+  try {
+    fetch(RATINGS_URL + '/rate', { method: 'POST', mode: 'cors', credentials: 'omit',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ep: num, stars: stars }) })
+      .then((x) => (x.ok ? x.json() : null))
+      .then((j) => { if (j && j.n) { RATINGS[k] = { sum: j.sum, n: j.n }; RATINGS_LIVE = true; refreshEpisodeList(); } })
+      .catch(() => {});
+  } catch (err) { /* offline */ }
+}
 // ==== 06_chunks.js ====
 // ---------------------------------------------------------------------------
 // Chunk library: hand-built, pre-tested level pieces. A stage is a list of
@@ -2502,6 +2949,7 @@ function buildLevel(stage) {
     w: w, h: LEVEL_H, theme: stage.theme, tiles: new Uint8Array(w * LEVEL_H),
     spawns: [], pickups: [], checkpoints: [], thoughts: [], springs: [], movers: [], boxes: {},
     start: { x: 40, y: 100 }, exit: null, cluesTotal: 0,
+    phys: Object.assign({}, PHYS, stage.phys || {}), clueArt: stage.clueArt || null, exitArt: stage.exitArt || null,
   };
   ids.forEach((id, ci) => {
     const c = CHUNKS[id], ox = starts[ci];
@@ -2554,7 +3002,7 @@ function emit(st, name, x, y, extra) { if (!st.sim) st.ev.push([name, x, y, extr
 
 // Each enemy type is a skin on one of four behaviours: walker, floater, suit, drone.
 const ENEMY_KIND = { marmot: 'marmot', pheasant: 'marmot', germ: 'germ', dust: 'germ', suit: 'suit', drone: 'drone',
-  flea: 'hopper', kernel: 'hopper' };
+  flea: 'hopper', kernel: 'hopper', rock: 'hopper', minirover: 'marmot' };
 function makeEnemy(type, x, y) {
   const kind = ENEMY_KIND[type];
   if (kind === 'marmot') return { type: type, kind: kind, x: x, y: y, w: 14, h: 9, hp: 1, dir: -1, flash: 0 };
@@ -2656,6 +3104,7 @@ function respawnPlayer(lv, st) {
 
 function stepPlayer(lv, st, inp, dt) {
   const p = st.p;
+  const Q = lv.phys || PHYS, SK = Math.sqrt(Q.g / PHYS.g);   // low gravity: higher, floatier jumps
   if (p.dead > 0) {
     p.dead -= dt;
     if (p.dead <= 0) respawnPlayer(lv, st);
@@ -2684,18 +3133,18 @@ function stepPlayer(lv, st, inp, dt) {
   if (jp) p.buf = PHYS.buffer; else if (p.buf > 0) p.buf -= dt;
   if (p.ground) p.coyote = PHYS.coyote; else if (p.coyote > 0) p.coyote -= dt;
   if (p.buf > 0 && p.coyote > 0 && !st.done) {
-    p.vy = -PHYS.jumpV; p.ground = false; p.coyote = 0; p.buf = 0; p.jumping = true; p.hold = 0;
+    p.vy = -Q.jumpV; p.ground = false; p.coyote = 0; p.buf = 0; p.jumping = true; p.hold = 0;
     emit(st, 'jump', p.x, p.y);
   }
   // Holding A keeps the rise going (lighter gravity) for a moment; letting go cuts it.
   // A quick tap is a hop of about one tile, a full hold reaches the old full height.
-  let grav = PHYS.g;
+  let grav = Q.g;
   if (p.jumping) {
-    if (!inp.j) { if (p.vy < 0) p.vy *= PHYS.cut; p.jumping = false; }
-    else if (p.hold < PHYS.holdT) { p.hold += dt; grav = PHYS.holdG; }
+    if (!inp.j) { if (p.vy < 0) p.vy *= Q.cut; p.jumping = false; }
+    else if (p.hold < Q.holdT) { p.hold += dt; grav = Q.holdG; }
   }
   if (p.vy >= 0) p.jumping = false;
-  p.vy = Math.min(p.vy + grav * dt, PHYS.maxFall);
+  p.vy = Math.min(p.vy + grav * dt, Q.maxFall);
 
   // --- horizontal move against solids ---
   let nx = p.x + p.vx * dt;
@@ -2764,7 +3213,7 @@ function stepPlayer(lv, st, inp, dt) {
   for (let i = 0; i < lv.springs.length; i++) {
     const sp = lv.springs[i];
     if (p.vy >= 0 && Math.abs(p.x - sp.x) < 9 && p.y >= sp.y - 10 && p.y <= sp.y + 1) {
-      p.vy = -(inp.j ? 410 : 320); p.jumping = false; p.ground = false; p.coyote = 0; p.ride = -1;
+      p.vy = -(inp.j ? 410 : 320) * SK; p.jumping = false; p.ground = false; p.coyote = 0; p.ride = -1;
       st.spr[i] = 0.3;
       emit(st, 'spring', sp.x, sp.y - 8);
     }
@@ -2910,7 +3359,7 @@ function stepEnemies(lv, st, inp, dt) {
         damageEnemy(st, e, 1);
         st.combo++;
         addScore(st, STOMP_PTS[Math.min(STOMP_PTS.length - 1, st.combo - 1)], e.x, e.y - e.h - 4);
-        p.vy = inp.j ? -PHYS.jumpV : -200; p.jumping = !!inp.j; p.hold = 0; p.ground = false;
+        p.vy = inp.j ? -(lv.phys || PHYS).jumpV : -200 * Math.sqrt((lv.phys || PHYS).g / PHYS.g); p.jumping = !!inp.j; p.hold = 0; p.ground = false;
         emit(st, 'stomp', e.x, e.y - e.h);
       } else hurtPlayer(lv, st, 1, e.x);
     }
@@ -3501,6 +3950,53 @@ const SONGS = {
     drums: rep('. . . . h . . . . . . . h . . .', 8),
   } },
 
+  market: { bpm: 140, tracks: {
+    lead: bars(
+      'C5 . E5 . G5 . E5 . C5 . . . G4 . . .',
+      'D5 . F5 . A5 . F5 . D5 . . . A4 . . .',
+      'E5 . G5 . C6 . G5 . E5 . D5 . C5 . . .',
+      'D5 . . . G4 . B4 . D5 . . . - . . .',
+      'C5 . E5 . G5 . E5 . C5 . . . G4 . . .',
+      'F5 . A5 . C6 . A5 . F5 . . . C5 . . .',
+      'E5 . D5 . C5 . D5 . E5 . G5 . A5 . . .',
+      'G5 . . . E5 . D5 . C5 . . . . . - .'),
+    arp: bars(
+      arp8(['C4', 'E4', 'G4', 'E4']), arp8(['D4', 'F4', 'A4', 'F4']), arp8(['C4', 'E4', 'G4', 'C5']), arp8(['G3', 'B3', 'D4', 'B3']),
+      arp8(['C4', 'E4', 'G4', 'E4']), arp8(['F4', 'A4', 'C5', 'A4']), arp8(['C4', 'E4', 'G4', 'E4']), arp8(['G3', 'B3', 'D4', 'G4'])),
+    bass: bars(
+      drive('C3', 'G2'), drive('D3', 'A2'), drive('C3', 'G2'), drive('G2', 'D3'),
+      drive('C3', 'G2'), drive('F2', 'C3'), drive('C3', 'G2'), drive('G2', 'D3')),
+    drums: rep('k . h . s . h k k . h . s . h h', 8),
+  } },
+
+  moon: { bpm: 92, tracks: {
+    lead: bars(
+      'E5 . . . . . B4 . . . D5 . . . . .',
+      'C5 . . . . . A4 . . . . . - . . .',
+      'E5 . . . . . G5 . . . F#5 . . . . .',
+      'E5 . . . . . . . - . . . . . . .',
+      'A5 . . . . . G5 . . . E5 . . . . .',
+      'F#5 . . . . . D5 . . . . . - . . .',
+      'E5 . . . G5 . . . B5 . . . A5 . . .',
+      'E5 . . . . . . . . . . . - . . .'),
+    arp: bars(
+      arp8(['A3', 'E4', 'B4', 'E4']), arp8(['F3', 'C4', 'A4', 'C4']), arp8(['C4', 'G4', 'D5', 'G4']), arp8(['E3', 'B3', 'E4', 'B3']),
+      arp8(['A3', 'E4', 'B4', 'E4']), arp8(['D4', 'A4', 'F#5', 'A4']), arp8(['C4', 'G4', 'B4', 'G4']), arp8(['E3', 'B3', 'E4', 'G#4'])),
+    bass: bars(whole('A2'), whole('F2'), whole('C3'), whole('E2'), whole('A2'), whole('D3'), whole('C3'), whole('E2')),
+    drums: rep('k . . . . . h . . . . . s . . .', 8),
+  } },
+
+  deduce: { bpm: 104, tracks: {
+    lead: bars(
+      'D5 . . . F5 . . . E5 . . . A4 . . .',
+      'D5 . . . F5 . . . G5 . F5 . E5 . . .',
+      'D5 . . . F5 . . . E5 . . . C#5 . . .',
+      'D5 . . . . . . . - . . . . . . .'),
+    arp: bars(arp8(['D4', 'F4', 'A4', 'F4']), arp8(['A#3', 'D4', 'F4', 'D4']), arp8(['G3', 'A#3', 'D4', 'A#3']), arp8(['A3', 'C#4', 'E4', 'C#4'])),
+    bass: bars(q4('D2', 'D2'), q4('A#1', 'A#1'), q4('G2', 'G2'), q4('A2', 'A2')),
+    drums: rep('k . . k . . . . k . . k . . h .', 4),
+  } },
+
   clear: { bpm: 160, loop: false, tracks: {
     lead: 'C5 E5 G5 C6 . . G5 . C6 . . . . . . .',
     bass: 'C3 . . . G2 . . . C3 . . . . . . .',
@@ -3527,16 +4023,16 @@ const G = {
 const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 function newRun() {
-  return { stage: 0, clues: 0, cluesTotal: 0, deaths: 0, kos: 0, time: 0, hits: 0, score: 0 };
+  return { stage: 0, clues: 0, cluesTotal: 0, deaths: 0, kos: 0, time: 0, hits: 0, score: 0, found: {} };
 }
 function setScene(name, scene) {
   G.scene = scene; G.sceneName = name; G.particles = []; G.shake = 0; G.fade = REDUCED ? 0 : 0.2;
   if (scene.enter) scene.enter();
   if (window.njStat) {                                  // site stats (stats.js); off for test bots
-    const ep = 'doomscroller/ep' + pad3(EPISODE.number);
-    if (name === 'stageintro') njStat(ep + '/stage-' + (scene.i + 1), 'Doomscroller #' + pad3(EPISODE.number) + ': reached stage ' + (scene.i + 1));
-    else if (name === 'ending') njStat(ep + '/boss-beaten', 'Doomscroller #' + pad3(EPISODE.number) + ': beat the boss');
-    else if (name === 'results') njStat(ep + '/finished', 'Doomscroller #' + pad3(EPISODE.number) + ': finished');
+    const ep = 'doomscroller/ep' + pad3(EPISODE.number), lab = 'Doomscroller #' + pad3(EPISODE.number) + ': ';
+    if (name === 'stageintro') njStat(ep + '/stage-' + (scene.i + 1), lab + 'reached stage ' + (scene.i + 1));
+    else if (name === 'ending') njStat(ep + (EPISODE.boss ? '/boss-beaten' : '/levels-done'), lab + (EPISODE.boss ? 'beat the boss' : 'cleared every level'));
+    else if (name === 'results') njStat(ep + '/finished', lab + 'finished');
   }
 }
 // A key that goes down and up between two frames still counts for one frame.
@@ -3695,76 +4191,6 @@ const IdentScene = {
   },
 };
 
-
-// ---------------------------------------------------------------------------
-// The corkboard: every episode pinned up as a headline. Newest first.
-// ---------------------------------------------------------------------------
-const BoardScene = {
-  enter() {
-    this.t = 0;
-    this.list = EPISODES.slice().reverse();
-    this.sel = Math.max(0, this.list.indexOf(EPISODE));
-    this.page = 0; this.best = loadBest();
-    playSong('coldopen');
-  },
-  cards() {                                          // up to 4 headlines a page, 2 by 2
-    const out = [], per = 4, start = this.page * per, top = this.list.length - start > 2 ? 22 : 46;
-    for (let i = start; i < Math.min(this.list.length, start + per); i++) {
-      const k = i - start, col = k % 2, row = (k / 2) | 0;
-      out.push({ i: i, ep: this.list[i], x: 14 + col * 110 + (row ? 4 : 0), y: top + row * 64 + (col ? 3 : 0), w: 102, h: 58, tilt: ((i * 7) % 3) - 1 });
-    }
-    return out;
-  },
-  open() {
-    sfx('select');
-    useEpisode(this.list[this.sel]);
-    G.run = newRun();
-    setScene('ident', IdentScene);
-  },
-  update(dt) {
-    this.t += dt;
-    const n = this.list.length;
-    this.page = (this.sel / 4) | 0;
-    if (G.tap) {
-      const hit = this.cards().find((c) => G.tap.x >= c.x && G.tap.x < c.x + c.w && G.tap.y >= c.y && G.tap.y < c.y + c.h);
-      if (hit && hit.i !== this.sel) { this.sel = hit.i; sfx('move'); return; }
-      if (hit && this.t > 0.3) { this.open(); return; }
-      if (!hit) return;
-    }
-    if (G.press.l && this.sel > 0) { this.sel--; sfx('move'); }
-    if (G.press.r && this.sel < n - 1) { this.sel++; sfx('move'); }
-    if ((G.press.a || G.press.start) && this.t > 0.3) this.open();
-  },
-  draw(ctx) {
-    R(ctx, 0, 0, VW, VH, '#6b4a2a');
-    R(ctx, 4, 4, VW - 8, VH - 8, '#a9793f');
-    for (let y = 6; y < VH - 6; y += 3) for (let x = 6 + (y % 2); x < VW - 6; x += 5) R(ctx, x, y, 1, 1, ((x * 7 + y * 3) % 5) ? '#9a6c36' : '#b98a4c');
-    box(ctx, 62, 7, 116, 12, '#101426', '#e02f3f');
-    drawText(ctx, 'THE BOARD', VW / 2, 10, '#ffffff', { align: 'center' });
-    const cards = this.cards();
-    for (let k = 0; k + 1 < cards.length; k++) {     // red yarn, of course
-      const a = cards[k], b = cards[k + 1];
-      line(ctx, a.x + a.w / 2, a.y + 3, b.x + b.w / 2, b.y + 3, '#e02f3f');
-    }
-    cards.forEach((c) => {
-      const on = c.i === this.sel, lift = on ? -2 : 0, ep = c.ep, newest = c.i === 0;
-      R(ctx, c.x + 2, c.y + 3, c.w, c.h, '#4a3018');
-      box(ctx, c.x, c.y + lift, c.w, c.h, on ? '#ffffff' : '#ece6d2', on ? '#f2c230' : '#b9b09a');
-      R(ctx, c.x + 3, c.y + 3 + lift, c.w - 6, 8, '#101426');
-      drawText(ctx, 'EP ' + pad3(ep.number), c.x + 6, c.y + 4 + lift, '#f2c230');
-      drawTextBlock(ctx, wrapText(ep.board || ep.title, 15).slice(0, 3), c.x + 5, c.y + 14 + lift, '#101426');
-      drawText(ctx, ep.date, c.x + 5, c.y + c.h - 17 + lift, '#6b6450');
-      const b = this.best[String(ep.number)];
-      if (b) drawText(ctx, b.rank, c.x + 5, c.y + c.h - 9 + lift, '#3b8f6b');
-      else if (newest) drawText(ctx, 'NEW', c.x + 5, c.y + c.h - 9 + lift, '#e02f3f');
-      R(ctx, c.x + c.w / 2 - 2, c.y + 1 + lift, 4, 4, '#e02f3f'); R(ctx, c.x + c.w / 2 - 1, c.y + 1 + lift, 1, 1, '#ff9a9a');
-    });
-    const pages = Math.ceil(this.list.length / 4);
-    if (pages > 1) drawText(ctx, (this.page + 1) + '/' + pages, VW - 10, 140, '#101426', { align: 'right' });
-    R(ctx, 0, 148, VW, 12, '#101426');
-    drawText(ctx, '< > PICK A STORY    A: OPEN IT', VW / 2, 150, ((this.t * 2) | 0) % 2 ? '#ffffff' : '#b9c6ea', { align: 'center' });
-  },
-};
 
 // The basement. Reused at the end when Mom calls down.
 const BOARD = { x: 96, y: 10 };
@@ -4176,6 +4602,7 @@ function drawExit(ctx, lv, cam) {
   if (!lv.exit) return;
   const x = Math.round(lv.exit.x - cam), y = lv.exit.y;
   if (x < -40 || x > VW + 40) return;
+  if (lv.exitArt === 'rover') { drawRoverExit(ctx, x, y); return; }
   box(ctx, x - 10, y - 28, 20, 28, '#0b1030', '#2f6bff');
   const g = ((G.t * 6) | 0) % 3;
   for (let i = 0; i < 4; i++) R(ctx, x - 7, y - 24 + i * 6 + g, 14, 1, '#2f6bff');
@@ -4211,7 +4638,7 @@ function drawPickups(ctx, lv, st, cam) {
     const bob = Math.round(Math.sin(G.t * 4 + k.x * 0.1) * 2);
     if (k.type === 'clue') {
       const w = Math.max(2, Math.round(Math.abs(Math.cos(G.t * 3.5 + k.x * 0.05)) * 8));
-      ctx.drawImage(SPR.pin, Math.round(x - w / 2), k.y - 5 + bob, w, 9);
+      ctx.drawImage(lv.clueArt === 'ice' ? SPR.ice : SPR.pin, Math.round(x - w / 2), k.y - 5 + bob, w, 9);
       const tw = (G.t * 1.3 + k.x * 0.013) % 1;
       if (tw < 0.12) {
         const sx = Math.round(x) + 4, sy = k.y - 6 + bob, a = tw < 0.06 ? 1 : 2;
@@ -4418,8 +4845,9 @@ function drawHud(ctx, lv, st, time) {
   if (!b) drawText(ctx, fmtTime(time), VW / 2, 3, '#ffffff', { align: 'center', shadow: '#07060c' });
   if (lv.cluesTotal > 0) {
     drawText(ctx, st.clues + '/' + lv.cluesTotal, VW - 4, 3, '#ffffff', { align: 'right', shadow: '#07060c' });
-    ctx.drawImage(SPR.pin, VW - 14 - textWidth(st.clues + '/' + lv.cluesTotal), 2);
+    ctx.drawImage(lv.clueArt === 'ice' ? SPR.ice : SPR.pin, VW - 14 - textWidth(st.clues + '/' + lv.cluesTotal), 2);
   }
+  if (lv.factsTotal) drawText(ctx, 'FACTS ' + lv.factsSeen + '/' + lv.factsTotal, VW - 4, 12, '#7ed957', { align: 'right', shadow: '#07060c' });
   if (b && b.state !== 'down') {
     drawText(ctx, EPISODE.boss.bar, VW - 4, 3, '#ffffff', { align: 'right', shadow: '#07060c' });
     const seg = 7, bx = VW - 10 - textWidth(EPISODE.boss.bar) - b.maxHp * (seg + 1);
@@ -4430,13 +4858,47 @@ function drawHud(ctx, lv, st, time) {
   }
 }
 
+
+// The rover itself, waiting at the end of the moon stage. Count the wheels.
+function drawRoverExit(ctx, x, y) {
+  const bob = Math.round(Math.sin(G.t * 2) * 1);
+  R(ctx, x - 16, y - 20 + bob, 28, 3, '#4a6fd8'); R(ctx, x - 16, y - 20 + bob, 28, 1, '#9fc0ff');      // solar panel
+  box(ctx, x - 17, y - 17 + bob, 32, 9, '#f4f1e8', '#b9b6aa');                                         // body
+  R(ctx, x - 12, y - 14 + bob, 6, 3, '#3a3f4a'); R(ctx, x + 2, y - 14 + bob, 8, 1, '#e02f3f');
+  R(ctx, x + 10, y - 30 + bob, 2, 13, '#3a3f4a'); box(ctx, x + 7, y - 33 + bob, 8, 5, '#16121c', '#3a3f4a'); // mast
+  R(ctx, x + 12, y - 31 + bob, 2, 1, ((G.t * 3) | 0) % 2 ? '#f2c230' : '#7a5a10');
+  const spin = ((G.t * 6) | 0) % 2;
+  [x - 13, x - 3, x + 7].forEach((wx) => {                                                               // three wheels
+    box(ctx, wx - 3, y - 7, 7, 7, '#3a3f4a', '#16121c'); R(ctx, wx + (spin ? 0 : -1), y - 5, 1, 3, '#8a909d');
+  });
+  R(ctx, x + 15, y - 3, 1, 1, ((G.t * 9) | 0) % 2 ? '#f2c230' : '#e02f3f');                            // where the fourth one was
+  const by = y - 52 + Math.round(Math.sin(G.t * 3) * 2);
+  box(ctx, x - 34, by, 68, 12, '#ffffff', '#2f6bff');
+  drawText(ctx, 'READ MORE', x, by + 2, '#1b4fd6', { align: 'center' });
+  R(ctx, x - 26, by + 10, 53, 1, '#1b4fd6');
+}
 // ==== 15_scene_play.js ====
 // ---------------------------------------------------------------------------
 // Stage intro card and the play scene (stages 1-3 and the boss room).
 // ---------------------------------------------------------------------------
+// Levels come in modes: 'platform' (the side-scroller), 'feed' and 'deduce'. A boss room
+// follows only in episodes that have one; newer episodes are exactly three levels.
+function isBossLevel(i) { return !!EPISODE.boss && i >= EPISODE.stages.length; }
+const MODE_HINT = { feed: 'PAD: MOVE   B: FLAG SCAMS   CATCH THE TRUTH', deduce: 'PAD: PICK A CARD   A: STRING IT, IN ORDER' };
+function makeLevelScene(i) {
+  const def = EPISODE.stages[i], mode = (def && def.mode) || 'platform';
+  if (mode === 'feed') return ['feed', new FeedScene(i)];
+  if (mode === 'deduce') return ['deduce', new DeduceScene(i)];
+  return ['play', new PlayScene(i)];
+}
+function nextLevel(i) {
+  if (i + 1 < EPISODE.stages.length || isBossLevel(i + 1)) setScene('stageintro', new StageIntroScene(i + 1));
+  else setScene('ending', new EndingScene());
+}
+
 function StageIntroScene(i) { this.i = i; }
 StageIntroScene.prototype.enter = function () {
-  const boss = this.i >= EPISODE.stages.length;
+  const boss = isBossLevel(this.i);
   this.def = boss ? EPISODE.boss : EPISODE.stages[this.i];
   this.boss = boss; this.t = 0; this.hold = 0;
   this.typer = new Typer(this.def.intro.join('\n'), 36, 30, 'blipLow');
@@ -4447,7 +4909,7 @@ StageIntroScene.prototype.update = function (dt) {
   if (this.t > 0.9) this.typer.update(dt);
   if (this.typer.done()) this.hold += dt;
   if (G.press.a && this.t > 0.4) { if (!this.typer.done()) this.typer.finish(); else this.hold = 99; }
-  if (this.hold > 2.2) setScene('play', new PlayScene(this.i));
+  if (this.hold > 2.2) { const s = makeLevelScene(this.i); setScene(s[0], s[1]); }
 };
 StageIntroScene.prototype.draw = function (ctx) {
   R(ctx, 0, 0, VW, VH, '#07060c');
@@ -4463,6 +4925,8 @@ StageIntroScene.prototype.draw = function (ctx) {
     drawText(ctx, lines[k].slice(0, left), VW / 2 - Math.round(textWidth(lines[k]) / 2), y + 12 + k * 11, '#7ed957');
     left -= lines[k].length;
   }
+  const hint = !this.boss && (MODE_HINT[this.def.mode] || (this.def.phys ? 'LOW GRAVITY. HOLD A TO FLOAT HIGHER.' : ''));
+  if (hint && this.typer.done()) drawText(ctx, hint, VW / 2, 146, '#f2c230', { align: 'center' });
 };
 
 const POOF = { flea: ['#8a5a32', '#c98a5a', '#ffffff'], kernel: ['#fff6dc', '#f2c230', '#ffffff'], germ: ['#7ed957', '#d2ffab'], marmot: ['#c9975a', '#ffffff'], suit: ['#cfd3e6', '#3a3852'], drone: ['#cfd3e6', '#3a3852'],
@@ -4470,7 +4934,7 @@ const POOF = { flea: ['#8a5a32', '#c98a5a', '#ffffff'], kernel: ['#fff6dc', '#f2
 
 function PlayScene(i) { this.i = i; }
 PlayScene.prototype.enter = function () {
-  const boss = this.i >= EPISODE.stages.length;
+  const boss = isBossLevel(this.i);
   this.isBoss = boss;
   this.def = boss ? { theme: EPISODE.boss.theme, music: EPISODE.boss.music, chunks: ['arena'], slots: {},
     thoughts: [{ at: 0, text: EPISODE.boss.thought }] } : EPISODE.stages[this.i];
@@ -4479,7 +4943,9 @@ PlayScene.prototype.enter = function () {
   this.st = newState(this.lv, G.hero, this.bossDef);
   this.layer = renderLevelLayer(this.lv, this.def.theme);
   this.camX = 0; this.acc = 0; this.time = 0; this.endT = 0; this.toast = null; this.msg = null;
-  this.hintT = this.i === 0 ? 8 : 0; this.jingled = false; this.pops = []; this.sq = null;
+  this.hintT = this.i === 0 ? 8 : 0; this.jingled = false; this.pops = []; this.sq = null; this.card = null;
+  this.facts = (!boss && this.def.facts) || [];
+  this.lv.factsTotal = this.facts.length; this.lv.factsSeen = 0;
   G.paused = false;
   this.snapCam();
   playSong(this.def.music);
@@ -4512,7 +4978,8 @@ PlayScene.prototype.onEvent = function (e) {
     case 'die': sfx('die'); G.shake = 0.6; burst(x, y - 10, 22, ['#e02f3f', '#ffffff', '#f2c230'], 110, 0.9);
       this.msg = { text: 'WIPEOUT. BACK TO THE CORKBOARD.', t: 2.2 }; break;
     case 'fall': sfx('fall'); G.shake = 0.2; break;
-    case 'clue': sfx('clue'); burst(x, y, 5, ['#e02f3f', '#ff9a9a'], 40, 0.3, 0); break;
+    case 'clue': sfx('clue'); burst(x, y, 5, this.lv.clueArt === 'ice' ? ['#9fe8ff', '#ffffff'] : ['#e02f3f', '#ff9a9a'], 40, 0.3, 0);
+      this.checkFacts(); break;
     case 'cocoa': sfx('cocoa'); burst(x, y, 10, ['#ffffff', '#7a4a2a'], 50, 0.5, 0); break;
     case 'frenzy': sfx('frenzy'); this.msg = { text: "IT'S ALL CONNECTED!", t: 1.8 }; Sound.rate = 1.2; break;
     case 'frenzyEnd': Sound.rate = 1; break;
@@ -4541,16 +5008,27 @@ PlayScene.prototype.onEvent = function (e) {
   }
 };
 
+// Clues shake the level's facts loose: the first at a quarter of the clues, the last at about two thirds.
+PlayScene.prototype.checkFacts = function () {
+  const F = this.facts.length, N = this.lv.cluesTotal;
+  if (!F || this.card) return;
+  const k = this.lv.factsSeen;
+  if (k >= F) return;
+  const need = Math.max(1, Math.ceil(N * (0.25 + (F > 1 ? 0.4 * k / (F - 1) : 0))));
+  if (this.st.clues >= need) { this.lv.factsSeen++; this.card = uncoverFact(this.facts[k]); }
+};
+
 PlayScene.prototype.finish = function () {
   const r = G.run, st = this.st;
   r.clues += st.clues; r.cluesTotal += this.lv.cluesTotal; r.deaths += st.deaths; r.kos += st.kos;
   r.hits += st.hits; r.time += this.time; r.score += st.score;
   if (this.isBoss) setScene('ending', new EndingScene());
-  else setScene('stageintro', new StageIntroScene(this.i + 1));
+  else nextLevel(this.i);
 };
 
 PlayScene.prototype.update = function (dt) {
   const st = this.st;
+  if (this.card) { if (!this.card.update(dt)) { this.card = null; this.checkFacts(); } return; }
   if (G.press.start && !st.done) { G.paused = !G.paused; sfx('move'); }
   if (G.paused) return;
   this.acc = Math.min(this.acc + dt, 0.1);
@@ -4613,15 +5091,15 @@ PlayScene.prototype.draw = function (ctx) {
   drawHud(ctx, lv, st, this.time);
 
   if (this.toast) {
-    ctx.globalAlpha = 0.86; R(ctx, 4, 13, 232, 31, '#07060c'); ctx.globalAlpha = 1;
-    R(ctx, 4, 13, 232, 1, '#7ed957');
-    ctx.drawImage(G.heroSpr.portrait, 0, 0, 16, 10, 4, 18, 32, 20);
-    this.toast.typer.draw(ctx, 40, 17, '#d2ffab');
+    ctx.globalAlpha = 0.86; R(ctx, 4, 22, 232, 31, '#07060c'); ctx.globalAlpha = 1;
+    R(ctx, 4, 22, 232, 1, '#7ed957');
+    ctx.drawImage(G.heroSpr.portrait, 0, 0, 16, 10, 4, 27, 32, 20);
+    this.toast.typer.draw(ctx, 40, 26, '#d2ffab');
   }
   if (this.hintT > 0) {
-    drawText(ctx, 'MOVE: PAD   JUMP: A   THROW: B', VW / 2, 50, '#ffffff', { align: 'center', shadow: '#07060c' });
+    drawText(ctx, 'MOVE: PAD   JUMP: A   THROW: B', VW / 2, 58, '#ffffff', { align: 'center', shadow: '#07060c' });
   }
-  if (this.msg) drawText(ctx, this.msg.text, VW / 2, 62, ((G.t * 8) | 0) % 2 ? '#ffffff' : '#f2c230', { align: 'center', shadow: '#07060c' });
+  if (this.msg) drawText(ctx, this.msg.text, VW / 2, 68, ((G.t * 8) | 0) % 2 ? '#ffffff' : '#f2c230', { align: 'center', shadow: '#07060c' });
   if (st.p.dead > 0) dim(ctx, Math.min(0.5, (1 - st.p.dead) * 0.7));
 
   if (st.done && !this.isBoss && this.endT > 0.5) {
@@ -4638,6 +5116,7 @@ PlayScene.prototype.draw = function (ctx) {
     drawText(ctx, 'PAUSED', VW / 2, 64, '#ffffff', { scale: 2, align: 'center' });
     drawText(ctx, 'START TO RESUME', VW / 2, 90, '#b9c6ea', { align: 'center' });
   }
+  if (this.card) this.card.draw(ctx);
 };
 
 // ==== 16_scene_end.js ====
@@ -4648,7 +5127,7 @@ PlayScene.prototype.draw = function (ctx) {
 function EndingScene() {}
 EndingScene.prototype.enter = function () {
   this.i = 0; this.t = 0; this.hold = 0;
-  this.layer = renderLevelLayer(buildLevel({ theme: EPISODE.boss.theme, chunks: ['arena'] }), EPISODE.boss.theme);
+  this.layer = EPISODE.boss ? renderLevelLayer(buildLevel({ theme: EPISODE.boss.theme, chunks: ['arena'] }), EPISODE.boss.theme) : null;
   this.load();
   playSong('ending');
 };
@@ -4670,9 +5149,9 @@ EndingScene.prototype.update = function (dt) {
 };
 EndingScene.prototype.draw = function (ctx) {
   const d = EPISODE.ending[this.i];
-  const basement = d.who === 'MOM' || (this.i > 0 && EPISODE.ending[this.i - 1].who === 'MOM');
+  const basement = !EPISODE.boss || d.who === 'MOM' || (this.i > 0 && EPISODE.ending[this.i - 1].who === 'MOM');
   if (basement) {
-    drawBasement(ctx, this.t, { strings: 8, mom: true, clock: '4:00' });
+    drawBasement(ctx, this.t, { strings: 8, mom: d.who === 'MOM' || !!EPISODE.boss, clock: '4:00' });
   } else {
     BG[EPISODE.boss.theme].draw(ctx, 0, G.t);
     ctx.drawImage(this.layer, 0, 0);
@@ -4694,16 +5173,28 @@ EndingScene.prototype.draw = function (ctx) {
 };
 
 function RealityScene() {}
-RealityScene.prototype.enter = function () { this.p = 0; this.t = 0; };
+RealityScene.prototype.enter = function () {
+  this.p = 0; this.t = 0;
+  this.pages = EPISODE.reality.pages.slice();
+  if (hasFacts(EPISODE)) {                              // first: how much of the record he actually dug up
+    const items = ['YOU UNCOVERED ' + foundCount() + ' OF ' + EPISODE.facts.length + ' FACTS.'];
+    EPISODE.stages.forEach((s) => {
+      const fs = s.facts || [];
+      if (fs.length) items.push(s.name + ': ' + fs.filter((k) => factFound(k)).length + '/' + fs.length);
+    });
+    items.push('ALL OF THEM, WITH SOURCES, ARE UNDER THE SCREEN.');
+    this.pages.unshift({ label: 'FACTS YOU UNCOVERED', color: '#7ed957', items: items });
+  }
+};
 RealityScene.prototype.update = function (dt) {
   this.t += dt;
   if (G.press.a && this.t > 0.7) {
     sfx('move'); this.p++; this.t = 0;
-    if (this.p >= EPISODE.reality.pages.length) setScene('results', new ResultsScene());
+    if (this.p >= this.pages.length) setScene('results', new ResultsScene());
   }
 };
 RealityScene.prototype.draw = function (ctx) {
-  const rl = EPISODE.reality, pg = rl.pages[Math.min(this.p, rl.pages.length - 1)];
+  const rl = EPISODE.reality, pg = this.pages[Math.min(this.p, this.pages.length - 1)];
   R(ctx, 0, 0, VW, VH, '#f4f1e8');
   R(ctx, 0, 0, VW, 26, '#101426');
   drawText(ctx, rl.header, 8, 5, '#ffffff');
@@ -4718,38 +5209,48 @@ RealityScene.prototype.draw = function (ctx) {
     y += lines.length * 9 + 6;
   });
   R(ctx, 0, 144, VW, 16, '#101426');
-  drawText(ctx, (this.p + 1) + '/' + rl.pages.length, 8, 149, '#b9c6ea');
+  drawText(ctx, (this.p + 1) + '/' + this.pages.length, 8, 149, '#b9c6ea');
   if (this.t > 0.7 && ((this.t * 2) | 0) % 2 === 0) drawText(ctx, 'A: NEXT', VW - 8, 149, '#ffffff', { align: 'right' });
 };
 
 function rankFor(run) {
-  const pct = run.cluesTotal ? (run.clues / run.cluesTotal) * 100 : 0;
+  const got = hasFacts(EPISODE) ? foundCount() : run.clues, tot = hasFacts(EPISODE) ? EPISODE.facts.length : run.cluesTotal;
+  const pct = tot ? (got / tot) * 100 : 0;
   for (let i = 0; i < EPISODE.ranks.length; i++) if (pct < EPISODE.ranks[i].max) return EPISODE.ranks[i].name;
   return EPISODE.ranks[EPISODE.ranks.length - 1].name;
 }
 function shareText(run) {
   return EPISODE.brand + ' #' + pad3(EPISODE.number) + ' | ' + run.score + ' PTS | ' + fmtTime(run.time) + ' | ' + run.clues + '/' + run.cluesTotal +
-    ' CLUES | ' + run.deaths + ' WIPEOUT' + (run.deaths === 1 ? '' : 'S') + ' | ' + rankFor(run);
+    (hasFacts(EPISODE) ? ' FACTS | ' : ' CLUES | ') + run.deaths + ' WIPEOUT' + (run.deaths === 1 ? '' : 'S') + ' | ' + rankFor(run);
 }
 
 function ResultsScene() {}
 ResultsScene.prototype.enter = function () {
-  this.t = 0;
+  this.t = 0; this.stars = 0; this.rated = myRating(EPISODE.number);
+  if (hasFacts(EPISODE)) { G.run.clues = foundCount(); G.run.cluesTotal = EPISODE.facts.length; }
   sfx('exit');
   saveBest(EPISODE, G.run, rankFor(G.run));
   if (window.__dsDone) window.__dsDone(shareText(G.run));
 };
 ResultsScene.prototype.update = function (dt) {
   this.t += dt;
-  if (G.press.a && this.t > 1.2) { sfx('select'); setScene('board', BoardScene); }
+  if (this.t > 1.5 && !this.rated) {                    // < > picks 1-5 stars; A sends them and moves on
+    if (G.press.r && this.stars < 5) { this.stars++; sfx('move'); }
+    if (G.press.l && this.stars > 1) { this.stars--; sfx('move'); }
+    if (G.tap && G.tap.y > 107 && G.tap.y < 124) { const k = Math.floor((G.tap.x - 87) / 14) + 1; if (k >= 1 && k <= 5) { this.stars = k; sfx('move'); return; } }
+  }
+  if (G.press.a && this.t > 1.2) {
+    if (!this.rated && this.stars > 0) { submitRating(EPISODE.number, this.stars); this.rated = this.stars; showRated(this.stars); }
+    sfx('select'); setScene('board', BoardScene);
+  }
 };
 ResultsScene.prototype.draw = function (ctx) {
   const r = G.run;
   BG.feed.draw(ctx, this.t * 14, this.t);
   dim(ctx, 0.6);
   drawText(ctx, 'EPISODE ' + pad3(EPISODE.number) + ' COMPLETE', VW / 2, 10, '#ffffff', { align: 'center' });
-  box(ctx, 36, 21, 168, 82, '#0a0818', '#2a2850');
-  const rows = [['SCORE', String(r.score)], ['TIME', fmtTime(r.time)], ['CLUES', r.clues + '/' + r.cluesTotal],
+  box(ctx, 36, 21, 168, 76, '#0a0818', '#2a2850');
+  const rows = [['SCORE', String(r.score)], ['TIME', fmtTime(r.time)], [hasFacts(EPISODE) ? 'FACTS' : 'CLUES', r.clues + '/' + r.cluesTotal],
     ['WIPEOUTS', String(r.deaths)], ['DEBUNKED', String(r.kos)]];
   rows.forEach((row, i) => {
     if (this.t > 0.3 + i * 0.22) {
@@ -4761,11 +5262,973 @@ ResultsScene.prototype.draw = function (ctx) {
     R(ctx, 48, 83, 144, 1, '#2a2850');
     drawText(ctx, rankFor(r), VW / 2, 89, '#ff4d9a', { align: 'center' });
   }
-  drawText(ctx, 'NEXT EPISODE:', VW / 2, 110, '#b9c6ea', { align: 'center' });
-  drawText(ctx, 'WHATEVER HAPPENS TOMORROW', VW / 2, 121, '#ffffff', { align: 'center' });
-  if (this.t > 1.2 && ((this.t * 2) | 0) % 2 === 0) drawText(ctx, 'A: BACK TO THE BOARD', VW / 2, 146, '#ffffff', { align: 'center' });
+  if (this.t > 1.5) {
+    if (this.rated) {
+      drawText(ctx, 'YOU RATED IT', VW / 2, 102, '#b9c6ea', { align: 'center' });
+      drawStars(ctx, VW / 2 - 15, 113, this.rated, '#6b7190');
+    } else {
+      drawText(ctx, 'RATE THIS EPISODE', VW / 2, 101, '#b9c6ea', { align: 'center' });
+      for (let k = 0; k < 5; k++) drawStar(ctx, 87 + k * 14, 111, k < this.stars ? 2 : 0, '#f2c230', '#6b7190', 2);
+      drawText(ctx, '< > PICK STARS', VW / 2, 125, '#6b7190', { align: 'center' });
+    }
+  }
+  drawText(ctx, 'NEW EPISODES EVERY WEEK', VW / 2, 136, '#7ed957', { align: 'center' });
+  if (this.t > 1.2 && ((this.t * 2) | 0) % 2 === 0) drawText(ctx, this.rated || !this.stars ? 'A: BACK TO THE BOARD' : 'A: SEND STARS, BACK TO THE BOARD', VW / 2, 147, '#ffffff', { align: 'center' });
 };
 
+// ==== 16b_facts.js ====
+// ---------------------------------------------------------------------------
+// Facts. Each level hides a few real, sourced facts about the story. Finding
+// one stops the action for a beat so it can be read, and pins it to the run.
+// The notes under the screen list every fact with its source.
+// ---------------------------------------------------------------------------
+function factFound(idx) { return !!(G.run && G.run.found && G.run.found[idx]); }
+function foundCount() { return G.run && G.run.found ? Object.keys(G.run.found).length : 0; }
+
+function FactCard(idx) {
+  this.idx = idx; this.t = 0;
+  this.lines = wrapText(EPISODE.facts[idx].text, 34);
+  this.n = foundCount(); this.total = EPISODE.facts.length;
+  this.src = EPISODE.facts[idx].src.map((k) => EPISODE.sources[k].name).join(', ');
+}
+FactCard.prototype.update = function (dt) {             // false once it has been read (or after a while)
+  this.t += dt;
+  if (this.t > 0.7 && (G.press.a || G.press.start || G.tap)) return false;
+  return this.t < 8;
+};
+FactCard.prototype.draw = function (ctx) {
+  dim(ctx, 0.55);
+  const h = 34 + this.lines.length * 9, y = Math.max(4, Math.round((VH - h) / 2) - 8);
+  box(ctx, 12, y, 216, h, '#f4f1e8', '#7ed957');
+  R(ctx, 13, y + 1, 214, 11, '#101426');
+  drawText(ctx, 'FACT UNCOVERED', 18, y + 3, '#7ed957');
+  drawText(ctx, this.n + '/' + this.total, 222, y + 3, '#ffffff', { align: 'right' });
+  drawTextBlock(ctx, this.lines, 18, y + 17, '#101426');
+  drawText(ctx, 'SOURCE: ' + this.src, 18, y + h - 11, '#6b6450');
+  if (this.t > 0.7 && ((this.t * 2) | 0) % 2 === 0) drawText(ctx, 'A', 220, y + h - 11, '#2f6bff');
+};
+
+// Pins a fact to the run and returns the card to show (null if it was already found).
+function uncoverFact(idx) {
+  if (idx === undefined || idx === null || !G.run || !hasFacts(EPISODE) || !EPISODE.facts[idx]) return null;
+  if (!G.run.found) G.run.found = {};
+  if (G.run.found[idx]) return null;
+  G.run.found[idx] = true;
+  sfx('checkpoint');
+  try { markNoteFact(idx); } catch (err) { /* notes are optional */ }
+  return new FactCard(idx);
+}
+
+// Five-point pixel stars for the board and the results card. fill: 0 empty, 1 half, 2 full.
+const STAR_PX = ['..#..', '.###.', '#####', '.###.', '.#.#.'];
+function drawStar(ctx, x, y, fill, on, off, scale) {
+  const s = scale || 1;
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+    if (STAR_PX[r][c] !== '#') continue;
+    const lit = fill === 2 || (fill === 1 && c <= 2);
+    R(ctx, x + c * s, y + r * s, s, s, lit ? on : off);
+  }
+}
+function drawStars(ctx, x, y, avg, off) {             // 0-5, rounded to the nearest half star
+  const h = Math.round(avg * 2);
+  for (let k = 0; k < 5; k++) drawStar(ctx, x + k * 6, y, h >= (k + 1) * 2 ? 2 : (h === k * 2 + 1 ? 1 : 0), '#f2c230', off || '#b9b09a');
+}
+// ==== 16c_scene_feed.js ====
+// ---------------------------------------------------------------------------
+// FEED levels. The feed pours down the screen: move with the pad, catch what
+// is true, flag the scams with B before they reach you. Three scrolls, then the
+// one listing the episode is about. The step function is pure state so the
+// test bot can replay it.
+// ---------------------------------------------------------------------------
+const FEED_W = 64, FEED_H = 20, FEED_Y = 132, FEED_REACH = 12;
+
+function feedRng(st) {
+  st.seed = (st.seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(st.seed ^ (st.seed >>> 15), 1 | st.seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function newFeedState(def, hero, seed) {
+  return {
+    t: 0, seed: seed | 0, wave: 0, waveT: 0, phase: 'wave', spawnT: 0.8, rest: 0, said: -1,
+    p: { x: VW / 2, hp: hero.hp, maxHp: hero.hp, inv: 0, cd: 0, face: 1, frenzy: 0, pt: false, moving: 0 },
+    speed: hero.speed, tossCd: hero.tossCd, items: [], flags: [],
+    score: 0, kos: 0, deaths: 0, hits: 0, done: false, sim: false, ev: [],
+    facts: (def.facts || []).slice(), tries: {}, got: {}, wheelOut: false, wheelMiss: 0,
+  };
+}
+function emitF(st, name, x, y, extra) { if (!st.sim) st.ev.push([name, x, y, extra]); }
+
+function feedSpawn(st, def, kind, label) {
+  const cfg = def.feed, w = cfg.waves[Math.min(st.wave, cfg.waves.length - 1)];
+  const cw = kind === 'wheel' ? 104 : (kind === 'cocoa' || kind === 'yarn' ? 24 : FEED_W);
+  const ch = kind === 'wheel' ? 28 : FEED_H;
+  let x = 4;
+  for (let k = 0; k < 8; k++) {                        // keep fresh cards from stacking on each other
+    x = 4 + Math.floor(feedRng(st) * (VW - cw - 8));
+    if (!st.items.some((it) => it.y < 24 && x < it.x + it.w + 4 && x + cw + 4 > it.x)) break;
+  }
+  const v = kind === 'wheel' ? 22 : (kind === 'fact' ? w.speed * 0.85 : w.speed * (0.9 + feedRng(st) * 0.3));
+  const it = { kind: kind, label: label || '', x: x, y: -ch - 2, w: cw, h: ch, v: v, fact: null, t: 0 };
+  st.items.push(it);
+  return it;
+}
+function pickLabel(st, list) { return list[Math.floor(feedRng(st) * list.length) % list.length]; }
+
+function stepFeed(def, st, inp, dt) {
+  const cfg = def.feed, p = st.p;
+  st.t += dt;
+  if (st.done) return;
+  const want = (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
+  p.x = Math.max(10, Math.min(VW - 10, p.x + want * 132 * st.speed * (p.frenzy > 0 ? 1.2 : 1) * dt));
+  if (want) p.face = want;
+  p.moving = want;
+  if (p.inv > 0) p.inv -= dt;
+  if (p.cd > 0) p.cd -= dt;
+  if (p.frenzy > 0) p.frenzy -= dt;
+  const tp = inp.t && !p.pt; p.pt = !!inp.t;
+  if (tp && p.cd <= 0) { st.flags.push({ x: p.x, y: FEED_Y - 4 }); p.cd = st.tossCd * 1.4; emitF(st, 'toss', p.x, FEED_Y); }
+  if (st.rest > 0) st.rest -= dt;
+
+  // ---- the scrolls, then the listing itself ----
+  if (st.phase === 'wave') {
+    const w = cfg.waves[st.wave];
+    if (st.said !== st.wave) { st.said = st.wave; emitF(st, 'wave', 0, 0, st.wave); if (cfg.thoughts[st.wave]) emitF(st, 'thought', 0, 0, cfg.thoughts[st.wave]); }
+    if (st.rest <= 0) st.waveT += dt;
+    const fi = st.facts[st.wave];
+    if (fi !== undefined && !st.got[fi]) {               // one true detail per scroll, with one second chance
+      const tries = st.tries[fi] || 0;
+      if ((tries === 0 && st.waveT > w.dur * 0.42) || (tries === 1 && st.waveT > w.dur * 0.78 && !st.items.some((it) => it.kind === 'fact'))) {
+        st.tries[fi] = tries + 1;
+        const it = feedSpawn(st, def, 'fact', 'TRUE|DETAIL'); it.fact = fi;
+      }
+    }
+    if (st.waveT < w.dur && st.rest <= 0) {
+      st.spawnT -= dt;
+      if (st.spawnT <= 0) {
+        st.spawnT = w.every * (0.8 + feedRng(st) * 0.4);
+        const r = feedRng(st);
+        if (r < 0.05 && p.hp < p.maxHp) feedSpawn(st, def, 'cocoa', 'COCOA');
+        else if (r < 0.08 && st.wave > 0) feedSpawn(st, def, 'yarn', 'YARN');
+        else if (r < 0.52) feedSpawn(st, def, 'scam', pickLabel(st, cfg.scams));
+        else feedSpawn(st, def, 'junk', pickLabel(st, cfg.junk));
+      }
+    } else if (st.waveT >= w.dur && !st.items.some((it) => it.kind === 'fact')) {
+      st.wave++; st.waveT = 0; st.spawnT = 1.2; st.rest = 1.4;
+      if (st.wave >= cfg.waves.length) { st.phase = 'wheel'; st.wave = cfg.waves.length - 1; emitF(st, 'thought', 0, 0, cfg.thoughts[cfg.waves.length]); }
+    }
+  } else if (st.phase === 'wheel') {
+    if (!st.wheelOut && st.rest <= 0) { const it = feedSpawn(st, def, 'wheel', cfg.wheel); it.x = Math.round(VW / 2 - it.w / 2 + (feedRng(st) - 0.5) * 80); st.wheelOut = true; }
+    st.spawnT -= dt;
+    if (st.spawnT <= 0) { st.spawnT = 1.5 + feedRng(st) * 0.6; feedSpawn(st, def, 'scam', pickLabel(st, cfg.scams)); }
+  }
+
+  // ---- cards fall; the catcher meets them at the bottom ----
+  const keep = [];
+  for (let i = 0; i < st.items.length; i++) {
+    const it = st.items[i];
+    it.y += it.v * dt; it.t += dt;
+    const caught = it.y + it.h >= FEED_Y + 2 && it.y <= FEED_Y + 14 && it.x < p.x + FEED_REACH && it.x + it.w > p.x - FEED_REACH;
+    if (caught) {
+      const cx = Math.round(it.x + it.w / 2);
+      if (it.kind === 'scam') {
+        if (p.inv > 0) { keep.push(it); continue; }
+        p.hp--; p.inv = 1.2; st.hits++; emitF(st, 'hurt', cx, FEED_Y);
+      } else if (it.kind === 'junk') { st.score = Math.max(0, st.score - 20); emitF(st, 'junk', cx, FEED_Y); }
+      else if (it.kind === 'fact') { st.got[it.fact] = true; st.score += 300; emitF(st, 'fact', cx, FEED_Y, it.fact); }
+      else if (it.kind === 'cocoa') { p.hp = Math.min(p.maxHp, p.hp + 2); emitF(st, 'cocoa', cx, FEED_Y); }
+      else if (it.kind === 'yarn') { p.frenzy = 6; emitF(st, 'frenzy', cx, FEED_Y); }
+      else if (it.kind === 'wheel') { st.score += 1000; st.done = true; emitF(st, 'wheel', cx, FEED_Y); }
+      continue;
+    }
+    if (it.y > VH + 2) {
+      if (it.kind === 'wheel') { st.wheelOut = false; st.wheelMiss++; st.rest = 0.8; emitF(st, 'thought', 0, 0, 'GONE. NO. I REFRESHED. IT IS STILL THERE.'); }
+      continue;
+    }
+    keep.push(it);
+  }
+  st.items = keep;
+
+  // ---- flags fly up and hit the first card in their way ----
+  const flags = [];
+  for (let i = 0; i < st.flags.length; i++) {
+    const f = st.flags[i];
+    f.y -= 230 * dt;
+    let hit = -1;
+    for (let k = 0; k < st.items.length; k++) {
+      const it = st.items[k];
+      if (f.x >= it.x && f.x <= it.x + it.w && f.y <= it.y + it.h && f.y >= it.y - 4) { hit = k; break; }
+    }
+    if (hit >= 0) {
+      const it = st.items[hit], cx = Math.round(it.x + it.w / 2);
+      if (it.kind === 'scam') { st.items.splice(hit, 1); st.kos++; st.score += 150; emitF(st, 'flagged', cx, it.y + 8); if (p.frenzy <= 0) continue; }
+      else if (it.kind === 'junk') { st.items.splice(hit, 1); st.score = Math.max(0, st.score - 40); emitF(st, 'falseflag', cx, it.y + 8); continue; }
+    }
+    if (f.y > 10) flags.push(f);
+  }
+  st.flags = flags;
+
+  if (p.hp <= 0) {                                      // wiped out: this scroll starts over, found facts stay found
+    st.deaths++; p.hp = p.maxHp; p.inv = 2; st.items = []; st.flags = []; st.rest = 1.6;
+    if (st.phase === 'wave') { st.waveT = 0; st.facts.forEach((k) => { if (!st.got[k]) st.tries[k] = 0; }); }
+    else st.wheelOut = false;
+    emitF(st, 'die', p.x, FEED_Y);
+  }
+}
+
+function FeedScene(i) { this.i = i; }
+FeedScene.prototype.enter = function () {
+  this.def = EPISODE.stages[this.i];
+  this.st = newFeedState(this.def, G.hero, (EPISODE.number * 7919 + this.i * 104729) | 0);
+  this.acc = 0; this.time = 0; this.endT = 0; this.pops = []; this.toast = null; this.msg = null; this.card = null;
+  this.jingled = false; this.hintT = this.i === 0 ? 7 : 4;
+  G.paused = false;
+  playSong(this.def.music || 'feed');
+};
+FeedScene.prototype.pop = function (x, y, text, col) { this.pops.push({ x: x, y: y, t: 0, text: text, col: col }); };
+FeedScene.prototype.onEvent = function (e) {
+  const x = e[1], y = e[2];
+  switch (e[0]) {
+    case 'toss': sfx('toss'); break;
+    case 'hurt': sfx('hurt'); G.shake = 0.3; burst(x, y, 8, ['#e02f3f', '#ffffff'], 70, 0.4); this.pop(x, y - 8, 'SCAMMED!', '#ff4d9a'); break;
+    case 'flagged': sfx('poof'); burst(x, y, 10, ['#e02f3f', '#ffffff', '#f2c230'], 70, 0.45); this.pop(x, y - 6, 'FLAGGED +150', '#f2c230'); break;
+    case 'falseflag': sfx('bump'); this.pop(x, y - 6, 'THAT WAS A COUCH -40', '#b9c6ea'); break;
+    case 'junk': sfx('bump'); this.pop(x, y - 8, 'NOPE -20', '#b9c6ea'); break;
+    case 'fact': sfx('clue'); burst(x, y, 12, ['#f2c230', '#ffffff'], 60, 0.5, 0); this.pop(x, y - 8, '+300', '#f2c230'); this.card = uncoverFact(e[3]); break;
+    case 'cocoa': sfx('cocoa'); burst(x, y, 10, ['#ffffff', '#7a4a2a'], 50, 0.5, 0); break;
+    case 'frenzy': sfx('frenzy'); this.msg = { text: "IT'S ALL CONNECTED! FLAGS PIERCE!", t: 1.8 }; break;
+    case 'wheel': sfx('exit'); G.shake = 0.4; burst(x, y, 24, ['#f2c230', '#ffffff', '#4de3ff'], 110, 0.9); this.pop(x, y - 10, 'GOT IT +1000', '#ffffff'); break;
+    case 'die': sfx('die'); G.shake = 0.6; this.msg = { text: 'WIPEOUT. BACK TO THE TOP OF THE FEED.', t: 2.2 }; break;
+    case 'wave': if (e[3] > 0) { sfx('select'); this.msg = { text: 'SCROLL ' + (e[3] + 1) + ' OF ' + this.def.feed.waves.length, t: 1.4 }; } break;
+    case 'thought': this.toast = { typer: new Typer(e[3], 31, 44, 'blip'), life: 0 }; break;
+    default: break;
+  }
+};
+FeedScene.prototype.finish = function () {
+  const r = G.run, st = this.st;
+  r.deaths += st.deaths; r.kos += st.kos; r.hits += st.hits; r.time += this.time; r.score += st.score;
+  nextLevel(this.i);
+};
+FeedScene.prototype.update = function (dt) {
+  if (this.card) { if (!this.card.update(dt)) this.card = null; return; }
+  const st = this.st;
+  if (G.press.start && !st.done) { G.paused = !G.paused; sfx('move'); }
+  if (G.paused) return;
+  this.acc = Math.min(this.acc + dt, 0.1);
+  while (this.acc >= PHYS.dt - 1e-9) {
+    this.acc -= PHYS.dt;
+    stepFeed(this.def, st, G.inp, PHYS.dt);
+    for (let k = 0; k < st.ev.length; k++) this.onEvent(st.ev[k]);
+    st.ev.length = 0;
+    if (!st.done) this.time += PHYS.dt;
+    if (this.card) { this.acc = 0; break; }               // a fact stops the feed until it has been read
+  }
+  stepParticles(dt);
+  for (let k = 0; k < this.pops.length; k++) this.pops[k].t += dt;
+  this.pops = this.pops.filter((q) => q.t < 0.9);
+  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt);
+  if (this.hintT > 0) this.hintT -= dt;
+  if (this.msg) { this.msg.t -= dt; if (this.msg.t <= 0) this.msg = null; }
+  if (this.toast) { const tp = this.toast; if (!tp.typer.update(dt)) { tp.life += dt; if (tp.life > 2.8) this.toast = null; } }
+  if (st.done) {
+    this.endT += dt;
+    if (!this.jingled) { this.jingled = true; stopSong(); playSong('clear'); }
+    if (this.endT > 3.2 || (G.press.a && this.endT > 1.0)) this.finish();
+  }
+};
+
+function drawWheelIcon(ctx, cx, cy, r, t) {
+  for (let a = 0; a < 48; a++) {                        // the tread ring
+    const ang = (a / 48) * 6.2832;
+    R(ctx, Math.round(cx + Math.cos(ang) * r), Math.round(cy + Math.sin(ang) * r), 1, 1, a % 4 < 2 ? '#3a3f4a' : '#8a909d');
+  }
+  for (let s = 0; s < 6; s++) {                         // spokes, turning
+    const ang = (s / 6) * 6.2832 + t * 2;
+    line(ctx, cx, cy, cx + Math.cos(ang) * (r - 2), cy + Math.sin(ang) * (r - 2), '#b9bfcb');
+  }
+  R(ctx, cx - 1, cy - 1, 3, 3, '#16121c');
+}
+function drawFeedCard(ctx, it, sh) {
+  const x = Math.round(it.x) + sh, y = Math.round(it.y), lines = it.label.split('|');
+  if (it.kind === 'wheel') {
+    const blink = ((it.t * 3) | 0) % 2 === 0;
+    box(ctx, x, y, it.w, it.h, '#fff6dc', blink ? '#f2c230' : '#ffffff');
+    drawWheelIcon(ctx, x + 14, y + 14, 9, it.t);
+    drawText(ctx, lines[0], x + 28, y + 4, '#101426');
+    drawText(ctx, lines[1] || '', x + 28, y + 12, '#c4202f');
+    drawText(ctx, 'DELETING...', x + 28, y + 20, blink ? '#6b6450' : '#b9b09a');
+    return;
+  }
+  if (it.kind === 'cocoa' || it.kind === 'yarn') {
+    box(ctx, x, y, it.w, it.h, '#e8ecf5', it.kind === 'cocoa' ? '#7a4a2a' : '#e02f3f');
+    ctx.drawImage(it.kind === 'cocoa' ? SPR.cocoa : SPR.yarn, x + 7, y + 5);
+    return;
+  }
+  if (it.kind === 'fact') {
+    box(ctx, x, y, it.w, it.h, '#fff6dc', '#f2c230');
+    R(ctx, x + 3, y + 3, 12, 14, '#7ed957'); R(ctx, x + 7, y + 6, 4, 4, '#e02f3f'); R(ctx, x + 8, y + 10, 2, 5, '#cfd3e6');
+    drawText(ctx, lines[0], x + 19, y + 3, '#101426');
+    drawText(ctx, lines[1] || '', x + 19, y + 11, '#3b8f6b');
+    if (((it.t * 6) | 0) % 6 === 0) R(ctx, x + it.w - 4, y + 2, 2, 2, '#ffffff');
+    return;
+  }
+  const scam = it.kind === 'scam';
+  box(ctx, x, y, it.w, it.h, '#e8ecf5', scam ? '#e02f3f' : '#9aa3bd');
+  R(ctx, x + 3, y + 3, 13, 14, scam ? '#ffdfdf' : '#d8dce8');
+  if (scam) { R(ctx, x + 8, y + 5, 3, 7, '#e02f3f'); R(ctx, x + 8, y + 13, 3, 2, '#e02f3f'); }
+  else { R(ctx, x + 5, y + 7, 9, 6, '#9aa3bd'); R(ctx, x + 6, y + 5, 7, 2, '#b9bfcb'); }
+  drawText(ctx, lines[0], x + 19, y + 3, '#101426');
+  drawText(ctx, lines[1] || '', x + 19, y + 11, scam ? '#c4202f' : '#4b5160');
+}
+FeedScene.prototype.draw = function (ctx) {
+  const st = this.st, p = st.p;
+  const sh = G.shake > 0 && !REDUCED ? Math.round(Math.sin(G.t * 90) * Math.min(3, G.shake * 5)) : 0;
+  R(ctx, 0, 0, VW, VH, '#0b1226');
+  for (let x = 20; x < VW; x += 40) R(ctx, x + sh, 24, 1, VH - 24, '#101a36');
+  const off = (st.t * (st.phase === 'wheel' ? 18 : 30)) % 20;
+  for (let y = 24 + off; y < VH; y += 20) R(ctx, 0, Math.round(y), VW, 1, '#0e1730');
+  for (let k = 0; k < st.items.length; k++) drawFeedCard(ctx, st.items[k], sh);
+  for (let k = 0; k < st.flags.length; k++) {
+    const f = st.flags[k], fx = Math.round(f.x) + sh, fy = Math.round(f.y);
+    R(ctx, fx, fy, 1, 9, '#cfd3e6'); R(ctx, fx + 1, fy, 5, 4, ((G.t * 12) | 0) % 2 ? '#e02f3f' : '#ff4d4d');
+  }
+  R(ctx, 0, 156, VW, 4, '#16213f');
+  if (!(p.inv > 0 && ((G.t * 18) | 0) % 2)) {                   // him, at the bottom of the feed
+    const set = G.heroSpr[p.face > 0 ? 'r' : 'l'];
+    const fr = p.moving ? ['run0', 'run1', 'run2', 'run3'][((G.t * 10) | 0) % 4] : (((G.t * 2) | 0) % 2 ? 'idle1' : 'idle0');
+    if (p.frenzy > 0) { ctx.globalAlpha = 0.35; ctx.drawImage(G.heroSpr.white[p.face > 0 ? 'r' : 'l'], Math.round(p.x) - 8 - p.face * 5 + sh, 134); ctx.globalAlpha = 1; }
+    ctx.drawImage(set[fr], Math.round(p.x) - 8 + sh, 134);
+    R(ctx, Math.round(p.x) - FEED_REACH + sh, 157, FEED_REACH * 2, 1, '#2f6bff');
+  }
+  drawParticles(ctx, 0);
+  for (let k = 0; k < this.pops.length; k++) {
+    const q = this.pops[k];
+    if (q.t > 0.6 && ((G.t * 16) | 0) % 2) continue;
+    drawText(ctx, q.text, Math.max(30, Math.min(VW - 30, Math.round(q.x))), Math.round(q.y - 10 - q.t * 22), q.col, { align: 'center', shadow: '#07060c' });
+  }
+  // header and HUD
+  R(ctx, 0, 0, VW, 13, '#16213f'); R(ctx, 0, 13, VW, 1, '#22305a');
+  drawText(ctx, 'MARKETPLACE', 6, 3, '#ffffff');
+  box(ctx, 78, 2, 74, 9, '#0b1226', '#2f4070'); drawText(ctx, st.phase === 'wheel' ? 'MOON WHEEL' : 'SEARCH...', 82, 3, '#6b7190');
+  drawText(ctx, st.phase === 'wheel' ? 'FOUND IT' : 'SCROLL ' + (st.wave + 1) + '/' + this.def.feed.waves.length, VW - 5, 3, '#b9c6ea', { align: 'right' });
+  R(ctx, 0, 14, VW, 10, 'rgba(7,6,12,0.55)');
+  for (let k = 0; k < p.maxHp; k++) ctx.drawImage(k < p.hp ? SPR.heart : SPR.heartEmpty, 4 + k * 8, 15);
+  const fs = this.def.facts || [];
+  drawText(ctx, 'FACTS ' + fs.filter((k) => factFound(k)).length + '/' + fs.length, VW / 2, 16, '#7ed957', { align: 'center' });
+  drawText(ctx, ('00000' + ((G.run ? G.run.score : 0) + st.score)).slice(-6), VW - 4, 16, '#ffffff', { align: 'right' });
+  if (this.toast) {
+    ctx.globalAlpha = 0.8; R(ctx, 4, 26, 232, 31, '#07060c'); ctx.globalAlpha = 1;
+    R(ctx, 4, 26, 232, 1, '#7ed957');
+    ctx.drawImage(G.heroSpr.portrait, 0, 0, 16, 10, 4, 31, 32, 20);
+    this.toast.typer.draw(ctx, 40, 30, '#d2ffab');
+  }
+  if (this.hintT > 0 && !this.toast) drawText(ctx, 'CATCH TRUE STUFF   B: FLAG SCAMS', VW / 2, 64, '#ffffff', { align: 'center', shadow: '#07060c' });
+  if (this.msg) drawText(ctx, this.msg.text, VW / 2, 74, ((G.t * 8) | 0) % 2 ? '#ffffff' : '#f2c230', { align: 'center', shadow: '#07060c' });
+  if (st.done && this.endT > 0.5) {
+    dim(ctx, 0.55);
+    box(ctx, 44, 44, 152, 70, '#0a0818', '#2f6bff');
+    drawText(ctx, 'LINK FOLLOWED', VW / 2, 52, '#ffffff', { align: 'center' });
+    R(ctx, 60, 63, 120, 1, '#2f6bff');
+    drawText(ctx, 'FACTS', 60, 70, '#b9c6ea'); drawText(ctx, fs.filter((k) => factFound(k)).length + '/' + fs.length, 180, 70, '#f2c230', { align: 'right' });
+    drawText(ctx, 'SCAMS FLAGGED', 60, 82, '#b9c6ea'); drawText(ctx, String(st.kos), 180, 82, '#f2c230', { align: 'right' });
+    drawText(ctx, 'TIME', 60, 94, '#b9c6ea'); drawText(ctx, fmtTime(this.time), 180, 94, '#f2c230', { align: 'right' });
+  }
+  if (G.paused) {
+    dim(ctx, 0.6);
+    drawText(ctx, 'PAUSED', VW / 2, 64, '#ffffff', { scale: 2, align: 'center' });
+    drawText(ctx, 'START TO RESUME', VW / 2, 90, '#b9c6ea', { align: 'center' });
+  }
+  if (this.card) this.card.draw(ctx);
+};
+// ==== 16d_scene_deduce.js ====
+// ---------------------------------------------------------------------------
+// DEDUCE levels. The evidence board: real records and his own theories pinned
+// side by side. String the real ones in the order they happened (A) and tear
+// the theories down (B). A wrong move costs yarn; run out and the string comes
+// down (torn theories stay torn). The state is pure so the test bot can solve it.
+// ---------------------------------------------------------------------------
+const DED_W = 72, DED_H = 24, DED_X = [6, 84, 162], DED_Y = [26, 52, 78];
+
+function dedRng(seed) {
+  let s = seed | 0;
+  return function () {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function newDeduceState(def, hero, seed) {
+  const d = def.deduce, rnd = dedRng(seed), ids = d.cards.map((c) => c.id);
+  let order = ids.map((c, k) => k);
+  for (let tries = 0; tries < 30; tries++) {                // shuffle, but never leave the story in reading order
+    order = ids.map((c, k) => k);
+    for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); const tmp = order[k]; order[k] = order[j]; order[j] = tmp; }
+    const pos = d.chain.map((id) => order.indexOf(ids.indexOf(id)));
+    if (pos.some((p, k) => k > 0 && p < pos[k - 1])) break;
+  }
+  const cards = order.map((ci, slot) => {
+    const c = d.cards[ci];
+    return { id: c.id, head: c.head, text: c.text, debunk: c.debunk || '', real: d.chain.indexOf(c.id) >= 0, slot: slot,
+      state: 'open', n: 0, jx: Math.round((rnd() - 0.5) * 4), jy: Math.round((rnd() - 0.5) * 3) };
+  });
+  return { t: 0, cards: cards, chain: d.chain.slice(), next: 0, cur: 0, hp: hero.hp, maxHp: hero.hp,
+    score: 0, kos: 0, deaths: 0, hits: 0, slips: 0, done: false, sim: false, ev: [], note: null };
+}
+function emitD(st, name, a, b) { if (!st.sim) st.ev.push([name, a, b]); }
+function dedOpenTheories(st) { return st.cards.filter((c) => !c.real && c.state === 'open').length; }
+function dedCardXY(c) { return { x: DED_X[c.slot % 3] + c.jx, y: DED_Y[(c.slot / 3) | 0] + c.jy }; }
+function dedSlotAt(x, y) {
+  for (let s = 0; s < 9; s++) {
+    const cx = DED_X[s % 3], cy = DED_Y[(s / 3) | 0];
+    if (x >= cx - 2 && x < cx + DED_W + 2 && y >= cy - 2 && y < cy + DED_H + 2) return s;
+  }
+  return -1;
+}
+function dedHurt(st) {
+  st.hp--; st.hits++; st.slips++;
+  emitD(st, 'hurt', st.cur);
+  if (st.hp > 0) return;
+  st.deaths++; st.hp = st.maxHp; st.next = 0;               // the yarn tangles: the string comes down
+  st.cards.forEach((c) => { if (c.state === 'strung') { c.state = 'open'; c.n = 0; } });
+  st.note = { kind: 'bad', head: 'THE YARN TANGLED', text: 'EVERYTHING COMES OFF THE STRING. THE TORN ONES STAY TORN.' };
+  emitD(st, 'tangle');
+}
+function dedCheckDone(def, st) {
+  if (st.next < st.chain.length) return;
+  if (dedOpenTheories(st) > 0) {
+    st.note = { kind: 'info', head: 'THE STRING IS DONE', text: 'NOW TEAR DOWN WHAT IS NOT EVIDENCE. B TEARS A CARD DOWN.' };
+    return;
+  }
+  st.done = true;
+  if (st.slips === 0) { st.score += 500; emitD(st, 'clean'); }
+  emitD(st, 'done');
+}
+// act: 'l', 'r', 'a' (string it), 'b' (tear it down), or a slot number to point at.
+function dedAct(def, st, act) {
+  if (st.done) return;
+  const n = st.cards.length;
+  if (typeof act === 'number') { if (act !== st.cur) { st.cur = act; st.note = null; emitD(st, 'move'); } return; }
+  if (act === 'l' || act === 'r') { st.cur = (st.cur + (act === 'l' ? n - 1 : 1)) % n; st.note = null; emitD(st, 'move'); return; }
+  const c = st.cards[st.cur];
+  if (c.state !== 'open') {
+    st.note = { kind: 'info', head: c.state === 'strung' ? 'ALREADY ON THE STRING' : 'ALREADY TORN DOWN', text: 'PICK ANOTHER CARD WITH < >.' };
+    emitD(st, 'nope'); return;
+  }
+  if (act === 'a') {
+    if (!c.real) {                                          // stringing a theory: it falls apart, and so do you
+      c.state = 'torn';
+      st.note = { kind: 'bad', head: 'THAT IS NOT EVIDENCE', text: c.debunk };
+      dedHurt(st);
+      dedCheckDone(def, st);
+      return;
+    }
+    const k = st.chain.indexOf(c.id), early = k - st.next;
+    if (early > 0) {
+      st.note = { kind: 'bad', head: 'TOO SOON', text: st.next === 0 ? 'START WITH THE THING ITSELF.' :
+        (early === 1 ? 'ONE THING HAPPENED BEFORE THIS.' : early + ' THINGS HAPPENED BEFORE THIS.') };
+      dedHurt(st); return;
+    }
+    c.state = 'strung'; st.next++; c.n = st.next; st.score += 200;
+    st.note = { kind: 'good', head: 'STRUNG #' + c.n, text: c.text };
+    emitD(st, 'strung', st.cur);
+    const fi = (def.deduce.factAt || {})[c.id];
+    if (fi !== undefined) emitD(st, 'fact', fi);
+    dedCheckDone(def, st);
+    return;
+  }
+  if (act === 'b') {
+    if (c.real) {
+      st.note = { kind: 'bad', head: 'THAT ONE IS REAL', text: 'IT STAYS ON THE BOARD. STRING IT WITH A.' };
+      dedHurt(st); return;
+    }
+    c.state = 'torn'; st.kos++; st.score += 150;
+    st.note = { kind: 'good', head: 'DEBUNKED', text: c.debunk };
+    emitD(st, 'torn', st.cur);
+    dedCheckDone(def, st);
+  }
+}
+
+function DeduceScene(i) { this.i = i; }
+DeduceScene.prototype.enter = function () {
+  this.def = EPISODE.stages[this.i];
+  this.st = newDeduceState(this.def, G.hero, (EPISODE.number * 2654435761 + this.i * 40503) | 0);
+  this.time = 0; this.endT = 0; this.pops = []; this.msg = null; this.card = null; this.jingled = false;
+  this.said = 0; this.toast = null; this.noteT = 0;
+  G.paused = false;
+  this.think(0);
+  playSong(this.def.music || 'deduce');
+};
+DeduceScene.prototype.think = function (k) {
+  const th = this.def.deduce.thoughts || [];
+  if (th[k]) { this.toast = { typer: new Typer(th[k], 31, 44, 'blip'), life: 0 }; this.said = k + 1; }
+};
+DeduceScene.prototype.pop = function (x, y, text, col) { this.pops.push({ x: x, y: y, t: 0, text: text, col: col }); };
+DeduceScene.prototype.onEvent = function (e) {
+  const st = this.st, c = typeof e[1] === 'number' ? st.cards[e[1]] : null, xy = c ? dedCardXY(c) : null;
+  switch (e[0]) {
+    case 'move': sfx('move'); break;
+    case 'nope': sfx('bump'); break;
+    case 'strung': sfx('string'); sfx('clue'); burst(xy.x + DED_W / 2, xy.y + 3, 10, ['#e02f3f', '#ffffff'], 50, 0.45, 0); this.pop(xy.x + DED_W / 2, xy.y + 4, '+200', '#f2c230'); break;
+    case 'torn': sfx('poof'); burst(xy.x + DED_W / 2, xy.y + 11, 14, ['#ece6d2', '#b9b09a', '#e02f3f'], 70, 0.5); this.pop(xy.x + DED_W / 2, xy.y + 4, 'DEBUNKED +150', '#7ed957'); break;
+    case 'hurt': sfx('hurt'); G.shake = 0.3; if (xy) burst(xy.x + DED_W / 2, xy.y + 11, 8, ['#e02f3f', '#ffffff'], 60, 0.4); break;
+    case 'tangle': sfx('die'); G.shake = 0.6; this.msg = { text: 'THE YARN TANGLED. STRING IT AGAIN.', t: 2.4 }; break;
+    case 'fact': this.card = uncoverFact(e[1]); break;
+    case 'clean': this.msg = { text: 'NO MISTAKES. +500', t: 2.4 }; break;
+    case 'done': sfx('exit'); break;
+    default: break;
+  }
+};
+DeduceScene.prototype.finish = function () {
+  const r = G.run, st = this.st;
+  r.deaths += st.deaths; r.kos += st.kos; r.hits += st.hits; r.time += this.time; r.score += st.score;
+  nextLevel(this.i);
+};
+DeduceScene.prototype.update = function (dt) {
+  if (this.card) { if (!this.card.update(dt)) this.card = null; return; }
+  const st = this.st;
+  if (G.press.start && !st.done) { G.paused = !G.paused; sfx('move'); }
+  if (G.paused) return;
+  st.t += dt;
+  if (!st.done) {
+    let act = null;
+    if (G.tap) {
+      const s = dedSlotAt(G.tap.x, G.tap.y);
+      if (s >= 0) act = s === st.cur ? 'a' : s;
+    } else if (G.press.l) act = 'l';
+    else if (G.press.r) act = 'r';
+    else if (G.press.b) act = 'b';
+    else if (G.press.a && !G.press.start) act = 'a';
+    if (act !== null) {
+      this.toast = null;
+      dedAct(this.def, st, act);
+      if (st.note) this.noteT = 5;
+      for (let k = 0; k < st.ev.length; k++) this.onEvent(st.ev[k]);
+      st.ev.length = 0;
+      if (this.said === 1 && (st.hits > 0 || st.kos > 0)) this.think(1);
+    }
+    if (this.said === 1 && st.t > 14) this.think(1);
+    this.time += dt;
+  }
+  stepParticles(dt);
+  for (let k = 0; k < this.pops.length; k++) this.pops[k].t += dt;
+  this.pops = this.pops.filter((q) => q.t < 0.9);
+  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt);
+  if (this.noteT > 0) { this.noteT -= dt; if (this.noteT <= 0) st.note = null; }
+  if (this.msg) { this.msg.t -= dt; if (this.msg.t <= 0) this.msg = null; }
+  if (this.toast) { const tp = this.toast; if (!tp.typer.update(dt)) { tp.life += dt; if (tp.life > 3.2) this.toast = null; } }
+  if (st.done) {
+    this.endT += dt;
+    if (!this.jingled) { this.jingled = true; stopSong(); playSong('clear'); }
+    if (this.endT > 3.4 || (G.press.a && this.endT > 1.0)) this.finish();
+  }
+};
+
+function drawCork(ctx) {
+  R(ctx, 0, 0, VW, VH, '#6b4a2a');
+  R(ctx, 2, 2, VW - 4, VH - 4, '#a9793f');
+  for (let y = 4; y < VH - 4; y += 3) for (let x = 4 + (y % 2); x < VW - 4; x += 5) R(ctx, x, y, 1, 1, ((x * 7 + y * 3) % 5) ? '#9a6c36' : '#b98a4c');
+}
+function drawYarn(ctx, x0, y0, x1, y1) {
+  line(ctx, x0, y0 + 1, x1, y1 + 1, '#8f1524');
+  line(ctx, x0, y0, x1, y1, '#e02f3f');
+}
+DeduceScene.prototype.draw = function (ctx) {
+  const st = this.st;
+  const sh = G.shake > 0 && !REDUCED ? Math.round(Math.sin(G.t * 90) * Math.min(3, G.shake * 5)) : 0;
+  drawCork(ctx);
+  // cards
+  const pinAt = {};
+  st.cards.forEach((c, k) => {
+    const p = dedCardXY(c), on = k === st.cur && !st.done, lift = on ? -2 : 0, x = p.x + sh, y = p.y + lift;
+    R(ctx, p.x + 2 + sh, p.y + 3, DED_W, DED_H, '#4a3018');
+    if (c.state === 'torn') {
+      box(ctx, x, y, DED_W, DED_H, '#8f7f62', on ? '#f2c230' : '#6b5d45');
+      line(ctx, x + 3, y + 3, x + DED_W - 4, y + DED_H - 4, '#5a4d38');
+      drawText(ctx, c.head, x + DED_W / 2, y + 8, '#4a3f2e', { align: 'center' });
+      R(ctx, x + DED_W - 29, y + 15, 27, 8, '#7ed957');
+      drawText(ctx, 'FAKE', x + DED_W - 27, y + 16, '#101426');
+    } else {
+      const strung = c.state === 'strung';
+      box(ctx, x, y, DED_W, DED_H, on ? '#ffffff' : (strung ? '#fff6dc' : '#ece6d2'), on ? '#f2c230' : (strung ? '#e02f3f' : '#b9b09a'));
+      drawText(ctx, c.head, x + DED_W / 2, y + 8, '#101426', { align: 'center' });
+      if (strung) { R(ctx, x + 2, y + 15, 11, 8, '#e02f3f'); drawText(ctx, String(c.n), x + 5, y + 16, '#ffffff'); }
+      else for (let d = 6; d < DED_W - 6; d += 3) R(ctx, x + d, y + 19, 1, 1, '#c9c0a6');
+    }
+    pinAt[c.n] = { x: x + DED_W / 2, y: y + 2 };
+    c._px = x + DED_W / 2; c._py = y + 2;
+  });
+  // the string, pin to pin, then a loose end reaching for the card under the cursor
+  for (let k = 1; k < st.next; k++) if (pinAt[k] && pinAt[k + 1]) drawYarn(ctx, pinAt[k].x, pinAt[k].y, pinAt[k + 1].x, pinAt[k + 1].y);
+  const cur = st.cards[st.cur];
+  if (st.next > 0 && !st.done && cur.state === 'open' && pinAt[st.next] && ((G.t * 3) | 0) % 2 === 0) {
+    const a = pinAt[st.next], dx = cur._px - a.x, dy = cur._py - a.y, len = Math.max(1, Math.hypot(dx, dy));
+    for (let d = 0; d < len; d += 4) R(ctx, Math.round(a.x + (dx * d) / len), Math.round(a.y + (dy * d) / len), 1, 1, '#ff9a9a');
+  }
+  st.cards.forEach((c) => {                                  // pins on top of the yarn
+    R(ctx, c._px - 2, c._py - 1, 4, 4, c.state === 'torn' ? '#6b5d45' : '#e02f3f'); R(ctx, c._px - 1, c._py - 1, 1, 1, '#ff9a9a');
+  });
+  drawParticles(ctx, 0);
+  for (let k = 0; k < this.pops.length; k++) {
+    const q = this.pops[k];
+    if (q.t > 0.6 && ((G.t * 16) | 0) % 2) continue;
+    drawText(ctx, q.text, Math.max(40, Math.min(VW - 40, Math.round(q.x))), Math.round(q.y - 6 - q.t * 20), q.col, { align: 'center', shadow: '#07060c' });
+  }
+  // header and HUD
+  R(ctx, 0, 0, VW, 13, '#101426'); R(ctx, 0, 13, VW, 1, '#2a2850');
+  drawText(ctx, 'EVIDENCE BOARD', 6, 3, '#ffffff');
+  drawText(ctx, 'STRING ' + st.next + '/' + st.chain.length, VW - 5, 3, '#f2c230', { align: 'right' });
+  R(ctx, 0, 14, VW, 10, 'rgba(7,6,12,0.55)');
+  for (let k = 0; k < st.maxHp; k++) ctx.drawImage(k < st.hp ? SPR.heart : SPR.heartEmpty, 4 + k * 8, 15);
+  const fs = this.def.facts || [];
+  drawText(ctx, 'FACTS ' + fs.filter((k) => factFound(k)).length + '/' + fs.length, VW / 2, 16, '#7ed957', { align: 'center' });
+  drawText(ctx, ('00000' + ((G.run ? G.run.score : 0) + st.score)).slice(-6), VW - 4, 16, '#ffffff', { align: 'right' });
+  // the panel: a thought, the last verdict, or the card under the cursor
+  if (this.toast) {
+    ctx.globalAlpha = 0.92; R(ctx, 4, 104, 232, 42, '#07060c'); ctx.globalAlpha = 1;
+    R(ctx, 4, 104, 232, 1, '#7ed957');
+    ctx.drawImage(G.heroSpr.portrait, 0, 0, 16, 10, 6, 112, 32, 20);
+    this.toast.typer.draw(ctx, 42, 109, '#d2ffab');
+  } else {
+    const nt = st.note, c = st.cards[st.cur];
+    let head, text, col, fill = '#f4f1e8';
+    if (nt) { head = nt.head; text = nt.text; col = nt.kind === 'bad' ? '#c4202f' : (nt.kind === 'good' ? '#2f7a4a' : '#2f4fa0'); }
+    else if (c.state === 'torn') { head = c.head + ': DEBUNKED'; text = c.debunk; col = '#2f7a4a'; fill = '#e6ead8'; }
+    else { head = c.head + (c.state === 'strung' ? '  (STRUNG #' + c.n + ')' : ''); text = c.text; col = '#6b4a2a'; }
+    box(ctx, 4, 104, 232, 42, fill, '#101426');
+    drawText(ctx, head, 10, 108, col);
+    drawTextBlock(ctx, wrapText(text, 36).slice(0, 3), 10, 118, '#101426');
+  }
+  R(ctx, 0, 148, VW, 12, '#101426');
+  if (this.msg) drawText(ctx, this.msg.text, VW / 2, 151, ((G.t * 8) | 0) % 2 ? '#ffffff' : '#f2c230', { align: 'center' });
+  else drawText(ctx, '< > PICK   A: STRING IT   B: TEAR DOWN', VW / 2, 151, '#b9c6ea', { align: 'center' });
+  if (st.done && this.endT > 0.5) {
+    dim(ctx, 0.55);
+    box(ctx, 44, 40, 152, 74, '#0a0818', '#2f6bff');
+    drawText(ctx, 'CASE CLOSED', VW / 2, 48, '#ffffff', { align: 'center' });
+    R(ctx, 60, 59, 120, 1, '#2f6bff');
+    drawText(ctx, 'FACTS', 60, 66, '#b9c6ea'); drawText(ctx, fs.filter((k) => factFound(k)).length + '/' + fs.length, 180, 66, '#f2c230', { align: 'right' });
+    drawText(ctx, 'DEBUNKED', 60, 78, '#b9c6ea'); drawText(ctx, st.kos + '/' + st.cards.filter((c) => !c.real).length, 180, 78, '#f2c230', { align: 'right' });
+    drawText(ctx, 'MISTAKES', 60, 90, '#b9c6ea'); drawText(ctx, String(st.slips), 180, 90, '#f2c230', { align: 'right' });
+    drawText(ctx, 'TIME', 60, 102, '#b9c6ea'); drawText(ctx, fmtTime(this.time), 180, 102, '#f2c230', { align: 'right' });
+  }
+  if (G.paused) {
+    dim(ctx, 0.6);
+    drawText(ctx, 'PAUSED', VW / 2, 64, '#ffffff', { scale: 2, align: 'center' });
+    drawText(ctx, 'START TO RESUME', VW / 2, 90, '#b9c6ea', { align: 'center' });
+  }
+  if (this.card) this.card.draw(ctx);
+};
+// ==== 16e_board.js ====
+// ---------------------------------------------------------------------------
+// The board: every story from the last three months, pinned. The latest week
+// sits in the middle with NEW on its corner; older ones scatter around it,
+// tied together with red yarn. Stars are the players' average rating.
+// Below the screen: the full dated list, and notes for the story in view.
+// ---------------------------------------------------------------------------
+const BOARD_DAYS = 91;
+const BOARD_AREA = { x: 4, y: 18, w: 232, h: 96 };
+const BOARD_CX = 120, BOARD_CY = 66;
+
+function boardEpisodes() {
+  const all = EPISODES.slice().reverse(), d0 = epDay(all[0]);
+  return all.filter((ep) => d0 - epDay(ep) < BOARD_DAYS);
+}
+function isFresh(ep) { return epDay(EPISODES[EPISODES.length - 1]) - epDay(ep) < 7; }
+function rectsHit(a, b, m) { return a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y; }
+function shortDate(ep) { return String(ep.date).replace(/, \d{4}$/, ''); }
+
+function boardLayout(list) {
+  const A = BOARD_AREA, out = [];
+  const fresh = list.filter(isFresh), rest = list.slice(fresh.length);
+  // the latest week, in the middle: one big card, or a small cluster
+  const L = fresh.length, w = L === 1 ? 88 : (L === 2 ? 74 : 60), cols = Math.min(3, L), chars = Math.floor((w - 10) / 6);
+  const rows = [];
+  for (let k = 0; k < L; k += cols) rows.push(fresh.slice(k, k + cols));
+  const maxLines = L > 3 ? 2 : (L > 1 ? 3 : 4);
+  const cardH = (ep) => 14 + Math.min(maxLines, wrapText(ep.title, chars).length) * 8 + 11;
+  const rowH = rows.map((r) => Math.max.apply(null, r.map(cardH)));
+  let y = Math.round(BOARD_CY - (rowH.reduce((a, b) => a + b, 0) + (rows.length - 1) * 5) / 2);
+  rows.forEach((r, ri) => {
+    let x = Math.round(BOARD_CX - (r.length * w + (r.length - 1) * 6) / 2);
+    r.forEach((ep) => { out.push({ ep: ep, x: x, y: y, w: w, h: rowH[ri], kind: 'big', lines: maxLines, chars: chars }); x += w + 6; });
+    y += rowH[ri] + 5;
+  });
+  // everything older, scattered around it, newest closest; smaller notes once the board fills up
+  const tiers = [{ w: 52, h: 30, kind: 'note' }, { w: 38, h: 21, kind: 'tag' }, { w: 24, h: 12, kind: 'pin' }];
+  for (let ti = 0; ti < tiers.length; ti++) {
+    const T = tiers[ti], placed = out.slice(), res = [];
+    let ok = true;
+    for (let i = 0; i < rest.length; i++) {
+      const ang = 2.75 + i * 2.39996, rad = 1 + i * 0.07;
+      const tx = BOARD_CX + Math.cos(ang) * 74 * rad, ty = BOARD_CY + Math.sin(ang) * 30 * rad;
+      let best = null, bd = Infinity;
+      for (let yy = A.y; yy + T.h <= A.y + A.h; yy += 3) {
+        for (let xx = A.x; xx + T.w <= A.x + A.w; xx += 3) {
+          const r = { x: xx, y: yy, w: T.w, h: T.h };
+          let hit = false;
+          for (let k = 0; k < placed.length && !hit; k++) hit = rectsHit(placed[k], r, 3);
+          if (hit) continue;
+          const d = Math.pow(xx + T.w / 2 - tx, 2) + Math.pow((yy + T.h / 2 - ty) * 1.7, 2);
+          if (d < bd) { bd = d; best = r; }
+        }
+      }
+      if (!best) { ok = false; break; }
+      best.ep = rest[i]; best.kind = T.kind;
+      best.x += ((rest[i].number * 37) % 3) - 1; best.y += ((rest[i].number * 53) % 3) - 1;   // a little scatter
+      placed.push(best); res.push(best);
+    }
+    if (ok || ti === tiers.length - 1) { out.push.apply(out, res); break; }
+  }
+  return out;
+}
+
+function drawOutlined(ctx, text, x, y, col, edge) {
+  [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach((o) => drawText(ctx, text, x + o[0], y + o[1], edge));
+  drawText(ctx, text, x, y, col);
+}
+function drawTick(ctx, x, y, col) {
+  [[0, 2], [1, 3], [2, 4], [3, 3], [4, 2], [5, 1], [6, 0]].forEach((p) => R(ctx, x + p[0], y + p[1], 1, 2, col));
+}
+function drawBoardCard(ctx, c, on, best, t) {
+  const ep = c.ep, lift = on ? -2 : 0, x = c.x, y = c.y + lift, rt = ratingFor(ep.number), avg = rt ? rt.avg : 0;
+  R(ctx, c.x + 2, c.y + 3, c.w, c.h, '#4a3018');
+  box(ctx, x, y, c.w, c.h, on ? '#ffffff' : '#ece6d2', on ? '#f2c230' : '#b9b09a');
+  if (c.kind === 'pin') { drawText(ctx, pad3(ep.number), x + c.w / 2, y + 3, '#101426', { align: 'center' }); return; }
+  if (c.kind === 'tag') {
+    drawText(ctx, '#' + pad3(ep.number), x + 4, y + 3, '#101426');
+    drawStars(ctx, x + 4, y + 13, avg, '#b9b09a');
+    if (best) drawTick(ctx, x + c.w - 9, y + 3, '#3b8f6b');
+    return;
+  }
+  R(ctx, x + 3, y + 3, c.w - 6, 8, '#101426');
+  drawText(ctx, 'EP ' + pad3(ep.number), x + 5, y + 4, '#f2c230');
+  if (c.kind === 'note') {
+    drawText(ctx, shortDate(ep), x + 5, y + 13, '#6b6450');
+    drawStars(ctx, x + 5, y + 22, avg, '#b9b09a');
+    if (best) drawTick(ctx, x + c.w - 11, y + 13, '#3b8f6b');
+    return;
+  }
+  if (c.w >= 80) drawText(ctx, shortDate(ep), x + c.w - 5, y + 4, '#b9c6ea', { align: 'right' });
+  drawTextBlock(ctx, wrapText(ep.title, c.chars).slice(0, c.lines), x + 5, y + 14, '#101426', { lineHeight: 8 });
+  drawStars(ctx, x + 5, y + c.h - 9, avg, '#b9b09a');
+  if (rt && rt.n && c.w >= 74) drawText(ctx, '(' + rt.n + ')', x + 38, y + c.h - 10, '#6b6450');
+  if (best) drawTick(ctx, x + c.w - 11, y + c.h - 9, '#3b8f6b');
+}
+
+const BoardScene = {
+  enter() {
+    this.t = 0; this.best = loadBest();
+    this.list = boardEpisodes();
+    this.cards = boardLayout(this.list);
+    this.sel = Math.max(0, this.list.indexOf(EPISODE));
+    if (EPISODE !== this.list[this.sel]) useEpisode(this.list[this.sel]);
+    playSong('coldopen');
+  },
+  pick(i) {
+    if (i === this.sel || i < 0 || i >= this.list.length) return;
+    this.sel = i; sfx('move');
+    useEpisode(this.list[i]);                              // the notes below follow the story in view
+  },
+  open() {
+    sfx('select');
+    useEpisode(this.list[this.sel]);
+    G.run = newRun();
+    setScene('ident', IdentScene);
+  },
+  update(dt) {
+    this.t += dt;
+    if (G.tap) {
+      let hit = null;
+      for (let k = this.cards.length - 1; k >= 0 && !hit; k--) {
+        const c = this.cards[k];
+        if (G.tap.x >= c.x - 1 && G.tap.x < c.x + c.w + 1 && G.tap.y >= c.y - 1 && G.tap.y < c.y + c.h + 1) hit = c;
+      }
+      if (!hit && G.tap.y >= 117 && G.tap.y < 147 && this.t > 0.3) { this.open(); return; }
+      if (!hit) return;
+      const i = this.list.indexOf(hit.ep);
+      if (i !== this.sel) { this.pick(i); return; }
+      if (this.t > 0.3) this.open();
+      return;
+    }
+    if (G.press.l) this.pick(this.sel - 1);                 // newer
+    if (G.press.r) this.pick(this.sel + 1);                 // older
+    if ((G.press.a || G.press.start) && this.t > 0.3) this.open();
+  },
+  draw(ctx) {
+    drawCork(ctx);
+    const pos = {};
+    this.cards.forEach((c) => { pos[c.ep.number] = c; });
+    for (let k = 0; k + 1 < this.list.length; k++) {        // red yarn, newest to oldest, pin to pin
+      const a = pos[this.list[k].number], b = pos[this.list[k + 1].number];
+      if (a && b) drawYarn(ctx, a.x + a.w / 2, a.y + 2, b.x + b.w / 2, b.y + 2);
+    }
+    const selEp = this.list[this.sel];
+    this.cards.forEach((c) => { if (c.ep !== selEp) drawBoardCard(ctx, c, false, this.best[String(c.ep.number)], this.t); });
+    this.cards.forEach((c) => { if (c.ep === selEp) drawBoardCard(ctx, c, true, this.best[String(c.ep.number)], this.t); });
+    this.cards.forEach((c) => {
+      const lift = c.ep === selEp ? -2 : 0;
+      R(ctx, c.x + c.w / 2 - 2, c.y + lift, 4, 4, '#e02f3f'); R(ctx, c.x + c.w / 2 - 1, c.y + lift, 1, 1, '#ff9a9a');
+      if (isFresh(c.ep)) drawOutlined(ctx, 'NEW', c.x + c.w - 13, c.y - 4 + lift, '#e02f3f', '#ffffff');
+    });
+    box(ctx, 70, 3, 100, 12, '#101426', '#e02f3f');
+    drawText(ctx, 'THE BOARD', VW / 2, 6, '#ffffff', { align: 'center' });
+    // the story in view
+    const ep = selEp, rt = ratingFor(ep.number), b = this.best[String(ep.number)];
+    box(ctx, 4, 117, 232, 30, '#101426', '#2a2850');
+    drawText(ctx, 'EP ' + pad3(ep.number) + '  ' + ep.date, 9, 120, '#f2c230');
+    const tag = rt ? (rt.n ? rt.avg.toFixed(1) + ' (' + rt.n + ')' : 'YOU') : 'NOT RATED';
+    drawText(ctx, tag, 231, 120, '#b9c6ea', { align: 'right' });
+    drawStars(ctx, 231 - textWidth(tag) - 34, 121, rt ? rt.avg : 0, '#4a4f6b');
+    const hl = wrapText(ep.board || ep.title, 37);
+    drawTextBlock(ctx, hl.slice(0, 2), 9, 129, '#ffffff');
+    if (hl.length < 2 && b) drawText(ctx, 'YOUR BEST: ' + b.rank, 9, 138, '#7ed957');
+    R(ctx, 0, 149, VW, 11, '#101426');
+    drawText(ctx, this.list.length > 1 ? '< > PICK A STORY    A: PLAY IT' : 'A: PLAY IT', VW / 2, 151, ((this.t * 2) | 0) % 2 ? '#ffffff' : '#b9c6ea', { align: 'center' });
+  },
+};
+
+// ---- under the screen: the episode list, the notes, ratings ----------------
+const FACTS_KEY = 'doomscroller.facts.v1';
+let NOTES_ALL = false;
+function seenFacts(num) { try { return (JSON.parse(localStorage.getItem(FACTS_KEY) || '{}') || {})[String(num)] || []; } catch (err) { return []; } }
+function markNoteFact(idx) {
+  try {
+    const all = JSON.parse(localStorage.getItem(FACTS_KEY) || '{}') || {}, k = String(EPISODE.number), got = all[k] || [];
+    if (got.indexOf(idx) < 0) { got.push(idx); all[k] = got; localStorage.setItem(FACTS_KEY, JSON.stringify(all)); }
+  } catch (err) { /* private mode: the notes still show this run */ }
+  renderNotes(EPISODE);
+}
+function factKnown(ep, idx) { return (ep === EPISODE && factFound(idx)) || seenFacts(ep.number).indexOf(idx) >= 0; }
+
+function el(tag, attrs, kids) {
+  const e = document.createElement(tag);
+  Object.keys(attrs || {}).forEach((k) => {
+    if (k === 'text') e.textContent = attrs[k];
+    else if (k === 'cls') e.className = attrs[k];
+    else e.setAttribute(k, attrs[k]);
+  });
+  (kids || []).forEach((c) => { if (c !== null && c !== undefined) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+  return e;
+}
+function extLink(text, url) { return el('a', { href: url, target: '_blank', rel: 'noopener', text: text }); }
+const SMALL_WORDS = ['a', 'an', 'and', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to'];
+function niceTitle(s) {
+  return String(s).toLowerCase().split(' ').map((w, i) => (i > 0 && SMALL_WORDS.indexOf(w) >= 0 ? w : w.replace(/[a-z]/, (c) => c.toUpperCase()))).join(' ');
+}
+function niceDate(ep) {
+  const p = String(ep.iso || '').split('-').map(Number);
+  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][(p[1] || 1) - 1];
+  return p.length === 3 ? m + ' ' + p[2] + ', ' + p[0] : niceTitle(ep.date);
+}
+function starsEl(avg) {
+  const half = Math.round(avg * 2) / 2;
+  return el('span', { cls: 'ds-stars', role: 'img', 'aria-label': half ? half + ' out of 5 stars' : 'No stars yet' },
+    [el('span', { cls: 'ds-stars-fill', style: 'width:' + (Math.floor(half) * 12 + (half % 1 ? 6 : 0)) + 'px' })]);
+}
+function ratingWords(r) {
+  if (!r) return 'Not rated yet';
+  if (!r.n) return 'Your rating';
+  return r.avg.toFixed(1) + ' from ' + r.n + (r.n === 1 ? ' player' : ' players');
+}
+function storyLink(ep) { return ep.link || (ep.notes && ep.notes.sources && ep.notes.sources[0]) || (ep.sources && ep.sources[0]) || null; }
+
+function renderEpisodeList() {
+  const ol = document.getElementById('ds-eplist-items'), lab = document.querySelector('#ds-eplist .eplist-label');
+  if (!ol) return;
+  ol.textContent = '';
+  EPISODES.slice().reverse().forEach((ep) => {
+    const r = ratingFor(ep.number), link = storyLink(ep), best = loadBest()[String(ep.number)];
+    const title = link ? extLink(niceTitle(ep.title), link.url) : el('span', { text: niceTitle(ep.title) });
+    title.classList.add('ep-title');
+    ol.appendChild(el('li', { cls: 'ep-row' + (ep === EPISODE ? ' is-current' : '') }, [
+      el('span', { cls: 'ep-date' }, [niceDate(ep) + ' · EP ' + pad3(ep.number), isFresh(ep) ? el('span', { cls: 'ep-new', text: 'NEW' }) : null]),
+      title,
+      el('span', { cls: 'ep-meta' }, [starsEl(r ? r.avg : 0), ' ' + ratingWords(r) + (link ? ' · ' + link.name : '') + (best ? ' · your best: ' + niceTitle(best.rank) : '')]),
+      el('button', { type: 'button', cls: 'ep-play', 'data-ep': String(ep.number), 'aria-label': 'Play episode ' + pad3(ep.number) + ': ' + niceTitle(ep.title), text: 'Play' }),
+    ]));
+  });
+  if (lab) lab.textContent = 'All episodes (' + EPISODES.length + ')';
+}
+function renderRating() {
+  const span = document.getElementById('ds-rate');
+  if (!span) return;
+  const r = ratingFor(EPISODE.number), mine = myRating(EPISODE.number);
+  span.textContent = '';
+  span.appendChild(starsEl(r ? r.avg : 0));
+  span.appendChild(document.createTextNode(' ' + ratingWords(r) + (mine ? '. You gave it ' + mine + (mine === 1 ? ' star.' : ' stars.') : '. Finish it to rate it.')));
+}
+function refreshEpisodeList() { renderEpisodeList(); renderRating(); }
+function showRated() { refreshEpisodeList(); }
+
+function renderNotes(ep) {
+  const box = document.getElementById('ds-notes');
+  if (!box) return;
+  box.textContent = '';
+  const link = storyLink(ep);
+  box.appendChild(el('h2', {}, ['EP ' + pad3(ep.number) + ': ', link ? extLink(niceTitle(ep.title), link.url) : niceTitle(ep.title)]));
+  box.appendChild(el('p', { cls: 'ep-line' }, [niceDate(ep) + '. ', link ? el('span', {}, ['The story: ', extLink(link.name, link.url), '.']) : null]));
+  box.appendChild(el('p', { cls: 'ep-line', id: 'ds-rate' }));
+  box.appendChild(el('h3', { text: 'What is real' }));
+  box.appendChild(el('p', { text: (ep.notes && ep.notes.text) || '' }));
+  const srcs = (ep.notes && ep.notes.sources) || ep.sources || [];
+  if (hasFacts(ep)) {
+    const got = ep.facts.filter((f, i) => factKnown(ep, i)).length;
+    box.appendChild(el('h3', { text: 'Facts in this episode: ' + got + ' of ' + ep.facts.length + ' found' }));
+    const ol = el('ol', { cls: 'facts' }), hidden = [];
+    ep.facts.forEach((f, i) => {
+      if (!NOTES_ALL && !factKnown(ep, i)) {
+        const lvl = ep.stages.findIndex((s) => (s.facts || []).indexOf(i) >= 0);
+        const last = hidden[hidden.length - 1];
+        if (last && last.lvl === lvl) last.n++; else hidden.push({ lvl: lvl, n: 1 });
+        return;
+      }
+      const kids = [f.text + ' '];
+      f.src.forEach((k, j) => { if (srcs[k]) { kids.push(j ? ', ' : '('); kids.push(extLink(srcs[k].name, srcs[k].url)); } });
+      if (f.src.length) kids.push(')');
+      ol.appendChild(el('li', {}, kids));
+    });
+    if (ol.childNodes.length) box.appendChild(ol);
+    if (hidden.length) {
+      const where = hidden.map((h) => h.n + ' in ' + (h.lvl >= 0 ? niceTitle(ep.stages[h.lvl].name) : 'the episode'));
+      const btn = el('button', { type: 'button', cls: 'linkish', text: 'Show them anyway' });
+      btn.addEventListener('click', () => { NOTES_ALL = true; renderNotes(EPISODE); });
+      box.appendChild(el('p', { cls: 'fact-locked' }, ['Still hidden: ' + where.join(', ') + '. ', btn]));
+    }
+  }
+  if (srcs.length) {
+    const kids = ['Sources: '];
+    srcs.forEach((s, i) => { if (i) kids.push(', '); kids.push(extLink(s.name, s.url)); });
+    kids.push('.');
+    box.appendChild(el('p', {}, kids));
+  }
+  renderRating();
+  const cur = document.querySelectorAll('#ds-eplist-items .ep-row');
+  cur.forEach((li) => { const b = li.querySelector('.ep-play'); li.classList.toggle('is-current', !!b && b.getAttribute('data-ep') === String(ep.number)); });
+}
+
+function playEpisode(num) {
+  const ep = EPISODES.find((e) => e.number === num);
+  if (!ep) return;
+  audioInit();
+  useEpisode(ep);
+  G.run = newRun(); G.paused = false;
+  stopSong();
+  setScene('ident', IdentScene);
+  const list = document.getElementById('ds-eplist');
+  if (list) list.open = false;
+  try { G.canvas.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' }); } catch (err) { /* old browsers */ }
+}
+function wireEpisodeList() {
+  const ol = document.getElementById('ds-eplist-items');
+  if (!ol) return;
+  ol.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('.ep-play') : null;
+    if (!b) return;
+    e.preventDefault(); b.blur();
+    playEpisode(Number(b.getAttribute('data-ep')));
+  });
+}
 // ==== 17_main.js ====
 // ---------------------------------------------------------------------------
 // Boot, input wiring, main loop.
@@ -4828,7 +6291,7 @@ function wireInput(root) {
   });
   window.addEventListener('blur', () => { G.held.l = G.held.r = G.held.j = G.held.t = G.held.start = false; });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && G.sceneName === 'play' && !G.scene.st.done) G.paused = true;
+    if (document.hidden && ['play', 'feed', 'deduce'].indexOf(G.sceneName) >= 0 && !G.scene.st.done) G.paused = true;
     if (document.hidden && Sound.silent) Sound.silent.pause();
   });
 
@@ -4906,6 +6369,7 @@ function boot() {
   buildSprites(); buildTiles(); buildBackgrounds();
   EPISODES.forEach((ep) => ep.heroes.forEach((h) => { if (!G.heroSprites[h.id]) G.heroSprites[h.id] = buildHero(h); }));
   useEpisode(EPISODE);
+  renderEpisodeList(); wireEpisodeList(); fetchRatings();
   G.hero = EPISODE.heroes[0]; G.heroSpr = G.heroSprites[G.hero.id];
   G.run = newRun();
   wireInput(root);
@@ -4933,7 +6397,10 @@ function boot() {
     G: G, get EPISODE() { return EPISODE; }, EPISODES: EPISODES, useEpisode: useEpisode, CHUNKS: CHUNKS, SONGS: SONGS, PHYS: PHYS,
     tick: tick, render: render, setScene: setScene, buildLevel: buildLevel, newState: newState, stepWorld: stepWorld,
     scenes: { TitleScene: TitleScene, BoardScene: BoardScene, IdentScene: IdentScene, ColdOpenScene: ColdOpenScene, CrawlScene: CrawlScene, SelectScene: SelectScene,
-      StageIntroScene: StageIntroScene, PlayScene: PlayScene, EndingScene: EndingScene, RealityScene: RealityScene, ResultsScene: ResultsScene },
+      StageIntroScene: StageIntroScene, PlayScene: PlayScene, FeedScene: FeedScene, DeduceScene: DeduceScene, EndingScene: EndingScene, RealityScene: RealityScene, ResultsScene: ResultsScene },
+    newFeedState: newFeedState, stepFeed: stepFeed, newDeduceState: newDeduceState, dedAct: dedAct, makeLevelScene: makeLevelScene,
+    boardEpisodes: boardEpisodes, boardLayout: boardLayout, ratingFor: ratingFor, submitRating: submitRating, fetchRatings: fetchRatings,
+    playEpisode: playEpisode, uncoverFact: uncoverFact, foundCount: foundCount, newRun: newRun,
     advance(sec, step) { const s = step || 1 / 60; for (let t = 0; t < sec; t += s) tick(s); render(); },
     compileSong: compileSong, audioInit: audioInit, playSong: playSong, stopSong: stopSong, sfx: sfx, Sound: Sound, soundLive: soundLive,
   };
