@@ -23,3 +23,5 @@ Simple apps. Ship fast.
 ## Contact
 
 support@nomadjackalope.io
+
+This site counts visits with [GoatCounter](https://www.goatcounter.com): no cookies, no personal data.

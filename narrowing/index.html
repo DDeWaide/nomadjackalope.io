@@ -48,6 +48,7 @@
   footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
   footer a { color: var(--fg); }
 </style>
+<script src="/stats.js" async></script>
 </head>
 <body>
 <main>
@@ -76,5 +77,29 @@
 
   <footer><a href="/">NomadJackalope</a> &middot; Simple apps. Ship fast.</footer>
 </main>
+<script>
+// Site stats (stats.js): one "play" per page view, then how far people watch (25/50/75/100%).
+(function () {
+  var v = document.querySelector(".player video");
+  if (!v) return;
+  var sent = {};
+  function stat(key, title) {
+    if (sent[key] || !window.njStat) return;
+    sent[key] = true;
+    window.njStat("narrowing/" + key, "The Narrowing: " + title);
+  }
+  v.addEventListener("play", function () { stat("play", "play"); });
+  v.addEventListener("timeupdate", function () {
+    if (!v.duration) return;
+    var f = v.currentTime / v.duration;
+    if (f >= 0.25) stat("watched-25", "watched 25%");
+    if (f >= 0.50) stat("watched-50", "watched 50%");
+    if (f >= 0.75) stat("watched-75", "watched 75%");
+  });
+  v.addEventListener("ended", function () { stat("watched-100", "watched to the end"); });
+  var dl = document.querySelector("a[download]");
+  if (dl) dl.addEventListener("click", function () { stat("download", "download"); });
+})();
+</script>
 </body>
 </html>

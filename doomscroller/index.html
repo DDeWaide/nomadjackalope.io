@@ -162,6 +162,7 @@ body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(-
   .printout { padding-inline: 34px; }
 }
 </style>
+<script src="/stats.js" async></script>
 </head>
 <body>
 <div class="desk" id="ds-root">
@@ -3531,6 +3532,12 @@ function newRun() {
 function setScene(name, scene) {
   G.scene = scene; G.sceneName = name; G.particles = []; G.shake = 0; G.fade = REDUCED ? 0 : 0.2;
   if (scene.enter) scene.enter();
+  if (window.njStat) {                                  // site stats (stats.js); off for test bots
+    const ep = 'doomscroller/ep' + pad3(EPISODE.number);
+    if (name === 'stageintro') njStat(ep + '/stage-' + (scene.i + 1), 'Doomscroller #' + pad3(EPISODE.number) + ': reached stage ' + (scene.i + 1));
+    else if (name === 'ending') njStat(ep + '/boss-beaten', 'Doomscroller #' + pad3(EPISODE.number) + ': beat the boss');
+    else if (name === 'results') njStat(ep + '/finished', 'Doomscroller #' + pad3(EPISODE.number) + ': finished');
+  }
 }
 // A key that goes down and up between two frames still counts for one frame.
 function pollInput() {
