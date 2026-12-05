@@ -9,6 +9,7 @@ Simple apps. Ship fast.
 - **DueReview** - Nothing slips past.
 - **[pDoom](/pdoom/)** - Daily AI risk + hope tracker
 - **EmojiTap** - Tap, Build, Conquer
+- **[Doomscroller](/doomscroller/)** - Today's news, badly understood. Play it in your browser.
 
 ## Legal
 
