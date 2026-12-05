@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Narrowing: did songs get dumber?</title>
+<meta name="description" content="A five-minute data video. We counted the lyrics of 800 Billboard Hot 100 hits across five genres, 1990 to 2020. Vocabulary held steady. The songs started looping.">
+<link rel="canonical" href="https://nomadjackalope.io/narrowing/">
+<meta name="theme-color" content="#1a1a18">
+<meta property="og:type" content="video.other">
+<meta property="og:site_name" content="NomadJackalope">
+<meta property="og:title" content="The Narrowing: did songs get dumber?">
+<meta property="og:description" content="We counted the lyrics of 800 Billboard hits, 1990 to 2020. Same words. More loops.">
+<meta property="og:url" content="https://nomadjackalope.io/narrowing/">
+<meta property="og:image" content="https://nomadjackalope.io/narrowing/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Title card reading: Songs got dumber. So we counted.">
+<meta property="og:video" content="https://nomadjackalope.io/narrowing/the-narrowing.mp4">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="1920">
+<meta property="og:video:height" content="1080">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --bg: #1a1a18; --fg: #ecebe6; --muted: #9a9a94; --accent: #d9582a; --line: #2e2e2b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.55;
+    padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 48px max(20px, env(safe-area-inset-left));
+  }
+  main { max-width: 960px; margin: 0 auto; }
+  .kicker { color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 8px; }
+  h1 { font-size: clamp(30px, 6vw, 48px); line-height: 1.1; margin: 0 0 6px; letter-spacing: .01em; }
+  h1::after { content: ""; display: block; width: 72px; height: 4px; background: var(--accent); margin-top: 14px; border-radius: 2px; }
+  .dek { font-size: clamp(17px, 2.4vw, 20px); color: var(--fg); margin: 18px 0 24px; max-width: 46em; }
+  .player { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+  .player video { width: 100%; height: 100%; display: block; }
+  .meta { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .meta a { color: var(--muted); }
+  h2 { font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 40px 0 10px; font-weight: 600; }
+  p, li { max-width: 46em; }
+  ul { padding-left: 1.2em; margin: 0; }
+  li { margin: 6px 0; }
+  .loud { color: var(--accent); font-weight: 700; }
+  .notes { color: var(--muted); font-size: 14px; }
+  footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  footer a { color: var(--fg); }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">A NomadJackalope data video</p>
+  <h1>The Narrowing</h1>
+  <p class="dek">"Songs got dumber." So we counted: 800 Billboard Hot 100 hits, five genres, two eras. The vocabulary didn't shrink. The songs started <span class="loud">looping</span>.</p>
+
+  <div class="player">
+    <video controls playsinline preload="metadata" poster="/narrowing/poster.jpg">
+      <source src="/narrowing/the-narrowing.mp4" type="video/mp4">
+      Your browser can't play this video. <a href="/narrowing/the-narrowing.mp4">Download it instead.</a>
+    </video>
+  </div>
+  <p class="meta">5 min 16 s &middot; <a href="/narrowing/the-narrowing.mp4" download>Download MP4</a></p>
+
+  <h2>What we found</h2>
+  <ul>
+    <li>Unique words per song barely moved: 134 in 1990&ndash;2001, 133 in 2002&ndash;2020.</li>
+    <li>Repeated lines went from about 44% of a song to about 51%, and it happened across genres.</li>
+    <li>Genres drifted further apart in the words they use, even as each one got more repetitive.</li>
+    <li>Anger words and profanity rose, and "I / me / my" gave ground to "we / us / our" in country.</li>
+  </ul>
+
+  <h2>Method notes</h2>
+  <p class="notes">800 Billboard Hot 100 hits, 160 per genre (hip-hop, pop, R&amp;B, rock, country). Eras compared: 1990&ndash;2001 vs 2002&ndash;2020; changes are significant at FDR q &lt; .05 unless noted. Billboard changed how it compiles the Hot 100 in 2005, 2012 and 2013, so this measures what charted, not all music made. 2018&ndash;2020 have few songs per year. Outside studies: Parada-Cabaleiro et al. 2024, <i>Scientific Reports</i>; L&eacute;veill&eacute; Gauvin, <i>Musicae Scientiae</i>.</p>
+
+  <footer><a href="/">NomadJackalope</a> &middot; Simple apps. Ship fast.</footer>
+</main>
+</body>
+</html>

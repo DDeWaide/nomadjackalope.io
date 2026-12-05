@@ -10,6 +10,7 @@ Simple apps. Ship fast.
 - **[pDoom](/pdoom/)** - Daily AI risk + hope tracker
 - **EmojiTap** - Tap, Build, Conquer
 - **[Doomscroller](/doomscroller/)** - Today's news, badly understood. Play it in your browser.
+- **[The Narrowing](/narrowing/)** - Did songs get dumber? A five-minute data video on 800 Billboard hits.
 
 ## Legal
 
