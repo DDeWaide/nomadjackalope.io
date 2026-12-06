@@ -21,7 +21,6 @@
 <link rel="alternate" type="application/rss+xml" title="pDoom daily readings" href="https://nomadjackalope.io/pdoom/feed.xml">
 <link rel="preload" href="https://nomadjackalope.io/pdoom/fonts/pixelify-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://nomadjackalope.io/pdoom/pdoom.css">
-<script src="/stats.js" async></script>
 </head>
 <body style="--doom: #d79132; --dawn: #41b9cd;">
 <a class="skip" href="#main">Skip to the reading</a>
@@ -102,12 +101,11 @@
   var url = b.getAttribute("data-url"), title = b.getAttribute("data-title");
   if (navigator.share) {
     b.hidden = false;
-    b.addEventListener("click", function () { if (window.njStat) njStat("pdoom/share", "pDoom: share"); navigator.share({ title: title, url: url }).catch(function () {}); });
+    b.addEventListener("click", function () { navigator.share({ title: title, url: url }).catch(function () {}); });
   } else if (navigator.clipboard) {
     b.hidden = false;
     b.textContent = "Copy link to this day";
     b.addEventListener("click", function () {
-      if (window.njStat) njStat("pdoom/share", "pDoom: share");
       navigator.clipboard.writeText(url).then(function () { b.textContent = "Link copied"; });
     });
   }
