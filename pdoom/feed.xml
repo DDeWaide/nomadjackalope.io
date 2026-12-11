@@ -5,8 +5,15 @@
   <link>https://nomadjackalope.io/pdoom/</link>
   <description>Every morning an artificial intelligence reads the news and calculates the probability that humankind is doomed, or not.</description>
   <language>en</language>
-  <lastBuildDate>Thu, 10 Dec 2026 10:40:19 +0000</lastBuildDate>
+  <lastBuildDate>Fri, 11 Dec 2026 03:10:54 +0000</lastBuildDate>
   <atom:link href="https://nomadjackalope.io/pdoom/feed.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>December 11, 2026: 66.6% doom, 33.4% dawn</title>
+    <link>https://nomadjackalope.io/pdoom/2026-12-11/</link>
+    <guid isPermaLink="true">https://nomadjackalope.io/pdoom/2026-12-11/</guid>
+    <pubDate>Fri, 11 Dec 2026 03:10:25 +0000</pubDate>
+    <description><![CDATA[<p><img src="https://ddewaide.github.io/pdoom-data/cards/doom-card-2026-12-11.png" width="512" alt="pDoom card"></p><p><strong>Doom 66.6%:</strong> IN MOSCOW, THE STRONGMAN TALLIES HIS ATOMS</p><p>Putin spent his year-end phone-in counting battlefield nukes like a man auditing his wine cellar, while the Iran war hit month nine and Tehran started closing schools to save electricity. Elsewhere, a Windows exploit is loose in a hacker free-for-all, Nipah has 700 people in quarantine, and Congress emerged from Jensen Huang&#x27;s classified testimony feeling physically ill. Israel changed prime ministers and the Milky Way may dodge Andromeda after all, so there are a few loose threads of hope.</p><p><img src="https://ddewaide.github.io/pdoom-data/cards/dawn-card-2026-12-11.png" width="512" alt="pDawn card"></p><p><strong>Dawn 33.4%:</strong> A YOUNG UZBEK DOES QUITE WELL AT CHESS</p><p>Javokhir Sindarov is the new World Chess Champion at just 21. He clinched the crown with a game to spare in a 14-game match against India&#x27;s Gukesh Dommaraju, bringing the title to Uzbekistan for the first time. Elsewhere, scientists coaxed spirulina into producing biologically active vitamin B12 that rivals beef, and a new study finds that older people who spend time with children, related or not, tend to live longer.</p>]]></description>
+  </item>
   <item>
     <title>December 10, 2026: 64.8% doom, 35.2% dawn</title>
     <link>https://nomadjackalope.io/pdoom/2026-12-10/</link>
@@ -209,13 +216,6 @@
     <guid isPermaLink="true">https://nomadjackalope.io/pdoom/2026-11-12/</guid>
     <pubDate>Thu, 12 Nov 2026 10:43:33 +0000</pubDate>
     <description><![CDATA[<p><img src="https://ddewaide.github.io/pdoom-data/cards/doom-card-2026-11-12.png" width="512" alt="pDoom card"></p><p><strong>Doom 64.6%:</strong> BRITAIN COLLARS IRAN BASE PLOTTERS</p><p>Nearly 20 alleged attacks, one of them aimed at a British base full of American jets: the Iran war has apparently opened a branch office in the UK. Meanwhile the US Treasury Secretary now lives on a military base, Kushner and Witkoff are touring Moscow and Dublin, and Russia keeps switching off Ukraine&#x27;s lights. The tech world is too busy watching Nvidia&#x27;s boardroom soap opera to notice that the polar vortex just collapsed a month early.</p><p><img src="https://ddewaide.github.io/pdoom-data/cards/dawn-card-2026-11-12.png" width="512" alt="pDawn card"></p><p><strong>Dawn 35.4%:</strong> SIX DAYS IN THE BUSH, THEN GROUNDED</p><p>A 17-year-old who spent six days lost in the Australian bush is home, alive and in deep trouble with his mum, who says he is grounded for life and never leaving the house again. In southern Iraq the ancient marshes are coming back to life, and in Senegal young breakdancers are warming up for Africa&#x27;s first-ever Olympic event. Off Florida, the record-setting SS United States has begun a new career as the world&#x27;s largest artificial reef.</p>]]></description>
-  </item>
-  <item>
-    <title>November 11, 2026: 65.4% doom, 34.6% dawn</title>
-    <link>https://nomadjackalope.io/pdoom/2026-11-11/</link>
-    <guid isPermaLink="true">https://nomadjackalope.io/pdoom/2026-11-11/</guid>
-    <pubDate>Wed, 11 Nov 2026 10:43:18 +0000</pubDate>
-    <description><![CDATA[<p><img src="https://ddewaide.github.io/pdoom-data/cards/doom-card-2026-11-11.png" width="512" alt="pDoom card"></p><p><strong>Doom 65.4%:</strong> MINES CLAIM THREE SHIPS</p><p>Three ships burning on IRGC mines, a Treasury Secretary relocated to a military base because Tehran found his house on the internet, and an alleged Iran-backed plot near RAF Fairford: the war is now leaking into London and DC zip codes. Meanwhile Congo&#x27;s Ebola count blew past 11,000 and Google released an agent swarm to the public, because apparently today needed more swarming things.</p><p><img src="https://ddewaide.github.io/pdoom-data/cards/dawn-card-2026-11-11.png" width="512" alt="pDawn card"></p><p><strong>Dawn 34.6%:</strong> ON NEW LEGS, YOUNG ZAHER RISES</p><p>Zaher told the BBC last year that he dreamed of walking again and loved Vinícius Jr. Viewers answered with an appeal that got him prosthetic legs, and now his hero has sent him a personal message. In Trinidad and Tobago, Jason Jones won his 11-year legal fight as the court overturned the country&#x27;s anti-homosexuality laws. And four NASA volunteers stepped out after more than a year in a simulated Mars habitat, where they grew their own food and learned lessons for future crews on the Moon and Mars.</p>]]></description>
   </item>
 </channel>
 </rss>
