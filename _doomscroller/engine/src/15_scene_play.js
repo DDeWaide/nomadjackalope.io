@@ -4,11 +4,13 @@
 // Levels come in modes: 'platform' (the side-scroller), 'feed' and 'deduce'. A boss room
 // follows only in episodes that have one; newer episodes are exactly three levels.
 function isBossLevel(i) { return !!EPISODE.boss && i >= EPISODE.stages.length; }
-const MODE_HINT = { feed: 'PAD: MOVE   B: FLAG SCAMS   CATCH THE TRUTH', deduce: 'PAD: PICK A CARD   A: STRING IT, IN ORDER' };
+const MODE_HINT = { feed: 'PAD: MOVE   B: FLAG SCAMS   CATCH THE TRUTH', deduce: 'PAD: PICK A CARD   A: STRING IT, IN ORDER',
+  signal: 'PAD: TUNE   A: LOG IT   B: CUT IT' };
 function makeLevelScene(i) {
   const def = EPISODE.stages[i], mode = (def && def.mode) || 'platform';
   if (mode === 'feed') return ['feed', new FeedScene(i)];
   if (mode === 'deduce') return ['deduce', new DeduceScene(i)];
+  if (mode === 'signal') return ['signal', new SignalScene(i)];
   return ['play', new PlayScene(i)];
 }
 function nextLevel(i) {
@@ -45,7 +47,8 @@ StageIntroScene.prototype.draw = function (ctx) {
     drawText(ctx, lines[k].slice(0, left), VW / 2 - Math.round(textWidth(lines[k]) / 2), y + 12 + k * 11, '#7ed957');
     left -= lines[k].length;
   }
-  const hint = !this.boss && (MODE_HINT[this.def.mode] || (this.def.phys ? 'LOW GRAVITY. HOLD A TO FLOAT HIGHER.' : ''));
+  const hint = !this.boss && (this.def.hint || MODE_HINT[this.def.mode] ||
+    (this.def.phys ? 'LOW GRAVITY. HOLD A TO FLOAT HIGHER.' : (this.def.dark ? 'LIGHTS OUT. FOLLOW THE BEAM.' : '')));
   if (hint && this.typer.done()) drawText(ctx, hint, VW / 2, 146, '#f2c230', { align: 'center' });
 };
 
@@ -66,6 +69,7 @@ PlayScene.prototype.enter = function () {
   this.hintT = this.i === 0 ? 8 : 0; this.jingled = false; this.pops = []; this.sq = null; this.card = null;
   this.facts = (!boss && this.def.facts) || [];
   this.lv.factsTotal = this.facts.length; this.lv.factsSeen = 0;
+  this.tickT = 0.6;
   G.paused = false;
   this.snapCam();
   playSong(this.def.music);
@@ -96,7 +100,7 @@ PlayScene.prototype.onEvent = function (e) {
     case 'score': this.pops.push({ x: x, y: y, t: 0, text: e[3], col: '#f2c230' }); break;
     case 'hurt': sfx('hurt'); G.shake = 0.3; burst(x, y - 10, 8, ['#e02f3f', '#ffffff'], 70, 0.4); break;
     case 'die': sfx('die'); G.shake = 0.6; burst(x, y - 10, 22, ['#e02f3f', '#ffffff', '#f2c230'], 110, 0.9);
-      this.msg = { text: 'WIPEOUT. BACK TO THE CORKBOARD.', t: 2.2 }; break;
+      this.msg = { text: 'WIPEOUT. THAT IS WHAT THEY WANT.', t: 2.2 }; break;
     case 'fall': sfx('fall'); G.shake = 0.2; break;
     case 'clue': sfx('clue'); burst(x, y, 5, this.lv.clueArt === 'ice' ? ['#9fe8ff', '#ffffff'] : ['#e02f3f', '#ff9a9a'], 40, 0.3, 0);
       this.checkFacts(); break;
@@ -147,6 +151,7 @@ PlayScene.prototype.finish = function () {
 };
 
 PlayScene.prototype.update = function (dt) {
+  if (this.st) { const want = this.st.p.frenzy > 0 ? 1.2 : 1; if (Sound.rate !== want) Sound.rate = want; }
   const st = this.st;
   if (this.card) { if (!this.card.update(dt)) { this.card = null; this.checkFacts(); } return; }
   if (G.press.start && !st.done) { G.paused = !G.paused; sfx('move'); }
@@ -161,6 +166,18 @@ PlayScene.prototype.update = function (dt) {
   }
   const tgt = this.camTarget();
   this.camX += (tgt - this.camX) * Math.min(1, dt * 7);
+  if (this.def.dark && !st.done && st.p.dead <= 0) {       // in the dark his counter ticks faster near a clue
+    this.tickT -= dt;
+    if (this.tickT <= 0) {
+      let near = 1e9;
+      for (let k = 0; k < this.lv.pickups.length; k++) {
+        const q = this.lv.pickups[k];
+        if (!st.taken[k] && q.type === 'clue') near = Math.min(near, Math.hypot(q.x - st.p.x, q.y - (st.p.y - 10)));
+      }
+      sfx('geiger');
+      this.tickT = (near > 150 ? 1.1 : 0.07 + (near / 150) * 0.6) * (0.75 + ((G.t * 997) % 1) * 0.5);
+    }
+  }
   stepParticles(dt);
   if (this.sq) { this.sq.t -= dt; if (this.sq.t <= 0) this.sq = null; }
   for (let i = 0; i < this.pops.length; i++) this.pops[i].t += dt;
@@ -196,7 +213,7 @@ PlayScene.prototype.draw = function (ctx) {
   drawExit(ctx, lv, cam);
   drawCheckpoints(ctx, lv, st, cam);
   drawPickups(ctx, lv, st, cam);
-  drawEnemies(ctx, st, cam);
+  drawEnemies(ctx, st, cam, this.def.skins);
   drawBoss(ctx, st, cam);
   drawFrenzy(ctx, lv, st, cam);
   drawPlayer(ctx, st, cam, this.sq);
@@ -208,6 +225,7 @@ PlayScene.prototype.draw = function (ctx) {
     drawText(ctx, q.text, Math.round(q.x - cam), Math.round(q.y - 10 - q.t * 22), q.col, { align: 'center', shadow: '#07060c' });
   }
   BG[theme].drawFront(ctx, cam, G.t);
+  if (this.def.dark) drawDarkness(ctx, lv, st, cam);
   drawHud(ctx, lv, st, this.time);
 
   if (this.toast) {

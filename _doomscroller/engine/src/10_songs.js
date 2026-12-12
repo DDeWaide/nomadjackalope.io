@@ -246,6 +246,78 @@ const SONGS = {
     drums: rep('k . . k . . . . k . . k . . h .', 4),
   } },
 
+  docket: { bpm: 144, tracks: {
+    lead: bars(
+      'G4 . - . G4 . - . Bb4 . A4 . G4 . D5 .',
+      'C5 . - . Bb4 . - . A4 . - . F4 . - .',
+      'G4 . - . G4 . - . Bb4 . C5 . D5 . G5 .',
+      'F5 . - . D5 . - . A4 . . . . . - .',
+      'G5 . - . F5 . - . D5 . - . Bb4 . - .',
+      'C5 . - . D5 . - . Eb5 . - . D5 . C5 .',
+      'Bb4 . - . A4 . - . G4 . - . F#4 . - .',
+      'G4 . D5 . G5 . - . - . . . F#5 . - .'),
+    arp: bars(
+      arp8(['G3', 'Bb3', 'D4', 'Bb3']), arp8(['Eb3', 'G3', 'Bb3', 'G3']),
+      arp8(['G3', 'Bb3', 'D4', 'Bb3']), arp8(['D3', 'F#3', 'A3', 'F#3']),
+      arp8(['Eb3', 'G3', 'Bb3', 'G3']), arp8(['C3', 'Eb3', 'G3', 'Eb3']),
+      arp8(['D3', 'F#3', 'A3', 'F#3']), arp8(['G3', 'Bb3', 'D4', 'Bb3'])),
+    bass: bars(drive('G2', 'D3'), drive('Eb2', 'Bb2'), drive('G2', 'D3'), drive('D2', 'A2'),
+      drive('Eb2', 'Bb2'), drive('C2', 'G2'), drive('D2', 'A2'), drive('G2', 'D3')),
+    drums: bars(rep('k . h . s . h . k k h . s . h h', 7), 'k . h . s . s . k k s . s s s s'),
+  } },
+
+  board: { bpm: 100, tracks: {
+    lead: bars(
+      'C5 . . . Eb5 . . . G5 . . . F5 . Eb5 .',
+      'D5 . . . . . . . - . . . G4 . . .',
+      'Ab4 . . . C5 . . . Eb5 . . . D5 . C5 .',
+      'B4 . . . . . . . - . . . G4 . . .',
+      'C5 . . . Eb5 . . . G5 . . . Bb5 . Ab5 .',
+      'G5 . . . F5 . . . Eb5 . . . D5 . . .',
+      'Ab4 . . . C5 . . . F5 . . . Eb5 . D5 .',
+      'C5 . . . . . . . - . . . . . . .'),
+    arp: bars(
+      arp8(['C4', 'Eb4', 'G4', 'Eb4']), arp8(['Bb3', 'D4', 'F4', 'D4']),
+      arp8(['Ab3', 'C4', 'Eb4', 'C4']), arp8(['G3', 'B3', 'D4', 'B3']),
+      arp8(['C4', 'Eb4', 'G4', 'Eb4']), arp8(['Bb3', 'D4', 'F4', 'D4']),
+      arp8(['Ab3', 'C4', 'F4', 'C4']), arp8(['G3', 'B3', 'D4', 'F4'])),
+    bass: bars(
+      'C3 . . . Eb3 . . . G3 . . . Bb2 . . .', 'Bb2 . . . D3 . . . F3 . . . D3 . . .',
+      'Ab2 . . . C3 . . . Eb3 . . . C3 . . .', 'G2 . . . B2 . . . D3 . . . G2 . . .',
+      'C3 . . . Eb3 . . . G3 . . . Bb2 . . .', 'Bb2 . . . D3 . . . F3 . . . D3 . . .',
+      'F2 . . . Ab2 . . . C3 . . . Ab2 . . .', 'G2 . . . B2 . . . D3 . . . B2 . . .'),
+    drums: rep('k . . . h . . . k . k . h . h .', 8),
+  } },
+
+  // a closed city at night: slow, low, mostly empty
+  closed: { bpm: 96, tracks: {
+    lead: bars(
+      'E5 . . . - . . . F5 . . . E5 . . .',
+      'D5 . . . - . . . - . . . C5 . B4 .',
+      'E5 . . . - . . . F5 . . . G5 . . .',
+      'E5 . . . . . . . - . . . - . . .',
+      'A5 . . . - . . . G5 . . . F5 . . .',
+      'E5 . . . - . . . - . . . D5 . C5 .',
+      'B4 . . . - . . . C5 . . . D5 . . .',
+      'E5 . . . . . . . - . . . - . . .'),
+    arp: bars(
+      arp8(['A3', 'E4', 'A4', 'E4']), arp8(['A3', 'F4', 'A4', 'F4']), arp8(['A3', 'E4', 'A4', 'E4']), arp8(['G3', 'D4', 'G4', 'D4']),
+      arp8(['F3', 'C4', 'F4', 'C4']), arp8(['A3', 'E4', 'A4', 'E4']), arp8(['E3', 'B3', 'E4', 'B3']), arp8(['E3', 'B3', 'G#4', 'B3'])),
+    bass: bars(whole('A2'), whole('F2'), whole('A2'), whole('G2'), whole('F2'), whole('A2'), whole('E2'), whole('E2')),
+    drums: rep('k . . . . . h . k . . . . . h .', 8),
+  } },
+
+  // listening for something: a drone and a few high pips
+  signal: { bpm: 76, tracks: {
+    lead: bars(
+      'B5 . - . - . - . - . - . F#5 . - .',
+      '- . - . B5 . - . - . - . - . - .',
+      'C6 . - . - . - . - . - . G5 . - .',
+      '- . - . B5 . - . A5 . - . - . - .'),
+    bass: bars(whole('B1'), whole('B1'), whole('C2'), whole('B1')),
+    drums: rep('k . . . . . . . . . . . h . . .', 4),
+  } },
+
   clear: { bpm: 160, loop: false, tracks: {
     lead: 'C5 E5 G5 C6 . . G5 . C6 . . . . . . .',
     bass: 'C3 . . . G2 . . . C3 . . . . . . .',

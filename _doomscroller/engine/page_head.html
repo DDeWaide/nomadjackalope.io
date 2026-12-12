@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Doomscroller</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap">
 <style>
@@ -169,7 +168,7 @@ body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(-
     </div>
     <div class="brandbar">
       <span><i class="led" aria-hidden="true"></i>DOOMSCROLLER</span>
-      <span id="ds-ep">EP 003</span>
+      <span id="ds-ep">EP 004</span>
     </div>
   </div>
 
@@ -183,7 +182,7 @@ body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(-
     </div>
     <div class="side side-r">
       <div class="ab">
-        <button class="key key-b" type="button" id="ds-b" data-btn="t" aria-label="B: throw, flag or tear down">B<small>X</small></button>
+        <button class="key key-b" type="button" id="ds-b" data-btn="t" aria-label="B: throw, flag, cut or tear down">B<small>X</small></button>
         <button class="key key-a" type="button" id="ds-a" data-btn="j" aria-label="A: jump or confirm">A<small>Z</small></button>
       </div>
       <button class="key pill" type="button" id="ds-start" data-btn="start" aria-label="Start, pause or skip">Start</button>
@@ -204,14 +203,22 @@ body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(-
       </details>
     </div>
     <div id="ds-notes">
-      <p>The notes for each episode, with links to the news story, show up here once the game loads.</p>
+      <p>The real story behind each episode, with links to the reporting, shows up here once the game loads.</p>
     </div>
+    <h2>Tonight on Doomscroller</h2>
+    <p>Every episode starts with one real headline and a man who should have gone to bed. He reads it at 3 a.m., connects it to everything, and falls into a pixel fever dream where the news is the level and whoever he has decided is behind it is waiting at the end. You play the fever dream. The facts sit right here under the screen, with links to the reporting, so you can always tell where the story ends and the red yarn begins.</p>
     <h2>How to play</h2>
-    <p>Each episode is three short levels, and they are not all the same kind of game. On a platform level, run right, jump on things or throw printouts at them with B, bonk the yellow question boxes from below, and pick up clues. Tap A for a small hop and hold it for a full jump; on the Moon, holding A makes you float. On a feed level, slide along the bottom of the feed: catch the true details, flag the scams with B before they hit you, and catch the one listing the story is about. On an evidence board, pick a card with the arrows, string the real records together with A in the order they happened, and tear down his theories with B. A wrong move costs a heart.</p>
-    <p>Every level hides a few real facts about the story. Finding one pauses the game so you can read it, and each one you find is listed in the notes above with its source. Finish an episode to rate it from one to five stars. Every story from the last three months stays pinned on the board after the title screen, and the list above has all of them.</p>
-    <p>The key under the arrows says whether sound is on. Tap it once if it says "Tap for sound". If it says "Sound on" and a phone stays quiet, turn the volume up with the side buttons.</p>
-    <h2>How the episode is built</h2>
-    <p>The engine is fixed. Everything about a story sits in one data pack: the headlines, the facts and their sources, the crawl, three hero skins on one animated body, and the three levels, each a platform level, a feed or an evidence board with its own settings. Before this version went up, test bots finished all three levels of the newest episode with each of the three heroes.</p>
+    <p>Each episode is three short levels, and they don't all play the same.</p>
+    <ul>
+      <li><strong>Platform levels:</strong> run right and trust nothing. Tap A to hop, hold it to jump high (on the Moon, hold it to float). Stomp things or hit them with a printout (B), bonk the yellow boxes from below, and grab every clue. Some run with the lights out: you get a flashlight, and whatever else is out there shows only its eyes.</li>
+      <li><strong>Feed levels:</strong> slide along the bottom of an endless scroll. Catch the true details, flag the scams with B before they land on you, and catch the one listing the whole story is about.</li>
+      <li><strong>Signal levels:</strong> sweep the band with the arrows and stay on a signal until it comes clear. Then read it: A logs a real transmission, B cuts one that is only his own voice. Leave his voice on the air too long and it jams the band.</li>
+      <li><strong>Evidence boards:</strong> pick a card with the arrows, string the real records together with A in the order they happened, and tear his theories down with B. A wrong guess costs a heart.</li>
+    </ul>
+    <p>Real facts are hidden in every level. Finding one stops the game long enough to read it, and it lands in the notes above with its source. Finish an episode to rate it. Every story from the last three months stays pinned to the evidence wall after the title screen.</p>
+    <p>Every level has its own soundtrack. If the key under the arrows says "Tap for sound", tap it. If it says "Sound on" and your phone stays quiet, turn it up with the side buttons.</p>
+    <h2>Behind the yarn</h2>
+    <p>The engine stays the same; each episode is a new story dropped into it: the real headlines, the sourced facts, the 3 a.m. crawl, three heroes sharing one bathrobe, three levels and a soundtrack, all drawn and composed in code. Before an episode goes up, test bots play every level with every hero.</p>
   </section>
 </div>
 

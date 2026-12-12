@@ -59,7 +59,7 @@ function wireInput(root) {
   });
   window.addEventListener('blur', () => { G.held.l = G.held.r = G.held.j = G.held.t = G.held.start = false; });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && ['play', 'feed', 'deduce'].indexOf(G.sceneName) >= 0 && !G.scene.st.done) G.paused = true;
+    if (document.hidden && ['play', 'feed', 'deduce', 'signal'].indexOf(G.sceneName) >= 0 && !G.scene.st.done) G.paused = true;
     if (document.hidden && Sound.silent) Sound.silent.pause();
   });
 
@@ -165,8 +165,9 @@ function boot() {
     G: G, get EPISODE() { return EPISODE; }, EPISODES: EPISODES, useEpisode: useEpisode, CHUNKS: CHUNKS, SONGS: SONGS, PHYS: PHYS,
     tick: tick, render: render, setScene: setScene, buildLevel: buildLevel, newState: newState, stepWorld: stepWorld,
     scenes: { TitleScene: TitleScene, BoardScene: BoardScene, IdentScene: IdentScene, ColdOpenScene: ColdOpenScene, CrawlScene: CrawlScene, SelectScene: SelectScene,
-      StageIntroScene: StageIntroScene, PlayScene: PlayScene, FeedScene: FeedScene, DeduceScene: DeduceScene, EndingScene: EndingScene, RealityScene: RealityScene, ResultsScene: ResultsScene },
+      StageIntroScene: StageIntroScene, PlayScene: PlayScene, FeedScene: FeedScene, DeduceScene: DeduceScene, SignalScene: SignalScene, EndingScene: EndingScene, RealityScene: RealityScene, ResultsScene: ResultsScene },
     newFeedState: newFeedState, stepFeed: stepFeed, newDeduceState: newDeduceState, dedAct: dedAct, makeLevelScene: makeLevelScene,
+    newSignalState: newSignalState, stepSignal: stepSignal,
     boardEpisodes: boardEpisodes, boardLayout: boardLayout, ratingFor: ratingFor, submitRating: submitRating, fetchRatings: fetchRatings,
     playEpisode: playEpisode, uncoverFact: uncoverFact, foundCount: foundCount, newRun: newRun,
     advance(sec, step) { const s = step || 1 / 60; for (let t = 0; t < sec; t += s) tick(s); render(); },

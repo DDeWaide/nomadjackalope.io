@@ -520,5 +520,55 @@ function buildBackgrounds() {
       drawFront() {},
     };
   })();
+
+  // ---- closed: a fenced city at night, a few lit windows, snow ----------------
+  (function () {
+    const r = rng(91);
+    const sky = makeCanvas(VW, VH), sg = sky.getContext('2d');
+    ditherGradient(sg, VW, VH, ['#04060c', '#070a14', '#0b101c', '#101624', '#161d2c']);
+    for (let i = 0; i < 24; i++) R(sg, (r() * VW) | 0, (r() * 60) | 0, 1, 1, '#5a6388');
+    const far = makeCanvas(480, VH), fg = far.getContext('2d');           // slab blocks, mostly dark
+    let x = 0;
+    while (x < 480) {
+      const w = 34 + ((r() * 30) | 0), h = 30 + ((r() * 34) | 0), top = 122 - h, ww = Math.min(w, 480 - x);
+      R(fg, x, top, ww, h + 40, '#0d111b'); R(fg, x, top, ww, 1, '#1a2030');
+      for (let wy = top + 5; wy < 118; wy += 7) for (let wx = x + 4; wx < x + ww - 4; wx += 6) R(fg, wx, wy, 3, 3, r() < 0.07 ? '#e8c860' : '#111724');
+      x += ww + 4 + ((r() * 14) | 0);
+    }
+    const mid = makeCanvas(480, VH), mg = mid.getContext('2d');           // long sheds, a stack with a red lamp
+    for (let i = 0; i < 3; i++) {
+      const bx = 20 + i * 160 + ((r() * 30) | 0);
+      R(mg, bx, 100, 96, 46, '#151b28'); R(mg, bx, 100, 96, 2, '#273042');
+      for (let k = 0; k < 6; k++) for (let dy = 0; dy < 8; dy++) R(mg, bx + k * 16 + dy, 92 + dy, 16 - dy, 1, '#151b28');
+      for (let k = 0; k < 5; k++) R(mg, bx + 8 + k * 18, 112, 8, 12, k === 2 ? '#3a4660' : '#0c1018');
+      R(mg, bx + 110, 62, 6, 84, '#151b28'); R(mg, bx + 109, 62, 8, 2, '#273042'); R(mg, bx + 112, 58, 2, 2, '#e02f3f');
+    }
+    const near = makeCanvas(480, VH), ng = near.getContext('2d');         // the fence: posts, mesh, wire on top
+    for (let px = 0; px < 480; px += 30) R(ng, px, 100, 2, 48, '#3a404c');
+    for (let y = 106; y < 146; y++) for (let fx = 0; fx < 480; fx++) if (((fx + y) % 7 === 0) || ((fx - y + 700) % 7 === 0)) R(ng, fx, y, 1, 1, '#262c36');
+    for (let fx = 0; fx < 480; fx++) { R(ng, fx, 104, 1, 1, '#4a505c'); if (fx % 5 === 0) { R(ng, fx, 101, 1, 1, '#6a707c'); R(ng, fx + 1, 102, 1, 1, '#6a707c'); } }
+    [[70, 'RESTRICTED'], [300, 'NO ENTRY']].forEach((s) => {
+      const w = textWidth(s[1]) + 8;
+      R(ng, s[0], 118, w, 11, '#d8d2bc'); R(ng, s[0] + 1, 119, w - 2, 9, '#8a1f1f');
+      drawText(ng, s[1], s[0] + 4, 120, '#f4f1e8');
+    });
+    const snow = [];
+    for (let i = 0; i < 46; i++) snow.push({ x: r() * VW, y: r() * VH, s: 10 + r() * 16, d: r() * 6.28 });
+    BG.closed = {
+      draw(ctx, camX) {
+        ctx.drawImage(sky, 0, 0);
+        drawLooped(ctx, far, camX * 0.1);
+        drawLooped(ctx, mid, camX * 0.28);
+        drawLooped(ctx, near, camX * 0.6);
+      },
+      drawFront(ctx, camX, t) {                             // snow, seen only where the light falls
+        for (let i = 0; i < snow.length; i++) {
+          const m = snow[i];
+          const sx = (((m.x - camX * 0.8 + Math.sin(t * 0.7 + m.d) * 6) % VW) + VW) % VW, sy = (m.y + t * m.s) % VH;
+          R(ctx, sx | 0, sy | 0, 1, 1, i % 3 ? '#dfe8f2' : '#9fb0c8');
+        }
+      },
+    };
+  })();
 }
 

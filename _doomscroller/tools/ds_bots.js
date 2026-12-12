@@ -177,3 +177,65 @@ window.__botDeduce = function (args) {
   res.after = G.sceneName;
   return res;
 };
+
+// ---- signal: through the real scene, with real key presses ------------------
+// mode 'clean': cut his voices first, then log what is real. 'sloppy': make each kind of
+// mistake first. 'sweep': take the signals in the order they sit on the band.
+window.__botSignal = function (args) {
+  const d = window.__ds, G = d.G, dt = 1 / 60;
+  const notes = [];
+  let frames = 0, cards = 0;
+  const tick = () => { d.tick(dt); frames++; };
+  const still = () => { G.held.l = G.held.r = false; };
+  const readCards = () => {
+    while (G.sceneName === 'signal' && G.scene.card) { still(); if (G.scene.card.t > 0.75) G.queued.start = true; tick(); cards++; }
+  };
+  // steer to a signal and stay on it until it has come clear
+  const tune = (k) => {
+    let n = 0;
+    while (G.sceneName === 'signal' && n++ < 60 * 40) {
+      readCards();
+      const st = G.scene.st, s = st.stations[k];
+      if (st.done || s.state !== 'open') break;
+      const dx = s.pos - st.x;
+      G.held.l = dx < -0.006; G.held.r = dx > 0.006;
+      if (st.lock === k && s.clear >= 0.6) break;
+      tick();
+    }
+    still();
+    return G.sceneName === 'signal' && G.scene.st.lock === k;
+  };
+  const press = (key) => { G.queued[key] = true; tick(); tick(); readCards(); };
+  const note = (after) => { const st = G.scene.st; notes.push({ after: after, hp: st.hp, note: st.note && st.note.head }); };
+  if (args.mode === 'sloppy') {
+    press('j'); note('A on static');
+    const st = G.scene.st;
+    const real = st.stations.findIndex((s) => s.real && s.state === 'open');
+    st.x = Math.max(0.02, st.stations[real].pos - 0.08);
+    for (let k = 0; k < 20; k++) { G.held.r = true; tick(); if (G.scene.st.lock === real) break; }
+    still(); press('t'); note('B before it is clear');
+    if (tune(real)) { press('t'); note('cut a real one'); }
+    const fake = G.scene.st.stations.findIndex((s) => !s.real && s.state === 'open');
+    if (tune(fake)) { press('j'); note('log his own voice'); }
+  }
+  let guard = 0;
+  while (G.sceneName === 'signal' && guard++ < 80) {
+    readCards();
+    const st = G.scene.st;
+    if (st.done) break;
+    const open = st.stations.map((s, k) => k).filter((k) => st.stations[k].state === 'open');
+    if (!open.length) break;
+    let k = open[0];
+    if (args.mode !== 'sweep') { const f = open.find((q) => !st.stations[q].real); if (f !== undefined) k = f; }
+    if (!tune(k)) continue;
+    press(st.stations[k].real ? 'j' : 't');
+  }
+  readCards();
+  const st = G.sceneName === 'signal' ? G.scene.st : null;
+  const res = { done: st ? st.done : null, hp: st && st.hp, deaths: st && st.deaths, slips: st && st.slips, kos: st && st.kos, logged: st && st.logged,
+    score: st && st.score, jam: st && +st.jam.toFixed(2), sec: +(frames / 60).toFixed(1), cards: cards > 0, found: d.foundCount(), notes: notes };
+  let n = 0;                                                // let the level wrap up
+  while (G.sceneName === 'signal' && n++ < 600) { if (G.scene.endT > 1.1) G.queued.j = true; tick(); }
+  res.after = G.sceneName;
+  return res;
+};

@@ -142,7 +142,8 @@ function drawPickups(ctx, lv, st, cam) {
   }
 }
 
-function drawEnemies(ctx, st, cam) {
+// skins (optional) swaps an enemy's look for one stage: { suit: 'hazmat' }.
+function drawEnemies(ctx, st, cam, skins) {
   for (let i = 0; i < st.ents.length; i++) {
     const e = st.ents[i];
     const x = Math.round(e.x - cam), y = Math.round(e.y);
@@ -162,7 +163,7 @@ function drawEnemies(ctx, st, cam) {
       if (!e.air && e.cd < 0.18) ctx.drawImage(img, x - 7, y - img.height + 2, 14, img.height - 2);
       else ctx.drawImage(img, x - 6, y - img.height);
     } else if (e.type === 'suit') {
-      const set = SPR.suit, f = e.wind > 0 ? 0 : ((G.t * 5 + i) | 0) % 2;
+      const set = (skins && skins.suit && SPR[skins.suit]) || SPR.suit, f = e.wind > 0 ? 0 : ((G.t * 5 + i) | 0) % 2;
       const img = fl ? (e.dir > 0 ? set.whiteR : set.whiteL) : (e.dir > 0 ? set.r[f] : set.l[f]);
       ctx.drawImage(img, x - 8, y - 18);
       if (e.wind > 0) drawText(ctx, '!', x - 2, y - 28, ((G.t * 16) | 0) % 2 ? '#ffffff' : '#e02f3f');
@@ -171,6 +172,55 @@ function drawEnemies(ctx, st, cam) {
       ctx.drawImage(fl ? SPR.drone.white : SPR.drone.f[f], x - 8, y - 8);
       if (e.cd < 0.35 && e.cd > 0) R(ctx, x - 1, y, 2, 2, '#ffb0b0');
     }
+  }
+}
+
+// ---- lights out -------------------------------------------------------------
+// A stage with dark: true is black except for a pool of light around him and a
+// torch beam ahead. Pickups, checkpoints and the exit glow when they are near;
+// whatever else is out there shows only its eyes.
+let DARK_C = null;
+function darkDisc(g, cx, cy, r, a) {
+  g.globalAlpha = a;
+  for (let dy = -r; dy <= r; dy++) {
+    const hw = Math.floor(Math.sqrt(r * r - dy * dy));
+    g.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1);
+  }
+}
+function drawDarkness(ctx, lv, st, cam) {
+  if (!DARK_C) DARK_C = makeCanvas(VW, VH);
+  const g = DARK_C.getContext('2d'), p = st.p;
+  const px = Math.round(p.x - cam), py = Math.round(p.y) - 11;
+  const fl = REDUCED ? 0 : (((G.t * 9) | 0) % 7 === 0 ? 1 : 0);           // the torch flickers
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.fillStyle = '#03040a'; g.fillRect(0, 0, VW, VH);
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000000';
+  if (p.dead <= 0) {
+    darkDisc(g, px, py, 40 - fl, 0.4); darkDisc(g, px, py, 31 - fl, 0.6); darkDisc(g, px, py, 23, 1);
+    for (let d = 10; d < 122; d++) {                                      // the beam
+      const hh = Math.round(5 + d * 0.27);
+      g.globalAlpha = d < 66 ? 0.85 : (d < 94 ? 0.55 : 0.28);
+      g.fillRect(px + p.face * d, py - hh, 1, hh * 2 + 1);
+    }
+  }
+  for (let i = 0; i < lv.pickups.length; i++) {
+    if (st.taken[i]) continue;
+    const k = lv.pickups[i], x = Math.round(k.x - cam);
+    if (x < -10 || x > VW + 10 || Math.abs(k.x - p.x) > 130) continue;
+    darkDisc(g, x, k.y - 1, 9, 0.35); darkDisc(g, x, k.y - 1, 6, 0.9);
+  }
+  lv.checkpoints.forEach((c) => { const x = Math.round(c.x - cam); if (x > -20 && x < VW + 20) darkDisc(g, x, c.y - 18, 13, 0.75); });
+  if (lv.exit) { const x = Math.round(lv.exit.x - cam); if (x > -40 && x < VW + 40) darkDisc(g, x, lv.exit.y - 24, 36, 0.8); }
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  ctx.globalAlpha = 0.9; ctx.drawImage(DARK_C, 0, 0); ctx.globalAlpha = 1;
+  for (let i = 0; i < st.ents.length; i++) {                              // eyes in the dark
+    const e = st.ents[i], x = Math.round(e.x - cam), y = Math.round(e.y);
+    if (x < -8 || x > VW + 8) continue;
+    if (((G.t * 2 + i * 0.37) % 3) < 0.12) continue;                       // a blink
+    if (e.type === 'suit') R(ctx, x - 3 + (e.dir > 0 ? 1 : 0), y - 15, 5, 1, '#7fd3ff');
+    else if (e.type === 'drone') R(ctx, x - 1, y - 1, 2, 2, ((G.t * 6) | 0) % 2 ? '#ff5a5a' : '#8a1f1f');
+    else if (e.kind === 'germ') { R(ctx, x - 3, y - 8, 1, 1, '#d8dce4'); R(ctx, x + 1, y - 8, 1, 1, '#d8dce4'); }
+    else { R(ctx, x - 2, y - 6, 1, 1, '#ffb0b0'); R(ctx, x + 1, y - 6, 1, 1, '#ffb0b0'); }
   }
 }
 

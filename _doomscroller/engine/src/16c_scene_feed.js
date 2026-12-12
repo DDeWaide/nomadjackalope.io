@@ -2,7 +2,9 @@
 // FEED levels. The feed pours down the screen: move with the pad, catch what
 // is true, flag the scams with B before they reach you. Three scrolls, then the
 // one listing the episode is about. The step function is pure state so the
-// test bot can replay it.
+// test bot can replay it. A pack can rename everything on screen through its
+// feed block: title, search, wheelShort, found, wheelNote, icon ('plane'),
+// factLabel, popHurt, popFalse, waveWord, hint, flaggedLabel and missThought.
 // ---------------------------------------------------------------------------
 const FEED_W = 64, FEED_H = 20, FEED_Y = 132, FEED_REACH = 12;
 
@@ -64,7 +66,7 @@ function stepFeed(def, st, inp, dt) {
       const tries = st.tries[fi] || 0;
       if ((tries === 0 && st.waveT > w.dur * 0.42) || (tries === 1 && st.waveT > w.dur * 0.78 && !st.items.some((it) => it.kind === 'fact'))) {
         st.tries[fi] = tries + 1;
-        const it = feedSpawn(st, def, 'fact', 'TRUE|DETAIL'); it.fact = fi;
+        const it = feedSpawn(st, def, 'fact', cfg.factLabel || 'TRUE|DETAIL'); it.fact = fi;
       }
     }
     if (st.waveT < w.dur && st.rest <= 0) {
@@ -106,7 +108,7 @@ function stepFeed(def, st, inp, dt) {
       continue;
     }
     if (it.y > VH + 2) {
-      if (it.kind === 'wheel') { st.wheelOut = false; st.wheelMiss++; st.rest = 0.8; emitF(st, 'thought', 0, 0, 'GONE. NO. I REFRESHED. IT IS STILL THERE.'); }
+      if (it.kind === 'wheel') { st.wheelOut = false; st.wheelMiss++; st.rest = 0.8; emitF(st, 'thought', 0, 0, cfg.missThought || 'GONE. NO. I REFRESHED. IT IS STILL THERE.'); }
       continue;
     }
     keep.push(it);
@@ -151,19 +153,19 @@ FeedScene.prototype.enter = function () {
 };
 FeedScene.prototype.pop = function (x, y, text, col) { this.pops.push({ x: x, y: y, t: 0, text: text, col: col }); };
 FeedScene.prototype.onEvent = function (e) {
-  const x = e[1], y = e[2];
+  const x = e[1], y = e[2], cfg = this.def.feed;
   switch (e[0]) {
     case 'toss': sfx('toss'); break;
-    case 'hurt': sfx('hurt'); G.shake = 0.3; burst(x, y, 8, ['#e02f3f', '#ffffff'], 70, 0.4); this.pop(x, y - 8, 'SCAMMED!', '#ff4d9a'); break;
+    case 'hurt': sfx('hurt'); G.shake = 0.3; burst(x, y, 8, ['#e02f3f', '#ffffff'], 70, 0.4); this.pop(x, y - 8, cfg.popHurt || 'SCAMMED!', '#ff4d9a'); break;
     case 'flagged': sfx('poof'); burst(x, y, 10, ['#e02f3f', '#ffffff', '#f2c230'], 70, 0.45); this.pop(x, y - 6, 'FLAGGED +150', '#f2c230'); break;
-    case 'falseflag': sfx('bump'); this.pop(x, y - 6, 'THAT WAS A COUCH -40', '#b9c6ea'); break;
+    case 'falseflag': sfx('bump'); this.pop(x, y - 6, cfg.popFalse || 'THAT WAS A COUCH -40', '#b9c6ea'); break;
     case 'junk': sfx('bump'); this.pop(x, y - 8, 'NOPE -20', '#b9c6ea'); break;
     case 'fact': sfx('clue'); burst(x, y, 12, ['#f2c230', '#ffffff'], 60, 0.5, 0); this.pop(x, y - 8, '+300', '#f2c230'); this.card = uncoverFact(e[3]); break;
     case 'cocoa': sfx('cocoa'); burst(x, y, 10, ['#ffffff', '#7a4a2a'], 50, 0.5, 0); break;
     case 'frenzy': sfx('frenzy'); this.msg = { text: "IT'S ALL CONNECTED! FLAGS PIERCE!", t: 1.8 }; break;
     case 'wheel': sfx('exit'); G.shake = 0.4; burst(x, y, 24, ['#f2c230', '#ffffff', '#4de3ff'], 110, 0.9); this.pop(x, y - 10, 'GOT IT +1000', '#ffffff'); break;
     case 'die': sfx('die'); G.shake = 0.6; this.msg = { text: 'WIPEOUT. BACK TO THE TOP OF THE FEED.', t: 2.2 }; break;
-    case 'wave': if (e[3] > 0) { sfx('select'); this.msg = { text: 'SCROLL ' + (e[3] + 1) + ' OF ' + this.def.feed.waves.length, t: 1.4 }; } break;
+    case 'wave': if (e[3] > 0) { sfx('select'); this.msg = { text: (cfg.waveWord || 'SCROLL') + ' ' + (e[3] + 1) + ' OF ' + cfg.waves.length, t: 1.4 }; } break;
     case 'thought': this.toast = { typer: new Typer(e[3], 31, 44, 'blip'), life: 0 }; break;
     default: break;
   }
@@ -212,15 +214,16 @@ function drawWheelIcon(ctx, cx, cy, r, t) {
   }
   R(ctx, cx - 1, cy - 1, 3, 3, '#16121c');
 }
-function drawFeedCard(ctx, it, sh) {
+function drawFeedCard(ctx, it, sh, cfg) {
   const x = Math.round(it.x) + sh, y = Math.round(it.y), lines = it.label.split('|');
   if (it.kind === 'wheel') {
     const blink = ((it.t * 3) | 0) % 2 === 0;
     box(ctx, x, y, it.w, it.h, '#fff6dc', blink ? '#f2c230' : '#ffffff');
-    drawWheelIcon(ctx, x + 14, y + 14, 9, it.t);
+    if (cfg && cfg.icon === 'plane') ctx.drawImage(SPR.plane, x + 6, y + 10 + Math.round(Math.sin(it.t * 4)));
+    else drawWheelIcon(ctx, x + 14, y + 14, 9, it.t);
     drawText(ctx, lines[0], x + 28, y + 4, '#101426');
     drawText(ctx, lines[1] || '', x + 28, y + 12, '#c4202f');
-    drawText(ctx, 'DELETING...', x + 28, y + 20, blink ? '#6b6450' : '#b9b09a');
+    drawText(ctx, (cfg && cfg.wheelNote) || 'DELETING...', x + 28, y + 20, blink ? '#6b6450' : '#b9b09a');
     return;
   }
   if (it.kind === 'cocoa' || it.kind === 'yarn') {
@@ -245,13 +248,13 @@ function drawFeedCard(ctx, it, sh) {
   drawText(ctx, lines[1] || '', x + 19, y + 11, scam ? '#c4202f' : '#4b5160');
 }
 FeedScene.prototype.draw = function (ctx) {
-  const st = this.st, p = st.p;
+  const st = this.st, p = st.p, cfg = this.def.feed;
   const sh = G.shake > 0 && !REDUCED ? Math.round(Math.sin(G.t * 90) * Math.min(3, G.shake * 5)) : 0;
   R(ctx, 0, 0, VW, VH, '#0b1226');
   for (let x = 20; x < VW; x += 40) R(ctx, x + sh, 24, 1, VH - 24, '#101a36');
   const off = (st.t * (st.phase === 'wheel' ? 18 : 30)) % 20;
   for (let y = 24 + off; y < VH; y += 20) R(ctx, 0, Math.round(y), VW, 1, '#0e1730');
-  for (let k = 0; k < st.items.length; k++) drawFeedCard(ctx, st.items[k], sh);
+  for (let k = 0; k < st.items.length; k++) drawFeedCard(ctx, st.items[k], sh, cfg);
   for (let k = 0; k < st.flags.length; k++) {
     const f = st.flags[k], fx = Math.round(f.x) + sh, fy = Math.round(f.y);
     R(ctx, fx, fy, 1, 9, '#cfd3e6'); R(ctx, fx + 1, fy, 5, 4, ((G.t * 12) | 0) % 2 ? '#e02f3f' : '#ff4d4d');
@@ -272,9 +275,9 @@ FeedScene.prototype.draw = function (ctx) {
   }
   // header and HUD
   R(ctx, 0, 0, VW, 13, '#16213f'); R(ctx, 0, 13, VW, 1, '#22305a');
-  drawText(ctx, 'MARKETPLACE', 6, 3, '#ffffff');
-  box(ctx, 78, 2, 74, 9, '#0b1226', '#2f4070'); drawText(ctx, st.phase === 'wheel' ? 'MOON WHEEL' : 'SEARCH...', 82, 3, '#6b7190');
-  drawText(ctx, st.phase === 'wheel' ? 'FOUND IT' : 'SCROLL ' + (st.wave + 1) + '/' + this.def.feed.waves.length, VW - 5, 3, '#b9c6ea', { align: 'right' });
+  drawText(ctx, cfg.title || 'MARKETPLACE', 6, 3, '#ffffff');
+  box(ctx, 78, 2, 74, 9, '#0b1226', '#2f4070'); drawText(ctx, st.phase === 'wheel' ? (cfg.wheelShort || 'MOON WHEEL') : (cfg.search || 'SEARCH...'), 82, 3, '#6b7190');
+  drawText(ctx, st.phase === 'wheel' ? (cfg.found || 'FOUND IT') : (cfg.waveWord || 'SCROLL') + ' ' + (st.wave + 1) + '/' + cfg.waves.length, VW - 5, 3, '#b9c6ea', { align: 'right' });
   R(ctx, 0, 14, VW, 10, 'rgba(7,6,12,0.55)');
   for (let k = 0; k < p.maxHp; k++) ctx.drawImage(k < p.hp ? SPR.heart : SPR.heartEmpty, 4 + k * 8, 15);
   const fs = this.def.facts || [];
@@ -286,7 +289,7 @@ FeedScene.prototype.draw = function (ctx) {
     ctx.drawImage(G.heroSpr.portrait, 0, 0, 16, 10, 4, 31, 32, 20);
     this.toast.typer.draw(ctx, 40, 30, '#d2ffab');
   }
-  if (this.hintT > 0 && !this.toast) drawText(ctx, 'CATCH TRUE STUFF   B: FLAG SCAMS', VW / 2, 64, '#ffffff', { align: 'center', shadow: '#07060c' });
+  if (this.hintT > 0 && !this.toast) drawText(ctx, cfg.hint || 'CATCH TRUE STUFF   B: FLAG SCAMS', VW / 2, 64, '#ffffff', { align: 'center', shadow: '#07060c' });
   if (this.msg) drawText(ctx, this.msg.text, VW / 2, 74, ((G.t * 8) | 0) % 2 ? '#ffffff' : '#f2c230', { align: 'center', shadow: '#07060c' });
   if (st.done && this.endT > 0.5) {
     dim(ctx, 0.55);
@@ -294,7 +297,7 @@ FeedScene.prototype.draw = function (ctx) {
     drawText(ctx, 'LINK FOLLOWED', VW / 2, 52, '#ffffff', { align: 'center' });
     R(ctx, 60, 63, 120, 1, '#2f6bff');
     drawText(ctx, 'FACTS', 60, 70, '#b9c6ea'); drawText(ctx, fs.filter((k) => factFound(k)).length + '/' + fs.length, 180, 70, '#f2c230', { align: 'right' });
-    drawText(ctx, 'SCAMS FLAGGED', 60, 82, '#b9c6ea'); drawText(ctx, String(st.kos), 180, 82, '#f2c230', { align: 'right' });
+    drawText(ctx, cfg.flaggedLabel || 'SCAMS FLAGGED', 60, 82, '#b9c6ea'); drawText(ctx, String(st.kos), 180, 82, '#f2c230', { align: 'right' });
     drawText(ctx, 'TIME', 60, 94, '#b9c6ea'); drawText(ctx, fmtTime(this.time), 180, 94, '#f2c230', { align: 'right' });
   }
   if (G.paused) {

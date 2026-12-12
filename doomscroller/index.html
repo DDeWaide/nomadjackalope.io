@@ -203,7 +203,7 @@ body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(-
     </div>
     <div class="brandbar">
       <span><i class="led" aria-hidden="true"></i>DOOMSCROLLER</span>
-      <span id="ds-ep">EP 003</span>
+      <span id="ds-ep">EP 004</span>
     </div>
   </div>
 
@@ -217,7 +217,7 @@ body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(-
     </div>
     <div class="side side-r">
       <div class="ab">
-        <button class="key key-b" type="button" id="ds-b" data-btn="t" aria-label="B: throw, flag or tear down">B<small>X</small></button>
+        <button class="key key-b" type="button" id="ds-b" data-btn="t" aria-label="B: throw, flag, cut or tear down">B<small>X</small></button>
         <button class="key key-a" type="button" id="ds-a" data-btn="j" aria-label="A: jump or confirm">A<small>Z</small></button>
       </div>
       <button class="key pill" type="button" id="ds-start" data-btn="start" aria-label="Start, pause or skip">Start</button>
@@ -238,14 +238,22 @@ body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(-
       </details>
     </div>
     <div id="ds-notes">
-      <p>The notes for each episode, with links to the news story, show up here once the game loads.</p>
+      <p>The real story behind each episode, with links to the reporting, shows up here once the game loads.</p>
     </div>
+    <h2>Tonight on Doomscroller</h2>
+    <p>Every episode starts with one real headline and a man who should have gone to bed. He reads it at 3 a.m., connects it to everything, and falls into a pixel fever dream where the news is the level and whoever he has decided is behind it is waiting at the end. You play the fever dream. The facts sit right here under the screen, with links to the reporting, so you can always tell where the story ends and the red yarn begins.</p>
     <h2>How to play</h2>
-    <p>Each episode is three short levels, and they are not all the same kind of game. On a platform level, run right, jump on things or throw printouts at them with B, bonk the yellow question boxes from below, and pick up clues. Tap A for a small hop and hold it for a full jump; on the Moon, holding A makes you float. On a feed level, slide along the bottom of the feed: catch the true details, flag the scams with B before they hit you, and catch the one listing the story is about. On an evidence board, pick a card with the arrows, string the real records together with A in the order they happened, and tear down his theories with B. A wrong move costs a heart.</p>
-    <p>Every level hides a few real facts about the story. Finding one pauses the game so you can read it, and each one you find is listed in the notes above with its source. Finish an episode to rate it from one to five stars. Every story from the last three months stays pinned on the board after the title screen, and the list above has all of them.</p>
-    <p>The key under the arrows says whether sound is on. Tap it once if it says "Tap for sound". If it says "Sound on" and a phone stays quiet, turn the volume up with the side buttons.</p>
-    <h2>How the episode is built</h2>
-    <p>The engine is fixed. Everything about a story sits in one data pack: the headlines, the facts and their sources, the crawl, three hero skins on one animated body, and the three levels, each a platform level, a feed or an evidence board with its own settings. Before this version went up, test bots finished all three levels of the newest episode with each of the three heroes.</p>
+    <p>Each episode is three short levels, and they don't all play the same.</p>
+    <ul>
+      <li><strong>Platform levels:</strong> run right and trust nothing. Tap A to hop, hold it to jump high (on the Moon, hold it to float). Stomp things or hit them with a printout (B), bonk the yellow boxes from below, and grab every clue. Some run with the lights out: you get a flashlight, and whatever else is out there shows only its eyes.</li>
+      <li><strong>Feed levels:</strong> slide along the bottom of an endless scroll. Catch the true details, flag the scams with B before they land on you, and catch the one listing the whole story is about.</li>
+      <li><strong>Signal levels:</strong> sweep the band with the arrows and stay on a signal until it comes clear. Then read it: A logs a real transmission, B cuts one that is only his own voice. Leave his voice on the air too long and it jams the band.</li>
+      <li><strong>Evidence boards:</strong> pick a card with the arrows, string the real records together with A in the order they happened, and tear his theories down with B. A wrong guess costs a heart.</li>
+    </ul>
+    <p>Real facts are hidden in every level. Finding one stops the game long enough to read it, and it lands in the notes above with its source. Finish an episode to rate it. Every story from the last three months stays pinned to the evidence wall after the title screen.</p>
+    <p>Every level has its own soundtrack. If the key under the arrows says "Tap for sound", tap it. If it says "Sound on" and your phone stays quiet, turn it up with the side buttons.</p>
+    <h2>Behind the yarn</h2>
+    <p>The engine stays the same; each episode is a new story dropped into it: the real headlines, the sourced facts, the 3 a.m. crawl, three heroes sharing one bathrobe, three levels and a soundtrack, all drawn and composed in code. Before an episode goes up, test bots play every level with every hero.</p>
     <p class="studio">Made by <a href="/">NomadJackalope</a>. No cookies: your best scores and the facts you find stay on this device, star ratings are pooled as a count and a total for each episode, and visits are counted with GoatCounter.</p>
   </section>
 </div>
@@ -657,6 +665,18 @@ const GERM = [
 ];
 
 const SUIT_L = { K: '#1c1b2a', k: '#3a3852', S: '#e8b98f', s: '#c48f68', G: '#0b0a12', W: '#f4f1e8', T: '#d13b3b', H: '#3b2a22', N: '#9aa3b2', B: '#0b0a12' };
+const HAZMAT_L = { K: '#d8b520', k: '#9a7d12', S: '#22303a', s: '#18222a', G: '#7fd3ff', W: '#e8cf50', T: '#6b5a10', H: '#e8cf50', N: '#8e97a8', B: '#3a3f4a' };
+// A four-engine jet, side on, nose to the right. Used as the needle on a signal level.
+const PLANE_L = { W: '#d8dde6', w: '#8e97a8', K: '#3a3f4a' };
+const PLANE = [
+  'W..............',
+  'WW.............',
+  'WWWWWWWWWWWWW..',
+  'wWWKWKWKWKWWWWW',
+  '.wwwwWWWWwwww..',
+  '......WWW......',
+  '.......w.......',
+];
 const SUIT_BODY = [
   '....HHHHHH......',
   '...HHHHHHHH.....',
@@ -970,6 +990,10 @@ function buildSprites() {
 
   const su = SUIT_LEGS.map((legs) => bake(SUIT_BODY.concat(legs), SUIT_L));
   SPR.suit = { r: su, l: su.map(flipX), whiteR: whiten(su[0]), whiteL: whiten(flipX(su[0])) };
+  // a hazmat skin on the same walk: yellow hood, dark faceplate, lit lenses
+  const hz = SUIT_LEGS.map((legs) => bake(SUIT_BODY.concat(legs), HAZMAT_L));
+  SPR.hazmat = { r: hz, l: hz.map(flipX), whiteR: whiten(hz[0]), whiteL: whiten(flipX(hz[0])) };
+  SPR.plane = bake(PLANE, PLANE_L);
 
   const dr = DRONE.map((f) => bake(f, DRONE_L));
   SPR.drone = { f: dr, white: whiten(dr[0]) };
@@ -1312,6 +1336,34 @@ function buildTiles() {
     R(pg, 0, 5, TILE, 1, '#6a5430');
     set.plat = p;
     TILES.bunker = set;
+  })();
+
+  // ---- closed: packed snow over concrete, steel walkways, black ice ------------
+  (function () {
+    const set = { top: [], fill: [], plat: TILES.plant.plat, hazard: [] };
+    for (let v = 0; v < 3; v++) {
+      const r = rng(800 + v);
+      const f = makeCanvas(TILE, TILE), fg = f.getContext('2d');
+      R(fg, 0, 0, TILE, TILE, '#2a2d34');
+      speckle(fg, r, ['#33363e', '#22252b', '#3a3e47'], 12);
+      R(fg, 0, 15, TILE, 1, '#1e2126');
+      set.fill.push(f);
+      const t = makeCanvas(TILE, TILE), tg = t.getContext('2d');
+      tg.drawImage(f, 0, 0);
+      R(tg, 0, 0, TILE, 2, '#eef3f8'); R(tg, 0, 2, TILE, 2, '#c4d0de');
+      for (let x = 0; x < TILE; x++) if (r() < 0.4) R(tg, x, 4, 1, 1, '#c4d0de');
+      R(tg, 0, 5, TILE, 1, '#4a4f58');
+      set.top.push(t);
+    }
+    for (let fr = 0; fr < 2; fr++) {
+      const r = rng(850 + fr);
+      const h = makeCanvas(TILE, TILE), hg = h.getContext('2d');
+      R(hg, 0, 9, TILE, 7, '#0e2238'); R(hg, 0, 9, TILE, 1, '#7fb6e8');
+      for (let i = 0; i < 5; i++) R(hg, (r() * 14) | 0, 10 + ((r() * 5) | 0), 2, 1, '#2f6bb0');
+      R(hg, 2 + fr * 5, 9, 3, 1, '#eef7fb');
+      set.hazard.push(h);
+    }
+    TILES.closed = set;
   })();
 }
 
@@ -1893,6 +1945,56 @@ function buildBackgrounds() {
       drawFront() {},
     };
   })();
+
+  // ---- closed: a fenced city at night, a few lit windows, snow ----------------
+  (function () {
+    const r = rng(91);
+    const sky = makeCanvas(VW, VH), sg = sky.getContext('2d');
+    ditherGradient(sg, VW, VH, ['#04060c', '#070a14', '#0b101c', '#101624', '#161d2c']);
+    for (let i = 0; i < 24; i++) R(sg, (r() * VW) | 0, (r() * 60) | 0, 1, 1, '#5a6388');
+    const far = makeCanvas(480, VH), fg = far.getContext('2d');           // slab blocks, mostly dark
+    let x = 0;
+    while (x < 480) {
+      const w = 34 + ((r() * 30) | 0), h = 30 + ((r() * 34) | 0), top = 122 - h, ww = Math.min(w, 480 - x);
+      R(fg, x, top, ww, h + 40, '#0d111b'); R(fg, x, top, ww, 1, '#1a2030');
+      for (let wy = top + 5; wy < 118; wy += 7) for (let wx = x + 4; wx < x + ww - 4; wx += 6) R(fg, wx, wy, 3, 3, r() < 0.07 ? '#e8c860' : '#111724');
+      x += ww + 4 + ((r() * 14) | 0);
+    }
+    const mid = makeCanvas(480, VH), mg = mid.getContext('2d');           // long sheds, a stack with a red lamp
+    for (let i = 0; i < 3; i++) {
+      const bx = 20 + i * 160 + ((r() * 30) | 0);
+      R(mg, bx, 100, 96, 46, '#151b28'); R(mg, bx, 100, 96, 2, '#273042');
+      for (let k = 0; k < 6; k++) for (let dy = 0; dy < 8; dy++) R(mg, bx + k * 16 + dy, 92 + dy, 16 - dy, 1, '#151b28');
+      for (let k = 0; k < 5; k++) R(mg, bx + 8 + k * 18, 112, 8, 12, k === 2 ? '#3a4660' : '#0c1018');
+      R(mg, bx + 110, 62, 6, 84, '#151b28'); R(mg, bx + 109, 62, 8, 2, '#273042'); R(mg, bx + 112, 58, 2, 2, '#e02f3f');
+    }
+    const near = makeCanvas(480, VH), ng = near.getContext('2d');         // the fence: posts, mesh, wire on top
+    for (let px = 0; px < 480; px += 30) R(ng, px, 100, 2, 48, '#3a404c');
+    for (let y = 106; y < 146; y++) for (let fx = 0; fx < 480; fx++) if (((fx + y) % 7 === 0) || ((fx - y + 700) % 7 === 0)) R(ng, fx, y, 1, 1, '#262c36');
+    for (let fx = 0; fx < 480; fx++) { R(ng, fx, 104, 1, 1, '#4a505c'); if (fx % 5 === 0) { R(ng, fx, 101, 1, 1, '#6a707c'); R(ng, fx + 1, 102, 1, 1, '#6a707c'); } }
+    [[70, 'RESTRICTED'], [300, 'NO ENTRY']].forEach((s) => {
+      const w = textWidth(s[1]) + 8;
+      R(ng, s[0], 118, w, 11, '#d8d2bc'); R(ng, s[0] + 1, 119, w - 2, 9, '#8a1f1f');
+      drawText(ng, s[1], s[0] + 4, 120, '#f4f1e8');
+    });
+    const snow = [];
+    for (let i = 0; i < 46; i++) snow.push({ x: r() * VW, y: r() * VH, s: 10 + r() * 16, d: r() * 6.28 });
+    BG.closed = {
+      draw(ctx, camX) {
+        ctx.drawImage(sky, 0, 0);
+        drawLooped(ctx, far, camX * 0.1);
+        drawLooped(ctx, mid, camX * 0.28);
+        drawLooped(ctx, near, camX * 0.6);
+      },
+      drawFront(ctx, camX, t) {                             // snow, seen only where the light falls
+        for (let i = 0; i < snow.length; i++) {
+          const m = snow[i];
+          const sx = (((m.x - camX * 0.8 + Math.sin(t * 0.7 + m.d) * 6) % VW) + VW) % VW, sy = (m.y + t * m.s) % VH;
+          R(ctx, sx | 0, sy | 0, 1, 1, i % 3 ? '#dfe8f2' : '#9fb0c8');
+        }
+      },
+    };
+  })();
 }
 
 // ==== 05_pack_001_002.js ====
@@ -1993,7 +2095,7 @@ const EP002 = {
         { at: 16, text: 'AN ELEVATOR TO NOWHERE. THE BEST KIND.' },
         { at: 22, text: 'THE BUNKER DOOR IS MISSING. NOT LOCKED. MISSING. I AM GOING IN.' },
       ] },
-    { name: 'THE DOCKET', theme: 'docket', music: 'feed',
+    { name: 'THE DOCKET', theme: 'docket', music: 'docket',
       intro: ['PAUSED.', 'UNPAUSED.', 'THE FLOOR KEEPS CHANGING ITS MIND.'],
       slots: { a: 'suit', b: 'dust', c: 'suit', d: 'drone', h: 'kernel' },
       vanishAll: true,
@@ -2438,6 +2540,202 @@ const EP003 = {
   ],
 };
 PACKS.push(EP003);
+// ==== 05_pack_004.js ====
+// ---------------------------------------------------------------------------
+// EPISODE 004: THE NUKE SNIFFER (news of Dec 7-10, 2026).
+// Three levels: a newswire feed, a closed city with the lights out, and a
+// signal level aboard the plane (in his mind). Six people died in the real
+// blast. None of them is named or shown, and nothing here plays it for laughs.
+// ---------------------------------------------------------------------------
+const EP004 = {
+  brand: 'DOOMSCROLLER',
+  number: 4,
+  iso: '2026-12-12',
+  date: 'DEC 12, 2026',
+  title: 'THE NUKE SNIFFER',
+  board: 'BLAST AT RUSSIAN NUCLEAR LAB. US SNIFFER PLANE LANDS IN UK',
+  selectTitle: 'WHO FOLLOWS THE PLANE?',
+  link: { name: 'Kyiv Independent', url: 'https://kyivindependent.com/us-radiation-detection-aircraft-arrives-in-uk-after-deadly-explosion-at-russian-nuclear-center/' },
+  cast: { HIM: ['HIM', '#7ed957'], MOM: ['MOM (UPSTAIRS)', '#ff9ac4'] },
+
+  sources: [
+    { name: 'Kyiv Independent', url: 'https://kyivindependent.com/us-radiation-detection-aircraft-arrives-in-uk-after-deadly-explosion-at-russian-nuclear-center/' },
+    { name: 'Kyiv Independent/Reuters', url: 'https://kyivindependent.com/scientists-developing-experimental-military-technology-killed-in-russian-nuclear-plant-blast-reuters-reports/' },
+    { name: 'Ynet', url: 'https://www.ynetnews.com/article/r1mpkteemx' },
+    { name: 'Moscow Times', url: 'https://ru.themoscowtimes.com/2026/12/07/ssha-perebrosili-v-evropu-samolet-dlya-obnaruzheniya-radiacii-posle-chp-v-sarove-a813784' },
+    { name: 'United24', url: 'https://united24media.com/world/us-nuke-sniffer-plane-arrives-in-europe-after-explosion-at-russias-nuclear-weapons-center-25016' },
+  ],
+
+  // Facts the player uncovers, three per level. src points into sources.
+  facts: [
+    { text: 'The blast hit the Russian Federal Nuclear Center in Sarov on Dec 3, 2026.', src: [0, 2] },
+    { text: 'Russian officials said a powder charge went off at a conventional ammunition site.', src: [0, 2] },
+    { text: 'Officials said no radiation escaped and nuclear materials were never at risk.', src: [0, 4] },
+    { text: 'Sarov is a closed city. In Soviet times it went by the name Arzamas-16.', src: [0] },
+    { text: 'Officials counted five dead. Reuters identified six from obituaries and patents.', src: [1] },
+    { text: 'Reuters found the six had worked on experimental military equipment since 2022. The project is unknown.', src: [1] },
+    { text: 'A US Air Force WC-135R Constant Phoenix landed at RAF Mildenhall in England on Dec 6.', src: [0, 4] },
+    { text: 'The plane samples the air for radioactive particles. It flew after Chernobyl and Fukushima.', src: [3, 4] },
+    { text: 'Nothing confirms the flight is tied to the blast. No official reason for it has been given.', src: [0, 4] },
+  ],
+
+  // Cold open: real headlines (paraphrased), then what he does with them.
+  feed: [
+    { head: 'AN EXPLOSION HITS THE RUSSIAN FEDERAL NUCLEAR CENTER IN SAROV',
+      think: 'A CITY THAT WAS NOT ON THE MAP. IT IS ON MY WALL NOW.' },
+    { head: 'OFFICIALS: A POWDER CHARGE WENT OFF AT A CONVENTIONAL AMMUNITION SITE',
+      think: '"CONVENTIONAL." AT THE PLACE THAT BUILDS THE OTHER KIND.' },
+    { head: 'OFFICIALS: NO RADIATION ESCAPED',
+      think: 'THAT IS WHAT YOU SAY FIRST. EITHER WAY.' },
+    { head: 'OFFICIALS COUNT FIVE DEAD. REUTERS IDENTIFIES SIX',
+      think: 'THE COUNT MOVED. I WROTE BOTH NUMBERS DOWN.' },
+    { head: 'A US PLANE BUILT TO SNIFF THE AIR FOR FALLOUT LANDS IN ENGLAND',
+      think: 'NOBODY SENDS THE SNIFFER UNLESS THERE IS SOMETHING TO SMELL.' },
+    { head: 'NO OFFICIAL REASON FOR THE FLIGHT HAS BEEN GIVEN',
+      think: 'SILENCE. I CAN WORK WITH SILENCE.' },
+  ],
+  snap: "IT'S ALL CONNECTED.",
+
+  crawlLead: ['3:11 A.M.', 'SAME BASEMENT. WINDOWS TAPED SHUT.'],
+  crawl: [
+    'It is a period of official statements. On December 3 an explosion hit the Russian Federal Nuclear Center in Sarov, a closed city that once had no name on the map.',
+    'Officials say a powder charge went off at a conventional ammunition site, that five people died, and that no radiation escaped. Reuters has since identified six.',
+    'Three days later an American WC-135R, a plane built to sniff the air for fallout, landed in England. Nobody has said why. The sensible conclusion: nobody knows yet.',
+    'But one man in a bathrobe has taped his windows shut. If the sniffer is flying, he reasons, there must be something up there to smell....',
+  ],
+
+  heroes: [
+    { id: 'researcher', name: 'THE RESEARCHER', short: 'RESEARCHER', tag: 'WINDOWS TAPED. ROBE ON.',
+      perk: 'FAST PRINTOUTS', head: 'foil', hp: 4, speed: 1.0, tossCd: 0.18,
+      legend: Object.assign({}, SKIN, { H: '#5a3d2b', A: '#d8dde6', a: '#8e97a8', h: '#ffffff', m: '#8a3b3b',
+        R: '#4a6fb5', r: '#34508a', L: '#8fb0e8', b: '#e0c060', P: '#9ec7e8', p: '#6f9bc4', W: '#f4f1e8', w: '#f0a0b8' }) },
+    { id: 'spotter', name: 'THE PLANE SPOTTER', short: 'SPOTTER', tag: 'LOGS EVERY TAIL NUMBER. EVERY ONE.',
+      perk: 'FAST FEET', head: 'cap', hp: 3, speed: 1.12, tossCd: 0.28,
+      legend: Object.assign({}, SKIN, { H: '#3b2a22', A: '#2a3f6a', a: '#1c2b4a', h: '#f4f1e8', m: '#8a3b3b',
+        R: '#5a6b44', r: '#3f4d30', L: '#c8ccb0', b: '#16121c', P: '#3a3a52', p: '#2a2a3e', W: '#f4f1e8', w: '#c9c4b5' }) },
+    { id: 'counter', name: 'THE CLICK COUNTER', short: 'COUNTER', tag: 'HIS GEIGER COUNTER IS A KITCHEN TIMER.',
+      perk: 'EXTRA HEARTS', head: 'mask', hp: 6, speed: 0.93, tossCd: 0.3,
+      legend: Object.assign({}, SKIN, { A: '#f08a2c', a: '#b05f14', G: '#22303a', E: '#7fd3ff', m: '#8e97a8', M: '#3a3f4a',
+        R: '#f08a2c', r: '#b05f14', L: '#ffd9a8', b: '#3a3f4a', P: '#e8e6dc', p: '#b9b6aa', W: '#2a2d42', w: '#4a4f6a',
+        S: '#f08a2c', s: '#b05f14' }) },
+  ],
+
+  stages: [
+    { mode: 'feed', name: 'OFFICIAL CHANNELS', music: 'lab',
+      intro: ['EVERYONE HAS A THEORY.', 'A FEW PEOPLE HAVE A STATEMENT.', 'CATCH THE STATEMENTS.'],
+      hint: 'PAD: MOVE  B: FLAG RUMORS  CATCH FACTS',
+      facts: [0, 1, 2],
+      feed: {
+        title: 'NEWSWIRE', search: 'SAROV...', wheelShort: 'WC-135R', found: 'ON RADAR', wheelNote: 'ON APPROACH', icon: 'plane',
+        factLabel: 'ON THE|RECORD', popHurt: 'FELL FOR IT!', popFalse: 'NOT A RUMOR -40', waveWord: 'BULLETIN',
+        hint: 'CATCH THE RECORD   B: FLAG RUMORS', flaggedLabel: 'RUMORS FLAGGED',
+        missThought: 'LOST IT. NO. IT IS STILL IN THE AIR. REFRESH.',
+        waves: [{ dur: 20, speed: 32, every: 1.15 }, { dur: 22, speed: 42, every: 0.95 }, { dur: 24, speed: 52, every: 0.8 }],
+        scams: ['CLOUD|OVER UK', 'IODINE|IS GONE', 'REACTOR|MELTED', 'CITY|ERASED', 'SECRET|TEST', 'GLOWING|SNOW', 'COVER|UP!!!'],
+        junk: ['CAT|VIDEO', 'SOUP|RECIPE', 'SPORTS|SCORES', 'WEATHER|COLD', 'TRAFFIC|SLOW', 'SOCKS|ON SALE', 'QUIZ|RESULTS'],
+        wheel: 'WC-135R|LANDS IN UK',
+        thoughts: ['THE WIRE AT 3 A.M. EVERYONE IS SURE. NOBODY HAS A SOURCE.',
+          'A RUMOR? FLAG IT WITH B. CATCH WHAT IS ON THE RECORD.',
+          'FASTER NOW. RUMORS BREED IN THE DARK.',
+          'THERE. ONE PLANE, COMING IN LOW OVER ENGLAND. CATCH IT!'],
+      } },
+    { mode: 'platform', name: 'THE CLOSED CITY', theme: 'closed', music: 'closed', dark: true,
+      intro: ['A CITY BEHIND A FENCE.', 'I HAVE NEVER BEEN TO RUSSIA.', 'I HAVE A FLASHLIGHT.'],
+      facts: [3, 4, 5],
+      skins: { suit: 'hazmat' },
+      slots: { a: 'minirover', b: 'dust', c: 'suit', d: 'drone', h: 'rock' },
+      chunks: ['start', 'flat_a', 'suit_hall', 'steps', 'box_row', 'gap1', 'checkpoint', 'staircase', 'drone_alley',
+        'ledges', 'goo_pools', 'cocoa_stop', 'checkpoint', 'pillars', 'suit_hall', 'high_road', 'yarn_room', 'hazard_run',
+        'checkpoint', 'zigzag', 'tower', 'suit_hall', 'exit'],
+      thoughts: [
+        { at: 0, text: 'A FENCE AROUND A WHOLE CITY. THAT IS A LOT OF FENCE.' },
+        { at: 1, text: 'MY COUNTER CLICKS FASTER NEAR A CLUE. IT IS A KITCHEN TIMER.' },
+        { at: 2, text: 'YELLOW SUITS. I PUT THEM THERE. I ASSUME THERE ARE YELLOW SUITS.' },
+        { at: 6, text: 'A CORKBOARD. BEHIND THE FENCE. SOMEONE ELSE IS COUNTING.' },
+        { at: 8, text: 'RED LIGHTS OVERHEAD. THEY SEE ME FINE. I SEE EYES.' },
+        { at: 10, text: 'BLACK ICE. OR SOMETHING THAT WANTS ME TO THINK IT IS ICE.' },
+        { at: 13, text: 'A FEW WINDOWS ARE LIT. SOMEBODY ELSE IS AWAKE AT 3 A.M.' },
+        { at: 16, text: 'RED YARN. IN THE DARK. EVEN HERE.' },
+        { at: 20, text: 'A STACK WITH A RED LAMP. IT BLINKS LIKE IT KNOWS SOMETHING.' },
+        { at: 22, text: '"READ MORE." THE BRIGHTEST THING IN THE WHOLE CITY.' },
+      ] },
+    { mode: 'signal', name: 'SNIFF THE AIR', music: 'signal',
+      intro: ['THE PLANE SAMPLES THE AIR.', 'I SAMPLE THE PLANE.', 'SOME OF THIS STATIC IS ME.'],
+      hint: 'PAD: FLY   A: LOG IT   B: CUT IT',
+      facts: [6, 7, 8],
+      signal: {
+        title: 'AIR SAMPLER', needle: 'plane', footer: '< > FLY   A: LOG IT   B: CUT IT',
+        idle: 'FLY WITH < >. STAY ON A READING UNTIL IT COMES CLEAR.',
+        doneTitle: 'EVERY SAMPLE LOGGED',
+        stations: [
+          { id: 'takeoff', head: 'TAKEOFF', text: 'DEC 5: A WC-135R LEAVES OFFUTT AIR FORCE BASE IN NEBRASKA.' },
+          { id: 'landing', head: 'LANDING', text: 'DEC 6: IT LANDS AT RAF MILDENHALL IN ENGLAND.' },
+          { id: 'job', head: 'THE JOB', text: 'IT SAMPLES THE AIR FOR RADIOACTIVE PARTICLES. IT FLEW AFTER CHERNOBYL AND FUKUSHIMA.' },
+          { id: 'treaty', head: 'THE TREATY', text: 'ITS SAMPLES HELP THE US CHECK A 1963 TREATY THAT BANS NUCLEAR TESTS IN THE AIR.' },
+          { id: 'monitors', head: 'MONITORS', text: 'INTERNATIONAL MONITORS HAVE FOUND NO SIGN OF A RADIATION RELEASE.' },
+          { id: 'link', head: 'THE LINK', text: 'NOBODY HAS CONFIRMED THE FLIGHT IS TIED TO THE BLAST. NO REASON HAS BEEN GIVEN.' },
+          { id: 'cloud', head: 'THE CLOUD', text: 'A GLOWING CLOUD IS ALREADY OVER ENGLAND. I CAN TASTE IT.',
+            debunk: 'MONITORS HAVE FOUND NO SIGN OF A RELEASE. THERE IS NO CLOUD.' },
+          { id: 'knew', head: 'THEY KNEW', text: 'THE PLANE TOOK OFF BEFORE THE BLAST. THEY KNEW.',
+            debunk: 'THE BLAST WAS DEC 3. THE PLANE LEFT NEBRASKA ON DEC 5.' },
+          { id: 'test', head: 'SECRET TEST', text: 'THE "POWDER CHARGE" WAS A SECRET BOMB TEST. OBVIOUSLY.',
+            debunk: 'NOTHING REPORTED POINTS TO A NUCLEAR TEST. OFFICIALS AND MONITORS REPORT NO RADIATION.' },
+        ],
+        factAt: { landing: 6, job: 7, link: 8 },
+        thoughts: ['I AM ON THE PLANE NOW. IN MY MIND. THE AIR IS FULL OF READINGS.',
+          'SOME OF THESE READINGS SOUND A LOT LIKE ME.'],
+      } },
+  ],
+
+  boss: null,
+
+  ending: [
+    { who: 'HIM', text: 'ONE BLAST. ONE PLANE. THREE DAYS APART.' },
+    { who: 'HIM', text: 'SO THE PLANE CAME FOR THE BLAST. OR FOR SOMETHING ELSE. OR...' },
+    { who: 'HIM', text: '...OR NOBODY HAS SAID, AND I DO NOT ACTUALLY KNOW. HUH.' },
+    { who: 'MOM', text: 'HONEY? WHY ARE THE WINDOWS TAPED SHUT?' },
+    { who: 'HIM', text: 'AIR QUALITY, MOM. I AM MONITORING IT.' },
+    { who: 'MOM', text: 'THAT IS MY KITCHEN TIMER. COCOA. BED. NOW.' },
+  ],
+
+  reality: {
+    header: 'BACK IN REALITY',
+    asOf: 'WHAT IS KNOWN AS OF DEC 12, 2026',
+    pages: [
+      { label: 'REPORTED', color: '#7ed957', items: [
+        'A blast hit the Russian nuclear center in Sarov on Dec 3.',
+        'Officials blamed a powder charge at an ammunition site.',
+        'Officials counted five dead. Reuters identified six.',
+      ] },
+      { label: 'ALSO REPORTED', color: '#7ed957', items: [
+        'Officials say no radiation escaped.',
+        'A US WC-135R landed in England on Dec 6.',
+        'No reason for the flight has been given.',
+      ] },
+      { label: 'MADE UP BY A MAN IN A BATHROBE', color: '#ff4d9a', items: [
+        'The glowing cloud. The secret test. That anyone knew in advance.',
+        'The yellow suits. The clicking counter. It is a kitchen timer.',
+      ] },
+      { label: 'FOR THE RECORD', color: '#4de3ff', items: [
+        'Six people died. They are not named or shown here.',
+        'Nothing ties the flight to the blast. The joke is the bathrobe.',
+      ] },
+    ],
+  },
+
+  notes: {
+    text: 'As of December 12, 2026: an explosion on December 3 hit the Russian Federal Nuclear Center in Sarov, a closed city once known as Arzamas-16. Russian officials said a powder charge went off at a conventional ammunition site, that five people died and that no radiation escaped. Reuters, working from obituaries and patents, identified six dead and reported that they had worked on experimental military equipment since 2022; the project is unknown. On December 6 a US Air Force WC-135R Constant Phoenix, a plane that samples the air for radioactive particles, landed at RAF Mildenhall in England. No official reason for the flight has been given, and nothing confirms that it is tied to the blast. The six people who died are not named or shown here. The glowing cloud, the secret test, the idea that anyone knew in advance, the yellow suits and the clicking counter are invented.',
+  },
+
+  ranks: [
+    { max: 20, name: 'BACKGROUND NOISE' },
+    { max: 45, name: 'WEAK SIGNAL' },
+    { max: 70, name: 'CONNECTING DOTS' },
+    { max: 90, name: 'WINDOWS TAPED' },
+    { max: 101, name: 'LOUD AND CLEAR' },
+  ],
+};
+PACKS.push(EP004);
 // ==== 05_registry.js ====
 // ---------------------------------------------------------------------------
 // The episode registry: every pack, oldest first (the newest is the default),
@@ -3583,7 +3881,7 @@ function buildAudio() {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.ratio.value = 6;
     Sound.master = ctx.createGain(); Sound.master.gain.value = Sound.muted ? 0 : 0.7;
-    Sound.music = ctx.createGain(); Sound.music.gain.value = 0.62;
+    Sound.music = ctx.createGain(); Sound.music.gain.value = 0.85;
     Sound.sfx = ctx.createGain(); Sound.sfx.gain.value = 2.2;
     Sound.music.connect(Sound.master); Sound.sfx.connect(Sound.master);
     Sound.master.connect(comp); comp.connect(ctx.destination);
@@ -3685,9 +3983,9 @@ function musicTick() {
     const stepDur = 60 / (song.bpm * Sound.rate) / 4;
     const i = Sound.step, t = Sound.nextT, tr = song.tracks;
     let e;
-    if (tr.lead && (e = tr.lead[i])) tone(Sound.music, 'pulse', e.f, t, e.len * stepDur * 0.92, 0.085);
-    if (tr.arp && (e = tr.arp[i])) tone(Sound.music, 'square', e.f, t, e.len * stepDur * 0.8, 0.032);
-    if (tr.bass && (e = tr.bass[i])) tone(Sound.music, 'triangle', e.f, t, e.len * stepDur * 0.95, 0.2);
+    if (tr.lead && (e = tr.lead[i])) tone(Sound.music, 'pulse', e.f, t, e.len * stepDur * 0.92, 0.1);
+    if (tr.arp && (e = tr.arp[i])) tone(Sound.music, 'square', e.f, t, e.len * stepDur * 0.8, 0.04);
+    if (tr.bass && (e = tr.bass[i])) { tone(Sound.music, 'triangle', e.f, t, e.len * stepDur * 0.95, 0.2); tone(Sound.music, 'square', e.f * 2, t, Math.min(e.len * stepDur * 0.6, 0.18), 0.018); }
     if (tr.drums && (e = tr.drums[i])) {
       if (e.d === 'k') { tone(Sound.music, 'sine', 150, t, 0.11, 0.42, 42); }
       else if (e.d === 's') { noiseHit(Sound.music, t, 0.12, 0.16, 'bandpass', 1900); tone(Sound.music, 'triangle', 190, t, 0.05, 0.1, 120); }
@@ -3743,6 +4041,10 @@ function sfx(name) {
     case 'spring': tone(d, 'square', 180, t, 0.22, 0.08, 900); break;
     case 'combo': tone(d, 'square', 1568, t, 0.05, 0.05); tone(d, 'square', 2093, t + 0.05, 0.08, 0.05); break;
     case 'land': noiseHit(d, t, 0.05, 0.05, 'lowpass', 700); break;
+    case 'geiger': noiseHit(d, t, 0.012, 0.07, 'highpass', 5200); break;
+    case 'static': noiseHit(d, t, 0.04, 0.012, 'bandpass', 2400); break;
+    case 'lockA': tone(d, 'sine', 620, t, 0.05, 0.03); break;
+    case 'lockB': tone(d, 'sine', 930, t, 0.06, 0.035); break;
     case 'bossdown': [392, 330, 262, 196, 131].forEach((f, i) => tone(d, 'square', f, t + i * 0.12, 0.14, 0.09)); noiseHit(d, t, 0.7, 0.14, 'lowpass', 900); break;
     default: break;
   }
@@ -3997,6 +4299,78 @@ const SONGS = {
     drums: rep('k . . k . . . . k . . k . . h .', 4),
   } },
 
+  docket: { bpm: 144, tracks: {
+    lead: bars(
+      'G4 . - . G4 . - . Bb4 . A4 . G4 . D5 .',
+      'C5 . - . Bb4 . - . A4 . - . F4 . - .',
+      'G4 . - . G4 . - . Bb4 . C5 . D5 . G5 .',
+      'F5 . - . D5 . - . A4 . . . . . - .',
+      'G5 . - . F5 . - . D5 . - . Bb4 . - .',
+      'C5 . - . D5 . - . Eb5 . - . D5 . C5 .',
+      'Bb4 . - . A4 . - . G4 . - . F#4 . - .',
+      'G4 . D5 . G5 . - . - . . . F#5 . - .'),
+    arp: bars(
+      arp8(['G3', 'Bb3', 'D4', 'Bb3']), arp8(['Eb3', 'G3', 'Bb3', 'G3']),
+      arp8(['G3', 'Bb3', 'D4', 'Bb3']), arp8(['D3', 'F#3', 'A3', 'F#3']),
+      arp8(['Eb3', 'G3', 'Bb3', 'G3']), arp8(['C3', 'Eb3', 'G3', 'Eb3']),
+      arp8(['D3', 'F#3', 'A3', 'F#3']), arp8(['G3', 'Bb3', 'D4', 'Bb3'])),
+    bass: bars(drive('G2', 'D3'), drive('Eb2', 'Bb2'), drive('G2', 'D3'), drive('D2', 'A2'),
+      drive('Eb2', 'Bb2'), drive('C2', 'G2'), drive('D2', 'A2'), drive('G2', 'D3')),
+    drums: bars(rep('k . h . s . h . k k h . s . h h', 7), 'k . h . s . s . k k s . s s s s'),
+  } },
+
+  board: { bpm: 100, tracks: {
+    lead: bars(
+      'C5 . . . Eb5 . . . G5 . . . F5 . Eb5 .',
+      'D5 . . . . . . . - . . . G4 . . .',
+      'Ab4 . . . C5 . . . Eb5 . . . D5 . C5 .',
+      'B4 . . . . . . . - . . . G4 . . .',
+      'C5 . . . Eb5 . . . G5 . . . Bb5 . Ab5 .',
+      'G5 . . . F5 . . . Eb5 . . . D5 . . .',
+      'Ab4 . . . C5 . . . F5 . . . Eb5 . D5 .',
+      'C5 . . . . . . . - . . . . . . .'),
+    arp: bars(
+      arp8(['C4', 'Eb4', 'G4', 'Eb4']), arp8(['Bb3', 'D4', 'F4', 'D4']),
+      arp8(['Ab3', 'C4', 'Eb4', 'C4']), arp8(['G3', 'B3', 'D4', 'B3']),
+      arp8(['C4', 'Eb4', 'G4', 'Eb4']), arp8(['Bb3', 'D4', 'F4', 'D4']),
+      arp8(['Ab3', 'C4', 'F4', 'C4']), arp8(['G3', 'B3', 'D4', 'F4'])),
+    bass: bars(
+      'C3 . . . Eb3 . . . G3 . . . Bb2 . . .', 'Bb2 . . . D3 . . . F3 . . . D3 . . .',
+      'Ab2 . . . C3 . . . Eb3 . . . C3 . . .', 'G2 . . . B2 . . . D3 . . . G2 . . .',
+      'C3 . . . Eb3 . . . G3 . . . Bb2 . . .', 'Bb2 . . . D3 . . . F3 . . . D3 . . .',
+      'F2 . . . Ab2 . . . C3 . . . Ab2 . . .', 'G2 . . . B2 . . . D3 . . . B2 . . .'),
+    drums: rep('k . . . h . . . k . k . h . h .', 8),
+  } },
+
+  // a closed city at night: slow, low, mostly empty
+  closed: { bpm: 96, tracks: {
+    lead: bars(
+      'E5 . . . - . . . F5 . . . E5 . . .',
+      'D5 . . . - . . . - . . . C5 . B4 .',
+      'E5 . . . - . . . F5 . . . G5 . . .',
+      'E5 . . . . . . . - . . . - . . .',
+      'A5 . . . - . . . G5 . . . F5 . . .',
+      'E5 . . . - . . . - . . . D5 . C5 .',
+      'B4 . . . - . . . C5 . . . D5 . . .',
+      'E5 . . . . . . . - . . . - . . .'),
+    arp: bars(
+      arp8(['A3', 'E4', 'A4', 'E4']), arp8(['A3', 'F4', 'A4', 'F4']), arp8(['A3', 'E4', 'A4', 'E4']), arp8(['G3', 'D4', 'G4', 'D4']),
+      arp8(['F3', 'C4', 'F4', 'C4']), arp8(['A3', 'E4', 'A4', 'E4']), arp8(['E3', 'B3', 'E4', 'B3']), arp8(['E3', 'B3', 'G#4', 'B3'])),
+    bass: bars(whole('A2'), whole('F2'), whole('A2'), whole('G2'), whole('F2'), whole('A2'), whole('E2'), whole('E2')),
+    drums: rep('k . . . . . h . k . . . . . h .', 8),
+  } },
+
+  // listening for something: a drone and a few high pips
+  signal: { bpm: 76, tracks: {
+    lead: bars(
+      'B5 . - . - . - . - . - . F#5 . - .',
+      '- . - . B5 . - . - . - . - . - .',
+      'C6 . - . - . - . - . - . G5 . - .',
+      '- . - . B5 . - . A5 . - . - . - .'),
+    bass: bars(whole('B1'), whole('B1'), whole('C2'), whole('B1')),
+    drums: rep('k . . . . . . . . . . . h . . .', 4),
+  } },
+
   clear: { bpm: 160, loop: false, tracks: {
     lead: 'C5 E5 G5 C6 . . G5 . C6 . . . . . . .',
     bass: 'C3 . . . G2 . . . C3 . . . . . . .',
@@ -4154,14 +4528,14 @@ const TitleScene = {
     BG.feed.draw(ctx, this.t * 14, this.t);
     dim(ctx, 0.45);
     drawLogo(ctx, VW / 2, 30, 2, this.t);
-    drawText(ctx, "TODAY'S NEWS, BADLY UNDERSTOOD", VW / 2, 50, '#b9c6ea', { align: 'center' });
+    drawText(ctx, "THE NEWS IS REAL, OR IS IT...", VW / 2, 50, '#b9c6ea', { align: 'center' });
     const spr = G.heroSprites.researcher;
     ctx.drawImage(spr.r[(this.t * 2) % 2 < 1 ? 'idle0' : 'idle1'], VW / 2 - 24, 62, 48, 72);
     const latest = EPISODES[EPISODES.length - 1];
-    const ep = 'NEW: EPISODE ' + pad3(latest.number) + ' - ' + latest.date, ew = textWidth(ep) + 12;
+    const ep = 'TONIGHT: EPISODE ' + pad3(latest.number) + ' - ' + latest.date, ew = textWidth(ep) + 12;
     box(ctx, Math.round(VW / 2 - ew / 2), 136, ew, 11, '#16132c', '#2a2850');
     drawText(ctx, ep, VW / 2, 138, '#f2c230', { align: 'center' });
-    if ((this.t * 2) % 2 < 1.3) drawText(ctx, 'PRESS A OR TAP TO START', VW / 2, 151, '#ffffff', { align: 'center' });
+    if ((this.t * 2) % 2 < 1.3) drawText(ctx, 'PRESS A OR TAP TO GO DEEPER', VW / 2, 151, '#ffffff', { align: 'center' });
   },
 };
 
@@ -4187,7 +4561,7 @@ const IdentScene = {
       drawText(ctx, 'EPISODE ' + pad3(EPISODE.number), VW / 2, 84, '#f2c230', { align: 'center' });
       drawText(ctx, EPISODE.date, VW / 2, 95, '#b9c6ea', { align: 'center' });
     }
-    if (t > 2.2) drawText(ctx, 'ONE NEWS STORY. ONE BAD IDEA.', VW / 2, 126, '#ffffff', { align: 'center' });
+    if (t > 2.2) { R(ctx, 0, 123, VW, 12, '#0a0818'); drawText(ctx, 'REAL HEADLINE. UNREAL CONCLUSIONS.', VW / 2, 126, '#ffffff', { align: 'center' }); }
   },
 };
 
@@ -4652,7 +5026,8 @@ function drawPickups(ctx, lv, st, cam) {
   }
 }
 
-function drawEnemies(ctx, st, cam) {
+// skins (optional) swaps an enemy's look for one stage: { suit: 'hazmat' }.
+function drawEnemies(ctx, st, cam, skins) {
   for (let i = 0; i < st.ents.length; i++) {
     const e = st.ents[i];
     const x = Math.round(e.x - cam), y = Math.round(e.y);
@@ -4672,7 +5047,7 @@ function drawEnemies(ctx, st, cam) {
       if (!e.air && e.cd < 0.18) ctx.drawImage(img, x - 7, y - img.height + 2, 14, img.height - 2);
       else ctx.drawImage(img, x - 6, y - img.height);
     } else if (e.type === 'suit') {
-      const set = SPR.suit, f = e.wind > 0 ? 0 : ((G.t * 5 + i) | 0) % 2;
+      const set = (skins && skins.suit && SPR[skins.suit]) || SPR.suit, f = e.wind > 0 ? 0 : ((G.t * 5 + i) | 0) % 2;
       const img = fl ? (e.dir > 0 ? set.whiteR : set.whiteL) : (e.dir > 0 ? set.r[f] : set.l[f]);
       ctx.drawImage(img, x - 8, y - 18);
       if (e.wind > 0) drawText(ctx, '!', x - 2, y - 28, ((G.t * 16) | 0) % 2 ? '#ffffff' : '#e02f3f');
@@ -4681,6 +5056,55 @@ function drawEnemies(ctx, st, cam) {
       ctx.drawImage(fl ? SPR.drone.white : SPR.drone.f[f], x - 8, y - 8);
       if (e.cd < 0.35 && e.cd > 0) R(ctx, x - 1, y, 2, 2, '#ffb0b0');
     }
+  }
+}
+
+// ---- lights out -------------------------------------------------------------
+// A stage with dark: true is black except for a pool of light around him and a
+// torch beam ahead. Pickups, checkpoints and the exit glow when they are near;
+// whatever else is out there shows only its eyes.
+let DARK_C = null;
+function darkDisc(g, cx, cy, r, a) {
+  g.globalAlpha = a;
+  for (let dy = -r; dy <= r; dy++) {
+    const hw = Math.floor(Math.sqrt(r * r - dy * dy));
+    g.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1);
+  }
+}
+function drawDarkness(ctx, lv, st, cam) {
+  if (!DARK_C) DARK_C = makeCanvas(VW, VH);
+  const g = DARK_C.getContext('2d'), p = st.p;
+  const px = Math.round(p.x - cam), py = Math.round(p.y) - 11;
+  const fl = REDUCED ? 0 : (((G.t * 9) | 0) % 7 === 0 ? 1 : 0);           // the torch flickers
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.fillStyle = '#03040a'; g.fillRect(0, 0, VW, VH);
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000000';
+  if (p.dead <= 0) {
+    darkDisc(g, px, py, 40 - fl, 0.4); darkDisc(g, px, py, 31 - fl, 0.6); darkDisc(g, px, py, 23, 1);
+    for (let d = 10; d < 122; d++) {                                      // the beam
+      const hh = Math.round(5 + d * 0.27);
+      g.globalAlpha = d < 66 ? 0.85 : (d < 94 ? 0.55 : 0.28);
+      g.fillRect(px + p.face * d, py - hh, 1, hh * 2 + 1);
+    }
+  }
+  for (let i = 0; i < lv.pickups.length; i++) {
+    if (st.taken[i]) continue;
+    const k = lv.pickups[i], x = Math.round(k.x - cam);
+    if (x < -10 || x > VW + 10 || Math.abs(k.x - p.x) > 130) continue;
+    darkDisc(g, x, k.y - 1, 9, 0.35); darkDisc(g, x, k.y - 1, 6, 0.9);
+  }
+  lv.checkpoints.forEach((c) => { const x = Math.round(c.x - cam); if (x > -20 && x < VW + 20) darkDisc(g, x, c.y - 18, 13, 0.75); });
+  if (lv.exit) { const x = Math.round(lv.exit.x - cam); if (x > -40 && x < VW + 40) darkDisc(g, x, lv.exit.y - 24, 36, 0.8); }
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  ctx.globalAlpha = 0.9; ctx.drawImage(DARK_C, 0, 0); ctx.globalAlpha = 1;
+  for (let i = 0; i < st.ents.length; i++) {                              // eyes in the dark
+    const e = st.ents[i], x = Math.round(e.x - cam), y = Math.round(e.y);
+    if (x < -8 || x > VW + 8) continue;
+    if (((G.t * 2 + i * 0.37) % 3) < 0.12) continue;                       // a blink
+    if (e.type === 'suit') R(ctx, x - 3 + (e.dir > 0 ? 1 : 0), y - 15, 5, 1, '#7fd3ff');
+    else if (e.type === 'drone') R(ctx, x - 1, y - 1, 2, 2, ((G.t * 6) | 0) % 2 ? '#ff5a5a' : '#8a1f1f');
+    else if (e.kind === 'germ') { R(ctx, x - 3, y - 8, 1, 1, '#d8dce4'); R(ctx, x + 1, y - 8, 1, 1, '#d8dce4'); }
+    else { R(ctx, x - 2, y - 6, 1, 1, '#ffb0b0'); R(ctx, x + 1, y - 6, 1, 1, '#ffb0b0'); }
   }
 }
 
@@ -4884,11 +5308,13 @@ function drawRoverExit(ctx, x, y) {
 // Levels come in modes: 'platform' (the side-scroller), 'feed' and 'deduce'. A boss room
 // follows only in episodes that have one; newer episodes are exactly three levels.
 function isBossLevel(i) { return !!EPISODE.boss && i >= EPISODE.stages.length; }
-const MODE_HINT = { feed: 'PAD: MOVE   B: FLAG SCAMS   CATCH THE TRUTH', deduce: 'PAD: PICK A CARD   A: STRING IT, IN ORDER' };
+const MODE_HINT = { feed: 'PAD: MOVE   B: FLAG SCAMS   CATCH THE TRUTH', deduce: 'PAD: PICK A CARD   A: STRING IT, IN ORDER',
+  signal: 'PAD: TUNE   A: LOG IT   B: CUT IT' };
 function makeLevelScene(i) {
   const def = EPISODE.stages[i], mode = (def && def.mode) || 'platform';
   if (mode === 'feed') return ['feed', new FeedScene(i)];
   if (mode === 'deduce') return ['deduce', new DeduceScene(i)];
+  if (mode === 'signal') return ['signal', new SignalScene(i)];
   return ['play', new PlayScene(i)];
 }
 function nextLevel(i) {
@@ -4925,7 +5351,8 @@ StageIntroScene.prototype.draw = function (ctx) {
     drawText(ctx, lines[k].slice(0, left), VW / 2 - Math.round(textWidth(lines[k]) / 2), y + 12 + k * 11, '#7ed957');
     left -= lines[k].length;
   }
-  const hint = !this.boss && (MODE_HINT[this.def.mode] || (this.def.phys ? 'LOW GRAVITY. HOLD A TO FLOAT HIGHER.' : ''));
+  const hint = !this.boss && (this.def.hint || MODE_HINT[this.def.mode] ||
+    (this.def.phys ? 'LOW GRAVITY. HOLD A TO FLOAT HIGHER.' : (this.def.dark ? 'LIGHTS OUT. FOLLOW THE BEAM.' : '')));
   if (hint && this.typer.done()) drawText(ctx, hint, VW / 2, 146, '#f2c230', { align: 'center' });
 };
 
@@ -4946,6 +5373,7 @@ PlayScene.prototype.enter = function () {
   this.hintT = this.i === 0 ? 8 : 0; this.jingled = false; this.pops = []; this.sq = null; this.card = null;
   this.facts = (!boss && this.def.facts) || [];
   this.lv.factsTotal = this.facts.length; this.lv.factsSeen = 0;
+  this.tickT = 0.6;
   G.paused = false;
   this.snapCam();
   playSong(this.def.music);
@@ -4976,7 +5404,7 @@ PlayScene.prototype.onEvent = function (e) {
     case 'score': this.pops.push({ x: x, y: y, t: 0, text: e[3], col: '#f2c230' }); break;
     case 'hurt': sfx('hurt'); G.shake = 0.3; burst(x, y - 10, 8, ['#e02f3f', '#ffffff'], 70, 0.4); break;
     case 'die': sfx('die'); G.shake = 0.6; burst(x, y - 10, 22, ['#e02f3f', '#ffffff', '#f2c230'], 110, 0.9);
-      this.msg = { text: 'WIPEOUT. BACK TO THE CORKBOARD.', t: 2.2 }; break;
+      this.msg = { text: 'WIPEOUT. THAT IS WHAT THEY WANT.', t: 2.2 }; break;
     case 'fall': sfx('fall'); G.shake = 0.2; break;
     case 'clue': sfx('clue'); burst(x, y, 5, this.lv.clueArt === 'ice' ? ['#9fe8ff', '#ffffff'] : ['#e02f3f', '#ff9a9a'], 40, 0.3, 0);
       this.checkFacts(); break;
@@ -5027,6 +5455,7 @@ PlayScene.prototype.finish = function () {
 };
 
 PlayScene.prototype.update = function (dt) {
+  if (this.st) { const want = this.st.p.frenzy > 0 ? 1.2 : 1; if (Sound.rate !== want) Sound.rate = want; }
   const st = this.st;
   if (this.card) { if (!this.card.update(dt)) { this.card = null; this.checkFacts(); } return; }
   if (G.press.start && !st.done) { G.paused = !G.paused; sfx('move'); }
@@ -5041,6 +5470,18 @@ PlayScene.prototype.update = function (dt) {
   }
   const tgt = this.camTarget();
   this.camX += (tgt - this.camX) * Math.min(1, dt * 7);
+  if (this.def.dark && !st.done && st.p.dead <= 0) {       // in the dark his counter ticks faster near a clue
+    this.tickT -= dt;
+    if (this.tickT <= 0) {
+      let near = 1e9;
+      for (let k = 0; k < this.lv.pickups.length; k++) {
+        const q = this.lv.pickups[k];
+        if (!st.taken[k] && q.type === 'clue') near = Math.min(near, Math.hypot(q.x - st.p.x, q.y - (st.p.y - 10)));
+      }
+      sfx('geiger');
+      this.tickT = (near > 150 ? 1.1 : 0.07 + (near / 150) * 0.6) * (0.75 + ((G.t * 997) % 1) * 0.5);
+    }
+  }
   stepParticles(dt);
   if (this.sq) { this.sq.t -= dt; if (this.sq.t <= 0) this.sq = null; }
   for (let i = 0; i < this.pops.length; i++) this.pops[i].t += dt;
@@ -5076,7 +5517,7 @@ PlayScene.prototype.draw = function (ctx) {
   drawExit(ctx, lv, cam);
   drawCheckpoints(ctx, lv, st, cam);
   drawPickups(ctx, lv, st, cam);
-  drawEnemies(ctx, st, cam);
+  drawEnemies(ctx, st, cam, this.def.skins);
   drawBoss(ctx, st, cam);
   drawFrenzy(ctx, lv, st, cam);
   drawPlayer(ctx, st, cam, this.sq);
@@ -5088,6 +5529,7 @@ PlayScene.prototype.draw = function (ctx) {
     drawText(ctx, q.text, Math.round(q.x - cam), Math.round(q.y - 10 - q.t * 22), q.col, { align: 'center', shadow: '#07060c' });
   }
   BG[theme].drawFront(ctx, cam, G.t);
+  if (this.def.dark) drawDarkness(ctx, lv, st, cam);
   drawHud(ctx, lv, st, this.time);
 
   if (this.toast) {
@@ -5272,8 +5714,8 @@ ResultsScene.prototype.draw = function (ctx) {
       drawText(ctx, '< > PICK STARS', VW / 2, 125, '#6b7190', { align: 'center' });
     }
   }
-  drawText(ctx, 'NEW EPISODES EVERY WEEK', VW / 2, 136, '#7ed957', { align: 'center' });
-  if (this.t > 1.2 && ((this.t * 2) | 0) % 2 === 0) drawText(ctx, this.rated || !this.stars ? 'A: BACK TO THE BOARD' : 'A: SEND STARS, BACK TO THE BOARD', VW / 2, 147, '#ffffff', { align: 'center' });
+  drawText(ctx, 'NEW ONE WHEN THE NEWS GETS WEIRD', VW / 2, 136, '#7ed957', { align: 'center' });
+  if (this.t > 1.2 && ((this.t * 2) | 0) % 2 === 0) drawText(ctx, this.rated || !this.stars ? 'A: BACK TO THE WALL' : 'A: SEND STARS, BACK TO THE WALL', VW / 2, 147, '#ffffff', { align: 'center' });
 };
 
 // ==== 16b_facts.js ====
@@ -5338,7 +5780,9 @@ function drawStars(ctx, x, y, avg, off) {             // 0-5, rounded to the nea
 // FEED levels. The feed pours down the screen: move with the pad, catch what
 // is true, flag the scams with B before they reach you. Three scrolls, then the
 // one listing the episode is about. The step function is pure state so the
-// test bot can replay it.
+// test bot can replay it. A pack can rename everything on screen through its
+// feed block: title, search, wheelShort, found, wheelNote, icon ('plane'),
+// factLabel, popHurt, popFalse, waveWord, hint, flaggedLabel and missThought.
 // ---------------------------------------------------------------------------
 const FEED_W = 64, FEED_H = 20, FEED_Y = 132, FEED_REACH = 12;
 
@@ -5400,7 +5844,7 @@ function stepFeed(def, st, inp, dt) {
       const tries = st.tries[fi] || 0;
       if ((tries === 0 && st.waveT > w.dur * 0.42) || (tries === 1 && st.waveT > w.dur * 0.78 && !st.items.some((it) => it.kind === 'fact'))) {
         st.tries[fi] = tries + 1;
-        const it = feedSpawn(st, def, 'fact', 'TRUE|DETAIL'); it.fact = fi;
+        const it = feedSpawn(st, def, 'fact', cfg.factLabel || 'TRUE|DETAIL'); it.fact = fi;
       }
     }
     if (st.waveT < w.dur && st.rest <= 0) {
@@ -5442,7 +5886,7 @@ function stepFeed(def, st, inp, dt) {
       continue;
     }
     if (it.y > VH + 2) {
-      if (it.kind === 'wheel') { st.wheelOut = false; st.wheelMiss++; st.rest = 0.8; emitF(st, 'thought', 0, 0, 'GONE. NO. I REFRESHED. IT IS STILL THERE.'); }
+      if (it.kind === 'wheel') { st.wheelOut = false; st.wheelMiss++; st.rest = 0.8; emitF(st, 'thought', 0, 0, cfg.missThought || 'GONE. NO. I REFRESHED. IT IS STILL THERE.'); }
       continue;
     }
     keep.push(it);
@@ -5487,19 +5931,19 @@ FeedScene.prototype.enter = function () {
 };
 FeedScene.prototype.pop = function (x, y, text, col) { this.pops.push({ x: x, y: y, t: 0, text: text, col: col }); };
 FeedScene.prototype.onEvent = function (e) {
-  const x = e[1], y = e[2];
+  const x = e[1], y = e[2], cfg = this.def.feed;
   switch (e[0]) {
     case 'toss': sfx('toss'); break;
-    case 'hurt': sfx('hurt'); G.shake = 0.3; burst(x, y, 8, ['#e02f3f', '#ffffff'], 70, 0.4); this.pop(x, y - 8, 'SCAMMED!', '#ff4d9a'); break;
+    case 'hurt': sfx('hurt'); G.shake = 0.3; burst(x, y, 8, ['#e02f3f', '#ffffff'], 70, 0.4); this.pop(x, y - 8, cfg.popHurt || 'SCAMMED!', '#ff4d9a'); break;
     case 'flagged': sfx('poof'); burst(x, y, 10, ['#e02f3f', '#ffffff', '#f2c230'], 70, 0.45); this.pop(x, y - 6, 'FLAGGED +150', '#f2c230'); break;
-    case 'falseflag': sfx('bump'); this.pop(x, y - 6, 'THAT WAS A COUCH -40', '#b9c6ea'); break;
+    case 'falseflag': sfx('bump'); this.pop(x, y - 6, cfg.popFalse || 'THAT WAS A COUCH -40', '#b9c6ea'); break;
     case 'junk': sfx('bump'); this.pop(x, y - 8, 'NOPE -20', '#b9c6ea'); break;
     case 'fact': sfx('clue'); burst(x, y, 12, ['#f2c230', '#ffffff'], 60, 0.5, 0); this.pop(x, y - 8, '+300', '#f2c230'); this.card = uncoverFact(e[3]); break;
     case 'cocoa': sfx('cocoa'); burst(x, y, 10, ['#ffffff', '#7a4a2a'], 50, 0.5, 0); break;
     case 'frenzy': sfx('frenzy'); this.msg = { text: "IT'S ALL CONNECTED! FLAGS PIERCE!", t: 1.8 }; break;
     case 'wheel': sfx('exit'); G.shake = 0.4; burst(x, y, 24, ['#f2c230', '#ffffff', '#4de3ff'], 110, 0.9); this.pop(x, y - 10, 'GOT IT +1000', '#ffffff'); break;
     case 'die': sfx('die'); G.shake = 0.6; this.msg = { text: 'WIPEOUT. BACK TO THE TOP OF THE FEED.', t: 2.2 }; break;
-    case 'wave': if (e[3] > 0) { sfx('select'); this.msg = { text: 'SCROLL ' + (e[3] + 1) + ' OF ' + this.def.feed.waves.length, t: 1.4 }; } break;
+    case 'wave': if (e[3] > 0) { sfx('select'); this.msg = { text: (cfg.waveWord || 'SCROLL') + ' ' + (e[3] + 1) + ' OF ' + cfg.waves.length, t: 1.4 }; } break;
     case 'thought': this.toast = { typer: new Typer(e[3], 31, 44, 'blip'), life: 0 }; break;
     default: break;
   }
@@ -5548,15 +5992,16 @@ function drawWheelIcon(ctx, cx, cy, r, t) {
   }
   R(ctx, cx - 1, cy - 1, 3, 3, '#16121c');
 }
-function drawFeedCard(ctx, it, sh) {
+function drawFeedCard(ctx, it, sh, cfg) {
   const x = Math.round(it.x) + sh, y = Math.round(it.y), lines = it.label.split('|');
   if (it.kind === 'wheel') {
     const blink = ((it.t * 3) | 0) % 2 === 0;
     box(ctx, x, y, it.w, it.h, '#fff6dc', blink ? '#f2c230' : '#ffffff');
-    drawWheelIcon(ctx, x + 14, y + 14, 9, it.t);
+    if (cfg && cfg.icon === 'plane') ctx.drawImage(SPR.plane, x + 6, y + 10 + Math.round(Math.sin(it.t * 4)));
+    else drawWheelIcon(ctx, x + 14, y + 14, 9, it.t);
     drawText(ctx, lines[0], x + 28, y + 4, '#101426');
     drawText(ctx, lines[1] || '', x + 28, y + 12, '#c4202f');
-    drawText(ctx, 'DELETING...', x + 28, y + 20, blink ? '#6b6450' : '#b9b09a');
+    drawText(ctx, (cfg && cfg.wheelNote) || 'DELETING...', x + 28, y + 20, blink ? '#6b6450' : '#b9b09a');
     return;
   }
   if (it.kind === 'cocoa' || it.kind === 'yarn') {
@@ -5581,13 +6026,13 @@ function drawFeedCard(ctx, it, sh) {
   drawText(ctx, lines[1] || '', x + 19, y + 11, scam ? '#c4202f' : '#4b5160');
 }
 FeedScene.prototype.draw = function (ctx) {
-  const st = this.st, p = st.p;
+  const st = this.st, p = st.p, cfg = this.def.feed;
   const sh = G.shake > 0 && !REDUCED ? Math.round(Math.sin(G.t * 90) * Math.min(3, G.shake * 5)) : 0;
   R(ctx, 0, 0, VW, VH, '#0b1226');
   for (let x = 20; x < VW; x += 40) R(ctx, x + sh, 24, 1, VH - 24, '#101a36');
   const off = (st.t * (st.phase === 'wheel' ? 18 : 30)) % 20;
   for (let y = 24 + off; y < VH; y += 20) R(ctx, 0, Math.round(y), VW, 1, '#0e1730');
-  for (let k = 0; k < st.items.length; k++) drawFeedCard(ctx, st.items[k], sh);
+  for (let k = 0; k < st.items.length; k++) drawFeedCard(ctx, st.items[k], sh, cfg);
   for (let k = 0; k < st.flags.length; k++) {
     const f = st.flags[k], fx = Math.round(f.x) + sh, fy = Math.round(f.y);
     R(ctx, fx, fy, 1, 9, '#cfd3e6'); R(ctx, fx + 1, fy, 5, 4, ((G.t * 12) | 0) % 2 ? '#e02f3f' : '#ff4d4d');
@@ -5608,9 +6053,9 @@ FeedScene.prototype.draw = function (ctx) {
   }
   // header and HUD
   R(ctx, 0, 0, VW, 13, '#16213f'); R(ctx, 0, 13, VW, 1, '#22305a');
-  drawText(ctx, 'MARKETPLACE', 6, 3, '#ffffff');
-  box(ctx, 78, 2, 74, 9, '#0b1226', '#2f4070'); drawText(ctx, st.phase === 'wheel' ? 'MOON WHEEL' : 'SEARCH...', 82, 3, '#6b7190');
-  drawText(ctx, st.phase === 'wheel' ? 'FOUND IT' : 'SCROLL ' + (st.wave + 1) + '/' + this.def.feed.waves.length, VW - 5, 3, '#b9c6ea', { align: 'right' });
+  drawText(ctx, cfg.title || 'MARKETPLACE', 6, 3, '#ffffff');
+  box(ctx, 78, 2, 74, 9, '#0b1226', '#2f4070'); drawText(ctx, st.phase === 'wheel' ? (cfg.wheelShort || 'MOON WHEEL') : (cfg.search || 'SEARCH...'), 82, 3, '#6b7190');
+  drawText(ctx, st.phase === 'wheel' ? (cfg.found || 'FOUND IT') : (cfg.waveWord || 'SCROLL') + ' ' + (st.wave + 1) + '/' + cfg.waves.length, VW - 5, 3, '#b9c6ea', { align: 'right' });
   R(ctx, 0, 14, VW, 10, 'rgba(7,6,12,0.55)');
   for (let k = 0; k < p.maxHp; k++) ctx.drawImage(k < p.hp ? SPR.heart : SPR.heartEmpty, 4 + k * 8, 15);
   const fs = this.def.facts || [];
@@ -5622,7 +6067,7 @@ FeedScene.prototype.draw = function (ctx) {
     ctx.drawImage(G.heroSpr.portrait, 0, 0, 16, 10, 4, 31, 32, 20);
     this.toast.typer.draw(ctx, 40, 30, '#d2ffab');
   }
-  if (this.hintT > 0 && !this.toast) drawText(ctx, 'CATCH TRUE STUFF   B: FLAG SCAMS', VW / 2, 64, '#ffffff', { align: 'center', shadow: '#07060c' });
+  if (this.hintT > 0 && !this.toast) drawText(ctx, cfg.hint || 'CATCH TRUE STUFF   B: FLAG SCAMS', VW / 2, 64, '#ffffff', { align: 'center', shadow: '#07060c' });
   if (this.msg) drawText(ctx, this.msg.text, VW / 2, 74, ((G.t * 8) | 0) % 2 ? '#ffffff' : '#f2c230', { align: 'center', shadow: '#07060c' });
   if (st.done && this.endT > 0.5) {
     dim(ctx, 0.55);
@@ -5630,7 +6075,7 @@ FeedScene.prototype.draw = function (ctx) {
     drawText(ctx, 'LINK FOLLOWED', VW / 2, 52, '#ffffff', { align: 'center' });
     R(ctx, 60, 63, 120, 1, '#2f6bff');
     drawText(ctx, 'FACTS', 60, 70, '#b9c6ea'); drawText(ctx, fs.filter((k) => factFound(k)).length + '/' + fs.length, 180, 70, '#f2c230', { align: 'right' });
-    drawText(ctx, 'SCAMS FLAGGED', 60, 82, '#b9c6ea'); drawText(ctx, String(st.kos), 180, 82, '#f2c230', { align: 'right' });
+    drawText(ctx, cfg.flaggedLabel || 'SCAMS FLAGGED', 60, 82, '#b9c6ea'); drawText(ctx, String(st.kos), 180, 82, '#f2c230', { align: 'right' });
     drawText(ctx, 'TIME', 60, 94, '#b9c6ea'); drawText(ctx, fmtTime(this.time), 180, 94, '#f2c230', { align: 'right' });
   }
   if (G.paused) {
@@ -6023,7 +6468,7 @@ const BoardScene = {
     this.cards = boardLayout(this.list);
     this.sel = Math.max(0, this.list.indexOf(EPISODE));
     if (EPISODE !== this.list[this.sel]) useEpisode(this.list[this.sel]);
-    playSong('coldopen');
+    playSong('board');
   },
   pick(i) {
     if (i === this.sel || i < 0 || i >= this.list.length) return;
@@ -6071,8 +6516,8 @@ const BoardScene = {
       R(ctx, c.x + c.w / 2 - 2, c.y + lift, 4, 4, '#e02f3f'); R(ctx, c.x + c.w / 2 - 1, c.y + lift, 1, 1, '#ff9a9a');
       if (isFresh(c.ep)) drawOutlined(ctx, 'NEW', c.x + c.w - 13, c.y - 4 + lift, '#e02f3f', '#ffffff');
     });
-    box(ctx, 70, 3, 100, 12, '#101426', '#e02f3f');
-    drawText(ctx, 'THE BOARD', VW / 2, 6, '#ffffff', { align: 'center' });
+    box(ctx, 62, 3, 116, 12, '#101426', '#e02f3f');
+    drawText(ctx, 'THE EVIDENCE WALL', VW / 2, 6, '#ffffff', { align: 'center' });
     // the story in view
     const ep = selEp, rt = ratingFor(ep.number), b = this.best[String(ep.number)];
     box(ctx, 4, 117, 232, 30, '#101426', '#2a2850');
@@ -6084,7 +6529,7 @@ const BoardScene = {
     drawTextBlock(ctx, hl.slice(0, 2), 9, 129, '#ffffff');
     if (hl.length < 2 && b) drawText(ctx, 'YOUR BEST: ' + b.rank, 9, 138, '#7ed957');
     R(ctx, 0, 149, VW, 11, '#101426');
-    drawText(ctx, this.list.length > 1 ? '< > PICK A STORY    A: PLAY IT' : 'A: PLAY IT', VW / 2, 151, ((this.t * 2) | 0) % 2 ? '#ffffff' : '#b9c6ea', { align: 'center' });
+    drawText(ctx, this.list.length > 1 ? '< > PICK A THREAD    A: PULL IT' : 'A: PULL THE THREAD', VW / 2, 151, ((this.t * 2) | 0) % 2 ? '#ffffff' : '#b9c6ea', { align: 'center' });
   },
 };
 
@@ -6169,12 +6614,12 @@ function renderNotes(ep) {
   box.appendChild(el('h2', {}, ['EP ' + pad3(ep.number) + ': ', link ? extLink(niceTitle(ep.title), link.url) : niceTitle(ep.title)]));
   box.appendChild(el('p', { cls: 'ep-line' }, [niceDate(ep) + '. ', link ? el('span', {}, ['The story: ', extLink(link.name, link.url), '.']) : null]));
   box.appendChild(el('p', { cls: 'ep-line', id: 'ds-rate' }));
-  box.appendChild(el('h3', { text: 'What is real' }));
+  box.appendChild(el('h3', { text: 'What actually happened' }));
   box.appendChild(el('p', { text: (ep.notes && ep.notes.text) || '' }));
   const srcs = (ep.notes && ep.notes.sources) || ep.sources || [];
   if (hasFacts(ep)) {
     const got = ep.facts.filter((f, i) => factKnown(ep, i)).length;
-    box.appendChild(el('h3', { text: 'Facts in this episode: ' + got + ' of ' + ep.facts.length + ' found' }));
+    box.appendChild(el('h3', { text: 'Facts you have dug up: ' + got + ' of ' + ep.facts.length }));
     const ol = el('ol', { cls: 'facts' }), hidden = [];
     ep.facts.forEach((f, i) => {
       if (!NOTES_ALL && !factKnown(ep, i)) {
@@ -6191,9 +6636,9 @@ function renderNotes(ep) {
     if (ol.childNodes.length) box.appendChild(ol);
     if (hidden.length) {
       const where = hidden.map((h) => h.n + ' in ' + (h.lvl >= 0 ? niceTitle(ep.stages[h.lvl].name) : 'the episode'));
-      const btn = el('button', { type: 'button', cls: 'linkish', text: 'Show them anyway' });
+      const btn = el('button', { type: 'button', cls: 'linkish', text: 'Show me anyway' });
       btn.addEventListener('click', () => { NOTES_ALL = true; renderNotes(EPISODE); });
-      box.appendChild(el('p', { cls: 'fact-locked' }, ['Still hidden: ' + where.join(', ') + '. ', btn]));
+      box.appendChild(el('p', { cls: 'fact-locked' }, ['Still buried: ' + where.join(', ') + '. ', btn]));
     }
   }
   if (srcs.length) {
@@ -6229,6 +6674,333 @@ function wireEpisodeList() {
     playEpisode(Number(b.getAttribute('data-ep')));
   });
 }
+// ==== 16f_scene_signal.js ====
+// ---------------------------------------------------------------------------
+// SIGNAL levels. A band of static with a few signals drifting in it. Hold the
+// needle on one until it comes clear, read it, then judge it: A logs a real
+// transmission, B cuts one that is only his own voice. Voices left on the air
+// slowly jam the band. The state is pure so the test bot can replay it.
+// ---------------------------------------------------------------------------
+const SIG_SPEED = 0.42, SIG_WIN = 0.022, SIG_CLEAR = 3.0, SIG_READ = 0.6, SIG_JAM = 0.006;
+const SIG_X0 = 14, SIG_W = 212, SIG_BY = 98;             // where the band sits on screen
+
+function newSignalState(def, hero, seed) {
+  const d = def.signal, rnd = dedRng(seed), n = d.stations.length;
+  const order = d.stations.map((s, k) => k);
+  for (let k = n - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); const tmp = order[k]; order[k] = order[j]; order[j] = tmp; }
+  const stations = order.map((si, slot) => {
+    const s = d.stations[si], mid = (slot + 0.5) / n;
+    return { id: s.id, head: s.head, text: s.text, debunk: s.debunk || '', real: !s.debunk, slot: slot, mid: mid,
+      base: mid + (rnd() - 0.5) * 0.02, pos: mid, ph: rnd() * 6.28, w: 0.9 + rnd() * 0.7, hop: rnd() < 0.5 ? -1 : 1,
+      clear: 0, hopped: false, state: 'open' };
+  });
+  return { t: 0, x: 0.02, tx: null, stations: stations, lock: -1, hp: hero.hp, maxHp: hero.hp, jam: 0, logged: 0, told: false,
+    score: 0, kos: 0, deaths: 0, hits: 0, slips: 0, done: false, sim: false, ev: [], note: null };
+}
+function emitS(st, name, a, b) { if (!st.sim) st.ev.push([name, a, b]); }
+function sigOpen(st, real) { return st.stations.filter((s) => s.state === 'open' && s.real === real).length; }
+function sigHurt(st, why) {
+  st.hp--; st.hits++; st.slips++;
+  emitS(st, 'hurt', why);
+  if (st.hp > 0) return;
+  st.deaths++; st.hp = st.maxHp; st.jam = 0; st.logged = 0; st.told = false;      // the log is wiped; what was cut stays cut
+  st.stations.forEach((s) => { if (s.state === 'logged') { s.state = 'open'; s.clear = 0; s.hopped = false; } });
+  st.note = { kind: 'bad', head: 'SIGNAL LOST', text: 'THE LOG IS WIPED. WHAT YOU CUT STAYS CUT.' };
+  emitS(st, 'lost');
+}
+function sigCheckDone(st) {
+  if (sigOpen(st, true) > 0) return;
+  if (sigOpen(st, false) > 0) {
+    if (!st.told) { st.told = true; st.note = { kind: 'info', head: 'EVERYTHING REAL IS LOGGED', text: 'NOW CUT WHAT IS ONLY HIS OWN VOICE. B CUTS A SIGNAL.' }; }
+    return;
+  }
+  st.done = true;
+  if (st.slips === 0) { st.score += 500; emitS(st, 'clean'); }
+  emitS(st, 'done');
+}
+// inp: { l, r } held, { a, b } pressed this step, tx (optional) a spot on the band to glide to.
+function stepSignal(def, st, inp, dt) {
+  st.t += dt;
+  if (st.done) return;
+  const want = (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
+  if (want) st.tx = null;
+  else if (inp.tx !== undefined && inp.tx !== null) st.tx = Math.max(0.02, Math.min(0.98, inp.tx));
+  let mv = want;
+  if (!want && st.tx !== null) {
+    const dx = st.tx - st.x;
+    if (Math.abs(dx) <= SIG_SPEED * dt) { st.x = st.tx; st.tx = null; } else mv = dx > 0 ? 1 : -1;
+  }
+  st.x = Math.max(0.02, Math.min(0.98, st.x + mv * SIG_SPEED * dt));
+
+  // every open signal drifts; the clearer it gets, the harder it pulls away
+  let lock = -1, best = SIG_WIN;
+  for (let k = 0; k < st.stations.length; k++) {
+    const s = st.stations[k];
+    if (s.state !== 'open') continue;
+    s.ph += dt * s.w * (1 + 0.6 * s.clear);
+    s.pos = s.base + (0.012 + 0.03 * s.clear) * Math.sin(s.ph);
+    const d = Math.abs(st.x - s.pos);
+    if (d < best) { best = d; lock = k; }
+  }
+  st.lock = lock;
+  if (lock >= 0) {
+    const s = st.stations[lock], before = s.clear;
+    s.clear = Math.min(1, s.clear + dt / SIG_CLEAR);
+    if (before < SIG_READ && s.clear >= SIG_READ) emitS(st, 'clear', lock);
+    if (!s.hopped && s.clear >= 0.35) {                    // it slips away once; find it again
+      s.hopped = true; s.base = s.mid + s.hop * 0.025;
+      emitS(st, 'slip', lock);
+    }
+  }
+
+  if (inp.a || inp.b) {
+    const s = lock >= 0 ? st.stations[lock] : null;
+    if (!s) { st.note = { kind: 'info', head: 'ONLY STATIC', text: 'SWEEP WITH < > UNTIL SOMETHING COMES THROUGH.' }; emitS(st, 'nope'); }
+    else if (s.clear < SIG_READ) { st.note = { kind: 'info', head: 'NOT CLEAR YET', text: 'STAY ON IT A LITTLE LONGER.' }; emitS(st, 'nope'); }
+    else if (inp.a) {
+      if (s.real) {
+        s.state = 'logged'; st.logged++; st.score += 200;
+        st.note = { kind: 'good', head: 'LOGGED: ' + s.head, text: s.text };
+        emitS(st, 'logged', lock);
+        const fi = (def.signal.factAt || {})[s.id];
+        if (fi !== undefined) emitS(st, 'fact', fi);
+      } else {                                             // logging a theory: it goes, and it costs him
+        s.state = 'cut';
+        st.note = { kind: 'bad', head: 'THAT WAS HIS OWN VOICE', text: s.debunk };
+        emitS(st, 'fooled', lock);
+        sigHurt(st, 'fooled');
+      }
+      sigCheckDone(st);
+    } else if (!s.real) {
+      s.state = 'cut'; st.kos++; st.score += 150;
+      st.note = { kind: 'good', head: 'CUT: ' + s.head, text: s.debunk };
+      emitS(st, 'cut', lock);
+      sigCheckDone(st);
+    } else {
+      st.note = { kind: 'bad', head: 'THAT ONE WAS REAL', text: 'IT STAYS ON THE AIR. LOG IT WITH A.' };
+      sigHurt(st, 'wrongcut');
+    }
+  }
+  if (st.done) return;
+
+  const voices = sigOpen(st, false);
+  if (voices > 0) {
+    st.jam += dt * SIG_JAM * voices;
+    if (st.jam >= 1) {
+      st.jam = 0;
+      st.note = { kind: 'bad', head: 'THE BAND JAMMED', text: 'HIS OWN VOICE IS DROWNING OUT THE REST. FIND IT AND CUT IT WITH B.' };
+      emitS(st, 'jam');
+      sigHurt(st, 'jam');
+    }
+  } else st.jam = Math.max(0, st.jam - dt * 0.3);
+}
+
+function sigHash(n) { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); }
+function sigBandX(v) { return Math.round(SIG_X0 + v * SIG_W); }
+// What has come through so far: clear text up to a point, static after it.
+function sigGarble(lines, clear, tick) {
+  const total = lines.join('').length, show = Math.floor(total * Math.min(1, clear / SIG_READ));
+  const glyph = '#%*=+/<>';
+  let seen = 0;
+  return lines.map((ln) => {
+    let out = '';
+    for (let i = 0; i < ln.length; i++, seen++) {
+      const ch = ln[i];
+      out += (seen < show || ch === ' ') ? ch : glyph[Math.floor(sigHash(seen * 7 + tick * 13) * glyph.length) % glyph.length];
+    }
+    return out;
+  });
+}
+
+function SignalScene(i) { this.i = i; }
+SignalScene.prototype.enter = function () {
+  this.def = EPISODE.stages[this.i];
+  this.st = newSignalState(this.def, G.hero, (EPISODE.number * 2246822519 + this.i * 3266489917) | 0);
+  this.acc = 0; this.time = 0; this.endT = 0; this.pops = []; this.msg = null; this.card = null; this.jingled = false;
+  this.said = 0; this.toast = null; this.noteT = 0; this.lastNote = null; this.humT = 0;
+  G.paused = false;
+  this.think(0);
+  playSong(this.def.music || 'signal');
+};
+SignalScene.prototype.think = function (k) {
+  const th = this.def.signal.thoughts || [];
+  if (th[k]) { this.toast = { typer: new Typer(th[k], 31, 44, 'blip'), life: 0 }; this.said = k + 1; }
+};
+SignalScene.prototype.pop = function (x, y, text, col) { this.pops.push({ x: x, y: y, t: 0, text: text, col: col }); };
+SignalScene.prototype.onEvent = function (e) {
+  const st = this.st, s = typeof e[1] === 'number' ? st.stations[e[1]] : null, x = s ? sigBandX(s.pos) : VW / 2;
+  switch (e[0]) {
+    case 'nope': sfx('bump'); break;
+    case 'clear': sfx('select'); break;
+    case 'slip': sfx('drop'); break;
+    case 'logged': sfx('clue'); burst(x, SIG_BY - 4, 10, ['#7ed957', '#ffffff'], 50, 0.45, 0); this.pop(x, SIG_BY - 8, '+200', '#f2c230'); break;
+    case 'cut': sfx('poof'); burst(x, SIG_BY - 4, 14, ['#b9c6ea', '#5a6370', '#e02f3f'], 70, 0.5); this.pop(x, SIG_BY - 8, 'CUT +150', '#7ed957'); break;
+    case 'fooled': sfx('poof'); break;
+    case 'hurt': sfx('hurt'); G.shake = 0.3; break;
+    case 'jam': sfx('glitch'); break;
+    case 'lost': sfx('die'); G.shake = 0.6; this.msg = { text: 'SIGNAL LOST. LOG IT AGAIN.', t: 2.4 }; break;
+    case 'fact': this.card = uncoverFact(e[1]); break;
+    case 'clean': this.msg = { text: 'NO MISTAKES. +500', t: 2.4 }; break;
+    case 'done': sfx('exit'); break;
+    default: break;
+  }
+};
+SignalScene.prototype.finish = function () {
+  const r = G.run, st = this.st;
+  r.deaths += st.deaths; r.kos += st.kos; r.hits += st.hits; r.time += this.time; r.score += st.score;
+  nextLevel(this.i);
+};
+SignalScene.prototype.update = function (dt) {
+  if (this.card) { if (!this.card.update(dt)) this.card = null; return; }
+  const st = this.st;
+  if (G.press.start && !st.done) { G.paused = !G.paused; sfx('move'); }
+  if (G.paused) return;
+  if (!st.done) {
+    let pa = G.press.a && !G.press.start && !G.tap, pb = G.press.b, tx = null;
+    if (G.tap && G.tap.y > 24 && G.tap.y < 104) tx = (G.tap.x - SIG_X0) / SIG_W;      // tap the band to send the needle there
+    this.acc = Math.min(this.acc + dt, 0.1);
+    while (this.acc >= PHYS.dt - 1e-9) {
+      this.acc -= PHYS.dt;
+      stepSignal(this.def, st, { l: G.inp.l, r: G.inp.r, a: pa, b: pb, tx: tx }, PHYS.dt);
+      pa = pb = false; tx = null;
+      for (let k = 0; k < st.ev.length; k++) this.onEvent(st.ev[k]);
+      st.ev.length = 0;
+      if (!st.done) this.time += PHYS.dt;
+      if (this.card || st.done) { this.acc = 0; break; }
+    }
+    if (st.note !== this.lastNote) { this.lastNote = st.note; if (st.note) this.noteT = 5; }
+    if (this.said === 1 && (st.hits > 0 || st.kos > 0 || st.logged > 0 || st.t > 16)) this.think(1);
+    this.humT -= dt;                                       // static between signals, a tone on one
+    if (this.humT <= 0) {
+      if (st.lock >= 0) { sfx(st.stations[st.lock].clear >= SIG_READ ? 'lockB' : 'lockA'); this.humT = 0.3; }
+      else { sfx('static'); this.humT = 0.12; }
+    }
+  }
+  stepParticles(dt);
+  for (let k = 0; k < this.pops.length; k++) this.pops[k].t += dt;
+  this.pops = this.pops.filter((q) => q.t < 0.9);
+  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt);
+  if (this.noteT > 0) { this.noteT -= dt; if (this.noteT <= 0) { st.note = null; this.lastNote = null; } }
+  if (this.msg) { this.msg.t -= dt; if (this.msg.t <= 0) this.msg = null; }
+  if (this.toast) { const tp = this.toast; if (!tp.typer.update(dt)) { tp.life += dt; if (tp.life > 3.2) this.toast = null; } }
+  if (st.done) {
+    this.endT += dt;
+    if (!this.jingled) { this.jingled = true; stopSong(); playSong('clear'); }
+    if (this.endT > 3.4 || (G.press.a && this.endT > 1.0)) this.finish();
+  }
+};
+
+SignalScene.prototype.draw = function (ctx) {
+  const st = this.st, cfg = this.def.signal;
+  const sh = G.shake > 0 && !REDUCED ? Math.round(Math.sin(G.t * 90) * Math.min(3, G.shake * 5)) : 0;
+  R(ctx, 0, 0, VW, VH, '#050908');
+
+  // the scope: noise until the needle sits on something
+  const sx = 6 + sh, sy = 27, sw = 228, shh = 46, mid = sy + (shh >> 1);
+  box(ctx, sx, sy, sw, shh, '#04110b', '#1d4a33');
+  for (let gx = 1; gx < 8; gx++) R(ctx, sx + Math.round((sw * gx) / 8), sy + 1, 1, shh - 2, '#082016');
+  R(ctx, sx + 1, mid, sw - 2, 1, '#082016');
+  let S = 0, near = null;
+  st.stations.forEach((s) => { if (s.state !== 'open') return; const v = 1 - Math.abs(st.x - s.pos) / 0.09; if (v > S) { S = v; near = s; } });
+  const cl = near ? near.clear : 0, amp = S * (5 + 9 * cl), noise = (1 - S * (0.35 + 0.65 * cl)) * 14 + st.jam * 4;
+  const fr = REDUCED ? ((G.t * 6) | 0) : ((G.t * 30) | 0), wave = st.lock >= 0 ? '#7ed957' : '#3f8f5a';
+  let py = null;
+  for (let k = 0; k < sw - 4; k++) {
+    const y = Math.round(mid + Math.sin(k * 0.21 + G.t * 7) * amp + (sigHash(k * 31 + fr * 17) - 0.5) * 2 * noise);
+    const yy = Math.max(sy + 2, Math.min(sy + shh - 3, y));
+    if (py === null) R(ctx, sx + 2 + k, yy, 1, 1, wave);
+    else R(ctx, sx + 2 + k, Math.min(py, yy), 1, Math.abs(yy - py) + 1, wave);
+    py = yy;
+  }
+  const lk = st.lock >= 0 ? st.stations[st.lock] : null;
+  drawText(ctx, lk ? 'CH ' + (lk.slot + 1) : (S > 0.25 ? 'SOMETHING...' : 'STATIC'), sx + 4, sy + 3, lk ? '#d2ffab' : '#3f8f5a');
+  if (lk) drawText(ctx, lk.clear >= SIG_READ ? 'CLEAR' : 'CLEARING ' + Math.round((lk.clear / SIG_READ) * 100) + '%', sx + sw - 4, sy + 3,
+    lk.clear >= SIG_READ ? '#f2c230' : '#d2ffab', { align: 'right' });
+  R(ctx, sx, sy + shh + 1, sw, 3, '#0b2a1c');               // how clear it is
+  if (lk) R(ctx, sx, sy + shh + 1, Math.round(sw * Math.min(1, lk.clear / SIG_READ)), 3, lk.clear >= SIG_READ ? '#f2c230' : '#7ed957');
+
+  // the band: every signal as a blip, and the needle
+  R(ctx, SIG_X0 - 6, SIG_BY + 1, SIG_W + 12, 1, '#1d4a33');
+  for (let k = 0; k <= 10; k++) R(ctx, sigBandX(k / 10), SIG_BY + 2, 1, k % 5 === 0 ? 3 : 2, '#1d4a33');
+  st.stations.forEach((s, k) => {
+    const x = sigBandX(s.pos) + sh;
+    if (s.state === 'logged') { R(ctx, x - 1, SIG_BY - 7, 3, 8, '#7ed957'); R(ctx, x + 2, SIG_BY - 7, 4, 3, '#7ed957'); }
+    else if (s.state === 'cut') { line(ctx, x - 2, SIG_BY - 4, x + 2, SIG_BY, '#5a6370'); line(ctx, x + 2, SIG_BY - 4, x - 2, SIG_BY, '#5a6370'); }
+    else {
+      const h = 3 + Math.round(Math.abs(Math.sin(G.t * 3 + k * 1.3)) * 3) + (s.clear >= SIG_READ ? 2 : 0);
+      const col = s.clear >= SIG_READ ? '#f2c230' : (st.lock === k ? '#d2ffab' : '#b9c6ea');
+      R(ctx, x - 1, SIG_BY - h + 1, 3, h, col); R(ctx, x, SIG_BY - h, 1, 1, col);
+    }
+  });
+  const nx = sigBandX(st.x) + sh;
+  if (cfg.needle === 'plane') {
+    ctx.drawImage(SPR.plane, nx - 7, 81 + Math.round(Math.sin(G.t * 3)));
+    for (let y = 90; y < SIG_BY; y += 2) R(ctx, nx, y, 1, 1, '#f2c230');
+  } else {
+    R(ctx, nx, 80, 1, SIG_BY - 79, '#f2c230'); R(ctx, nx - 2, 80, 5, 1, '#f2c230'); R(ctx, nx - 1, 81, 3, 1, '#f2c230');
+  }
+  drawParticles(ctx, 0);
+  for (let k = 0; k < this.pops.length; k++) {
+    const q = this.pops[k];
+    if (q.t > 0.6 && ((G.t * 16) | 0) % 2) continue;
+    drawText(ctx, q.text, Math.max(40, Math.min(VW - 40, Math.round(q.x))), Math.round(q.y - 6 - q.t * 20), q.col, { align: 'center', shadow: '#07060c' });
+  }
+
+  // header and HUD
+  R(ctx, 0, 0, VW, 13, '#0c1a14'); R(ctx, 0, 13, VW, 1, '#1d4a33');
+  drawText(ctx, cfg.title || 'SIGNAL', 6, 3, '#ffffff');
+  const reals = st.stations.filter((s) => s.real).length;
+  drawText(ctx, 'LOGGED ' + st.logged + '/' + reals, VW - 5, 3, '#f2c230', { align: 'right' });
+  const hot = st.jam > 0.7 && ((G.t * 6) | 0) % 2;
+  box(ctx, 90, 2, 66, 9, '#050908', hot ? '#e02f3f' : '#1d4a33');
+  drawText(ctx, 'JAM', 93, 3, hot ? '#ff9a9a' : '#3f8f5a');
+  R(ctx, 113, 4, Math.round(40 * Math.min(1, st.jam)), 5, st.jam > 0.7 ? '#e02f3f' : '#8a5a1f');
+  R(ctx, 0, 14, VW, 10, 'rgba(7,6,12,0.55)');
+  for (let k = 0; k < st.maxHp; k++) ctx.drawImage(k < st.hp ? SPR.heart : SPR.heartEmpty, 4 + k * 8, 15);
+  const fs = this.def.facts || [];
+  drawText(ctx, 'FACTS ' + fs.filter((k) => factFound(k)).length + '/' + fs.length, VW / 2, 16, '#7ed957', { align: 'center' });
+  drawText(ctx, ('00000' + ((G.run ? G.run.score : 0) + st.score)).slice(-6), VW - 4, 16, '#ffffff', { align: 'right' });
+
+  // his thoughts go over the scope so the panel below stays readable
+  if (this.toast) {
+    ctx.globalAlpha = 0.9; R(ctx, 7, 40, 226, 32, '#07060c'); ctx.globalAlpha = 1;
+    R(ctx, 7, 40, 226, 1, '#7ed957');
+    ctx.drawImage(G.heroSpr.portrait, 0, 0, 16, 10, 8, 46, 32, 20);
+    this.toast.typer.draw(ctx, 44, 44, '#d2ffab');
+  }
+  // the panel: the last verdict, or what is coming through
+  {
+    const nt = st.note;
+    let head, lines, col, fill = '#f4f1e8';
+    if (nt) { head = nt.head; lines = wrapText(nt.text, 36); col = nt.kind === 'bad' ? '#c4202f' : (nt.kind === 'good' ? '#2f7a4a' : '#2f4fa0'); }
+    else if (lk) {
+      head = 'CH ' + (lk.slot + 1) + (lk.clear >= SIG_READ ? ':  A LOGS IT.  B CUTS IT.' : ':  COMING THROUGH...');
+      lines = sigGarble(wrapText(lk.text, 36), lk.clear, REDUCED ? 0 : (G.t * 10) | 0); col = lk.clear >= SIG_READ ? '#8a5a1f' : '#2f4fa0';
+    } else { head = 'STATIC'; lines = wrapText(cfg.idle || 'SWEEP WITH < >. STAY ON A SIGNAL UNTIL IT COMES CLEAR.', 36); col = '#4b5160'; fill = '#dfe3e0'; }
+    box(ctx, 4, 104, 232, 42, fill, '#101426');
+    drawText(ctx, head, 10, 108, col);
+    drawTextBlock(ctx, lines.slice(0, 3), 10, 118, '#101426');
+  }
+  R(ctx, 0, 148, VW, 12, '#0c1a14');
+  if (this.msg) drawText(ctx, this.msg.text, VW / 2, 151, ((G.t * 8) | 0) % 2 ? '#ffffff' : '#f2c230', { align: 'center' });
+  else drawText(ctx, cfg.footer || '< > TUNE   A: LOG IT   B: CUT IT', VW / 2, 151, '#b9c6ea', { align: 'center' });
+  if (st.done && this.endT > 0.5) {
+    dim(ctx, 0.55);
+    box(ctx, 44, 40, 152, 74, '#0a0818', '#2f6bff');
+    drawText(ctx, cfg.doneTitle || 'ALL OF IT LOGGED', VW / 2, 48, '#ffffff', { align: 'center' });
+    R(ctx, 60, 59, 120, 1, '#2f6bff');
+    drawText(ctx, 'FACTS', 60, 66, '#b9c6ea'); drawText(ctx, fs.filter((k) => factFound(k)).length + '/' + fs.length, 180, 66, '#f2c230', { align: 'right' });
+    drawText(ctx, 'CUT', 60, 78, '#b9c6ea'); drawText(ctx, st.kos + '/' + st.stations.filter((s) => !s.real).length, 180, 78, '#f2c230', { align: 'right' });
+    drawText(ctx, 'MISTAKES', 60, 90, '#b9c6ea'); drawText(ctx, String(st.slips), 180, 90, '#f2c230', { align: 'right' });
+    drawText(ctx, 'TIME', 60, 102, '#b9c6ea'); drawText(ctx, fmtTime(this.time), 180, 102, '#f2c230', { align: 'right' });
+  }
+  if (G.paused) {
+    dim(ctx, 0.6);
+    drawText(ctx, 'PAUSED', VW / 2, 64, '#ffffff', { scale: 2, align: 'center' });
+    drawText(ctx, 'START TO RESUME', VW / 2, 90, '#b9c6ea', { align: 'center' });
+  }
+  if (this.card) this.card.draw(ctx);
+};
 // ==== 17_main.js ====
 // ---------------------------------------------------------------------------
 // Boot, input wiring, main loop.
@@ -6291,7 +7063,7 @@ function wireInput(root) {
   });
   window.addEventListener('blur', () => { G.held.l = G.held.r = G.held.j = G.held.t = G.held.start = false; });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && ['play', 'feed', 'deduce'].indexOf(G.sceneName) >= 0 && !G.scene.st.done) G.paused = true;
+    if (document.hidden && ['play', 'feed', 'deduce', 'signal'].indexOf(G.sceneName) >= 0 && !G.scene.st.done) G.paused = true;
     if (document.hidden && Sound.silent) Sound.silent.pause();
   });
 
@@ -6397,8 +7169,9 @@ function boot() {
     G: G, get EPISODE() { return EPISODE; }, EPISODES: EPISODES, useEpisode: useEpisode, CHUNKS: CHUNKS, SONGS: SONGS, PHYS: PHYS,
     tick: tick, render: render, setScene: setScene, buildLevel: buildLevel, newState: newState, stepWorld: stepWorld,
     scenes: { TitleScene: TitleScene, BoardScene: BoardScene, IdentScene: IdentScene, ColdOpenScene: ColdOpenScene, CrawlScene: CrawlScene, SelectScene: SelectScene,
-      StageIntroScene: StageIntroScene, PlayScene: PlayScene, FeedScene: FeedScene, DeduceScene: DeduceScene, EndingScene: EndingScene, RealityScene: RealityScene, ResultsScene: ResultsScene },
+      StageIntroScene: StageIntroScene, PlayScene: PlayScene, FeedScene: FeedScene, DeduceScene: DeduceScene, SignalScene: SignalScene, EndingScene: EndingScene, RealityScene: RealityScene, ResultsScene: ResultsScene },
     newFeedState: newFeedState, stepFeed: stepFeed, newDeduceState: newDeduceState, dedAct: dedAct, makeLevelScene: makeLevelScene,
+    newSignalState: newSignalState, stepSignal: stepSignal,
     boardEpisodes: boardEpisodes, boardLayout: boardLayout, ratingFor: ratingFor, submitRating: submitRating, fetchRatings: fetchRatings,
     playEpisode: playEpisode, uncoverFact: uncoverFact, foundCount: foundCount, newRun: newRun,
     advance(sec, step) { const s = step || 1 / 60; for (let t = 0; t < sec; t += s) tick(s); render(); },

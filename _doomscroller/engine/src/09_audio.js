@@ -61,7 +61,7 @@ function buildAudio() {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.ratio.value = 6;
     Sound.master = ctx.createGain(); Sound.master.gain.value = Sound.muted ? 0 : 0.7;
-    Sound.music = ctx.createGain(); Sound.music.gain.value = 0.62;
+    Sound.music = ctx.createGain(); Sound.music.gain.value = 0.85;
     Sound.sfx = ctx.createGain(); Sound.sfx.gain.value = 2.2;
     Sound.music.connect(Sound.master); Sound.sfx.connect(Sound.master);
     Sound.master.connect(comp); comp.connect(ctx.destination);
@@ -163,9 +163,9 @@ function musicTick() {
     const stepDur = 60 / (song.bpm * Sound.rate) / 4;
     const i = Sound.step, t = Sound.nextT, tr = song.tracks;
     let e;
-    if (tr.lead && (e = tr.lead[i])) tone(Sound.music, 'pulse', e.f, t, e.len * stepDur * 0.92, 0.085);
-    if (tr.arp && (e = tr.arp[i])) tone(Sound.music, 'square', e.f, t, e.len * stepDur * 0.8, 0.032);
-    if (tr.bass && (e = tr.bass[i])) tone(Sound.music, 'triangle', e.f, t, e.len * stepDur * 0.95, 0.2);
+    if (tr.lead && (e = tr.lead[i])) tone(Sound.music, 'pulse', e.f, t, e.len * stepDur * 0.92, 0.1);
+    if (tr.arp && (e = tr.arp[i])) tone(Sound.music, 'square', e.f, t, e.len * stepDur * 0.8, 0.04);
+    if (tr.bass && (e = tr.bass[i])) { tone(Sound.music, 'triangle', e.f, t, e.len * stepDur * 0.95, 0.2); tone(Sound.music, 'square', e.f * 2, t, Math.min(e.len * stepDur * 0.6, 0.18), 0.018); }
     if (tr.drums && (e = tr.drums[i])) {
       if (e.d === 'k') { tone(Sound.music, 'sine', 150, t, 0.11, 0.42, 42); }
       else if (e.d === 's') { noiseHit(Sound.music, t, 0.12, 0.16, 'bandpass', 1900); tone(Sound.music, 'triangle', 190, t, 0.05, 0.1, 120); }
@@ -221,6 +221,10 @@ function sfx(name) {
     case 'spring': tone(d, 'square', 180, t, 0.22, 0.08, 900); break;
     case 'combo': tone(d, 'square', 1568, t, 0.05, 0.05); tone(d, 'square', 2093, t + 0.05, 0.08, 0.05); break;
     case 'land': noiseHit(d, t, 0.05, 0.05, 'lowpass', 700); break;
+    case 'geiger': noiseHit(d, t, 0.012, 0.07, 'highpass', 5200); break;
+    case 'static': noiseHit(d, t, 0.04, 0.012, 'bandpass', 2400); break;
+    case 'lockA': tone(d, 'sine', 620, t, 0.05, 0.03); break;
+    case 'lockB': tone(d, 'sine', 930, t, 0.06, 0.035); break;
     case 'bossdown': [392, 330, 262, 196, 131].forEach((f, i) => tone(d, 'square', f, t + i * 0.12, 0.14, 0.09)); noiseHit(d, t, 0.7, 0.14, 'lowpass', 900); break;
     default: break;
   }

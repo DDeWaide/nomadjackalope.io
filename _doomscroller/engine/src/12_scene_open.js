@@ -23,14 +23,14 @@ const TitleScene = {
     BG.feed.draw(ctx, this.t * 14, this.t);
     dim(ctx, 0.45);
     drawLogo(ctx, VW / 2, 30, 2, this.t);
-    drawText(ctx, "TODAY'S NEWS, BADLY UNDERSTOOD", VW / 2, 50, '#b9c6ea', { align: 'center' });
+    drawText(ctx, "THE NEWS IS REAL, OR IS IT...", VW / 2, 50, '#b9c6ea', { align: 'center' });
     const spr = G.heroSprites.researcher;
     ctx.drawImage(spr.r[(this.t * 2) % 2 < 1 ? 'idle0' : 'idle1'], VW / 2 - 24, 62, 48, 72);
     const latest = EPISODES[EPISODES.length - 1];
-    const ep = 'NEW: EPISODE ' + pad3(latest.number) + ' - ' + latest.date, ew = textWidth(ep) + 12;
+    const ep = 'TONIGHT: EPISODE ' + pad3(latest.number) + ' - ' + latest.date, ew = textWidth(ep) + 12;
     box(ctx, Math.round(VW / 2 - ew / 2), 136, ew, 11, '#16132c', '#2a2850');
     drawText(ctx, ep, VW / 2, 138, '#f2c230', { align: 'center' });
-    if ((this.t * 2) % 2 < 1.3) drawText(ctx, 'PRESS A OR TAP TO START', VW / 2, 151, '#ffffff', { align: 'center' });
+    if ((this.t * 2) % 2 < 1.3) drawText(ctx, 'PRESS A OR TAP TO GO DEEPER', VW / 2, 151, '#ffffff', { align: 'center' });
   },
 };
 
@@ -56,7 +56,7 @@ const IdentScene = {
       drawText(ctx, 'EPISODE ' + pad3(EPISODE.number), VW / 2, 84, '#f2c230', { align: 'center' });
       drawText(ctx, EPISODE.date, VW / 2, 95, '#b9c6ea', { align: 'center' });
     }
-    if (t > 2.2) drawText(ctx, 'ONE NEWS STORY. ONE BAD IDEA.', VW / 2, 126, '#ffffff', { align: 'center' });
+    if (t > 2.2) { R(ctx, 0, 123, VW, 12, '#0a0818'); drawText(ctx, 'REAL HEADLINE. UNREAL CONCLUSIONS.', VW / 2, 126, '#ffffff', { align: 'center' }); }
   },
 };
 

@@ -101,7 +101,7 @@ const BoardScene = {
     this.cards = boardLayout(this.list);
     this.sel = Math.max(0, this.list.indexOf(EPISODE));
     if (EPISODE !== this.list[this.sel]) useEpisode(this.list[this.sel]);
-    playSong('coldopen');
+    playSong('board');
   },
   pick(i) {
     if (i === this.sel || i < 0 || i >= this.list.length) return;
@@ -149,8 +149,8 @@ const BoardScene = {
       R(ctx, c.x + c.w / 2 - 2, c.y + lift, 4, 4, '#e02f3f'); R(ctx, c.x + c.w / 2 - 1, c.y + lift, 1, 1, '#ff9a9a');
       if (isFresh(c.ep)) drawOutlined(ctx, 'NEW', c.x + c.w - 13, c.y - 4 + lift, '#e02f3f', '#ffffff');
     });
-    box(ctx, 70, 3, 100, 12, '#101426', '#e02f3f');
-    drawText(ctx, 'THE BOARD', VW / 2, 6, '#ffffff', { align: 'center' });
+    box(ctx, 62, 3, 116, 12, '#101426', '#e02f3f');
+    drawText(ctx, 'THE EVIDENCE WALL', VW / 2, 6, '#ffffff', { align: 'center' });
     // the story in view
     const ep = selEp, rt = ratingFor(ep.number), b = this.best[String(ep.number)];
     box(ctx, 4, 117, 232, 30, '#101426', '#2a2850');
@@ -162,7 +162,7 @@ const BoardScene = {
     drawTextBlock(ctx, hl.slice(0, 2), 9, 129, '#ffffff');
     if (hl.length < 2 && b) drawText(ctx, 'YOUR BEST: ' + b.rank, 9, 138, '#7ed957');
     R(ctx, 0, 149, VW, 11, '#101426');
-    drawText(ctx, this.list.length > 1 ? '< > PICK A STORY    A: PLAY IT' : 'A: PLAY IT', VW / 2, 151, ((this.t * 2) | 0) % 2 ? '#ffffff' : '#b9c6ea', { align: 'center' });
+    drawText(ctx, this.list.length > 1 ? '< > PICK A THREAD    A: PULL IT' : 'A: PULL THE THREAD', VW / 2, 151, ((this.t * 2) | 0) % 2 ? '#ffffff' : '#b9c6ea', { align: 'center' });
   },
 };
 
@@ -247,12 +247,12 @@ function renderNotes(ep) {
   box.appendChild(el('h2', {}, ['EP ' + pad3(ep.number) + ': ', link ? extLink(niceTitle(ep.title), link.url) : niceTitle(ep.title)]));
   box.appendChild(el('p', { cls: 'ep-line' }, [niceDate(ep) + '. ', link ? el('span', {}, ['The story: ', extLink(link.name, link.url), '.']) : null]));
   box.appendChild(el('p', { cls: 'ep-line', id: 'ds-rate' }));
-  box.appendChild(el('h3', { text: 'What is real' }));
+  box.appendChild(el('h3', { text: 'What actually happened' }));
   box.appendChild(el('p', { text: (ep.notes && ep.notes.text) || '' }));
   const srcs = (ep.notes && ep.notes.sources) || ep.sources || [];
   if (hasFacts(ep)) {
     const got = ep.facts.filter((f, i) => factKnown(ep, i)).length;
-    box.appendChild(el('h3', { text: 'Facts in this episode: ' + got + ' of ' + ep.facts.length + ' found' }));
+    box.appendChild(el('h3', { text: 'Facts you have dug up: ' + got + ' of ' + ep.facts.length }));
     const ol = el('ol', { cls: 'facts' }), hidden = [];
     ep.facts.forEach((f, i) => {
       if (!NOTES_ALL && !factKnown(ep, i)) {
@@ -269,9 +269,9 @@ function renderNotes(ep) {
     if (ol.childNodes.length) box.appendChild(ol);
     if (hidden.length) {
       const where = hidden.map((h) => h.n + ' in ' + (h.lvl >= 0 ? niceTitle(ep.stages[h.lvl].name) : 'the episode'));
-      const btn = el('button', { type: 'button', cls: 'linkish', text: 'Show them anyway' });
+      const btn = el('button', { type: 'button', cls: 'linkish', text: 'Show me anyway' });
       btn.addEventListener('click', () => { NOTES_ALL = true; renderNotes(EPISODE); });
-      box.appendChild(el('p', { cls: 'fact-locked' }, ['Still hidden: ' + where.join(', ') + '. ', btn]));
+      box.appendChild(el('p', { cls: 'fact-locked' }, ['Still buried: ' + where.join(', ') + '. ', btn]));
     }
   }
   if (srcs.length) {

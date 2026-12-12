@@ -321,6 +321,34 @@ function buildTiles() {
     set.plat = p;
     TILES.bunker = set;
   })();
+
+  // ---- closed: packed snow over concrete, steel walkways, black ice ------------
+  (function () {
+    const set = { top: [], fill: [], plat: TILES.plant.plat, hazard: [] };
+    for (let v = 0; v < 3; v++) {
+      const r = rng(800 + v);
+      const f = makeCanvas(TILE, TILE), fg = f.getContext('2d');
+      R(fg, 0, 0, TILE, TILE, '#2a2d34');
+      speckle(fg, r, ['#33363e', '#22252b', '#3a3e47'], 12);
+      R(fg, 0, 15, TILE, 1, '#1e2126');
+      set.fill.push(f);
+      const t = makeCanvas(TILE, TILE), tg = t.getContext('2d');
+      tg.drawImage(f, 0, 0);
+      R(tg, 0, 0, TILE, 2, '#eef3f8'); R(tg, 0, 2, TILE, 2, '#c4d0de');
+      for (let x = 0; x < TILE; x++) if (r() < 0.4) R(tg, x, 4, 1, 1, '#c4d0de');
+      R(tg, 0, 5, TILE, 1, '#4a4f58');
+      set.top.push(t);
+    }
+    for (let fr = 0; fr < 2; fr++) {
+      const r = rng(850 + fr);
+      const h = makeCanvas(TILE, TILE), hg = h.getContext('2d');
+      R(hg, 0, 9, TILE, 7, '#0e2238'); R(hg, 0, 9, TILE, 1, '#7fb6e8');
+      for (let i = 0; i < 5; i++) R(hg, (r() * 14) | 0, 10 + ((r() * 5) | 0), 2, 1, '#2f6bb0');
+      R(hg, 2 + fr * 5, 9, 3, 1, '#eef7fb');
+      set.hazard.push(h);
+    }
+    TILES.closed = set;
+  })();
 }
 
 // Render the static part of a level (solids + one-way platforms) once.

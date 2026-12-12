@@ -150,7 +150,7 @@ ResultsScene.prototype.draw = function (ctx) {
       drawText(ctx, '< > PICK STARS', VW / 2, 125, '#6b7190', { align: 'center' });
     }
   }
-  drawText(ctx, 'NEW EPISODES EVERY WEEK', VW / 2, 136, '#7ed957', { align: 'center' });
-  if (this.t > 1.2 && ((this.t * 2) | 0) % 2 === 0) drawText(ctx, this.rated || !this.stars ? 'A: BACK TO THE BOARD' : 'A: SEND STARS, BACK TO THE BOARD', VW / 2, 147, '#ffffff', { align: 'center' });
+  drawText(ctx, 'NEW ONE WHEN THE NEWS GETS WEIRD', VW / 2, 136, '#7ed957', { align: 'center' });
+  if (this.t > 1.2 && ((this.t * 2) | 0) % 2 === 0) drawText(ctx, this.rated || !this.stars ? 'A: BACK TO THE WALL' : 'A: SEND STARS, BACK TO THE WALL', VW / 2, 147, '#ffffff', { align: 'center' });
 };
 

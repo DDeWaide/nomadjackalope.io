@@ -281,6 +281,18 @@ const GERM = [
 ];
 
 const SUIT_L = { K: '#1c1b2a', k: '#3a3852', S: '#e8b98f', s: '#c48f68', G: '#0b0a12', W: '#f4f1e8', T: '#d13b3b', H: '#3b2a22', N: '#9aa3b2', B: '#0b0a12' };
+const HAZMAT_L = { K: '#d8b520', k: '#9a7d12', S: '#22303a', s: '#18222a', G: '#7fd3ff', W: '#e8cf50', T: '#6b5a10', H: '#e8cf50', N: '#8e97a8', B: '#3a3f4a' };
+// A four-engine jet, side on, nose to the right. Used as the needle on a signal level.
+const PLANE_L = { W: '#d8dde6', w: '#8e97a8', K: '#3a3f4a' };
+const PLANE = [
+  'W..............',
+  'WW.............',
+  'WWWWWWWWWWWWW..',
+  'wWWKWKWKWKWWWWW',
+  '.wwwwWWWWwwww..',
+  '......WWW......',
+  '.......w.......',
+];
 const SUIT_BODY = [
   '....HHHHHH......',
   '...HHHHHHHH.....',
@@ -594,6 +606,10 @@ function buildSprites() {
 
   const su = SUIT_LEGS.map((legs) => bake(SUIT_BODY.concat(legs), SUIT_L));
   SPR.suit = { r: su, l: su.map(flipX), whiteR: whiten(su[0]), whiteL: whiten(flipX(su[0])) };
+  // a hazmat skin on the same walk: yellow hood, dark faceplate, lit lenses
+  const hz = SUIT_LEGS.map((legs) => bake(SUIT_BODY.concat(legs), HAZMAT_L));
+  SPR.hazmat = { r: hz, l: hz.map(flipX), whiteR: whiten(hz[0]), whiteL: whiten(flipX(hz[0])) };
+  SPR.plane = bake(PLANE, PLANE_L);
 
   const dr = DRONE.map((f) => bake(f, DRONE_L));
   SPR.drone = { f: dr, white: whiten(dr[0]) };

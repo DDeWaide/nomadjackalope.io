@@ -71,7 +71,7 @@ def watch(page, tag):
     return log
 
 
-MODE_SCENE = {"feed": "feed", "deduce": "deduce", "platform": "play"}
+MODE_SCENE = {"feed": "feed", "deduce": "deduce", "signal": "signal", "platform": "play"}
 
 
 def first_scene(page, number=None):
@@ -84,7 +84,7 @@ def first_scene(page, number=None):
 
 def moves(page, scene):
     """Hold right for a moment; true if the level reacted (hero ran, or the cursor moved)."""
-    probe = "window.__ds.G.scene.st.cur" if scene == "deduce" else "window.__ds.G.scene.st.p.x"
+    probe = {"deduce": "window.__ds.G.scene.st.cur", "signal": "window.__ds.G.scene.st.x * 400"}.get(scene, "window.__ds.G.scene.st.p.x")
     a = page.evaluate(probe)
     if scene == "deduce":
         page.wait_for_timeout(4500)                     # let the opening thought finish
