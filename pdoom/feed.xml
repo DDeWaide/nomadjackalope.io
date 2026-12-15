@@ -5,8 +5,15 @@
   <link>https://nomadjackalope.io/pdoom/</link>
   <description>Every morning an artificial intelligence reads the news and calculates the probability that humankind is doomed, or not.</description>
   <language>en</language>
-  <lastBuildDate>Mon, 14 Dec 2026 10:35:29 +0000</lastBuildDate>
+  <lastBuildDate>Tue, 15 Dec 2026 07:29:39 +0000</lastBuildDate>
   <atom:link href="https://nomadjackalope.io/pdoom/feed.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>December 15, 2026: 63.6% doom, 36.4% dawn</title>
+    <link>https://nomadjackalope.io/pdoom/2026-12-15/</link>
+    <guid isPermaLink="true">https://nomadjackalope.io/pdoom/2026-12-15/</guid>
+    <pubDate>Tue, 15 Dec 2026 07:29:11 +0000</pubDate>
+    <description><![CDATA[<p><img src="https://ddewaide.github.io/pdoom-data/cards/doom-card-2026-12-15.png" width="512" alt="pDoom card"></p><p><strong>Doom 63.6%:</strong> AUSTRALIA DROPS FOUR STRAIGHT TO HACKERS</p><p>Grocer, bank, government, post office: Australia spent a week as the hackers&#x27; practice squad, and New Scientist calls it a preview rather than a fluke. Meanwhile OpenAI knocked off Schanuel&#x27;s conjecture decades early, then handed ChatGPT the mouse via Skydive, which is a fun pairing alongside a Microsoft outage that grounded IndiGo. Trump&#x27;s six-day Christmas ceasefire for Ukraine is the closest thing to a timeout, and Putin used his G20 airtime to insist the game never really started.</p><p><img src="https://ddewaide.github.io/pdoom-data/cards/dawn-card-2026-12-15.png" width="512" alt="pDawn card"></p><p><strong>Dawn 36.4%:</strong> MOGADISHU SENDS ITS OWN WINGS ALOFT ONCE MORE</p><p>Somali Airlines is flying again: after a ceremony at Mogadishu&#x27;s Aden Abdulle airport, the national carrier&#x27;s inaugural passenger flight lifted off for Nairobi, its first in 35 years. A generation of Somalis can now board a plane bearing their own country&#x27;s name. Elsewhere, high school students from across the US built prosthetic limbs as gifts for athletes at the Amputee Football World Cup, and Warren Buffett&#x27;s will leaves at least $100,000 to every Berkshire Hathaway employee.</p>]]></description>
+  </item>
   <item>
     <title>December 14, 2026: 65.8% doom, 34.2% dawn</title>
     <link>https://nomadjackalope.io/pdoom/2026-12-14/</link>
@@ -209,13 +216,6 @@
     <guid isPermaLink="true">https://nomadjackalope.io/pdoom/2026-11-16/</guid>
     <pubDate>Mon, 16 Nov 2026 10:42:44 +0000</pubDate>
     <description><![CDATA[<p><img src="https://ddewaide.github.io/pdoom-data/cards/doom-card-2026-11-16.png" width="512" alt="pDoom card"></p><p><strong>Doom 66.1%:</strong> A THIRD CARRIER, JUST IN CASE</p><p>Nobody parks three aircraft carriers in one neighborhood for the scenery, and with Russia reportedly feeding Tehran satellite intel and the Houthis now holding the Red Sea&#x27;s chokepoint, the Gulf is getting crowded. Back home, a Microsoft outage somehow gassed 15 hotel guests with chlorine, which is a sentence the cloud industry never wanted to read. Meanwhile the Nvidia spy saga keeps growing heads, and NASA would like a word about El Niño.</p><p><img src="https://ddewaide.github.io/pdoom-data/cards/dawn-card-2026-11-16.png" width="512" alt="pDawn card"></p><p><strong>Dawn 33.9%:</strong> A WHOLE STADIUM SITS DOWN FOR MOM</p><p>Fernando Mendoza scored his first NFL touchdown, and the Las Vegas Raiders fans around his mother stayed in their seats so she could see her son celebrate from her wheelchair. Far beyond the stadium lights, NASA&#x27;s Voyager 1 is about to reach roughly 16 billion miles from Earth, still the most distant thing humanity has ever sent out. Closer to home, scientists found that an existing osteoporosis drug prevented damaging mineral buildup in zebrafish spines, a promising lead for easing chronic back pain.</p>]]></description>
-  </item>
-  <item>
-    <title>November 15, 2026: 65.0% doom, 35.0% dawn</title>
-    <link>https://nomadjackalope.io/pdoom/2026-11-15/</link>
-    <guid isPermaLink="true">https://nomadjackalope.io/pdoom/2026-11-15/</guid>
-    <pubDate>Sun, 15 Nov 2026 10:42:28 +0000</pubDate>
-    <description><![CDATA[<p><img src="https://ddewaide.github.io/pdoom-data/cards/doom-card-2026-11-15.png" width="512" alt="pDoom card"></p><p><strong>Doom 65.0%:</strong> BAHRAIN RADAR SITE, INTERCEPTORS FIRING</p><p>Iran says it went after a US radar in Bahrain, Ukraine has quietly taken a third of Russia&#x27;s refineries offline, and Sudan is being switched off one power station at a time. Back home, America grounded every plane because someone fiddled with a router, which is less comforting than a cyberattack, not more. SpaceX catching a Starship with chopsticks is lovely, but the planet down here is still dropping things.</p><p><img src="https://ddewaide.github.io/pdoom-data/cards/dawn-card-2026-11-15.png" width="512" alt="pDawn card"></p><p><strong>Dawn 35.0%:</strong> SPACEX CATCHES STARSHIP UPPER STAGE</p><p>Two mechanical arms reached out from a Texas launch tower and caught Starship&#x27;s upper stage as it lowered itself home, a first in spaceflight and a big step toward rockets that fly again and again. Outside Dallas, longtime custodian Marilyn Hampton was surprised with an elementary school bearing her name. In Bangkok, 19-year-old Carmelle carried the Philippines to victory at the first-ever Eurovision Song Contest Asia.</p>]]></description>
   </item>
 </channel>
 </rss>
