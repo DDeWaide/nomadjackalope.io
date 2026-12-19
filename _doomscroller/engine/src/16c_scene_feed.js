@@ -3,7 +3,7 @@
 // is true, flag the scams with B before they reach you. Three scrolls, then the
 // one listing the episode is about. The step function is pure state so the
 // test bot can replay it. A pack can rename everything on screen through its
-// feed block: title, search, wheelShort, found, wheelNote, icon ('plane'),
+// feed block: title, search, wheelShort, found, wheelNote, icon ('plane' or 'shield'),
 // factLabel, popHurt, popFalse, waveWord, hint, flaggedLabel and missThought.
 // ---------------------------------------------------------------------------
 const FEED_W = 64, FEED_H = 20, FEED_Y = 132, FEED_REACH = 12;
@@ -220,6 +220,7 @@ function drawFeedCard(ctx, it, sh, cfg) {
     const blink = ((it.t * 3) | 0) % 2 === 0;
     box(ctx, x, y, it.w, it.h, '#fff6dc', blink ? '#f2c230' : '#ffffff');
     if (cfg && cfg.icon === 'plane') ctx.drawImage(SPR.plane, x + 6, y + 10 + Math.round(Math.sin(it.t * 4)));
+    else if (cfg && cfg.icon === 'shield') ctx.drawImage(SPR.shield, x + 8, y + 8 + Math.round(Math.sin(it.t * 4)));
     else drawWheelIcon(ctx, x + 14, y + 14, 9, it.t);
     drawText(ctx, lines[0], x + 28, y + 4, '#101426');
     drawText(ctx, lines[1] || '', x + 28, y + 12, '#c4202f');

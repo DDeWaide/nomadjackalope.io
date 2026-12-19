@@ -191,8 +191,14 @@ function el(tag, attrs, kids) {
 }
 function extLink(text, url) { return el('a', { href: url, target: '_blank', rel: 'noopener', text: text }); }
 const SMALL_WORDS = ['a', 'an', 'and', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to'];
+const KEEP_UPPER = ['AI', 'CIA', 'DOJ', 'FBI', 'NASA', 'UFO'];          // stay capitals in titles
 function niceTitle(s) {
-  return String(s).toLowerCase().split(' ').map((w, i) => (i > 0 && SMALL_WORDS.indexOf(w) >= 0 ? w : w.replace(/[a-z]/, (c) => c.toUpperCase()))).join(' ');
+  return String(s).split(' ').map((raw, i) => {
+    if (KEEP_UPPER.indexOf(raw.replace(/[^A-Za-z]/g, '').toUpperCase()) >= 0) return raw.toUpperCase();
+    const w = raw.toLowerCase();
+    if (i > 0 && SMALL_WORDS.indexOf(w) >= 0) return w;
+    return w.replace(/[a-z]/, (c) => c.toUpperCase()).replace(/-([a-z])/g, (m, c) => '-' + c.toUpperCase());
+  }).join(' ');
 }
 function niceDate(ep) {
   const p = String(ep.iso || '').split('-').map(Number);

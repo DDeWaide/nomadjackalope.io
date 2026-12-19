@@ -318,6 +318,25 @@ const SONGS = {
     drums: rep('k . . . . . . . . . . . h . . .', 4),
   } },
 
+  // a server hall with the lights out: a pulsing bass, a cold arp, a lead that types
+  breach: { bpm: 120, tracks: {
+    lead: bars(
+      'D5 - D5 - F5 . E5 . - . D5 . A4 . . .',
+      '- . - . D5 - D5 - F5 . G5 . A5 . . .',
+      'A#5 . A5 . G5 . F5 . E5 . . . D5 . . .',
+      'E5 . F5 . E5 . C5 . D5 . . . - . . .',
+      'D5 - D5 - F5 . E5 . - . D5 . A4 . . .',
+      '- . - . D5 - D5 - F5 . G5 . A5 . . .',
+      'C6 . A#5 . A5 . G5 . F5 . E5 . F5 . G5 .',
+      'A5 . . . . . . . - . . . - . . .'),
+    arp: bars(
+      arp8(['D4', 'A4', 'F4', 'A4']), arp8(['D4', 'A4', 'F4', 'A4']), arp8(['A#3', 'F4', 'D4', 'F4']), arp8(['C4', 'G4', 'E4', 'G4']),
+      arp8(['D4', 'A4', 'F4', 'A4']), arp8(['D4', 'A4', 'F4', 'A4']), arp8(['A#3', 'F4', 'D4', 'F4']), arp8(['A3', 'E4', 'C#4', 'E4'])),
+    bass: bars(drive('D2', 'D3'), drive('D2', 'D3'), drive('A#1', 'A#2'), drive('C2', 'C3'),
+      drive('D2', 'D3'), drive('D2', 'D3'), drive('A#1', 'A#2'), drive('A1', 'A2')),
+    drums: rep('k . h . s . h . k . k h s . h .', 8),
+  } },
+
   clear: { bpm: 160, loop: false, tracks: {
     lead: 'C5 E5 G5 C6 . . G5 . C6 . . . . . . .',
     bass: 'C3 . . . G2 . . . C3 . . . . . . .',

@@ -570,5 +570,70 @@ function buildBackgrounds() {
       },
     };
   })();
+
+  // ---- servers: rows of racks in the dark, status lights, cable trays ----------
+  // drawGlow runs after the darkness on a lights-out stage, so the status lights
+  // still blink where nothing else can be seen.
+  (function () {
+    const r = rng(97);
+    const sky = makeCanvas(VW, VH), sg = sky.getContext('2d');
+    ditherGradient(sg, VW, VH, ['#05070c', '#070a11', '#0a0e17', '#0d121c', '#10161f']);
+    const far = makeCanvas(480, VH), fg = far.getContext('2d');            // distant rack rows
+    for (let x = 0; x < 480; x += 20) {
+      const h = 64 + ((r() * 20) | 0), top = 126 - h;
+      R(fg, x, top, 17, h + 30, '#0b1018'); R(fg, x, top, 17, 1, '#151c28');
+      for (let y = top + 4; y < 122; y += 5) if (r() < 0.25) R(fg, x + 3 + ((r() * 11) | 0), y, 1, 1, r() < 0.7 ? '#1f4a33' : '#4a3a1f');
+    }
+    const mid = makeCanvas(480, VH), mg = mid.getContext('2d');            // nearer racks, vents, blank panels
+    const leds = [];
+    for (let i = 0; i < 12; i++) {
+      const x = 6 + i * 40, top = 34 + ((r() * 8) | 0);
+      R(mg, x, top, 30, 130 - top, '#111824'); R(mg, x, top, 30, 1, '#232d3d'); R(mg, x, top, 1, 130 - top, '#1a2230');
+      for (let y = top + 4; y < 124; y += 6) {
+        R(mg, x + 3, y, 24, 4, r() < 0.15 ? '#0c1119' : '#18202d');
+        R(mg, x + 3, y + 4, 24, 1, '#0d121a');
+        if (r() < 0.75) leds.push({ x: x + 5 + ((r() * 3) | 0) * 3, y: y + 1, c: r(), ph: r() * 6.28, sp: 1.5 + r() * 5 });
+        if (r() < 0.35) leds.push({ x: x + 22, y: y + 1, c: r(), ph: r() * 6.28, sp: 0.6 + r() * 2 });
+      }
+    }
+    const near = makeCanvas(480, VH), ng = near.getContext('2d');          // the cable tray overhead
+    R(ng, 0, 6, 480, 3, '#1a212c'); R(ng, 0, 6, 480, 1, '#2c3645');
+    for (let x = 0; x < 480; x += 24) R(ng, x, 0, 2, 9, '#222a36');
+    for (let k = 0; k < 7; k++) {
+      const x0 = (r() * 470) | 0, sag = 6 + ((r() * 10) | 0), len = 30 + ((r() * 40) | 0);
+      const col = ['#2a3a5a', '#3a2a4a', '#24404a'][k % 3];
+      for (let x = 0; x < len && x0 + x < 480; x++) {
+        const y = 9 + Math.round(Math.sin((x / len) * 3.1416) * sag);
+        R(ng, x0 + x, y, 1, 1, col);
+      }
+    }
+    const ledCol = (l, on) => {
+      if (!on) return '#0f1a14';
+      return l.c < 0.62 ? '#4dff88' : (l.c < 0.82 ? '#4de3ff' : (l.c < 0.95 ? '#ffb347' : '#ff4d4d'));
+    };
+    function drawLeds(ctx, camX, t, dim) {
+      const off = (((camX * 0.45) % 480) + 480) % 480;
+      for (let i = 0; i < leds.length; i++) {
+        const l = leds[i];
+        let sx = l.x - off;
+        if (sx < -2) sx += 480;
+        if (sx > VW) continue;
+        const on = REDUCED ? l.c < 0.7 : Math.sin(t * l.sp + l.ph) > -0.2;
+        if (dim && (!on || i % 3)) continue;
+        R(ctx, sx | 0, l.y, 1, 1, ledCol(l, on));
+      }
+    }
+    BG.servers = {
+      draw(ctx, camX, t) {
+        ctx.drawImage(sky, 0, 0);
+        drawLooped(ctx, far, camX * 0.15);
+        drawLooped(ctx, mid, camX * 0.45);
+        drawLeds(ctx, camX, t, false);
+        drawLooped(ctx, near, camX * 0.7);
+      },
+      drawFront() {},
+      drawGlow(ctx, camX, t) { drawLeds(ctx, camX, t, true); },
+    };
+  })();
 }
 

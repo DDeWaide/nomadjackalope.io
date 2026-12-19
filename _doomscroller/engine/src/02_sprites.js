@@ -284,6 +284,22 @@ const SUIT_L = { K: '#1c1b2a', k: '#3a3852', S: '#e8b98f', s: '#c48f68', G: '#0b
 const HAZMAT_L = { K: '#d8b520', k: '#9a7d12', S: '#22303a', s: '#18222a', G: '#7fd3ff', W: '#e8cf50', T: '#6b5a10', H: '#e8cf50', N: '#8e97a8', B: '#3a3f4a' };
 // A four-engine jet, side on, nose to the right. Used as the needle on a signal level.
 const PLANE_L = { W: '#d8dde6', w: '#8e97a8', K: '#3a3f4a' };
+// a security patch: a shield with a check mark (feed icon 'shield')
+const SHIELD_L = { B: '#2f6fb0', b: '#1d4a7a', W: '#e8f1fb', K: '#7ed957' };
+const SHIELD = [
+  '.bBBBBBBBBb.',
+  'bBBBBBBBBBBb',
+  'bBBBBBBBBKBb',
+  'bBBBBBBBKKBb',
+  'bBKBBBBKKBBb',
+  'bBKKBBKKBBBb',
+  '.bBKKKKBBBb.',
+  '.bBBKKBBBBb.',
+  '..bBBBBBBb..',
+  '...bBBBBb...',
+  '....bBBb....',
+  '.....bb.....',
+];
 const PLANE = [
   'W..............',
   'WW.............',
@@ -610,6 +626,7 @@ function buildSprites() {
   const hz = SUIT_LEGS.map((legs) => bake(SUIT_BODY.concat(legs), HAZMAT_L));
   SPR.hazmat = { r: hz, l: hz.map(flipX), whiteR: whiten(hz[0]), whiteL: whiten(flipX(hz[0])) };
   SPR.plane = bake(PLANE, PLANE_L);
+  SPR.shield = bake(SHIELD, SHIELD_L);
 
   const dr = DRONE.map((f) => bake(f, DRONE_L));
   SPR.drone = { f: dr, white: whiten(dr[0]) };

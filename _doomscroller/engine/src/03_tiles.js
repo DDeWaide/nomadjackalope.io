@@ -349,6 +349,43 @@ function buildTiles() {
     }
     TILES.closed = set;
   })();
+
+  // ---- servers: raised floor panels, a grated catwalk, live cable pits ---------
+  (function () {
+    const set = { top: [], fill: [], plat: null, hazard: [] };
+    for (let v = 0; v < 3; v++) {
+      const r = rng(900 + v);
+      const f = makeCanvas(TILE, TILE), fg = f.getContext('2d');
+      R(fg, 0, 0, TILE, TILE, '#1d232e');
+      R(fg, 0, 7, TILE, 1, '#151a23'); R(fg, 7, 0, 1, TILE, '#151a23');
+      for (let y = 2; y < TILE; y += 4) for (let x = 2; x < TILE; x += 4) if (r() < 0.8) R(fg, x, y, 1, 1, '#29313f');
+      set.fill.push(f);
+      const t = makeCanvas(TILE, TILE), tg = t.getContext('2d');
+      tg.drawImage(f, 0, 0);
+      R(tg, 0, 0, TILE, 1, '#cfdbe6'); R(tg, 0, 1, TILE, 1, '#8295a8');
+      R(tg, 0, 2, TILE, 1, '#2fb8b2'); R(tg, 0, 3, TILE, 1, '#12171f');
+      if (v === 1) R(tg, 3, 2, 2, 1, '#9af1e8');
+      set.top.push(t);
+    }
+    const p = makeCanvas(TILE, TILE), pg = p.getContext('2d');
+    R(pg, 0, 0, TILE, 1, '#c3ced9'); R(pg, 0, 1, TILE, 2, '#66778a');
+    for (let x = 1; x < TILE; x += 3) R(pg, x, 1, 1, 2, '#2a3240');
+    R(pg, 0, 3, TILE, 1, '#1a2029'); R(pg, 3, 4, 1, 3, '#2a3240'); R(pg, 12, 4, 1, 3, '#2a3240');
+    set.plat = p;
+    for (let fr = 0; fr < 2; fr++) {
+      const r = rng(950 + fr);
+      const h = makeCanvas(TILE, TILE), hg = h.getContext('2d');
+      R(hg, 0, 8, TILE, 8, '#100b10');
+      for (let x = 0; x < TILE; x++) R(hg, x, 9 + ((x + fr * 3) % 5 < 2 ? 1 : 0), 1, 1, '#3a2f36');
+      for (let x = 0; x < TILE; x++) R(hg, x, 12 + ((x + fr) % 6 < 3 ? 0 : 1), 1, 1, '#2c3a4a');
+      for (let i = 0; i < 4; i++) {
+        const sx = (r() * 15) | 0, sy = 7 + ((r() * 4) | 0);
+        R(hg, sx, sy, 1, 1, i % 2 ? '#fff2c0' : '#ffb347');
+      }
+      set.hazard.push(h);
+    }
+    TILES.servers = set;
+  })();
 }
 
 // Render the static part of a level (solids + one-way platforms) once.

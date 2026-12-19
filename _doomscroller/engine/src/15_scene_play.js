@@ -225,7 +225,10 @@ PlayScene.prototype.draw = function (ctx) {
     drawText(ctx, q.text, Math.round(q.x - cam), Math.round(q.y - 10 - q.t * 22), q.col, { align: 'center', shadow: '#07060c' });
   }
   BG[theme].drawFront(ctx, cam, G.t);
-  if (this.def.dark) drawDarkness(ctx, lv, st, cam);
+  if (this.def.dark) {
+    drawDarkness(ctx, lv, st, cam);
+    if (BG[theme].drawGlow) BG[theme].drawGlow(ctx, cam, G.t);       // a theme's own lights show through
+  }
   drawHud(ctx, lv, st, this.time);
 
   if (this.toast) {
