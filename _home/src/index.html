@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NomadJackalope: small apps and strange browser games</title>
+<meta name="description" content="Krampusnacht, Doomscroller, pDoom, Foraging with Friends and more: small iPhone apps and strange browser games from one independent studio. Scroll and the jackalope walks you past them all.">
+<link rel="canonical" href="https://nomadjackalope.io/">
+<meta name="theme-color" content="#060619">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NomadJackalope">
+<meta property="og:title" content="NomadJackalope">
+<meta property="og:description" content="Small iPhone apps and strange browser games. Take the walk.">
+<meta property="og:url" content="https://nomadjackalope.io/">
+<meta property="og:image" content="https://nomadjackalope.io/home/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A pixel-art jackalope with a bundle on a stick walking through the desert at sunset">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/home/icon.png">
+<link rel="apple-touch-icon" href="/home/apple-touch-icon.png">
+<link rel="preload" href="/home/jackalope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/home/far.webp" as="image">
+<link rel="preload" href="/home/near.webp" as="image">
+<link rel="preload" href="/home/k.webp" as="image">
+<link rel="preload" href="/home/jack.webp" as="image">
+<link rel="stylesheet" href="/home/walk.css">
+<script>document.documentElement.classList.add("walking")</script>
+<script src="/stats.js" async></script>
+</head>
+<body>
+<a class="skip" href="#everything">Skip the walk and see everything</a>
+<main>
+<div class="walk" id="walk">
+  <div class="stage">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <button class="poke" type="button" aria-label="Make the jackalope hop"></button>
+    <div class="words">
+      <section class="stop on" id="start">
+        <h1>{{LOGO}}</h1>
+        <div>
+          <p>Small iPhone apps and strange browser games.</p>
+          <p class="hint">Scroll and he walks <i aria-hidden="true"></i></p>
+        </div>
+      </section>
+      <section class="stop" id="krampusnacht">
+        <h2>Krampusnacht</h2>
+        <div>
+          <p>One night in 1763, and you are Krampus. Run house to house, fill the sack and fight off the pitchforks before the bell tolls six. Bloody.</p>
+          <p class="go"><a class="btn" href="/krampusnacht/" data-stat="play-krampusnacht">Play in your browser</a></p>
+        </div>
+      </section>
+      <section class="stop" id="doomscroller">
+        <h2>Doomscroller</h2>
+        <div>
+          <p>A man in a foil hat reads one strange true story and gets it badly wrong. Three short levels, then the facts.</p>
+          <p class="go"><a class="btn" href="/doomscroller/" data-stat="play-doomscroller">Play in your browser</a></p>
+        </div>
+      </section>
+      <section class="stop" id="pdoom">
+        <h2>pDoom</h2>
+        <div>
+          <p>Every morning an AI reads the news and scores the end of the world, for and against.<span data-latest hidden> The latest: <b data-doom></b> doom, <b data-dawn></b> dawn.</span></p>
+          <p class="go"><a class="btn" href="/pdoom/" data-stat="read-pdoom">See the reading</a><a class="more" href="https://apps.apple.com/app/id6758900281" data-stat="store-pdoom">On the App Store</a></p>
+        </div>
+      </section>
+      <section class="stop" id="foraging-with-friends">
+        <h2 class="long">Foraging with Friends</h2>
+        <div>
+          <p>A field journal that plays like an RPG. Pin your finds, clear the haze off the map and log over 100 wild species.</p>
+          <p class="go"><a class="btn" href="https://apps.apple.com/app/id6757284710" data-stat="store-foraging">$2.99 on the App Store</a></p>
+        </div>
+      </section>
+      <section class="stop" id="uh-oh-log">
+        <h2>Uh-Oh Log</h2>
+        <div>
+          <p>Puddles, hairballs, one mysteriously eaten pillow. Tap what your pet just did and keep a record of every incident.</p>
+          <p class="go"><a class="btn" href="https://apps.apple.com/app/id6758587286" data-stat="store-uhoh">Free on the App Store</a></p>
+        </div>
+      </section>
+      <section class="stop" id="duereview">
+        <h2>DueReview</h2>
+        <div>
+          <p>Milk, passports, free trials: everything runs out. DueReview counts down the days and warns you in time.</p>
+          <p class="go"><a class="btn" href="https://apps.apple.com/app/id6758750941" data-stat="store-duereview">Free on the App Store</a></p>
+        </div>
+      </section>
+      <section class="stop" id="the-narrowing">
+        <h2>The Narrowing</h2>
+        <div>
+          <p>Did songs get dumber? We counted the words in 800 Billboard hits, 1990 to 2020. Five minutes, with charts.</p>
+          <p class="go"><a class="btn" href="/narrowing/" data-stat="watch-narrowing">Watch the video</a></p>
+        </div>
+      </section>
+      <section class="stop" id="emojitap">
+        <h2>EmojiTap</h2>
+        <div>
+          <p>Tap, build, conquer. Still behind the barrier: it isn’t on the App Store yet.</p>
+        </div>
+      </section>
+      <section class="stop" id="camp">
+        <h2>Camp</h2>
+        <div>
+          <p>That’s the whole trail for now. The full list, help with an app and the privacy policies are just past the fire.</p>
+          <p class="go"><a class="more" href="#everything">See everything</a></p>
+        </div>
+      </section>
+    </div>
+    <nav class="trail" aria-label="Stops on the trail">
+      <a href="#start" aria-label="Start" data-on><i style="--n:0"></i></a>
+      <a href="#krampusnacht" aria-label="Krampusnacht"><i style="--n:1"></i></a>
+      <a href="#doomscroller" aria-label="Doomscroller"><i style="--n:2"></i></a>
+      <a href="#pdoom" aria-label="pDoom"><i style="--n:3"></i></a>
+      <a href="#foraging-with-friends" aria-label="Foraging with Friends"><i style="--n:4"></i></a>
+      <a href="#uh-oh-log" aria-label="Uh-Oh Log"><i style="--n:5"></i></a>
+      <a href="#duereview" aria-label="DueReview"><i style="--n:6"></i></a>
+      <a href="#the-narrowing" aria-label="The Narrowing"><i style="--n:7"></i></a>
+      <a href="#emojitap" aria-label="EmojiTap"><i style="--n:8"></i></a>
+      <a href="#camp" aria-label="Camp"><i style="--n:9"></i></a>
+    </nav>
+  </div>
+</div>
+
+<section class="all" id="everything">
+  <div>
+    <h2>Everything on the trail</h2>
+    <div class="shelf">
+      <div>
+        <h3>Play</h3>
+        <ul>
+          <li><img src="/home/apps/krampusnacht.webp" alt="" width="64" height="64" loading="lazy"><div><b>Krampusnacht</b><p>Be Krampus for one bloody night in 1763</p></div><div class="get"><a href="/krampusnacht/" data-stat="play-krampusnacht">Play in your browser</a></div></li>
+          <li><img class="px" src="/home/apps/doomscroller.png" alt="" width="64" height="64" loading="lazy"><div><b>Doomscroller</b><p>Today’s news, badly understood</p></div><div class="get"><a href="/doomscroller/" data-stat="play-doomscroller">Play in your browser</a></div></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Watch and read</h3>
+        <ul>
+          <li><img src="/home/apps/narrowing.webp" alt="" width="64" height="64" loading="lazy"><div><b>The Narrowing</b><p>Did songs get dumber? 800 Billboard hits, counted</p></div><div class="get"><a href="/narrowing/" data-stat="watch-narrowing">Watch, five minutes</a></div></li>
+          <li><img src="/home/apps/pdoom.webp" alt="" width="64" height="64" loading="lazy"><div><b>pDoom</b><p>How doomed we are, how not, and why, every morning</p></div><div class="get"><a href="/pdoom/" data-stat="read-pdoom">See the reading</a></div></li>
+        </ul>
+      </div>
+      <div class="wide">
+        <h3>On iPhone and iPad</h3>
+        <ul>
+          <li><img src="/home/apps/foraging.webp" alt="" width="64" height="64" loading="lazy"><div><b>Foraging with Friends</b><p>A field journal that plays like an RPG</p></div><div class="get"><a href="https://apps.apple.com/app/id6757284710" data-stat="store-foraging">App Store, $2.99</a></div></li>
+          <li><img src="/home/apps/uhoh.webp" alt="" width="64" height="64" loading="lazy"><div><b>Uh-Oh Log</b><p>Every pet incident, on the record</p></div><div class="get"><a href="https://apps.apple.com/app/id6758587286" data-stat="store-uhoh">App Store, free</a></div></li>
+          <li><img src="/home/apps/duereview.webp" alt="" width="64" height="64" loading="lazy"><div><b>DueReview</b><p>Nothing slips past</p></div><div class="get"><a href="https://apps.apple.com/app/id6758750941" data-stat="store-duereview">App Store, free</a></div></li>
+          <li><img src="/home/apps/pdoom.webp" alt="" width="64" height="64" loading="lazy"><div><b>pDoom</b><p>The same daily reading, with its history and cards to share</p></div><div class="get"><a href="https://apps.apple.com/app/id6758900281" data-stat="store-pdoom">App Store, free</a></div></li>
+          <li><img src="/home/apps/emojitap.webp" alt="" width="64" height="64" loading="lazy"><div><b>EmojiTap</b><p>Tap, build, conquer</p></div><div class="get"><span>Not on the App Store yet</span></div></li>
+          <!-- new apps go above this line -->
+        </ul>
+      </div>
+    </div>
+    <footer class="foot">
+      <div>
+        <h3>Need a hand?</h3>
+        <p>Trouble with an app, or a question about one? Write to us:</p>
+        <p><a class="mail" href="mailto:support@nomadjackalope.io">support@nomadjackalope.io</a></p>
+      </div>
+      <div>
+        <h3>Privacy policies</h3>
+        <p class="papers"><a href="/privacy/foraging-with-friends">Foraging with Friends</a><a href="/privacy/uh-oh-log">Uh-Oh Log</a><a href="/privacy/duereview">DueReview</a><a href="/privacy/pdoom">pDoom</a><a href="/privacy/emojitap">EmojiTap</a><!-- new policies go above this line --></p>
+        <p class="small">This site counts visits with <a href="https://www.goatcounter.com">GoatCounter</a>: no cookies, no personal data. Its source is <a href="https://github.com/DDeWaide/nomadjackalope.io">on GitHub</a>.</p>
+      </div>
+    </footer>
+  </div>
+</section>
+</main>
+<script src="/home/walk.js" defer></script>
+</body>
+</html>

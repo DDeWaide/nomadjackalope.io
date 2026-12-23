@@ -1,0 +1,28 @@
+/* Plain reading pages: privacy policies and the not-found page */
+@font-face { font-family: Jackalope; src: url("jackalope.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: Overpass; src: url("overpass.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { color-scheme: dark; --ink: #060619; --text: #ece8ff; --soft: #aaa5d6; --gold: #ffb83d; --line: #26245a; --gut: max(20px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+* { box-sizing: border-box; min-width: 0; }
+html { background: var(--ink); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ink); color: var(--text); font: 450 18px/1.6 Overpass, "Highway Gothic", "Trebuchet MS", sans-serif; overflow-wrap: break-word; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.top { padding: calc(22px + env(safe-area-inset-top)) var(--gut) 20px; }
+.top a { display: block; width: min(310px, 78vw); margin: 0 auto; }
+.top img { display: block; width: 100%; height: auto; }
+.top::after { content: ""; display: block; height: 184px; margin: 20px calc(-1 * var(--gut)) -20px; background: #a8431f url("strip.png") 50% 100%/cover; image-rendering: pixelated; }
+.paper, .end { max-width: calc(68ch + 2 * var(--gut)); margin: 0 auto; padding: 36px var(--gut) 0; }
+h1, h2 { font-family: Jackalope, Impact, sans-serif; font-weight: 400; line-height: 1.05; text-wrap: balance; }
+h1 { margin: 0 0 20px; font-size: clamp(44px, 8vw, 60px); color: var(--gold); }
+h2 { margin: 44px 0 8px; font-size: 36px; }
+h3 { margin: 26px 0 4px; font-size: 18px; font-weight: 800; }
+p, ul { margin: 0 0 16px; }
+ul { padding-left: 1.2em; }
+li { margin: 4px 0; }
+li::marker { color: var(--gold); }
+strong { font-weight: 800; }
+hr { height: 4px; margin: 40px 0; border: 0; background: var(--line); }
+a { color: inherit; text-underline-offset: 4px; text-decoration-color: var(--gold); text-decoration-thickness: 2px; }
+a:hover { color: var(--gold); }
+.end { display: flex; flex-wrap: wrap; gap: 0 32px; padding-top: 28px; padding-bottom: 56px; font-weight: 700; }
+.end p { margin: 0; }
+.end a { display: inline-flex; align-items: center; min-height: 44px; }

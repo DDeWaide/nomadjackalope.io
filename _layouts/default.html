@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% if page.title and page.title != site.title %}{{ page.title }}, {% endif %}{{ site.title }}</title>
+<meta name="theme-color" content="#060619">
+<link rel="icon" type="image/png" href="/home/icon.png">
+<link rel="apple-touch-icon" href="/home/apple-touch-icon.png">
+<link rel="stylesheet" href="/home/paper.css">
+{% include head-custom.html %}
+</head>
+<body>
+<header class="top"><a href="/" aria-label="NomadJackalope home"><img src="/home/logo.svg" alt="NomadJackalope" width="194" height="45"></a></header>
+<main class="paper">
+{{ content }}
+</main>
+<footer class="end"><p><a href="/">Back to the trail</a></p><p><a href="mailto:support@nomadjackalope.io">support@nomadjackalope.io</a></p></footer>
+</body>
+</html>
