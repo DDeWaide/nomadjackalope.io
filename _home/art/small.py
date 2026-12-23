@@ -5,7 +5,7 @@ from PIL import Image
 SITE=pathlib.Path(__file__).resolve().parents[2]; H=SITE/'home'; (H/'apps').mkdir(parents=True,exist_ok=True)
 # app icons
 A=str(pathlib.Path(sys.argv[1]).resolve())+'/'; W=str(SITE)+'/'
-for n,f in dict(foraging=A+'shipped/ForagingWithFriends/assets/images/icon.png',uhoh=A+'shipped/uh-oh-log/app/assets/images/icon.png',duereview=A+'shipped/deadlinr/app/assets/images/icon.png',pdoom=A+'active/pdoom/app/assets/images/icon.png',emojitap=A+'active/emojitap/app/assets/images/icon.png',krampusnacht=W+'krampusnacht/icon.png').items(): Image.open(f).convert('RGB').resize((160,160),Image.LANCZOS).save(H/f'apps/{n}.webp',quality=86,method=6)
+for n,f in dict(foraging=A+'shipped/ForagingWithFriends/assets/images/icon.png',uhoh=A+'shipped/uh-oh-log/app/assets/images/icon.png',duereview=A+'shipped/deadlinr/app/assets/images/icon.png',pdoom=A+'active/pdoom/app/assets/images/icon.png',emojitap=A+'active/emojitap/app/assets/images/icon.png',krampusnacht=W+'krampusnacht/icon.png',fliegenpilz=W+'fliegenpilz/icon.png').items(): Image.open(f).convert('RGB').resize((160,160),Image.LANCZOS).save(H/f'apps/{n}.webp',quality=86,method=6)
 shutil.copy(W+'doomscroller/icon.png',H/'apps/doomscroller.png'); p=Image.open(W+'narrowing/poster.jpg').convert('RGB'); 
 q=Image.new('RGB',(160,160),(26,26,24)); 
 from PIL import ImageDraw
