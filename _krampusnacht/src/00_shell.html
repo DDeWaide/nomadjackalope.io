@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Krampusnacht</title>
+<meta name="claude:search" content="Krampusnacht is a 3D action game set in a snowbound 1700s Alpine village that looks like a lit miniature Christmas display. You play Krampus, run from house to house, put every child in your sack unharmed, and fight off villagers with pitchforks, torches and axes in bloody close combat before the bell tolls six. Dark holiday horror game, works with touch or keyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700;800&family=IM+Fell+English:ital@0;1&display=swap">
+<style>
+:root{color-scheme:dark;--night:#081226;--deep:#0d1f3f;--snow:#eaf1fb;--fire:#ffb75a;--ember:#e2571e;--blood:#a80f14;--pine:#10382a;
+--gothic:"Grenze Gotisch","Old English Text MT","UnifrakturCook",Georgia,serif;--text:"IM Fell English","Hoefler Text",Georgia,serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--night);color:var(--snow);font:17px/1.45 var(--text);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid var(--fire);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="-1" aria-label="Krampusnacht game view"></canvas>
+
+<style>
+.veil{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:16px;z-index:5}
+#title{justify-content:space-between;padding-block:clamp(26px,7vh,72px) clamp(20px,5vh,48px);
+background:linear-gradient(180deg,rgba(8,18,38,.72) 0,rgba(8,18,38,.12) 32%,rgba(8,18,38,0) 48%,rgba(8,18,38,.86) 88%)}
+@media (min-width:900px){#title{background:linear-gradient(180deg,rgba(8,18,38,.5) 0,rgba(8,18,38,.04) 36%,rgba(8,18,38,0) 64%,rgba(8,18,38,.8) 97%)}section#title p{max-width:44ch;text-wrap:balance}section#title #how{max-width:none}}
+#title.boot{background:var(--night)}
+h1{font:800 clamp(48px,14.6vw,148px)/.86 var(--gothic);margin:0;letter-spacing:-.01em;color:var(--snow);text-shadow:0 2px 0 #6f86ad,0 5px 0 rgba(8,18,38,.7),0 0 46px rgba(255,150,60,.38)}
+#title p{margin:0 auto 18px;max-width:36ch;font-size:clamp(17px,2.3vw,21px);text-shadow:0 1px 8px #081226,0 0 2px #081226}
+.go{display:inline-block;font:700 clamp(25px,4vw,32px)/1 var(--gothic);color:#fff6e6;background:var(--blood);padding:16px 34px 18px;border-radius:999px 999px 999px 999px/60% 60% 60% 60%;box-shadow:inset 0 2px 0 rgba(255,190,150,.45),inset 0 -5px 0 rgba(50,0,4,.5),0 8px 28px rgba(0,0,0,.5)}
+.go:active{transform:translateY(2px)}
+#title #how{margin:16px auto 0;max-width:none;font-size:16px;opacity:.94;text-shadow:0 1px 6px #081226}
+#how b{font-weight:400;color:var(--fire)}
+#load{width:min(300px,70vw);height:6px;border-radius:6px;background:rgba(234,241,251,.18);overflow:hidden;margin:18px auto 0}
+#load i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ember),var(--fire))}
+#loadmsg{font-style:italic;font-size:17px}
+</style>
+<section id="title" class="veil boot">
+  <div>
+    <h1>Krampusnacht</h1>
+  </div>
+  <div>
+    <p>The fifth of December, 1763. Every child in the village goes into the sack before the bell tolls six.</p>
+    <div id="loading"><div id="loadmsg">Lighting the candles</div><div id="load"><i></i></div></div>
+    <button id="start" class="go" hidden>Begin the night</button>
+    <p id="how" hidden></p>
+  </div>
+</section>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .5s}
+#hud.on{opacity:1}
+#top{position:absolute;left:14px;right:14px;top:12px;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:10px;filter:drop-shadow(0 2px 5px rgba(5,10,24,.75))}
+#sack{display:flex;align-items:center;gap:6px;font:700 34px/1 var(--gothic)}
+#sack svg{width:38px;height:42px;flex:none}
+#sack small{font:16px/1 var(--text);opacity:.85;margin-left:1px}
+#sack.bump svg{animation:bump .45s}
+@keyframes bump{30%{transform:scale(1.35) rotate(-9deg)}60%{transform:scale(.92) rotate(6deg)}}
+#dial{width:64px;height:64px;display:block}
+#tools{display:flex;justify-content:flex-end;gap:8px}
+#tools button{pointer-events:auto;width:44px;height:44px;border-radius:50%;background:rgba(9,20,44,.62);display:grid;place-items:center}
+#tools svg{width:22px;height:22px}
+#life{position:absolute;left:16px;top:74px;display:flex;gap:4px;align-items:flex-end;filter:drop-shadow(0 2px 4px rgba(5,10,24,.75))}
+#life i{width:8px;height:18px;border-radius:2px 2px 1px 1px;background:linear-gradient(90deg,#fff7e4,#d9c49a);position:relative;transition:height .3s}
+#life i::before{content:"";position:absolute;left:0;top:-13px;width:8px;height:13px;border-radius:50% 50% 50% 50%/70% 70% 34% 34%;background:radial-gradient(ellipse at 50% 72%,#fffbe0 18%,#ffbf4d 48%,#ea5a17 100%);box-shadow:0 0 10px 2px rgba(255,150,50,.55);transform-origin:50% 100%;animation:flick 1.1s infinite alternate ease-in-out}
+#life i:nth-child(3n)::before{animation-duration:.8s}#life i:nth-child(3n+1)::before{animation-duration:1.35s}
+#life i.out{height:9px;background:linear-gradient(90deg,#8d93a6,#5d647c)}#life i.out::before{display:none}
+@keyframes flick{0%{transform:scale(1,1) skewX(3deg)}100%{transform:scale(.86,1.12) skewX(-5deg)}}
+#say{position:absolute;left:16px;right:16px;top:clamp(104px,19vh,170px);text-align:center;font:700 clamp(27px,6vw,46px)/1.02 var(--gothic);text-shadow:0 2px 14px #081226,0 0 3px #081226;opacity:0;transition:opacity .35s}
+#say.on{opacity:1}
+#say span{display:block;font:italic 18px/1.3 var(--text);margin-top:4px}
+#hint{position:absolute;left:16px;right:16px;bottom:clamp(180px,27vh,230px);text-align:center;font-style:italic;text-shadow:0 1px 8px #081226,0 0 3px #081226;opacity:0;transition:opacity .35s}
+#hint.on{opacity:1}
+#ptr{position:absolute;left:0;top:0;width:52px;height:52px;margin:-26px 0 0 -26px;opacity:0;transition:opacity .25s}
+#ptr svg{width:52px;height:52px;display:block}
+#hurt{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,rgba(140,0,8,0) 45%,rgba(140,0,8,.72) 100%)}
+.pad{position:absolute;pointer-events:auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 36% 28%,rgba(255,255,255,.26),rgba(255,255,255,0) 42%),rgba(9,20,44,.6);box-shadow:inset 0 0 0 2px rgba(234,241,251,.34),0 4px 14px rgba(0,0,0,.35)}
+.pad svg{width:56%;height:56%}
+.pad.down{transform:scale(.93)}
+#bAtk{right:18px;bottom:26px;width:104px;height:104px;background:radial-gradient(circle at 36% 28%,rgba(255,220,200,.5),rgba(255,255,255,0) 40%),rgba(150,14,20,.84)}
+#bGrab{right:116px;bottom:104px;width:84px;height:84px}
+#bGrab.hot{background:radial-gradient(circle at 36% 28%,rgba(255,250,220,.75),rgba(255,255,255,0) 42%),rgba(214,132,32,.92);animation:hot .7s infinite alternate}
+@keyframes hot{to{box-shadow:inset 0 0 0 3px #fff2cf,0 0 26px 6px rgba(255,180,80,.6)}}
+#stick{position:absolute;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;background:rgba(9,20,44,.36);box-shadow:inset 0 0 0 2px rgba(234,241,251,.3);opacity:.55}
+#stick b{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:radial-gradient(circle at 36% 28%,#fff,#b9c9e4 60%,#8ea3c8)}
+#stick.live{opacity:1}
+body.keys #stick{display:none}
+body.keys #view{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cg fill='%23fff3dc' stroke='%23200406' stroke-width='1.6'%3E%3Cpath d='M8 5c3 8 3 16-1 25 7-8 7-17 1-25zM16 3c3 9 3 19-1 28 7-9 8-19 1-28zM24 5c3 8 3 16-1 25 7-8 8-17 1-25z'/%3E%3C/g%3E%3C/svg%3E") 17 17, crosshair}
+body.keys.near #view{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='42' viewBox='0 0 38 42'%3E%3Cpath d='M13 12C4 18 1 28 4 35c2 6 28 7 31 0 3-8-2-18-10-23z' fill='%23c08c4c' stroke='%23200406' stroke-width='1.6'/%3E%3Cpath d='M12 3l3 8h9l4-8-5 3-4-4-3 4z' fill='%23dcab69' stroke='%23200406' stroke-width='1.6'/%3E%3Cpath d='M12 11q7 4 14 0' stroke='%236b1218' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") 19 21, pointer}
+.pad kbd{display:none}
+/* with a mouse the two buttons shrink into a legend you can still click */
+body.keys #bAtk{width:66px;height:66px;right:112px;bottom:58px}
+body.keys #bGrab{width:66px;height:66px;right:24px;bottom:58px}
+body.keys .pad kbd{display:block;position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);font:15px/1.15 var(--text);text-align:center;white-space:nowrap;text-shadow:0 1px 5px #081226,0 0 2px #081226}
+@media (min-width:900px){#hint{bottom:64px}#dial{width:78px;height:78px}}
+@media (max-height:480px){body:not(.keys) #bGrab{right:134px;bottom:52px}body:not(.keys) #bAtk{bottom:18px}#hint{bottom:20px;left:24%;right:36%}#say{top:74px}}
+#fade{position:fixed;inset:0;z-index:2;background:#040a18;opacity:0;pointer-events:none}
+</style>
+<div id="fade"></div>
+<div id="hud" aria-live="off">
+  <div id="hurt"></div>
+  <div id="ptr"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="13" fill="#b3161b"/><circle cx="22" cy="21" r="4" fill="#ff9d84" opacity=".85"/><path d="M26 1l7 11H19z" fill="#ffd07a"/></svg></div>
+  <div id="top">
+    <div id="sack"><svg viewBox="0 0 38 42"><path d="M13 12C4 18 1 28 4 35c2 6 28 7 31 0 3-8-2-18-10-23z" fill="#a9783f"/><path d="M13 12C4 18 1 28 4 35c1 3 6 4 11 5-6-9-4-20 2-28z" fill="#7d5528"/><path d="M12 3l3 8h9l4-8-5 3-4-4-3 4z" fill="#c79352"/><path d="M12 11q7 4 14 0" stroke="#5c1015" stroke-width="3" fill="none" stroke-linecap="round"/></svg><span id="got">0</span><small id="of">of 17</small></div>
+    <svg id="dial" viewBox="-40 -40 80 80" aria-label="Hours until dawn"><circle r="36" fill="#0c1a38" stroke="#c9a15a" stroke-width="3.5"/><path id="arc" fill="#e2571e" opacity=".85"/><g fill="#eaf1fb" font-family="Grenze Gotisch,Georgia,serif" font-weight="700" font-size="16" text-anchor="middle"><text y="-19">XII</text><text x="23" y="5">III</text><text y="31">VI</text></g><path id="hand" d="M-2.2 6L0-27L2.2 6z" fill="#ffd894"/><circle r="4" fill="#c9a15a"/></svg>
+    <div id="tools"><button id="bSnd" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="#eaf1fb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#eaf1fb"/><path id="wav" d="M16.5 8.5q3 3.5 0 7M19 6q5 6 0 12"/></svg></button><button id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="#eaf1fb"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button></div>
+  </div>
+  <div id="life" aria-label="Health"></div>
+  <div id="say"></div>
+  <div id="hint"></div>
+  <div id="stick"><b></b></div>
+  <button id="bGrab" class="pad" aria-label="Grab a child"><svg viewBox="0 0 38 42"><path d="M13 12C4 18 1 28 4 35c2 6 28 7 31 0 3-8-2-18-10-23z" fill="#c08c4c"/><path d="M13 12C4 18 1 28 4 35c1 3 6 4 11 5-6-9-4-20 2-28z" fill="#8f6431"/><path d="M12 3l3 8h9l4-8-5 3-4-4-3 4z" fill="#dcab69"/><path d="M12 11q7 4 14 0" stroke="#6b1218" stroke-width="3" fill="none" stroke-linecap="round"/></svg><kbd>right-click<br>E</kbd></button>
+  <button id="bAtk" class="pad" aria-label="Attack"><svg viewBox="0 0 48 48" fill="#fff1e2"><path d="M8 5c3 13 5 24 2 38 6-12 6-26-2-38zM19 3c4 14 5 27 1 42 8-14 8-29-1-42zM31 4c3 14 3 26-2 40 9-12 10-27 2-40zM41 8c2 11 1 21-4 32 9-10 10-21 4-32z"/></svg><kbd>click<br>Space</kbd></button>
+</div>
+
+<style>
+#pause,#end{z-index:6;justify-content:center;gap:20px;background:rgba(6,13,30,.74)}
+#pause h2,#end h2{font:800 clamp(44px,10vw,84px)/.92 var(--gothic);margin:0;text-shadow:0 0 40px rgba(255,150,60,.35)}
+#end{justify-content:space-between;padding-block:clamp(24px,7vh,70px) clamp(22px,6vh,56px);background:linear-gradient(180deg,rgba(6,13,30,.8) 0,rgba(6,13,30,.12) 40%,rgba(6,13,30,.08) 52%,rgba(6,13,30,.88) 100%)}
+#end>div:last-child{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%}
+#end p{margin:12px auto 0;max-width:42ch;font-size:19px;text-shadow:0 1px 8px #081226,0 0 3px #081226}
+#tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(480px,100%)}
+#tally>div{font:800 clamp(44px,11vw,68px)/.95 var(--gothic);color:var(--fire)}
+#tally small{display:block;font:17px/1.25 var(--text);color:var(--snow);margin-top:6px}
+</style>
+<section id="pause" class="veil" hidden><h2>The night waits</h2><button id="resume" class="go">Go on</button></section>
+<section id="end" class="veil" hidden>
+  <div><h2 id="eTitle"></h2><p id="eText"></p></div>
+  <div><div id="tally"><div><span id="eKids"></span><small>children taken</small></div><div><span id="eFell"></span><small>villagers felled</small></div><div><span id="eTime"></span><small>time</small></div></div>
+  <button id="again" class="go">Another night</button></div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>if (!window.THREE) { document.getElementById('loadmsg').textContent = 'The 3D library did not load. Check the connection and open the page again.'; document.getElementById('load').hidden = true; }</script>
