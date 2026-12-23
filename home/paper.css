@@ -9,7 +9,10 @@ body { margin: 0; background: var(--ink); color: var(--text); font: 450 18px/1.6
 .top { padding: calc(22px + env(safe-area-inset-top)) var(--gut) 20px; }
 .top a { display: block; width: min(310px, 78vw); margin: 0 auto; }
 .top img { display: block; width: 100%; height: auto; }
-.top::after { content: ""; display: block; height: 184px; margin: 20px calc(-1 * var(--gut)) -20px; background: #a8431f url("strip.png") 50% 100%/cover; image-rendering: pixelated; }
+.top::after { content: ""; display: block; height: 183px; margin: 20px calc(-1 * var(--gut)) -20px; background: #a8431f url("strip.png") 50% 0/auto 100%; image-rendering: pixelated; }
+@media (min-width: 900px) { .top::after { height: 244px; } }
+/* wider than the picture: it fades out at both ends */
+@media (min-width: 1440px) { .top::after { max-width: 1440px; margin-left: auto; margin-right: auto; background: linear-gradient(90deg, var(--ink), #06061900 140px calc(100% - 140px), var(--ink)), url("strip.png") 50% 0/auto 100%; } }
 .paper, .end { max-width: calc(68ch + 2 * var(--gut)); margin: 0 auto; padding: 36px var(--gut) 0; }
 h1, h2 { font-family: Jackalope, Impact, sans-serif; font-weight: 400; line-height: 1.05; text-wrap: balance; }
 h1 { margin: 0 0 20px; font-size: clamp(44px, 8vw, 60px); color: var(--gold); }
