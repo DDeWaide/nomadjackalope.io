@@ -13,6 +13,6 @@ with sync_playwright() as p:
     for s in stops.split(','):
         if s=='end': pg.evaluate('scrollTo({top:document.documentElement.scrollHeight,behavior:"instant"})')
         elif s.startswith('y'): pg.evaluate(f'scrollTo({{top:document.querySelector("#everything").offsetTop+{s[1:]},behavior:"instant"}})')
-        else: pg.evaluate(f'(()=>{{const w=document.querySelector("#walk"),st=document.querySelector(".stage");scrollTo({{top:(w.offsetHeight-st.offsetHeight)/9*{s},behavior:"instant"}})}})()')
+        else: pg.evaluate(f'(()=>{{const w=document.querySelector("#walk"),st=document.querySelector(".stage"),n=w.querySelectorAll(".stop").length-1;scrollTo({{top:(w.offsetHeight-st.offsetHeight)/n*{s},behavior:"instant"}})}})()')
         pg.wait_for_timeout(1500); pg.screenshot(path=f'shots/{name}_{s}.png')
     print(name,'ok',pg.evaluate('[document.querySelector("#scene").width,document.querySelector("#scene").height,document.documentElement.scrollWidth,innerWidth]')); [print('  ',l) for l in logs[:8]]; b.close()

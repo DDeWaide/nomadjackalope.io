@@ -1,4 +1,4 @@
-/* 6. Start-up, sizing and the loop. */
+/* 7. Start-up, sizing and the loop. */
 const canvas = $('#scene'); let last = 0, clock = 0, shown = true, quiet = 0, lastS = -1, dirty = true;
 function size() {
   const st = Page.stage, W = st.clientWidth, H = st.clientHeight, d = devicePixelRatio || 1, wide = W > H * 1.05;

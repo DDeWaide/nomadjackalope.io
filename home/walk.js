@@ -1,7 +1,7 @@
 /* NomadJackalope home page. Built from _home/src by _home/build.py; edit those files, not this one. */
 (() => {
 'use strict';
-const ART = document.currentScript.src.replace(/[^/]*$/, ''), READING = {"date": "2026-12-23", "doom": "63.8", "dawn": "36.2"}, MAP = {"k":{"birch1":[0,0,153,233,81,218],"board":[154,0,229,231,117,212],"yard":[384,0,297,227,146,211],"site":[682,0,220,221,112,201],"oak1":[0,234,208,221,107,206],"pine4":[209,234,136,208,69,195],"trailer":[346,234,298,200,154,178],"drivein":[645,234,231,188,117,172],"meter":[0,456,186,186,80,173],"pine1":[187,456,119,185,59,172],"oak2":[307,456,180,182,96,167],"birch2":[488,456,137,181,70,166],"sag1":[626,456,118,175,63,162],"pole":[745,456,110,174,59,161],"krampus":[856,456,128,153,58,140],"sag3":[0,643,130,144,69,131],"pine2":[131,643,93,144,47,131],"joshua":[225,643,145,137,74,124],"camp":[371,643,278,124,136,119],"sag2":[650,643,98,123,53,110],"lamp":[749,643,105,107,21,92],"pine3":[855,643,70,106,35,93],"dead":[0,788,122,98,65,85],"signpost":[123,788,94,91,51,78],"rock2":[218,788,97,88,51,75],"snowman":[316,788,102,83,55,71],"prickly":[419,788,106,77,57,64],"agave":[526,788,89,67,47,54],"f_prickly_pear":[616,788,52,60,26,60],"f_char_mushling":[669,788,49,59,24,59],"f_herb_wild_garlic":[719,788,55,59,28,59],"f_mushrooms":[775,788,53,57,26,57],"f_morel":[829,788,56,56,28,56],"f_turkey_tail":[886,788,56,56,28,56],"f_forest_friend":[943,788,55,56,28,56],"f_herb_ramps":[0,887,43,56,22,56],"f_fruit_strawberry":[44,887,37,56,18,56],"f_black_trumpet":[82,887,39,56,20,56],"f_crown_coral":[122,887,40,56,20,56],"f_reishi":[163,887,50,55,25,55],"f_shaggy_mane":[214,887,26,55,13,55],"man0":[241,887,28,54,14,54],"man1":[270,887,40,54,14,54],"f_porcini":[311,887,42,54,21,54],"f_honey_mushrooms":[354,887,53,54,26,54],"bush":[408,887,91,53,50,42],"f_wood_blewit":[500,887,50,50,25,50],"f_fruit_black_raspberry":[551,887,59,50,30,50],"fence":[611,887,114,49,61,36],"rock1":[726,887,130,47,69,34],"barrel":[857,887,74,45,41,32],"sage1":[0,944,94,42,51,29],"snowrock":[95,944,112,39,63,29],"f_oyster":[208,944,48,36,24,36],"f_lions_mane":[257,944,43,36,22,36],"ufo":[301,944,90,35,45,36],"sage2":[392,944,80,35,44,22],"dog0":[473,944,36,35,18,35],"dog1":[510,944,36,35,18,35],"dog2":[547,944,36,35,18,35],"dog3":[584,944,36,35,18,35],"f_chicken_of_the_woods":[621,944,49,34,24,34],"f_chanterelle":[671,944,35,32,18,32],"skull":[707,944,66,31,46,22],"log":[774,944,99,31,55,22],"stump":[874,944,71,31,40,23],"_px":[0,987,2,2,0,0]},"l":{"rays":[0,0,300,230,150,230],"site":[301,0,194,214,98,199],"trailer":[496,0,289,196,145,177],"drivein":[786,0,213,185,106,171],"beam":[0,231,90,150,45,0],"krampus":[91,231,110,149,58,139],"glow":[202,231,140,140,70,70],"camp":[343,231,270,135,136,118],"lamp":[614,231,149,114,73,90],"board":[764,231,196,96,98,208],"glow2":[961,231,52,52,26,26],"fire0":[0,382,34,50,17,46],"fire1":[35,382,34,50,17,46],"fire2":[70,382,34,50,17,46],"fire3":[105,382,34,50,17,46],"fire4":[140,382,34,50,17,46],"fire5":[175,382,34,50,17,46],"fire6":[210,382,34,50,17,46],"fire7":[245,382,34,50,17,46],"fire8":[280,382,34,50,17,46],"fire9":[315,382,34,50,17,46],"fire10":[350,382,34,50,17,46],"fire11":[385,382,34,50,17,46],"fire12":[420,382,34,50,17,46],"fire13":[455,382,34,50,17,46],"fire14":[490,382,34,50,17,46],"fire15":[525,382,34,50,17,46],"ufo":[560,382,54,27,27,36],"_px":[0,433,2,2,0,0]},"far":{"mesa":[0,122],"alps":[122,178],"woods":[300,128],"farm":[428,98],"dune":[526,74],"pines":[600,92]},"near":{"sand":[0,120],"snow":[120,120],"forest":[240,120],"grass":[360,120],"cloudA":[480,150],"cloudB":[630,90]},"jack":[75,118,8,39,108]};
+const ART = document.currentScript.src.replace(/[^/]*$/, ''), READING = {"date": "2026-12-23", "doom": "63.8", "dawn": "36.2"}, MAP = {"k":{"birch1":[0,0,153,233,81,218],"board":[154,0,229,231,117,212],"yard":[384,0,297,227,146,211],"site":[682,0,219,221,112,201],"oak1":[0,234,208,221,107,206],"pine4":[209,234,136,208,69,195],"trailer":[346,234,298,200,154,178],"drivein":[645,234,231,188,117,172],"meter":[0,456,186,186,80,173],"pine1":[187,456,119,185,59,172],"oak2":[307,456,180,182,96,167],"birch2":[488,456,137,181,70,166],"sag1":[626,456,118,175,63,162],"pole":[745,456,110,174,59,161],"krampus":[856,456,128,153,58,140],"sag3":[0,643,130,144,69,131],"pine2":[131,643,93,144,47,131],"fp_deer0":[225,643,99,142,60,140],"joshua":[325,643,145,137,74,124],"camp":[471,643,278,123,136,119],"sag2":[750,643,98,123,53,110],"fp_agaric0":[849,643,95,115,44,109],"fp_sleigh":[0,788,210,108,118,97],"lamp":[211,788,102,107,18,92],"pine3":[314,788,70,106,35,93],"fp_man4a":[385,788,56,102,31,100],"fp_man4b":[442,788,55,100,31,97],"dead":[498,788,122,98,65,85],"fp_man2b":[621,788,45,98,25,95],"fp_man3b":[667,788,49,98,28,95],"fp_man0b":[717,788,44,97,24,94],"fp_man1b":[762,788,44,97,24,94],"fp_man2a":[807,788,44,97,25,95],"fp_man3a":[852,788,49,97,28,95],"fp_man0a":[902,788,43,96,24,94],"fp_man1a":[946,788,43,96,24,94],"signpost":[0,897,94,91,51,78],"rock2":[95,897,97,88,51,75],"snowman":[193,897,102,83,55,71],"prickly":[296,897,106,77,57,64],"fp_deer1":[403,897,117,71,78,68],"agave":[521,897,89,67,47,54],"f_prickly_pear":[611,897,52,60,26,60],"f_char_mushling":[664,897,49,59,24,59],"f_herb_wild_garlic":[714,897,55,59,28,59],"f_mushrooms":[770,897,53,57,26,57],"f_morel":[824,897,56,56,28,56],"f_turkey_tail":[881,897,56,56,28,56],"f_forest_friend":[938,897,55,56,28,56],"f_herb_ramps":[0,989,43,56,22,56],"f_fruit_strawberry":[44,989,37,56,18,56],"f_black_trumpet":[82,989,39,56,20,56],"f_crown_coral":[122,989,40,56,20,56],"f_reishi":[163,989,50,55,25,55],"f_shaggy_mane":[214,989,26,55,13,55],"man0":[241,989,28,54,14,54],"man1":[270,989,40,54,14,54],"f_porcini":[311,989,42,54,21,54],"f_honey_mushrooms":[354,989,53,54,26,54],"bush":[408,989,91,53,50,42],"fp_agaric1":[500,989,42,52,22,49],"f_wood_blewit":[543,989,50,50,25,50],"f_fruit_black_raspberry":[594,989,59,50,30,50],"fence":[654,989,114,49,61,36],"rock1":[769,989,130,47,69,34],"barrel":[900,989,74,45,41,32],"sage1":[0,1046,94,42,51,29],"snowrock":[95,1046,112,39,63,29],"fp_agaric2":[208,1046,29,38,14,36],"f_oyster":[238,1046,48,36,24,36],"f_lions_mane":[287,1046,43,36,22,36],"ufo":[331,1046,90,35,45,36],"sage2":[422,1046,80,35,44,22],"dog0":[503,1046,36,35,18,35],"dog1":[540,1046,36,35,18,35],"dog2":[577,1046,36,35,18,35],"dog3":[614,1046,36,35,18,35],"f_chicken_of_the_woods":[651,1046,49,34,24,34],"f_chanterelle":[701,1046,35,32,18,32],"skull":[737,1046,66,31,46,22],"log":[804,1046,99,31,55,22],"stump":[904,1046,71,31,40,23],"fp_agaric3":[976,1046,13,21,7,19],"_px":[0,1089,2,2,0,0]},"l":{"rays":[0,0,300,230,150,230],"trailer":[301,0,289,196,145,177],"site":[591,0,194,192,98,177],"drivein":[786,0,213,185,106,171],"beam":[0,231,90,150,45,0],"krampus":[91,231,110,149,58,139],"glow":[202,231,140,140,70,70],"camp":[343,231,270,135,136,118],"lamp":[614,231,149,114,73,90],"board":[764,231,196,96,98,208],"fp_agaric0":[0,382,131,86,62,129],"glow2":[132,382,52,52,26,26],"fire0":[185,382,34,50,17,46],"fire1":[220,382,34,50,17,46],"fire2":[255,382,34,50,17,46],"fire3":[290,382,34,50,17,46],"fire4":[325,382,34,50,17,46],"fire5":[360,382,34,50,17,46],"fire6":[395,382,34,50,17,46],"fire7":[430,382,34,50,17,46],"fire8":[465,382,34,50,17,46],"fire9":[500,382,34,50,17,46],"fire10":[535,382,34,50,17,46],"fire11":[570,382,34,50,17,46],"fire12":[605,382,34,50,17,46],"fire13":[640,382,34,50,17,46],"fire14":[675,382,34,50,17,46],"fire15":[710,382,34,50,17,46],"fp_agaric1":[745,382,65,49,34,63],"fp_agaric2":[811,382,45,35,22,44],"ufo":[857,382,52,27,26,36],"fp_agaric3":[910,382,22,21,12,21],"_px":[0,469,2,2,0,0]},"far":{"mesa":[0,122],"alps":[122,178],"woods":[300,128],"farm":[428,98],"dune":[526,74],"pines":[600,92]},"near":{"sand":[0,120],"snow":[120,120],"forest":[240,120],"grass":[360,120],"cloudA":[480,150],"cloudB":[630,90]},"jack":[75,118,8,39,108]};
 /* 1. Drawing. The whole scene is drawn small, one dot per art pixel, then the browser scales it up.
    Everything is a rectangle cut from a picture; `Q` queues them and sends them to the graphics chip in batches. */
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
@@ -20,7 +20,7 @@ const CLOUD_F = FINE + 'varying vec2 u;varying vec4 k;varying float a;uniform sa
 // the walker keeps his sunset colours at sunset and gives them up to the moon at night
 const WALK_F = FINE + 'varying vec2 u;varying vec4 k;varying float a;uniform sampler2D t;void main(){vec4 s=texture2D(t,u);float l=dot(s.rgb,vec3(.42,.45,.13));vec3 c=mix(s.rgb,vec3(l*1.5+.03*s.a),k.a)*k.rgb;gl_FragColor=vec4(c,s.a)*a;}';
 const FULL_V = 'attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-const SKY_F = FINE + `varying vec2 u;uniform vec2 V;uniform float y0,tm,stars,milk,sx;uniform vec3 S0,S1,S2,S3,S4,S5,sunC,glowC;uniform vec4 sun,moon;
+const SKY_F = FINE + `varying vec2 u;uniform vec2 V;uniform float y0,tm,stars,milk,aur,sx;uniform vec3 S0,S1,S2,S3,S4,S5,sunC,glowC;uniform vec4 sun,moon;
 float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){vec2 f=floor(vec2(u.x,1.-u.y)*V);float g=clamp(f.y/y0,0.,1.)*5.;
@@ -31,6 +31,9 @@ float band=exp(-pow((q.y-y0*.46+(q.x-V.x*.5)*.42)/(y0*.17),2.))*milk;c+=vec3(.12
 vec2 ce=floor(q/7.);float r=h(ce+1.7);vec2 o=floor(vec2(h(ce+9.1),h(ce+4.4))*6.);float on=step(1.-(.10+.30*band)*stars,r)*step(length(q-ce*7.-o),.5);
 float tw=.55+.45*sin(tm*(1.+3.*h(ce+2.2))+r*90.);c+=on*up*stars*mix(vec3(.75,.82,1.),vec3(1.,.9,.72),h(ce+6.6))*(.35+.65*h(ce+5.5))*tw;
 float big=step(.985,h(ce+12.3))*stars*up;vec2 d=abs(q-ce*7.-vec2(3.));c+=big*tw*vec3(.8,.88,1.)*(step(d.x+d.y,1.)*.55+step(d.x+d.y,.1)*.6);
+if(aur>.01)for(int i=0;i<3;i++){float k=float(i),x=q.x*(1.-.22*k)+k*97.,b=.60-.15*k+(20.*sin(x*.017+tm*.12+k*2.1)+36.*(n(vec2(x*.021+tm*.05,k*9.+2.))-.5))/y0,e=b-f.y/y0,
+ray=.30+.9*n(vec2(x*.19+tm*.25,k*5.))*n(vec2(x*.05-tm*.08,7.+k))*1.6,a=smoothstep(-.03,.02,e)*exp(-max(e,0.)/(.13+.13*n(vec2(x*.04-tm*.03,k+4.))))*ray*smoothstep(.12,.55,n(vec2(x*.0085+tm*.03,k*3.+1.)));
+c+=aur*a*(.95-.22*k)*mix(vec3(.16,1.,.52),mix(vec3(.22,.50,1.),vec3(1.,.22,.80),.5+.5*sin(x*.011+tm*.10+k)),smoothstep(.0,.24,e));}
 float sd=length((f-sun.xy)*vec2(1.,1.))/max(sun.z,1.);c+=glowC*sun.w*(exp(-sd*.62)*1.05+exp(-sd*.30)*.38);
 float disc=step(sd,1.);c=mix(c,mix(sunC,vec3(1.,.80,.26),step(.70,sd)*.42),disc*sun.w);
 float md=length(f-moon.xy);float cr=step(length(f-moon.xy-vec2(3.,-2.)),2.6)+step(length(f-moon.xy-vec2(-4.,3.)),2.1)+step(length(f-moon.xy-vec2(-2.,-5.)),1.5);
@@ -86,67 +89,137 @@ const Q = {
   },
   whole(prog, set) { this.flush(); const P = this.P[prog]; gl.useProgram(P.p); gl.disable(gl.BLEND); gl.bindBuffer(gl.ARRAY_BUFFER, this.full); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); set(P.u); gl.drawArrays(gl.TRIANGLES, 0, 3); }
 };
-/* 2. The day. One entry per stop: he sets off at sunset, walks all night, and makes camp at dusk the next day.
-   sky: six colours from the top down to the horizon. light: what the sun or moon does to everything. far: how much haze covers the distance. */
-const HOURS = [
-  { sky: ['#070b33', '#122a80', '#4b36ad', '#b32f76', '#ff5a24', '#ffc93a'], light: [1.32, .84, .66], haze: '#e2562e', far: .22, near: .03, cloud: ['#ff7a2c', '#8a2a70', '#331a5c'], sun: [.5, -30, 37, 1], sunC: '#fffaa8', glow: '#c25a12', moon: 0, stars: .12, lamps: .5, cold: 0 },
-  { sky: ['#040722', '#0a1442', '#13296a', '#23488e', '#3a68ac', '#6f97cc'], light: [.56, .72, 1.2], haze: '#33589c', far: .38, near: .05, cloud: ['#36558e', '#25407a', '#1a2e62'], sun: [.5, 40, 20, 0], sunC: '#ffffff', glow: '#000000', moon: 1, stars: .8, lamps: 1, cold: .46 },
-  { sky: ['#02020c', '#05061a', '#0a0d2e', '#0f1842', '#152654', '#1f3a66'], light: [.36, .43, .80], haze: '#14264e', far: .42, near: .05, cloud: ['#14264e', '#101c40', '#0b1330'], sun: [.5, 40, 20, 0], sunC: '#ffffff', glow: '#000000', moon: 0, stars: 1, milk: 1, lamps: 1, cold: .58 },
-  { sky: ['#0b1145', '#2a2a88', '#6d3c9e', '#c64a86', '#ff8658', '#ffd48a'], light: [.98, .70, .84], haze: '#b4557e', far: .34, near: .05, cloud: ['#ffa27a', '#b5548c', '#5b3a8e'], sun: [.80, 6, 26, 1], sunC: '#fff3c0', glow: '#8a3a22', moon: 0, stars: .22, lamps: .85, cold: .30 },
-  { sky: ['#2a74b8', '#4f9acb', '#86bcd6', '#bcd8d4', '#e8e6c4', '#fff3c8'], light: [1.04, 1.05, .88], haze: '#cfdcb8', far: .46, near: .10, cloud: ['#d6dcd2', '#eef0e2', '#fffdf0'], sun: [.86, -96, 15, 1], sunC: '#fffdea', glow: '#5a5230', moon: 0, stars: 0, lamps: 0, cold: .08 },
-  { sky: ['#155fc4', '#2f80de', '#5da3ee', '#92c6f6', '#c6e5fa', '#eef7f4'], light: [1.10, 1.08, 1.02], haze: '#bcdcee', far: .20, near: .03, cloud: ['#bcd4ec', '#e8f2fa', '#ffffff'], sun: [.9, -130, 13, 1], sunC: '#ffffff', glow: '#26323a', moon: 0, stars: 0, lamps: 0, cold: .02 },
-  { sky: ['#0b4fb4', '#1f70d6', '#4796ea', '#7dbcf4', '#b2dcf8', '#e6f0e4'], light: [1.22, 1.14, 1.02], haze: '#d8d4c2', far: .20, near: .02, cloud: ['#c6d8ea', '#f0f5fa', '#ffffff'], sun: [.42, -140, 13, 1], sunC: '#ffffff', glow: '#34362a', moon: 0, stars: 0, lamps: 0, cold: 0 },
-  { sky: ['#17459e', '#3a6cc0', '#7d97cc', '#c9b0a4', '#f4bf78', '#ffdb7c'], light: [1.32, 1.02, .76], haze: '#d8a468', far: .24, near: .03, cloud: ['#e8b084', '#f6d6a8', '#fff2d0'], sun: [.82, -66, 18, 1], sunC: '#fffbe0', glow: '#5a3c12', moon: 0, stars: 0, lamps: .45, cold: 0 },
-  { sky: ['#142a86', '#3b46a8', '#85569e', '#d56a62', '#ff9a44', '#ffd056'], light: [1.36, .90, .64], haze: '#e0803e', far: .24, near: .03, cloud: ['#ff9c50', '#c2607a', '#6c4a94'], sun: [.72, -22, 27, 1], sunC: '#fff4a0', glow: '#a04c14', moon: 0, stars: .05, lamps: .85, cold: 0 },
-  { sky: ['#05082a', '#0d1556', '#2c247a', '#6e2a78', '#bc3a4a', '#ff7a2a'], light: [.66, .52, .74], haze: '#6e3058', far: .30, near: .04, cloud: ['#c8443c', '#5a2468', '#231a50'], sun: [.5, 26, 30, .5], sunC: '#ffd070', glow: '#7a2c10', moon: 0, stars: .75, lamps: 1, cold: .45 }
-].map(h => ({ ...h, sky: h.sky.map(hex), cloud: h.cloud.map(hex), haze: hex(h.haze), sunC: hex(h.sunC), glow: hex(h.glow), milk: h.milk || 0 }));
+/* 2. The road, stop by stop. This is the file to edit when a stop comes or goes.
+   The order of the stops is the order of the <section class="stop"> blocks in index.html. Add, remove or move one there, build, and the road, the
+   trail map and the weather follow. A stop without an entry here gets a plain stretch of desert.
+   far, mid    what stands in the distance. low: how much of the far one is sunk below the horizon, 0 to 1. soil: what is underfoot; where it changes, the seam lies half way between the two stops
+   scene       the big picture at the stop. birds, beams: birds in the sky, sunbeams through the trees
+   hour        the light. sky: six colours from the top down to the horizon. light: what the sun or moon does to everything. far: how much haze covers the distance
+   things      [where, what, how far behind the path in art pixels (below 0 = in front of him), 1 = only where there is room]
+   close       [where, what]: dark shapes close to the eye, on a faster layer
+   Where is counted from the stop, in stops: -.5 is half way back to the stop before, .5 half way on to the next. */
+const ROAD = {
+  'start': {
+    far: 'mesa', mid: 'dune', soil: 'sand',
+    hour: { sky: ['#070b33', '#122a80', '#4b36ad', '#b32f76', '#ff5a24', '#ffc93a'], light: [1.32, .84, .66], haze: '#e2562e', far: .22, near: .03, cloud: ['#ff7a2c', '#8a2a70', '#331a5c'], sun: [.5, -30, 37, 1], sunC: '#fffaa8', glow: '#c25a12', moon: 0, stars: .12, lamps: .5, cold: 0 },
+    things: [[-.5, 'joshua', 36], [-.4, 'sage1', 12], [-.31, 'sag1', 34], [-.22, 'prickly', 16], [-.12, 'sage2', 38], [-.36, 'rock2', 4], [.09, 'agave', 32], 
+      [.215, 'signpost', 14], [.26, 'rock1', 30], [.35, 'sag3', 38], [.3, 'barrel', 3], [.41, 'sage1', 12], [.15, 'skull', -9], [.47, 'dead', 28]],
+    close: [[-.55, 'rock1'], [-.1, 'sage1'], [.42, 'prickly']]
+  },
+  'krampusnacht': {
+    far: 'alps', low: .16, mid: 'pines', soil: 'snow',
+    hour: { sky: ['#040722', '#0a1442', '#13296a', '#23488e', '#3a68ac', '#6f97cc'], light: [.56, .72, 1.2], haze: '#33589c', far: .38, near: .05, cloud: ['#36558e', '#25407a', '#1a2e62'], sun: [.5, 40, 20, 0], sunC: '#ffffff', glow: '#000000', moon: 1, stars: .8, lamps: 1, cold: .46 },
+    things: [[-.46, 'rock2', 10], [-.43, 'snowrock', 26], [-.39, 'pine3', 36], [-.34, 'pine1', 40], [-.31, 'fence', 12], [-.24, 'pine2', 30], [-.075, 'lamp', 14], 
+      [.13, 'snowman', 20], [.22, 'pine2', 42], [.3, 'krampus', 9], [.36, 'pine1', 38], [.41, 'snowrock', 8], [.44, 'pine4', 42], [.5, 'pine3', 24]],
+    close: [[-.2, 'snowrock'], [.25, 'pine3']]
+  },
+  'fliegenpilz': {
+    far: 'alps', low: .52, mid: 'pines', soil: 'snow', scene: 'woodsman',
+    hour: { sky: ['#04082a', '#0a1a48', '#10356a', '#1a5580', '#2c7c90', '#5caea8'], light: [.62, .80, 1.04], haze: '#2a6684', far: .36, near: .05, cloud: ['#386c90', '#264e7a', '#182f5c'], sun: [.5, 40, 20, 0], sunC: '#ffffff', glow: '#000000', moon: 0, stars: .85, aurora: 1, lamps: 1, cold: .40 },
+    things: [[-.46, 'pine1', 40], [-.41, 'snowrock', 22], [-.35, 'pine2', 34], [-.29, 'fp_agaric2', 14], [-.25, 'fp_agaric3', 6], [-.23, 'pine4', 42], [-.09, 'fp_agaric0', 34],
+      [.30, 'fp_sleigh', 26, 1], [.315, 'fp_agaric1', 9], [.36, 'fp_agaric3', 3], [.34, 'pine3', 44], [.42, 'snowrock', 8], [.45, 'pine4', 42], [.5, 'pine3', 24]],
+    close: [[-.3, 'snowrock'], [.31, 'pine3']]
+  },
+  'doomscroller': {
+    far: 'mesa', mid: 'dune', soil: 'sand', scene: 'trailer',
+    hour: { sky: ['#02020c', '#05061a', '#0a0d2e', '#0f1842', '#152654', '#1f3a66'], light: [.36, .43, .80], haze: '#14264e', far: .42, near: .05, cloud: ['#14264e', '#101c40', '#0b1330'], sun: [.5, 40, 20, 0], sunC: '#ffffff', glow: '#000000', moon: 0, stars: 1, milk: 1, lamps: 1, cold: .58 },
+    things: [[-.44, 'rock2', 8], [-.4, 'dead', 32], [-.34, 'sage1', 10], [-.29, 'sag2', 38], [-.4, 'skull', -8], [.42, 'sag1', 40], [.36, 'rock1', 22], 
+      [.47, 'sage2', 6]],
+    close: [[-.3, 'rock1'], [.2, 'sage1']]
+  },
+  'pdoom': {
+    far: 'mesa', mid: 'dune', soil: 'sand', scene: 'drivein',
+    hour: { sky: ['#0b1145', '#2a2a88', '#6d3c9e', '#c64a86', '#ff8658', '#ffd48a'], light: [.98, .70, .84], haze: '#b4557e', far: .34, near: .05, cloud: ['#ffa27a', '#b5548c', '#5b3a8e'], sun: [.80, 6, 26, 1], sunC: '#fff3c0', glow: '#8a3a22', moon: 0, stars: .22, lamps: .85, cold: .30 },
+    things: [[-.45, 'joshua', 34], [-.4, 'agave', 6], [-.33, 'prickly', 16], [-.27, 'sag2', 36], [.33, 'rock2', 10], [.4, 'sage1', 14], [.45, 'sag2', 36], 
+      [.5, 'f_wood_blewit', 14]],
+    close: [[-.3, 'agave'], [.2, 'rock2']]
+  },
+  'foraging-with-friends': {
+    far: 'woods', mid: '', soil: 'forest', birds: 1, beams: 1,
+    hour: { sky: ['#2a74b8', '#4f9acb', '#86bcd6', '#bcd8d4', '#e8e6c4', '#fff3c8'], light: [1.04, 1.05, .88], haze: '#cfdcb8', far: .46, near: .10, cloud: ['#d6dcd2', '#eef0e2', '#fffdf0'], sun: [.86, -96, 15, 1], sunC: '#fffdea', glow: '#5a5230', moon: 0, stars: 0, lamps: 0, cold: .08 },
+    things: [[-.46, 'oak2', 38], [-.43, 'bush', 12], [-.36, 'birch2', 26], [-.3, 'log', 4], [-.23, 'oak1', 42], [-.28, 'f_mushrooms', 22], [-.38, 'f_porcini', 5], 
+      [-.11, 'birch1', 34], [-.055, 'f_herb_ramps', 22, 1], [.07, 'f_mushrooms', 18], [.12, 'log', 9, 1], [.01, 'f_chanterelle', 4, 1], [.19, 'f_morel', 3], 
+      [.16, 'birch2', 34], [.29, 'f_forest_friend', 9], [.26, 'oak2', 42], [.385, 'f_char_mushling', 14], [.36, 'birch1', 32], [.47, 'f_reishi', 6], 
+      [.45, 'stump', 16, 1], [.5, 'oak1', 40]],
+    close: [[-.3, 'bush'], [.15, 'f_herb_wild_garlic'], [.45, 'bush']]
+  },
+  'uh-oh-log': {
+    far: 'farm', mid: '', soil: 'grass', scene: 'yard', birds: 1,
+    hour: { sky: ['#155fc4', '#2f80de', '#5da3ee', '#92c6f6', '#c6e5fa', '#eef7f4'], light: [1.10, 1.08, 1.02], haze: '#bcdcee', far: .20, near: .03, cloud: ['#bcd4ec', '#e8f2fa', '#ffffff'], sun: [.9, -130, 13, 1], sunC: '#ffffff', glow: '#26323a', moon: 0, stars: 0, lamps: 0, cold: .02 },
+    things: [[-.46, 'f_lions_mane', 8, 1], [-.38, 'f_fruit_black_raspberry', 6], [-.44, 'bush', 14], [-.34, 'oak2', 38], [-.3, 'bush', 6], [.4, 'oak1', 40], 
+      [.44, 'bush', 10]],
+    close: [[0, 'bush']]
+  },
+  'duereview': {
+    far: 'mesa', mid: 'dune', soil: 'sand', scene: 'meter', birds: 1,
+    hour: { sky: ['#0b4fb4', '#1f70d6', '#4796ea', '#7dbcf4', '#b2dcf8', '#e6f0e4'], light: [1.22, 1.14, 1.02], haze: '#d8d4c2', far: .20, near: .02, cloud: ['#c6d8ea', '#f0f5fa', '#ffffff'], sun: [.42, -140, 13, 1], sunC: '#ffffff', glow: '#34362a', moon: 0, stars: 0, lamps: 0, cold: 0 },
+    things: [[-.49, 'birch2', 32], [-.42, 'sage2', 10], [-.36, 'rock2', 14], [-.32, 'pole', 42], [-.24, 'sag2', 34], [-.04, 'pole', 42], [.33, 'sage1', 8], 
+      [.4, 'sag3', 36], [.27, 'pole', 42]],
+    close: [[-.3, 'sage1'], [.2, 'rock1']]
+  },
+  'the-narrowing': {
+    far: 'mesa', mid: 'dune', soil: 'sand', scene: 'board', birds: 1,
+    hour: { sky: ['#17459e', '#3a6cc0', '#7d97cc', '#c9b0a4', '#f4bf78', '#ffdb7c'], light: [1.32, 1.02, .76], haze: '#d8a468', far: .24, near: .03, cloud: ['#e8b084', '#f6d6a8', '#fff2d0'], sun: [.82, -66, 18, 1], sunC: '#fffbe0', glow: '#5a3c12', moon: 0, stars: 0, lamps: .45, cold: 0 },
+    things: [[-.44, 'pole', 42], [-.45, 'prickly', 14], [-.38, 'skull', -9], [-.34, 'rock1', 26], [-.25, 'sage2', 6], [.32, 'agave', 6], [.39, 'joshua', 36], 
+      [.48, 'rock2', 12]],
+    close: [[-.2, 'prickly'], [.3, 'sage1']]
+  },
+  'emojitap': {
+    far: 'mesa', mid: 'dune', soil: 'sand', scene: 'site', birds: 1,
+    hour: { sky: ['#142a86', '#3b46a8', '#85569e', '#d56a62', '#ff9a44', '#ffd056'], light: [1.36, .90, .64], haze: '#e0803e', far: .24, near: .03, cloud: ['#ff9c50', '#c2607a', '#6c4a94'], sun: [.72, -22, 27, 1], sunC: '#fff4a0', glow: '#a04c14', moon: 0, stars: .05, lamps: .85, cold: 0 },
+    things: [[-.45, 'sag1', 38], [-.4, 'barrel', 4], [-.34, 'sage1', 14], [-.28, 'dead', 30], [.33, 'sage2', 8], [.4, 'sag2', 38], [.48, 'rock1', 26]],
+    close: [[-.1, 'rock2'], [.5, 'agave']]
+  },
+  'camp': {
+    far: 'mesa', mid: 'dune', soil: 'sand', scene: 'camp',
+    hour: { sky: ['#05082a', '#0d1556', '#2c247a', '#6e2a78', '#bc3a4a', '#ff7a2a'], light: [.66, .52, .74], haze: '#6e3058', far: .30, near: .04, cloud: ['#c8443c', '#5a2468', '#231a50'], sun: [.5, 26, 30, .5], sunC: '#ffd070', glow: '#7a2c10', moon: 0, stars: .75, lamps: 1, cold: .45 },
+    things: [[-.45, 'prickly', 10], [-.38, 'sag3', 40], [-.3, 'agave', 4], [.36, 'sag1', 38], [.44, 'rock2', 10], [.3, 'sage1', 34], [.55, 'joshua', 34]],
+    close: [[.1, 'rock1'], [.5, 'sage1']]
+  }
+};
+const ORDER = [...document.querySelectorAll('.stop')].map(e => e.id);
+const PLAIN = { far: 'mesa', mid: 'dune', soil: 'sand', birds: 1, things: [[-.36, 'sag2', 36], [-.22, 'sage1', 12], [-.1, 'rock1', 26], [.12, 'prickly', 16], [.24, 'agave', 6], [.36, 'joshua', 36]], close: [[-.2, 'sage1'], [.3, 'rock2']] };
+const STOP = ORDER.map((id, i) => ({ id, i, ...(ROAD[id] || PLAIN) })), STOPS = STOP.length, LAST = STOPS - 1;
+STOP.forEach((q, i) => { q.snow = q.soil === 'snow'; if (!q.hour) q.hour = i ? STOP[i - 1].hour : ROAD.start.hour; });
+const where = id => { const i = ORDER.indexOf(id); return i < 0 ? -9 : i; };
+const spread = k => STOP.flatMap(q => (q[k] || []).map(([x, ...rest]) => [q.i + x, ...rest]));
+const THINGS = spread('things'), CLOSE = spread('close'), SOIL = [[-9, STOP[0].soil], ...STOP.filter((q, i) => i && q.soil !== STOP[i - 1].soil).map(q => [q.i - .515, q.soil]), [99]];
+// how much of something that belongs to some stops (snow, birds, sunbeams) shows at s: it comes in on the way to the first of them and goes after the last
+const RUNS = {}, during = (k, s, a0, a1, b0, b1) => {
+  const L = RUNS[k] || (RUNS[k] = STOP.filter(q => q[k]).reduce((r, q) => { const e = r[r.length - 1]; if (e && e[1] === q.i - 1) e[1] = q.i; else r.push([q.i, q.i]); return r; }, []));
+  return L.reduce((m, [a, b]) => Math.max(m, step01(a + a0, a + a1, s) * (1 - step01(b + b0, b + b1, s))), 0);
+};
+/* 3. The day. He sets off at sunset, walks all night, and makes camp at dusk the next day. Each stop keeps its own hour (see 02_road.js). */
+const HOURS = STOP.map(({ hour: h }) => ({ ...h, sky: h.sky.map(hex), cloud: h.cloud.map(hex), haze: hex(h.haze), sunC: hex(h.sunC), glow: hex(h.glow), milk: h.milk || 0, aurora: h.aurora || 0 }));
 const Day = {
   now: null,
-  at(s) {                               // s = where he is, 0 to 9; each stop keeps its own hour, the change happens on the way
+  at(s) {                               // s = where he is, counted in stops; each stop keeps its own hour, the change happens on the way
     const i = Math.min(Math.floor(s), HOURS.length - 2), t = step01(.18, .82, s - i), a = HOURS[i], b = HOURS[i + 1], m = (x, y) => Array.isArray(x) ? x.map((v, k) => m(v, y[k])) : mix(x, y, t), o = {};
     for (const k in a) o[k] = m(a[k], b[k]); 
     if (a.sun[3] !== b.sun[3]) { const lit = a.sun[3] ? a : b; o.sun = [lit.sun[0], mix(a.sun[1], b.sun[1], t), lit.sun[2], o.sun[3]]; o.sunC = lit.sunC; }
     return this.now = o;
   }
 };
-/* 3. The road. Where everything stands, from the first cactus to the campfire. Distances are in stops: 2.5 is half way from stop 2 to stop 3. */
-const STOPS = 10;
-// what lies in the distance and what is underfoot at each stop
-const FAR = ['mesa', 'alps', 'mesa', 'mesa', 'woods', 'farm', 'mesa', 'mesa', 'mesa', 'mesa'];
-const MID = ['dune', 'pines', 'dune', 'dune', '', '', 'dune', 'dune', 'dune', 'dune'];
+/* 4. The world: draws the road, from the sky down to the dark shapes close to the eye. Distances are in stops: 2.5 is half way from stop 2 to stop 3. */
 const TALL = { trailer: 178, drivein: 178, yard: 196, meter: 168, board: 200, site: 196 };        // on a short screen these step closer so their tops stay in view
 const FOOT = { mesa: 20, alps: 14, woods: 24, farm: 22, dune: 37, pines: 27 };      // how far each strip reaches behind the ground
-const SOIL = [[-9, 'sand'], [.485, 'snow'], [1.5, 'sand'], [3.5, 'forest'], [4.5, 'grass'], [5.5, 'sand'], [99]];
-// the big scene at each stop
-const SCENE = { 2: 'trailer', 3: 'drivein', 5: 'yard', 6: 'meter', 7: 'board', 8: 'site', 9: 'camp' };
-// [where, what, how far behind the path in art pixels (below 0 = in front of him), 1 = only where there is room]
-const THINGS = [
-  [-.50, 'joshua', 36], [-.40, 'sage1', 12], [-.31, 'sag1', 34], [-.22, 'prickly', 16], [-.12, 'sage2', 38], [-.36, 'rock2', 4], [.09, 'agave', 32], [.215, 'signpost', 14], [.26, 'rock1', 30], [.35, 'sag3', 38], [.30, 'barrel', 3], [.41, 'sage1', 12], [.15, 'skull', -9], [.47, 'dead', 28],
-  [.54, 'rock2', 10], [.57, 'snowrock', 26], [.61, 'pine3', 36], [.66, 'pine1', 40], [.69, 'fence', 12], [.76, 'pine2', 30], [.925, 'lamp', 14], [1.13, 'snowman', 20], [1.22, 'pine2', 42], [1.30, 'krampus', 9], [1.36, 'pine1', 38], [1.41, 'snowrock', 8], [1.44, 'pine4', 42], [1.50, 'pine3', 24],
-  [1.56, 'rock2', 8], [1.60, 'dead', 32], [1.66, 'sage1', 10], [1.71, 'sag2', 38], [1.60, 'skull', -8], [2.42, 'sag1', 40], [2.36, 'rock1', 22], [2.47, 'sage2', 6], [2.55, 'joshua', 34], [2.60, 'agave', 6], [2.67, 'prickly', 16], [2.73, 'sag2', 36],
-  [3.33, 'rock2', 10], [3.40, 'sage1', 14], [3.45, 'sag2', 36], [3.54, 'oak2', 38], [3.57, 'bush', 12], [3.64, 'birch2', 26], [3.70, 'log', 4], [3.77, 'oak1', 42], [3.72, 'f_mushrooms', 22], [3.62, 'f_porcini', 5], [3.50, 'f_wood_blewit', 14],
-  [3.89, 'birch1', 34], [3.945, 'f_herb_ramps', 22, 1], [4.07, 'f_mushrooms', 18], [4.12, 'log', 9, 1], [4.01, 'f_chanterelle', 4, 1], [4.19, 'f_morel', 3], [4.16, 'birch2', 34], [4.29, 'f_forest_friend', 9], [4.26, 'oak2', 42], [4.385, 'f_char_mushling', 14], [4.36, 'birch1', 32], [4.47, 'f_reishi', 6], [4.45, 'stump', 16, 1], [4.54, 'f_lions_mane', 8, 1], [4.62, 'f_fruit_black_raspberry', 6],
-  [4.50, 'oak1', 40], [4.56, 'bush', 14], [4.66, 'oak2', 38], [4.70, 'bush', 6], [5.40, 'oak1', 40], [5.44, 'bush', 10], [5.51, 'birch2', 32],
-  [5.58, 'sage2', 10], [5.64, 'rock2', 14], [5.68, 'pole', 42], [5.76, 'sag2', 34], [5.96, 'pole', 42], [6.33, 'sage1', 8], [6.40, 'sag3', 36], [6.27, 'pole', 42], [6.56, 'pole', 42], [6.55, 'prickly', 14], [6.62, 'skull', -9], [6.66, 'rock1', 26], [6.75, 'sage2', 6],
-  [7.32, 'agave', 6], [7.39, 'joshua', 36], [7.48, 'rock2', 12], [7.55, 'sag1', 38], [7.60, 'barrel', 4], [7.66, 'sage1', 14], [7.72, 'dead', 30], [8.33, 'sage2', 8], [8.40, 'sag2', 38], [8.48, 'rock1', 26], [8.55, 'prickly', 10], [8.62, 'sag3', 40], [8.70, 'agave', 4], [9.36, 'sag1', 38], [9.44, 'rock2', 10], [9.30, 'sage1', 34], [9.55, 'joshua', 34]
-];
-// dark shapes close to the eye, on a faster layer
-const CLOSE = [[-.55, 'rock1'], [-.1, 'sage1'], [.42, 'prickly'], [.8, 'snowrock'], [1.25, 'pine3'], [1.7, 'rock1'], [2.2, 'sage1'], [2.7, 'agave'], [3.2, 'rock2'], [3.7, 'bush'], [4.15, 'f_herb_wild_garlic'], [4.45, 'bush'], [5.0, 'bush'], [5.7, 'sage1'], [6.2, 'rock1'], [6.8, 'prickly'], [7.3, 'sage1'], [7.9, 'rock2'], [8.5, 'agave'], [9.1, 'rock1'], [9.5, 'sage1']];
+const FAR = STOP.map(q => q.far), LOW = STOP.map(q => q.low || 0), MID = STOP.map(q => q.mid), VILLAGE = where('krampusnacht');
 
 const wrap = (n, k) => ((n % k) + k) % k;
 const World = {
   gap: 560, path: 190, back: 144, cap: 230, lead: .27, since: {}, 
   layout(w, h, capTop) {                // capTop = where the words begin
     V.w = w; V.h = h; this.gap = Math.round(clamp(w * 1.16, 330, 800)); this.path = Math.round(capTop - (h < 300 ? 13 : 17)); this.back = this.path - 46; this.cap = capTop;
-    this.lead = w < 240 ? .25 : .27; const thin = w < 240, side = n => thin ? { trailer: 12, drivein: 2, yard: 24, meter: 34, board: 4, site: 20, camp: 4 }[n] : Math.round(Math.min(n === 'camp' ? 24 : 58, w * (n === 'camp' ? .05 : .115)));
+    this.lead = w < 240 ? .25 : .27; const thin = w < 240, side = n => thin ? { trailer: 12, drivein: 2, yard: 24, meter: 34, board: 4, site: 20, camp: 4, woodsman: 24 }[n] || 0 : n === 'woodsman' ? Math.round(w * .05) : Math.round(Math.min(n === 'camp' ? 24 : 58, w * (n === 'camp' ? .05 : .115)));
     this.off = Math.round(376 - .45 * w - 16);          // puts the gap between the mesas, and so the sun, right behind him at the start
-    // on a short screen the tall cacti stand closer too
+    // on a short screen the tall cacti and the biggest mushroom stand closer too
     this.poles = THINGS.filter(t => t[1] === 'pole').map(t => t[0] * this.gap);
-    this.list = THINGS.filter(t => !t[3] || w > 300).map(t => ({ x: Math.round(t[0] * this.gap), n: t[1], d: /^(sag\d|joshua)/.test(t[1]) ? clamp(this.path - MAP.k[t[1]][5] - 5, Math.min(6, t[2]), t[2]) : t[2] })).concat(Object.entries(SCENE).map(([i, n]) => ({ x: Math.round(i * this.gap + side(n)), n, d: n === 'trailer' || n === 'camp' ? 30.5 : 31, scene: +i }))).sort((a, b) => b.d - a.d);
+    this.list = THINGS.filter(t => !t[3] || w > 300).map(t => ({ x: Math.round(t[0] * this.gap), n: t[1], d: clamp(this.path - (MAP.k[t[1]] || [0, 0, 0, 0, 0, 0])[5] - 5, Math.min(/^(sag\d|joshua)/.test(t[1]) ? 6 : t[1] === 'fp_agaric0' ? 20.5 : 99, t[2]), t[2]) })).concat(STOP.filter(q => q.scene).map(({ i, id, scene: n }) => ({ x: Math.round(i * this.gap + side(n)), n, d: n === 'trailer' || n === 'camp' ? 30.5 : n === 'woodsman' ? 20 : 31, stop: id }))).sort((a, b) => b.d - a.d);
   },
   // the distant hills change by sinking out of sight and rising again
   layer(names, s) { const i = Math.min(Math.floor(s), STOPS - 2), f = s - i, a = names[i], b = names[i + 1]; return a === b ? [a, 1] : f < .5 ? [a, 1 - step01(.22, .5, f)] : [b, step01(.5, .78, f)]; },
-  walker(s) { return Math.round(V.w * (s < 1 ? mix(.5, this.lead, step01(0, .75, s)) : s > 8 ? mix(this.lead, V.w < 240 ? .46 : .49, step01(8.35, 9, s)) : this.lead)); },
+  sunk(s) { const i = Math.min(Math.floor(s), STOPS - 2); return FAR[i] === FAR[i + 1] ? mix(LOW[i], LOW[i + 1], step01(.2, .8, s - i)) : s - i < .5 ? LOW[i] : LOW[i + 1]; },
+  walker(s) { return Math.round(V.w * (s < 1 ? mix(.5, this.lead, step01(0, .75, s)) : s > LAST - 1 ? mix(this.lead, V.w < 240 ? .46 : .49, step01(LAST - .65, LAST, s)) : this.lead)); },
   sprite(name, x, y, L, z = 0, f = 1) { const r = MAP.k[name]; if (r) Q.rect(x - r[4], y - r[5], r[2], r[3], r[0], r[1], r[2], r[3], L[0], L[1], L[2], z, f); },
   glow(name, x, y, g, c) { const r = MAP.l[name]; if (r && g > .01) Q.rect(x - r[4], y - r[5], r[2], r[3], r[0], r[1], r[2], r[3], g * (c ? c[0] : 1), g * (c ? c[1] : 1), g * (c ? c[2] : 1)); },
   dot(x, y, w, h, c, f = 1) { const r = MAP.k._px; Q.rect(Math.round(x), Math.round(y), w, h, r[0] + .5, r[1] + .5, .5, .5, c[0], c[1], c[2], 0, f); },
@@ -154,7 +227,7 @@ const World = {
     const D = Day.now, cam = Math.round(s * this.gap - V.w / 2), L = D.light, y0 = this.back; this.cam = cam;
     // sky
     Q.whole('sky', u => {
-      gl.uniform2f(u.V, V.w, V.h); gl.uniform1f(u.y0, y0 + 4); gl.uniform1f(u.tm, t); gl.uniform1f(u.stars, D.stars); gl.uniform1f(u.milk, D.milk); gl.uniform1f(u.sx, -Math.floor(cam * .02));
+      gl.uniform2f(u.V, V.w, V.h); gl.uniform1f(u.y0, y0 + 4); gl.uniform1f(u.tm, t); gl.uniform1f(u.stars, D.stars); gl.uniform1f(u.milk, D.milk); gl.uniform1f(u.aur, D.aurora); gl.uniform1f(u.sx, -Math.floor(cam * .02));
       D.sky.forEach((c, i) => gl.uniform3fv(u['S' + i], c)); gl.uniform3fv(u.sunC, D.sunC); gl.uniform3fv(u.glowC, D.glow);
       gl.uniform4f(u.sun, Math.round(V.w * D.sun[0] + 14), Math.round(Math.max(18, y0 + D.sun[1])), D.sun[2], D.sun[3]); gl.uniform4f(u.moon, Math.round(V.w * (V.w < 240 ? .80 : .235)), Math.round(clamp(y0 * .17, 20, 60)), 12, D.moon);
     });
@@ -165,10 +238,10 @@ const World = {
     const ca = D.stars > .7 ? .6 : 1; cl('cloudB', .03, y0 * .10 - 26, 1.1, ca * .85); cl('cloudA', .06, y0 * .74 - 116, 2.2, ca); Q.flush();
     // distance
     Q.use('sprite', PIC.far, false);
-    const strip = (nm, p, z, k, off = 0) => { let [n, up] = this.layer(nm, s); up *= r0; if (!n || up <= 0) return; const r = MAP.far[n], y = y0 + FOOT[n] - r[1] + Math.round((1 - up) * (r[1] + 6)); Q.rect(0, y, V.w, r[1], wrap(Math.floor(cam * p) + off, 1024), r[0], V.w, r[1], L[0] * k, L[1] * k, L[2] * k, z); };
-    strip(FAR, .10, D.far, 1, this.off);
+    const strip = (nm, p, z, k, off = 0, low = 0) => { let [n, up] = this.layer(nm, s); up *= r0 * (1 - low); if (!n || up <= 0) return; const r = MAP.far[n], y = y0 + FOOT[n] - r[1] + Math.round((1 - up) * (r[1] + 6)); Q.rect(0, y, V.w, r[1], wrap(Math.floor(cam * p) + off, 1024), r[0], V.w, r[1], L[0] * k, L[1] * k, L[2] * k, z); };
+    strip(FAR, .10, D.far, 1, this.off, this.sunk(s));
     // the Krampusnacht village, down in its valley
-    if (PIC.village && s > .3 && s < 1.7) { const up = s < 1 ? step01(.42, .78, s) : 1 - step01(1.24, 1.56, s), P = PIC.village; if (up > 0) { Q.use('sprite', P, false); Q.rect(Math.round(V.w / 2 - P.w / 2 + (V.w < 240 ? 22 : 34) + (1 - s) * this.gap * .5), y0 + 34 - P.h + Math.round((1 - up) * (P.h - 20)), P.w, P.h, 0, 0, P.w, P.h, 1, 1, 1); Q.use('sprite', PIC.far, false); } }
+    const vs = s - VILLAGE; if (PIC.village && Math.abs(vs) < .7) { const up = vs < 0 ? step01(-.58, -.22, vs) : 1 - step01(.24, .56, vs), P = PIC.village; if (up > 0) { Q.use('sprite', P, false); Q.rect(Math.round(V.w / 2 - P.w / 2 + (V.w < 240 ? 22 : 34) - vs * this.gap * .5), y0 + 34 - P.h + Math.round((1 - up) * (P.h - 20)), P.w, P.h, 0, 0, P.w, P.h, 1, 1, 1); Q.use('sprite', PIC.far, false); } }
     strip(MID, .30, D.far * .45, 1); Q.flush();
     // ground, with ragged seams where one kind meets the next
     Q.use('sprite', PIC.near, false); const gh = 120, g = this.gap;
@@ -188,9 +261,9 @@ const World = {
       }
     }
     for (const o of this.list) {
-      const x = o.x - cam; if (x < -200 || x > V.w + 200 || o.d < 0) continue; const y = this.path + (o.scene ? clamp((TALL[o.n] || 0) - this.path, 0, 22) : -o.d), z = D.near + o.d * .0009;
-      on(true); this.sprite(o.n, x, y, L, z); if (o.scene || o.n === 'lamp' || o.n === 'krampus') { on(false); this.glow(o.n, x, y, D.lamps * (o.n === 'camp' ? .86 + .14 * Math.sin(t * 9) * Math.sin(t * 5.3) : 1)); }
-      if (o.scene) Cast.at(o.scene, x, y, s, t, on);
+      const x = o.x - cam; if (x < -200 || x > V.w + 200 || o.d < 0) continue; const y = this.path + (o.stop ? clamp((TALL[o.n] || 0) - this.path, 0, 22) : -o.d), z = D.near + o.d * .0009;
+      on(true); this.sprite(o.n, x, y, L, z); if (MAP.l[o.n]) { on(false); this.glow(o.n, x, y, D.lamps * (o.n === 'camp' ? .86 + .14 * Math.sin(t * 9) * Math.sin(t * 5.3) : o.n[0] === 'f' ? .72 + .28 * Math.sin(t * 1.5 + o.x) : 1)); }
+      if (o.stop) Cast.at(o.stop, x, y, s, t, on);
     }
     Cast.walker(s, t, on);
     on(true); for (const o of this.list) { const x = o.x - cam; if (o.d < 0 && x > -80 && x < V.w + 80) this.sprite(o.n, x, this.path - o.d, L, 0); }
@@ -199,7 +272,7 @@ const World = {
     Q.flush();
   }
 };
-/* 4. Who you meet: the walker himself, and whoever is waiting at each stop. */
+/* 5. Who you meet: the walker himself, and whoever is waiting at each stop. */
 const Letters = { // five by seven, for the drive-in boards
   D: '1111010001100011000110001100011111 0', O: '01110100011000110001100011000101110', M: '10001110111010110101100011000110001', A: '01110100011000111111100011000110001', W: '10001100011000110101101011101110001', N: '10001110011010110011100011000110001', '.': '00000000000000000000000000110001100', '%': '11001110010001000100010001001110011', ' ': '0',
   0: '01110100011001110101110011000101110', 1: '00100011000010000100001000010001110', 2: '01110100010000100010001000100011111', 3: '11111000100010000010000011000101110', 4: '00010001100101010010111110001000010', 5: '11111100001111000001000011000101110', 6: '00110010001000011110100011000101110', 7: '11111000010001000100010000100001000', 8: '01110100011000101110100011000101110', 9: '01110100011000101111000010001001100'
@@ -209,23 +282,31 @@ const Cast = {
   board(str, x, y, c) { x = Math.round(x - str.length * 3); for (const ch of str) { const g = (Letters[ch] || '0').replace(/ /g, '0'); for (let i = 0; i < 35; i++) if (g[i] === '1') World.dot(x + i % 5, y + (i / 5 | 0), 1, 1, c); x += 6; } },
   shadow(x, y, w, f = .34) { for (let i = 0; i < 5; i++) { const k = Math.round(w * [.62, .88, 1, .88, .62][i]); World.dot(x - k / 2, y - 2 + i, k, 1, [0, 0, 0], f); } },
   // whoever belongs to a scene, drawn just after it
-  at(i, x, y, s, t, on) {
-    const L = Day.now.light, W = World, lit = (a, b, c) => [L[0] + a, L[1] + b, L[2] + c];
-    if (i === 2) {
-      const near = clamp(1 - Math.abs(s - 2) * 2.6), mx = x + 74; on(true); this.shadow(mx, y - 7, 26); W.sprite(s > 1.93 ? 'man1' : 'man0', mx, y - 6, lit(.34, .36, .12));
-      const go = step01(2.22, 2.62, s), come = step01(1.62, 1.92, s), ux = x + (V.w < 240 ? 44 : 58) + go * 190 + (1 - come) * 130, uy = W.path - Math.min(160, W.path - 46) - go * Math.max(120, W.path - 100) - (1 - come) * 60 + Math.sin(t * 1.3) * 3; W.sprite('ufo', ux, uy, lit(.12, .2, .2)); on(false);
+  at(id, x, y, s, t, on) {
+    const L = Day.now.light, W = World, u = s - where(id), lit = (a, b, c) => [L[0] + a, L[1] + b, L[2] + c];
+    if (id === 'fliegenpilz') {                // he eats a mushroom, and another, and by the fifth picture he is Santa Claus. Then it all wears off
+      if (Math.abs(u) > .5) this.ate = undefined; else if (this.ate === undefined) this.ate = t;
+      const T = t - (this.ate || t), q = still.matches ? 5.4 : T % 13.4, k = q < 1.8 ? 0 : Math.min(4, 1 + Math.floor((q - 1.8) / 1.7)), ago = k ? q - 1.8 - (k - 1) * 1.7 : T > 9 ? q : 9, dx = V.w < 240 ? 78 : 84, hue = p => [0, .33, .67].map(o => .5 + .5 * Math.cos(6.28 * (p + o)));
+      on(true); this.shadow(x + dx, y - 12, 62); W.sprite(u > -.12 && u < .45 ? 'fp_deer0' : 'fp_deer1', x + dx, y - 12, lit(.24, .18, .06));       // the reindeer looks up when somebody comes
+      if (ago < 1.4) { on(false); const g = (1 - ago / 1.4) ** 2; W.glow('glow', x - 2, y - 58, g * .9, hue(k * .23 + t * .2)); on(true); }
+      this.shadow(x, y - 1, 34); W.sprite('fp_man' + k + (ago < .9 && Math.floor(t * 9) % 2 ? 'b' : 'a'), x, y - 1 - (ago < .22 ? Math.round(Math.sin(ago / .22 * Math.PI) * 5) : 0), lit(.52, .30, .06));
+      if (ago < 1.1) for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 10 + ago * (34 + (i * 13) % 30); W.dot(x + Math.cos(a) * r, y - 56 + Math.sin(a) * r * .8 + ago * ago * 26, i % 3 ? 1 : 2, i % 3 ? 1 : 2, hue(i / 9 + t * .4).map(v => .35 + v), 1 - ago / 1.1); }
+    }
+    if (id === 'doomscroller') {
+      const mx = x + 74; on(true); this.shadow(mx, y - 7, 26); W.sprite(u > -.07 ? 'man1' : 'man0', mx, y - 6, lit(.34, .36, .12));
+      const go = step01(.22, .62, u), come = step01(-.38, -.08, u), ux = x + (V.w < 240 ? 44 : 58) + go * 190 + (1 - come) * 130, uy = W.path - Math.min(160, W.path - 46) - go * Math.max(120, W.path - 100) - (1 - come) * 60 + Math.sin(t * 1.3) * 3; W.sprite('ufo', ux, uy, lit(.12, .2, .2)); on(false);
       if (go < .2 && come > .9) W.glow('beam', ux, uy + 2, (.8 + .2 * Math.sin(t * 7)) * (1 - go * 5)); W.glow('ufo', ux, uy, .75 + .25 * Math.sin(t * 5));
     }
-    if (i === 3) {                      // the two screens, and today's numbers over them
+    if (id === 'pdoom') {                      // the two screens, and today's numbers over them
       const k = .5 + .5 * Day.now.lamps, f = .96 + .04 * Math.sin(t * 21) * Math.sin(t * 3); on(true); const pc = v => Today.fresh ? ` ${v}%` : ''; this.board('DOOM' + pc(Today.doom), x - 49, y - 164, [.62, .07, .04]); this.board('DAWN' + pc(Today.dawn), x + 50, y - 164, [.45, .27, .02]);
       for (const [n, dx] of [['doom', -94], ['dawn', 5]]) if (PIC[n]) { Q.use('sprite', PIC[n], false); Q.rect(x + dx, y - 148, PIC[n].w, PIC[n].h, 0, 0, PIC[n].w, PIC[n].h, f, f, f); } Q.use('sprite', PIC.k, false); on(false); on(true);
     }
-    if (i === 5) {                      // the dog did something
+    if (id === 'uh-oh-log') {                      // the dog did something
       const me = W.walker(s), dx = x - 34, d = dx - me, look = Math.abs(d) < 74; on(true); for (const [a, b, w] of [[-27, -1, 15], [-31, 0, 23], [-33, 1, 27], [-31, 2, 25], [-26, 3, 14]]) W.dot(dx + a, y + b, w, 1, [.98 * L[0], .80 * L[1], .22 * L[2]], .92); W.dot(dx - 27, y, 7, 1, [1.1, 1, .6], .9);
       this.shadow(dx + 3, y - 2, 30); const wag = Math.floor(t * 7) % 2, blink = (t % 4.3) < .13; W.sprite(blink ? 'dog2' : look ? (wag ? 'dog1' : 'dog3') : 'dog0', dx, y - 1, L);
     }
-    if (i === 8 && Math.floor(t * 1.6) % 2) { on(false); W.glow('glow2', x - 40, y - 47, .5, [1, .55, .1]); W.glow('glow2', x + 22, y - 47, .5, [1, .55, .1]); }
-    if (i === 9) {                      // the fire
+    if (id === 'emojitap' && Math.floor(t * 1.6) % 2) { on(false); W.glow('glow2', x - 40, y - 47, .5, [1, .55, .1]); W.glow('glow2', x + 22, y - 47, .5, [1, .55, .1]); }
+    if (id === 'camp') {                      // the fire
       on(false); const fx = x + 42, fy = y - 21; W.glow('glow', fx, fy - 18, .30 + .05 * Math.sin(t * 11) * Math.sin(t * 4.1), [1, .5, .18]); W.glow('fire' + (Math.floor(t * 11) % 16), fx, fy, 1);
       if (this.sparks.length < 14 && Math.random() < .10) this.sparks.push({ x: fx + W.cam + (Math.random() - .5) * 16, y: fy - 26, v: 14 + Math.random() * 20, a: 1, p: Math.random() * 9 });
       on(true); for (const q of this.sparks) W.dot(q.x - W.cam, q.y, 1, 1, [1, .62 + .3 * q.a, .2], q.a);
@@ -240,7 +321,7 @@ const Cast = {
     this.phase = (this.phase + Math.min(sp / 33, 2.7) * dt * this.dir * this.dir + 1) % 1; if (this.hop > 0 || this.hv > 0) { this.hop += this.hv * dt; this.hv -= 620 * dt; if (this.hop <= 0) { this.hop = 0; this.hv = 0; } }
     const idle = this.still > .14 && !this.hop, bound = sp > 130 ? Math.abs(Math.sin(this.phase * Math.PI * 2)) * Math.min(9, (sp - 130) / 22) : 0, up = Math.round(this.hop + bound), y = W.path + 4, fr = idle ? M[2] : this.hop ? 0 : Math.floor(this.phase * M[2]) % M[2];
     on(true); this.shadow(x + 2, y - 1, 44 - up * .4, .36 * (1 - clamp(up / 60))); Q.flush();
-    const L = D.light, fire = s > 8.4 ? step01(8.5, 9, s) * (.9 + .1 * Math.sin(t * 9)) : 0, tv = clamp(1 - Math.abs(s - 2.02) * 3), dim = 1.06 + D.cold * .45, c = [L[0] * dim + fire * .55 + tv * .05, L[1] * dim + fire * .24 + tv * .22, L[2] * dim + fire * .06 + tv * .10];
+    const L = D.light, camp = where('camp'), fire = s > camp - .6 ? step01(camp - .5, camp, s) * (.9 + .1 * Math.sin(t * 9)) : 0, tv = clamp(1 - Math.abs(s - where('doomscroller') - .02) * 3), dim = 1.06 + D.cold * .45, c = [L[0] * dim + fire * .55 + tv * .05, L[1] * dim + fire * .24 + tv * .22, L[2] * dim + fire * .06 + tv * .10];
     Q.use('walk', PIC.jack, false); const w = M[0], h = M[1], X = this.dir > 0 ? x - M[3] : x + M[3] - w, Y = y - M[4] - up, u = fr * w, cold = D.cold * (1 - fire * .8), br = idle && (t % 2.6) < 1.3 ? 1 : 0, cut = 74;
     const part = (a, b, dy) => { if (this.dir > 0) Q.rect(X, Y + a + dy, w, b - a, u, a, w, b - a, c[0], c[1], c[2], cold); else Q.rect(X, Y + a + dy, w, b - a, u + w, a, -w, b - a, c[0], c[1], c[2], cold); };
     part(cut, h, 0); part(0, cut, br); Q.flush(); this.box = [X, Y, w, h]; Q.use('sprite', PIC.k, false); on(false); on(true);
@@ -248,15 +329,15 @@ const Cast = {
   jump() { if (!this.hop) this.hv = 165; },
   weather(s, t, on) {
     const W = World, dt = Math.min(.05, t - (this.wt || t)); this.wt = t; const D = Day.now, cam = s * W.gap;
-    const snow = step01(.40, .72, s) * (1 - step01(1.30, 1.62, s)); on(true);
+    const snow = during('snow', s, -.60, -.28, .30, .62); on(true);
     if (snow > 0) { const n = Math.round(V.w * V.h / 760); while (this.flakes.length < n) this.flakes.push({ x: Math.random() * V.w, y: Math.random() * W.cap, z: Math.random(), p: Math.random() * 7 }); for (const q of this.flakes) { q.y += (12 + q.z * 26) * dt; const x = ((q.x + Math.sin(t * .8 + q.p) * 5 - t * 7 - cam * (.3 + q.z * .9)) % V.w + V.w) % V.w; if (q.y > W.path + 40) { q.y = -3; q.x = Math.random() * V.w; } const k = q.z > .82 ? 2 : 1; W.dot(x, q.y, k, k, [.86, .92, 1], snow * (.45 + q.z * .5)); } }
-    const wood = step01(3.5, 3.8, s) * (1 - step01(4.3, 4.6, s)); if (wood > 0) { on(false); const gx = Math.round(4 * W.gap - cam + V.w / 2 + 20); W.glow('rays', gx, W.path + 6, wood * (.9 + .1 * Math.sin(t * .7))); on(true); for (let i = 0; i < 16; i++) { const a = i * 2.4, x = (i * 53.7 + Math.sin(t * .5 + a) * 14 - cam * .8 + 4000) % (V.w + 20) - 10, y = W.path - 20 - (i * 37) % 90 + Math.sin(t * .9 + a * 2) * 6; W.dot(x, y, 1, 1, [1, .96, .62], wood * (.35 + .45 * Math.sin(t * 1.7 + a))); } }
-    const day = step01(3.2, 3.7, s) * (1 - step01(8.2, 8.7, s)); if (day > 0 && s < 8.7) { for (let i = 0; i < 5; i++) { const x = (t * (9 + i) + i * 97 - cam * .16 + 9000) % (V.w + 160) - 80, y = W.back * .34 + i * 7 + Math.sin(t * .8 + i) * 4, f = Math.floor(t * 5 + i * 1.7) % 2, c = [.10, .12, .22]; W.dot(x - 2, y - f, 2, 1, c, day); W.dot(x, y + 1 - f, 1, 1, c, day); W.dot(x + 1, y - f, 2, 1, c, day); } }
+    const wood = during('beams', s, -.5, -.2, .3, .6), wi = STOP.findIndex(q => q.beams); if (wood > 0) { on(false); const gx = Math.round(wi * W.gap - cam + V.w / 2 + 20); W.glow('rays', gx, W.path + 6, wood * (.9 + .1 * Math.sin(t * .7))); on(true); for (let i = 0; i < 16; i++) { const a = i * 2.4, x = (i * 53.7 + Math.sin(t * .5 + a) * 14 - cam * .8 + 4000) % (V.w + 20) - 10, y = W.path - 20 - (i * 37) % 90 + Math.sin(t * .9 + a * 2) * 6; W.dot(x, y, 1, 1, [1, .96, .62], wood * (.35 + .45 * Math.sin(t * 1.7 + a))); } }
+    const day = during('birds', s, -.8, -.3, .2, .7); if (day > 0) { for (let i = 0; i < 5; i++) { const x = (t * (9 + i) + i * 97 - cam * .16 + 9000) % (V.w + 160) - 80, y = W.back * .34 + i * 7 + Math.sin(t * .8 + i) * 4, f = Math.floor(t * 5 + i * 1.7) % 2, c = [.10, .12, .22]; W.dot(x - 2, y - f, 2, 1, c, day); W.dot(x, y + 1 - f, 1, 1, c, day); W.dot(x + 1, y - f, 2, 1, c, day); } }
     const fall = (t % 11) / .9; if (D.stars > .7 && fall < 1) for (let i = 0; i < 12; i++) W.dot(V.w * .25 + fall * 120 - i * 2, W.back * .16 + fall * 38 - i * .64, 1, 1, [.9, .95, 1], (1 - i / 12) * (1 - fall) * D.stars);
     for (const q of this.sparks) { q.y -= q.v * dt; q.x += Math.sin(t * 3 + q.p) * 6 * dt; q.a -= dt * .55; } this.sparks = this.sparks.filter(q => q.a > 0);
   }
 };
-/* 5. The page around the scene: words, trail map, today's pDoom reading, and clicks for the site stats. */
+/* 6. The page around the scene: words, trail map, today's pDoom reading, and clicks for the site stats. */
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 // the reading from the day the page was built stands in until today's arrives, but only for two days: old numbers are never shown as the latest
 const Today = { doom: READING.doom, dawn: READING.dawn, fresh: Date.now() - Date.parse(READING.date) < 2 * 864e5 };
@@ -293,7 +374,7 @@ const Page = {
   },
   crop(im) { const c = document.createElement('canvas'), k = im.width / 1024; c.width = 90; c.height = 74; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 4 * k, 76 * k, 1016 * k, 866 * k, 0, 0, 90, 74); return c; }
 };
-/* 6. Start-up, sizing and the loop. */
+/* 7. Start-up, sizing and the loop. */
 const canvas = $('#scene'); let last = 0, clock = 0, shown = true, quiet = 0, lastS = -1, dirty = true;
 function size() {
   const st = Page.stage, W = st.clientWidth, H = st.clientHeight, d = devicePixelRatio || 1, wide = W > H * 1.05;

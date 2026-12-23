@@ -34,11 +34,14 @@ def bands(q,i):
     return f'<linearGradient id="{i}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="{h}">{s}</linearGradient>'
 LOGO=f'<svg class="logo" viewBox="0 0 {w} {h}" role="img" aria-label="NomadJackalope" shape-rendering="crispEdges"><defs>{bands(a,"lw")}{bands(b,"lc")}</defs><path fill="url(#lw)" fill-rule="evenodd" d="{path(a)}"/><path fill="url(#lc)" fill-rule="evenodd" d="{path(b)}"/></svg>'
 
-# the ten marks on the trail map
+# the trail map: one mark for each stop, in the order of the page
 from sprites import ICONS, IL, bake
-marks = np.hstack([bake(r, IL) for r in ICONS.values()])[..., [2, 1, 0, 3]]
+page = (R / 'src/index.html').read_text(); stops = re.findall(r'<section class="stop[^"]*" id="([^"]+)">\s*<h[12][^>]*>(.*?)</h[12]>', page)
+assert len(stops) == page.count('<section class="stop'), 'every stop needs an id, and its heading right after the opening tag'
+marks = np.hstack([bake(ICONS.get(i, ICONS['start']), IL) for i, _ in stops])[..., [2, 1, 0, 3]]
+trail = '\n'.join(f'      <a href="#{i}" aria-label="{"Start" if k == 0 else name}"{" data-on" if k == 0 else ""}><i style="--n:{k}"></i></a>' for k, (i, name) in enumerate(stops))
 
-html = (R / 'src/index.html').read_text().replace('{{LOGO}}', LOGO)
+html = page.replace('{{LOGO}}', LOGO).replace('{{TRAIL}}', trail).replace('{{STOPS}}', str(len(stops)))
 if COPY:
     shutil.rmtree(COPY, ignore_errors=True); shutil.copytree(HOME, COPY / 'home', ignore=shutil.ignore_patterns('paper.css', 'strip.png')); HOME = COPY / 'home'
     about = 'The front page of NomadJackalope, a small studio of iPhone apps and browser games. Scrolling walks a pixel-art jackalope through a desert from sunset to the next dusk, past one scene for each app and game, with buttons to play or download them. A full list, support address and privacy links follow. A side-scrolling retro game style home page or landing page.'

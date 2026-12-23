@@ -33,7 +33,7 @@ ul { padding: 0; list-style: none; }
 .hint { display: none; }
 
 /* with it, they share one spot under the scene */
-.walking .walk { position: relative; height: calc(100svh + 9 * max(96svh, 640px)); }
+.walking .walk { position: relative; height: calc(100svh + (var(--stops) - 1) * max(96svh, 640px)); }
 .walking .stage { position: sticky; top: 0; height: 100svh; min-height: 340px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; background: linear-gradient(#070b33, #122a80 14%, #4b36ad 26%, #b32f76 38%, #ff5a24 48%, #ffc93a 55%, #7a2a1c 55.2%, var(--ink) 68%); }
 .walking #scene { display: block; position: absolute; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; opacity: 0; }
 .walking #scene.up { opacity: 1; transition: opacity .5s steps(5); }
@@ -49,16 +49,16 @@ ul { padding: 0; list-style: none; }
 .hint i { width: 20px; height: 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffb83d' d='M0 0h2v1h1v1h1v1h2v-1h1v-1h1v-1h2v2h-1v1h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h-1v-1h-1z'/%3E%3C/svg%3E") 0 0/100% 100%; animation: nod 1.4s steps(4) infinite; }
 @keyframes nod { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
 .mark { position: absolute; left: 0; top: calc(var(--i) * max(96svh, 640px)); width: 1px; height: 1px; }
-.walking .trail { display: grid; grid-template-columns: repeat(10, 1fr); position: relative; z-index: 1; width: min(100% - 16px, 620px); margin: 4px auto max(8px, env(safe-area-inset-bottom)); }
-.trail::before, .trail::after { content: ""; position: absolute; left: 5%; right: 5%; top: 50%; height: 4px; margin-top: -2px; background: repeating-linear-gradient(90deg, #39367c 0 4px, #0000 4px 8px); }
-.trail::after { right: auto; width: calc(90% * var(--at, 0)); background: repeating-linear-gradient(90deg, var(--gold) 0 4px, #0000 4px 8px); }
+.walking .trail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: relative; z-index: 1; width: min(100% - 16px, 620px); margin: 4px auto max(8px, env(safe-area-inset-bottom)); }
+.trail::before, .trail::after { content: ""; position: absolute; left: calc(50% / var(--stops)); right: calc(50% / var(--stops)); top: 50%; height: 4px; margin-top: -2px; background: repeating-linear-gradient(90deg, #39367c 0 4px, #0000 4px 8px); }
+.trail::after { right: auto; width: calc((100% - 100% / var(--stops)) * var(--at, 0)); background: repeating-linear-gradient(90deg, var(--gold) 0 4px, #0000 4px 8px); }
 .trail a { position: relative; z-index: 1; display: grid; place-items: center; height: 48px; }
 .trail a::before { content: ""; position: absolute; inset: 6px calc(50% - 20px); background: var(--ink); }
-.trail i { position: relative; width: 32px; height: 32px; background: url("marks.png") calc(var(--n) * -32px) 0/320px 32px; image-rendering: pixelated; opacity: .55; filter: saturate(.35); }
+.trail i { position: relative; width: 32px; height: 32px; background: url("marks.png") calc(var(--n) * -32px) 0/auto 32px; image-rendering: pixelated; opacity: .55; filter: saturate(.35); }
 .trail a[data-past] i { opacity: .75; filter: none; }
 .trail a[data-on] i, .trail a:hover i { opacity: 1; filter: none; }
 .trail a[data-on] i { transform: translateY(-4px); }
-@media (max-width: 420px) { .walking .stop h2.long { font-size: 40px; } .trail i { width: 24px; height: 24px; background-size: 240px 24px; background-position-x: calc(var(--n) * -24px); } .walking .stop h2 { font-size: 44px; } }
+@media (max-width: 420px) { .walking .stop h2.long { font-size: 40px; } .trail i { width: 24px; height: 24px; background-size: auto 24px; background-position-x: calc(var(--n) * -24px); } .walking .stop h2 { font-size: 44px; } }
 
 @media (min-width: 760px) {
   body { font-size: 18px; }
@@ -71,7 +71,7 @@ ul { padding: 0; list-style: none; }
 }
 @media (min-width: 760px) and (max-width: 900px) { .walking .stop h2 { font-size: 60px; } .walking .stop h2.long { font-size: 50px; } .walking .stop h1, .walking .logo { width: 340px; } .walking .stop { column-gap: 32px; } }
 @media (max-height: 480px) and (min-width: 560px) {
-  body { font-size: 15px; } .walking .stop h2 { font-size: 40px; } .walking .stop h2.long { font-size: 32px; } .walking .stop h1, .walking .logo { width: 250px; } .walking .trail a { height: 34px; } .trail i { width: 24px; height: 24px; background-size: 240px 24px; background-position-x: calc(var(--n) * -24px); } .walking .trail { margin: 0 auto 4px; } .walking .go { margin-top: 2px; } .btn, .more, .walking .hint { min-height: 38px; }
+  body { font-size: 15px; } .walking .stop h2 { font-size: 40px; } .walking .stop h2.long { font-size: 32px; } .walking .stop h1, .walking .logo { width: 250px; } .walking .trail a { height: 34px; } .trail i { width: 24px; height: 24px; background-size: auto 24px; background-position-x: calc(var(--n) * -24px); } .walking .trail { margin: 0 auto 4px; } .walking .go { margin-top: 2px; } .btn, .more, .walking .hint { min-height: 38px; }
 }
 
 /* the whole list */

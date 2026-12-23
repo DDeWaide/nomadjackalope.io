@@ -14,10 +14,10 @@ try:
     for name,w,h in (('ipad',820,1180),('phone',430,820)):
         d.set_window_rect(0,0,w,h); d.get('http://127.0.0.1:8300/index.html'); time.sleep(4)
         r=d.execute_script("""const c=document.querySelector('#scene'),g=c.getContext('webgl'),i=g&&g.getExtension('WEBGL_debug_renderer_info');return {inner:[innerWidth,innerHeight],walking:document.documentElement.className,canvas:[c.width,c.height,c.style.width,c.className],gl:!!g&&!g.isContextLost(),hw:i?g.getParameter(i.UNMASKED_RENDERER_WEBGL):'',err:g?g.getError():-1,over:document.documentElement.scrollWidth-innerWidth,fonts:[...document.fonts].map(f=>f.family+':'+f.status),ua:navigator.userAgent}"""); print(name,json.dumps(r))
-        for s in (0,1,3,4,8,9):
-            d.execute_script("const w=document.querySelector('.walk'),k=(w.offsetHeight-document.querySelector('.stage').clientHeight)/9;scrollTo({top:w.offsetTop+arguments[0]*k,behavior:'instant'})",s); time.sleep(2.2); d.save_screenshot(f'shots/s_{name}_{s}.png')
+        for s in (0,1,2,4,5,10):
+            d.execute_script("const w=document.querySelector('.walk'),k=(w.offsetHeight-document.querySelector('.stage').clientHeight)/(w.querySelectorAll('.stop').length-1);scrollTo({top:w.offsetTop+arguments[0]*k,behavior:'instant'})",s); time.sleep(2.2); d.save_screenshot(f'shots/s_{name}_{s}.png')
         d.execute_script("document.querySelector('#everything').scrollIntoView({behavior:'instant'})"); time.sleep(1); d.save_screenshot(f'shots/s_{name}_list.png')
-        f=d.execute_async_script("""const done=arguments[0],w=document.querySelector('.walk'),k=(w.offsetHeight-innerHeight)/9;let n=0,t0=performance.now(),worst=0,last=t0;(function f(t){worst=Math.max(worst,t-last);last=t;scrollTo({top:(n/90)*k*3,behavior:'instant'});if(++n<90)requestAnimationFrame(f);else done({fps:Math.round(90000/(performance.now()-t0)),worst:Math.round(worst)})})(t0)"""); print('  while scrolling (software graphics):',f)
+        f=d.execute_async_script("""const done=arguments[0],w=document.querySelector('.walk'),k=(w.offsetHeight-innerHeight)/(w.querySelectorAll('.stop').length-1);let n=0,t0=performance.now(),worst=0,last=t0;(function f(t){worst=Math.max(worst,t-last);last=t;scrollTo({top:(n/90)*k*3,behavior:'instant'});if(++n<90)requestAnimationFrame(f);else done({fps:Math.round(90000/(performance.now()-t0)),worst:Math.round(worst)})})(t0)"""); print('  while scrolling (software graphics):',f)
 finally:
     if d: d.quit()
     x.terminate()

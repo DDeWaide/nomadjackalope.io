@@ -16,7 +16,7 @@ const CLOUD_F = FINE + 'varying vec2 u;varying vec4 k;varying float a;uniform sa
 // the walker keeps his sunset colours at sunset and gives them up to the moon at night
 const WALK_F = FINE + 'varying vec2 u;varying vec4 k;varying float a;uniform sampler2D t;void main(){vec4 s=texture2D(t,u);float l=dot(s.rgb,vec3(.42,.45,.13));vec3 c=mix(s.rgb,vec3(l*1.5+.03*s.a),k.a)*k.rgb;gl_FragColor=vec4(c,s.a)*a;}';
 const FULL_V = 'attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-const SKY_F = FINE + `varying vec2 u;uniform vec2 V;uniform float y0,tm,stars,milk,sx;uniform vec3 S0,S1,S2,S3,S4,S5,sunC,glowC;uniform vec4 sun,moon;
+const SKY_F = FINE + `varying vec2 u;uniform vec2 V;uniform float y0,tm,stars,milk,aur,sx;uniform vec3 S0,S1,S2,S3,S4,S5,sunC,glowC;uniform vec4 sun,moon;
 float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){vec2 f=floor(vec2(u.x,1.-u.y)*V);float g=clamp(f.y/y0,0.,1.)*5.;
@@ -27,6 +27,9 @@ float band=exp(-pow((q.y-y0*.46+(q.x-V.x*.5)*.42)/(y0*.17),2.))*milk;c+=vec3(.12
 vec2 ce=floor(q/7.);float r=h(ce+1.7);vec2 o=floor(vec2(h(ce+9.1),h(ce+4.4))*6.);float on=step(1.-(.10+.30*band)*stars,r)*step(length(q-ce*7.-o),.5);
 float tw=.55+.45*sin(tm*(1.+3.*h(ce+2.2))+r*90.);c+=on*up*stars*mix(vec3(.75,.82,1.),vec3(1.,.9,.72),h(ce+6.6))*(.35+.65*h(ce+5.5))*tw;
 float big=step(.985,h(ce+12.3))*stars*up;vec2 d=abs(q-ce*7.-vec2(3.));c+=big*tw*vec3(.8,.88,1.)*(step(d.x+d.y,1.)*.55+step(d.x+d.y,.1)*.6);
+if(aur>.01)for(int i=0;i<3;i++){float k=float(i),x=q.x*(1.-.22*k)+k*97.,b=.60-.15*k+(20.*sin(x*.017+tm*.12+k*2.1)+36.*(n(vec2(x*.021+tm*.05,k*9.+2.))-.5))/y0,e=b-f.y/y0,
+ray=.30+.9*n(vec2(x*.19+tm*.25,k*5.))*n(vec2(x*.05-tm*.08,7.+k))*1.6,a=smoothstep(-.03,.02,e)*exp(-max(e,0.)/(.13+.13*n(vec2(x*.04-tm*.03,k+4.))))*ray*smoothstep(.12,.55,n(vec2(x*.0085+tm*.03,k*3.+1.)));
+c+=aur*a*(.95-.22*k)*mix(vec3(.16,1.,.52),mix(vec3(.22,.50,1.),vec3(1.,.22,.80),.5+.5*sin(x*.011+tm*.10+k)),smoothstep(.0,.24,e));}
 float sd=length((f-sun.xy)*vec2(1.,1.))/max(sun.z,1.);c+=glowC*sun.w*(exp(-sd*.62)*1.05+exp(-sd*.30)*.38);
 float disc=step(sd,1.);c=mix(c,mix(sunC,vec3(1.,.80,.26),step(.70,sd)*.42),disc*sun.w);
 float md=length(f-moon.xy);float cr=step(length(f-moon.xy-vec2(3.,-2.)),2.6)+step(length(f-moon.xy-vec2(-4.,3.)),2.1)+step(length(f-moon.xy-vec2(-2.,-5.)),1.5);

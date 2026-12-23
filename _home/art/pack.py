@@ -72,6 +72,13 @@ if os.path.exists(kr+'K.png'):
         a=cv2.imread(kr+s+'.png',-1).astype(np.float32); a=cv2.resize(a,(160,184),interpolation=cv2.INTER_AREA)
         if D is L: a[...,3]=0
         put(D,'krampus',a*(.42 if D is L else 1),80,171)
+# ---- the woodsman, his reindeer, the sleigh and the fly agarics, out of Fliegenpilz (art/fliegenpilz/fp.py)
+FOOT=dict(sleigh=16)
+for f in sorted(glob.glob(ART+'fliegenpilz/fp_*.png')):
+    n=os.path.basename(f)[3:-4]; a=cv2.imread(f,-1).astype(np.float32); a[...,:3]*=a[...,3:]/255; h,w=a.shape[0]//4,a.shape[1]//4; a=cv2.resize(a,(w,h),interpolation=cv2.INTER_AREA); foot=h-FOOT.get(n,6 if n.startswith('man') else 8); put(K,'fp_'+n,a,w/2,foot,60)
+    if n.startswith('agaric'):       # the red of the cap shines a little by itself, and into the air round it
+        P=22; q=cv2.copyMakeBorder(a,P,P,P,P,cv2.BORDER_CONSTANT,value=(0,0,0,0)); red=np.clip((q[...,2]-np.maximum(q[...,0],q[...,1])*1.15)/90,0,1); cap=q[...,:3]*red[...,None]; r=max(2.,w/16)
+        l=cap*.55*np.array([.5,.42,1.])+cv2.GaussianBlur(cap,(0,0),r)*.34*np.array([.7,.5,1.])+cv2.GaussianBlur(cap,(0,0),r*2.2)*.22*np.array([1.2,.6,1.]); put(L,'fp_'+n,np.dstack([l,np.zeros(l.shape[:2],np.float32)]).astype(np.float32),w/2+P,foot+P,4)
 # ---- light effects made here: a saucer beam, shafts of sun, a soft round glow, campfire frames
 def add(name,a,ax,ay): L[name]=(np.dstack([a,np.zeros(a.shape[:2])]).astype(np.float32),ax,ay)
 h,w=150,90; y,x=np.mgrid[0:h,0:w]; half=6+y*.24; d=np.abs(x+.5-w/2); b=np.clip(1-(d/half),0,1)**.6*np.clip(1-y/h,0,1)**.5*(.8+.2*np.sin(y*.45)); add('beam',b[...,None]*np.array([150,190,120])*.55,w/2,0)

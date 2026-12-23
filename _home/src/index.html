@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NomadJackalope: small apps and strange browser games</title>
-<meta name="description" content="Krampusnacht, Doomscroller, pDoom, Foraging with Friends and more: small iPhone apps and strange browser games from one independent studio. Scroll and the jackalope walks you past them all.">
+<meta name="description" content="Krampusnacht, Fliegenpilz, Doomscroller, pDoom, Foraging with Friends and more: small iPhone apps and strange browser games from one independent studio. Scroll and the jackalope walks you past them all.">
 <link rel="canonical" href="https://nomadjackalope.io/">
 <meta name="theme-color" content="#060619">
 <meta property="og:type" content="website">
@@ -31,7 +31,7 @@
 <body>
 <a class="skip" href="#everything">Skip the walk and see everything</a>
 <main>
-<div class="walk" id="walk">
+<div class="walk" id="walk" style="--stops:{{STOPS}}">
   <div class="stage">
     <canvas id="scene" aria-hidden="true"></canvas>
     <button class="poke" type="button" aria-label="Make the jackalope hop"></button>
@@ -48,6 +48,13 @@
         <div>
           <p>One night in 1763, and you are Krampus. Run house to house, fill the sack and fight off the pitchforks before the bell tolls six. Bloody.</p>
           <p class="go"><a class="btn" href="/krampusnacht/" data-stat="play-krampusnacht">Play in your browser</a></p>
+        </div>
+      </section>
+      <section class="stop" id="fliegenpilz">
+        <h2>Fliegenpilz</h2>
+        <div>
+          <p>December 1763, and you are a woodsman. Chop wood, creep up on reindeer and eat the red mushrooms until you are Santa Claus. Then fly.</p>
+          <p class="go"><a class="btn" href="/fliegenpilz/" data-stat="play-fliegenpilz">Play in your browser</a></p>
         </div>
       </section>
       <section class="stop" id="doomscroller">
@@ -107,16 +114,7 @@
       </section>
     </div>
     <nav class="trail" aria-label="Stops on the trail">
-      <a href="#start" aria-label="Start" data-on><i style="--n:0"></i></a>
-      <a href="#krampusnacht" aria-label="Krampusnacht"><i style="--n:1"></i></a>
-      <a href="#doomscroller" aria-label="Doomscroller"><i style="--n:2"></i></a>
-      <a href="#pdoom" aria-label="pDoom"><i style="--n:3"></i></a>
-      <a href="#foraging-with-friends" aria-label="Foraging with Friends"><i style="--n:4"></i></a>
-      <a href="#uh-oh-log" aria-label="Uh-Oh Log"><i style="--n:5"></i></a>
-      <a href="#duereview" aria-label="DueReview"><i style="--n:6"></i></a>
-      <a href="#the-narrowing" aria-label="The Narrowing"><i style="--n:7"></i></a>
-      <a href="#emojitap" aria-label="EmojiTap"><i style="--n:8"></i></a>
-      <a href="#camp" aria-label="Camp"><i style="--n:9"></i></a>
+{{TRAIL}}
     </nav>
   </div>
 </div>

@@ -7,8 +7,9 @@ Live at https://nomadjackalope.io/. Scrolling walks the studio's jackalope from 
 | `../index.html`, `../home/` | The live page and its files, 1.5 MB in all. `index.html`, `walk.js`, `walk.css`, `paper.css`, `logo.svg` and `marks.png` are built: edit them here, not there |
 | `../_layouts/default.html`, `../404.html` | The look of the privacy pages (their words stay in `../privacy/*.md`) and the not-found page |
 | `src/index.html` | Every word on the page, the links, the list at the bottom |
-| `src/01_gl.js` to `06_main.js` | Drawing, colours of the day, what stands where, who moves, the page around it, start-up |
-| `art/` | How the pictures were made. `blender/` renders the scenes, `jack/` cuts the jackalope out of the splash art and makes him walk, `word/` holds the lettering and the typeface drawn from the logo, `krampus/` takes Krampus out of the game, `pack.py` packs it all |
+| `src/02_road.js` | The road: what stands at each stop, how far away, and the light there |
+| the other `src/*.js` | Drawing, the change from hour to hour, who moves, the page around it, start-up |
+| `art/` | How the pictures were made. `blender/` renders the scenes, `jack/` cuts the jackalope out of the splash art and makes him walk, `word/` holds the lettering and the typeface drawn from the logo, `krampus/` and `fliegenpilz/` take their people out of the games, `pack.py` packs it all |
 | `test/` | Page checks, the daily pDoom reading, speed, Safari's engine |
 
 ## Change words or links
@@ -22,21 +23,22 @@ Live at https://nomadjackalope.io/. Scrolling walks the studio's jackalope from 
 
 **When EmojiTap reaches the App Store:** in `src/index.html`, give its stop a button like DueReview's and swap "Not on the App Store yet" in the list for a link. The barrier and the scaffolding are part of the `site` picture.
 
-## Add a stop
+## Add, move or remove a stop
 
-A new app needs a stop between the last one and the camp. Positions are counted in stops, so 8.5 is half way from stop 8 to stop 9.
+The order of the `section class="stop"` blocks in `src/index.html` is the order of the walk. The length of the page, the trail map and the weather all follow from it.
 
-1. `src/index.html`: a `section class="stop"`, an icon link in the trail, a line in the list.
-2. `src/03_world.js`: raise `STOPS`; add an entry to `FAR`, `MID` and `SCENE`; move the camp's things in `THINGS` and `CLOSE` along; check `SOIL` and the `8` and `8.35, 9` in `walker()`, which bring him to the middle at the end.
-3. `src/02_day.js`: one more set of colours in `HOURS`.
-4. `src/04_cast.js`: the barrier's lamps are drawn at stop 8, the camp's fire at stop 9. Move those numbers along with their scenes.
-5. `src/walk.css`: the `9` in the height of `.walk`, the `10` in the trail's columns, and the widths `320px` and `240px` of `marks.png` (32 and 24 px a mark).
-6. A picture: a new `art/blender/s_NAME.py` (copy `s_meter.py`), then a `piece('NAME', ...)` line in `art/pack.py`. A trail mark goes in `ICONS` in `art/jack/sprites.py`.
+1. `src/index.html`: a `section class="stop" id="NAME"` with its heading first, and a line in the list at the bottom. A new app goes before the camp. To move a stop, move its block. To drop one, delete the block.
+2. `src/02_road.js`: an entry called `NAME`. Copy a neighbour's. Places are counted from the stop itself, so `-.5` is half way back to the one before. Without an entry the stop gets a plain stretch of desert.
+3. A trail mark called `NAME` in `ICONS` in `art/jack/sprites.py`: 16 by 16 letters. Without one it gets the jackalope's.
+4. If something moves there: a block for `NAME` in `Cast.at` in `src/05_cast.js`.
+5. If it needs its own picture: a new `art/blender/s_NAME.py` (copy `s_meter.py`), a `piece('NAME', ...)` line in `art/pack.py`, and `scene: 'NAME'` in the road entry. A browser game can lend its own figures: `art/fliegenpilz/fp.py` opens the game, puts one figure on an empty stage and photographs it.
+6. Build, then test. Look at the stop on a phone, on an iPad held both ways and on a wide screen: `python3 _home/test/view.py NAME 390x844@2 2` photographs stop 2.
 
 ## Rebuild the art
 
 - `python3 _home/art/pack.py PATH_TO_APP_FACTORY` packs the renders in `art/renders/` into `../home/` and writes `map.json`. Then run `build.py`. No Blender needed.
 - New renders: `pip install bpy` (5.3), make `art/blender/out/`, run a script there, for example `python3 s_meter.py` or `python3 props.py desert`. `pack.py` picks up what it finds in `out/`. Each piece is rendered twice: `_K` in daylight terms, which the page tints by the hour, and `_L` with only its own lamps, which the page adds on top.
+- `python3 _home/art/fliegenpilz/fp.py` photographs the woodsman, the reindeer, the sleigh and the mushrooms again if the game's figures change (needs Chrome and `playwright`; three minutes without a graphics card).
 - `art/small.py` makes the app icons, the village and the drive-in pictures. `art/pictures.py` makes the share picture `og.png`, the band on the privacy pages and the icons.
 - The typeface is `word/font.py` (the letters, as text) and `word/mkfont.py`.
 

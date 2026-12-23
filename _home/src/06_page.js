@@ -1,4 +1,4 @@
-/* 5. The page around the scene: words, trail map, today's pDoom reading, and clicks for the site stats. */
+/* 6. The page around the scene: words, trail map, today's pDoom reading, and clicks for the site stats. */
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 // the reading from the day the page was built stands in until today's arrives, but only for two days: old numbers are never shown as the latest
 const Today = { doom: READING.doom, dawn: READING.dawn, fresh: Date.now() - Date.parse(READING.date) < 2 * 864e5 };
