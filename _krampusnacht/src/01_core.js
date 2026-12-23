@@ -1,4 +1,5 @@
 /* ---------- 1. Helpers, painted textures, materials ---------- */
+const VER = ''; // the site build puts a stamp here, so a browser never mixes old pictures with a new page
 const T = THREE, TAU = Math.PI * 2;
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const $ = id => document.getElementById(id);
@@ -70,7 +71,7 @@ const U = {
   uTime: { value: 0 }, uNoise: { value: null }, uRelief: { value: null }, uSplat: { value: null }, uDecal: { value: null }, uRect: { value: new T.Vector4(0, 0, 1, 1) }, uTx: { value: 1 / 2048 },
   uE: { value: null }, uER: { value: new T.Vector4(0, 0, 1, 1) }, uEM: { value: V(1, 1, 1) }, uHM: { value: V(.66, 1, 1.87) }, uHL: { value: V(1.63, .82, .28) }, uHF: { value: V(1.96, .68, .14) }, uFl: { value: V(1, 1, 1) }, uMoonC: { value: V(1, 1, 1) },
   uSh: { value: null }, uShM: { value: new T.Matrix4() }, uShOn: { value: 0 }, uShTx: { value: 1 / 1024 }, uSun: { value: V(-.42, .8, -.36).normalize() }, uPL: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, -50, 0, 0)) },
-  uView: { value: V(0, SP, CP) }, uExp: { value: 1.25 }, uGust: { value: V() }, uSack: { value: 0 }, uGore: { value: 0 }, uFill: { value: 1 }
+  uView: { value: V(0, SP, CP) }, uExp: { value: 1.25 }, uGust: { value: V() }, uSack: { value: 0 }, uGore: { value: 0 }, uFill: { value: 1 }, uKM: { value: null }
 };
 const LIGHT_GLSL = `
 uniform sampler2D uSh; uniform mat4 uShM; uniform float uShOn, uShTx; uniform vec4 uPL[4];
@@ -83,7 +84,7 @@ const SKINK = 0, CLOTH = 1, WOOD = 2, METAL = 3, HAIR = 4, GLOW = 5, BONE = 6, W
 function live(o = {}) {
   return new T.ShaderMaterial({ side: o.side || T.FrontSide, uniforms: { ...U, ...(o.uniforms || {}) }, vertexShader: `
 attribute vec3 color; attribute vec2 aK; varying vec3 vP, vN, vC, vO, vR, vE, vD; varying vec2 vK; varying float vSh;
-uniform sampler2D uE; uniform vec4 uER; uniform vec3 uEM; uniform float uTime, uSack; uniform vec3 uGust; ${o.vHead || ''}
+uniform sampler2D uE, uKM; uniform vec4 uER; uniform vec3 uEM; uniform float uTime, uSack; uniform vec3 uGust; ${o.vHead || ''}
 vec3 el_(vec2 q) { vec3 e = texture2D(uE, q).rgb; return e * e * uEM; }
 void main() {
   vec3 p = position, n = normal; vSh = 0.; mat4 m = modelMatrix;
@@ -92,7 +93,7 @@ void main() {
 #endif
   ${o.vBody || ''}
   vec4 w = m * vec4(p, 1.); vP = w.xyz; vN = normalize(mat3(m) * n); vC = color; vK = aK; vO = position; vR = normal;
-  vec2 q = (w.xz - uER.xy) * uER.zw; vec2 dx = vec2(.8 * uER.z, 0.), dz = vec2(0., .8 * uER.w); vE = el_(q); vec3 a = el_(q + dx) - el_(q - dx), b = el_(q + dz) - el_(q - dz); float t = vE.y + vE.z; vD = normalize(vec3(a.y + a.z, .28 * t + .01, b.y + b.z));
+  vec2 q = (w.xz - uER.xy) * uER.zw; vec2 dx = vec2(.8 * uER.z, 0.), dz = vec2(0., .8 * uER.w); vE = el_(q); vE.y *= 1. - texture2D(uKM, q).r; vec3 a = el_(q + dx) - el_(q - dx), b = el_(q + dz) - el_(q - dz); float t = vE.y + vE.z; vD = normalize(vec3(a.y + a.z, .28 * t + .01, b.y + b.z));
   gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `
 varying vec3 vP, vN, vC, vO, vR, vE, vD; varying vec2 vK; varying float vSh;
 uniform float uTime, uExp, uGore, uFill; uniform vec3 uHM, uHL, uHF, uFl, uMoonC, uSun, uView; uniform sampler2D uNoise, uRelief; ${LIGHT_GLSL} ${o.fHead || ''}
@@ -114,7 +115,7 @@ void main() {
 }
 const M = {};
 function makeMaterials() {
-  U.uNoise.value = TX.noise; U.uRelief.value = TX.relief; U.uSplat.value = TX.splat; U.uSh.value = TX.none; U.uDecal.value = TX.none;
+  U.uNoise.value = TX.noise; U.uRelief.value = TX.relief; U.uSplat.value = TX.splat; U.uSh.value = TX.none; U.uDecal.value = TX.none; U.uKM.value = TX.none;
   const SOAK = (a, b, q = 1.1) => `{ vec2 q_ = vO.xy * float(${q}) + vO.z * .7; float n_ = texture2D(uNoise, mat2(.8, .6, -.6, .8) * q_).g * .6 + texture2D(uNoise, mat2(.33, -.94, .94, .33) * q_ * .83 + .37).b * .4; float b_ = smoothstep(1. - ${a}, 1.09 - ${a}, n_ + .25); C = mix(C, vec3(.3, .004, .008), b_ * ${b}); gl = mix(gl, 1.1, b_); sp = mix(sp, 60., b_); }`;
   M.figure = live({ side: T.DoubleSide }); M.metal = M.figure; M.bloody = live({ side: T.DoubleSide, fColor: SOAK('.3', '.95', 2.3) }); M.skin = live({ fColor: SOAK('uGore * .8', '.95') });
   M.sack = live({ side: T.DoubleSide, vBody: `{ vec3 q_ = position * 3.4; float k_ = sin(q_.x * 1.7 + uTime * 5.1) * sin(q_.y * 2.1 - uTime * 4.3) * sin(q_.z * 1.9 + uTime * 3.7); p += n * (k_ * .13 * uSack + sin(q_.y * 5. + q_.x * 3.) * .012); }`, fColor: `{ vec2 w_ = vec2(atan(vO.z, vO.x) * 13., vO.y * 26.); float t_ = .82 + .18 * sin(w_.x * 6.28) * sin(w_.y * 3.14); C *= t_; }` });

@@ -183,4 +183,11 @@ r=sc.render; r.engine='CYCLES'; cy=sc.cycles; cy.device='CPU'; cy.samples=SPP; c
 vl=bpy.context.view_layer; vl.use_pass_position=True; vl.use_pass_normal=False; vl.use_pass_diffuse_color=True
 r.image_settings.media_type='MULTI_LAYER_IMAGE' if hasattr(r.image_settings,'media_type') else 'IMAGE'; r.image_settings.file_format='OPEN_EXR_MULTILAYER'; r.image_settings.color_depth='16'; r.image_settings.exr_codec='ZIP'; r.filepath=OUT+name+'_r.exr'
 json.dump({'x0':x0,'x1':x0+W/PX,'v0':v1-H/PX,'v1':v1,'w':W,'h':H,'px':PX,'pitch':PITCH},open(OUT+name+'_cam.json','w'))
-exec(os.environ.get('KTWEAK','')); print('scene ready',round(time.time()-t0,1),W,H); bpy.ops.render.render(write_still=True); print('DONE',round(time.time()-t0,1))
+exec(os.environ.get('KTWEAK','')); print('scene ready',round(time.time()-t0,1),W,H)
+BX=os.environ.get('KBOX')   # file:layer -> only small patches of the picture
+if BX:
+    fn,li=BX.split(':'); r.use_persistent_data=True; r.use_border=True; r.use_crop_to_border=True
+    for b in json.load(open(fn))['layers'][int(li)]:
+        X0,Y0,X1,Y1=b['box']; r.border_min_x=X0/W; r.border_max_x=X1/W; r.border_min_y=1-Y1/H; r.border_max_y=1-Y0/H; r.filepath=OUT+name.split('_')[0]+f"_p{b['j']}_r.exr"; bpy.ops.render.render(write_still=True); print('patch',b['j'],round(time.time()-t0,1),flush=True)
+else: bpy.ops.render.render(write_still=True)
+print('DONE',round(time.time()-t0,1))

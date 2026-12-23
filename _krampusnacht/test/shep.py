@@ -1,0 +1,5 @@
+import sys; sys.path.insert(0,'/home/claude/krampus/v2/test')
+from kn import *
+with sync_playwright() as p:
+    b,pg,logs=open_page(p,300,400,True)
+    print(pg.evaluate("""()=>{ begin0(); hud.live=0; const o=[]; const h=village.houses[7]; o.push(JSON.stringify(village.col.filter(c=>Math.hypot(c.x-16,c.z-12)<6).map(c=>[c.t,+c.x.toFixed(2),+c.z.toFixed(2),c.r&&+c.r.toFixed(2),c.hw&&+c.hw.toFixed(2),c.hd&&+c.hd.toFixed(2)]))); o.push('out '+h.out.map(v=>v.toFixed(2))+' r '+h.r); for(const [x,z] of [[8,6],[2,9],[14,3]]){ G.room=null;K.x=x;K.z=z;K.door=null;K.atk=null;G.fade=null; const tr=[]; for(let i=0;i<240&&!G.fade;i++){ for(const f of foes)f.b.root.removeFromParent(); foes=[]; G.spawnT=9; const dx=h.at[0]-K.x,dz=h.at[1]-K.z,d=Math.hypot(dx,dz);In.x=dx/d;In.z=dz/d;step(1/45); if(i%24==0)tr.push(K.x.toFixed(1)+','+K.z.toFixed(1)+(openAt(K.x,K.z)?'':'!')+' e'+edge(K.x,K.z).toFixed(2)); } o.push('from '+x+','+z+' -> '+tr.join(' ')+' entered '+!!G.fade); } return o.join('\\n'); }""")); b.close()

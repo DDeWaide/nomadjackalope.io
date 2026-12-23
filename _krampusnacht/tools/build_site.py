@@ -1,6 +1,6 @@
 """Turns the built artifact page into the page nomadjackalope.io serves.
 usage: python3 _krampusnacht/tools/build_site.py PAGE_FOLDER    (PAGE_FOLDER holds the built index.html and its pictures and sounds)"""
-import sys, re, shutil, pathlib
+import sys, re, shutil, pathlib, hashlib
 page = pathlib.Path(sys.argv[1]); out = pathlib.Path(__file__).resolve().parents[2] / 'krampusnacht'; out.mkdir(exist_ok=True)
 for f in page.iterdir():
     if f.name != 'index.html': shutil.copy2(f, out / f.name)
@@ -27,6 +27,7 @@ HEAD = f'''<title>Krampusnacht: be Krampus for one night</title>
 <link rel="apple-touch-icon" href="/krampusnacht/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Krampusnacht">'''
 swap('<title>Krampusnacht</title>', HEAD)
+stamp = hashlib.sha1(b''.join(p.read_bytes() for p in sorted(page.iterdir()) if p.name != 'index.html')).hexdigest()[:8]; swap("const VER = '';", f"const VER = '?v={stamp}';")   # new pictures, new addresses
 h, n = re.subn(r'<meta name="claude:search"[^>]*>\n', '', h); assert n == 1
 h, n = re.subn(r'<link rel="stylesheet" href="https://fonts\.googleapis\.com[^>]*>', '''<style>
 @font-face{font-family:"Grenze Gotisch";font-weight:500 700;font-display:swap;src:url("/krampusnacht/fonts/grenze-gotisch-latin-700-normal.woff2") format("woff2")}

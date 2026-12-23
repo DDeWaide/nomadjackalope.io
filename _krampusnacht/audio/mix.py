@@ -54,6 +54,15 @@ C['chain']=[lev(fade(filt(nz(pitch(cut(load(f'chain{i}'),a,a+.9),.72)),'low',600
 C['jab']=[lev(fade(warm(add((nz(filt(trim(load(f'jab{i}'),-24),'low',6500))[:int(SR*.3)],0,.8),(thump(150,70,.14),0,.8)),1.4)),-16) for i in (1,2,3)]
 C['door']=[lev(fade(warm(trim(load(f'door{i}'),-32)[:int(SR*1.2)],1.1),.002,.3),-14) for i in (1,2)]
 C['bell']=[lev(fade(warm(add((nz(load('bell1')),0,1),(nz(pitch(load('bell2'),.94)),0,.5)),1.6),.002,2.5),-15)]
+# things breaking: each gets a low thump and harmonics, so it has weight on a phone speaker
+ck=[nz(trim(load(f'crack{i}'),-30)) for i in (1,2,3,4)]
+C['glass']=[lev(fade(warm(add((filt(nz(trim(load(f'glass{i}'),-34)[:int(SR*1.3)]),'low',8500),0,1),(ck[i%4][:int(SR*.35)],0,.55),(thump(150,70,.16),0,.6)),1.4),.002,.35),-16) for i in (1,2,3,4)]
+C['crack']=[lev(fade(warm(add((filt(nz(pitch(ck[i],.82)),'low',8500),0,1),(thump(140,62,.2),0,.7)),1.5),.002,.12),-14) for i in range(4)]
+C['crump']=[lev(fade(warm(add((filt(nz(pitch(trim(load(f'crump{i}'),-30)[:int(SR*.8)],.85)),'low',6500),0,1),(thump(105,50,.24),.01,.8)),1.4),.004,.2),-14) for i in (1,2,3)]
+C['stone']=[lev(fade(warm(add((nz(pitch(trim(load(f'stone{i}'),-30)[:int(SR*1.7)],.84)),0,1),(sl[i],0,.6),(thump(95,45,.35),.02,.7)),1.6),.003,.35),-13) for i in (1,2)]
+C['tinkle']=[lev(fade(add((filt(nz(trim(load(f'tinkle{i}'),-32)),'low',9000),0,1),(filt(nz(pitch(trim(load(f'tinkle{i}'),-32),.7)),'low',7000),.03,.5)),.004,.3),-22) for i in (1,2,3)]
+C['timber']=[lev(fade(warm(add((nz(pitch(load(f'timber{i}'),.88))[:int(SR*3.4)],0,1),(thump(70,40,.7),1.3,.8)),1.6),.01,.8),-13) for i in (1,2)]
+C['knock']=[lev(fade(warm(add((nz(trim(load(f'knock{i}'),-30)),0,.7),(filt(nz(pitch(ck[i%4],.7)),'low',4500)[:int(SR*.3)],0,.55),(sl[i%3][:int(SR*.3)],0,.5)),1.3),.002,.1),-15) for i in (1,2,3,4)]
 # loops: wrapped with spare seconds on both ends so a small decoding offset cannot click
 def loop(x,db,xf=.6):
     n=int(xf*SR); w=np.linspace(0,1,n); y=x[n:].copy(); 

@@ -1,0 +1,6 @@
+import sys; sys.path.insert(0,'/home/claude/krampus/v2/test')
+from kn import *
+with sync_playwright() as p:
+    b,pg,logs=open_page(p,300,400,True); pg.add_script_tag(path=ROOT+'/v2/test/trap.js'); pg.evaluate("begin0(); hud.live=0")
+    print(pg.evaluate("""()=>{ const r=rooms[6]; place(r); G.fade=null; G.roomT=3; const o=[JSON.stringify(r.col.map(c=>[c.t,+c.x.toFixed(1),+c.z.toFixed(1),c.r&&+c.r.toFixed(2),c.hw,c.hd])),JSON.stringify(r.hide)]; K.x=7.26;K.z=-3.94; for(const f of foes)f.b.root.removeFromParent(); foes=[]; const k=r.kids[0]; k.st='hid'; k.spot=r.hide.find(h=>Math.abs(h.x-7.2)<.6)||r.hide[0]; k.x=k.spot.x;k.z=k.spot.z; o.push('kid '+k.x.toFixed(2)+' '+k.z.toFixed(2)); In.x=0;In.z=1; for(let i=0;i<60;i++)step(1/60); o.push('push down '+K.x.toFixed(2)+' '+K.z.toFixed(2)+' reach '+!!reachable()); In.x=-1;In.z=0; for(let i=0;i<30;i++)step(1/60); o.push('push left '+K.x.toFixed(2)+' '+K.z.toFixed(2)); K.x=7.26;K.z=-3.94; grab(); o.push('atk '+(K.atk&&K.atk.k)+' kid '+!!(K.atk&&K.atk.kid)); In.x=0;In.z=1; const tr=[]; for(let i=0;i<70;i++){step(1/20); if(i%6==0)tr.push(k.st+(K.atk?' '+K.atk.k+K.atk.t.toFixed(2):'')+' '+G.scale.toFixed(2));} o.push(tr.join(' | ')); return o.join('\\n'); }"""))
+    b.close()
