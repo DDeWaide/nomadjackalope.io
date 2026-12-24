@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'b2033fe2', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '3b20d373', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -719,14 +719,16 @@ VR.offscreen = () => {
   const go = async a => { try { vr.disabled = ar.disabled = true; await VR.enter(a); } catch (e) { note.textContent = 'The headset did not start: ' + (e && e.message || e); console.error(e); } vr.disabled = ar.disabled = false; };
   vr.onclick = () => go(false); ar.onclick = () => go(true); look.onclick = () => { document.body.classList.add('look'); $$('c').focus(); if (VR.state.fp.ok || VR.state.kn.ok) VR.unlock && VR.unlock(); };
   const ask = async () => { if (!navigator.xr) return false; const s = m => navigator.xr.isSessionSupported(m).catch(() => false); const v = await s('immersive-vr'); vr.hidden = !v; ar.hidden = !(await s('immersive-ar')); return v; };
-  VR.pageStep = () => { const S = VR.state, f = S.fp, k = S.kn; note.textContent = f.ok && k.ok ? (can ? 'Both games are packed. Put the headset on.' : 'Both games are packed.' + (can === false ? ' This browser has no headset. Open this page in the Quest browser.' : '')) : f.ok ? 'Fliegenpilz is ready.' + (k.err ? '' : ' Krampusnacht is still being packed.') : 'Packing the chest'; };
+  VR.pageStep = () => { if (VR.dead) { note.textContent = VR.dead; vr.hidden = ar.hidden = look.hidden = true; return; } const S = VR.state, f = S.fp, k = S.kn; note.textContent = f.ok && k.ok ? (can ? 'Both games are packed. Put the headset on.' : 'Both games are packed.' + (can === false ? ' This browser has no headset. Open this page in the Quest browser.' : '')) : f.ok ? 'Fliegenpilz is ready.' + (k.err ? ' Krampusnacht could not be opened: ' + k.err : ' Krampusnacht is still being packed.') : f.err ? 'Fliegenpilz could not be opened: ' + f.err : 'Packing the chest'; };
   VR.pageLog = () => { const e = $$('log'), l = meter.log.slice(0, 3); e.hidden = !l.length; e.textContent = l.map(o => `${o.when} ${o.game}: ${o.fps} of ${o.rate} fps, ${o.missed} % missed, slowest ${o.worst} ms, work ${o.cpu} ms, ${o.calls} calls, ${Math.round(o.tris / 1000)}k triangles, ${o.tier}/${o.level}, eye ${o.eye}, build ${o.build}`).join('  |  '); }; VR.pageLog();
-  ask().then(v => { can = v; look.hidden = false; VR.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; })); setInterval(VR.pageStep, 400); }
+  ask().then(v => { can = v; look.hidden = !!VR.dead; VR.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; })); setInterval(VR.pageStep, 400); }
 
 /* ---------- Start ---------- */
 VR.load = async id => { while (!VR_GAMES[id]) await new Promise(r => setTimeout(r, 30)); const g = VR.games[id] || VR.make(id); if (!g.load) throw new Error('not built yet'); if (!g.loaded) { await g.load(f => VR.onLoad && VR.onLoad(id, f * .8)); if (VR.q.get('warm') !== '0' && (!VR.hold || VR.q.get('warm'))) await VR.warmGame(g, f => VR.onLoad && VR.onLoad(id, .8 + .2 * f)); g.loaded = true; } return g; };
 (async () => {
-  VR.init(document.getElementById('c')); await VR.furnish(); VR.mode = 'doors'; VR.ready = true; if (VR.q.get('hold')) { VR.hold = true; return; }
+  try { VR.init(document.getElementById('c')); } catch (e) { console.error(e); VR.dead = 'This browser cannot draw 3D (WebGL 2). Open the page in the Quest browser, or in Chrome or Edge on a PC with its graphics acceleration on.'; return; }
+  document.getElementById('c').addEventListener('webglcontextlost', e => { e.preventDefault(); VR.dead = 'The graphics chip ran out of memory or was reset. Please load the page again.'; });
+  await VR.furnish(); VR.mode = 'doors'; VR.ready = true; if (VR.q.get('hold')) { VR.hold = true; return; }
   for (const f of ['700 20px "UnifrakturCook"', '20px "Fondamento"', '700 20px "Grenze Gotisch"', '20px "IM Fell English"', 'italic 20px "IM Fell English"', 'italic 20px "Fondamento"']) document.fonts.load(f).catch(() => { });
   const one = VR.q.get('game'); if (one) { await VR.pack(one); VR.choose(one); return; } await VR.pack('fp'); await VR.pack('kn');
 })();
