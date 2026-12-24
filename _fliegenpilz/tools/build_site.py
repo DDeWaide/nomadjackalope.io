@@ -41,6 +41,7 @@ h, n = re.subn(r'<link rel="stylesheet" href="https://fonts\.googleapis\.com[^>]
 h, n = re.subn(r'<script src="https://cdn\.jsdelivr\.net/npm/three@[^"]*"></script>', '<script src="/fliegenpilz/three.min.js"></script>', h); assert n == 1
 swap('<div id="title" class="veil boot">', '<div id="title" class="veil boot">\n  <a class="studio" href="/">NomadJackalope</a>')
 h, n = re.subn(r'(<button class="opt" data-gentle role="switch" aria-checked="false" hidden><i></i>Gentler visuals</button>)', r'\1\n    <p class="note">Strong, moving colors. Real fly agarics are poisonous.</p>', h); assert n == 1
+swap('<div id="title" class="veil boot">', '<script>window.FP_HOME = "/#fliegenpilz";</script>\n<div id="title" class="veil boot">')   # where Exit game goes
 swap('</body>', '<script src="/stats.js" async></script>\n</body>')
 left = [u for u in re.findall(r'https://[^\s"\')]+', h) if 'nomadjackalope.io' not in u]; print('outside addresses left:', left)
 (out / 'index.html').write_text(h); print('built', out / 'index.html', len(h))
