@@ -4,11 +4,11 @@ One WebXR page, `/vr/`, for the browser of a Meta Quest. Both games play as livi
 
 - `CONTRACT.md`: how the pieces fit (space, the chest, a game's adapter, the shader patch, the budget)
 - `PROGRESS.md`: where things stand, what was decided and why, what is measured, what is next
-- `src/`: `05` wrapper round the flat games, `10` shader patch, `12` engine, `14` hands, `16` counters and menus, `20` Fliegenpilz, `30` Krampusnacht, `40` room and chest, `45` the flow of an evening, `48` warm-up and sound, `50` the numbers and the hand that keeps it smooth, `80` the page
+- `src/`: `05` wrapper round the flat games, `10` shader patch, `11` pictures packed on the graphics chip, `12` engine, `14` hands, `16` counters and menus, `20` Fliegenpilz, `30` Krampusnacht, `40` room and chest, `45` the flow of an evening, `48` warm-up and sound, `50` the numbers and the hand that keeps it smooth, `80` the page
 - `build.py`: `python3 _vr/build.py` writes `vr/index.html`, `vr/host.js`, `vr/fp.js`, `vr/kn.js`. Run it after any change here or in a flat game's `src/`
-- `room/`, `krampus/`: Blender and Node scripts that made `vr/room/` and `vr/kn/`
-- `test/look.py OUT.png "js"`: the page without a headset, stepped by hand. `test/emu.py OUT.png "js"`: both eyes in an emulated Quest 3. `test/bots.py`: the flat games' own test players, playing through the VR page
+- `room/`, `krampus/`: Blender and Node scripts that made `vr/room/` and `vr/kn/`. The two title pictures in `vr/cards/` are photographs of the miniatures themselves
+- `test/look.py OUT.png "js"`: the page without a headset, stepped by hand. `test/emu.py OUT.png "js"`: both eyes in an emulated Quest 3. `test/bots.py`: the flat games' own test players, playing through the VR page. `test/pack.py`: the picture packing, checked against another decoder
 
-Useful addresses: `?game=fp` or `?game=kn` skips the doors, `?q=low|mid|high` forces a tier, `?scale=1.4` sets the sharpness, `?room=0` uses the plain chest, `?clip=0` turns off hardware clipping, `?hz=90` asks for another frame rate, `?warm=0` skips the warm-up.
+Useful addresses: `?game=fp` or `?game=kn` skips the doors, `?q=low|mid|high` forces a tier, `?scale=1.4` sets the sharpness, `?room=0` uses the plain chest, `?clip=0` turns off hardware clipping, `?pack=0` leaves the pictures unpacked, `?hz=90` asks for another frame rate, `?warm=0` skips the warm-up.
 
 Every push to a branch other than `main` is served at `https://BRANCH-nj-site.ddewaide.workers.dev/vr/`.

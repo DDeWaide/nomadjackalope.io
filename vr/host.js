@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '05faffe7', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '59d380cc', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -328,7 +328,7 @@ VR.input = (dt, xf) => {
       const h = hands[s.handedness === 'left' ? 0 : s.handedness === 'right' ? 1 : i % 2], pose = xf.getPose(s.targetRaySpace, ref); h.src = s; h.side = s.handedness; if (!pose) return; h.on = true;
       h.m.fromArray(pose.transform.matrix).premultiply(xrToRig); h.p.setFromMatrixPosition(h.m); h.d.set(0, 0, -1).transformDirection(h.m); h.g.matrix.copy(h.m); h.g.matrixWorldNeedsUpdate = true;
       const gp = s.gamepad; if (!gp) return; const b = k => (gp.buttons[k] ? gp.buttons[k].value > .55 || gp.buttons[k].pressed : false), ax = gp.axes.length > 3 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0] || 0, gp.axes[1] || 0], me = hands.indexOf(h);
-      if (h === hands[0]) ls = ax; else rs = ax; const t = b(0), g = b(1); if (edge(h, 't', t)) { aimHand = me; trig = 1; } if (t) inp.actHeld = 1; if (edge(h, 'g', g)) inp.act2 = 1; if (g) { inp.act2Held = 1; grips++; }
+      if (h === hands[0]) ls = ax; else rs = ax; /* bare hands have one button, the pinch: the right one is the trigger, the left one the grip */ const bare = !!s.hand && me === 0 && list.length > 1, t = !bare && b(0), g = bare ? b(0) : b(1); if (edge(h, 't', t)) { aimHand = me; trig = 1; } if (t) inp.actHeld = 1; if (edge(h, 'g', g)) inp.act2 = 1; if (g) { inp.act2Held = 1; grips++; }
       if (edge(h, 'a', b(4))) inp.act = 1; if (b(4)) inp.actHeld = 1; if (edge(h, 'b', b(5))) inp.pause = 1; if (edge(h, 's', b(3))) VR.on && VR.on('stick', me);
     });
     if (!hands[aimHand].on) aimHand = hands[1].on ? 1 : 0; const h = hands[aimHand]; if (h.on) ray = { o: h.p, d: h.d };
@@ -831,7 +831,7 @@ VR.offscreen = () => {
   vr.onclick = () => go(false); ar.onclick = () => go(true); look.onclick = () => { document.body.classList.add('look'); $$('c').focus(); if (VR.state.fp.ok || VR.state.kn.ok) VR.unlock && VR.unlock(); };
   const ask = async () => { if (!navigator.xr) return false; const s = m => navigator.xr.isSessionSupported(m).catch(() => false); const v = await s('immersive-vr'); vr.hidden = !v; ar.hidden = !(await s('immersive-ar')); return v; };
   VR.pageStep = () => { if (VR.dead) { note.textContent = VR.dead; vr.hidden = ar.hidden = look.hidden = true; return; } const S = VR.state, f = S.fp, k = S.kn; note.textContent = f.ok && k.ok ? (can ? 'Both games are packed. Put the headset on.' : 'Both games are packed.' + (can === false ? ' This browser has no headset. Open this page in the Quest browser.' : '')) : f.ok ? 'Fliegenpilz is ready.' + (k.err ? ' Krampusnacht could not be opened: ' + k.err : ' Krampusnacht is still being packed.') : f.err ? 'Fliegenpilz could not be opened: ' + f.err : 'Packing the chest'; };
-  VR.pageLog = () => { const e = $$('log'), l = meter.log.slice(0, 3); e.hidden = !l.length; e.textContent = l.map(o => `${o.when} ${o.game}: ${o.fps} of ${o.rate} fps, ${o.missed} % missed, slowest ${o.worst} ms, work ${o.cpu} ms, ${o.calls} calls, ${Math.round(o.tris / 1000)}k triangles, ${o.tier}/${o.level}, eye ${o.eye}, build ${o.build}`).join('  |  '); }; VR.pageLog();
+  VR.pageLog = () => { const e = $$('log'), l = meter.log.slice(0, 3); e.hidden = !l.length; e.textContent = l.map(o => `${o.when} ${o.game}: ${o.fps} of ${o.rate} fps, ${o.missed} % missed, slowest ${o.worst} ms, work ${o.cpu} ms, ${o.calls} calls, ${Math.round(o.tris / 1000)}k triangles, ${o.tier}/${o.level}, eye ${o.eye}${o.sizeWorks ? ' at ' + Math.round(o.size * 100) + ' %' : ''}, pictures ${o.packed || 'plain'}, build ${o.build}`).join('  |  '); }; VR.pageLog();
   ask().then(v => { can = v; look.hidden = !!VR.dead; VR.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; })); setInterval(VR.pageStep, 400); }
 
 /* ---------- Start ---------- */

@@ -1,6 +1,6 @@
 # Progress
 
-Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2026 Damon said to build straight through without stopping at the gates and to review later, and to make the graphics as good as they can be. **Nobody has seen this in a headset yet.** Everything below was checked in software rendering and in an emulated Quest 3.
+Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2026 Damon said to build straight through without stopping at the gates and to review later, and to make the graphics as good as they can be. **Nobody has seen this in a headset yet.** Everything below was checked in software rendering, in an emulated Quest 3 and on a desktop graphics card (RTX 3090).
 
 ## Where it stands (Dec 24, 2026)
 
@@ -22,12 +22,14 @@ Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2
 | Colors in the flight are a little less loud than on the flat page | Large areas of pure color are tiring close to the eyes | `vrGrade` in `20_fp.js` |
 | The white flash between take-off and flight is a fade to night blue | A white flash is unpleasant in a dark room on the head | `vrGrade` in `20_fp.js` |
 | The kaleidoscope covers the parlour's walls, not the view | A picture that turns with the whole view makes people sick | `KAL` in `40_room.js` |
-| Both title pictures lean on the closed chest instead of being on its doors | The doors face away from a seated player's eyes | `VR.furnish` in `45_flow.js` |
+| Both title pictures lean on the closed chest instead of being on its doors. They are photographs of the miniatures with each game's own lettering | The doors face away from a seated player's eyes, and the flat pages' share pictures were cut off in the frames | `VR.furnish` and `drawCard` in `45_flow.js`, `vr/cards/` |
 | Ten candles on the chest's rim. In Krampusnacht they are his strength | The counter becomes part of the room | `VR.dress` in `45_flow.js` |
 | Trigger: does the thing at hand, or, with the pointer on the miniature and no stick, sends him there | One button for both ways of playing | `VR.input` in `14_input.js` |
 | The table is set from the height of the eyes when the session starts | Works seated and standing | hold both grips: the sticks move table and size |
 | Sound comes from the chest, music from all around | The world is in the box | `VR.hear` in `48_warm.js` |
-| If frames are missed for four seconds, quality steps down by itself (sharper middle only, slower shadows, fewer flakes) | Smooth is worth more than sharp | `50_stats.js` |
+| If frames are missed for four seconds, quality steps down by itself: a smaller picture where the browser can do that live, sharper in the middle only, slower shadows, fewer flakes. The step is remembered for the next visit | Smooth is worth more than sharp | `50_stats.js` |
+| Large painted pictures are packed on the graphics chip as they arrive (ASTC on the headset, BC7 on a PC), a quarter of the memory. A test picture decides whether the chip does it right | Less memory, so the browser is less likely to close the page, and less to fetch for every pixel | `?pack=0`, `11_squeeze.js` |
+| Bare hands work too: right pinch is the trigger, left pinch the grip, no stick | It costs nothing | `14_input.js` |
 
 ## Measured (software rendering; whole frame means both eyes, shadows and room)
 
@@ -42,6 +44,9 @@ Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2
 
 - Fliegenpilz's test player finishes the woods through the VR page (56 logs, 8 reindeer, 12 mushrooms, take-off after 235 seconds of play), the reckless one catches no reindeer, the pilot lights 40 of 40 chimneys and reaches the end.
 - Krampusnacht's test player takes 17 of 17 children. The wreck test leaves nothing standing and every child where it was.
+- Pictures: 484 MB as they arrive, 121 MB packed (33 pictures, 1.2 seconds on the desktop card). ASTC blocks from the page's shader were unpacked by another program: they differ from the picture that went in by 42 dB, which the eye does not see. The ASTC path itself has not run on a headset chip.
+- Time on the desktop graphics card for the pixels of one eye at 2016 by 2112: 0.29 ms Fliegenpilz's camp, 0.31 ms the height of the trip, 0.29 ms the flight, 0.24 ms Krampusnacht. A Quest 3 is very roughly 14 to 20 times slower than that card, so both eyes would take 7 to 12 ms of the 13.9 ms a frame has, before the headset's own savings at the edges. That is an estimate, not a measurement.
+- Both games are packed 8 seconds after opening the page on that PC.
 - Shaders: compiled before play. One or two small ones are still compiled later.
 - Five switches between the games: no growth in shaders or pictures.
 - The flat games' folders are byte for byte as on `main`.
@@ -49,7 +54,7 @@ Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2
 ## Open
 
 - Everything only a headset can tell: frame rate, comfort, reach of the sticks, size of the lettering, brightness, sound balance.
-- Memory of the graphics chip: about 420 MB of pictures for Krampusnacht by calculation. If the browser closes the page on the headset, keep only the nearest rooms.
+- Whether the headset's browser changes the picture's size live (`requestViewportScale`). The emulator does not. If it does not either, the next visit starts smaller.
 - Quest 2 is over its own budget of 400,000 triangles; the lowest tier helps with sharpness and shadows only.
 
 ## How to look at it
