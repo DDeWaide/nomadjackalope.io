@@ -1,0 +1,13 @@
+{
+  // Test builds only. Every branch other than main gets its own address on Cloudflare:
+  //   https://BRANCH-nj-site.ddewaide.workers.dev
+  // The live site is GitHub Pages on main and has nothing to do with this file.
+  "name": "nj-site",
+  "compatibility_date": "2026-12-01",
+  // the whole site at that branch, minus what .assetsignore in the root leaves out
+  "assets": { "directory": "..", "not_found_handling": "404-page" },
+  // the bare nj-site address stays off: only previews are served
+  "workers_dev": false,
+  "preview_urls": true,
+  "previews": {}
+}
