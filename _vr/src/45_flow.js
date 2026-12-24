@@ -15,7 +15,7 @@ let Rm = null; const topG = new THREE.Group(), opening = { t: 0, want: 0 }; cons
 const DOORS = [{ id: 'kn', name: 'Krampusnacht', line: 'Be Krampus for one night. Blood and gore.', art: '/krampusnacht/og.jpg' }, { id: 'fp', name: 'Fliegenpilz', line: 'A woodsman, red mushrooms, reindeer. Strong colors.', art: '/fliegenpilz/og.jpg' }];
 VR.furnish = async tell => {
   Rm = typeof Room !== 'undefined' && VR.q.get('room') !== '0' ? Room : Stub; try { await Rm.load('/vr/room/', tell); } catch (e) { console.error('room', e); Rm = Stub; await Rm.load(); }
-  for (const g of [Rm.shell, Rm.table, Rm.chest]) { g.traverse(m => { if (m.material) for (const q of [].concat(m.material)) if (q.userData.vr === undefined) q.userData.vr = false; }); rigS.add(g); } Rm.setTable(seat.H); Rm.shell.position.y = -seat.H; Rm.open(0); Rm.candles && Rm.candles(null);
+  for (const g of [Rm.shell, Rm.table, Rm.chest]) { g.traverse(m => { if (m.material) for (const q of [].concat(m.material)) if (q.userData.vr === undefined) q.userData.vr = false; }); rigS.add(g); } Rm.setTable(seat.H); Rm.shell.position.y = -seat.H; Rm.open(0); Rm.candles && Rm.candles(10);
   /* the two titles are framed pictures that lean on the closed chest */
   rigS.add(topG); ui.cards = DOORS.map((d, i) => { const p = new Plate(.60, .47, 1400, { parent: topG, order: 30 }); d.im = new window.Image(); d.im.src = d.art; p.mat.depthWrite = true; p.mesh.position.set((i ? 1 : -1) * .325, .60, -.02); p.mesh.rotation.set(-.24, (i ? -1 : 1) * .20, 0, 'YXZ'); return { mesh: p.mesh, p, d, f: () => VR.choose(d.id) }; });
   Rm.wings.forEach((m, i) => { m.material = wing[i].mat; }); VR.skyDef = Rm.sky.map(m => m.material);
@@ -42,6 +42,8 @@ VR.on = (ev, a) => {
   if (ev === 'pause' || ev === 'hidden') { if (VR.mode === 'play') { VR.mode = 'pause'; VR.cur.pause(true); menuPause(); } else if (VR.mode === 'pause' && ev === 'pause') { ui.panel(); VR.cur.pause(false); VR.mode = 'play'; } }
   else if (ev === 'seat') { if (Rm) { Rm.setTable(seat.H); Rm.shell.position.y = -seat.H; } }
   else if (ev === 'stick' && a === 1 && !inp.both) seat.ready = false;
+  else if (ev === 'stick' && a === 0 && !inp.both) { meter.on = !meter.on; meter.show = 0; }
+  else if (ev === 'stats') { if (!meter.rec) VR.record(); }
   else if (ev === 'left') { if (VR.mode === 'play') { VR.mode = 'pause'; VR.cur.pause(true); menuPause(); } document.body.classList.remove('in'); }
   else if (ev === 'entered') { document.body.classList.add('in'); }
   VR.page && VR.page(ev, a);
@@ -55,8 +57,8 @@ const roomS = { time: 0, k: 0, snap: null, mood: 'doors', trip: 0, gentle: false
 VR.dress = dt => {
   if (!Rm) return; const g = VR.cur; opening.t += Math.sign(opening.want - opening.t) * Math.min(Math.abs(opening.want - opening.t), dt / (opening.want ? 2.6 : 1.5)); const t = opening.t, e = t * t * (3 - 2 * t); Rm.open(e); { const q = vrStep(.0, .28, t); topG.visible = q < 1; topG.position.y = -.5 * q * q; topG.scale.setScalar(1 - .25 * q); } VR.fade = vrStep(.35, 1, t);
   if (VR.mode === 'opening' && opening.t > .82) VR.mode = 'play'; if (VR.mode === 'closing' && opening.t < .02) { VR.mode = 'doors'; VR.stage = false; VR.cur = null; Rm.sky.forEach((m, i) => { m.material = VR.skyDef[i]; }); }
-  VR.uiStep(dt); if (ui.cards && opening.t < .5) ui.cards.forEach(drawCard); const h = VR.hudNow;
+  VR.uiStep(dt); VR.statsDraw(dt); if (ui.cards && opening.t < .5) ui.cards.forEach(drawCard); const h = VR.hudNow;
   if (VR.mode === 'play' && h && h.end && !ui.menuOn) { const E = h.end; ui.panel(E.title, [].concat(E.text || [], E.lines || []), [{ t: 'Again', f: () => { ui.panel(); g.start(true); } }, { t: 'Close the chest', f: () => VR.toDoors() }]); }
-  const n = h && g.id === 'kn' ? Math.ceil((h.hp || 0) / 10) : null; if (n !== candleN) { candleN = n; Rm.candles && Rm.candles(n); }
+  const n = h && g.id === 'kn' ? Math.ceil((h.hp || 0) / 10) : 10; if (n !== candleN) { candleN = n; Rm.candles && Rm.candles(n); }
   roomS.time = VR.now; roomS.mood = g && VR.stage ? g.id : 'doors'; roomS.k = h && h.k ? h.k * e : 0; roomS.trip = h && h.trip || 0; roomS.night = h && h.night || 0; roomS.gentle = VR.soft; roomS.snap = VR.snapT || null; Rm.update && Rm.update(dt, roomS); Rm.shell.visible = !VR.ar;
 };

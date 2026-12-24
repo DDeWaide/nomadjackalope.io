@@ -4,6 +4,7 @@
 const WIN = { x: .65, z: .5, y0: -.06 };
 VR.u = {
   vrBox: { value: new THREE.Matrix4() },      /* world to rig metres */
+  vrRoom: { value: new THREE.Matrix4() },     /* and back */
   vrHead: { value: new THREE.Vector3() },     /* the middle of the head, in world units */
   vrHero: { value: new THREE.Vector4() },     /* the one to keep in sight: position, and the radius of the hole in front of him */
   vrWin: { value: new THREE.Vector4(WIN.x, WIN.z, WIN.y0, .075) },   /* half width, half depth, floor, width of the dark band */
@@ -13,13 +14,26 @@ VR.u = {
 VR.eyes = false; VR.clipHW = null; VR.lookId = 'host';
 VR.look.host = { glsl: 'vec3 vrGrade(vec3 c){ return c; }', uniforms: {} };
 
-VR.optOf = m => { const o = m.userData && m.userData.vr; return o === false ? { cut: false, grade: false } : Object.assign({ cut: true, grade: true, see: false }, o || {}); };
-const VR_VERT = (cut, hw) => `
+VR.optOf = m => { const o = m.userData && m.userData.vr; return o === false ? { cut: false, grade: false } : Object.assign({ cut: true, grade: true, see: false, grow: true }, o || {}); };
+/* Whatever stands in the world by the hundred (trees, houses, fences) folds away at the window's edges and grows up out of the
+   ground as it comes in, like a pop-up book. Without this a tree at the front edge is a black shape cut in half.
+   These names come first in every cut shader, so a game's own shader may call vrPop() for things that sit on such a tree. */
+const VR_DECL = `uniform mat4 vrBox, vrRoom; uniform vec4 vrWin; varying highp vec3 vrP; varying highp vec3 vrW;
+float vrGrowK(vec3 b){ return smoothstep(-.012, .105, vrWin.y - b.z) * smoothstep(-.03, .055, vrWin.x - abs(b.x)) * smoothstep(-.11, .0, b.z + vrWin.y); }
+float vrPop(inout vec3 w){ vec3 b = (vrBox * vec4(w, 1.)).xyz; float k = vrGrowK(b); b.y = mix(min(b.y, .05), b.y, k); w = (vrRoom * vec4(b, 1.)).xyz; return k; }
+`;
+const VR_GROW = `
+#ifdef USE_INSTANCING
+  { vec3 b_ = (vrBox * (modelMatrix * vec4(instanceMatrix[3].xyz, 1.))).xyz; float k_ = vrGrowK(b_);
+    if (k_ < 1.) { k_ = k_ * (1. + .35 * sin(k_ * 3.1416) * k_); b_.y = clamp(b_.y, -.05, .05); vrP = b_ + (vrP - b_) * k_; vrW = (vrRoom * vec4(vrP, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vrW, 1.); } }
+#endif
+`;
+const VR_VERT = (cut, hw, grow) => `
 ${hw ? 'out highp float gl_ClipDistance[5];' : ''}
-${cut ? 'uniform mat4 vrBox; uniform vec4 vrWin; varying highp vec3 vrP; varying highp vec3 vrW;' : ''}
 void main(){ vr_main_();
 ${cut ? `  { highp vec4 c_ = gl_Position; highp vec3 v_ = vec3((c_.x + projectionMatrix[2][0] * c_.w) / projectionMatrix[0][0], (c_.y + projectionMatrix[2][1] * c_.w) / projectionMatrix[1][1], -c_.w);
     vrW = v_ * mat3(viewMatrix) + cameraPosition; vrP = (vrBox * vec4(vrW, 1.)).xyz; }
+  ${grow ? VR_GROW : ''}
   ${hw ? 'gl_ClipDistance[0] = vrWin.x - vrP.x; gl_ClipDistance[1] = vrWin.x + vrP.x; gl_ClipDistance[2] = vrWin.y - vrP.z; gl_ClipDistance[3] = vrWin.y + vrP.z; gl_ClipDistance[4] = vrP.y - vrWin.z;' : ''}` : `${hw ? 'for (int i_ = 0; i_ < 5; i_++) gl_ClipDistance[i_] = 1.;' : ''}`}
 }`;
 const VR_FRAG = (o, look, hw) => `
@@ -30,7 +44,7 @@ void main(){
 ${o.cut && !hw ? '  if (abs(vrP.x) > vrWin.x || abs(vrP.z) > vrWin.y || vrP.y < vrWin.z) discard;' : ''}
 ${o.see ? `  if (vrHero.w > 0.) { vec3 a_ = vrHero.xyz - vrHead, b_ = vrW - vrHead; float t_ = dot(a_, b_) / dot(a_, a_); if (t_ < .985 && t_ > .1 && vrW.y > vrHero.y - .65) { float r_ = length(b_ - a_ * t_) / (vrHero.w * (.35 + .65 * t_)); if (r_ < 1.) { float k_ = smoothstep(.62, 1., r_) * smoothstep(.985, .97, t_) + smoothstep(.97, .985, t_); if (k_ < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .001) discard; } } }` : ''}
   vr_main_();
-${o.cut ? `  float e_ = min(vrWin.x - abs(vrP.x), vrP.z > 0. ? vrWin.y - vrP.z : (vrWin.y + vrP.z)${o.add ? ' * .45' : ' + 9. * vrHaze.w'}); e_ = smoothstep(0., vrWin.w, e_); e_ *= e_ * (3. - 2. * e_);
+${o.cut ? `  float e_ = min(vrWin.x - abs(vrP.x), vrP.z > 0. ? (vrWin.y - vrP.z) * 3.4 : (vrWin.y + vrP.z)${o.add ? ' * .45' : ' + 9. * vrHaze.w'}); e_ = smoothstep(0., vrWin.w, e_); e_ *= e_ * (3. - 2. * e_);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, vrHaze.rgb, vrHaze.w * ${o.add ? '0.' : 'smoothstep(-vrWin.y + .20, -vrWin.y + .01, vrP.z)'});` : ''}
 ${o.grade ? '  gl_FragColor.rgb = vrGrade(max(gl_FragColor.rgb, 0.));' : ''}
 ${o.cut ? `  gl_FragColor.rgb *= e_ * vrDim; ${o.fade ? 'gl_FragColor.a *= e_;' : ''}` : ''}
@@ -42,7 +56,7 @@ VR.patch = (s, m) => {
   if (m.blending === THREE.AdditiveBlending) o.add = true; if (m.transparent && m.blending !== THREE.AdditiveBlending) o.fade = true;
   if (!vrMain.test(s.vertexShader) || !vrMain.test(s.fragmentShader)) { console.warn('VR: no main in', m.type, m.name); return; }
   Object.assign(s.uniforms, VR.u, o.grade ? look.uniforms : {});
-  s.vertexShader = s.vertexShader.replace(vrMain, 'void vr_main_(){') + VR_VERT(o.cut, hw);
+  s.vertexShader = (o.cut ? VR_DECL : '') + s.vertexShader.replace(vrMain, 'void vr_main_(){') + VR_VERT(o.cut, hw, o.cut && o.grow);
   if (o.cut || o.grade || o.see) s.fragmentShader = s.fragmentShader.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw);
 };
 { const P = THREE.Material.prototype, key0 = P.customProgramCacheKey;

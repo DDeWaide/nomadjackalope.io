@@ -18,12 +18,16 @@ def top():
     for i in range(6):
         a, b = zs[i], zs[i + 1]; tone = tuple(rng.uniform(.80, 1.16) * np.array([1, rng.uniform(.95, 1.03), rng.uniform(.9, 1.05)])); spans = [(X0 + bb, X1 - bb)] if i == 5 or b <= fz0 or a >= fz1 - .001 else [(X0 + bb, fx0), (fx1, X1 - bb)]
         if i == 0: b0 = b; spans = [(X0 + bb, X1 - bb)]
-        o += [q for s in spans for q in board(*s, a, b, 1.25 if i == 5 else .55 if i == 0 else .95, 6 if len(spans) == 1 else 2, col=tone)]
+        cut = lambda s: [(s[0] + (s[1] - s[0]) * j / 3, s[0] + (s[1] - s[0]) * (j + 1) / 3) for j in range(3)] if s[1] - s[0] > 1.5 else [s]
+        for s in spans:
+            q = [p for c in cut(s) for p in board(*c, a, b, 1.5 if i == 5 else .60 if i == 0 else 1.05, 2, col=tone)]
+            for p in q: p.W = p.P + np.array([i * 3.7, 0, i * 5.1])      # one plank: the grain runs on
+            o += q
     for s in (-1, 1):      # the end boards run the other way
         q = board(Z0 + m, Z1 - m, 0, bb - m, .8, 3, col=tuple(rng.uniform(.85, 1.1) * np.ones(3))); move(q, y=-Y); axes(q, ZR, YR, (-1, 0, 0)) if s > 0 else axes(q, (0, 0, -1), YR, XR); a, b = bounds(q); move(q, (X1 - m - b[0]) if s > 0 else (X0 + m - a[0]), Y, (Z0 + m - a[2])); o += q
         o += [k for z in (-.66, -.36, -.07, .21, .48, .69) for k in shared(nails([(s * (1.48 - bb * .55), Y + .0004, z)], .0050, .18, 7, (0, 1, 0)), 'peg')]
     # the moulded edge
-    P = path([(-.034, -.0500), (-.030, -.0460)], arc(-.0220, -.0400, .0065, -90, 0, 2), [(-.0150, -.0345)], arc(-.0125, -.0185, .0135, -80, 60, 6), arc(-.0118, -.0060, .0058, -10, 90, 3)); e = sweep(P, [(X0 + 0, -Z1), (X1, -Z1), (X1, -Z0), (X0, -Z0)], True, mat='oak', rt=OAK, dens=.9); axes(e, XR, (0, 0, -1), YR); move(e, y=Y - .0002); o += e
+    P = path([(-.034, -.0500), (-.030, -.0460)], arc(-.0220, -.0400, .0065, -90, 0, 2), [(-.0150, -.0345)], arc(-.0125, -.0185, .0135, -80, 60, 6), arc(-.0118, -.0060, .0058, -10, 90, 3)); xs = [X0 + (X1 - X0) * j / 3 for j in range(4)]; e = sweep(P, [(x, -Z1) for x in xs] + [(X1, 0)] + [(x, -Z0) for x in xs[::-1]] + [(X0, 0)], True, mat='oak', rt=OAK, dens=1.0); axes(e, XR, (0, 0, -1), YR); move(e, y=Y - .0002); o += e
     # apron with a scalloped lower edge
     for (x0, z0, x1, z1) in ((-1.26, .62, 1.26, .62), (1.26, -.62, -1.26, -.62), (1.26, .62, 1.26, -.62), (-1.26, -.62, -1.26, .62)):
         L = math.hypot(x1 - x0, z1 - z0); n = int(L / .21); t = np.linspace(0, L, n * 6 + 1); low = -.150 + .022 * np.abs(np.sin(t / L * n * np.pi)) ** .8; g = grid(np.stack([np.stack([t, low, np.zeros_like(t)], 1), np.stack([t, np.full_like(t, -.048), np.zeros_like(t)], 1)], 1), np.tile([0, 0, 1.], (len(t), 2, 1)), t, np.array([0, .10]), mat='oak', rt=OAK, dens=.3); d = np.array([(x1 - x0) / L, 0, (z1 - z0) / L]); q = [g]; axes(q, d, YR, np.cross(d, YR)); move(q, x0, Y, z0); o += fixwind(wood(q, 'x'))

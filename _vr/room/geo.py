@@ -213,9 +213,9 @@ def tin(H, px, n, hole=None, edge=.03, keep=None, err0=0.):
 def cavity(H, px, r=.004):
     """1 = stands proud, 0 = lies in a groove, .5 = flat"""
     s = r * px; d = H - ndi.gaussian_filter(H, s, mode='nearest'); return np.clip(.5 + d / (r * 1.3), 0, 1)
-def relief(H, px, n, hole=None, mask=None, step=None, edge=.03, keep=None, floor=None, W=None, err=.0009, **k):
+def relief(H, px, n, hole=None, mask=None, step=None, edge=.03, keep=None, floor=None, W=None, err=.0009, ground=None, **k):
     """a carved panel in the x-y plane, facing +z, lower left corner at 0. H in metres"""
-    ny, nx = H.shape; w, h = (nx - 1) / px, (ny - 1) / px; Hs = ndi.gaussian_filter(H, .0004 * px, mode='nearest'); gy, gx = np.gradient(Hs, 1 / px); NN = nrm(np.stack([-gx, -gy, np.ones_like(gx)], -1)); cav = cavity(H, px); lo_, hi_ = (H.min() if floor is None else floor), H.max(); hg = np.clip((H - lo_) / max(hi_ - lo_, 1e-6), 0, 1); mask = np.zeros_like(H) if mask is None else mask
+    ny, nx = H.shape; w, h = (nx - 1) / px, (ny - 1) / px; Hs = ndi.gaussian_filter(H, .0004 * px, mode='nearest'); gy, gx = np.gradient(Hs, 1 / px); NN = nrm(np.stack([-gx, -gy, np.ones_like(gx)], -1)); cav = cavity(H, px); lo_, hi_ = (H.min() if floor is None else floor), H.max(); hg = np.clip((H - lo_) / max(hi_ - lo_, 1e-6), 0, 1); hg = hg if ground is None else np.where(ground, 0., np.maximum(hg, .2)); mask = np.zeros_like(H) if mask is None else mask
     pts, F, e = tin(H, px, n, hole, edge, keep, err); xi, yi = pts[:, 0].astype(int), pts[:, 1].astype(int); P = np.stack([pts[:, 0] / px, pts[:, 1] / px, H[yi, xi]], 1); K = np.stack([cav[yi, xi], hg[yi, xi], mask[yi, xi], np.zeros(len(xi))], 1); lo = Patch(P, NN[yi, xi], P[:, :2], F, w, h, K=K, **k)
     s = max(1, int(round((step or .001) * px))); ys = np.unique(np.r_[np.arange(0, ny, s), ny - 1]); xs = np.unique(np.r_[np.arange(0, nx, s), nx - 1]); G = Hs[np.ix_(ys, xs)]; X, Y = np.meshgrid(xs / px, ys / px); a, b = len(ys), len(xs); id = np.arange(a * b).reshape(a, b); q = np.stack([id[:-1, :-1], id[:-1, 1:], id[1:, 1:], id[1:, :-1]], -1).reshape(-1, 4)
     if hole is not None: cx = ((xs[:-1] + xs[1:]) / 2).astype(int); cy = ((ys[:-1] + ys[1:]) / 2).astype(int); q = q[~hole[np.ix_(cy, cx)].ravel()]

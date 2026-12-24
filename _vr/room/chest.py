@@ -121,7 +121,7 @@ def lid():
     edge(tw, 16, 0, ps); edge(td - 2 * bw + .012, 10, 0, pv)
     for x in (bw / 2, tw - bw / 2):
         for y in (bw / 2, td - bw / 2): c.H[int((y - bw / 2 + .011) * px):int((y + bw / 2 - .011) * px), int((x - bw / 2 + .011) * px):int((x + bw / 2 - .011) * px)] = 0; c.rosette((x, y), .034, 8, .0085); c.ring((x, y), .0375, .0022, .003)
-    c.bar(bw - .001, bw - .001, tw - bw + .001, td - bw + .001, .0050, .006); c.sink(bw + .010, bw + .010, tw - bw - .010, td - bw - .010, .0040, .003); mx, my = tw / 2, td / 2; f0 = .0010
+    c.bar(bw - .001, bw - .001, tw - bw + .001, td - bw + .001, .0050, .006); c.sink(bw + .010, bw + .010, tw - bw - .010, td - bw - .010, .0046, .003); mx, my = tw / 2, td / 2; f0 = .0010
     def paint(m, sl): c.M[sl] = np.maximum(c.M[sl], m)
     rng = np.random.default_rng(24)      # painted: fine rays, a ring of moons, stars
     sl, X, Y = c.win(bw + .012, bw + .012, tw - bw - .012, td - bw - .012); r = np.hypot(X - mx, Y - my); an = np.arctan2(Y - my, X - mx); k = 48; q = np.abs(((an / (2 * np.pi) * k) % 1) - .5) * 2 * np.pi / k * r; ln = np.where((np.round(an / (2 * np.pi) * k - .5).astype(int) % 2) == 0, .345, .305); paint((q < .0010 * (1 - .6 * (r - .2) / .15)) & (r > .215) & (r < ln), sl); paint((np.abs(r - .206) < .0014) | (np.abs(r - .2115) < .0007), sl); pts = []
@@ -133,7 +133,7 @@ def lid():
         R_ = (.0105, .0068, .0048, .0048)[j % 4]; sl, X, Y = c.win(p[0] - R_, p[1] - R_, p[0] + R_, p[1] + R_); r = np.hypot(X - p[0], Y - p[1]) / R_; a = np.arctan2(Y - p[1], X - p[0]) + .2 * (j % 5); n = 8 if j % 4 == 0 else 6 if j % 4 == 1 else 4; k = np.pi / n; z = np.abs(((a) % (2 * k)) - k) / k; paint(r < .16 + .84 * z ** 3.2, sl)
     cv.medal(c, (mx, my), .185, 1.); c.H = np.where(np.hypot(*(np.meshgrid(np.arange(nx) / px - mx, np.arange(ny) / px - my))) < .186, c.H, c.H); c.ring((mx, my), .191, .0055, .0065, .001); n = 40
     for i in range(n): a = i * 2 * math.pi / n; c.dome((mx + .1995 * math.cos(a), my + .1995 * math.sin(a)), .0044, .0050, base=.001)
-    top = relief(c.hand(.00015).H, px, 1900, mask=c.M, step=.0014, edge=.12, mat='gildnight', rt=(.8, .5, 1), dens=.80); axes(top, XR, (0, 0, -1), YR); move(top, -tw / 2, LIDY + T, .5945); o += top
+    G0 = c.H < .0021; top = relief(c.hand(.00015).H, px, 1900, mask=c.M, ground=G0, step=.0014, edge=.12, mat='gildnight', rt=(.8, .5, 1), dens=.80); axes(top, XR, (0, 0, -1), YR); move(top, -tw / 2, LIDY + T, .5945); o += top
     # ----- the edge all round, and brass over the corners
     P = path([(.0000, .0)], [(.0000, .0045)], arc(-.0005, .0105, .0062, -60, 60, 4), [(.0008, .0172)], arc(.0008, .0262, .0088, 270, 360, 3) * [1, 1], [(.0098, .0300)], arc(-.0002, .0300, .0100, 0, 90, 5), [(-.0080, .0402), (-.0110, .0432)], arc(-.0170, .0432, .0060, 0, 90, 3), arc(-.0170, .0402, .0090, 90, 180, 4), [(-.0268, .0385), (-.0330, .0385)]); P[:, 0] -= .0040; w_, z0, z1 = .7035, .519, -.6335; rp = [(w_, z1), (w_, z0), (-w_, z0), (-w_, z1)]; e = sweep(P, rp, True, sharp=48, mat='walnut', rt=(0, .5, 0), dens=.85); axes(e, XR, (0, 0, -1), YR); move(e, y=LIDY); o += e
     Q = offset(P[4:-2], .0013); Lc = .085

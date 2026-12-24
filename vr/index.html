@@ -26,6 +26,7 @@ button:hover{background:linear-gradient(180deg,#9b2c1b,#651409)}button:focus-vis
 button.alt{background:rgba(28,17,9,.86);font-weight:400;font-family:"IM Fell English",Georgia,serif;font-size:clamp(16px,1.7vw,20px);padding:14px 20px}
 button[hidden]{display:none}
 #note{margin:0;max-width:62ch;font-size:clamp(15px,1.5vw,18px);line-height:1.4;color:#dccba6}
+#log{margin:0;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#e2b15c;max-width:96ch;user-select:text}
 #warn{margin:0;font-style:italic;font-size:15px;color:#c9b48a}
 body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body.look #page>*{pointer-events:none}
 #keys{position:fixed;left:16px;bottom:14px;margin:0;font-size:15px;color:#e6d6b4;opacity:0;transition:opacity .4s;text-shadow:0 1px 6px #000;pointer-events:none}body.look #keys{opacity:.8}
@@ -38,12 +39,13 @@ body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body
   <h1>The Showman's Chest<small>Krampusnacht and Fliegenpilz, alive in a box on your table</small></h1>
   <div class="row"><button id="vr" hidden>Enter VR</button><button id="ar" class="alt" hidden>On my own table</button><button id="look" class="alt" hidden>Look without a headset</button></div>
   <p id="note">Packing the chest</p>
+  <p id="log" hidden></p>
   <p id="warn">Krampusnacht: blood and gore, not for small children. Fliegenpilz: strong, moving colors. Real fly agarics are poisonous.</p>
 </main>
 <p id="keys">WASD to walk, Space to act, E for the second thing, Shift to creep, click to send him, right-drag to lean, wheel to come closer, Esc to pause</p>
 <script src="/fliegenpilz/three.min.js"></script>
-<script src="host.js?v=9a4dca01"></script>
-<script src="fp.js?v=9a4dca01" async></script>
-<script src="kn.js?v=9a4dca01" async></script>
+<script src="host.js?v=823b2253"></script>
+<script src="fp.js?v=823b2253" async></script>
+<script src="kn.js?v=823b2253" async></script>
 </body>
 </html>
