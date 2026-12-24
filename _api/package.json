@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "scripts": { "deploy": "wrangler deploy", "test": "node test/test_worker.mjs" },
+  "devDependencies": { "wrangler": "^4.177.0" }
+}

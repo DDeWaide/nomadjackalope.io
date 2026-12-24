@@ -24,14 +24,15 @@ If the server is down or not set up, both games simply hide these parts.
 
 ## Set it up (once)
 
-Free plan is enough: 100,000 requests a day. The Worker makes its own tables and its own stamp key on the first visit.
+Free plan is enough: 100,000 requests a day. In the Cloudflare dashboard:
 
-1. Make a D1 database called `nomadjackalope`.
-2. Make a Worker called `nomadjackalope-api` from `worker.js`, with two bindings: `DB` (that database) and `LIMIT` (rate limit, 30 in 60 seconds, as in `wrangler.jsonc`).
-3. Give the Worker the custom domain `api.nomadjackalope.io`. Cloudflare makes the DNS record.
-4. Check: https://api.nomadjackalope.io/scores/krampusnacht answers `{"top":[],"of":0}`.
+1. Workers & Pages > Create application > GitHub, and pick the repo `nomadjackalope.io`.
+2. Project name `nomadjackalope-api` (it must match `wrangler.jsonc`), root directory `_api`, no build command, deploy command `npx wrangler deploy`. Save and Deploy.
+3. Check: https://api.nomadjackalope.io/scores/krampusnacht answers `{"top":[],"of":0}`. The address can take a few minutes the first time.
 
-Claude can do all of this with the Cloudflare connector. By hand it is `npx wrangler deploy` in this folder, after putting the database's id in `wrangler.jsonc`.
+That deploy reads `wrangler.jsonc` and makes the database, the rate limit, the address and its DNS record. The Worker makes its own tables and its own stamp key on the first visit.
+
+From then on, any change pushed to `main` is deployed by itself, whoever pushes it. The pDoom bot pushes to this repo twice a day, so set the Worker's Settings > Build > Build watch paths to `_api/*`, or it redeploys each time. To stop automatic deploys, disconnect the repo on that same page. By hand it is `npm install` and `npx wrangler deploy` in this folder.
 
 ## Look after it
 
@@ -44,4 +45,4 @@ In the D1 database's console on Cloudflare:
 ## Change it
 
 - Another game: add a line to `GAMES` with its shortest and longest time in hundredths of a second. The addresses are then `/scores/NAME` and `/scores/NAME/night`. `_krampusnacht/src/07b_board.js` is the screen to copy.
-- Test: `npm i wrangler`, then `node _api/test/test_worker.mjs` must end with ALL GOOD. It runs in Cloudflare's own local runtime.
+- Test: `npm install`, then `npm test` in this folder must end with ALL GOOD. It runs in Cloudflare's own local runtime.
