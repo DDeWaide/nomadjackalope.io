@@ -38,12 +38,12 @@ def legs():
     vase = path([(.030, 0), (.038, .004), (.040, .012), (.034, .018), (.026, .024), (.030, .034), (.044, .058), (.050, .080), (.046, .098), (.034, .112), (.030, .120), (.036, .126), (.036, .134)])
     for sx in (-1, 1):
         for sz in (-1, 1):
-            x, z = sx * 1.20, sz * .56; k = dict(mat='oak', rt=OAK, dens=.45); b = box(.092, .100, .092, .006, 'y', **k); move(b, x, yt - .050, z); v = lathe(vase, 12, sharp=60, **k); move(v, x, yt - .234, z); sh = lathe([(.0285, 0), (.0285, 1)], 10, **k)
+            x, z = sx * 1.20, sz * .56; k = dict(mat='oak', rt=OAK, dens=.45); b = box(.092, .100, .092, .006, 'y', **k); move(b, x, yt - .050, z); v = lathe(vase, 10, sharp=60, **k); move(v, x, yt - .234, z); sh = lathe([(.0285, 0), (.0285, 1)], 10, **k)
             for p in sh: p.P[:, 1] = np.where(p.P[:, 1] > .5, yt - .234, yb + .160); p.leg_w = (p.P[:, 1] < yt - .3).astype(float) if yt - .234 - (yb + .16) > .02 else np.zeros(len(p.P)); p.P += np.array([x, 0, z])
             low = np.array([p.P[:, 1].min() for p in sh]).min()
             for p in sh: p.leg_w = (np.abs(p.P[:, 1] - low) < 1e-6).astype(float); p.h = .2; p.UV[:, 1] *= .2 / max(p.UV[:, 1].max(), 1e-6)
             f = lathe(path([(.030, .160), (.044, .152), (.046, .144), (.034, .136), (.034, .134)][::-1]), 12, sharp=60, **k) + box(.084, .084, .084, .006, 'y', **k); move(f[-3:], y=.094) if False else None; o += put(b + v, leg=0.) + sh
-            q = lathe(path([(.034, .134), (.034, .137), (.047, .146), (.030, .160)]), 12, sharp=60, **k); bx = box(.086, .082, .086, .006, 'y', **k); move(bx, y=.093); ft = lathe(path([(.030, .0), (.044, .006), (.050, .022), (.044, .040), (.032, .052)]), 12, sharp=60, **k); g = q + bx + ft; move(g, x, yb, z); put(g, leg=1.); o += g
+            q = lathe(path([(.034, .134), (.034, .137), (.047, .146), (.030, .160)]), 10, sharp=60, **k); bx = box(.086, .082, .086, .006, 'y', **k); move(bx, y=.093); ft = lathe(path([(.030, .0), (.044, .006), (.050, .022), (.044, .040), (.032, .052)]), 10, sharp=60, **k); g = q + bx + ft; move(g, x, yb, z); put(g, leg=1.); o += g
     for sx in (-1, 1): s = box(.062, .040, 1.04, .006, 'z', mat='oak', rt=OAK, dens=.35); move(s, sx * 1.20, yb + .093, 0); put(s, leg=1.); o += s
     s = box(2.34, .044, .085, .006, 'x', mat='oak', rt=OAK, dens=.35); move(s, 0, yb + .093, .0); put(s, leg=1.); o += s
     return o

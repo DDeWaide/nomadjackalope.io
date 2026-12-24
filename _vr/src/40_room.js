@@ -147,10 +147,11 @@ const Room = (() => {
   }
   /* a flat panel from its four corners (closed position, rig space), with where it stands when the chest is open */
   const _m = new T.Matrix4(), _v = V3();
-  function matrices(t) { part[1].makeRotationX(-t * Math.PI / 2); part[2].makeRotationY(-t * OPEN); part[3].makeRotationY(t * OPEN); for (let i = 1; i < 4; i++) { const p = pivot[i].position; turn[i].setFromMatrix4(part[i]); part[i].premultiply(_m.makeTranslation(p.x, p.y, p.z)).multiply(_m.makeTranslation(-p.x, -p.y, -p.z)); } }
+  function matrices(t, M) { M[1].makeRotationX(-t * Math.PI / 2); M[2].makeRotationY(-t * OPEN); M[3].makeRotationY(t * OPEN); for (let i = 1; i < 4; i++) { const p = pivot[i].position; if (M === part) turn[i].setFromMatrix4(M[i]); M[i].premultiply(_m.makeTranslation(p.x, p.y, p.z)).multiply(_m.makeTranslation(-p.x, -p.y, -p.z)); } return M; }
+  const wide = matrices(1, [0, 1, 2, 3].map(() => new T.Matrix4()));
   function flat(d, mat, nx, ny, vr) {
     const P = [], O = [], N = [], UVs = [], L = [], I = [], k = d.part, piv = pivot[k].position, q = d.q, rows = d.rows || null, vs = []; for (let j = 0; j <= ny; j++) vs.push(j / ny);
-    const put = (x, y, z, u, v, lu, lv, n) => { P.push(x - (k ? piv.x : 0), y - (k ? piv.y : 0), z - (k ? piv.z : 0)); _v.set(x, y, z); if (k) _v.applyMatrix4(part[k]); O.push(_v.x, _v.y, _v.z); N.push(...n); UVs.push(u, v); L.push(lu, lv); };
+    const put = (x, y, z, u, v, lu, lv, n) => { P.push(x - (k ? piv.x : 0), y - (k ? piv.y : 0), z - (k ? piv.z : 0)); _v.set(x, y, z); if (k) _v.applyMatrix4(wide[k]); O.push(_v.x, _v.y, _v.z); N.push(...n); UVs.push(u, v); L.push(lu, lv); };
     for (const v of vs) for (let i = 0; i <= nx; i++) { const u = i / nx, at = c => (q[0][c] * (1 - u) + q[1][c] * u) * (1 - v) + (q[3][c] * (1 - u) + q[2][c] * u) * v; put(at(0), at(1), at(2), u, vr ? vr[0] + (vr[1] - vr[0]) * v : v, d.l[0] + (d.l[4] ? v : u) * d.l[2], d.l[1] + (d.l[4] ? 1 - u : v) * d.l[3], d.n); }
     if (d.ledge) for (let i = 0; i <= nx; i++) { const u = i / nx, x = q[3][0] * (1 - u) + q[2][0] * u; put(x, d.ledge[0], d.ledge[1], u, vr ? vr[1] : 1, d.l[0] + (d.l[4] ? 1 : u) * d.l[2], d.l[1] + (d.l[4] ? 1 - u : 1) * d.l[3], d.n); }
     const R = ny + (d.ledge ? 1 : 0), w = nx + 1; for (let j = 0; j < R; j++) for (let i = 0; i < nx; i++) { const a = j * w + i; I.push(a, a + 1, a + w + 1, a, a + w + 1, a + w); }
@@ -172,18 +173,18 @@ const Room = (() => {
     U.tEnv.value = P.env; U.tDet.value = P.det; U.tPan.value = P.pan; U.tWin.value = P.win; const blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true; U.tSnap.value = blank; Room.blank = blank;
     add('chest', geom(J, bin, J.mesh.chest), near('chest', { CHEST: 1 }), chest); add('table', geom(J, bin, J.mesh.table), near('table', {}), table); add('shell', geom(J, bin, J.mesh.shell), far('shell'), shell); add('props', geom(J, bin, J.mesh.props), far('props'), shell);
     add('glow', geom(J, bin, J.mesh.glow), new T.ShaderMaterial({ uniforms: { ...KEYS(U), ...box(J.mesh.glow), uWin: { value: new T.Vector4(...J.win) } }, vertexShader: GLOW_V, fragmentShader: GLOW_F }), shell);
-    U.tLit = mats.chest.uniforms.tLit; U.uLm = mats.chest.uniforms.uLm; matrices(1); const pm = r => new T.ShaderMaterial({ uniforms: { ...KEYS(U), uRect: { value: new T.Vector4(...r) }, uArt: { value: 0 }, tArt: { value: blank }, uGain: { value: 1 } }, vertexShader: PAN_V, fragmentShader: PAN_F }), sm = () => new T.ShaderMaterial({ uniforms: KEYS(U), vertexShader: PAN_V, fragmentShader: SKY_F }), Q = J.panels, H = .34 + .065, HA = H + .015 + 1.02;
+    U.tLit = mats.chest.uniforms.tLit; U.uLm = mats.chest.uniforms.uLm; const pm = r => new T.ShaderMaterial({ uniforms: { ...KEYS(U), uRect: { value: new T.Vector4(...r) }, uArt: { value: 0 }, tArt: { value: blank }, uGain: { value: 1 } }, vertexShader: PAN_V, fragmentShader: PAN_F }), sm = () => new T.ShaderMaterial({ uniforms: KEYS(U), vertexShader: PAN_V, fragmentShader: SKY_F }), Q = J.panels, H = .34 + .065, HA = H + .015 + 1.02;
     sky.push(flat(Q.skyB, sm(), 6, 3, [0, H / HA]), flat(Q.skyL, sm(), 6, 6, [(H + .015) / HA, 1])); cards.push(flat(Q.cardL, pm([0, 0, .5, .5]), 4, 2), flat(Q.cardR, pm([.5, 0, .5, .5]), 4, 2)); wings.push(flat(Q.wingL, pm([0, .5, .5, .5]), 4, 2), flat(Q.wingR, pm([.5, .5, .5, .5]), 4, 2));
     ['skyBack', 'skyLid'].forEach((n, i) => sky[i].name = 'room-' + n); ['cardLeft', 'cardRight'].forEach((n, i) => cards[i].name = 'room-' + n); ['wingLeft', 'wingRight'].forEach((n, i) => wings[i].name = 'room-' + n);
     const cl = []; J.candles.forEach((c, i) => { cl.push([[c[0], c[1] + J.ch * .985, c[2]], 0, i, (i * .37) % 1, 1], [[c[0], c[1] + J.ch * 1.05, c[2]], 1, i, (i * .37) % 1, 1], [[c[0], c[1] + J.ch * 1.03, c[2]], 2, i, (i * .37) % 1, 1]); }); flames(cl, chest, 'flames'); meshes.flames.visible = false; flames(J.fires, shell, 'fires');
-    setTable(H0); open(0); candles(null); mood(9); onProgress(1); return Room;
+    const t0 = Math.max(openT, 0); openT = -1; open(t0); if (!placed) setTable(H0); mood(9); onProgress(1); return Room;
   }
 
   /* ---------- what the host calls ---------- */
-  let openT = -1; const now = { lamp: 1, fire: 1, moon: 1, cand: 0, inn: 0, wax: 0 }, ic = V3(1, .75, .45);
-  function setTable(H) { U.uDH.value = H - H0; U.uFloor.value = H; shell.position.set(0, -H, 0); U.uEye0.value.set(0, H + .62, .92); const a = U.uAx.value.set(0, .10 - .62, -.92).normalize(); U.uAy.value.set(1, 0, 0).cross(a); }
+  let openT = -1, placed = false; const now = { lamp: 1, fire: 1, moon: 1, cand: 0, inn: 0, wax: 0 }, ic = V3(1, .75, .45);
+  function setTable(H) { placed = true; U.uDH.value = H - H0; U.uFloor.value = H; shell.position.set(0, -H, 0); U.uEye0.value.set(0, H + .62, .92); const a = U.uAx.value.set(0, .10 - .62, -.92).normalize(); U.uAy.value.set(1, 0, 0).cross(a); }
   function open(t) {
-    t = clamp(t, 0, 1); if (t === openT) return; openT = t; matrices(t); pivot[1].rotation.x = -t * Math.PI / 2; pivot[2].rotation.y = -t * OPEN; pivot[3].rotation.y = t * OPEN; U.uOpen.value = sst(.15, .95, t);
+    t = clamp(t, 0, 1); if (t === openT) return; openT = t; matrices(t, part); pivot[1].rotation.x = -t * Math.PI / 2; pivot[2].rotation.y = -t * OPEN; pivot[3].rotation.y = t * OPEN; U.uOpen.value = sst(.15, .95, t);
     for (const c of cards) c.visible = t < .72; for (const w of wings) w.visible = t > .22; for (const s of sky) s.visible = t > .01;
   }
   function candles(n) { want.n = n === null || n === undefined ? null : clamp(Math.round(n), 0, NC); }

@@ -27,7 +27,10 @@ def offset(prof, d):
 def body():
     o = []; V = dict(mat='velvet', rt=(0, 0, 3), dens=.22)
     o += quad((-XI, YF, .515), (2 * XI, 0, 0), (0, 0, -1.02), 6, 4, **V)
-    for s in (-1, 1): o += quad((s * XI, YF, .606 if s > 0 else ZB), (0, 0, -(1.111) * s), (0, .397, 0), 6, 2, **V)
+    for s in (-1, 1): o += quad((s * XI, YF, ZB if s > 0 else .606), (0, 0, 1.111 * s), (0, .391, 0), 6, 3, **V)
+    # a brass edge along the top of the velvet
+    for s in (-1, 1):
+        pr = path([(0, -.0120), (.0012, -.0112)], arc(.0010, -.0060, .0040, -90, 90, 5), [(0, -.0012)]); p = extrude(pr * [1, 1], 1.111, 0, closed=False, sharp=60, cuts=6, mat='brass', rt=BRASS, dens=.9); axes(p, (0, 0, 1), XR, YR); p = p if s < 0 else mat3(p, np.diag([-1., 1, 1])); move(p, s * XI, .3385, ZB); o += p
     o += quad((-XO, YF, ZB - .002), (2 * XO, 0, 0), (0, .403, 0), 4, 1, **V)
     # ----- the sloping rail: green leather with gilt tooling, held by brass
     L = 1.31; hl = math.hypot(.080, .085); w = hl - .010; c = Cv(L, w, 2000)
@@ -43,6 +46,7 @@ def body():
     top = path([(.505, -.065), (.505, .0300)], arc(.5105, .0318, .0056, 180, 20, 6), [(.5185, .0318), (.5205, .0290)]); bot = path([(.5945, -.0402), (.5975, -.0395)], arc(.6005, -.0430, .0046, 100, -60, 5), [(.6035, -.0500), (.6035, -.0560)])
     # extrude wants (y, z) with the normal on the right of the walk; these run from the inside over the top to the front
     o += fixout(bar(top, dens=1.2), (0, .0, .56)); o += fixout(bar(bot, dens=1.3), (0, -.08, .55))
+    bl = Cv(1.306, .0100, 2400); bl.beads(.002, .0050, 1.304, .0050, .0030, .0026, 1.06); bl.bar(0, 0, 1.306, .0010, .0011, .0004); bl.bar(0, .0090, 1.306, .0100, .0011, .0004); bs = relief(bl.H, 2400, 24, step=.0005, edge=.2, err=.004, mat='brass', rt=BRASS, dens=1.5); axes(bs, XR, Yd, Zd); move(bs, -.653, -.045 + Yd[1] * (hl - .0165) + Zd[1] * .0012, .600 + Yd[2] * (hl - .0165) + Zd[2] * .0012); o += bs
     o += quad((-XI, -.075, .6035), (2 * XI, 0, 0), (0, .021, 0), 4, 1, mat='walnut', rt=WALNUT, dens=.8)
     for x in (-XI + .004, XI - .004):
         e = box(.008, hl - .012, .0030, .0010, 'y', mat='brass', rt=BRASS, dens=1.2); axes(e, XR, Yd, Zd); move(e, x, -.045 + .040, .600 - .0425); o += e
@@ -82,7 +86,7 @@ def body():
     # ----- hinges
     for s in (-1, 1):
         for y in (.015, .135, .255):
-            b = lathe(path([(0, -.030), (.0030, -.0285), (.0032, -.0262), (.0060, -.025)], [(.0060, -.0085), (.0052, -.008), (.0060, -.0075), (.0060, .0075), (.0052, .008), (.0060, .0085), (.0060, .025), (.0032, .0262), (.0030, .0285), (0, .030)]), 9, sharp=40, mat='brass', rt=BRASS, dens=.7); move(b, s * HX, y, HZ); shared(b, 'hinge'); o += b
+            b = lathe(path([(0, -.030), (.0030, -.0285), (.0032, -.0262), (.0060, -.025)], [(.0060, -.0085), (.0050, -.008), (.0060, -.0075), (.0060, .0075), (.0050, .008), (.0060, .0085), (.0060, .025), (.0032, .0262), (0, .030)]), 7, sharp=40, mat='brass', rt=BRASS, dens=.7); move(b, s * HX, y, HZ); shared(b, 'hinge'); o += b
     rod = tube([(-.695, .3385, -.524), (.695, .3385, -.524)], .0042, 7, mat='brass', rt=BRASS, dens=.4); o += rod
     # ----- candle arms
     arm = lathe(path([(0, .0), (.0052, .0035), (.0030, .009), (.0100, .0165), (.0178, .0200), (.0174, .0216), (.0092, .0194), (.0080, .0230), (.0096, .0250), (.0086, .0325), (.0100, .0350), (.0074, .0360)]), 8, sharp=48, mat='brass', rt=BRASS, dens=.9); move(arm, y=-.0285); S = bez((-.035, -.034, 0), (-.020, -.050, 0), (.004, -.052, 0), (0, -.026, 0), n=8) if False else None
@@ -97,43 +101,46 @@ def fixout(ps, c):
         if (d * p.N).sum() < 0: p.N = -p.N
     return fixwind(ps)
 
+def upward(ps):
+    for p in ps:
+        if p.N[:, 1].mean() < 0: p.N = -p.N
+    return fixwind(ps)
 def lid():
     o = []; T = .040       # board thickness before the carving on top
     # ----- under side: two carved posts and the head
-    sl, sw = 1.019, .055; c = Cv(sl, sw, 2000); c.bar(0, 0, sl, sw, .0085, .0012); c.sink(.0, .0062, sl, sw - .0075, .0085, .0022); c.rope(0, .0270, sl, .0270, .0098, .0078, 2.9); c.beads(.002, sw - .0118, sl - .002, sw - .0118, .0030, .0034, 1.08); c.beads(.002, .0112, sl - .002, .0112, .0030, .0034, 1.08); H = np.minimum(c.hand(.00010).H, .0086); st = relief(H, 2000, 420, step=.0010, edge=.08, mat='gild', rt=GOLD, dens=1.12)
+    sl, sw = 1.019, .055; c = Cv(sl, sw, 2000); c.bar(0, 0, sl, sw, .0085, .0012); c.sink(.0, .0062, sl, sw - .0075, .0085, .0022); c.rope(0, .0270, sl, .0270, .0098, .0078, 2.9); c.beads(.002, sw - .0118, sl - .002, sw - .0118, .0030, .0034, 1.08); c.beads(.002, .0112, sl - .002, .0112, .0030, .0034, 1.08); H = np.minimum(c.hand(.00010).H, .0086); st = relief(H, 2000, 270, step=.0010, edge=.08, mat='gild', rt=GOLD, dens=1.12)
     a = clone(st); axes(a, ZR, (-1, 0, 0), (0, -1, 0)); move(a, .705, LIDY + .0086, -.519); o += a; a = clone(st); a = mat3(a, np.diag([1, -1., 1])); axes(a, ZR, (-1, 0, 0), (0, -1, 0)); move(a, -.705, LIDY + .0086, -.519); o += a
     hw, hh = 1.41, .1355; c = Cv(hw, hh, 2000); f = cv.frieze(1.31, .108); y0 = int(.0128 * 2000); x0 = int(.05 * 2000); c.H[y0:y0 + f.ny, x0:x0 + f.nx] = f.H; b = .0098
     c.bar(0, hh - .0085, hw, hh, b, .0012); c.beads(.004, hh - .0118, hw - .004, hh - .0118, .0030, .0040, 1.08); c.bar(0, 0, hw, .0040, b, .0012); c.rope(0, .0078, hw, .0078, .0040, .0066, 2.6)
     for x in (0, hw - .046):       # a small flower field over each post
         c.bar(x + .001, .0128, x + .045, hh - .0150, .0045, .0012); c.sink(x + .0045, .0165, x + .0415, hh - .0188, .0045, .002); c.star((x + .023, hh / 2 - .001), .0165, 8, .42, .0075, second=.72); c.leaf(bez((x + .023, hh / 2 + .018), (x + .024, hh / 2 + .030), (x + .023, hh - .022), n=30), .0072, .006, 5); c.leaf(bez((x + .023, hh / 2 - .020), (x + .024, hh / 2 - .032), (x + .023, .020), n=30), .0072, .006, 5)
-    hd = relief(c.hand(.00010).H, 2000, 1650, step=.0009, edge=.08, mat='gild', rt=GOLD, dens=1.32); axes(hd, XR, ZR, (0, -1, 0)); move(hd, -hw / 2, LIDY + .0098, .4995); o += hd
+    hd = relief(c.hand(.00010).H, 2000, 1250, step=.0009, edge=.08, mat='gild', rt=GOLD, dens=1.32); axes(hd, XR, ZR, (0, -1, 0)); move(hd, -hw / 2, LIDY + .0098, .4995); o += hd
     # ----- the top: a leafy border, a painted night sky, the great star
-    tw, td = 1.336, 1.082; px = 1000; c = Cv(tw, td, px); bw = .098
-    for d, r in ((.006, .0040), (bw - .006, .0040)):
-        for a in ((d, d, tw - d, d), (d, td - d, tw - d, td - d)): c.beads(*a, r, r * 1.1, 1.06)
-        for a in ((d, d, d, td - d), (tw - d, d, tw - d, td - d)): c.beads(*a, r, r * 1.1, 1.06)
-    R = .0285; D = R * 2.36
-    def edge(L, n, flip, place):
-        q = Cv(L, bw, px); m = L / 2; k = n // 2; q2 = [m + .055 + R + i * D for i in range(k)]; cv.rinceau(q, q2, bw / 2, R, 1, .0040, 1.2, ('star', 'agaric', 'rose', 'bell', 'berry', 'star', 'agaric'), lead=bez((m + .030, bw / 2 - .020), (m + .042, bw / 2 - .016), (q2[0] - R * 1.02, bw / 2 + R * .10), (q2[0] - R * .85, bw / 2 + R * .62), n=40), leaf=1.06); q.H = np.maximum(q.H, q.H[:, ::-1]); cv.medal(q, (m, bw / 2), .036, .62); place(q.H)
-    ny, nx = c.H.shape
-    def ps(H): h = H.shape[0]; c.H[:h] = np.maximum(c.H[:h], H[:, :nx]); c.H[-h:] = np.maximum(c.H[-h:], H[::-1, :nx])
-    def pv(H): H = H.T; h = H.shape[1]; a = (ny - H.shape[0]) // 2; c.H[a:a + H.shape[0], :h] = np.maximum(c.H[a:a + H.shape[0], :h], H); c.H[a:a + H.shape[0], -h:] = np.maximum(c.H[a:a + H.shape[0], -h:], H[:, ::-1])
-    edge(tw, 16, 0, ps); edge(td - 2 * bw + .012, 10, 0, pv)
+    tw, td = 1.336, 1.082; px = 1000; c = Cv(tw, td, px); bw = .098; R = .0285; D = R * 2.36; ny, nx = c.H.shape
+    for d, r in ((.006, .0040), (bw - .0065, .0036)):
+        for a in ((d, d, tw - d, d), (d, td - d, tw - d, td - d), (d, d, d, td - d), (tw - d, d, tw - d, td - d)): c.beads(*a, r, r * 1.1, 1.06)
+    def edge(L, n):
+        q = Cv(L, bw, px); m = L / 2; q2 = [m + .055 + R + i * D for i in range(n // 2)]; cv.rinceau(q, q2, bw / 2, R, 1, .0040, 1.2, ('star', 'agaric', 'rose', 'bell', 'berry', 'star', 'agaric'), lead=bez((m + .030, bw / 2 - .020), (m + .042, bw / 2 - .016), (q2[0] - R * 1.02, bw / 2 + R * .10), (q2[0] - R * .85, bw / 2 + R * .62), n=40), leaf=1.06); q.H = np.maximum(q.H, q.H[:, ::-1]); cv.medal(q, (m, bw / 2), .036, .62); return q.H
+    H = edge(tw, 16); h = H.shape[0]; c.H[:h] = np.maximum(c.H[:h], H[:, :nx]); c.H[-h:] = np.maximum(c.H[-h:], H[::-1, :nx]); H = edge(td - 2 * bw + .012, 10).T; h = H.shape[1]; a = (ny - H.shape[0]) // 2; c.H[a:a + H.shape[0], :h] = np.maximum(c.H[a:a + H.shape[0], :h], H); c.H[a:a + H.shape[0], -h:] = np.maximum(c.H[a:a + H.shape[0], -h:], H[:, ::-1])
     for x in (bw / 2, tw - bw / 2):
         for y in (bw / 2, td - bw / 2): c.H[int((y - bw / 2 + .011) * px):int((y + bw / 2 - .011) * px), int((x - bw / 2 + .011) * px):int((x + bw / 2 - .011) * px)] = 0; c.rosette((x, y), .034, 8, .0085); c.ring((x, y), .0375, .0022, .003)
-    c.bar(bw - .001, bw - .001, tw - bw + .001, td - bw + .001, .0050, .006); c.sink(bw + .010, bw + .010, tw - bw - .010, td - bw - .010, .0046, .003); mx, my = tw / 2, td / 2; f0 = .0010
+    c.cut(bw, bw, tw - bw, td - bw); k = [(x * px, y * px) for x in np.linspace(bw, tw - bw, 40) for y in (bw, td - bw)] + [(x * px, y * px) for y in np.linspace(bw, td - bw, 31) for x in (bw, tw - bw)]; G0 = c.H < .0004
+    top = relief(c.hand(.00015).H, px, 1060, hole=c.hole, ground=G0, step=.0010, edge=.12, keep=k, rim=.013, mat='gildnight', rt=(.8, .5, 1), dens=.84); top[0].gap = [(bw, bw, tw - 2 * bw, td - 2 * bw)]; axes(top, XR, (0, 0, -1), YR); move(top, -tw / 2, LIDY + T, .5945); o += top; zc = .5945 - td / 2
+    fw, fd = tw - 2 * bw, td - 2 * bw; P = path([(-.0140, -.0020)], arc(-.0070, .0010, .0070, 200, 90, 4, ry=.0060), arc(-.0070, .0010, .0052, 90, 0, 3, ry=.0060), [(-.0010, .0002)], arc(.0014, .0002, .0024, 180, 0, 3, ry=.0026), [(.0052, -.0020)]); mo = sweep(P[::-1], rectpath(fw, fd), True, sharp=60, mat='gild', rt=GOLD, dens=1.); axes(mo, XR, (0, 0, -1), YR); move(mo, 0, LIDY + T, zc); o += upward(mo)
+    # the field: painted rays, a ring of moons, stars; the great star is carved
+    fw, fd = fw - .020, fd - .020; c = Cv(fw, fd, px); mx, my = fw / 2, fd / 2; rng = np.random.default_rng(24)
     def paint(m, sl): c.M[sl] = np.maximum(c.M[sl], m)
-    rng = np.random.default_rng(24)      # painted: fine rays, a ring of moons, stars
-    sl, X, Y = c.win(bw + .012, bw + .012, tw - bw - .012, td - bw - .012); r = np.hypot(X - mx, Y - my); an = np.arctan2(Y - my, X - mx); k = 48; q = np.abs(((an / (2 * np.pi) * k) % 1) - .5) * 2 * np.pi / k * r; ln = np.where((np.round(an / (2 * np.pi) * k - .5).astype(int) % 2) == 0, .345, .305); paint((q < .0010 * (1 - .6 * (r - .2) / .15)) & (r > .215) & (r < ln), sl); paint((np.abs(r - .206) < .0014) | (np.abs(r - .2115) < .0007), sl); pts = []
+    sl, X, Y = c.win(0, 0, fw, fd); r = np.hypot(X - mx, Y - my); an = np.arctan2(Y - my, X - mx); k = 48; q = np.abs(((an / (2 * np.pi) * k) % 1) - .5) * 2 * np.pi / k * r; ln = np.where((np.round(an / (2 * np.pi) * k - .5).astype(int) % 2) == 0, .345, .305); paint((q < .0013 * (1 - .6 * (r - .2) / .15)) & (r > .215) & (r < ln), sl); paint((np.abs(r - .2075) < .0015) | (np.abs(r - .2130) < .0008), sl); pts = []
+    for d, t in ((.016, .0016), (.022, .0008)): e = np.minimum(np.minimum(X, fw - X), np.minimum(Y, fd - Y)); paint(np.abs(e - d) < t, sl)
     for _ in range(4000):
-        p = (rng.uniform(bw + .03, tw - bw - .03), rng.uniform(bw + .03, td - bw - .03))
-        if math.hypot(p[0] - mx, p[1] - my) < .365 or any(math.hypot(p[0] - a, p[1] - b) < .036 for a, b in pts): continue
+        p = (rng.uniform(.045, fw - .045), rng.uniform(.045, fd - .045))
+        if math.hypot(p[0] - mx, p[1] - my) < .365 or any(math.hypot(p[0] - a, p[1] - b) < .038 for a, b in pts): continue
         pts.append(p)
     for j, p in enumerate(pts):
-        R_ = (.0105, .0068, .0048, .0048)[j % 4]; sl, X, Y = c.win(p[0] - R_, p[1] - R_, p[0] + R_, p[1] + R_); r = np.hypot(X - p[0], Y - p[1]) / R_; a = np.arctan2(Y - p[1], X - p[0]) + .2 * (j % 5); n = 8 if j % 4 == 0 else 6 if j % 4 == 1 else 4; k = np.pi / n; z = np.abs(((a) % (2 * k)) - k) / k; paint(r < .16 + .84 * z ** 3.2, sl)
-    cv.medal(c, (mx, my), .185, 1.); c.H = np.where(np.hypot(*(np.meshgrid(np.arange(nx) / px - mx, np.arange(ny) / px - my))) < .186, c.H, c.H); c.ring((mx, my), .191, .0055, .0065, .001); n = 40
+        R_ = (.0125, .0085, .0060, .0060)[j % 4]; s2, X, Y = c.win(p[0] - R_, p[1] - R_, p[0] + R_, p[1] + R_); r = np.hypot(X - p[0], Y - p[1]) / R_; a = np.arctan2(Y - p[1], X - p[0]) + .2 * (j % 5); n = 8 if j % 4 == 0 else 6 if j % 4 == 1 else 4; k = np.pi / n; z = np.abs(((a) % (2 * k)) - k) / k; paint(r < .20 + .80 * z ** 2.6, s2)
+    cv.medal(c, (mx, my), .185, 1.); c.ring((mx, my), .191, .0055, .0065, .001); n = 40
     for i in range(n): a = i * 2 * math.pi / n; c.dome((mx + .1995 * math.cos(a), my + .1995 * math.sin(a)), .0044, .0050, base=.001)
-    G0 = c.H < .0021; top = relief(c.hand(.00015).H, px, 1900, mask=c.M, ground=G0, step=.0014, edge=.12, mat='gildnight', rt=(.8, .5, 1), dens=.80); axes(top, XR, (0, 0, -1), YR); move(top, -tw / 2, LIDY + T, .5945); o += top
+    G0 = c.H < .0003; f = relief(c.hand(.00012, 4).H, px, 420, mask=c.M, ground=G0, step=.0010, edge=.3, err=.0007, mat='gildnight', rt=(.8, .5, 1), dens=.84); axes(f, XR, (0, 0, -1), YR); move(f, -fw / 2, LIDY + T - .0012, zc + fd / 2); o += f
     # ----- the edge all round, and brass over the corners
     P = path([(.0000, .0)], [(.0000, .0045)], arc(-.0005, .0105, .0062, -60, 60, 4), [(.0008, .0172)], arc(.0008, .0262, .0088, 270, 360, 3) * [1, 1], [(.0098, .0300)], arc(-.0002, .0300, .0100, 0, 90, 5), [(-.0080, .0402), (-.0110, .0432)], arc(-.0170, .0432, .0060, 0, 90, 3), arc(-.0170, .0402, .0090, 90, 180, 4), [(-.0268, .0385), (-.0330, .0385)]); P[:, 0] -= .0040; w_, z0, z1 = .7035, .519, -.6335; rp = [(w_, z1), (w_, z0), (-w_, z0), (-w_, z1)]; e = sweep(P, rp, True, sharp=48, mat='walnut', rt=(0, .5, 0), dens=.85); axes(e, XR, (0, 0, -1), YR); move(e, y=LIDY); o += e
     Q = offset(P[4:-2], .0013); Lc = .085
@@ -149,10 +156,10 @@ def door():
     P = path([(0, -.006), (0, .0010)], arc(-.0038, .0014, .0042, 0, 90, 4), [(-.0072, .0044)], arc(-.0072, .0010, .0034, 90, 180, 3)); e = sweep(P, rectpath(w, h), True, mat='gild', rt=GOLD, dens=1.05); move(e, w / 2, h / 2, F); o += e
     x0, y0, x1, y1 = CARD; I = path([(0, .0002)], arc(.0040, .0004, .0040, 180, 90, 3), arc(.0040, .0004, .0040, 90, 20, 3), [(.0092, -.0012), (.0110, -.0040)]); I = path([(-.0110, .0004)], arc(-.0066, .0006, .0044, 180, 0, 6), [(-.0008, -.0010), (0., -.0045)]); i_ = sweep((I * [-1, 1])[::-1], rectpath(x1 - x0, y1 - y0), True, mat='gild', rt=GOLD, dens=1.05); move(i_, (x0 + x1) / 2, (y0 + y1) / 2, F); o += i_
     def band(xa, ya, xb, yb, X0, Y0, X1, Y1, z, n, hg, dens, seed, sgn=1):
-        c = Cv(X1 - X0, Y1 - Y0, 2000); bw = min(xa - X0, ya - Y0); cv.border(c, 0, 0, X1 - X0, Y1 - Y0, bw, .0030, hg); c.H += .0003; c.cut(xa - X0, ya - Y0, xb - X0, yb - Y0); k = [(x * 2000, y * 2000) for x in np.linspace(xa - X0, xb - X0, 14) for y in (ya - Y0, yb - Y0)] + [(x * 2000, y * 2000) for y in np.linspace(ya - Y0, yb - Y0, 9) for x in (xa - X0, xb - X0)]; r = relief(c.hand(.00010, seed).H, 2000, n, hole=c.hole, step=.0010, edge=.05, keep=k, mat='gild', rt=GOLD, dens=dens); move(r, X0, Y0, z); return r
-    o += band(x0 - .0095, y0 - .0095, x1 + .0095, y1 + .0095, .0070, .0070, w - .0070, h - .0070, F - .0004, 680, .0062, 1.12, 5)
+        c = Cv(X1 - X0, Y1 - Y0, 2000); bw = min(xa - X0, ya - Y0); cv.border(c, 0, 0, X1 - X0, Y1 - Y0, bw, .0030, hg); c.H += .0003; c.cut(xa - X0, ya - Y0, xb - X0, yb - Y0); k = [(x * 2000, y * 2000) for x in np.linspace(xa - X0, xb - X0, 50) for y in (ya - Y0, yb - Y0)] + [(x * 2000, y * 2000) for y in np.linspace(ya - Y0, yb - Y0, 27) for x in (xa - X0, xb - X0)]; r = relief(c.hand(.00010, seed).H, 2000, n, hole=c.hole, step=.0010, edge=.05, keep=k, rim=.0055, mat='gild', rt=GOLD, dens=dens); move(r, X0, Y0, z); return r
+    o += band(x0 - .0095, y0 - .0095, x1 + .0095, y1 + .0095, .0070, .0070, w - .0070, h - .0070, F - .0004, 600, .0062, 1.12, 5)
     # ----- inside, seen when the wings stand open: the same, a little deeper
-    x0, y0, x1, y1 = WING; P2 = path([(0, .0)], [(0, .0022)], arc(-.0036, .0022, .0036, 0, 90, 4), [(-.0068, .0052), (-.0084, .0015)]); e = sweep(P2, rectpath(w, h), True, mat='gild', rt=GOLD, dens=1.2); I2 = path([(-.0100, .0)], arc(-.0060, .0010, .0038, 170, 0, 6), [(-.0012, -.0004), (0, -.0030)]); e2 = sweep((I2 * [-1, 1])[::-1], rectpath(x1 - x0, y1 - y0), True, mat='gild', rt=GOLD, dens=1.2); move(e2, (x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2); inn = e + e2; b = band(x0 - .0088, y0 - .0088, x1 + .0088, y1 + .0088, .0078, .0078, w - .0078, h - .0078, -.0004, 720, .0056, 1.26, 6); move(b, -w / 2, -h / 2); inn += b; axes(inn, (-1, 0, 0), YR, (0, 0, -1)); move(inn, w / 2, h / 2, B); o += inn
+    x0, y0, x1, y1 = WING; P2 = path([(0, .0)], [(0, .0022)], arc(-.0036, .0022, .0036, 0, 90, 4), [(-.0068, .0052), (-.0084, .0015)]); e = sweep(P2, rectpath(w, h), True, mat='gild', rt=GOLD, dens=1.2); I2 = path([(-.0100, .0)], arc(-.0060, .0010, .0038, 170, 0, 6), [(-.0012, -.0004), (0, -.0030)]); e2 = sweep((I2 * [-1, 1])[::-1], rectpath(x1 - x0, y1 - y0), True, mat='gild', rt=GOLD, dens=1.2); move(e2, (x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2); inn = e + e2; b = band(x0 - .0088, y0 - .0088, x1 + .0088, y1 + .0088, .0078, .0078, w - .0078, h - .0078, -.0004, 640, .0056, 1.26, 6); move(b, -w / 2, -h / 2); inn += b; axes(inn, (-1, 0, 0), YR, (0, 0, -1)); move(inn, w / 2, h / 2, B); o += inn
     # ----- the narrow edges: brass along the top, wood elsewhere
     t0, t1 = B - .0002, F - .0060; pr = path([(t0, 0)], arc((t0 + t1) / 2, 0, (t1 - t0) / 2, 180, 0, 5, ry=.0016)); g = grid(np.array([[(x, h + b, a) for a, b in pr] for x in np.linspace(0, w, 5)]), np.array([[nrm((0, 1, (a - (t0 + t1) / 2) * 90)) for a, b in pr] for _ in range(5)]), np.linspace(0, w, 5), np.linspace(0, .014, len(pr)), mat='brass', rt=BRASS, dens=1.); o += fixwind([g])
     o += quad((w, 0, t1 + .0062), (0, 0, t0 - t1 - .0062), (0, h, 0), mat='walnut', rt=WALNUT, dens=.8, gv=True); o += quad((0, 0, t0), (0, 0, t1 - t0 + .0062), (0, h, 0), mat='walnut', rt=WALNUT, dens=.5, gv=True); o += quad((0, 0, t0), (w, 0, 0), (0, 0, t1 - t0 + .0062), mat='walnut', rt=WALNUT, dens=.3)
@@ -185,13 +192,26 @@ def candles():
     o = []; c = candle()
     for i, (x, y, z) in enumerate(CANDLES): q = clone(c); rot(q, 'y', i * 1.3); move(q, x, y + .0006, z); put(shared(q, 'candle'), part=4 + i); o += q
     return o
+PIC = dict(w=.60, h=.47, x=.325, y=.614, z=-.02, rx=-.24, ry=.20)      # where the host leans its pictures
+def frame():
+    """one carved and gilded picture frame, about its own middle, the picture in the plane z = 0"""
+    w, h = PIC['w'] + .012, PIC['h'] + .012; f = .033; o = []; P = path([(0, -.010), (0, .0085)], arc(-.0045, .0085, .0045, 0, 90, 3), [(-.0085, .0110), (-.0105, .0080)]); e = sweep(P, rectpath(w, h), True, mat='gild', rt=GOLD, dens=.72); o += e
+    ow, oh = w - 2 * f, h - 2 * f; I = path([(-.0085, .0072)], arc(-.0040, .0072, .0040, 180, 0, 5), [(0, .0008)]); o += sweep((I * [-1, 1])[::-1], rectpath(ow, oh), True, mat='gild', rt=GOLD, dens=.72); m = .0095; W, H_ = w - 2 * m, h - 2 * m; c = Cv(W, H_, 1600); bw = f - m - .0080; cv.border(c, 0, 0, W, H_, bw, .0030, .0052); c.H += .0004
+    for x in (.012, W - .012):
+        for y in (.012, H_ - .012): c.rosette((x, y), .0135, 8, .0075)
+    c.cut(bw, bw, W - bw, H_ - bw); k = [(x * 1600, y * 1600) for x in np.linspace(bw, W - bw, 30) for y in (bw, H_ - bw)] + [(x * 1600, y * 1600) for y in np.linspace(bw, H_ - bw, 23) for x in (bw, W - bw)]; r = relief(c.hand(.0001, 8).H, 1600, 300, hole=c.hole, step=.0011, edge=.06, keep=k, rim=.004, mat='gild', rt=GOLD, dens=.80); r[0].gap = [(bw, bw, W - 2 * bw, H_ - 2 * bw)]; move(r, -W / 2, -H_ / 2, .0066); o += r
+    return o + quad((w / 2, -h / 2, -.010), (-w, 0, 0), (0, h, 0), mat='walnut', rt=WALNUT, dens=.12)
+def frames():
+    o = []; f = frame()
+    for i, s in enumerate((-1, 1)): q = clone(f); rot(q, 'x', PIC['rx']); rot(q, 'y', -s * PIC['ry']); move(q, s * PIC['x'], PIC['y'], PIC['z']); put(shared(q, 'frame'), part=14 + i); o += q
+    return o
 def panels():
     """the six flat pieces the host may re-dress. Returned as corners in the closed position with their part"""
     x0, y0, x1, y1 = CARD; a, b, c, d = WING; zc = HZ + .0085 - .0042; zw = HZ - .0045 + .0028
     return dict(cardL=(2, [(-HX + x0, DY0 + y0, zc), (-HX + x1, DY0 + y0, zc), (-HX + x1, DY0 + y1, zc), (-HX + x0, DY0 + y1, zc)]), cardR=(3, [(HX - x1, DY0 + y0, zc), (HX - x0, DY0 + y0, zc), (HX - x0, DY0 + y1, zc), (HX - x1, DY0 + y1, zc)]),
         wingL=(2, [(-HX + c, DY0 + b, zw), (-HX + a, DY0 + b, zw), (-HX + a, DY0 + d, zw), (-HX + c, DY0 + d, zw)]), wingR=(3, [(HX - a, DY0 + b, zw), (HX - c, DY0 + b, zw), (HX - c, DY0 + d, zw), (HX - a, DY0 + d, zw)]))
-def build(): return body() + lid() + doors() + candles()
+def build(): return body() + lid() + doors() + candles() + frames()
 if __name__ == '__main__':
     import time; t = time.time()
-    for n, f in (('body', body), ('lid', lid), ('doors', doors), ('candles', candles)):
+    for n, f in (('body', body), ('lid', lid), ('doors', doors), ('candles', candles), ('frames', frames)):
         p = f(); a, b = bounds(p); print(n, 'patches', len(p), 'tris', ntri(p), 'verts', sum(len(q.P) for q in p), 'hi', sum(len(q.hi.F) for q in p if q.hi is not None), np.round(a, 3), np.round(b, 3), 'area', round(sum(q.w * q.h * q.dens ** 2 for q in p if q.share is None or True), 2), round(time.time() - t, 1), flush=True)

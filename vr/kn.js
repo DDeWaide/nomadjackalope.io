@@ -1122,7 +1122,7 @@ Post.init = () => { Post.blur = { uniforms: { foc: { value: V(.5, .16, 1) } } };
 Post.size = (w, h) => { Post.w = w; Post.h = h; }; Post.render = () => { };
 VR.look.kn = { glsl: `
 uniform float uDawnV_, uKillV_;
-vec3 vrGrade(vec3 c){ c *= mix(vec3(.97), vec3(1.14, 1.02, .95), uDawnV_); float m = max(c.r, max(c.g, c.b)); c = mix(c, c * c * (3. - 2. * min(c, 1.)), .22 * step(m, 1.)); float l = dot(c, vec3(.299, .587, .114)); c = max(mix(vec3(l), c, 1.08), 0.); vec3 h = max(c - .72, 0.); c = min(c, .72) + h / (1. + h * 2.6);
+vec3 vrGrade(vec3 c){ c *= mix(vec3(.97), vec3(1.14, 1.02, .95), uDawnV_); float m = max(c.r, max(c.g, c.b)); c = mix(c, c * c * (3. - 2. * min(c, 1.)), .22 * step(m, 1.)); float l = dot(c, vec3(.299, .587, .114)); c = max(mix(vec3(l), c, 1.08), 0.); m = max(c.r, max(c.g, c.b)); if (m > .72) { float h = m - .72; c = mix(c * ((.72 + h / (1. + h * 2.6)) / m), vec3(1.), smoothstep(1.6, 6., m) * .5); }
   c = mix(c, c * vec3(1.1, .84, .82), uKillV_ * .5); return pow(max(c, 0.), vec3(1. / 2.2)); }`, uniforms: { uDawnV_: { value: 0 }, uKillV_: { value: 0 } } };
 
 /* --- words: the flat page's lines, said for a wand and a stick --- */
@@ -1145,7 +1145,7 @@ const VkPull = 'vec4 vkPull(vec4 c, float d, out float k) { float l = length(c.x
       if (aS.y > 1.5) { vec4 c = vkPull(viewMatrix * vec4(w, 1.), min(s * .45, 1.4), k); c.xy += position.xy * s * k; gl_Position = projectionMatrix * c; return; }
       vec3 to = cameraPosition - w, f = normalize(vec3(to.x, 0., to.z)), r = vec3(f.z, 0., -f.x), e = normalize(to), up = normalize(mix(vec3(0., 1., 0.), cross(e, r), .3)); float y = uv.y - .03;
       w += r * position.x * s * .72 + up * y * s * 1.28 + f * .05; w.x += y * y * s * aS.z; w.z += y * s * aS.w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
-    m.material.fragmentShader = m.material.fragmentShader.replace('gl_FragColor = vec4(vec3(1., .5, .16) * a, 0.); return;', 'a *= .8; gl_FragColor = vec4(vec3(1., .52, .19) * a, 0.); return;'); m.material.userData.vr = { grade: false }; } }; }
+    m.material.fragmentShader = m.material.fragmentShader.replace('gl_FragColor = vec4(vec3(1., .5, .16) * a, 0.); return;', 'a *= .8; gl_FragColor = vec4(vec3(1., .52, .19) * a, 0.); return;'); m.material.userData.vr = { grade: false, add: true }; } }; }
 /* Lights on garlands and trees */
 { const Tw0 = Twinkles; Twinkles = class extends Tw0 { constructor(n) { super(n); const m = this.m.material; m.vertexShader = `attribute vec4 aC; uniform float uTime, uPx; varying vec3 vC; ${VkPull}
     void main(){ float t = .5 + .5 * sin(uTime * (1.1 + fract(aC.w * 7.3) * 2.2) + aC.w * 40.), k; vC = aC.rgb * (.2 + .8 * t * t); vec4 c = vkPull(viewMatrix * vec4(position, 1.), .22, k); gl_Position = projectionMatrix * c; gl_PointSize = (.22 + .16 * t) * k * uPx * projectionMatrix[1][1] * .5 / -c.z; }`; m.userData.vr = { grade: false }; } }; }
@@ -1156,7 +1156,7 @@ addSnow = (sc, n, box, near) => {
     fragmentShader: 'varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = smoothstep(1., .3, d); gl_FragColor = vec4(vec3(.6, .7, .9), a * vA); }' })); m.frustumCulled = false; m.renderOrder = 8; m.name = near ? 'snowNear' : 'snow'; if (near) m.scale.setScalar(0); sc.add(m); return m;
 };
 /* Streaks that follow claws: only the push toward the eye changes */
-{ const Tr0 = Trail; Trail = class extends Tr0 { constructor(n, r) { super(n, r); this.mat.vertexShader = `varying vec2 vU; ${VkPull} void main(){ vU = uv; float k; vec4 c = vkPull(viewMatrix * vec4(position, 1.), .3, k); gl_Position = projectionMatrix * c; }`; this.mat.userData.vr = { grade: false }; this.mat.fragmentShader = this.mat.fragmentShader.replace('gl_FragColor = vec4(uC * a, a * .35);', 'gl_FragColor = vec4(uC * a * .75, a * .35);'); } }; }
+{ const Tr0 = Trail; Trail = class extends Tr0 { constructor(n, r) { super(n, r); this.mat.vertexShader = `varying vec2 vU; ${VkPull} void main(){ vU = uv; float k; vec4 c = vkPull(viewMatrix * vec4(position, 1.), .3, k); gl_Position = projectionMatrix * c; }`; this.mat.userData.vr = { grade: false, add: true }; this.mat.fragmentShader = this.mat.fragmentShader.replace('gl_FragColor = vec4(uC * a, a * .35);', 'gl_FragColor = vec4(uC * a * .75, a * .35);'); } }; }
 
 /* Soft shadows under figures are painted from above into one small picture that the ground reads, so they lie on every drift */
 const VkShade = { n: 512, rt: null, rect: new T.Vector4(0, 0, 1, 1), u: { value: null }, uR: { value: new T.Vector4(0, 0, 1, 1) } };
@@ -1181,16 +1181,16 @@ const VkWorld = {
   /* one mesh for each tile. id 0 is the set, 1..N a thing that stands, 512 + i what is seen once thing i is gone */
   build(p, name) {
     const f = this.files[name], g = new T.Group(); g.matrixAutoUpdate = false; g.name = 'world ' + name; g.visible = false; const list = [];
-    const raw = new Uint8Array(f.b), at = f.at, un = (o, n, k, w, A) => { const out = new A(n * k); let r = at + o; for (let c = 0; c < k; c++) { let v = 0; if (w === 1) for (let i = 0; i < n; i++) { v = (v + raw[r++]) & 255; out[i * k + c] = v; } else { const h = r + n; for (let i = 0; i < n; i++) { const z = raw[r + i] | raw[h + i] << 8; v = (v + (z >> 1 ^ -(z & 1))) & 65535; out[i * k + c] = v; } r = h + n; } } return out; };
+    const raw = new Uint8Array(f.b), at = f.at, un = f.un = (o, n, k, w, A) => { const out = new A(n * k); let r = at + o; for (let c = 0; c < k; c++) { let v = 0; if (w === 1) for (let i = 0; i < n; i++) { v = (v + raw[r++]) & 255; out[i * k + c] = v; } else { const h = r + n; for (let i = 0; i < n; i++) { const z = raw[r + i] | raw[h + i] << 8; v = (v + (z >> 1 ^ -(z & 1))) & 65535; out[i * k + c] = v; } r = h + n; } } return out; };
     for (const q of f.j.meshes) {
       const G_ = new T.BufferGeometry(); G_.setAttribute('aP', new T.BufferAttribute(un(q.p, q.nv, 4, 2, Int16Array), 4)); G_.setAttribute('aN', new T.BufferAttribute(un(q.n, q.nv, 4, 1, Int8Array), 4)); G_.setAttribute('aU', new T.BufferAttribute(un(q.u, q.nv, 4, 2, Uint16Array), 4, true)); if (q.c !== undefined) G_.setAttribute('aC', new T.BufferAttribute(un(q.c, q.nv, 4, 1, Uint8Array), 4, true));
       G_.setIndex(new T.BufferAttribute(un(q.i, q.ni, 1, 2, Uint16Array), 1)); const m = new T.Mesh(G_, this.mats[q.m || 'set']); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = q.m === 'leaf' ? -9 : -10; m.name = 'tile'; const b = new T.Box3(V(...q.box.slice(0, 3)), V(...q.box.slice(3, 6))); G_.boundingBox = b; G_.boundingSphere = b.getBoundingSphere(new T.Sphere()); g.add(m); list.push({ m, b, tris: q.ni / 3 });
     }
-    scene.add(g); const w = { g, list, j: f.j, feet: null }; { const F = f.j.feet || [[0, 0, 0, -1]], a = new Float32Array(512 * 4); a.fill(-1); F.forEach((v, i) => a.set(v, i * 4)); const t = w.feet = new T.DataTexture(a, 512, 1, T.RGBAFormat, T.FloatType); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; } this.groups.set(p, w); f.b = null; return w;
+    scene.add(g); const w = { g, list, j: f.j, feet: null }; { const F = f.j.feet || [[0, 0, 0, -1]], a = new Float32Array(512 * 4); a.fill(-1); F.forEach((v, i) => a.set(v, i * 4)); const t = w.feet = new T.DataTexture(a, 512, 1, T.RGBAFormat, T.FloatType); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; } this.groups.set(p, w); VkGlow.build(p, f); f.b = null; f.un = null; return w;
   },
   /* only what the chest's window shows is drawn */
   cull(o) { const w = this.groups.get(Stage.cur); if (!w) return; const hx = .65 * o.s, hz = .5 * o.s; let n = 0, k = 0; for (const t of w.list) { const b = t.b, on = b.max.x > o.x - hx && b.min.x < o.x + hx && b.max.z > o.z - hz && b.min.z < o.z + hz; t.m.visible = on; if (on) { n += t.tris; k++; } } this.tris = n; this.draws = k; },
-  show(p) { for (const [q, w] of this.groups) w.g.visible = q === p; }
+  show(p) { for (const [q, w] of this.groups) w.g.visible = q === p; VkGlow.show(p); }
 };
 
 /* Everything that stands folds down at the window's edges and rises as it comes in, like a pop-up book. aU.z names the foot it stands on.
@@ -1205,7 +1205,9 @@ void main(){ vec3 p = aP.xyz * uQ; int id = int(aP.w + .5); vN = aN.xyz; vF = aN
   vkFold(p, int(aU.z * 65535. + .5)); vkSettle(p); vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 const VK_WORLD_FRAG = `
 varying highp vec3 vP; varying vec3 vN; varying highp vec2 vT; varying float vF, vI;
-uniform sampler2D uA, uL, uB, uS, uSL, uKM, uBody, uG, uDecal, uNoise, uShade; uniform highp sampler2D uK, uLut; uniform vec4 uGR, uRect, uER, uDim[8], uShR; uniform vec2 uGN; uniform float uFlat, uFront, uTx, uTime, uSnowy, uGlint; uniform vec3 uFl, uMoonC, uHF, uHL, uHM, uShK, uSun; ${LIGHT_GLSL}
+uniform sampler2D uA, uL, uB, uS, uSL, uKM, uBody, uG, uDecal, uNoise, uShade; uniform highp sampler2D uK, uLut; uniform vec4 uGR, uRect, uER, uDim[8], uShR; uniform vec2 uGN; uniform float uFlat, uFront, uTx, uTime, uSnowy, uGlint; uniform vec3 uFl, uMoonC, uHF, uHL, uHM, uShK, uSun, uFoot, uWin; uniform sampler2D uE; ${LIGHT_GLSL}
+vec3 h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+vec3 el2(vec2 q) { vec3 e = texture2D(uE, q).rgb; return e * e; }
 float gnd(vec2 p) { if (uFlat > .5) return 0.; vec2 q = clamp((p - uGR.xy) * uGR.zw, 0., 1.); return texture2D(uG, (q * (uGN - 1.) + .5) / uGN).r; }
 void main() {
   highp vec3 P = vP; vec3 N = normalize(vN), E = normalize(cameraPosition - P); if (dot(N, E) < 0. && !gl_FrontFacing) N = -N; vec2 tc = vT, dx = dFdx(tc), dy = dFdy(tc); vec3 a8, k; float kind = floor(vF * .5 + .01), page = vF - kind * 2.;
@@ -1228,7 +1230,15 @@ void main() {
     if (b > .001) { float bx = texture2D(uDecal, du + vec2(uTx, 0.)).r - texture2D(uDecal, du - vec2(uTx, 0.)).r, bz = texture2D(uDecal, du + vec2(0., uTx)).r - texture2D(uDecal, du - vec2(0., uTx)).r; vec3 E_ = c / max(alb, .12); float le = dot(E_, vec3(.34, .45, .21)); E_ = mix(E_, vec3(le) * vec3(1.35, 1., .9), .55); vec3 bc = E_ * mix(vec3(.5, .011, .013), vec3(.11, .0015, .003), deep);
       vec3 bn = normalize(N + vec3(-bx, 0., -bz) * 1.6 + vec3(n2 - .5, 0., n1 - .5) * .5); vec3 hv = normalize(uSun + E); float gls = pow(max(dot(bn, hv), 0.), 60.) * 1.4 + pow(clamp(.62 + bx * 1.1 - bz * 1.6 + (n2 - .5) * .7, 0., 1.), 9.) * .55; bc += E_ * gls * deep * .5; c = mix(c, bc, b * .97); alb = mix(alb, mix(vec3(.6, .012, .014), vec3(.22, .003, .005), deep), b); } }
   if (page < .5) { vec4 bd = texture2D(uBody, tc); if (bd.a > .003) { vec3 bc = pow(bd.rgb / bd.a, vec3(2.2)); c = mix(c, bc * mix(1., shl, .4), bd.a); alb = mix(alb, bc * 2., bd.a); } }
-  c += alb * tl * .8; gl_FragColor = vec4(c, 1.); }`;
+  c += alb * tl * .8;
+  /* what moves with the head: glints in snow, the sky in the ice, shine on glass and paint */
+  float moon = k.r * uFl.x * max(mc.g, 0.), ne = max(dot(N, E), 0.); vec3 R_ = reflect(-E, N), H = normalize(uSun + E);
+  if (uSnowy > .5 && kind > 1.5 && kind < 2.5) { float w_ = fwidth(P.x) + fwidth(P.z) + fwidth(P.y), sn = smoothstep(.05, .22, dot(A, vec3(.33))) * (1. - smoothstep(1.7, 3., c.r / max(c.g, .01))); vec3 q = P * 21., ci = floor(q), r1 = h3(ci); float gli = 0.; if (r1.x > .86) { vec3 fn = normalize(N * 1.15 + (h3(ci + 17.) - .5) * 2.1); float d2 = length(fract(q) - .5 - (r1.yzx - .5) * .5); gli = pow(max(dot(fn, H), 0.), 260.) * smoothstep(.42, .10, d2) * 5. * (moon * 1.4 + .25 * k.g * lamp); gli *= clamp(1.6 - w_ * 16., 0., 1.); } c += vec3(.86, .93, 1.) * gli * sn * uGlint; c += vec3(.35, .5, .85) * moon * pow(1. - ne, 4.) * .10 * sn; }
+  if (uSnowy > .5) { float pe = length((P.xz - vec2(-5.6, 10.4)) / vec2(4.1, 3.0)), ic = (1. - smoothstep(.90, 1.0, pe)) * smoothstep(.6, .9, N.y) * (1. - smoothstep(.10, .2, abs(P.y + .13))); if (ic > .01) { vec3 rn = texture2D(uNoise, P.xz * .41).gbr - .5, r2 = texture2D(uNoise, P.xz * 1.9 + .3).gbr - .5; vec3 Ni = normalize(vec3(rn.x * .05 + r2.x * .035, 1., rn.y * .05 + r2.y * .035)), Ri = reflect(-E, Ni); float fr = (.03 + .75 * pow(1. - max(dot(Ni, E), 0.), 4.)) * ic, frost = smoothstep(.10, .5, dot(A, vec3(.33))); vec3 sky_ = mix(vec3(.05, .09, .21), vec3(.008, .02, .07), clamp(Ri.y * 1.3, 0., 1.)) * uMoonC, fd = vec3(5.4, 1.2, 2.8) - P; float ld = length(fd), ms = pow(max(dot(Ri, normalize(vec3(-.27, .60, -.75))), 0.), 380.);
+    c = mix(c, sky_ * 1.5, fr * (1. - frost * .6)) + ic * (vec3(.70, .82, 1.) * ms * (1.5 - frost) * moon + uHF * pow(max(dot(Ri, fd / ld), 0.), 34.) * uFl.z * (1. - frost * .7) * .9 / (1. + ld * .1)); } }
+  if (kind > 2.5 && kind < 3.5) { vec2 eq = (P.xz - uER.xy) * uER.zw; vec3 e0 = el2(eq), ex = el2(eq + vec2(.8 * uER.z, 0.)) - el2(eq - vec2(.8 * uER.z, 0.)), ez = el2(eq + vec2(0., .8 * uER.w)) - el2(eq - vec2(0., .8 * uER.w)); vec3 wd = normalize(vec3(ex.y + ex.z, .3 * (e0.y + e0.z) + .02, ez.y + ez.z)); float fr = .10 + .9 * pow(1. - ne, 5.); vec3 env = mix(vec3(.85, .42, .13) * (k.g * lamp + k.b), vec3(.13, .24, .52) * (k.r + .25), smoothstep(-.25, .55, R_.y)); c += env * fr * .55 + (vec3(1., .72, .38) * pow(max(dot(R_, wd), 0.), 42.) * (k.g * lamp + k.b) * .9 + vec3(.7, .85, 1.) * pow(max(dot(N, H), 0.), 90.) * moon) * .8; }
+  /* night mist lies on the land at the back */
+  float zb = (P.z - uWin.y) / uWin.z + .5; c = mix(c, uFoot, .82 * smoothstep(.17, .0, zb) * exp(-max(P.y - g, 0.) * .42) * (1. - uFlat * .35)); gl_FragColor = vec4(c, 1.); }`;
 
 /* needles: boughs folded along their spine, with holes between the needles. aC: how much light falls there, and how warm it is */
 const VK_LEAF_VERT = `
@@ -1253,7 +1263,7 @@ const vkTex = (img, o = {}) => { const t = new T.Texture(img); t.colorSpace = T.
 
 Stage.init = function () {
   const g = DATA.village.gh, hf = new Uint16Array(g.n * g.m); for (let i = 0; i < hf.length; i++) hf[i] = T.DataUtils.toHalfFloat(g.h[i]); const gt = new T.DataTexture(hf, g.n, g.m, T.RedFormat, T.HalfFloatType); gt.magFilter = gt.minFilter = T.LinearFilter; gt.needsUpdate = true;
-  const z4 = n => Array.from({ length: n }, () => new T.Vector4(0, 0, 1, 0)); this.u = { ...U, uA: { value: null }, uL: { value: null }, uH: { value: null }, uB: { value: null }, uC: { value: TX.none }, uCH: { value: TX.none }, uCS: { value: new T.Vector4(1, 1, 1, 1) }, uS: { value: TX.none }, uSL: { value: TX.none }, uLut: { value: null }, uK: { value: TX.none }, uFeet: { value: TX.none }, uWin: { value: V(0, 0, 24) }, uTop: { value: new T.Vector4(0, 0, 0, 1) }, uBody: { value: TX.none }, uMap: { value: new T.Vector4() }, uG: { value: gt }, uGR: { value: new T.Vector4(g.x0, g.z0, 1 / g.w, 1 / g.d) }, uGN: { value: new T.Vector2(g.n, g.m) }, uFlat: { value: 0 }, uDim: { value: z4(8) }, uSnowy: { value: 1 }, uShK: { value: V(.8, .15, .1) }, uShade: VkShade.u, uShR: VkShade.uR, uQ: { value: 1 / 600 }, uGlint: { value: 1 }, uFront: { value: 99 } };
+  const z4 = n => Array.from({ length: n }, () => new T.Vector4(0, 0, 1, 0)); this.u = { ...U, uA: { value: null }, uL: { value: null }, uH: { value: null }, uB: { value: null }, uC: { value: TX.none }, uCH: { value: TX.none }, uCS: { value: new T.Vector4(1, 1, 1, 1) }, uS: { value: TX.none }, uSL: { value: TX.none }, uLut: { value: null }, uK: { value: TX.none }, uFeet: { value: TX.none }, uWin: { value: V(0, 0, 24) }, uTop: { value: new T.Vector4(0, 0, 0, 1) }, uFoot: VkSky.foot, uBody: { value: TX.none }, uMap: { value: new T.Vector4() }, uG: { value: gt }, uGR: { value: new T.Vector4(g.x0, g.z0, 1 / g.w, 1 / g.d) }, uGN: { value: new T.Vector2(g.n, g.m) }, uFlat: { value: 0 }, uDim: { value: z4(8) }, uSnowy: { value: 1 }, uShK: { value: V(.8, .15, .1) }, uShade: VkShade.u, uShR: VkShade.uR, uQ: { value: 1 / 600 }, uGlint: { value: 1 }, uFront: { value: 99 } };
   const m = new T.ShaderMaterial({ uniforms: this.u, vertexShader: VK_WORLD_VERT, fragmentShader: VK_WORLD_FRAG }); m.name = 'world'; const lf = new T.ShaderMaterial({ uniforms: { ...this.u, uLeaf: VkWorld.leaf }, vertexShader: VK_LEAF_VERT, fragmentShader: VK_LEAF_FRAG, side: T.DoubleSide, alphaToCoverage: true }); this.mat = m; lf.name = 'leaf'; VkWorld.mats = { set: m, leaf: lf };
   const s = this.sun = new T.DirectionalLight(0xffffff, 1); s.castShadow = true; const k = VR.tier && VR.tier.shadow || 1280; s.shadow.mapSize.set(k, k); const c = s.shadow.camera; c.left = c.bottom = -14; c.right = c.top = 14; c.near = 1; c.far = 60; c.updateProjectionMatrix(); s.shadow.autoUpdate = true; scene.add(s, s.target); U.uShTx.value = 1 / s.shadow.mapSize.x;
 };
@@ -1409,12 +1419,32 @@ const VkLoose = { heap: null, props: null, room: null, n: -1,
 let vkStars = null; { const a0 = makeAmbience; makeAmbience = () => { a0(); starM.forEach(vkOff); vkStars = new T.InstancedMesh(starM[0].geometry, M.figure, starM.length); vkStars.frustumCulled = false; vkStars.renderOrder = 4; vkStars.name = 'stars'; scene.add(vkStars); snowF[1].removeFromParent(); }; }
 /* figures come and go: what the game took off the stage leaves here too */
 function vkFigures() {
+  for (const f of foes) if (f.kind === 'lamp' && !f.dropped && !f.lost.armR) { /* the lantern hangs from the hand */ const a = f.w.rotation.x, c = Math.cos(a), s = Math.sin(a); f.w.position.set(0, -.30 + .3 * c + .02 * s, .01 + .3 * s - .02 * c); f.w.updateMatrixWorld(true); }
   for (const [f, r] of VkFigs) { let on = false; for (let i = 0; i < r.meshes.length; i++) { r.meshes[i].userData.fig = 1; if (!r.gone[i]) { let q = r.meshes[i]; while (q.parent) q = q.parent; if (q === scene) { on = true; break; } } } if (!on) { r.drop(); VkFigs.delete(f); } }
   for (const [k, [r, g]] of VkKids) { if (!k.root.parent) { r.drop(); g.m.removeFromParent(); VkKids.delete(k); } else { r.show(k.root.visible); g.m.visible = k.root.visible && k.st === 'hid'; } }
   let n = 0; for (const m of starM) if (m.visible) { m.updateMatrix(); vkStars.setMatrixAt(n++, m.matrix); } vkStars.count = n; vkStars.instanceMatrix.needsUpdate = true; VkLoose.step(); VkRest.step();
 }
 /* soft shade under those who lie still */
 { const am0 = ambient; ambient = dt => { const e0 = blobs.end; blobs.end = function () { const h = VkRest.heaps.get(Stage.cur); if (h) for (const [x, y, z] of h.at.slice(-40)) this.put(x, y, z, .8, .62, 0, .42); e0.call(this); }; try { am0(dt); } finally { delete blobs.end; } }; }
+
+/* ---------- Part E: small lights ----------
+   A headset has no bloom, so every candle, bulb, lantern, window and star gets a soft halo of its own. All of them are one draw. */
+const VkGlow = { mat: null, of: new Map(),
+  build(p, f) {
+    const G0 = f.j.glow; if (!G0) return; if (!this.mat) { this.mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { ...Stage.u }, vertexShader: `
+attribute vec4 aG, aH; attribute vec2 aX; uniform highp sampler2D uLut; uniform float uQ, uTime; uniform vec4 uDim[8]; uniform vec3 uFl; varying vec2 vU; varying vec3 vC; ${VK_SETTLE} ${VK_FOLD} ${VkPull}
+void main(){ vU = position.xy * 2.; vec3 p = aG.xyz * uQ; int id = int(aG.w + .5); vC = vec3(0.); if (id > 0 && texelFetch(uLut, ivec2(id, 0), 0).x > .5 && !(uTop.x > .5 && id == int(uTop.x + .5) && uTop.y == 0.)) { gl_Position = vec4(0., 0., -9., 1.); return; }
+  float t = floor(aH.w * 255. + .5), ph = fract(sin(dot(aG.xz, vec2(.129898, .78233))) * 43758.5453), sz = aX.y * .001, s, a, d = 1.; for (int i = 0; i < 8; i++) { if (uDim[i].w < .01) continue; float l = length(p.xz - uDim[i].xy); d *= 1. - uDim[i].w * smoothstep(uDim[i].z, uDim[i].z * .72, l); }
+  vkFold(p, int(aX.x + .5)); vkSettle(p); vec3 c = aH.rgb * aH.rgb; float fl = .86 + .14 * sin(uTime * (7. + ph * 6.) + ph * 40.) * sin(uTime * (4.3 + ph * 3.) + ph * 17.), tw = .5 + .5 * sin(uTime * (1.1 + ph * 2.2) + ph * 60.);
+  if (t < .5) { s = 1.15; a = .34 * uFl.y; c = vec3(1., .66, .32); } else if (t < 1.5) { s = .62 * (.94 + .06 * fl); a = .62 * fl; c = vec3(1., .56, .2); } else if (t < 2.5) { s = .27; a = .16 + .34 * tw * tw; if (c.g > .2 && c.r > .8) c = mix(c, vec3(1., .68, .36), .6); } else if (t < 3.5) { s = .62; a = .40; c = mix(c, vec3(1., .8, .6), .25); } else if (t < 4.5) { s = max(.7, sz * 2.4); a = .42 + .06 * sin(uTime * 1.7 + ph * 9.); c = vec3(1., .80, .48); } else { s = 2.3; a = .13 * uFl.y; c = vec3(1., .62, .27); }
+  vC = c * a * (t > 2.5 && t < 4.5 ? 1. : d); float k; vec4 v = vkPull(viewMatrix * vec4(p, 1.), min(.12 + s * .28, .7), k); v.xy += position.xy * s * k; gl_Position = projectionMatrix * v; }`,
+      fragmentShader: 'varying vec2 vU; varying vec3 vC; void main(){ float d = dot(vU, vU); if (d > 1.) discard; float g = (exp(-d * 5.) - .0067) * .55 + exp(-d * 34.) * .75; gl_FragColor = vec4(vC * g, 1.); }' }); this.mat.userData.vr = { grade: false }; this.mat.name = 'glow'; }
+    const n = G0.n, q = new T.PlaneGeometry(1, 1), g = new T.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('aG', new T.InstancedBufferAttribute(f.un(G0.p, n, 4, 2, Int16Array), 4)); g.setAttribute('aH', new T.InstancedBufferAttribute(f.un(G0.c, n, 4, 1, Uint8Array), 4, true)); g.setAttribute('aX', new T.InstancedBufferAttribute(f.un(G0.x, n, 2, 2, Uint16Array), 2)); g.instanceCount = n; g.boundingSphere = new T.Sphere(V(), 60); const m = new T.Mesh(g, this.mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 5; m.name = 'glow'; scene.add(m); this.of.set(p, m);
+  },
+  show(p) { for (const [q, m] of this.of) m.visible = q === p; twinkles.m.visible = !this.of.has(p); }
+};
+/* his eyes burn, and torches throw a wider light */
+{ const am1 = ambient; ambient = dt => { const e0 = fire.end; fire.end = function () { if (kr && kr.head) for (const e of [-1, 1]) { vkA.set(e * .105, .125, .30).applyMatrix4(kr.head.matrixWorld); this.halo(vkA.x, vkA.y, vkA.z, .42, .85); } e0.call(this); }; try { am1(dt); } finally { delete fire.end; } }; }
 
 /* ---------- Part Z: the adapter ---------- */
 { const f0 = finish; finish = k => { if (G.mode !== 'end' && G.mode !== 'ending') { vkS.end = k; vkS.endT = G.t; } f0(k); }; }

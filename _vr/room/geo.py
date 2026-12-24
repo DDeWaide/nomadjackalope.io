@@ -193,14 +193,14 @@ def ball(r, seg=10, rings=6, ry=None, y0=-90, y1=90, **k):
     ry = ry or r; a = np.radians(np.linspace(y0, y1, rings + 1)); return lathe(np.stack([np.maximum(r * np.cos(a), 0), ry * np.sin(a)], 1), seg, sharp=181, **k)
 
 # ---------- carved panels ----------
-def tin(H, px, n, hole=None, edge=.03, keep=None, err0=0.):
+def tin(H, px, n, hole=None, edge=.03, keep=None, err0=0., rim=0.):
     """a height picture as few triangles as possible: start coarse, then add points where the error is largest.
     H[row, col], row 0 at y = 0. px per metre. hole: True where there is nothing. Returns (points in metres, triangles)"""
     ny, nx = H.shape; st = max(1, int(round(px / 1000.)), int(math.sqrt(H.size / 260000.))); gy, gx = np.mgrid[0:ny:st, 0:nx:st]; hx, hy = (nx - 1), (ny - 1); pts = []
     kx = max(1, int(round(hx / px / edge))); ky = max(1, int(round(hy / px / edge)))
     pts += [(x, y) for x in np.linspace(0, hx, kx + 1) for y in (0, hy)] + [(x, y) for y in np.linspace(0, hy, ky + 1) for x in (0, hx)]
     if keep is not None: pts += [tuple(p) for p in keep]
-    pts = np.unique(np.round(np.array(pts, float)), axis=0); ok = np.ones(gx.shape, bool) if hole is None else ~ndi.binary_dilation(hole[::st, ::st], iterations=1); Q = np.stack([gx.ravel(), gy.ravel()], 1).astype(float); HQ = H[::st, ::st]
+    pts = np.unique(np.round(np.array(pts, float)), axis=0); ok = np.ones(gx.shape, bool) if hole is None else ~ndi.binary_dilation(hole[::st, ::st], iterations=max(1, int(round(rim * px / st)))); Q = np.stack([gx.ravel(), gy.ravel()], 1).astype(float); HQ = H[::st, ::st]
     for it in range(60):
         D = Delaunay(pts + 1e-7 * np.random.default_rng(1).normal(size=pts.shape)); si = D.find_simplex(Q); si = np.maximum(si, 0); T = D.transform[si]; b = np.einsum('ijk,ik->ij', T[:, :2], Q - T[:, 2]); b = np.c_[b, 1 - b.sum(1)]; zi = H[pts[:, 1].astype(int), pts[:, 0].astype(int)]; est = (zi[D.simplices[si]] * b).sum(1).reshape(HQ.shape); E = np.abs(est - HQ) * ok
         if len(pts) >= n or E.max() < err0: break
@@ -213,10 +213,10 @@ def tin(H, px, n, hole=None, edge=.03, keep=None, err0=0.):
 def cavity(H, px, r=.004):
     """1 = stands proud, 0 = lies in a groove, .5 = flat"""
     s = r * px; d = H - ndi.gaussian_filter(H, s, mode='nearest'); return np.clip(.5 + d / (r * 1.3), 0, 1)
-def relief(H, px, n, hole=None, mask=None, step=None, edge=.03, keep=None, floor=None, W=None, err=.0009, ground=None, **k):
+def relief(H, px, n, hole=None, mask=None, step=None, edge=.03, keep=None, floor=None, W=None, err=.0009, ground=None, rim=0., **k):
     """a carved panel in the x-y plane, facing +z, lower left corner at 0. H in metres"""
     ny, nx = H.shape; w, h = (nx - 1) / px, (ny - 1) / px; Hs = ndi.gaussian_filter(H, .0004 * px, mode='nearest'); gy, gx = np.gradient(Hs, 1 / px); NN = nrm(np.stack([-gx, -gy, np.ones_like(gx)], -1)); cav = cavity(H, px); lo_, hi_ = (H.min() if floor is None else floor), H.max(); hg = np.clip((H - lo_) / max(hi_ - lo_, 1e-6), 0, 1); hg = hg if ground is None else np.where(ground, 0., np.maximum(hg, .2)); mask = np.zeros_like(H) if mask is None else mask
-    pts, F, e = tin(H, px, n, hole, edge, keep, err); xi, yi = pts[:, 0].astype(int), pts[:, 1].astype(int); P = np.stack([pts[:, 0] / px, pts[:, 1] / px, H[yi, xi]], 1); K = np.stack([cav[yi, xi], hg[yi, xi], mask[yi, xi], np.zeros(len(xi))], 1); lo = Patch(P, NN[yi, xi], P[:, :2], F, w, h, K=K, **k)
+    pts, F, e = tin(H, px, n, hole, edge, keep, err, rim); xi, yi = pts[:, 0].astype(int), pts[:, 1].astype(int); P = np.stack([pts[:, 0] / px, pts[:, 1] / px, H[yi, xi]], 1); K = np.stack([cav[yi, xi], hg[yi, xi], mask[yi, xi], np.zeros(len(xi))], 1); lo = Patch(P, NN[yi, xi], P[:, :2], F, w, h, K=K, **k)
     s = max(1, int(round((step or .001) * px))); ys = np.unique(np.r_[np.arange(0, ny, s), ny - 1]); xs = np.unique(np.r_[np.arange(0, nx, s), nx - 1]); G = Hs[np.ix_(ys, xs)]; X, Y = np.meshgrid(xs / px, ys / px); a, b = len(ys), len(xs); id = np.arange(a * b).reshape(a, b); q = np.stack([id[:-1, :-1], id[:-1, 1:], id[1:, 1:], id[1:, :-1]], -1).reshape(-1, 4)
     if hole is not None: cx = ((xs[:-1] + xs[1:]) / 2).astype(int); cy = ((ys[:-1] + ys[1:]) / 2).astype(int); q = q[~hole[np.ix_(cy, cx)].ravel()]
     Fh = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); Ph = np.stack([X.ravel(), Y.ravel(), G.ravel()], 1); S = np.ix_(ys, xs); Kh = np.stack([cav[S].ravel(), hg[S].ravel(), mask[S].ravel(), np.zeros(a * b)], 1); used = np.zeros(a * b, bool); used[Fh.ravel()] = True; re = np.cumsum(used) - 1

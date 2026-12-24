@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '823b2253', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '8b4aea38', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -183,7 +183,7 @@ VR.loop = (t, xf) => { const dt = Math.min(Math.max((t - vrLast) / 1000, 0), .1)
 VR.tick = (dt, xf = null) => {
   const r = VR.renderer; VR.t0 = performance.now(); VR.frameN++; VR.now += dt; r.info.reset(); const eyeRT = r.getRenderTarget();
   if (xf) { const pose = xf.getViewerPose(r.xr.getReferenceSpace()); if (pose) { _m.fromArray(pose.transform.matrix).decompose(_a, _q, _s); const p = _a.clone(), q = _q.clone(); if (!seat.ready) VR.recentre(p, q); headR.p.copy(p).applyMatrix4(xrToRig); headR.q.copy(_q2.setFromAxisAngle(UPY, -seat.yaw)).multiply(q); } }
-  else { const up = VR.mode === 'doors' || VR.mode === 'boot' ? 1 : VR.mode === 'opening' || VR.mode === 'closing' ? 1 - opening.t : 0; flatHead.up += (up - flatHead.up) * (dt > .09 ? 1 : 1 - Math.exp(-dt * 4)); headR.p.set(flatHead.x, flatHead.y, flatHead.z + .28 * flatHead.up); _m.lookAt(headR.p, _a.set(flatHead.tx, flatHead.ty + .44 * flatHead.up, flatHead.tz), UPY); headR.q.setFromRotationMatrix(_m); }
+  else { const up = VR.mode === 'doors' || VR.mode === 'boot' ? 1 : VR.mode === 'opening' || VR.mode === 'closing' ? 1 - opening.t : 0; flatHead.up += (up - flatHead.up) * (dt > .09 ? 1 : 1 - Math.exp(-dt * 4)); const lk = VR.view_ && VR.view_.look || 0; flatHead.lk = (flatHead.lk || 0) + (lk - (flatHead.lk || 0)) * (1 - Math.exp(-dt * 1.4)); headR.p.set(flatHead.x, flatHead.y, flatHead.z + .28 * flatHead.up + .16 * flatHead.lk); _m.lookAt(headR.p, _a.set(flatHead.tx, flatHead.ty + .44 * flatHead.up + .24 * flatHead.lk, flatHead.tz), UPY); headR.q.setFromRotationMatrix(_m); }
   VR.input && VR.input(dt, xf);
   /* the game's step and every off-screen picture it draws: before the eyes, never between them */
   const g = VR.cur; r.xr.enabled = false; VR.eyes = false; r.setRenderTarget(null); if (g && VR.mode === 'play') g.step(dt); VR.offscreen && VR.offscreen(dt); r.setRenderTarget(null);
@@ -288,7 +288,7 @@ const pic = (g, im, x, y, s) => { if (im && im.complete && im.naturalWidth) g.dr
 const ui = {
   rail: new Plate(1.04, .108, 2300, { order: 41 }), say: new Plate(.92, .19, 1400, { order: 60, over: true }), tag: new Plate(.15, .034, 2300, { order: 61, over: true }), eye: new Plate(.07, .07, 1600, { order: 62, over: true }), r1: new Plate(.06, .06, 1800, { order: 63, over: true }), r2: new Plate(.06, .06, 1800, { order: 63, over: true }), stats: new Plate(.44, .30, 1500, { order: 70, over: true }), menu: new Plate(.56, .44, 1500, { order: 65, over: true }), arrows: [0, 1, 2].map(() => new Plate(.075, .075, 1400, { order: 58, over: true })),
   buttons: [], hover: -1, cards: null, title: '', sub: '' };
-ui.rail.mesh.rotation.x = -.815; ui.rail.mesh.position.set(0, -.0035, .5592); ui.say.mesh.position.set(0, .43, -.18); ui.menu.mesh.position.set(0, .27, .30); ui.menu.mesh.rotation.x = -.50; ui.stats.mesh.position.set(.62, .24, .42); ui.stats.mesh.rotation.set(-.45, -.55, 0, 'YXZ');
+ui.rail.mesh.rotation.x = -.815; ui.rail.mesh.position.set(0, -.0035, .5592); ui.say.mesh.position.set(0, .43, -.18); ui.menu.mesh.position.set(0, .225, .33); ui.menu.mesh.rotation.x = -.50; ui.stats.mesh.position.set(.62, .24, .42); ui.stats.mesh.rotation.set(-.45, -.55, 0, 'YXZ');
 for (const p of [ui.say, ui.tag, ui.eye, ui.r1, ui.r2, ui.stats, ui.menu, ...ui.arrows]) p.mesh.visible = false;
 const faceHead = (m, tilt = 1) => { _b.copy(headR.p).sub(m.position); m.rotation.set(-Math.atan2(_b.y, Math.hypot(_b.x, _b.z)) * tilt, Math.atan2(_b.x, _b.z), 0, 'YXZ'); };
 /* a point of the game's world in the chest's own metres */
@@ -305,8 +305,9 @@ VR.uiHit = (ray, trig) => {
 ui.panel = (title, sub, list) => { ui.title = title; ui.sub = sub; ui.list = list; ui.buttons = []; ui.menu.key = null; ui.menuOn = !!list; };
 function drawMenu() {
   const k = UIK[VR.cur && VR.stage ? VR.cur.id : 'host'], L = ui.list || []; if (!L.length) return; ui.menu.draw([ui.title, ui.sub, ui.hover, L.map(b => b.t).join(), document.fonts ? document.fonts.status : ''].join('|'), (g, W, H) => {
-    plaque(g, 6, 6, W - 12, H - 12, 34, k, { lw: 9 }); words(g, ui.title, W / 2, H * .125, F_(k, H * .125, 1), k.gold, { al: 'center', max: W * .88 }); let y = H * .2; const subs = Array.isArray(ui.sub) ? ui.sub : ui.sub ? [ui.sub] : []; for (const s of subs) { words(g, s, W / 2, y + H * .035, F_(k, H * .052, 0, 1), k.dim, { al: 'center', max: W * .9 }); y += H * .062; }
-    const n = L.length, two = n > 5, rows = two ? Math.ceil(n / 2) : n, top = y + H * .03, bh = Math.min(H * .135, (H * .94 - top) / rows - H * .018); ui.buttons = L.map((b, i) => { const col = two ? i % 2 : 0, row = two ? i >> 1 : i, w = two ? W * .435 : W * .72, x = two ? W * .055 + col * W * .455 : W * .14, yy = top + row * (bh + H * .018); return { x, y: yy, w, h: bh, f: b.f, off: b.off }; });
+    const subs = Array.isArray(ui.sub) ? ui.sub : ui.sub ? [ui.sub] : [], n = L.length, two = n > 4, rows = two ? Math.ceil(n / 2) : n, bh = H * .135, gap = H * .022, hT = H * .20, hS = subs.length * H * .066 + (subs.length ? H * .025 : 0), all = hT + hS + rows * (bh + gap) + H * .045, y0 = Math.max(6, (H - all) / 2);
+    plaque(g, 6, y0, W - 12, Math.min(all, H - 12), 34, k, { lw: 9 }); words(g, ui.title, W / 2, y0 + H * .115, F_(k, H * .125, 1), k.gold, { al: 'center', max: W * .88 }); let y = y0 + hT; for (const s of subs) { words(g, s, W / 2, y + H * .018, F_(k, H * .054, 0, 1), k.dim, { al: 'center', max: W * .9 }); y += H * .066; }
+    const top = y0 + hT + hS; ui.buttons = L.map((b, i) => { const col = two ? i % 2 : 0, row = two ? i >> 1 : i, w = two ? W * .435 : W * .72, x = two ? W * .055 + col * W * .455 : W * .14, yy = top + row * (bh + gap); return { x, y: yy, w, h: bh, f: b.f, off: b.off }; });
     L.forEach((b, i) => { const q = ui.buttons[i], on = ui.hover === i; plaque(g, q.x, q.y, q.w, q.h, q.h * .3, k, { fill: b.off ? 'rgba(60,50,40,.35)' : on ? (k === UIK.kn ? 'rgba(150,26,24,.98)' : 'rgba(168,34,20,.98)') : 'rgba(70,40,18,.8)', lw: on ? 7 : 4 }); words(g, b.t, q.x + q.w / 2, q.y + q.h * .53, F_(k, q.h * .52, 0), b.off ? k.dim : k.ink, { al: 'center', max: q.w * .9 }); }); });
 }
 /* ---------- what the counters show ---------- */
@@ -316,8 +317,8 @@ function railFP(h, env) {
   R.draw(JSON.stringify([h.wood, h.deer, h.gift, h.mush, h.stage, h.pips, h.day, h.goal, h.hint, h.lit, fly, h.fly && Math.round(h.fly * 60), icons()]), (g, W, H) => {
     const p = H * .06, ph = H - p * 2; if (!fly) { let x = p; ic.forEach((q, i) => { const w = W * .124, v = q[2], done = v.done; plaque(g, x, p, w, ph, ph * .16, k, { fill: done ? 'rgba(24,58,34,.95)' : undefined }); pic(g, im[i], x + ph * .07, p + ph * .12, ph * .76); words(g, String(v.n), x + ph * .84, p + ph * .42, F_(k, ph * .52, 1), done ? '#bff0b8' : k.ink); words(g, 'of ' + v.of + (v.plus ? '  +' + v.plus : ''), x + ph * .84, p + ph * .8, F_(k, ph * .23, 0), k.dim, { max: w - ph * .92 }); x += w + W * .008; }); }
     else { const w = W * .225; plaque(g, p, p, w, ph, ph * .16, k); pic(g, ch, p + ph * .1, p + ph * .1, ph * .8); words(g, String(h.lit), p + ph * 1.05, p + ph * .45, F_(k, ph * .62, 1), k.ink); words(g, 'of 40 chimneys', p + ph * 1.05, p + ph * .84, F_(k, ph * .2, 0), k.dim); }
-    const x0 = fly ? W * .245 : W * .532, w = fly ? W * .60 : W * .335; plaque(g, x0, p, w, ph, ph * .16, k); words(g, h.stage, x0 + ph * .16, p + ph * .27, F_(k, ph * .36, 1), k.gold, { max: w * .5 });
-    if (!fly) { const n = 12, s = w * .46 / n; for (let i = 0; i < n; i++) { const cx = x0 + w * .53 + i * s + s * .4, cy = p + ph * .27, r = s * .36; g.beginPath(); g.arc(cx, cy, r, 0, 7); if (i < h.pips) { const q = g.createRadialGradient(cx - r * .3, cy - r * .35, r * .1, cx, cy, r); q.addColorStop(0, '#fff5e2'); q.addColorStop(.28, '#ff5a40'); q.addColorStop(1, '#b0140c'); g.fillStyle = q; } else g.fillStyle = 'rgba(255,243,220,.12)'; g.fill(); g.lineWidth = 2; g.strokeStyle = i < h.pips ? '#2a1708' : 'rgba(255,243,220,.55)'; g.stroke(); } } else { const bx = x0 + w * .42, bw = w * .54, by = p + ph * .27; g.fillStyle = 'rgba(255,243,220,.16)'; g.beginPath(); g.roundRect(bx, by - 7, bw, 14, 7); g.fill(); g.fillStyle = k.gold; g.beginPath(); g.roundRect(bx, by - 7, Math.max(14, bw * h.fly), 14, 7); g.fill(); g.beginPath(); g.arc(bx + bw, by, 17, 0, 7); g.fillStyle = '#fff4cf'; g.fill(); }
+    const x0 = fly ? W * .245 : W * .532, w = fly ? W * .60 : W * .335; plaque(g, x0, p, w, ph, ph * .16, k); const sw = Math.min(w * .5, words(g, h.stage, x0 + ph * .16, p + ph * .27, F_(k, ph * .36, 1), k.gold, { max: w * .5 }));
+    if (!fly) { const n = 12, s = w * .46 / n; for (let i = 0; i < n; i++) { const cx = x0 + w * .53 + i * s + s * .4, cy = p + ph * .27, r = s * .36; g.beginPath(); g.arc(cx, cy, r, 0, 7); if (i < h.pips) { const q = g.createRadialGradient(cx - r * .3, cy - r * .35, r * .1, cx, cy, r); q.addColorStop(0, '#fff5e2'); q.addColorStop(.28, '#ff5a40'); q.addColorStop(1, '#b0140c'); g.fillStyle = q; } else g.fillStyle = 'rgba(255,243,220,.12)'; g.fill(); g.lineWidth = 2; g.strokeStyle = i < h.pips ? '#2a1708' : 'rgba(255,243,220,.55)'; g.stroke(); } } else { const bx = x0 + Math.max(w * .42, sw + ph * .34), bw = x0 + w * .96 - bx, by = p + ph * .27; g.fillStyle = 'rgba(255,243,220,.16)'; g.beginPath(); g.roundRect(bx, by - 7, bw, 14, 7); g.fill(); g.fillStyle = k.gold; g.beginPath(); g.roundRect(bx, by - 7, Math.max(14, bw * h.fly), 14, 7); g.fill(); g.beginPath(); g.arc(bx + bw, by, 17, 0, 7); g.fillStyle = '#fff4cf'; g.fill(); }
     words(g, h.hint || h.goal || '', x0 + ph * .16, p + ph * .7, F_(k, ph * .31, 0), h.hint ? k.gold : k.ink, { max: w - ph * .32 }); const xd = W * .876; plaque(g, xd, p, W - xd - p, ph, ph * .16, k); words(g, String(h.day), xd + (W - xd - p) / 2, p + ph * .4, F_(k, ph * .6, 1), k.gold, { al: 'center' }); words(g, 'December', xd + (W - xd - p) / 2, p + ph * .8, F_(k, ph * .25, 0), k.ink, { al: 'center' }); });
 }
 function railKN(h, env) {
@@ -493,10 +494,11 @@ const Room = (() => {
   }
   /* a flat panel from its four corners (closed position, rig space), with where it stands when the chest is open */
   const _m = new T.Matrix4(), _v = V3();
-  function matrices(t) { part[1].makeRotationX(-t * Math.PI / 2); part[2].makeRotationY(-t * OPEN); part[3].makeRotationY(t * OPEN); for (let i = 1; i < 4; i++) { const p = pivot[i].position; turn[i].setFromMatrix4(part[i]); part[i].premultiply(_m.makeTranslation(p.x, p.y, p.z)).multiply(_m.makeTranslation(-p.x, -p.y, -p.z)); } }
+  function matrices(t, M) { M[1].makeRotationX(-t * Math.PI / 2); M[2].makeRotationY(-t * OPEN); M[3].makeRotationY(t * OPEN); for (let i = 1; i < 4; i++) { const p = pivot[i].position; if (M === part) turn[i].setFromMatrix4(M[i]); M[i].premultiply(_m.makeTranslation(p.x, p.y, p.z)).multiply(_m.makeTranslation(-p.x, -p.y, -p.z)); } return M; }
+  const wide = matrices(1, [0, 1, 2, 3].map(() => new T.Matrix4()));
   function flat(d, mat, nx, ny, vr) {
     const P = [], O = [], N = [], UVs = [], L = [], I = [], k = d.part, piv = pivot[k].position, q = d.q, rows = d.rows || null, vs = []; for (let j = 0; j <= ny; j++) vs.push(j / ny);
-    const put = (x, y, z, u, v, lu, lv, n) => { P.push(x - (k ? piv.x : 0), y - (k ? piv.y : 0), z - (k ? piv.z : 0)); _v.set(x, y, z); if (k) _v.applyMatrix4(part[k]); O.push(_v.x, _v.y, _v.z); N.push(...n); UVs.push(u, v); L.push(lu, lv); };
+    const put = (x, y, z, u, v, lu, lv, n) => { P.push(x - (k ? piv.x : 0), y - (k ? piv.y : 0), z - (k ? piv.z : 0)); _v.set(x, y, z); if (k) _v.applyMatrix4(wide[k]); O.push(_v.x, _v.y, _v.z); N.push(...n); UVs.push(u, v); L.push(lu, lv); };
     for (const v of vs) for (let i = 0; i <= nx; i++) { const u = i / nx, at = c => (q[0][c] * (1 - u) + q[1][c] * u) * (1 - v) + (q[3][c] * (1 - u) + q[2][c] * u) * v; put(at(0), at(1), at(2), u, vr ? vr[0] + (vr[1] - vr[0]) * v : v, d.l[0] + (d.l[4] ? v : u) * d.l[2], d.l[1] + (d.l[4] ? 1 - u : v) * d.l[3], d.n); }
     if (d.ledge) for (let i = 0; i <= nx; i++) { const u = i / nx, x = q[3][0] * (1 - u) + q[2][0] * u; put(x, d.ledge[0], d.ledge[1], u, vr ? vr[1] : 1, d.l[0] + (d.l[4] ? 1 : u) * d.l[2], d.l[1] + (d.l[4] ? 1 - u : 1) * d.l[3], d.n); }
     const R = ny + (d.ledge ? 1 : 0), w = nx + 1; for (let j = 0; j < R; j++) for (let i = 0; i < nx; i++) { const a = j * w + i; I.push(a, a + 1, a + w + 1, a, a + w + 1, a + w); }
@@ -518,18 +520,18 @@ const Room = (() => {
     U.tEnv.value = P.env; U.tDet.value = P.det; U.tPan.value = P.pan; U.tWin.value = P.win; const blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true; U.tSnap.value = blank; Room.blank = blank;
     add('chest', geom(J, bin, J.mesh.chest), near('chest', { CHEST: 1 }), chest); add('table', geom(J, bin, J.mesh.table), near('table', {}), table); add('shell', geom(J, bin, J.mesh.shell), far('shell'), shell); add('props', geom(J, bin, J.mesh.props), far('props'), shell);
     add('glow', geom(J, bin, J.mesh.glow), new T.ShaderMaterial({ uniforms: { ...KEYS(U), ...box(J.mesh.glow), uWin: { value: new T.Vector4(...J.win) } }, vertexShader: GLOW_V, fragmentShader: GLOW_F }), shell);
-    U.tLit = mats.chest.uniforms.tLit; U.uLm = mats.chest.uniforms.uLm; matrices(1); const pm = r => new T.ShaderMaterial({ uniforms: { ...KEYS(U), uRect: { value: new T.Vector4(...r) }, uArt: { value: 0 }, tArt: { value: blank }, uGain: { value: 1 } }, vertexShader: PAN_V, fragmentShader: PAN_F }), sm = () => new T.ShaderMaterial({ uniforms: KEYS(U), vertexShader: PAN_V, fragmentShader: SKY_F }), Q = J.panels, H = .34 + .065, HA = H + .015 + 1.02;
+    U.tLit = mats.chest.uniforms.tLit; U.uLm = mats.chest.uniforms.uLm; const pm = r => new T.ShaderMaterial({ uniforms: { ...KEYS(U), uRect: { value: new T.Vector4(...r) }, uArt: { value: 0 }, tArt: { value: blank }, uGain: { value: 1 } }, vertexShader: PAN_V, fragmentShader: PAN_F }), sm = () => new T.ShaderMaterial({ uniforms: KEYS(U), vertexShader: PAN_V, fragmentShader: SKY_F }), Q = J.panels, H = .34 + .065, HA = H + .015 + 1.02;
     sky.push(flat(Q.skyB, sm(), 6, 3, [0, H / HA]), flat(Q.skyL, sm(), 6, 6, [(H + .015) / HA, 1])); cards.push(flat(Q.cardL, pm([0, 0, .5, .5]), 4, 2), flat(Q.cardR, pm([.5, 0, .5, .5]), 4, 2)); wings.push(flat(Q.wingL, pm([0, .5, .5, .5]), 4, 2), flat(Q.wingR, pm([.5, .5, .5, .5]), 4, 2));
     ['skyBack', 'skyLid'].forEach((n, i) => sky[i].name = 'room-' + n); ['cardLeft', 'cardRight'].forEach((n, i) => cards[i].name = 'room-' + n); ['wingLeft', 'wingRight'].forEach((n, i) => wings[i].name = 'room-' + n);
     const cl = []; J.candles.forEach((c, i) => { cl.push([[c[0], c[1] + J.ch * .985, c[2]], 0, i, (i * .37) % 1, 1], [[c[0], c[1] + J.ch * 1.05, c[2]], 1, i, (i * .37) % 1, 1], [[c[0], c[1] + J.ch * 1.03, c[2]], 2, i, (i * .37) % 1, 1]); }); flames(cl, chest, 'flames'); meshes.flames.visible = false; flames(J.fires, shell, 'fires');
-    setTable(H0); open(0); candles(null); mood(9); onProgress(1); return Room;
+    const t0 = Math.max(openT, 0); openT = -1; open(t0); if (!placed) setTable(H0); mood(9); onProgress(1); return Room;
   }
 
   /* ---------- what the host calls ---------- */
-  let openT = -1; const now = { lamp: 1, fire: 1, moon: 1, cand: 0, inn: 0, wax: 0 }, ic = V3(1, .75, .45);
-  function setTable(H) { U.uDH.value = H - H0; U.uFloor.value = H; shell.position.set(0, -H, 0); U.uEye0.value.set(0, H + .62, .92); const a = U.uAx.value.set(0, .10 - .62, -.92).normalize(); U.uAy.value.set(1, 0, 0).cross(a); }
+  let openT = -1, placed = false; const now = { lamp: 1, fire: 1, moon: 1, cand: 0, inn: 0, wax: 0 }, ic = V3(1, .75, .45);
+  function setTable(H) { placed = true; U.uDH.value = H - H0; U.uFloor.value = H; shell.position.set(0, -H, 0); U.uEye0.value.set(0, H + .62, .92); const a = U.uAx.value.set(0, .10 - .62, -.92).normalize(); U.uAy.value.set(1, 0, 0).cross(a); }
   function open(t) {
-    t = clamp(t, 0, 1); if (t === openT) return; openT = t; matrices(t); pivot[1].rotation.x = -t * Math.PI / 2; pivot[2].rotation.y = -t * OPEN; pivot[3].rotation.y = t * OPEN; U.uOpen.value = sst(.15, .95, t);
+    t = clamp(t, 0, 1); if (t === openT) return; openT = t; matrices(t, part); pivot[1].rotation.x = -t * Math.PI / 2; pivot[2].rotation.y = -t * OPEN; pivot[3].rotation.y = t * OPEN; U.uOpen.value = sst(.15, .95, t);
     for (const c of cards) c.visible = t < .72; for (const w of wings) w.visible = t > .22; for (const s of sky) s.visible = t > .01;
   }
   function candles(n) { want.n = n === null || n === undefined ? null : clamp(Math.round(n), 0, NC); }

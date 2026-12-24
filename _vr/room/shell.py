@@ -10,8 +10,9 @@ X, ZF, ZB_, CE = 2.75, -2.55, 2.35, 2.72
 WIN = (1.40, 1.02, 2.44, 2.14)       # the window in the far wall: x0 y0 x1 y1
 WD = .40                             # how deep it sits in the wall
 PINE = (0, .16, 0); FLAT = (0, 0, 3); BR = (1., .7, 2)
+DCAND = (-.17, .20)                  # candles on the dresser
 STOVE = (-1.96, -1.74, math.radians(33)); FIRE = (-.17, .43, .17, .80)      # on the stove's front face
-LAMP = (0., 2.20, .36); SCONCE = (-2.60, 1.34, -.18); LANTERN = (2.52, 1.535, -.42)
+LAMP = (0., 2.18, 1.02); SCONCE = (-2.575, 1.24, -.18); LANTERN = (2.52, 1.535, -.42)
 rng = np.random.default_rng(1777)
 def tone(a=.82, b=1.18): k = rng.uniform(a, b); return (k, k * rng.uniform(.96, 1.03), k * rng.uniform(.90, 1.04))
 
@@ -64,7 +65,7 @@ def walls():
     return o
 def floor_ceiling():
     o = quad((-X, 0, ZB_), (2 * X, 0, 0), (0, 0, ZF - ZB_), 5, 5, mat='floor', rt=(0, .22, 0), dens=.85); o += quad((-X, CE, ZF), (2 * X, 0, 0), (0, 0, ZB_ - ZF), 2, 2, mat='ceil', rt=PINE, dens=.50)
-    for z in (-1.02, .36, 1.70):
+    for z in (-1.42, -.20, 1.02, 2.20):
         b = .022; w, h = .17, .19; pr = np.array([(-w / 2, 0), (-w / 2, -h + b), (-w / 2 + b, -h), (w / 2 - b, -h), (w / 2, -h + b), (w / 2, 0)]); q = []
         for P2, N2, S in runs(pr[::-1], False, 50): q.append(grid(np.array([[(x, CE + v, z + u) for u, v in P2] for x in (-X, X)]), np.array([[(0, nv, nu) for nu, nv in N2]] * 2), np.array([0, 2 * X]), S, mat='pine', rt=PINE, dens=.6, col=(.62, .60, .58)))
         for g in q:
@@ -75,7 +76,7 @@ def floor_ceiling():
             if (d * g.N).sum() < 0: g.N = -g.N
         o += fixwind(wood(q, 'x'))
     # a carved rose on the middle beam
-    c = Cv(.15, .15, 900); cv.medal(c, (.075, .075), .070, 1.1); c.hole = np.hypot(*(np.meshgrid(np.arange(c.nx) / 900 - .075, np.arange(c.ny) / 900 - .075))) > .0705; m = relief(c.H, 900, 90, hole=c.hole, step=.002, edge=.05, mat='pinecarve', rt=PINE, dens=1.8); axes(m, XR, (0, 0, 1), (0, -1, 0)); move(m, .52, CE - .19, .36 - .075); o += m; m = clone(m); move(m, -1.04 - .15, 0, 0); o += m
+    c = Cv(.15, .15, 900); cv.medal(c, (.075, .075), .070, 1.1); c.hole = np.hypot(*(np.meshgrid(np.arange(c.nx) / 900 - .075, np.arange(c.ny) / 900 - .075))) > .0705; m = relief(c.H, 900, 90, hole=c.hole, step=.002, edge=.05, mat='pinecarve', rt=PINE, dens=1.8); axes(m, XR, (0, 0, 1), (0, -1, 0)); move(m, .52, CE - .19, -.20 - .075); o += m; m = clone(m); move(m, -1.04 - .15, 0, 0); o += m
     return o
 
 def window():
@@ -118,9 +119,9 @@ def fixn(ps, c):
         if p.N[:, 2].mean() < 0: p.N = -p.N
     return fixwind(ps)
 
-def jar(r, h, what='shroom', seg=9):
+def jar(r, h, what='shroom', seg=8):
     """a glass jar shown as what is in it, with a cork lid tied down"""
-    col = {'shroom': (.36, .060, .022), 'herb': (.10, .115, .045), 'honey': (.42, .16, .02), 'berry': (.20, .015, .02), 'bone': (.45, .36, .24)}[what]; g = lathe(path([(r * .90, 0), (r, h * .06), (r, h * .74), (r * .92, h * .84), (r * .70, h * .90), (r * .70, h * .96)]), seg, sharp=60, mat='jar', rt=(0, 1., 3), col=col, dens=2.0); l = lathe(path([(r * .80, h * .93), (r * .84, h * .95), (r * .82, h * 1.0), (r * .74, h * 1.035), (0, h * 1.04)]), seg, sharp=60, mat='cloth', rt=FLAT, col=(.30, .23, .14), dens=1.4); t = lathe(path([(r * .74, h * .895), (r * .80, h * .91), (r * .74, h * .925)]), seg, sharp=100, mat='cloth', rt=FLAT, col=(.24, .02, .015), dens=1.); return g + l + t
+    col = {'shroom': (.36, .060, .022), 'herb': (.10, .115, .045), 'honey': (.42, .16, .02), 'berry': (.20, .015, .02), 'bone': (.45, .36, .24)}[what]; g = lathe(path([(r * .90, 0), (r, h * .06), (r, h * .74), (r * .92, h * .84), (r * .70, h * .90), (r * .70, h * .96)]), seg, sharp=60, mat='jar', rt=(0, 1., 3), col=col, dens=2.0); l = lathe(path([(r * .86, h * .90), (r * .82, h * 1.0), (r * .70, h * 1.035), (0, h * 1.04)]), seg, sharp=60, mat='cloth', rt=FLAT, col=(.30, .23, .14), dens=1.4); return g + l
 def deer(s, col=(.16, .085, .04)):
     """a small carved reindeer, side on"""
     k = dict(mat='pinecarve', rt=(0, .3, 0), dens=2.0); o = tube(np.array([(-.40, .52, 0), (-.30, .56, 0), (0, .53, 0), (.24, .57, 0), (.34, .60, 0)]) * s, np.array([.05, .105, .10, .115, .06]) * s, 7, flat=(.8, 1.1), **k); o += tube(np.array([(.27, .60, 0), (.38, .74, 0), (.44, .86, 0)]) * s, np.array([.085, .062, .055]) * s, 6, **k); o += tube(np.array([(.40, .87, 0), (.52, .84, 0), (.63, .78, 0)]) * s, np.array([.058, .055, .034]) * s, 6, **k)
@@ -192,8 +193,8 @@ def mask():
         if p.N[:, 2].mean() < 0: p.N = -p.N
     o += fixwind(t)
     # shaggy fur round the face
-    for i in range(46):
-        a = math.radians(-62 + 304 * i / 45) if False else math.radians(200 + 140 * (i % 23) / 22 + rng.uniform(-3, 3)) if i < 23 else math.radians(rng.uniform(-35, 215)); R = np.array([.108 * math.cos(a), .172 * math.sin(a) + .0]); L = rng.uniform(.05, .10) if math.sin(a) < 0 else rng.uniform(.03, .05); d = np.array([math.cos(a) * .55, math.sin(a) - .35]); d /= np.linalg.norm(d); p = np.array([(R[0], R[1], .010), (*(R + d * L * .55), .018 + rng.uniform(-.005, .008)), (R[0] + d[0] * L * .9, R[1] + d[1] * L * .8 - .02, .006)]); o += tube(p, np.array([.013, .010, .0012]), 4, mat='fur', rt=FLAT, dens=1.4, cap=False)
+    for i in range(40):
+        a = math.radians(-62 + 304 * i / 39) if False else math.radians(200 + 140 * (i % 23) / 22 + rng.uniform(-3, 3)) if i < 23 else math.radians(rng.uniform(-35, 215)); R = np.array([.108 * math.cos(a), .172 * math.sin(a) + .0]); L = rng.uniform(.05, .10) if math.sin(a) < 0 else rng.uniform(.03, .05); d = np.array([math.cos(a) * .55, math.sin(a) - .35]); d /= np.linalg.norm(d); p = np.array([(R[0], R[1], .010), (*(R + d * L * .55), .018 + rng.uniform(-.005, .008)), (R[0] + d[0] * L * .9, R[1] + d[1] * L * .8 - .02, .006)]); o += tube(p, np.array([.013, .010, .0012]), 4, mat='fur', rt=FLAT, dens=1.4, cap=False)
     return o
 def birch(n=15):
     """a bundle of birch switches, tied with red"""
@@ -253,7 +254,7 @@ def glow():
     p.N = nrm(N); fixwind(g); rot(g, 'y', STOVE[2]); move(g, STOVE[0], 0, STOVE[1]); put(g, tag=1); x, y, z = LAMP; c = lathe(path([(.022, .0), (.031, .030), (.030, .060), (.020, .100), (.018, .165)]), 12, sharp=80, mat='glow'); move(c, x, y, z); put(c, tag=2); return w + g + c
 def fires():
     """flames in the room: place, kind (0 candle, 1 halo, 3 log fire), which light it follows (10 fire, 11 lamp), its own beat, size"""
-    o = []; y = FIRE[1]; o += [[stovept(-.085, y + .055, .36), 3, 10, .13, .85], [stovept(.0, y + .065, .33), 3, 10, .47, 1.15], [stovept(.085, y + .055, .37), 3, 10, .81, .75], [stovept(.03, y + .050, .41), 3, 10, .29, .55], [stovept(.0, y + .13, .47), 1, 10, .5, 4.2]]; x, y, z = SCONCE; o += [[[x, y + .062, z], 0, 10, .37, 1.15], [[x, y + .078, z], 1, 10, .37, 1.7]]; x, y, z = LANTERN; o += [[[x, y + .068, z], 0, 10, .71, 1.05], [[x, y + .084, z], 1, 10, .71, 1.4]]; x, y, z = LAMP; o += [[[x, y + .012, z], 0, 11, .2, 1.5], [[x, y + .05, z], 1, 11, .2, 2.6]]; return o
+    o = []; y = FIRE[1]; o += [[stovept(-.085, y + .055, .36), 3, 10, .13, .85], [stovept(.0, y + .065, .33), 3, 10, .47, 1.15], [stovept(.085, y + .055, .37), 3, 10, .81, .75], [stovept(.03, y + .050, .41), 3, 10, .29, .55], [stovept(.0, y + .13, .47), 1, 10, .5, 4.2]]; x, y, z = SCONCE; o += [[[x, y + .062, z], 0, 10, .37, 1.15], [[x, y + .078, z], 1, 10, .37, 1.7]]; x, y, z = LANTERN; o += [[[x, y + .068, z], 0, 10, .71, 1.05], [[x, y + .084, z], 1, 10, .71, 1.4]]; o += [q for x in DCAND for q in ([[x, .998 + .192, ZF + .272], 0, 10, x + .5, 1.1], [[x, .998 + .208, ZF + .272], 1, 10, x + .5, 1.6])]; x, y, z = LAMP; o += [[[x, y + .012, z], 0, 11, .2, 1.5], [[x, y + .05, z], 1, 11, .2, 2.6]]; return o
 def upbook(h, t, c, lean=0.):
     """a book standing on a shelf, its back to the room (facing -x)"""
     a = np.radians(np.linspace(-90, 90, 5)); o = [grid(np.array([[(-.055 - .010 * math.cos(q), y, t / 2 * math.sin(q)) for q in a] for y in (0, h)]), np.array([[(-math.cos(q), 0, math.sin(q) * .6) for q in a]] * 2), np.array([0, h]), (a - a[0]) * t * .6, mat='hide', rt=(0, .35, 3), col=c, dens=2.)]; o = fixwind(o); o += quad((-.055, h, -t / 2), (0, 0, t), (.13, 0, 0), mat='pages', rt=FLAT, dens=.8); o += quad((-.055, 0, t / 2), (.13, 0, 0), (0, h, 0), mat='hide', rt=(0, .3, 3), col=c, dens=.7); o += quad((.075, 0, -t / 2), (-.13, 0, 0), (0, h, 0), mat='hide', rt=(0, .3, 3), col=c, dens=.7)
@@ -281,20 +282,21 @@ def dresser():
     for x in (-w / 2 + .012, w / 2 - .012): b += move(box(.028, H - h, dd, .004, 'y', dens=1., **k), x, (H + h) / 2, dd / 2)
     for y in ys: b += move(box(w - .05, .024, dd, .004, 'x', dens=1.3, col=tone(.95, 1.1), **k), 0, y, dd / 2)
     cr = sweep(path([(0, 0), (.010, .006), (.022, .030), (.050, .055), (.056, .075), (.0, .080)]), [(-w / 2 - .004, -dd), (w / 2 + .004, -dd), (w / 2 + .004, 0)][::1], False, dens=1.2, **k); axes(cr, XR, (0, 0, -1), YR); b += move(cr, 0, H, 0) ; b += quad((-w / 2, H, dd), (0, 0, -dd), (w, 0, 0), dens=.4, **k) ; b += quad((-w / 2 - .004, H, 0), (0, 0, dd), (0, .08, 0), dens=.6, **k)
-    pl = lathe(path([(0, .012), (.070, .012), (.088, .016), (.126, .024), (.131, .028), (.126, .020), (.080, .0)][::-1]), 16, sharp=70, mat='plate', rt=(0, .9, 3), dens=2.)
+    pl = lathe(path([(0, .012), (.070, .012), (.088, .016), (.126, .024), (.131, .028), (.126, .020), (.080, .0)][::-1]), 13, sharp=70, mat='plate', rt=(0, .9, 3), dens=2.)
     for x in (-.66, -.36, .36, .66): q = clone(pl); axes(q, XR, ZR, (0, -1, 0)); rot(q, 'x', -.13); b += move(shared(q, 'plate2'), x, ys[1] + .146, .045)
     # a small clock in the middle
-    c = move(box(.20, .26, .10, .008, 'y', mat='walnut', rt=(0, .5, 0), dens=1.8), 0, .13, 0) + move(box(.24, .030, .13, .006, 'x', mat='walnut', rt=(0, .5, 0), dens=1.8), 0, .015, 0) + move(box(.23, .024, .12, .006, 'x', mat='walnut', rt=(0, .5, 0), dens=1.6), 0, .272, 0); f = lathe(path([(0, .004), (.070, .004), (.078, .010), (.083, .008), (.085, .0)][::-1]), 18, sharp=50, mat='clock', rt=(0, .8, 3), dens=2.4); axes(f, XR, ZR, (0, -1, 0)); c += move(f, 0, .145, .050); g = move(lathe(path([(.012, 0), (.020, .012), (.012, .03), (0, .036)]), 8, mat='brass', rt=BR, dens=1.2), 0, .284, 0); b += move(c + g, 0, ys[0] + .012, .12)
+    c = move(box(.20, .26, .10, .008, 'y', mat='walnut', rt=(0, .5, 0), dens=1.8), 0, .13, 0) + move(box(.24, .030, .13, .006, 'x', mat='walnut', rt=(0, .5, 0), dens=1.8), 0, .015, 0) + move(box(.23, .024, .12, .006, 'x', mat='walnut', rt=(0, .5, 0), dens=1.6), 0, .272, 0); f = lathe(path([(0, .004), (.070, .004), (.078, .010), (.083, .008), (.085, .0)][::-1]), 18, sharp=50, mat='clock', rt=(0, .8, 3), dens=2.4); axes(f, XR, ZR, (0, -1, 0)); c += move(f, 0, .145, .050); c += [q for a, l in ((2.05, .040), (.52, .058)) for q in move(rot(move(box(l, .0040, .0016, .0004, 'x', mat='iron', rt=(0, .3, 2), dens=1.5), l * .42, 0, 0), 'z', a), 0, .145, .0560)]; g = move(lathe(path([(.012, 0), (.020, .012), (.012, .03), (0, .036)]), 8, mat='brass', rt=BR, dens=1.2), 0, .284, 0); b += move(c + g, 0, ys[0] + .012, .12)
     s = ys[0] + .012; x = -.74
     for i, (hh, t, cc) in enumerate(((.22, .040, (.07, .018, .012)), (.24, .036, (.024, .032, .022)), (.21, .046, (.10, .055, .022)), (.23, .030, (.045, .014, .026)), (.20, .038, (.018, .022, .036)), (.235, .042, (.085, .030, .014)))): q = upbook(hh, t, cc); rot(q, 'y', math.pi / 2); x += t / 2; b += move(q, x, s, .14); x += t / 2 + .003
     b += move(jar(.050, .150, 'shroom'), .30, s, .13); b += move(jar(.044, .125, 'herb'), .42, s, .14); q = deer(.22); rot(q, 'y', .2); b += move(q, .63, s, .13)
-    s = h + .018; b += move(jar(.060, .185, 'berry'), -.62, s, .22); b += move(jar(.054, .160, 'honey'), -.47, s, .25); q = book(.24, .042, .17, (.06, .016, .012)); rot(q, 'y', .2); b += move(q, .52, s, .24); q = book(.21, .034, .15, (.020, .028, .020)); rot(q, 'y', -.15); b += move(q, .52, s + .043, .24); m = lathe(path([(.050, 0), (.055, .010), (.012, .030), (.010, .085), (.030, .095), (.034, .110), (.022, .112), (.0, .100)]), 12, sharp=60, mat='brass', rt=BR, dens=1.8); b += move(m, -.20, s, .26); q = move(ball(.052, 12, 8, ry=.060, mat='skull', rt=(0, .3, 3), dens=2.), 0, .06, 0); b += [] 
+    s = h + .018; b += move(jar(.060, .185, 'berry'), -.62, s, .22); b += move(jar(.054, .160, 'honey'), -.47, s, .25); q = book(.24, .042, .17, (.06, .016, .012)); rot(q, 'y', .2); b += move(q, .52, s, .24); q = book(.21, .034, .15, (.020, .028, .020)); rot(q, 'y', -.15); b += move(q, .52, s + .043, .24); m = lathe(path([(.050, 0), (.055, .010), (.012, .030), (.010, .085), (.030, .095), (.034, .110), (.022, .112), (.0, .100)]), 12, sharp=60, mat='brass', rt=BR, dens=1.8); 
+    for x in DCAND: b += move(clone(m) + move(lathe(path([(.0105, 0), (.0105, .085), (.007, .090), (0, .088)]), 8, sharp=80, mat='wax', rt=(0, .3, 3), dens=1.6), 0, .100, 0), x + .02, s, .27)
     return move(b, -.02, 0, ZF + .002)
 def fir():
     """a small fir on a stool, with straw stars. Boughs are toothed strips, no cut-out pictures"""
-    o = []; H = 1.12; y0 = .30; k = dict(mat='needle', rt=FLAT, dens=1.0); o += tube(np.array([(0, y0 - .02, 0), (.01, y0 + H * .5, 0), (0, y0 + H, 0)]), np.array([.022, .014, .004]), 6, mat='bark', rt=FLAT, dens=.8, cap=False); n = 11
+    o = []; H = 1.12; y0 = .30; k = dict(mat='needle', rt=FLAT, dens=1.0); o += tube(np.array([(0, y0 - .02, 0), (.01, y0 + H * .5, 0), (0, y0 + H, 0)]), np.array([.022, .014, .004]), 6, mat='bark', rt=FLAT, dens=.8, cap=False); n = 12
     for i in range(n):
-        t = i / (n - 1); y = y0 + .10 + (H - .16) * t; R = .44 * (1 - t) ** .85 + .045; m = max(5, int(round(9 - 4 * t))); off = rng.uniform(0, 6.28)
+        t = i / (n - 1); y = y0 + .10 + (H - .16) * t; R = .44 * (1 - t) ** .85 + .045; m = max(5, int(round(11 - 5 * t))); off = rng.uniform(0, 6.28)
         for j in range(m):
             a = off + j * 2 * math.pi / m + rng.uniform(-.12, .12); L = R * rng.uniform(.86, 1.08); d = np.array([math.cos(a), 0, math.sin(a)]); s = np.array([-d[2], 0, d[0]]); nt = max(4, int(L / .050)); P = []; F = []; U = []; N = []
             def pt(u, w, lift=0.): return np.array([0, y, 0]) + d * L * u + np.array([0, .05 * math.sin(u * 2.6) * L / .4 - .13 * L * u * u + lift, 0]) + s * w
@@ -311,6 +313,8 @@ def fir():
         return q + mat3(clone(q), np.diag([1, 1, -1.]))
     for i in range(13):
         t = (i + .5) / 13; y = y0 + .10 + (H - .18) * t; R = .44 * (1 - t) ** .85 + .035; a = math.pi * .5 + math.pi * .25 + i * 2.05; a = math.radians(95 + (i * 73) % 170); q = straw(.036 * (1 - .25 * t)); rot(q, 'y', math.pi / 2 - a); o += move(shared(q, 'straw'), math.cos(a) * R * .93, y - .055, math.sin(a) * R * .93)
+    for i in range(11):
+        t = (i + .35) / 11; y = y0 + .08 + (H - .24) * t; R = .44 * (1 - t) ** .85 + .02; a = math.radians(70 + (i * 101) % 215); q = ball(.0225, 6, 4, ry=.0205, mat='enamel', rt=(0, .8, 3), col=(.34, .022, .014), dens=1.8); o += move(shared(q, 'apple'), math.cos(a) * R * .90, y - .075, math.sin(a) * R * .90)
     q = straw(.070); rot(q, 'y', -.62); o += move(q, 0, y0 + H * 1.10, 0)
     st = lathe(path([(.115, 0), (.120, .01), (.140, .16), (.148, .165), (.150, .185), (.135, .186), (.130, .170)]), 14, sharp=60, mat='pine', rt=PINE, dens=1.3, col=(.8, .8, .8)); move(st, 0, .14, 0); o += st; o += fixwind(polyd(.134, .312)); o += move(box(.36, .030, .36, .008, 'x', mat='pine', rt=PINE, dens=1.1), 0, .125, 0)
     for a in range(4): q = np.array([(.13 * (1 if a in (0, 1) else -1), .115, .13 * (1 if a in (0, 2) else -1))]); e = q[0] * [1.25, 0, 1.25]; o += tube(np.array([q[0], e]), np.array([.018, .014]), 6, mat='pine', rt=PINE, dens=.8)
@@ -321,7 +325,7 @@ def chair():
     o = []; k = dict(mat='pine', rt=(0, .35, 0), col=(.95, .9, .85)); o += move(box(.44, .038, .42, .010, 'x', dens=1.4, **k), 0, .44, 0)
     for sx in (-1, 1):
         for sz in (-1, 1): o += tube(np.array([(sx * .15, .43, sz * .14), (sx * .19, .21, sz * .175), (sx * .215, 0, sz * .20)]), np.array([.020, .017, .013]), 6, dens=1., **k)
-    c = Cv(.40, .47, 500); Xg, Yg = np.meshgrid(np.arange(c.nx) / 500 - .20, np.arange(c.ny) / 500); edge = .105 + .085 * ss(.0, .30, Yg) + .012 * np.cos(Yg / .47 * np.pi * 6) - .30 * np.maximum(Yg - .36, 0) ** 1.0 * 1.2; e = np.minimum(edge - np.abs(Xg), .47 - Yg - .10 * (np.abs(Xg) / .2) ** 2 * 1.4); hx, hy = np.abs(Xg) / .040, (Yg - .275) / .040; heart = (hx ** 2 + hy ** 2 - 1) ** 3 - hx ** 2 * hy ** 3 < 0; c.H = .012 * np.clip(np.minimum(e / .010, 1), 0, 1) ** .5; dh = ndi.distance_transform_edt(~heart) / 500; c.H += .004 * np.exp(-((dh - .014) / .004) ** 2)
+    c = Cv(.40, .47, 500); Xg, Yg = np.meshgrid(np.arange(c.nx) / 500 - .20, np.arange(c.ny) / 500); edge = .105 + .085 * ss(.0, .30, Yg) + .012 * np.cos(Yg / .47 * np.pi * 6) - .30 * np.maximum(Yg - .36, 0) ** 1.0 * 1.2; e = np.minimum(edge - np.abs(Xg), .47 - Yg - .10 * (np.abs(Xg) / .2) ** 2 * 1.4); hx, hy = np.abs(Xg) / .040, (Yg - .275) / .040; heart = ((hx * 1.15) ** 2 + hy ** 2 - 1) ** 3 - (hx * 1.15) ** 2 * hy ** 3 < 0; c.H = .012 * np.clip(np.minimum(e / .010, 1), 0, 1) ** .5; dh = ndi.distance_transform_edt(~heart) / 500; c.H += .004 * np.exp(-((dh - .014) / .004) ** 2)
     for s in (-1, 1): cv.scroll(c, (.20 + s * .070, .155), .036, math.pi / 2, s, .0050, 1.1, 1.2, 4, .010, 'rose'); cv.sprig(c, (.20 + s * .040, .345), math.pi / 2 - s * .7, .085, .0040, 6, .010, -.2 * s)
     c.hole = (e < 0) | heart; f = relief(c.H, 500, 230, hole=c.hole, step=.003, edge=.05, mat='pinecarve', rt=(0, .35, 0), dens=1.7); b = mat3(clone(f), np.diag([1, 1, -.4])); q = f + move(b, z=-.020); move(q, -.20, .455, 0); rot(q, 'x', -.17); move(q, 0, .030, -.165); o += q; return o
 def lamp():

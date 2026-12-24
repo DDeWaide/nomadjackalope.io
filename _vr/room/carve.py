@@ -151,8 +151,8 @@ def medal(c, p, R, k=1.):
     c.star(p, R * .92, 8, .40, .0125 * k, base=.0030 * k, second=.74); c.dome(p, R * .16, .0150 * k, base=.0015 * k)
 def frieze(w=1.30, h=.125, px=2000):
     """the carved head above the sky: a star in the middle, vines rolling away from it, bells and mushrooms in the eyes"""
-    c = Cv(w, h, px); m = w / 2; y = h / 2; R = h * .325; D = R * 2.34; xs = [m + h * .52 + R + i * D for i in range(6)]
-    rinceau(c, xs, y, R, 1, .0044, 1.2, ('agaric', 'star', 'bell', 'rose', 'agaric', 'berry'), lead=bez((m + h * .38, y - h * .20), (m + h * .50, y - h * .16), (xs[0] - R * 1.02, y + R * .10), (xs[0] - R * .85, y + R * .62), n=40)); H = c.H.copy(); c.H = np.maximum(H, H[:, ::-1]); medal(c, (m, y), h * .47); return c
+    c = Cv(w, h, px); m = w / 2; y = h / 2; R = h * .325; x0 = m + h * .52 + R; n = int((w - R * 1.75 - x0) / (R * 2.3)) + 1; D = (w - R * 1.75 - x0) / (n - 1); xs = [x0 + i * D for i in range(n)]
+    rinceau(c, xs, y, R, 1, .0044, 1.2, ('agaric', 'star', 'bell', 'rose', 'agaric', 'berry', 'star'), lead=bez((m + h * .38, y - h * .20), (m + h * .50, y - h * .16), (xs[0] - R * 1.02, y + R * .10), (xs[0] - R * .85, y + R * .62), n=40)); H = c.H.copy(); c.H = np.maximum(H, H[:, ::-1]); medal(c, (m, y), h * .47); return c
 def border(c, x0, y0, x1, y1, w, th=.0030, h=.0052, turn=None):
     """a leafy vine running round a frame of width w (outer rectangle given), a flower at each corner"""
     r = w / 2; X0, Y0, X1, Y1 = x0 + r, y0 + r, x1 - r, y1 - r
