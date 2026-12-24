@@ -35,11 +35,12 @@ h1 small{display:block;font:italic 400 clamp(15px,1.9vw,22px)/1.3 "IM Fell Engli
 button{font:700 clamp(21px,2.6vw,30px)/1 "Grenze Gotisch",Georgia,serif;color:#fff3dc;background:linear-gradient(180deg,#7c2114,#4f110a);border:2px solid #c99a48;border-radius:12px;padding:15px 30px 17px;cursor:pointer;box-shadow:0 5px 22px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,235,190,.35)}
 button:hover{background:linear-gradient(180deg,#9b2c1b,#651409)}button:focus-visible{outline:3px solid #ffe3a6;outline-offset:3px}
 button.alt{background:rgba(28,17,9,.86);font-weight:400;font-family:"IM Fell English",Georgia,serif;font-size:clamp(16px,1.7vw,20px);padding:14px 20px}
-button[hidden]{display:none}
+button[hidden]{display:none}button:disabled{opacity:.55;cursor:default}
 #note{margin:0;max-width:62ch;font-size:clamp(15px,1.5vw,18px);line-height:1.4;color:#dccba6}
 #log{margin:0;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#e2b15c;max-width:96ch;user-select:text}
 #warn{margin:0;font-style:italic;font-size:15px;color:#c9b48a}
 body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body.look #page>*{pointer-events:none}
+#away{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;text-align:center;background:#0b0806}body.in #away{display:flex}#away h2{margin:0;font:700 clamp(28px,4.4vw,52px)/1.1 "Grenze Gotisch",Georgia,serif;color:#f3cf86}#away p{margin:0;max-width:52ch;font-size:clamp(16px,1.6vw,20px);line-height:1.45;color:#dccba6}
 #keys{position:fixed;left:16px;bottom:14px;margin:0;font-size:15px;color:#e6d6b4;opacity:0;transition:opacity .4s;text-shadow:0 1px 6px #000;pointer-events:none}body.look #keys{opacity:.8}
 @media (prefers-reduced-motion:reduce){#page,#keys{transition:none}}
 </style>
@@ -53,10 +54,11 @@ body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body
   <p id="log" hidden></p>
   <p id="warn">Krampusnacht: blood and gore, not for small children. Fliegenpilz: strong, moving colors. Real fly agarics are poisonous.</p>
 </main>
+<section id="away"><h2>The chest is open in the headset</h2><p id="how">Waiting for the headset's first look.</p><button id="leave" class="alt">Leave VR</button></section>
 <p id="keys">WASD to walk, Space to act, E for the second thing, Shift to creep, click to send him, right-drag to lean, wheel to come closer, Esc to pause</p>
 <script src="/fliegenpilz/three.min.js"></script>
-<script src="host.js?v=3899bfad"></script>
-<script src="fp.js?v=3899bfad" async></script>
-<script src="kn.js?v=3899bfad" async></script>
+<script src="host.js?v=fce612db"></script>
+<script src="fp.js?v=fce612db" async></script>
+<script src="kn.js?v=fce612db" async></script>
 </body>
 </html>
