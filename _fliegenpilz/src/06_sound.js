@@ -19,19 +19,22 @@ const LINES = {
   up1: [['v1_2']], up2: [['v2_0']], up3: [['v3_0']], up4: [['v4_5']], beard: [['v3_4']],
   fly: [['v4_6']], off: [['v4_7']], drop: [['v4_8', 'v4_11', 'v4_12']], bull: [['v4_10', 'v4_11', 'v4_2']], whee: [['v4_13', 'v4_7']], merry: [['v4_5']], last: [['v4_15']]
 };
-/* Old carols, in semitones above the keynote. A clean axe stroke, a star or a lit chimney rings the next note. */
-const CAROLS = {
-  deck: [7, 5, 4, 2, 0, 2, 4, 0, 2, 4, 5, 2, 4, 2, 0, -1, 0, 7, 5, 4, 2, 0, 2, 4, 0, 2, 4, 5, 2, 4, 2, 0, -1, 0],
-  jingle: [4, 4, 4, 4, 4, 4, 4, 7, 0, 2, 4, 5, 5, 5, 5, 5, 4, 4, 4, 4, 2, 2, 4, 2, 7, 4, 4, 4, 4, 4, 4, 4, 7, 0, 2, 4, 5, 5, 5, 5, 5, 4, 4, 4, 7, 7, 5, 2, 0],
-  joy: [12, 11, 9, 7, 5, 4, 2, 0, 7, 9, 9, 11, 11, 12, 12, 12, 11, 9, 7, 7, 5, 4, 12, 12, 11, 9, 7, 7, 5, 4]
-};
-const CUES = [ // the ballet, one piece for each stage, then the flight and the end. key: where the carol bells sit. g: level
-  { f: 'm0', key: 0, g: .92, end: 69.5 }, { f: 'm1', key: 9, g: .72, end: 73.2 }, { f: 'm2', key: 9, g: .74, end: 71.6, from: 24 }, { f: 'm3', key: 0, g: .64, end: 72 }, { f: 'm6', key: 5, g: .7, end: 61.5 }, { f: 'm4', key: 5, g: .62, end: 158.5 }, { f: 'm5', key: 10, g: .9, end: 60.6, from: 16 }
+/* The music is seven old carols, arranged and recorded for the game (see _fliegenpilz/carols on the site's repo).
+   end: where it loops, in seconds. ch: the chord from each moment on, so that every bell in the game can ring in tune with it. */
+const CUES = [ // one for each stage, then the flight and the end
+  { f: 'c0', g: 1.55, end: 65.455, name: 'O Tannenbaum', ch: '0.34:059 3.75:0269 4.43:27a 5.8:047a 7.16:059 11.93:0269 12.61:27a 13.98:047a 15.34:059 17.39:25a 18.07:059 18.75:047a 22.84:059 28.3:0269 28.98:27a 30.34:047a 31.7:059 36.48:0269 37.16:27a 38.52:047a 39.89:059 44.66:0269 45.34:27a 46.7:047a 48.07:059 50.11:25a 50.8:059 51.48:047a 55.57:059 61.02:0269 61.7:27a 63.07:047a 64.43:059' },
+  { f: 'c1', g: 1.4, end: 65.455, name: 'Deck the Halls', ch: '0:059 2.73:047a 3.41:059 4.43:047a 4.77:059 8.18:047a 8.86:059 9.89:047a 10.23:059 10.91:047a 12.27:059 13.3:047 13.64:257b 13.98:047 14.32:257b 14.66:059 15:047 15.34:257b 15.68:047 16.36:059 19.09:25a 19.77:059 20.28:047a 20.45:059 20.8:047a 21.14:059 24.55:047a 25.23:059 26.25:047a 26.59:059 30:047a 30.68:059 31.7:047a 32.05:059 32.73:047a 34.09:059 35.11:047 35.45:257b 35.8:047 36.14:257b 36.48:059 36.82:047 37.16:257b 37.5:047 38.18:059 40.91:25a 41.59:059 42.1:047a 42.27:059 42.61:047a 42.95:059 46.36:047a 47.05:059 48.07:047a 48.41:059 51.82:047a 52.5:059 53.52:047a 53.86:059 54.55:047a 55.91:059 56.93:047 57.27:257b 57.61:047 57.95:257b 58.3:059 58.64:047 58.98:257b 59.32:047 60:059 62.73:25a 63.41:059 63.92:047a 64.09:059 64.43:047a 64.77:059' },
+  { f: 'c2', g: 1.45, end: 63.297, name: 'Carol of the Bells', ch: '0:27a 9.89:37a 10.88:0269 11.87:27a 13.85:37a 14.84:0269 15.82:37a 16.81:25a 17.8:037 18.79:27a 19.78:37a 20.77:25a 21.76:037 22.75:27a 24.73:037 25.71:0269 26.7:27a 28.68:037 29.67:0269 30.66:27a 33.63:37a 34.62:0269 35.6:27a 37.58:37a 38.57:0269 39.56:37a 40.55:25a 41.54:037 42.53:27a 44.51:037 45.49:0269 46.48:27a 47.47:0269 51.43:27a 57.36:37a 58.35:0269 59.34:27a' },
+  { f: 'c3', g: 1.4, end: 79.024, name: 'We Wish You a Merry Christmas', ch: '0.37:059 1.46:25a 2.56:257b 3.66:047 4.76:1479 5.85:259 6.95:25a 7.32:27a 7.68:047a 8.05:059 10.24:047 11.34:257b 12.44:047 13.54:059 14.63:047 15.73:25a 16.1:27a 16.46:047a 16.83:059 19.02:25a 20.12:257b 21.22:047 22.32:1479 23.41:259 24.51:25a 24.88:27a 25.24:047a 25.61:059 27.8:25a 28.9:257b 30:047 31.1:1479 32.2:259 33.29:25a 33.66:27a 34.02:047a 34.39:059 36.59:047 37.68:257b 38.78:047 39.88:059 40.98:047 42.07:25a 42.44:27a 42.8:047a 43.17:059 45.37:25a 46.46:257b 47.56:047 48.66:1479 49.76:259 50.85:25a 51.22:27a 51.59:047a 51.95:059 54.15:25a 55.24:257b 56.34:047 57.44:1479 58.54:259 59.63:25a 60:27a 60.37:047a 60.73:059 62.93:047 64.02:257b 65.12:047 66.22:059 67.32:047 68.41:25a 68.78:27a 69.15:047a 69.51:059 71.71:25a 72.8:257b 73.9:047 75:1479 76.1:259 77.2:25a 77.56:27a 77.93:047a 78.29:059' },
+  { f: 'c4', g: 1.4, end: 75.294, name: 'Jingle Bells', ch: '0:27b 3.53:047 4.71:049 5.88:0269 8.24:27b 12.94:047 14.12:049 15.29:269 16.47:0269 17.65:27b 18.24:0269 18.82:27b 22.35:257b 23.53:047 24.71:27b 25.88:1479 27.06:0269 28.24:27b 31.76:257b 32.94:047 34.12:27b 35.29:0269 36.47:27b 41.18:047 42.35:049 43.53:0269 45.88:27b 50.59:047 51.76:049 52.94:269 54.12:0269 55.29:27b 55.88:0269 56.47:27b 60:257b 61.18:047 62.35:27b 63.53:1479 64.71:0269 65.88:27b 69.41:257b 70.59:047 71.76:27b 72.94:0269 74.12:27b' },
+  { f: 'c5', g: 1.5, end: 114.127, name: 'Joy to the World, Angels We Have Heard on High, Jingle Bells', ch: '0:269 1.81:27b 2.07:269 2.59:1479 3.1:269 4.14:27b 5.17:149 6.21:269 13.45:1479 15.52:269 16.29:27b 16.55:269 17.33:47b 17.59:269 18.1:1479 18.62:269 22.5:27b 22.76:269 23.28:1479 23.79:269 24.83:27b 25.86:149 26.9:269 34.14:1479 36.21:269 36.98:27b 37.24:269 38.02:47b 38.28:269 38.79:1479 39.31:269 41.38:059 43.12:047a 43.99:059 45.29:047 45.73:059 47.03:047a 47.47:059 50.07:047a 50.94:059 52.25:047 52.68:059 53.99:047a 54.42:059 56.16:0269 57.03:27a 57.9:047a 58.77:059 59.64:25a 60.51:047 62.25:059 62.68:047 63.12:059 63.55:25a 63.99:059 64.86:047a 65.73:059 66.6:0269 67.47:27a 68.34:047a 69.21:059 70.07:25a 70.94:047 72.68:059 73.12:047 73.55:059 73.99:25a 74.42:059 75.29:047a 76.16:059 77.9:27b 81.3:257b 82.43:047 83.56:27b 84.69:1479 85.83:0269 86.96:27b 90.35:257b 91.49:047 92.62:27b 93.75:0269 94.88:27b 96.01:149 99.41:1479 100.54:269 101.67:149 102.81:369b 103.94:248b 105.07:149 108.47:1479 109.6:269 110.73:149 111.86:248b 113:149' },
+  { f: 'c6', g: 1.5, end: 93.913, name: 'Silent Night', ch: '0:047 7.83:257b 11.74:047 15.65:059 19.57:047 23.48:059 27.39:047 31.3:257b 35.22:047 41.09:257b 43.04:047 54.78:257b 58.7:047 62.61:059 66.52:047 70.43:059 74.35:047 78.26:257b 82.17:047 88.04:257b 90:047' }
 ];
+for (const q of CUES) q.ch = q.ch.split(' ').map(w => { const [t, p] = w.split(':'); return [+t, [...p].map(c => parseInt(c, 16))]; });
 const Snd = {
-  on: true, ctx: null, raw: {}, buf: {}, cur: -1, voices: [], recent: [], mouthV: 0, notes: { deck: 0, jingle: 0, joy: 0 },
+  on: true, ctx: null, raw: {}, buf: {}, cur: -1, voices: [], recent: [], mouthV: 0, notes: { deck: 0, jingle: 0, joy: 0 }, began: 0,
   fetch(n) { return this.raw[n] || (this.raw[n] = fetch('a/' + ({ voice: 'voice3', sfx: 'sfx3', beds: 'beds3' }[n] || n) + '.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => null)); },
-  preload() { for (const n of ['sfx', 'voice', 'm0', 'beds']) this.fetch(n); },
+  preload() { for (const n of ['sfx', 'voice', 'c0', 'beds']) this.fetch(n); },
   async load(n) { if (this.buf[n] !== undefined || !this.ctx) return this.buf[n]; this.buf[n] = null; const a = await this.fetch(n); if (!a) { delete this.buf[n]; delete this.raw[n]; return; } try { this.buf[n] = await new Promise((ok, no) => { const p = this.ctx.decodeAudioData(a.slice(0), ok, no); if (p && p.catch) p.catch(no); }); } catch (e) { delete this.buf[n]; } delete this.raw[n]; return this.buf[n]; },
   start() { // called from every tap and key press, because phones suspend audio freely
     if (!this.ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { } this.ctx = new A(); this.build(); this.keepAlive(); }
@@ -53,7 +56,7 @@ const Snd = {
     const rev = c.createConvolver(); rev.buffer = ir; this.wet = g(1); link(this.wet, rev, g(.5), this.out); this.vw = g(.12); link(this.vox, this.vw, this.wet);
     const dl = c.createDelay(1), fb = g(.44), lp = c.createBiquadFilter(); dl.delayTime.value = .29; lp.type = 'lowpass'; lp.frequency.value = 2400; this.echo = g(0); link(this.echo, dl, lp, fb, dl); lp.connect(this.out); lp.connect(this.wet); this.vox.connect(this.echo); this.fx.connect(this.echo);
     this.wob = c.createOscillator(); this.wobG = g(0); this.wob.frequency.value = .31; this.wob.connect(this.wobG); this.wob.start(); this.beds = {};
-    this.load('sfx').then(() => this.load('voice')).then(() => this.load('beds')).then(b => { if (b) for (const k in CLIPS.beds) { const s = c.createBufferSource(), a = g(0), [t, d] = CLIPS.beds[k]; s.buffer = b; s.loop = true; s.loopStart = t; s.loopEnd = t + d; link(s, a, this.bed); s.start(0, t); this.beds[k] = a; } }); this.load('m0').then(() => this.load('m1'));
+    this.load('sfx').then(() => this.load('voice')).then(() => this.load('beds')).then(b => { if (b) for (const k in CLIPS.beds) { const s = c.createBufferSource(), a = g(0), [t, d] = CLIPS.beds[k]; s.buffer = b; s.loop = true; s.loopStart = t; s.loopEnd = t + d; link(s, a, this.bed); s.start(0, t); this.beds[k] = a; } }); this.load('c0').then(() => this.load('c1'));
   },
   mute(v) { this.on = !v; if (this.ctx) this.out.gain.setTargetAtTime(v ? 0 : .95, this.ctx.currentTime, .05); if (this.tag) v ? this.tag.pause() : this.tag.play().catch(() => { }); },
   live() { return this.ctx && this.on && this.ctx.state === 'running'; },
@@ -71,15 +74,20 @@ const Snd = {
   },
   mouth() { if (!this.an || !this.line || this.ctx.currentTime > this.line.end) return 0; this.an.getFloatTimeDomainData(this.wave); let s = 0; for (let i = 0; i < 512; i += 2) s += this.wave[i] * this.wave[i]; return clamp(Math.sqrt(s / 256) * 5.5); },
 
-  /* the next note of a carol, in the key the orchestra is playing */
-  ring(name, o = {}) { const L = CAROLS[name], i = this.notes[name]++ % L.length, key = this.cur >= 0 ? CUES[this.cur].key : 0; this.bell(L[i] + key, o); },
+  /* a bell, on the next note up of the chord the orchestra is playing just then */
+  ring(name, o = {}) {
+    const q = CUES[this.cur < 0 ? 0 : this.cur], at = this.cur < 0 ? 0 : (this.ctx.currentTime + (o.delay || 0) - this.began) % q.end; let c = q.ch[0][1]; for (const [t, p] of q.ch) if (t <= at + .03) c = p; else break;
+    const L = c.map(p => (p + 10) % 12).sort((a, b) => a - b), i = this.notes[name]++ % (L.length + 2); this.bell(L[i % L.length] + (i >= L.length ? 12 : 0), o);
+  },
   bell(n, o = {}) { const hz = 293.66 * Math.pow(2, n / 12) * (o.oct === undefined ? 2 : o.oct); return this.clip('sfx', 'ding_0', { v: .55 * (o.v || 1), rate: hz / 1087, wet: .7, delay: o.delay }); },
 
   /* change cue. The two overlap, and a shimmer usually covers the join. */
   cue(i, fade = 2.6) {
-    if (!this.ctx || this.cur === i) return; const q = CUES[i], b = this.buf[q.f]; if (!b) { this.load(q.f); return; } const t = this.ctx.currentTime; for (const v of this.voices) { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, fade / 3); v.s.stop(t + fade * 1.8); } this.voices = []; this.cur = i; this.play1(i, 0, fade * .7); if (CUES[i + 1]) this.load(CUES[i + 1].f); if (i > 1) for (const p of CUES.slice(0, i - 1)) if (p.f !== q.f && this.buf[p.f]) delete this.buf[p.f];
+    if (!this.ctx || this.cur === i) return; const q = CUES[i], b = this.buf[q.f]; if (!b) { this.load(q.f); return; } const t = this.ctx.currentTime; for (const v of this.voices) { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, fade / 3); v.s.stop(t + fade * 1.8); } this.voices = []; this.cur = i; this.play1(i, t + .02, fade * .35); if (CUES[i + 1]) this.load(CUES[i + 1].f); if (i > 1) for (const p of CUES.slice(0, i - 1)) if (p.f !== q.f && this.buf[p.f]) delete this.buf[p.f];
   },
-  play1(i, from, fade) { const q = CUES[i], c = this.ctx, t = c.currentTime, s = c.createBufferSource(), g = this.gain(0); s.buffer = this.buf[q.f]; if (s.detune) this.wobG.connect(s.detune); this.link(s, g, this.mus); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(q.g, t + fade); s.start(t, from); this.voices.push({ s, g }); if (this.voices.length > 2) this.voices.shift(); this.nextT = t + q.end - from; },
+  play1(i, at, fade) { // at: the moment it starts. A loop is set going a little early, so it lands on the beat
+    const q = CUES[i], c = this.ctx, s = c.createBufferSource(), g = this.gain(0); s.buffer = this.buf[q.f]; if (s.detune) this.wobG.connect(s.detune); this.link(s, g, this.mus); g.gain.setValueAtTime(fade ? .0001 : q.g, at); if (fade) g.gain.linearRampToValueAtTime(q.g, at + fade); s.start(at); this.voices.push({ s, g }); if (this.voices.length > 2) this.voices.shift(); this.began = at; this.nextT = at + q.end;
+  },
 
   last: {}, ok(k, gap) { const n = this.ctx.currentTime; if (n - (this.last[k] || -9) < gap) return false; this.last[k] = n; return true; },
   play(k, o = {}) { this.pan = o.x === undefined ? 0 : clamp((o.x - K.x) / 10, -.7, .7); this.sfx(k, o); this.pan = 0; },   // heard from where it happens
@@ -119,10 +127,10 @@ const Snd = {
   tick(dt, s) {
     if (!this.live()) return; const t = this.ctx.currentTime, set = (p, v, k = .5) => p.setTargetAtTime(v, t, k), x = s.trip, B = this.beds;
     if (B.autumn) { set(B.autumn.gain, .32 * (1 - s.fly) * sstep(.55, .15, s.winter)); set(B.winter.gain, .4 * (1 - s.fly) * sstep(.2, .7, s.winter)); set(B.fire.gain, .55 * s.fire); set(B.wind.gain, s.fly * (.32 + (s.rush || 0) * .5), .25); set(B.sled.gain, .5 * (s.sled || 0), .08); }
-    if (B.sneak) { set(B.sneak.gain, s.sneak ? .95 : 0, s.sneak ? .5 : .35); set(this.mus.gain, s.sneak ? .42 : .86, .5); } set(this.echo.gain, .05 + x * x * .26); this.wobG.gain.value = x * x * (s.fly ? 7 : 22); set(this.vw.gain, .1 + x * .25);
+    if (B.sneak) { set(B.sneak.gain, s.sneak ? .95 : 0, s.sneak ? .5 : .35); set(this.mus.gain, s.sneak ? .42 : .86, .5); } set(this.echo.gain, .05 + x * x * .26); this.wobG.gain.value = x * x * (s.fly ? 3 : 7) + (s.stage === 'play' && stage() === 2 ? 9 : 0);   // only the maniac hears it bend set(this.vw.gain, .1 + x * .25);
     const want = s.stage === 'fly' ? 5 : s.stage === 'end' ? 6 : s.stage === 'launch' ? -1 : s.stage === 'title' ? 0 : stage();
-    if (want < 0) { this.load('m4'); this.load('m5'); if (this.cur >= 0 && this.cur < 5) { for (const v of this.voices) v.g.gain.setTargetAtTime(0, t, 1.2); this.voices = []; this.cur = -1; } } else if (want !== this.cur && t > (this.hold || 0)) this.cue(want, want >= 5 ? 1.2 : 1.8);
-    if (this.cur >= 0 && t > this.nextT && t > (this.hold || 0)) this.play1(this.cur, CUES[this.cur].from || 0, .8);
+    if (want < 0) { this.load('c5'); this.load('c6'); if (this.cur >= 0 && this.cur < 5) { for (const v of this.voices) v.g.gain.setTargetAtTime(0, t, 1.2); this.voices = []; this.cur = -1; } } else if (want !== this.cur && t > (this.hold || 0)) this.cue(want, want >= 5 ? 1.2 : 1.8);
+    if (this.cur >= 0 && t > this.nextT - .25 && t > (this.hold || 0)) this.play1(this.cur, Math.max(t + .005, this.nextT), 0);
     const m = this.mouth(); this.mouthV = m > this.mouthV ? m : Math.max(m, this.mouthV - dt * 7); if (s.fly < .5 && x < .5 && s.winter > .35) { this.owlT = (this.owlT || 20) - dt; if (this.owlT < 0) { this.owlT = MR(24, 50); this.play('owl'); } }
   }
 };
