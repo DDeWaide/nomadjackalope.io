@@ -27,10 +27,10 @@ const Room = (() => {
   const EYE = 'vec3 eyeHere(){ vec3 t = modelViewMatrix[3].xyz; return -(t * mat3(modelViewMatrix)) / dot(modelViewMatrix[0].xyz, modelViewMatrix[0].xyz); }';
   const NEAR_V = `
     attribute vec4 aPos, aNrm, aMat; attribute vec2 aUv, aDet; uniform vec3 uLo, uS; uniform mat4 uPart[6]; uniform float uDH, uWax, uLit[10], uTime, uLi;
-    varying vec2 vUv, vD; varying vec3 vP, vV; varying vec4 vM; varying float vI, vG; flat varying int vPart; ${EYE}
-    void main(){ vec3 p = (aPos.xyz / 65534. + .5) * uS + uLo; int k = int(aPos.w + .5); vG = -1.; vPart = 0;
+    varying vec2 vUv, vD; varying vec3 vP, vV, vN; varying vec4 vM; varying float vI, vG; flat varying int vPart; ${EYE}
+    void main(){ vec3 p = (aPos.xyz / 65534. + .5) * uS + uLo; int k = int(aPos.w + .5); vG = -1.; vPart = 0; vN = aNrm.xyz;
       #ifdef CHEST
-        int j = k < 4 ? k : k > 13 ? k - 10 : 0; if (j > 0) { p = (uPart[j] * vec4(p, 1.)).xyz; vPart = j; }
+        int j = k < 4 ? k : k > 13 ? k - 10 : 0; if (j > 0) { p = (uPart[j] * vec4(p, 1.)).xyz; vN = mat3(uPart[j]) * vN; vPart = j; }
         if (k > 3 && k < 14) { vG = uLit[k - 4]; p.y = mix(.34, p.y, uWax); vI = 0.; }
       #else
         p.y -= aPos.w * uDH;
@@ -41,22 +41,25 @@ const Room = (() => {
   const LIGHT2 = 'if (uOpen <= .001) { L = texture2D(tLit0, vUv).rgb; L *= L * uLm0; } else { L = texture2D(tLit, vUv).rgb; L *= L * uLm; if (uOpen < .999) { vec3 l0 = texture2D(tLit0, vUv).rgb; L = mix(l0 * l0 * uLm0, L, uOpen); } }';
   const NEAR_F = `
     uniform sampler2D tAlb, tNrm, tLit, tLit0, tDet; uniform samplerCube tEnv; uniform vec3 uLm, uLm0; uniform vec3 uAmb; uniform float uOpen, uTrip; uniform vec2 uRow; uniform mat3 uTurn[6]; uniform vec4 uFl; ${LIGHTS}
-    varying vec2 vUv, vD; varying vec3 vP, vV; varying vec4 vM; varying float vI, vG; flat varying int vPart; ${TONE}
+    varying vec2 vUv, vD; varying vec3 vP, vV, vN; varying vec4 vM; varying float vI, vG; flat varying int vPart; ${TONE}
     /* the nearest burning candle of a row, as a mirror sees it */
     float row(vec3 r, float sx, float last, float sh){ if (last < 0.) return 0.; vec3 a = vec3(sx, .441, -.40) - vP; float rz = r.z, ar = dot(r, a), t = (ar * rz - a.z) / max(1. - rz * rz, .02) / .20; a.z += clamp(floor(t + .5), 0., last) * .20; float d2 = dot(a, a), c = dot(a, r) * inversesqrt(d2); return exp2((c - 1.) * sh) / (.25 + 6. * d2); }
     void main(){
       vec3 alb = texture2D(tAlb, vUv).rgb, L; ${LIGHT2}
       vec3 det = texture2D(tDet, vD * (vM.z < .5 && vM.z > .2 ? 7. : 4.3)).rgb; float metal = vM.x, gloss = vM.y, d = vM.z < .2 ? det.r : vM.z < .9 ? det.g : det.b; alb = mix(vec3(dot(alb, vec3(.30, .59, .11))), alb, .86) * (.52 + .96 * d);
-      vec3 nt = texture2D(tNrm, vUv).rgb;
+      vec3 nt = texture2D(tNrm, vUv).rgb, ns = texture2D(tNrm, vUv, 2.7).rgb;
+      /* where the surface turns within one pixel, a sharp highlight would break into dashes that sparkle as the head moves: it is spread out instead */
+      vec3 q1 = dFdx(nt), q2 = dFdy(nt), q3 = dFdx(vN), q4 = dFdy(vN); float bend = mix(dot(q3, q3) + dot(q4, q4), 4. * (dot(q1, q1) + dot(q2, q2)), metal);
       /* the light pictures are coarser than the carving: what the fine normals add to it is put back here, for the nearer row of candles and for the lamp */
-      { vec3 dn = uTurn[vPart] * (nt - texture2D(tNrm, vUv, 2.7).rgb) * 2., a = vec3((vP.x < 0. ? -.735 : .735) - vP.x, .46 - vP.y, .001 - vP.z * .35), b = vec3(-vP.x * .6, 1.56 - vP.y, 1.02 - vP.z); L.r *= clamp(1. + 1.25 * dot(dn, a) * inversesqrt(dot(a, a)), .15, 2.); L.g *= clamp(1. + 1.15 * dot(dn, b) * inversesqrt(dot(b, b)), .15, 2.); }
+      { vec3 dn = uTurn[vPart] * (nt - ns) * 2., a = vec3((vP.x < 0. ? -.735 : .735) - vP.x, .46 - vP.y, .001 - vP.z * .35), b = vec3(-vP.x * .6, 1.56 - vP.y, 1.02 - vP.z); L.r *= clamp(1. + 1.25 * dot(dn, a) * inversesqrt(dot(a, a)), .15, 2.); L.g *= clamp(1. + 1.15 * dot(dn, b) * inversesqrt(dot(b, b)), .15, 2.); }
       vec3 irr = cCand * L.r + cWarm * L.g + cMoon * L.b + cIn * vI, col = alb * (irr + uAmb * (.30 + .70 * min(dot(L, vec3(7.)), 1.))) * (1. - .55 * metal);
       if (vM.z > .9 && gloss < .02 && vG < 0.) { vec3 n = uTurn[vPart] * (nt * 2. - 1.), v = normalize(vV); float q = 1. - clamp(dot(n, v), 0., 1.); col += irr * vec3(.085, .030, .026) * q * q * smoothstep(-.02, .33, vP.y); }
       #ifndef FLAT
       if (gloss > .02) {
-        vec3 n = normalize(uTurn[vPart] * (nt * 2. - 1.) + (d - .5) * .10 * metal); vec3 v = normalize(vV); float nv = clamp(dot(n, v), 0., 1.); vec3 r = reflect(-v, n); float g = clamp(gloss + (d - .5) * .5, .05, .98), fr = 1. - nv; fr *= fr; fr *= fr * (1. - nv);
-        vec3 F = mix(vec3(.035), alb * 1.25, metal) + fr * .30 * g * g; vec3 e = textureLod(tEnv, r, (1. - g) * 5.).rgb; e *= e; e = cLamp * e.r + cFire * e.g + cMoon * e.b;
-        float sh = 6. + 460. * g * g * g, k = sh * .0042; float s = (row(r, -.735, uRow.x, sh) * uFl.x + row(r, .735, uRow.y, sh) * uFl.y) * k * min(1., L.r * 3.5 + .05);
+        vec3 n = uTurn[vPart] * (nt * 2. - 1.) + (d - .5) * .10 * metal; if (metal < .99) { vec3 g0 = normalize(vN); if (!gl_FrontFacing) g0 = -g0; n = mix(mix(g0, uTurn[vPart] * (ns * 2. - 1.), .12), n, metal); } n = normalize(n);   /* varnish lies smooth over the grain, gold leaf follows every cut */
+        vec3 v = normalize(vV); float nv = clamp(dot(n, v), 0., 1.); vec3 r = reflect(-v, n); float g = clamp(gloss + (d - .5) * .5, .05, .98), fr = 1. - nv; fr *= fr; fr *= fr * (1. - nv);
+        vec3 F = mix(vec3(.035), alb * 1.25, metal) + fr * .30 * g * g; vec3 e = textureLod(tEnv, r, max((1. - g) * 5., 7.1 + .5 * log2(bend + 1e-6))).rgb; e *= e; e = cLamp * e.r + cFire * e.g + cMoon * e.b;
+        float sh = 6. + 460. * g * g * g; sh /= 1. + sh * 1.2 * bend; float k = sh * .0042; float s = (row(r, -.735, uRow.x, sh) * uFl.x + row(r, .735, uRow.y, sh) * uFl.y) * k * min(1., L.r * 3.5 + .05);
         float occ = clamp(dot(irr, vec3(3.2)), 0., 1.); col += F * (e * 2.3 * occ * mix(.6, 1., g) + cCand * s * 2.6);
       }
       #endif
@@ -87,7 +90,7 @@ const Room = (() => {
     varying vec2 vUv, vD; varying vec3 vP, vV, vN; varying vec4 vM;
     void main(){
       vec3 alb = texture2D(tAlb, vUv).rgb, L; ${LIGHT2} vec3 det = texture2D(tDet, vD * vec2(1.15, 1.55)).rgb; float d = vM.z < .2 ? det.r : .5 + (det.b - .5) * .6; alb = mix(vec3(dot(alb, vec3(.30, .59, .11))), alb, .88) * (.58 + .84 * d);
-      L.g /= 1. + .30 * L.g; float fl = mix(uFl.x, uFl.w, smoothstep(-1.4, 1.4, vP.x)); vec3 lampc = cLamp * .5 + cCand * .5, irr = lampc * L.r + cFire * (fl * L.g) + cMoon * L.b, col = alb * (irr + uAmb * (.35 + .65 * min(dot(L, vec3(9.)), 1.))) * (1. - .74 * vM.x);
+      L.g /= 1. + .30 * L.g; float fl = mix(uFl.x, uFl.w, smoothstep(-1.4, 1.4, vP.x)); vec3 lampc = cLamp * .5 + cCand * .5, irr = lampc * (L.r * 1.30) + cFire * (fl * L.g) + cMoon * L.b, col = alb * (irr + uAmb * (.35 + .65 * min(dot(L, vec3(9.)), 1.))) * (1. - .74 * vM.x);
       if (vM.y > .55) { vec3 n = normalize(vN), v = normalize(vV), r = reflect(-v, n); float nv = clamp(dot(n, v), 0., 1.), fr = 1. - nv; fr *= fr; fr *= fr * (1. - nv); vec3 e = textureLod(tEnv, r, (1. - vM.y) * 6. + .6).rgb; e *= e; e += vec3(.010) * vM.x; col += (mix(vec3(.05), alb * 1.6, vM.x) + fr * .5) * (cLamp * e.r + cFire * (fl * e.g) + cMoon * e.b) * 2.2 * clamp(dot(irr, vec3(4.)) + .15, 0., 1.); vec3 q = vec3(0., 2.18, 1.02) - vP; float s1 = max(dot(q, r) * inversesqrt(dot(q, q)), 0.); q = vec3(sign(vP.x) * .735, 1.06, clamp(vP.z, -.4, .4)) - vP; float s2 = max(dot(q, r) * inversesqrt(dot(q, q)), 0.), sh = exp2(vM.y * 6.6 + 1.5); col += mix(vec3(.05), alb * 1.4, vM.x) * (cLamp * pow(s1, sh) * .55 + cCand * pow(s2, sh) * .55) * min(1., L.r * 14.) * vM.y; }
       if (uK > .003) col = kaleido(col, vP, min(dot(irr, vec3(.42)), .9)); else col += alb * uTint;
       gl_FragColor = vec4(tone(col) + dither(), 1.); }`;
@@ -168,7 +171,8 @@ const Room = (() => {
     catch (e) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('Room picture missing: ' + url)); im.src = url; }); }
   };
   const pic = async (url, o = {}) => {
-    const im = await grab(url); if (o.stack) return pile(im, o); const t = new T.Texture(im); t.flipY = false; t.colorSpace = o.srgb ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = o.tile ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.anisotropy = o.an || 1; t.minFilter = T.LinearMipmapLinearFilter; if (im.close) t.onUpdate = () => { im.close(); t.onUpdate = null; }; t.needsUpdate = true; return t;
+    const im = await grab(url); if (o.stack) return pile(im, o); const t = new T.Texture(im); t.flipY = false; t.colorSpace = o.srgb ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = o.tile ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.anisotropy = o.an || 1; t.minFilter = T.LinearMipmapLinearFilter; if (im.close) t.onUpdate = () => { const size = { width: im.width, height: im.height }; im.close(); t.image = size; t.onUpdate = null; };   /* once on the chip the picture itself can go; who packs it later still needs its size */
+    t.needsUpdate = true; return t;
   };
   /* three grey pictures one under the other become red, green and blue: that way webp cannot smear one into the next */
   function pile(im, o) { const w = im.width, h = im.height / 3 | 0, c = document.createElement('canvas'); c.width = w; c.height = h * 3; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const s = x.getImageData(0, 0, w, h * 3).data, d = new Uint8Array(w * h * 4), n = w * h * 4; for (let i = 0; i < n; i += 4) { d[i] = s[i]; d[i + 1] = s[i + n]; d[i + 2] = s[i + 2 * n]; d[i + 3] = 255; } const t = new T.DataTexture(d, w, h); t.colorSpace = T.NoColorSpace; t.wrapS = t.wrapT = o.tile ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = o.an || 1; t.needsUpdate = true; return t; }
@@ -203,7 +207,7 @@ const Room = (() => {
   function lean(e) { const t = .5 - Math.sin(Math.asin(clamp(1 - 2 * e, -1, 1)) / 3), q = sst(0, .28, t), k = framed && q < 1 ? 1 - .25 * q : 0; for (let i = 4; i < 6; i++) part[i].makeScale(k, k, k).setPosition(0, -.5 * q * q, 0); }
   function candles(n) { want.n = n === null || n === undefined ? null : clamp(Math.round(n), 0, NC); }
   /* how bright each light is in each mood: lamp, fire, moon */
-  const MOOD = { doors: [1, 1, 1], fp: [.52, .95, .85], kn: [.34, .92, 1.25] }, WARM = { cand: V3(1, .55, .23), lamp: V3(1, .635, .335), fire: V3(1, .335, .085) };
+  const MOOD = { doors: [1, 1, 1], fp: [.60, .97, .85], kn: [.44, .95, 1.25] }, WARM = { cand: V3(1, .55, .23), lamp: V3(1, .635, .335), fire: V3(1, .335, .085) };
   let cur = MOOD.doors, trip = 0, night = 0;
   function mood(dt) {
     const k = 1 - Math.exp(-dt * 1.6), n = want.n; now.lamp += (cur[0] - now.lamp) * k; now.fire += (cur[1] - now.fire) * k; now.moon += (cur[2] * (1 + .35 * night) - now.moon) * k; now.wax += ((n === null ? 0 : 1) - now.wax) * (1 - Math.exp(-dt * 5)); if (dt > 5) { now.wax = n === null ? 0 : 1; now.lamp = cur[0]; now.fire = cur[1]; now.moon = cur[2]; }
@@ -222,6 +226,6 @@ const Room = (() => {
     if (s.snap) { U.tSnap.value = s.snap.isTexture ? s.snap : s.snap.texture || Room.blank; U.uHasSnap.value = 1; } else U.uHasSnap.value = 0;
   }
   /* overall strength of each lamp. One place to make the room lighter or darker */
-  const EX = { cand: 3.2, lamp: 5.6, fire: 3.0, moon: 2.8, inner: 1.6, near: .82, nearFire: 1.4, amb: 1.8 };
+  const EX = { cand: 3.3, lamp: 6.0, fire: 3.0, moon: 2.8, inner: 1.6, near: 1.15, nearFire: 1.4, amb: 2.5 };
   return { shell, table, chest, load, setTable, open, sky, cards, wings, candles, frames, update, artMaterial, EX, MOOD, uniforms: U, meshes, blank: null };
 })();

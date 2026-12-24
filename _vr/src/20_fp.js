@@ -205,7 +205,7 @@ return {
     vkMakeSky(); vkVillage(); vkHalos(); vkClouds(); for (const s of [forest.scene, village.scene]) { const list = []; s.traverse(m => { if (m.isInstancedMesh) list.push(m); }); list.forEach(vkMirror); }
     for (const r of [man.root, sleigh.root, sled]) vkFuse(r);
     VR.sortKinds([forest.scene, village.scene]); { const tiles = new Set(vkTiles.map(t => t.m)); for (const s of [forest.scene, village.scene]) VR.still(s, o => tiles.has(o) || (o.isMesh && o.material.isShaderMaterial && !o.frustumCulled && !o.position.lengthSq() && o !== vkSea && !o.userData.halo)); }
-    hero.visible = false; vkReady = 1; tell && tell(1);
+    for (const n of ['g_leaf', 'g_moss']) { VR.renderer.initTexture(TX[n]); VR.squeeze(TX[n]); } hero.visible = false; vkReady = 1; tell && tell(1);
   },
   G, K, F, In, U, TUNE, Snd, Lq, forest, village, course, get scn() { return scene; }, get saved() { return saved; },
   /* for the tests only: the same shortcuts the flat game's test page has */

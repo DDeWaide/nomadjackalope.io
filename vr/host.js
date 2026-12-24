@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'c9ff2d93', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'c4e3ff6c', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -137,6 +137,91 @@ VR.testClip = gl => {
 };
 VR.clipOn = on => { if (!VR.clipHW) return; const gl = VR.gl; for (let i = 0; i < 5; i++) on ? gl.enable(VR.clipHW.CLIP_DISTANCE0_WEBGL + i) : gl.disable(VR.clipHW.CLIP_DISTANCE0_WEBGL + i); };
 
+/* ---------- Pictures packed for the graphics chip ----------
+   A picture is small on its way here and four bytes a pixel once it lies in the graphics memory. The headset's chip can also
+   read a packed form, ASTC, a quarter that size: less memory, and less to fetch for every pixel of every frame. The page packs
+   its large painted pictures itself, on the chip, right after each has arrived, so nothing more has to be downloaded.
+   A PC has the same idea under another name, BC7. A small test picture is packed, unpacked and compared first; if that does not
+   come out right, everything stays as it was. ?pack=0 turns it off.
+   One line of colours per block of 4 by 4 pixels: its two ends, and for each pixel how far along the line it lies. */
+VR.packInfo = { form: '', n: 0, from: 0, to: 0, ms: 0 };
+VR.squeeze = (() => {
+  let P = null, tried = false, fb = null, rt = null, vao = null, side = 0;
+  /* writes v (n bits) at bit `at` of the four words. The places are known here, so the shader needs no moving index */
+  const put = (v, at, n) => { const w = at >> 5, s = at & 31, c = 'xyzw'; return `o.${c[w]} |= (${v}) << ${s}u;` + (s + n > 32 ? ` o.${c[w + 1]} |= (${v}) >> ${32 - s}u;` : ''); };
+  const FORMS = {
+    /* one part, colours from end to end in 8 bits (mode 8), a 4 by 4 grid of 3-bit steps written backwards from the top */
+    astc: { levels: 7, ends: 'vec3 fit(vec3 e){ return floor(clamp(e, 0., 255.) + .5); }', at: 'float at_(int q){ return float(q * 9 + (q > 3 ? 1 : 0)) / 64.; }',
+      bits: `bool sw = u1.r + u1.g + u1.b < u0.r + u0.g + u0.b; uvec3 s_ = sw ? u1 : u0, e_ = sw ? u0 : u1; ${put('83u', 0, 11)} ${put('8u', 13, 4)} ${['s_.r', 'e_.r', 's_.g', 'e_.g', 's_.b', 'e_.b'].map((v, i) => put(v, 17 + 8 * i, 8)).join(' ')}
+        ${[...Array(16)].map((_, i) => `{ uint w = uint(sw ? 7 - q[${i}] : q[${i}]); w = (w >> 2u) | (w & 2u) | ((w & 1u) << 2u); ${put('w', 125 - 3 * i, 3)} }`).join('\n')}` },
+    /* mode 6: ends in 7 bits and a shared last bit, which is one because the picture has no holes; 4-bit steps, the first without its top bit */
+    bc7: { levels: 15, ends: 'vec3 fit(vec3 e){ return floor(clamp((e - 1.) * .5, 0., 127.) + .5) * 2. + 1.; }', at: 'const int W_[16] = int[16](0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64); float at_(int q){ return float(W_[q]) / 64.; }',
+      bits: `bool sw = q[0] > 7; uvec3 s_ = (sw ? u1 : u0) >> 1u, e_ = (sw ? u0 : u1) >> 1u; ${put('64u', 0, 7)} ${['s_.r', 'e_.r', 's_.g', 'e_.g', 's_.b', 'e_.b', '127u', '127u'].map((v, i) => put(v, 7 + 7 * i, 7)).join(' ')} ${put('3u', 63, 2)}
+        ${[...Array(16)].map((_, i) => `{ uint w = uint(sw ? 15 - q[${i}] : q[${i}]); ${i ? put('w', 64 + 4 * i, 4) : put('w', 65, 3)} }`).join('\n')}` } };
+  const FS = F => `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D; precision highp usampler2D;
+uniform sampler2D t; uniform int lod; uniform ivec2 size; uniform bool srgb; layout(location = 0) out uvec4 o;
+vec3 c[16]; int q[16];
+${F.ends}
+${F.at}
+float walk(vec3 a, vec3 b){ vec3 d = b - a; float k = float(${F.levels}) / max(dot(d, d), 1e-3), e = 0.; for (int i = 0; i < 16; i++) { q[i] = int(clamp(dot(c[i] - a, d) * k + .5, 0., ${F.levels}.)); vec3 r = c[i] - mix(a, b, at_(q[i])); e += dot(r, r); } return e; }
+void main(){
+  ivec2 p0 = ivec2(gl_FragCoord.xy) * 4; vec3 m = vec3(0.);
+  for (int i = 0; i < 16; i++) { vec3 v = texelFetch(t, min(p0 + ivec2(i & 3, i >> 2), size - 1), lod).rgb; if (srgb) v = mix(v * 12.92, 1.055 * pow(max(v, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(vec3(.0031308), v)); c[i] = v * 255.; m += c[i]; }
+  m /= 16.; vec3 xx = vec3(0.), xy = vec3(0.); for (int i = 0; i < 16; i++) { vec3 d = c[i] - m; xx += d * d; xy += d.xyz * d.yzx; }
+  mat3 C = mat3(xx.x, xy.x, xy.z, xy.x, xx.y, xy.y, xy.z, xy.y, xx.z); vec3 v = xx.x > xx.y ? (xx.x > xx.z ? C[0] : C[2]) : (xx.y > xx.z ? C[1] : C[2]);
+  for (int k = 0; k < 4; k++) { v = C * v; v /= max(max(abs(v.x), max(abs(v.y), abs(v.z))), 1e-6); } v = dot(v, v) < 1e-6 ? vec3(.577) : normalize(v);
+  float lo = 1e9, hi = -1e9; for (int i = 0; i < 16; i++) { float s = dot(c[i] - m, v); lo = min(lo, s); hi = max(hi, s); }
+  vec3 a = fit(m + v * lo), b = fit(m + v * hi); float e = walk(a, b);
+  /* the ends that suit these steps best; kept only if the block really gets better */
+  float aa = 0., bb = 0., ab = 0.; vec3 ac = vec3(0.), bc = vec3(0.); for (int i = 0; i < 16; i++) { float w = at_(q[i]), u = 1. - w; aa += u * u; bb += w * w; ab += u * w; ac += u * c[i]; bc += w * c[i]; }
+  float det = aa * bb - ab * ab; if (det > 1e-3) { vec3 a2 = fit((ac * bb - bc * ab) / det), b2 = fit((bc * aa - ac * ab) / det); if (walk(a2, b2) < e) { a = a2; b = b2; } else walk(a, b); }
+  uvec3 u0 = uvec3(a), u1 = uvec3(b); o = uvec4(0u);
+  ${F.bits}
+}`;
+  const make = (gl, F) => { const sh = (k, src) => { const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); return s; }, p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){ gl_Position = vec4(vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)) * 2. - 1., 0., 1.); }')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS(F))); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('packing: ' + gl.getShaderInfoLog(gl.getAttachedShaders(p)[1])); const u = n => gl.getUniformLocation(p, n); return { p, t: u('t'), lod: u('lod'), size: u('size'), srgb: u('srgb') }; };
+  /* the packed blocks of one size of a GL picture */
+  const target = (gl, w, h) => { const need = Math.max(Math.ceil(w / 4), Math.ceil(h / 4), 64); if (need > side) { side = need; if (rt) gl.deleteTexture(rt); rt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, rt); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, side, side); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); } fb = fb || gl.createFramebuffer(); vao = vao || gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt, 0); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('packing: no target'); for (const c of [gl.DEPTH_TEST, gl.CULL_FACE, gl.BLEND, gl.SCISSOR_TEST, gl.DITHER]) gl.disable(c); gl.colorMask(true, true, true, true); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.activeTexture(gl.TEXTURE0); };
+  const blocks = (gl, prog, src, w, h, l, srgb, buf) => { gl.useProgram(prog.p); gl.uniform1i(prog.t, 0); gl.uniform1i(prog.srgb, srgb ? 1 : 0); gl.uniform1i(prog.lod, l); gl.uniform2i(prog.size, w, h); gl.bindTexture(gl.TEXTURE_2D, src); const x = Math.ceil(w / 4), y = Math.ceil(h / 4); gl.viewport(0, 0, x, y); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, x, y, gl.RGBA_INTEGER, gl.UNSIGNED_INT, buf); return x * y * 16; };
+  /* packs every size of a GL picture into a new one and gives that back */
+  const pack = (gl, src, w, h, levels, srgb) => {
+    target(gl, w, h); const dst = gl.createTexture(), fmt = srgb ? P.srgb : P.rgb, buf = new Uint32Array(Math.ceil(w / 4) * Math.ceil(h / 4) * 4); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, dst); gl.texStorage2D(gl.TEXTURE_2D, levels, fmt, w, h);
+    for (let l = 0; l < levels; l++) { const lw = Math.max(1, w >> l), lh = Math.max(1, h >> l), n = blocks(gl, P.prog, src, lw, lh, l, srgb, buf); gl.bindTexture(gl.TEXTURE_2D, dst); gl.compressedTexSubImage2D(gl.TEXTURE_2D, l, 0, 0, lw, lh, fmt, new Uint8Array(buf.buffer, 0, n)); }
+    gl.enable(gl.DITHER); return dst;
+  };
+  /* the smallest size of a picture is its average: a picture with holes is less than solid there, and stays as it is */
+  const hollow = (gl, src, l) => { const px = new Uint8Array(4); target(gl, 4, 4); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, src, l); const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; if (ok) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return !ok || px[3] < 255; };
+  const start = gl => {
+    tried = true; if (VR.q.get('pack') === '0') return; const A = gl.getExtension('WEBGL_compressed_texture_astc'), B = !A && gl.getExtension('EXT_texture_compression_bptc'); if (!A && !B) return;
+    const kind = A ? 'astc' : 'bc7'; P = { kind, rgb: A ? 0x93B0 : 0x8E8C, srgb: A ? 0x93D0 : 0x8E8D }; while (gl.getError()) { }
+    try {
+      P.prog = make(gl, FORMS[kind]); const n = 32, px = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4, k = (x >> 3) + (y >> 3) * 4; px[i] = k % 3 === 0 ? x * 8 : 40 + (x & 3) * 30; px[i + 1] = k % 3 === 1 ? 255 - y * 8 : 200 - (x & 3) * 20 - (y & 3) * 6; px[i + 2] = k % 2 ? 90 + y * 4 : 30; px[i + 3] = 255; }
+      const s = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      const d = pack(gl, s, n, n, 1, false), sh = (k, x) => { const z = gl.createShader(k); gl.shaderSource(z, x); gl.compileShader(z); return z; }, p = gl.createProgram(); gl.bindTexture(gl.TEXTURE_2D, d); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.attachShader(p, sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){ gl_Position = vec4(vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)) * 2. - 1., 0., 1.); }')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float; uniform sampler2D t; out vec4 o; void main(){ o = texelFetch(t, ivec2(gl_FragCoord.xy), 0); }')); gl.linkProgram(p); gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, 't'), 0);
+      const back = gl.createTexture(), f2 = gl.createFramebuffer(), got = new Uint8Array(n * n * 4); gl.bindTexture(gl.TEXTURE_2D, back); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, n, n); gl.bindFramebuffer(gl.FRAMEBUFFER, f2); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, back, 0); gl.viewport(0, 0, n, n); gl.bindTexture(gl.TEXTURE_2D, d); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, got);
+      let sum = 0, worst = 0; for (let i = 0; i < got.length; i++) { const e = Math.abs(got[i] - px[i]); sum += e; worst = Math.max(worst, e); } const mean = sum / got.length, err = gl.getError(); VR.packInfo.test = [+mean.toFixed(2), worst, err];
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f2); for (const x of [s, d, back]) gl.deleteTexture(x); gl.deleteProgram(p); if (err || mean > 6 || worst > 48) { P = null; return; } VR.packInfo.form = kind;
+    } catch (e) { console.warn(e.message || e); P = null; }
+  };
+  /* t: a texture that is already in the graphics memory and never changes again. True when it was packed */
+  const squeeze = t => {
+    const r = VR.renderer, gl = VR.gl, pr = r.properties.get(t), src = pr && pr.__webglTexture, im = t.image || {}, w = im.width | 0, h = im.height | 0; if (!src || pr.vrPacked || w * h < 65536 || t.format !== THREE.RGBAFormat || t.type !== THREE.UnsignedByteType || t.isCanvasTexture || t.isDataTexture) return false;
+    if (!tried) { const e0 = gl.getError(); start(gl); r.resetState(); if (e0) console.warn('GL error before packing', e0); } if (!P || (P.kind === 'bc7' && (w % 4 || h % 4))) return false;
+    const t0 = performance.now(), mip = t.generateMipmaps && t.minFilter !== THREE.LinearFilter && t.minFilter !== THREE.NearestFilter, levels = mip ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1; let dst = null; while (gl.getError()) { }
+    try { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); const par = [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER, gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].map(k => [k, gl.getTexParameter(gl.TEXTURE_2D, k)]), an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) par.push([an.TEXTURE_MAX_ANISOTROPY_EXT, gl.getTexParameter(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT)]);
+      if (levels > 1 && hollow(gl, src, levels - 1)) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); r.resetState(); return false; } dst = pack(gl, src, w, h, levels, t.colorSpace === THREE.SRGBColorSpace); gl.bindTexture(gl.TEXTURE_2D, dst); for (const [k, v] of par) gl.texParameterf(gl.TEXTURE_2D, k, v); const e = gl.getError(); if (e) throw new Error('packing: GL error ' + e); } catch (e) { console.warn(e.message || e); if (dst) gl.deleteTexture(dst); gl.bindFramebuffer(gl.FRAMEBUFFER, null); r.resetState(); P = null; return false; }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteTexture(src); pr.__webglTexture = dst; pr.vrPacked = true; r.resetState(); const I = VR.packInfo, k = mip ? 1.333 : 1; I.n++; I.from += w * h * 4 * k; I.to += w * h * k; I.ms += performance.now() - t0; return true;
+  };
+  /* every painted picture of the named kinds in a scene */
+  squeeze.all = (roots, names) => { const L = new Set(); for (const g of roots) g.traverse(o => { for (const m of [].concat(o.material || [])) for (const n of names) { const t = m[n] && m[n].isTexture ? m[n] : m.uniforms && m.uniforms[n] && m.uniforms[n].value; if (t && t.isTexture && t.image && !t.isCanvasTexture && !(t.image instanceof HTMLCanvasElement)) L.add(t); } }); for (const t of L) { if (!VR.renderer.properties.get(t).__webglTexture) VR.renderer.initTexture(t); squeeze(t); } return L.size; };
+  /* gives the working space back once everything is packed */
+  squeeze.done = () => { const gl = VR.gl; if (rt) gl.deleteTexture(rt); rt = null; side = 0; };
+  /* for the test: the blocks of any form, so that the headset's form can be checked against another decoder */
+  squeeze.raw = (t, kind) => { const gl = VR.gl, r = VR.renderer, w = t.image.width, h = t.image.height, b = new Uint32Array(Math.ceil(w / 4) * Math.ceil(h / 4) * 4); target(gl, w, h); blocks(gl, make(gl, FORMS[kind]), r.properties.get(t).__webglTexture, w, h, 0, t.colorSpace === THREE.SRGBColorSpace, b); gl.bindFramebuffer(gl.FRAMEBUFFER, null); r.resetState(); return new Uint8Array(b.buffer); };
+  return squeeze;
+})();
+
 /* ---------- The engine: one renderer, the headset session, the player as a giant, the loop ---------- */
 const { Vector3: V3, Quaternion: Q4, Matrix4: M4 } = THREE;
 const vrClamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), vrMix = (a, b, t) => a + (b - a) * t, vrStep = (a, b, x) => { const t = vrClamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -172,10 +257,10 @@ VR.rendererFor = id => { const r = VR.renderer, keep = { type: THREE.PCFShadowMa
 /* ---------- the headset ---------- */
 VR.enter = async (ar = false) => {
   const mode = ar ? 'immersive-ar' : 'immersive-vr', s = await navigator.xr.requestSession(mode, { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor', 'hand-tracking'] });
-  VR.ar = ar; VR.xr = s; seat.ready = false; await VR.renderer.xr.setSession(s); VR.renderer.xr.setFoveation(Math.min(1, VR.tier.fov + (VR.level ? steps[VR.level].fov : 0)));
+  VR.ar = ar; VR.xr = s; seat.ready = false; VR.renderer.xr.setFramebufferScaleFactor(VR.tier.scale * (VR.sharp || 1)); await VR.renderer.xr.setSession(s); VR.renderer.xr.setFoveation(Math.min(1, VR.tier.fov + (VR.level ? steps[VR.level].fov : 0))); VR.startPace();
   { const rs = VR.renderer.xr.getReferenceSpace(); if (rs && rs.addEventListener) rs.addEventListener('reset', () => { seat.ready = false; }); }
   if (s.updateTargetFrameRate && s.supportedFrameRates && [...s.supportedFrameRates].includes(72)) s.updateTargetFrameRate(+VR.q.get('hz') || 72).catch(() => { });
-  s.addEventListener('end', () => { VR.xr = null; VR.ar = false; seat.ready = false; VR.size(); VR.on && VR.on('left'); }); s.addEventListener('visibilitychange', () => { if (s.visibilityState !== 'visible') VR.on && VR.on('hidden'); }); VR.on && VR.on('entered'); return s;
+  s.addEventListener('end', () => { VR.keepLevel && VR.keepLevel(); VR.xr = null; VR.ar = false; seat.ready = false; VR.size(); VR.on && VR.on('left'); }); s.addEventListener('visibilitychange', () => { if (s.visibilityState !== 'visible') VR.on && VR.on('hidden'); }); VR.on && VR.on('entered'); return s;
 };
 const _a = new V3(), _b = new V3(), _q = new Q4(), _q2 = new Q4(), _m = new M4(), _s = new V3(1, 1, 1), xrToRig = new M4();
 /* Puts the chest in front of the player: the middle of the miniature `up` below the eyes and `dist` ahead of them */
@@ -188,7 +273,7 @@ let vrLast = 0;
 VR.loop = (t, xf) => { const dt = Math.min(Math.max((t - vrLast) / 1000, 0), .1); vrLast = t; if (VR.hold) return; VR.tick(dt, xf); };
 VR.tick = (dt, xf = null) => {
   const r = VR.renderer; VR.t0 = performance.now(); VR.frameN++; VR.now += dt; r.info.reset(); const eyeRT = r.getRenderTarget();
-  if (xf) { const pose = xf.getViewerPose(r.xr.getReferenceSpace()); if (pose) { _m.fromArray(pose.transform.matrix).decompose(_a, _q, _s); const p = _a.clone(), q = _q.clone(); if (!seat.ready) VR.recentre(p, q); headR.p.copy(p).applyMatrix4(xrToRig); headR.q.copy(_q2.setFromAxisAngle(UPY, -seat.yaw)).multiply(q); } }
+  if (xf) { const pose = xf.getViewerPose(r.xr.getReferenceSpace()); if (pose) { VR.sharpen && VR.sharpen(pose); _m.fromArray(pose.transform.matrix).decompose(_a, _q, _s); const p = _a.clone(), q = _q.clone(); if (!seat.ready) VR.recentre(p, q); headR.p.copy(p).applyMatrix4(xrToRig); headR.q.copy(_q2.setFromAxisAngle(UPY, -seat.yaw)).multiply(q); } }
   else { const up = VR.mode === 'doors' || VR.mode === 'boot' ? 1 : VR.mode === 'opening' || VR.mode === 'closing' ? 1 - opening.t : 0; flatHead.up += (up - flatHead.up) * (dt > .09 ? 1 : 1 - Math.exp(-dt * 4)); const lk = VR.view_ && VR.view_.look || 0; flatHead.lk = (flatHead.lk || 0) + (lk - (flatHead.lk || 0)) * (1 - Math.exp(-dt * 1.4)); headR.p.set(flatHead.x, flatHead.y, flatHead.z + .28 * flatHead.up + .16 * flatHead.lk); _m.lookAt(headR.p, _a.set(flatHead.tx, flatHead.ty + .44 * flatHead.up + .24 * flatHead.lk, flatHead.tz), UPY); headR.q.setFromRotationMatrix(_m); }
   VR.input && VR.input(dt, xf);
   /* the game's step and every off-screen picture it draws: before the eyes, never between them */
@@ -387,10 +472,10 @@ const Room = (() => {
   const EYE = 'vec3 eyeHere(){ vec3 t = modelViewMatrix[3].xyz; return -(t * mat3(modelViewMatrix)) / dot(modelViewMatrix[0].xyz, modelViewMatrix[0].xyz); }';
   const NEAR_V = `
     attribute vec4 aPos, aNrm, aMat; attribute vec2 aUv, aDet; uniform vec3 uLo, uS; uniform mat4 uPart[6]; uniform float uDH, uWax, uLit[10], uTime, uLi;
-    varying vec2 vUv, vD; varying vec3 vP, vV; varying vec4 vM; varying float vI, vG; flat varying int vPart; ${EYE}
-    void main(){ vec3 p = (aPos.xyz / 65534. + .5) * uS + uLo; int k = int(aPos.w + .5); vG = -1.; vPart = 0;
+    varying vec2 vUv, vD; varying vec3 vP, vV, vN; varying vec4 vM; varying float vI, vG; flat varying int vPart; ${EYE}
+    void main(){ vec3 p = (aPos.xyz / 65534. + .5) * uS + uLo; int k = int(aPos.w + .5); vG = -1.; vPart = 0; vN = aNrm.xyz;
       #ifdef CHEST
-        int j = k < 4 ? k : k > 13 ? k - 10 : 0; if (j > 0) { p = (uPart[j] * vec4(p, 1.)).xyz; vPart = j; }
+        int j = k < 4 ? k : k > 13 ? k - 10 : 0; if (j > 0) { p = (uPart[j] * vec4(p, 1.)).xyz; vN = mat3(uPart[j]) * vN; vPart = j; }
         if (k > 3 && k < 14) { vG = uLit[k - 4]; p.y = mix(.34, p.y, uWax); vI = 0.; }
       #else
         p.y -= aPos.w * uDH;
@@ -401,22 +486,25 @@ const Room = (() => {
   const LIGHT2 = 'if (uOpen <= .001) { L = texture2D(tLit0, vUv).rgb; L *= L * uLm0; } else { L = texture2D(tLit, vUv).rgb; L *= L * uLm; if (uOpen < .999) { vec3 l0 = texture2D(tLit0, vUv).rgb; L = mix(l0 * l0 * uLm0, L, uOpen); } }';
   const NEAR_F = `
     uniform sampler2D tAlb, tNrm, tLit, tLit0, tDet; uniform samplerCube tEnv; uniform vec3 uLm, uLm0; uniform vec3 uAmb; uniform float uOpen, uTrip; uniform vec2 uRow; uniform mat3 uTurn[6]; uniform vec4 uFl; ${LIGHTS}
-    varying vec2 vUv, vD; varying vec3 vP, vV; varying vec4 vM; varying float vI, vG; flat varying int vPart; ${TONE}
+    varying vec2 vUv, vD; varying vec3 vP, vV, vN; varying vec4 vM; varying float vI, vG; flat varying int vPart; ${TONE}
     /* the nearest burning candle of a row, as a mirror sees it */
     float row(vec3 r, float sx, float last, float sh){ if (last < 0.) return 0.; vec3 a = vec3(sx, .441, -.40) - vP; float rz = r.z, ar = dot(r, a), t = (ar * rz - a.z) / max(1. - rz * rz, .02) / .20; a.z += clamp(floor(t + .5), 0., last) * .20; float d2 = dot(a, a), c = dot(a, r) * inversesqrt(d2); return exp2((c - 1.) * sh) / (.25 + 6. * d2); }
     void main(){
       vec3 alb = texture2D(tAlb, vUv).rgb, L; ${LIGHT2}
       vec3 det = texture2D(tDet, vD * (vM.z < .5 && vM.z > .2 ? 7. : 4.3)).rgb; float metal = vM.x, gloss = vM.y, d = vM.z < .2 ? det.r : vM.z < .9 ? det.g : det.b; alb = mix(vec3(dot(alb, vec3(.30, .59, .11))), alb, .86) * (.52 + .96 * d);
-      vec3 nt = texture2D(tNrm, vUv).rgb;
+      vec3 nt = texture2D(tNrm, vUv).rgb, ns = texture2D(tNrm, vUv, 2.7).rgb;
+      /* where the surface turns within one pixel, a sharp highlight would break into dashes that sparkle as the head moves: it is spread out instead */
+      vec3 q1 = dFdx(nt), q2 = dFdy(nt), q3 = dFdx(vN), q4 = dFdy(vN); float bend = mix(dot(q3, q3) + dot(q4, q4), 4. * (dot(q1, q1) + dot(q2, q2)), metal);
       /* the light pictures are coarser than the carving: what the fine normals add to it is put back here, for the nearer row of candles and for the lamp */
-      { vec3 dn = uTurn[vPart] * (nt - texture2D(tNrm, vUv, 2.7).rgb) * 2., a = vec3((vP.x < 0. ? -.735 : .735) - vP.x, .46 - vP.y, .001 - vP.z * .35), b = vec3(-vP.x * .6, 1.56 - vP.y, 1.02 - vP.z); L.r *= clamp(1. + 1.25 * dot(dn, a) * inversesqrt(dot(a, a)), .15, 2.); L.g *= clamp(1. + 1.15 * dot(dn, b) * inversesqrt(dot(b, b)), .15, 2.); }
+      { vec3 dn = uTurn[vPart] * (nt - ns) * 2., a = vec3((vP.x < 0. ? -.735 : .735) - vP.x, .46 - vP.y, .001 - vP.z * .35), b = vec3(-vP.x * .6, 1.56 - vP.y, 1.02 - vP.z); L.r *= clamp(1. + 1.25 * dot(dn, a) * inversesqrt(dot(a, a)), .15, 2.); L.g *= clamp(1. + 1.15 * dot(dn, b) * inversesqrt(dot(b, b)), .15, 2.); }
       vec3 irr = cCand * L.r + cWarm * L.g + cMoon * L.b + cIn * vI, col = alb * (irr + uAmb * (.30 + .70 * min(dot(L, vec3(7.)), 1.))) * (1. - .55 * metal);
       if (vM.z > .9 && gloss < .02 && vG < 0.) { vec3 n = uTurn[vPart] * (nt * 2. - 1.), v = normalize(vV); float q = 1. - clamp(dot(n, v), 0., 1.); col += irr * vec3(.085, .030, .026) * q * q * smoothstep(-.02, .33, vP.y); }
       #ifndef FLAT
       if (gloss > .02) {
-        vec3 n = normalize(uTurn[vPart] * (nt * 2. - 1.) + (d - .5) * .10 * metal); vec3 v = normalize(vV); float nv = clamp(dot(n, v), 0., 1.); vec3 r = reflect(-v, n); float g = clamp(gloss + (d - .5) * .5, .05, .98), fr = 1. - nv; fr *= fr; fr *= fr * (1. - nv);
-        vec3 F = mix(vec3(.035), alb * 1.25, metal) + fr * .30 * g * g; vec3 e = textureLod(tEnv, r, (1. - g) * 5.).rgb; e *= e; e = cLamp * e.r + cFire * e.g + cMoon * e.b;
-        float sh = 6. + 460. * g * g * g, k = sh * .0042; float s = (row(r, -.735, uRow.x, sh) * uFl.x + row(r, .735, uRow.y, sh) * uFl.y) * k * min(1., L.r * 3.5 + .05);
+        vec3 n = uTurn[vPart] * (nt * 2. - 1.) + (d - .5) * .10 * metal; if (metal < .99) { vec3 g0 = normalize(vN); if (!gl_FrontFacing) g0 = -g0; n = mix(mix(g0, uTurn[vPart] * (ns * 2. - 1.), .12), n, metal); } n = normalize(n);   /* varnish lies smooth over the grain, gold leaf follows every cut */
+        vec3 v = normalize(vV); float nv = clamp(dot(n, v), 0., 1.); vec3 r = reflect(-v, n); float g = clamp(gloss + (d - .5) * .5, .05, .98), fr = 1. - nv; fr *= fr; fr *= fr * (1. - nv);
+        vec3 F = mix(vec3(.035), alb * 1.25, metal) + fr * .30 * g * g; vec3 e = textureLod(tEnv, r, max((1. - g) * 5., 7.1 + .5 * log2(bend + 1e-6))).rgb; e *= e; e = cLamp * e.r + cFire * e.g + cMoon * e.b;
+        float sh = 6. + 460. * g * g * g; sh /= 1. + sh * 1.2 * bend; float k = sh * .0042; float s = (row(r, -.735, uRow.x, sh) * uFl.x + row(r, .735, uRow.y, sh) * uFl.y) * k * min(1., L.r * 3.5 + .05);
         float occ = clamp(dot(irr, vec3(3.2)), 0., 1.); col += F * (e * 2.3 * occ * mix(.6, 1., g) + cCand * s * 2.6);
       }
       #endif
@@ -447,7 +535,7 @@ const Room = (() => {
     varying vec2 vUv, vD; varying vec3 vP, vV, vN; varying vec4 vM;
     void main(){
       vec3 alb = texture2D(tAlb, vUv).rgb, L; ${LIGHT2} vec3 det = texture2D(tDet, vD * vec2(1.15, 1.55)).rgb; float d = vM.z < .2 ? det.r : .5 + (det.b - .5) * .6; alb = mix(vec3(dot(alb, vec3(.30, .59, .11))), alb, .88) * (.58 + .84 * d);
-      L.g /= 1. + .30 * L.g; float fl = mix(uFl.x, uFl.w, smoothstep(-1.4, 1.4, vP.x)); vec3 lampc = cLamp * .5 + cCand * .5, irr = lampc * L.r + cFire * (fl * L.g) + cMoon * L.b, col = alb * (irr + uAmb * (.35 + .65 * min(dot(L, vec3(9.)), 1.))) * (1. - .74 * vM.x);
+      L.g /= 1. + .30 * L.g; float fl = mix(uFl.x, uFl.w, smoothstep(-1.4, 1.4, vP.x)); vec3 lampc = cLamp * .5 + cCand * .5, irr = lampc * (L.r * 1.30) + cFire * (fl * L.g) + cMoon * L.b, col = alb * (irr + uAmb * (.35 + .65 * min(dot(L, vec3(9.)), 1.))) * (1. - .74 * vM.x);
       if (vM.y > .55) { vec3 n = normalize(vN), v = normalize(vV), r = reflect(-v, n); float nv = clamp(dot(n, v), 0., 1.), fr = 1. - nv; fr *= fr; fr *= fr * (1. - nv); vec3 e = textureLod(tEnv, r, (1. - vM.y) * 6. + .6).rgb; e *= e; e += vec3(.010) * vM.x; col += (mix(vec3(.05), alb * 1.6, vM.x) + fr * .5) * (cLamp * e.r + cFire * (fl * e.g) + cMoon * e.b) * 2.2 * clamp(dot(irr, vec3(4.)) + .15, 0., 1.); vec3 q = vec3(0., 2.18, 1.02) - vP; float s1 = max(dot(q, r) * inversesqrt(dot(q, q)), 0.); q = vec3(sign(vP.x) * .735, 1.06, clamp(vP.z, -.4, .4)) - vP; float s2 = max(dot(q, r) * inversesqrt(dot(q, q)), 0.), sh = exp2(vM.y * 6.6 + 1.5); col += mix(vec3(.05), alb * 1.4, vM.x) * (cLamp * pow(s1, sh) * .55 + cCand * pow(s2, sh) * .55) * min(1., L.r * 14.) * vM.y; }
       if (uK > .003) col = kaleido(col, vP, min(dot(irr, vec3(.42)), .9)); else col += alb * uTint;
       gl_FragColor = vec4(tone(col) + dither(), 1.); }`;
@@ -528,7 +616,8 @@ const Room = (() => {
     catch (e) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('Room picture missing: ' + url)); im.src = url; }); }
   };
   const pic = async (url, o = {}) => {
-    const im = await grab(url); if (o.stack) return pile(im, o); const t = new T.Texture(im); t.flipY = false; t.colorSpace = o.srgb ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = o.tile ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.anisotropy = o.an || 1; t.minFilter = T.LinearMipmapLinearFilter; if (im.close) t.onUpdate = () => { im.close(); t.onUpdate = null; }; t.needsUpdate = true; return t;
+    const im = await grab(url); if (o.stack) return pile(im, o); const t = new T.Texture(im); t.flipY = false; t.colorSpace = o.srgb ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = o.tile ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.anisotropy = o.an || 1; t.minFilter = T.LinearMipmapLinearFilter; if (im.close) t.onUpdate = () => { const size = { width: im.width, height: im.height }; im.close(); t.image = size; t.onUpdate = null; };   /* once on the chip the picture itself can go; who packs it later still needs its size */
+    t.needsUpdate = true; return t;
   };
   /* three grey pictures one under the other become red, green and blue: that way webp cannot smear one into the next */
   function pile(im, o) { const w = im.width, h = im.height / 3 | 0, c = document.createElement('canvas'); c.width = w; c.height = h * 3; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const s = x.getImageData(0, 0, w, h * 3).data, d = new Uint8Array(w * h * 4), n = w * h * 4; for (let i = 0; i < n; i += 4) { d[i] = s[i]; d[i + 1] = s[i + n]; d[i + 2] = s[i + 2 * n]; d[i + 3] = 255; } const t = new T.DataTexture(d, w, h); t.colorSpace = T.NoColorSpace; t.wrapS = t.wrapT = o.tile ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = o.an || 1; t.needsUpdate = true; return t; }
@@ -563,7 +652,7 @@ const Room = (() => {
   function lean(e) { const t = .5 - Math.sin(Math.asin(clamp(1 - 2 * e, -1, 1)) / 3), q = sst(0, .28, t), k = framed && q < 1 ? 1 - .25 * q : 0; for (let i = 4; i < 6; i++) part[i].makeScale(k, k, k).setPosition(0, -.5 * q * q, 0); }
   function candles(n) { want.n = n === null || n === undefined ? null : clamp(Math.round(n), 0, NC); }
   /* how bright each light is in each mood: lamp, fire, moon */
-  const MOOD = { doors: [1, 1, 1], fp: [.52, .95, .85], kn: [.34, .92, 1.25] }, WARM = { cand: V3(1, .55, .23), lamp: V3(1, .635, .335), fire: V3(1, .335, .085) };
+  const MOOD = { doors: [1, 1, 1], fp: [.60, .97, .85], kn: [.44, .95, 1.25] }, WARM = { cand: V3(1, .55, .23), lamp: V3(1, .635, .335), fire: V3(1, .335, .085) };
   let cur = MOOD.doors, trip = 0, night = 0;
   function mood(dt) {
     const k = 1 - Math.exp(-dt * 1.6), n = want.n; now.lamp += (cur[0] - now.lamp) * k; now.fire += (cur[1] - now.fire) * k; now.moon += (cur[2] * (1 + .35 * night) - now.moon) * k; now.wax += ((n === null ? 0 : 1) - now.wax) * (1 - Math.exp(-dt * 5)); if (dt > 5) { now.wax = n === null ? 0 : 1; now.lamp = cur[0]; now.fire = cur[1]; now.moon = cur[2]; }
@@ -582,7 +671,7 @@ const Room = (() => {
     if (s.snap) { U.tSnap.value = s.snap.isTexture ? s.snap : s.snap.texture || Room.blank; U.uHasSnap.value = 1; } else U.uHasSnap.value = 0;
   }
   /* overall strength of each lamp. One place to make the room lighter or darker */
-  const EX = { cand: 3.2, lamp: 5.6, fire: 3.0, moon: 2.8, inner: 1.6, near: .82, nearFire: 1.4, amb: 1.8 };
+  const EX = { cand: 3.3, lamp: 6.0, fire: 3.0, moon: 2.8, inner: 1.6, near: 1.15, nearFire: 1.4, amb: 2.5 };
   return { shell, table, chest, load, setTable, open, sky, cards, wings, candles, frames, update, artMaterial, EX, MOOD, uniforms: U, meshes, blank: null };
 })();
 
@@ -606,7 +695,7 @@ VR.furnish = async tell => {
   for (const g of [Rm.shell, Rm.table, Rm.chest]) { g.traverse(m => { if (m.material) for (const q of [].concat(m.material)) if (q.userData.vr === undefined) q.userData.vr = false; }); rigS.add(g); } Rm.setTable(seat.H); Rm.shell.position.y = -seat.H; Rm.open(0); Rm.candles && Rm.candles(10);
   /* the two titles are framed pictures that lean on the closed chest */
   rigS.add(topG); ui.cards = DOORS.map((d, i) => { const p = new Plate(.60, .47, 1400, { parent: topG, order: 30 }); d.im = new window.Image(); d.im.src = d.art; p.mat.depthWrite = true; p.mesh.position.set((i ? 1 : -1) * .325, Rm.frames ? .614 : .60, -.02); p.mesh.rotation.set(-.24, (i ? -1 : 1) * .20, 0, 'YXZ'); return { mesh: p.mesh, p, d, f: () => VR.choose(d.id) }; });
-  Rm.frames && Rm.frames(true); VR.rawAll(rigS); Rm.wings.forEach((m, i) => { m.material = wing[i].mat; }); VR.skyDef = Rm.sky.map(m => m.material);
+  Rm.frames && Rm.frames(true); VR.rawAll(rigS); VR.squeeze.all([rigS], ['tAlb', 'tPan', 'tWin']); Rm.wings.forEach((m, i) => { m.material = wing[i].mat; }); VR.skyDef = Rm.sky.map(m => m.material);
 };
 /* the painted door */
 function drawCard(c, i) { const d = c.d, st = VR.state[d.id] || {}, hot = ui.card === i && VR.mode === 'doors'; c.p.draw([hot, st.f && Math.round(st.f * 40), st.err, st.ok, d.im.complete, icons()].join('|'), (g, W, H) => {
@@ -690,15 +779,22 @@ VR.hear = () => {
 
 /* ---------- What the headset really does, and the hand that keeps it smooth ----------
    Left stick pressed: the numbers. Trigger on the plate: record one minute. The last recordings also stand on the front page. */
-const meter = { on: false, ring: new Float32Array(216), i: 0, n: 0, cpu: 0, show: 0, rate: 72, rec: null, log: [], good: 0, wait: 6, bad: 0, frames: 0 };
+const meter = { on: false, sized: 0, ring: new Float32Array(216), i: 0, n: 0, cpu: 0, show: 0, rate: 72, rec: null, log: [], good: 0, wait: 6, bad: 0, frames: 0 };
 VR.level = 0;                                    /* 0 all of it, 1 to 3: what is left out when frames are missed */
 try { meter.log = JSON.parse(localStorage.getItem('vr:log') || '[]'); } catch (e) { }
 const steps = [
-  { fov: 0, every: 0, flakes: 1, name: 'full' },
-  { fov: .25, every: 1, flakes: .7, name: 'one step down' },
-  { fov: .5, every: 2, flakes: .45, name: 'two steps down' },
-  { fov: 1, every: 3, flakes: .25, name: 'three steps down' }];
+  { fov: 0, every: 0, flakes: 1, size: 1, name: 'full' },
+  { fov: .25, every: 1, flakes: .7, size: .92, name: 'one step down' },
+  { fov: .5, every: 2, flakes: .45, size: .84, name: 'two steps down' },
+  { fov: 1, every: 3, flakes: .25, size: .74, name: 'three steps down' }];
+/* Part of the picture's area can be left unused from one frame to the next, which is the gentlest way to save time. Not every
+   browser does it. Where it does not, the next visit starts with a smaller picture. The step is remembered either way. */
+VR.sharp = 1; let sizeNow = 1, sizeWas = 0, sizeWorks = null, stepWas = 0;
+try { const o = JSON.parse(localStorage.getItem('vr:pace') || 'null'); if (o && o.tier === VR.pickTier().id) { VR.sharp = vrClamp(+o.sharp || 1, .7, 1); stepWas = vrClamp(o.level | 0, 0, 3); } } catch (e) { }
+VR.sharpen = pose => { const want = steps[VR.level].size; if (want === 1 && sizeNow === 1) { const c = VR.renderer.xr.getCamera().cameras[0]; if (c && c.viewport) sizeWas = c.viewport.z; return; } sizeNow = want; for (const v of pose.views) v.requestViewportScale && v.requestViewportScale(want); const c = VR.renderer.xr.getCamera().cameras[0]; if (want < 1 && sizeWas && c && c.viewport && ++meter.sized > 10) { sizeWorks = c.viewport.z < sizeWas * .97; } };
+VR.keepLevel = () => { try { if (!sizeWorks && VR.level >= 2) VR.sharp = Math.max(.7, VR.sharp * .87); else if (VR.level === 0 && meter.good >= 60) VR.sharp = Math.min(1, VR.sharp * 1.07); localStorage.setItem('vr:pace', JSON.stringify({ tier: VR.tier.id, level: VR.level, sharp: +VR.sharp.toFixed(3) })); stepWas = VR.level; } catch (e) { } };
 VR.setLevel = n => { VR.level = n; const s = steps[n], T0 = VR.tier; T0.every0 = T0.every0 || T0.every; T0.every = T0.every0 + s.every; VR.flakes = s.flakes; if (VR.xr) VR.renderer.xr.setFoveation(Math.min(1, T0.fov + s.fov)); };
+VR.startPace = () => { if (stepWas > VR.level) VR.setLevel(stepWas); stepWas = 0; meter.wait = 6; meter.good = 0; meter.once = 0; };
 VR.flakes = 1;
 const pct = (a, p) => a.length ? a[Math.min(a.length - 1, a.length * p | 0)] : 0;
 function meterSum(list) { const a = Float32Array.from(list).sort(), s = a.reduce((x, y) => x + y, 0), step = 1000 / meter.rate; let miss = 0; for (const v of a) miss += Math.max(0, Math.round(v / step) - 1); return { fps: a.length ? 1000 * a.length / s : 0, p95: pct(a, .95), worst: a.length ? a[a.length - 1] : 0, miss: a.length ? 100 * miss / (a.length + miss) : 0 }; }
@@ -710,12 +806,12 @@ VR.stats = (dt, xf) => {
   if (VR.mode === 'play' && meter.frames % Math.round(meter.rate * 2) === 0) { const q = meterSum(Array.from(meter.ring.subarray(0, meter.n)).slice(-Math.round(meter.rate * 2))); if (meter.wait > 0) meter.wait -= 2; else if (q.miss > 7) { meter.good = 0; if (++meter.bad >= 2 && VR.level < 3 && !VR.q.get('hold')) { meter.bad = 0; meter.wait = 6; VR.setLevel(VR.level + 1); } } else { meter.bad = 0; if (q.miss < 1) meter.good += 2; if (meter.good >= 40 && VR.level > 0 && !meter.once) { meter.once = 1; meter.good = 0; meter.wait = 6; VR.setLevel(VR.level - 1); } } }
 };
 VR.record = () => { meter.rec = { t: performance.now(), g: [], cpu: 0, calls: 0, tris: 0, game: VR.cur ? VR.cur.id : 'chest' }; };
-VR.recordEnd = () => { const r = meter.rec, q = meterSum(r.g); meter.rec = null; const L = VR.renderer.xr.getBaseLayer && VR.renderer.xr.getBaseLayer(), o = { game: r.game, build: VR.stamp, when: new Date().toISOString().slice(0, 16), rate: meter.rate, fps: +q.fps.toFixed(1), p95: +q.p95.toFixed(1), worst: +q.worst.toFixed(1), missed: +q.miss.toFixed(2), cpu: +(r.cpu / Math.max(1, r.g.length)).toFixed(2), calls: r.calls, tris: r.tris, tier: VR.tier.id, level: VR.level, scale: VR.tier.scale, eye: L ? (L.framebufferWidth || L.textureWidth || 0) + 'x' + (L.framebufferHeight || L.textureHeight || 0) : '', clip: !!VR.clipHW, ua: navigator.userAgent.replace(/^.*?\((.*?)\).*?(OculusBrowser\/[\d.]+)?.*$/, '$1 $2').slice(0, 90) };
+VR.recordEnd = () => { const r = meter.rec, q = meterSum(r.g); meter.rec = null; const L = VR.renderer.xr.getBaseLayer && VR.renderer.xr.getBaseLayer(), o = { game: r.game, build: VR.stamp, when: new Date().toISOString().slice(0, 16), rate: meter.rate, fps: +q.fps.toFixed(1), p95: +q.p95.toFixed(1), worst: +q.worst.toFixed(1), missed: +q.miss.toFixed(2), cpu: +(r.cpu / Math.max(1, r.g.length)).toFixed(2), calls: r.calls, tris: r.tris, tier: VR.tier.id, level: VR.level, scale: VR.tier.scale, size: steps[VR.level].size, sizeWorks, sharp: VR.sharp, packed: VR.packInfo.form, eye: L ? (L.framebufferWidth || L.textureWidth || 0) + 'x' + (L.framebufferHeight || L.textureHeight || 0) : '', clip: !!VR.clipHW, ua: navigator.userAgent.replace(/^.*?\((.*?)\).*?(OculusBrowser\/[\d.]+)?.*$/, '$1 $2').slice(0, 90) };
   meter.log.unshift(o); meter.log.length = Math.min(meter.log.length, 6); try { localStorage.setItem('vr:log', JSON.stringify(meter.log)); } catch (e) { } VR.pageLog && VR.pageLog(); VR.buzz(.6, 120, true); };
 VR.statsDraw = dt => {
   ui.stats.show(meter.on, dt, 9); if (!meter.on) return; meter.show -= dt; if (meter.show > 0) return; meter.show = .5; const inf = VR.renderer.info.render, q = meterSum(Array.from(meter.ring.subarray(0, meter.n))), sh = VR.shadowInfo || { calls: 0 }, L = VR.renderer.xr.getBaseLayer && VR.renderer.xr.getBaseLayer(); const k = UIK.host, rec = meter.rec, last = meter.log[0]; const calls = inf.calls, tris = inf.triangles;
   ui.stats.draw(String(VR.frameN), (g, W, H) => { plaque(g, 5, 5, W - 10, H - 10, 26, k, { lw: 7 }); const row = (y, a, b, c) => { words(g, a, W * .07, H * y, F_(k, H * .072, 0), k.dim); words(g, b, W * .93, H * y, F_(k, H * .078, 0), c || k.ink, { al: 'right', max: W * .56 }); };
-    words(g, `${q.fps.toFixed(0)} of ${meter.rate}`, W * .07, H * .15, F_(k, H * .16, 1), q.miss < 1 ? '#a6e39a' : q.miss < 5 ? k.gold : '#ff8a6a'); words(g, 'frames a second', W * .93, H * .16, F_(k, H * .07, 0, 1), k.dim, { al: 'right' }); row(.30, 'Missed', q.miss.toFixed(1) + ' %', q.miss < 1 ? '#a6e39a' : '#ff8a6a'); row(.39, 'Slowest frame', q.worst.toFixed(1) + ' ms'); row(.48, 'My work a frame', meter.cpu.toFixed(1) + ' ms'); row(.57, 'Draw calls', calls + (sh.calls ? ` (${sh.calls} shadow)` : '')); row(.66, 'Triangles', Math.round(tris / 1000) + ' k'); row(.75, 'Quality', VR.tier.id + ', ' + steps[VR.level].name);
+    words(g, `${q.fps.toFixed(0)} of ${meter.rate}`, W * .07, H * .15, F_(k, H * .16, 1), q.miss < 1 ? '#a6e39a' : q.miss < 5 ? k.gold : '#ff8a6a'); words(g, 'frames a second', W * .93, H * .16, F_(k, H * .07, 0, 1), k.dim, { al: 'right' }); row(.30, 'Missed', q.miss.toFixed(1) + ' %', q.miss < 1 ? '#a6e39a' : '#ff8a6a'); row(.39, 'Slowest frame', q.worst.toFixed(1) + ' ms'); row(.48, 'My work a frame', meter.cpu.toFixed(1) + ' ms'); row(.57, 'Draw calls', calls + (sh.calls ? ` (${sh.calls} shadow)` : '')); row(.66, 'Triangles', Math.round(tris / 1000) + ' k'); row(.75, 'Quality', VR.tier.id + ', ' + steps[VR.level].name + (sizeWorks || VR.sharp < 1 ? ', ' + Math.round((sizeWorks ? steps[VR.level].size : 1) * VR.sharp * 100) + ' %' : ''));
     words(g, rec ? `Recording: ${Math.max(0, 60 - (performance.now() - rec.t) / 1000 | 0)}` : last ? `Last minute: ${last.fps} a second, ${last.missed} % missed` : 'Trigger here: record one minute', W / 2, H * .875, F_(k, H * .072, 0, 1), rec ? '#ff8a6a' : k.gold, { al: 'center', max: W * .88 }); words(g, 'build ' + VR.stamp, W / 2, H * .945, F_(k, H * .045, 0), k.dim, { al: 'center' }); }); };
 
 /* ---------- The miniature seen from straight above, small: what the kaleidoscope on the walls is made of ---------- */
@@ -743,5 +839,5 @@ VR.load = async id => { while (!VR_GAMES[id]) await new Promise(r => setTimeout(
   document.getElementById('c').addEventListener('webglcontextlost', e => { e.preventDefault(); VR.dead = 'The graphics chip ran out of memory or was reset. Please load the page again.'; });
   await VR.furnish(); VR.mode = 'doors'; VR.ready = true; if (VR.q.get('hold')) { VR.hold = true; return; }
   for (const f of ['700 20px "UnifrakturCook"', '20px "Fondamento"', '700 20px "Grenze Gotisch"', '20px "IM Fell English"', 'italic 20px "IM Fell English"', 'italic 20px "Fondamento"']) document.fonts.load(f).catch(() => { });
-  const one = VR.q.get('game'); if (one) { await VR.pack(one); VR.choose(one); return; } await VR.pack('fp'); await VR.pack('kn');
+  const one = VR.q.get('game'); if (one) { await VR.pack(one); VR.choose(one); return; } await VR.pack('fp'); await VR.pack('kn'); VR.squeeze.done();
 })();

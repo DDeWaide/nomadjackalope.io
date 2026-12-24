@@ -164,7 +164,10 @@ def needle(m): x, y, z = m.xyz(m.UV); s = m.noise(m.vec(x * 260., y * 60., m.K(3
 def straw(m): x, y, z = m.xyz(m.UV); s = m.noise(m.vec(x * 40., y * 900., 0.), 1., 2.); return m.mix(s, (.40, .27, .085), (.80, .60, .26)), None, .5
 def globe(m): n = m.noise(m.P, 17., 5., .55); c = m.mix(n.ss(.50, .53), (.085, .095, .075), (.24, .165, .085)); return m.dim(c, m.noise(m.P, 60., 3.) * .5 + .65), None, .12
 def plate(m):
-    x, y, z = m.xyz(m.UV); n = m.noise(m.P, 30., 4.); f = m.voro(m.P, 26.).ss(.30, .16); c = m.mix(n, (.40, .37, .31), (.56, .53, .46)); c = m.mix(f * .75, c, (.045, .075, .17)); return c, None, .45
+    """farmhouse pottery: a painted vine round the rim, a flower in the middle. y counts from the rim to the middle along shell.PLATE, x round it"""
+    x, y, z = m.xyz(m.UV); a = x / .0918; n = m.noise(m.P, 30., 4.); br = m.noise(m.P, 130., 3.) * .7 + .55; c = m.mix(n, (.50, .475, .415), (.66, .635, .565)); r = -(y - .1337)
+    s8 = (a * 8.).sin(); vine = (y - (s8 * .0062 + .0245)).abs().ss(.0017, .0007); da = ((a * (16 / (2 * math.pi))).fract() - .5) * (2 * math.pi / 16 * .104); dy = y - (s8 * -.0052 + .0245); dot = (da * da + dy * dy).pow(.5).ss(.0050, .0038); edge = y.ss(.0052, .0042) + (y - .0088).abs().ss(.0009, .0004) + (y - .0475).abs().ss(.0016, .0009) + (y - .0520).abs().ss(.0007, .0003)
+    s6 = (a * 6. + 1.5708).sin(); pet = r.ss(.0285, .0260) * ((s6 * .0125 + .0150) - r).ss(-.0004, .0009); core = r.ss(.0062, .0050); inn = ((s6 * .0090 + .0100) - r).ss(-.0002, .0012); leaf = (r - .0365).abs().ss(.0042, .0026) * s6.ss(-.50, -.72); p = ((vine + dot * .95 + edge + pet * .95 + leaf * .9).sat() * br).sat(); c = m.mix(p, c, m.tint); c = m.mix(inn * .55, c, (.42, .40, .36)); c = m.mix(core, c, (.42, .23, .050)); return c, None, .45
 def clock(m):
     x, y, z = m.xyz(m.UV); a = x / (2 * math.pi * .06165) * 12.; t = ((a + .5).fract() - .5).abs(); r = y; tick = t.ss(.090, .070) * r.ss(.0180, .0195) * r.ss(.0330, .0315) + (r - .0362).abs().ss(.0009, .0005); c = m.mix(m.noise(m.P, 40., 3.), (.42, .37, .27), (.60, .55, .43)); return m.mix(tick.sat() * .9, c, (.02, .016, .012)), None, .4
 def rug(m):

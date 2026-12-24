@@ -153,12 +153,13 @@ const vkFetch = (url, name) => fetch(url).then(r => { if (!r.ok) throw new Error
 /* o.mip: small versions too; o.near: exact values; o.two: only red and green are used; o.pic: a painted picture, smaller on weak headsets */
 const vkTex = (rec, o = {}) => { const t = new T.Texture(); t.colorSpace = T.NoColorSpace; t.generateMipmaps = !!o.mip; t.magFilter = o.near ? T.NearestFilter : T.LinearFilter; t.minFilter = o.near ? T.NearestFilter : o.mip ? T.LinearMipmapLinearFilter : T.LinearFilter; if (o.mip) t.anisotropy = 6; if (o.two) { t.format = T.RGFormat; t.internalFormat = 'RG8'; } t.vk = { rec, o }; return t; };
 const vkPlainImage = blob => new Promise((ok, no) => { const u = URL.createObjectURL(blob), i = new window.Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = no; i.src = u; });
-async function vkFill(t) {
-  if (!t || !t.vk) return t; const { rec, o } = t.vk; t.vk = null; if (!rec.blob) { t.image = rec; t.flipY = !o.down; t.needsUpdate = true; renderer.initTexture(t); return t; }
+async function vkUnpack(t) { const { rec, o } = t.vk; if (!rec.blob) { t.image = rec; t.flipY = !o.down; return; }
   const how = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let im = null; t.flipY = false;
   try { im = await createImageBitmap(rec.blob, how); if (o.pic && VR.tier && VR.tier.id === 'low') { const b = await createImageBitmap(rec.blob, { ...how, resizeWidth: Math.round(im.width * .7), resizeHeight: Math.round(im.height * .7), resizeQuality: 'medium' }); im.close(); im = b; } } catch (e) { im = await vkPlainImage(rec.blob); t.flipY = true; }
-  t.image = im; t.needsUpdate = true; renderer.initTexture(t); const w = im.width, h = im.height; if (im.close) im.close(); t.image = { width: w, height: h }; rec.blob = null; return t;
-}
+  t.image = im; rec.blob = null; }
+function vkUpload(t) { const im = t.image, w = im.width, h = im.height; t.needsUpdate = true; renderer.initTexture(t); if (t.vk.o.pic && VR.squeeze) VR.squeeze(t); if (t.vk.rec.blob !== undefined) { if (im.close) im.close(); t.image = { width: w, height: h }; } t.vk = null; return w * h; }
+/* a line of pictures: three are unpacked ahead, one large one is sent for each frame the headset draws */
+async function vkFill(list, tell) { const go = []; for (let k = 0; k < list.length; k++) { for (let j = k; j < Math.min(list.length, k + 3); j++) go[j] = go[j] || vkUnpack(list[j]); await go[k]; go[k] = 1; if (vkUpload(list[k]) > 4e5) await new Promise(ok => setTimeout(ok, 0)); tell && tell((k + 1) / list.length); } }
 /* all pictures of a place, in the order the stage expects */
 const vkTexs = p => [vkTex(p.img[0], { mip: 1, pic: 1 }), vkTex(p.img[1]), null, vkTex(p.img[3], { down: 1 }), vkTex(p.img[4], { mip: 1, pic: 1 }), null, null, ...(p.side ? [vkTex(p.side[0], { mip: 1, pic: 1 }), vkTex(p.side[1]), vkTex(p.side[2], { two: 1 })] : [null, null, null])];
 
@@ -266,7 +267,7 @@ const VkFur = 9;
 { const Kr0 = Krampus; Krampus = class extends Kr0 { constructor() { super(); const skin = [], fig = [], fur = [], sack = [];
   this.root.traverse(m => { if (!m.isMesh || this.ghosts.includes(m)) return; if (m.isInstancedMesh) fur.push(m); else if (m.material === M.skin) skin.push(m); else if (m.material === M.sack) sack.push(m); else fig.push(m); }); this.ghosts.forEach(vkOff);
   this.vk = { skin: new VkRig(null, skin, M.skin, { name: 'krampus skin', cast: .1 }), fig: new VkRig(null, fig, M.figure, { name: 'krampus gear', cast: .1 }), fur: new VkRig(null, fur, M.fur, { name: 'krampus fur', shells: VkFur, extra: [['aFur', 1], ['aFuv', 2]] }), sack: new VkRig(null, sack, M.sack, { name: 'krampus sack', cast: .12 }) }; M.fur.uniforms.uShells.value = VkFur; this.chain.material = VkM.inst;
-  const all = [...skin, ...sack]; this.vk.ghost = new VkRig(null, all, M.ghost, { name: 'ghost', order: -5, quiet: 1 }); } }; }
+  const all = [...skin, ...sack]; this.vk.ghost = new VkRig(null, all, M.ghost, { name: 'ghost', order: -5, quiet: 1, cell: () => .05 }); } }; }
 
 /* --- where something hides him he glows through it. The pattern sits on him, not on the screen, so both eyes agree --- */
 { const mf0 = makeFigureParts; makeFigureParts = () => { mf0(); const mk = c => { const m = new T.ShaderMaterial({ depthFunc: T.GreaterDepth, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { uC: { value: c } }, vertexShader: `#include <skinning_pars_vertex>
@@ -326,8 +327,18 @@ const vkIn = (x, z, m = 0) => { const w = Stage.u.uWin.value; return Math.abs(x 
 function vkFigures() {
   for (const f of foes) if (f.kind === 'lamp' && !f.dropped && !f.lost.armR) { /* the lantern hangs from the hand */ const a = f.w.rotation.x, c = Math.cos(a), s = Math.sin(a); f.w.position.set(0, -.30 + .3 * c + .02 * s, .01 + .3 * s - .02 * c); f.w.updateMatrixWorld(true); }
   for (const [f, r] of VkFigs) { let on = false; for (let i = 0; i < r.meshes.length; i++) { r.meshes[i].userData.fig = 1; if (!r.gone[i]) { let q = r.meshes[i]; while (q.parent) q = q.parent; if (q === scene) { on = true; break; } } } if (!on) { r.drop(); VkFigs.delete(f); } else r.show(Object.keys(f.lost).length > 0 || f.st === 'air' || f.st === 'held' || vkIn(f.x, f.z, 1.7)); }
-  for (const [k, [r, g]] of VkKids) { if (!k.root.parent) { r.drop(); g.m.removeFromParent(); VkKids.delete(k); } else { r.show(k.root.visible); g.m.visible = k.root.visible && k.st === 'hid'; } }
+  for (const [k, [r, g]] of VkKids) { if (!k.root.parent) { r.drop(); g.m.removeFromParent(); VkKids.delete(k); } else { r.show(k.root.visible); g.m.visible = k.root.visible && k.st === 'hid'; k.root.matrixWorldAutoUpdate = k.root.visible; } }
+  for (const r of rooms) for (const p of r.live || []) p.o.matrixWorldAutoUpdate = false; /* furniture stands in its heap; what is kicked loose is moved by hand */
   let n = 0; for (const m of starM) if (m.visible) { m.updateMatrix(); vkStars.setMatrixAt(n++, m.matrix); } vkStars.count = n; vkStars.instanceMatrix.needsUpdate = true; VkLoose.step(); VkRest.step();
+}
+/* every villager with every weapon, every piece that can break off, and the light copies of both are made while the chest is being packed.
+   Made in the middle of a fight each of them would cost a few thousandths of a second at once */
+async function vkPrepare(tell) {
+  let t0 = performance.now(); const breathe = async () => { if (performance.now() - t0 > 7) { await new Promise(ok => setTimeout(ok, 0)); t0 = performance.now(); } }, n = PARTS.people.length, chance = Math.random; let k = 0;
+  for (const kind of ['fork', 'torch', 'axe', 'lamp']) for (let i = 0; i < n; i++) { let f; Math.random = () => 0; try { f = new Foe(kind, 0, 0); } finally { Math.random = chance; } foes.splice(foes.indexOf(f), 1); f.b.root.removeFromParent(); const r = VkFigs.get(f); for (const m of r.meshes) { vkThin(m.geometry, .06); vkThin(m.geometry, .045); } r.drop(); VkFigs.delete(f); tell && tell(++k / n / 8); await breathe(); }
+  const light = g => { vkThin(g, .045); }; for (const c of XC) light(chunk('bauble', c)); for (const c of [0xffb040, 0xff4a2a, 0x4ac86a, 0xffd070, 0x5a9aff]) light(chunk('bulb', c)); light(chunk('bough')); light(chunk('sprig')); light(PARTS.stump);
+  for (const p of [village, ...rooms]) for (const t of p.things) { const F = FALL[t.k]; if (F) for (let i = 0; i < 3; i++) for (const q of F(t).p) light(chunk(q[0], q[4] || 0)); await breathe(); } tell && tell(.8);
+  for (const r of rooms) for (const p of r.live || []) { p.o.traverse(m => { if (m.isMesh) { vkThin(m.geometry, .04); vkThin(m.geometry, .045); } }); await breathe(); } tell && tell(1);
 }
 /* soft shade under those who lie still */
 { const am0 = ambient; ambient = dt => { const e0 = blobs.end; blobs.end = function () { const h = VkRest.heaps.get(Stage.cur); if (h) for (const [x, y, z] of h.at.slice(-40)) this.put(x, y, z, .8, .62, 0, .42); e0.call(this); }; try { am0(dt); } finally { delete blobs.end; } }; }
@@ -415,8 +426,9 @@ return {
   test: { eval: c => eval(c), run(n, dt = 1 / 45) { for (let i = 0; i < n; i++) guard(() => step(dt)); } },
   async load(tell) {
     const names = ['village', ...Array.from({ length: 8 }, (_, i) => 'room' + i)], tick0 = Files.tick; Files.tick = function () { tick0.call(this); tell && tell(Math.min(.8, this.done / Math.max(40, this.total) * .8)); }; const shapes = names.map(n => VkWorld.get(n)); shapes.push(VkWorld.img('leaf.webp'), VkWorld.img('peaks.webp'), ...VkSides.flatMap(n => [VkWorld.img(n + '_s.webp'), VkWorld.img(n + '_sl.webp'), VkWorld.img(n + '_k.webp')])); shapes.forEach(p => p.catch(() => { }));
-    await boot(); if (!G.ready) throw new Error($('loadmsg').textContent || 'Krampusnacht did not start'); await Promise.all(shapes); const rest = () => new Promise(ok => setTimeout(ok, 0)); VkWorld.leaf.value = await vkFill(vkTex(VkWorld.pics['leaf.webp'], { mip: 1 })); VkSky.peaks.value = await vkFill(vkTex(VkWorld.pics['peaks.webp'], { mip: 1 }));
-    for (const [i, p] of [village, ...rooms].entries()) { const n = names[i]; p.side = ['_s', '_sl', '_k'].map(k => VkWorld.pics[n + k + '.webp']); if (p.tex) for (const t of p.tex) if (t) t.dispose(); p.tex = vkTexs(p); VkWorld.build(p, n); await rest(); for (const t of p.tex) if (t) { await vkFill(t); await rest(); } for (const t of [p.lutT, p.darkT]) renderer.initTexture(t); Bodies.target(p); Stamps.flush(p.surf); VkRest.of(p); tell && tell(.82 + .02 * i); } VkWorld.pics = {}; Stage.open(Stage.cur); vkS.ready = 1; tell && tell(1);
+    await boot(); if (!G.ready) throw new Error($('loadmsg').textContent || 'Krampusnacht did not start'); await Promise.all(shapes); const rest = () => new Promise(ok => setTimeout(ok, 0)), pics = [VkWorld.leaf.value = vkTex(VkWorld.pics['leaf.webp'], { mip: 1 }), VkSky.peaks.value = vkTex(VkWorld.pics['peaks.webp'], { mip: 1 })];
+    for (const [i, p] of [village, ...rooms].entries()) { const n = names[i]; p.side = ['_s', '_sl', '_k'].map(k => VkWorld.pics[n + k + '.webp']); if (p.tex) for (const t of p.tex) if (t) t.dispose(); p.tex = vkTexs(p); pics.push(...p.tex.filter(t => t)); VkWorld.build(p, n); for (const t of [p.lutT, p.darkT]) renderer.initTexture(t); Bodies.target(p); Stamps.flush(p.surf); VkRest.of(p); tell && tell(.82 + .008 * i); await rest(); }
+    await vkFill(pics, f => tell && tell(.89 + .08 * f)); await vkPrepare(f => tell && tell(.97 + .03 * f)); VkWorld.pics = {}; Stage.open(Stage.cur); if (VR.still) VR.still(scene); else scene.matrixAutoUpdate = false; vkS.ready = 1; tell && tell(1);
   },
   start(fresh) { vkS.end = null; vkS.goal = null; if (!fresh && G.mode === 'pause') { pause(); return; } if (G.mode !== 'title') { $('end').hidden = $('pause').hidden = true; if (Snd.ctx) Snd.ctx.resume(); G.mode = 'title'; } begin0(); },
   step(dt) {

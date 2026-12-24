@@ -14,6 +14,8 @@ DCAND = (-.17, .20)                  # candles on the dresser
 STOVE = (-1.96, -1.74, math.radians(33)); FIRE = (-.17, .43, .17, .80)      # on the stove's front face
 LAMP = (0., 2.18, 1.02); SCONCE = (-2.575, 1.24, -.18); LANTERN = (2.52, 1.535, -.42)
 rng = np.random.default_rng(1777)
+PLATE = path([(0, .0105), (.030, .0105), (.066, .0100), (.078, .0120), (.092, .0170), (.128, .0255), (.131, .0275)])[::-1]      # half a plate, from the rim to the middle. The painting in mats.plate counts along it
+WREATH = (2.530, .716, -.52)      # on the chest of drawers
 def tone(a=.82, b=1.18): k = rng.uniform(a, b); return (k, k * rng.uniform(.96, 1.03), k * rng.uniform(.90, 1.04))
 
 def wall(L, hole=None, d=1., rich=True):
@@ -61,7 +63,7 @@ def walls():
     a = wall(W, (WIN[0] + X, WIN[1], WIN[2] + X, WIN[3]), 1.15); move(a, -X, 0, ZF); o += put(a, tag='far')
     a = wall(D, None, 1.0); axes(a, (0, 0, -1), YR, XR); move(a, -X, 0, ZB_); o += a
     a = wall(D, None, 1.0); axes(a, (0, 0, 1), YR, (-1, 0, 0)); move(a, X, 0, ZF); o += a
-    a = wall(W, None, .45); axes(a, (-1, 0, 0), YR, (0, 0, -1)); move(a, X, 0, ZB_); o += a
+    a = wall(W, None, .78); axes(a, (-1, 0, 0), YR, (0, 0, -1)); move(a, X, 0, ZB_); o += a
     return o
 def floor_ceiling():
     o = quad((-X, 0, ZB_), (2 * X, 0, 0), (0, 0, ZF - ZB_), 5, 5, mat='floor', rt=(0, .22, 0), dens=.85); o += quad((-X, CE, ZF), (2 * X, 0, 0), (0, 0, ZB_ - ZF), 2, 2, mat='ceil', rt=PINE, dens=.50)
@@ -225,7 +227,7 @@ def curios():
     s = Y_[1] + .013; o += move(jar(.046, .130, 'honey'), x, s, -1.30); o += move(jar(.050, .140, 'bone'), x, s, -1.17)
     for i, (h, t, c) in enumerate(((.20, .036, (.06, .012, .010)), (.22, .030, (.03, .040, .030)), (.185, .040, (.11, .060, .022)))): o += move(upbook(h, t, c), x + .005, s, -1.02 + i * .040)
     g = lathe(path([(.050, 0), (.052, .008), (.018, .020), (.012, .040), (.018, .052)]), 12, sharp=60, mat='walnut', rt=(0, .5, 0), dens=1.8) + move(ball(.062, 10, 7, mat='globe', rt=(0, .6, 3), dens=2.0), y=.122); o += move(g, x, s, -.80); o += move(jar(.040, .115, 'shroom'), x + .01, s, -.18); o += move(jar(.048, .150, 'herb'), x, s, -.06); o += move(jar(.044, .125, 'berry'), x, s, .08)
-    s = Y_[2] + .013; pl = lathe(path([(0, .010), (.060, .010), (.075, .014), (.110, .020), (.114, .024), (.110, .017), (.070, .0)][::-1]), 14, sharp=70, mat='pewter', rt=(.8, .6, 2), dens=1.7)
+    s = Y_[2] + .013; pl = scale(lathe(PLATE, 18, sharp=181, mat='plate', rt=(0, .62, 3), dens=2., col=(.050, .100, .050)), .90)
     for z in (-1.22, -.92, -.62): q = clone(pl); axes(q, (0, 0, -1), (-1, 0, 0), (0, 1, 0)); rot(q, 'z', -.16); o += move(shared(q, 'plate'), X - .020, s + .118, z)
     j = lathe(path([(0, .0), (.060, 0), (.066, .012), (.058, .10), (.050, .145), (.056, .160), (.052, .160), (.045, .145)]), 14, sharp=60, mat='pewter', rt=(.8, .6, 2), dens=1.6); o += move(j, x, s, -.32); o += move(jar(.052, .160, 'honey'), x, s, -.10); o += move(jar(.046, .135, 'bone'), x, s, .06)
     # pegs under the lowest board: a strap of bells and a cow bell
@@ -246,15 +248,15 @@ def lantern():
     o += lathe(path([(.070, .204), (.044, .232), (.022, .240), (.022, .252), (.0, .262)]), 8, sharp=60, dens=1.5, **k); t = np.linspace(0, np.pi, 9); o += tube(np.stack([0 * t, .262 + .040 * np.sin(t), .034 * np.cos(t)], 1), .0026, 4, dens=.8, cap=False, **k); o += lathe(path([(.013, .014), (.013, .062), (.008, .066), (0, .064)]), 8, sharp=80, mat='wax', rt=(0, .3, 3), dens=1.6); return move(o, x, y, z)
 def stovept(x, y, z): c, s = math.cos(STOVE[2]), math.sin(STOVE[2]); return [round(STOVE[0] + x * c + z * s, 4), round(y, 4), round(STOVE[1] - x * s + z * c, 4)]
 def glow():
-    """surfaces with a light of their own. tag: 0 the night in the window, 1 embers, 2 lamp glass"""
+    """surfaces with a light of their own. tag: 0 the night in the window, 1 embers, 2 lamp glass, 3 the white inside of the shade"""
     x0, y0, x1, y1 = WIN; a0, b0, a1, b1 = x0 + .11, y0 + .03, x1 - .11, y1 - .07; w = quad((a0, b0, ZF - WD + .020), (a1 - a0, 0, 0), (0, b1 - b0, 0), mat='glow'); put(w, tag=0); r = np.random.default_rng(4); n = 13; h = r.random((n + 1, n + 1)) * .030
     def f(u, v): i = np.clip(np.round(u * n).astype(int), 0, n); j = np.clip(np.round(v * n).astype(int), 0, n); e = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v)); return (u - .5) * .318, FIRE[1] + .006 + (h[i, j] + .034) * np.clip(e * 5, 0, 1) ** .6, .5 - .035 - v * .300
     g = [grid(np.stack(np.broadcast_arrays(*f(*np.meshgrid(np.linspace(0, 1, n + 1), np.linspace(0, 1, n + 1), indexing='ij'))), -1), np.zeros((n + 1, n + 1, 3)), np.linspace(0, .318, n + 1), np.linspace(0, .3, n + 1), mat='glow')]; p = g[0]; A = p.P[p.F]; fn = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]); fn *= np.where(fn[:, 1:2] < 0, -1, 1); N = np.zeros_like(p.P)
     for i in range(3): np.add.at(N, p.F[:, i], fn)
-    p.N = nrm(N); fixwind(g); rot(g, 'y', STOVE[2]); move(g, STOVE[0], 0, STOVE[1]); put(g, tag=1); x, y, z = LAMP; c = lathe(path([(.022, .0), (.031, .030), (.030, .060), (.020, .100), (.018, .165)]), 12, sharp=80, mat='glow'); move(c, x, y, z); put(c, tag=2); return w + g + c
+    p.N = nrm(N); fixwind(g); rot(g, 'y', STOVE[2]); move(g, STOVE[0], 0, STOVE[1]); put(g, tag=1); x, y, z = LAMP; c = lathe(path([(.022, .0), (.031, .030), (.030, .060), (.020, .100), (.018, .165)]), 12, sharp=80, mat='glow'); move(c, x, y, z); put(c, tag=2); e = lathe(path([(.1985, .0540), (.115, .1062), (.030, .1590)]), 22, sharp=80, mat='glow'); put(e, tag=3); [setattr(p, 'N', -p.N) for p in e if p.N[:, 1].mean() > 0]; fixwind(e); return w + g + c + move(e, x, y, z)
 def fires():
     """flames in the room: place, kind (0 candle, 1 halo, 3 log fire), which light it follows (10 fire, 11 lamp), its own beat, size"""
-    o = []; y = FIRE[1]; o += [[stovept(-.075, y + .040, .34), 3, 10, .13, 1.15], [stovept(.010, y + .055, .31), 3, 10, .47, 1.55], [stovept(.080, y + .040, .35), 3, 10, .81, 1.05], [stovept(-.030, y + .035, .40), 3, 10, .29, .80], [stovept(.045, y + .035, .42), 3, 10, .63, .70], [stovept(.0, y + .13, .47), 1, 10, .5, 4.2]]; x, y, z = SCONCE; o += [[[x, y + .062, z], 0, 10, .37, 1.15], [[x, y + .078, z], 1, 10, .37, 1.7]]; x, y, z = LANTERN; o += [[[x, y + .068, z], 0, 10, .71, 1.05], [[x, y + .084, z], 1, 10, .71, 1.4]]; o += [q for x in DCAND for q in ([[x, .998 + .192, ZF + .272], 0, 10, x + .5, 1.1], [[x, .998 + .208, ZF + .272], 1, 10, x + .5, 1.6])]; o += [q for i, (x, y, z) in enumerate(treecandles()) for q in ([[round(x, 4), round(y + .051, 4), round(z, 4)], 0, 10, round(i * .37 % 1, 2), .72], [[round(x, 4), round(y + .062, 4), round(z, 4)], 1, 10, round(i * .37 % 1, 2), 1.15])]; x, y, z = LAMP; o += [[[x, y + .012, z], 0, 11, .2, 1.5], [[x, y + .05, z], 1, 11, .2, 2.6]]; return o
+    o = []; y = FIRE[1]; o += [[stovept(-.075, y + .040, .34), 3, 10, .13, 1.15], [stovept(.010, y + .055, .31), 3, 10, .47, 1.55], [stovept(.080, y + .040, .35), 3, 10, .81, 1.05], [stovept(-.030, y + .035, .40), 3, 10, .29, .80], [stovept(.045, y + .035, .42), 3, 10, .63, .70], [stovept(.0, y + .13, .47), 1, 10, .5, 4.2]]; x, y, z = SCONCE; o += [[[x, y + .062, z], 0, 10, .37, 1.15], [[x, y + .078, z], 1, 10, .37, 1.7]]; x, y, z = LANTERN; o += [[[x, y + .068, z], 0, 10, .71, 1.05], [[x, y + .084, z], 1, 10, .71, 1.4]]; o += [q for x in DCAND for q in ([[x, .998 + .192, ZF + .272], 0, 10, x + .5, 1.1], [[x, .998 + .208, ZF + .272], 1, 10, x + .5, 1.6])]; o += [q for i, (x, y, z) in enumerate(treecandles()) for q in ([[round(x, 4), round(y + .051, 4), round(z, 4)], 0, 10, round(i * .37 % 1, 2), .72], [[round(x, 4), round(y + .062, 4), round(z, 4)], 1, 10, round(i * .37 % 1, 2), 1.15])]; x, y, z = WREATH; o += [q for i, (dx, dz, h) in enumerate(wcandles()) for q in ([[round(x + dx, 4), round(y + h + .003, 4), round(z + dz, 4)], 0, 10, round(.17 + i * .29, 2), 1.05], [[round(x + dx, 4), round(y + h + .018, 4), round(z + dz, 4)], 1, 10, round(.17 + i * .29, 2), 1.5])]; x, y, z = LAMP; o += [[[x, y + .012, z], 0, 11, .2, 1.5], [[x, y + .05, z], 1, 11, .2, 2.6]]; return o
 def upbook(h, t, c, lean=0.):
     """a book standing on a shelf, its back to the room (facing -x)"""
     a = np.radians(np.linspace(-90, 90, 5)); o = [grid(np.array([[(-.055 - .010 * math.cos(q), y, t / 2 * math.sin(q)) for q in a] for y in (0, h)]), np.array([[(-math.cos(q), 0, math.sin(q) * .6) for q in a]] * 2), np.array([0, h]), (a - a[0]) * t * .6, mat='hide', rt=(0, .35, 3), col=c, dens=2.)]; o = fixwind(o); o += quad((-.055, h, -t / 2), (0, 0, t), (.13, 0, 0), mat='pages', rt=FLAT, dens=.8); o += quad((-.055, 0, t / 2), (.13, 0, 0), (0, h, 0), mat='hide', rt=(0, .3, 3), col=c, dens=.7); o += quad((.075, 0, -t / 2), (-.13, 0, 0), (0, h, 0), mat='hide', rt=(0, .3, 3), col=c, dens=.7)
@@ -266,7 +268,7 @@ def left():
     q = birch(); axes(q, (0, 0, -1), YR, XR); o += move(q, -X + .02, 1.86, .30); o += tube(np.array([(-X, 1.84, .30), (-X + .055, 1.845, .30), (-X + .075, 1.86, .30)]), np.array([.010, .008, .011]), 6, mat='pine', rt=PINE, dens=1.)
     q = cowbell(1.3); rot(q, 'y', math.pi / 2); o += move(q, -X + .075, 1.50, .62); o += tube(np.array([(-X, 1.80, .62), (-X + .06, 1.805, .62), (-X + .085, 1.82, .62)]), np.array([.010, .008, .011]), 6, mat='pine', rt=PINE, dens=1.)
     # the wall light: a brass plate that throws the light back, one candle
-    x, y, z = SCONCE; c = Cv(.13, .24, 1200); Xg, Yg = np.meshgrid(np.arange(c.nx) / 1200 - .065, np.arange(c.ny) / 1200 - .12); r = np.hypot(Xg / .062, Yg / .115); c.hole = r > 1; c.H = np.where(r < 1, .010 * np.sqrt(np.clip(1 - ((r - .88) / .12) ** 2, 0, 1)) * (r > .76) + .006 * ss(.7, .0, r), 0); c.beads; k = relief(c.H, 1200, 90, hole=c.hole, step=.002, edge=.03, cut=[(.065, .12, 26, 0)], mat='brass', rt=(1., .85, 2), dens=2.2); axes(k, (0, 0, -1), YR, XR); o += move(k, -X + .016, y - .02 - .0, z + .065); o += lathe_at(path([(.004, 0), (.034, .010), (.038, .016), (.030, .012), (.012, .010), (.013, .030), (.010, .030)]), x, y - .030, z, 'brass', BR); o += tube(np.array([(-X + .015, y - .02, z), (-X + .07, y - .055, z), (x, y - .022, z)]), .0045, 6, mat='brass', rt=BR, dens=1.2, cap=False); o += lathe_at(path([(.0095, 0), (.0095, .058), (.006, .062), (0, .060)]), x, y - .002, z, 'wax', (0, .3, 3))
+    x, y, z = SCONCE; k = lathe(path([(.0635, .007), (.0610, .0125), (.0545, .0105), (.0500, .0045), (.0300, .0070), (0, .0085)]), 20, sharp=181, mat='brass', rt=(1., .60, 2), dens=2.); scale(k, (1, 1, 1.86)); axes(k, (0, 0, -1), XR, (0, -1, 0)); o += move(k, -X + .016, y - .02, z); o += lathe_at(path([(.004, 0), (.034, .010), (.038, .016), (.030, .012), (.012, .010), (.013, .030), (.010, .030)]), x, y - .030, z, 'brass', BR); o += tube(np.array([(-X + .015, y - .02, z), (-X + .07, y - .055, z), (x, y - .022, z)]), .0045, 6, mat='brass', rt=BR, dens=1.2, cap=False); o += lathe_at(path([(.0095, 0), (.0095, .058), (.006, .062), (0, .060)]), x, y - .002, z, 'wax', (0, .3, 3))
     # the door, with long iron hinges
     k = dict(mat='pine', rt=(0, .25, 0)); zc, w, h = 1.55, .92, 2.00; b = quad((-w / 2, 0, .02), (w, 0, 0), (0, h, 0), dens=.8, gv=True, col=(.72, .70, .68), **k); fr = sweep(path([(0, .0), (0, .036), (.014, .044), (.080, .040), (.092, .030), (.095, 0)])[::-1], [(w / 2, 0), (w / 2, h), (-w / 2, h), (-w / 2, 0)], False, dens=.8, col=(.85, .85, .85), **k); b += fixn(fr, None)
     for x_ in (-.23, .0, .23): b += quad((x_ - .003, .01, .0215), (.006, 0, 0), (0, h - .02, 0), mat='soot', rt=FLAT, dens=.2)
@@ -282,7 +284,7 @@ def dresser():
     for x in (-w / 2 + .012, w / 2 - .012): b += move(box(.028, H - h, dd, .004, 'y', dens=1., **k), x, (H + h) / 2, dd / 2)
     for y in ys: b += move(box(w - .05, .024, dd, .004, 'x', dens=1.3, col=tone(.95, 1.1), **k), 0, y, dd / 2)
     cr = sweep(path([(0, 0), (.010, .006), (.022, .030), (.050, .055), (.056, .075), (.0, .080)]), [(-w / 2 - .004, -dd), (w / 2 + .004, -dd), (w / 2 + .004, 0)][::1], False, dens=1.2, **k); axes(cr, XR, (0, 0, -1), YR); b += move(cr, 0, H, 0) ; b += quad((-w / 2, H, dd), (0, 0, -dd), (w, 0, 0), dens=.4, **k) ; b += quad((-w / 2 - .004, H, 0), (0, 0, dd), (0, .08, 0), dens=.6, **k)
-    pl = lathe(path([(0, .012), (.070, .012), (.088, .016), (.126, .024), (.131, .028), (.126, .020), (.080, .0)][::-1]), 13, sharp=70, mat='plate', rt=(0, .9, 3), dens=2.)
+    pl = lathe(PLATE, 18, sharp=181, mat='plate', rt=(0, .62, 3), dens=2., col=(.040, .075, .190))
     for x in (-.66, -.36, .36, .66): q = clone(pl); axes(q, XR, ZR, (0, -1, 0)); rot(q, 'x', -.13); b += move(shared(q, 'plate2'), x, ys[1] + .146, .045)
     # a small clock in the middle
     c = move(box(.20, .26, .10, .008, 'y', mat='walnut', rt=(0, .5, 0), dens=1.8), 0, .13, 0) + move(box(.24, .030, .13, .006, 'x', mat='walnut', rt=(0, .5, 0), dens=1.8), 0, .015, 0) + move(box(.23, .024, .12, .006, 'x', mat='walnut', rt=(0, .5, 0), dens=1.6), 0, .272, 0); f = lathe(path([(0, .004), (.070, .004), (.078, .010), (.083, .008), (.085, .0)][::-1]), 18, sharp=50, mat='clock', rt=(0, .8, 3), dens=2.4); axes(f, XR, ZR, (0, -1, 0)); c += move(f, 0, .145, .050); c += [q for a, l in ((2.05, .040), (.52, .058)) for q in move(rot(move(box(l, .0040, .0016, .0004, 'x', mat='iron', rt=(0, .3, 2), dens=1.5), l * .42, 0, 0), 'z', a), 0, .145, .0560)]; g = move(lathe(path([(.012, 0), (.020, .012), (.012, .03), (0, .036)]), 8, mat='brass', rt=BR, dens=1.2), 0, .284, 0); b += move(c + g, 0, ys[0] + .012, .12)
@@ -338,10 +340,10 @@ def chair():
         for sz in (-1, 1): o += tube(np.array([(sx * .15, .43, sz * .14), (sx * .19, .21, sz * .175), (sx * .215, 0, sz * .20)]), np.array([.020, .017, .013]), 6, dens=1., **k)
     c = Cv(.40, .47, 500); Xg, Yg = np.meshgrid(np.arange(c.nx) / 500 - .20, np.arange(c.ny) / 500); edge = .105 + .085 * ss(.0, .30, Yg) + .012 * np.cos(Yg / .47 * np.pi * 6) - .30 * np.maximum(Yg - .36, 0) ** 1.0 * 1.2; e = np.minimum(edge - np.abs(Xg), .47 - Yg - .10 * (np.abs(Xg) / .2) ** 2 * 1.4); hx, hy = np.abs(Xg) / .040, (Yg - .275) / .040; heart = ((hx * 1.15) ** 2 + hy ** 2 - 1) ** 3 - (hx * 1.15) ** 2 * hy ** 3 < 0; c.H = .012 * np.clip(np.minimum(e / .010, 1), 0, 1) ** .5; dh = ndi.distance_transform_edt(~heart) / 500; c.H += .004 * np.exp(-((dh - .014) / .004) ** 2)
     for s in (-1, 1): cv.scroll(c, (.20 + s * .070, .155), .036, math.pi / 2, s, .0050, 1.1, 1.2, 4, .010, 'rose'); cv.sprig(c, (.20 + s * .040, .345), math.pi / 2 - s * .7, .085, .0040, 6, .010, -.2 * s)
-    c.hole = (e < 0) | heart; f = relief(c.H, 500, 260, hole=c.hole, step=.003, edge=.05, cut=[(.20, .21, 60, 0, e < 0), (.20, .272, 24, 1, heart)], rim=.004, mat='pinecarve', rt=(0, .35, 0), dens=1.7); b = mat3(clone(f), np.diag([1, 1, -.4])); q = f + move(b, z=-.020); q += side(trace(e < 0, 500, (.20, .21), 60) / 500, -.0200, .0008, 1) + side(trace(heart, 500, (.20, .272), 24, True) / 500, -.0240, .0110, -1); move(q, -.20, .455, 0); rot(q, 'x', -.17); move(q, 0, .030, -.165); o += q; return o
+    c.hole = (e < 0) | heart; f = relief(c.H, 500, 260, hole=c.hole, step=.003, edge=.05, cut=[(.20, .21, 60, 0, e < 0), (.20, .272, 24, 1, heart)], rim=.004, mat='pinecarve', rt=(0, .35, 0), dens=1.7); q = f; q += side(trace(e < 0, 500, (.20, .21), 60) / 500, -.0200, .0008, 1) + side(trace(heart, 500, (.20, .272), 24, True) / 500, -.0240, .0110, -1); move(q, -.20, .455, 0); rot(q, 'x', -.17); move(q, 0, .030, -.165); o += q; return o
 def lamp():
     """an oil lamp on a chain over the table"""
-    x, y, z = LAMP; o = []; k = dict(mat='brass', rt=BR); o += lathe(path([(0, -.120), (.012, -.116), (.020, -.100), (.055, -.085), (.075, -.060), (.070, -.040), (.030, -.026), (.030, -.012), (.022, .0)]), 16, sharp=60, dens=1.8, **k); o += lathe(path([(.030, .160), (.200, .055), (.206, .050), (.200, .060), (.032, .170)]), 22, sharp=70, mat='enamel', rt=(0, .8, 3), col=(.030, .060, .040), dens=1.2); o += lathe(path([(.030, .1595), (.199, .0545)])[::-1], 22, mat='enamel', rt=FLAT, col=(.62, .56, .46), dens=1.2)
+    x, y, z = LAMP; o = []; k = dict(mat='brass', rt=BR); o += lathe(path([(0, -.120), (.012, -.116), (.020, -.100), (.055, -.085), (.075, -.060), (.070, -.040), (.030, -.026), (.030, -.012), (.022, .0)]), 16, sharp=60, dens=1.8, **k); o += lathe(path([(.030, .160), (.200, .055), (.206, .050), (.200, .060), (.032, .170)]), 22, sharp=70, mat='enamel', rt=(0, .8, 3), col=(.030, .060, .040), dens=1.2)
     for a in range(3): t = a * 2 * math.pi / 3 + .4; o += tube(np.array([(.066 * math.cos(t), -.050, .066 * math.sin(t)), (.205 * math.cos(t), .02, .205 * math.sin(t)), (.150 * math.cos(t), .20, .150 * math.sin(t)), (.0, CE - .19 - y, 0)]), .0035, 5, dens=.7, cap=False, **k)
     o += lathe(path([(.0, CE - .24 - y), (.030, CE - .235 - y), (.045, CE - .19 - y)]), 10, dens=1., **k); return move(o, x, y, z)
 def backwall():
@@ -349,12 +351,51 @@ def backwall():
     o = []; k = dict(mat='pine', rt=(0, .25, 0)); b = quad((-.50, 0, .30), (1.0, 0, 0), (0, 1.95, 0), dens=.5, gv=True, col=(.7, .7, .7), **k); b += quad((-.50, 0, 0), (0, 0, .30), (0, 1.95, 0), dens=.4, **k); b += quad((.50, 0, .30), (0, 0, -.30), (0, 1.95, 0), dens=.4, **k); b += quad((-.50, 1.95, .30), (1., 0, 0), (0, 0, -.30), dens=.3, **k)
     for s in (-1, 1): b += move(sweep(np.array([(0., .0), (.0, .012), (-.016, .016), (-.034, .004)]), rectpath(.40, 1.55), True, dens=.6, col=tone(), **k), s * .24, .98, .30)
     axes(b, (-1, 0, 0), YR, (0, 0, -1)); o += move(b, 1.35, 0, ZB_)
-    for i, x in enumerate((-.6, -.35, -.10)): o += tube(np.array([(x, 1.70, ZB_), (x, 1.705, ZB_ - .06), (x, 1.725, ZB_ - .085)]), np.array([.011, .009, .012]), 6, mat='pine', rt=PINE, dens=.8)
-    def coat(u, v): a = (u - .5) * 2; w = .16 + .13 * v; return -.35 + a * w, 1.70 - v * .95, ZB_ - .05 - .10 * np.cos(a * 1.4) * (.35 + .65 * np.minimum(1, v * 4)) - .018 * np.sin(u * 28) * v
-    c = surf(coat, 16, 8, .7, .95, mat='cloth', rt=FLAT, col=(.035, .045, .030), dens=.7)
-    for p in c:
-        if p.N[:, 2].mean() > 0: p.N = -p.N
-    o += fixwind(c); return o
+    for x in (-.86, -.35, .10): o += tube(np.array([(x, 1.70, ZB_), (x, 1.705, ZB_ - .06), (x, 1.725, ZB_ - .085)]), np.array([.011, .009, .012]), 6, mat='pine', rt=PINE, dens=.8)
+    return o + clothes()
+def clothes():
+    """on the pegs: a loden coat, a felt hat with a feather, a red scarf"""
+    o = []; x0, y0, L, Z = -.35, 1.712, 1.06, ZB_; k = dict(mat='cloth', rt=FLAT, dens=1.25); loden = (.050, .064, .044); trim = (.016, .034, .020); red = (.24, .020, .014)
+    hw = lambda v: np.interp(v, (0, .03, .075, .13, .25, .50, 1.02), (.040, .070, .150, .190, .182, .198, .275)); dp = lambda v: np.interp(v, (0, .05, .14, .5, 1.02), (.030, .055, .085, .088, .105))
+    def body(u, v, lift=0.):
+        a = (u - .5) * 2; f = np.clip((v - .12) / .6, 0, 1) ** 1.3; r = np.sqrt(np.clip(1 - (a * .985) ** 2, 0, 1)); q = f * (.019 * np.cos(a * 7.9 + .5 + .8 * v) + .012 * np.cos(a * 14.3 - 1.2) + .008 * np.cos(a * 3.7 + 2.1 + 2. * v)) + .006 * np.cos(v * 23. + a * 3.) * np.clip(1 - np.abs(v - .42) / .2, 0, 1)
+        return x0 + a * hw(v), y0 - v * L - .014 * np.cos(a * 7.9 + .5) * v ** 2, Z - .022 - dp(v) * r - q * np.sqrt(r) - lift
+    def cloth(fn, nu, nv, w, h, col): c = surf(fn, nu, nv, w, h, col=col, **k); [setattr(p, 'N', -p.N) for p in c if p.N[:, 2].mean() > 0]; return fixwind(c)
+    o += cloth(body, 20, 10, .60, 1.10, loden); o += cloth(lambda u, v: body(.525 + u * .050, .07 + v * .90, .004), 1, 10, .035, .95, trim)
+    for u0 in (.17, .66): o += cloth(lambda u, v: body(u0 + u * .17, .585 + v * .055, .007), 3, 1, .09, .06, trim)
+    o += cloth(lambda u, v: (x0 + (.056 + .020 * (1 - v)) * np.sin((u - .5) * 3.7), y0 + .034 - .075 * v, Z - .036 - (.046 + .022 * (1 - v)) * np.cos((u - .5) * 3.7)), 8, 1, .20, .075, trim)
+    for i in range(5): q = ball(.0125, 6, 3, ry=.007, mat='bone', rt=(0, .35, 3), dens=1.6); axes(q, XR, ZR, (0, -1, 0)); o += move(shared(q, 'button'), *[float(c) for c in body(np.array(.550), np.array(.135 + i * .148), .007)])
+    for s in (-1, 1):
+        p = np.array([(s * .150, -.100, -.066), (s * .202, -.215, -.082), (s * .234, -.40, -.094), (s * .248, -.58, -.088), (s * .252, -.69, -.082)]) + [x0, y0, Z]; o += tube(p, np.array([.056, .060, .054, .047, .046]), 8, col=loden, **k); o += tube(p[-1] + np.array([(-s * .001, .055, -.002), (0, -.012, 0)]), .0505, 8, col=trim, cap=False, **k)
+    # the hat hangs by its crown, its top to the room
+    h = lathe(path([(.158, .016), (.140, .003), (.094, .004), (.085, .014), (.080, .066), (.060, .100), (0, .092)]), 16, sharp=75, col=(.075, .058, .040), **k) + lathe(path([(.0870, .013), (.0905, .019), (.0865, .026)]), 14, sharp=181, mat='gold', rt=(1, .5, 1), dens=1.2)
+    f = surf(lambda u, v: (.086 + .010 * v + .030 * v * v, .018 + .150 * v, (u - .5) * .030 * np.sin(np.pi * np.clip(v * .93 + .05, 0, 1)) ** .7 + .045 * v * v), 2, 6, .03, .16, col=(.42, .33, .22), **k); b = clone(f); [setattr(p, 'N', -p.N) for p in b]; h += fixwind(f) + fixwind(b); axes(h, (-1, 0, 0), (0, .34, -.94), (0, -.94, -.34)); o += move(h, .12, 1.735, Z - .040)
+    for s, l, w in ((-1, .66, .125), (1, .53, .115)): o += cloth(lambda u, v: (-.86 + s * .040 + (u - .5) * w * (1 - .45 * np.exp(-v * 7.)) + s * .010 * v, 1.735 - l * v, Z - .050 - .034 * np.exp(-((v - .02) / .10) ** 2) - .012 * np.cos((u - .5) * 11. + s) * (.4 + .6 * v) - .010 * (s > 0)), 6, 8, w, l, red)
+    return o
+def skis():
+    """a pair of old ash skis and a pole, leaning on the right wall"""
+    o = []; L = 1.95; s = np.r_[0, .05, .55, 1.05, 1.50, np.linspace(1.62, L, 7)]; w = np.interp(s, (0, .05, .55, 1.05, 1.62, 1.80, 1.92, L), (.056, .076, .071, .069, .084, .072, .030, .006)) / 2; t = np.clip((s - 1.60) / .35, 0, 1); z = .014 + .130 * t ** 2.1; y = s - .035 * t ** 3; n = nrm(np.stack([0 * s, -np.gradient(z), np.gradient(y)], 1)); k = dict(mat='pine', rt=(0, .45, 0), col=(.80, .52, .34), dens=1.1)
+    c = np.stack([0 * s, y, z], 1); X_ = np.array([1., 0, 0]); q = [grid(np.stack([c - X_ * w[:, None], c + X_ * w[:, None]], 1), np.stack([n, n], 1), s, np.array([0, .08]), **k)]
+    for a in (-1, 1): e = c + X_ * a * w[:, None]; q += [grid(np.stack([e, e - n * .014], 1), np.tile(X_ * a, (len(s), 2, 1)), s, np.array([0, .014]), **k)]
+    a = np.linspace(0, np.pi, 7); q += [grid(np.stack([np.stack([-.041 * np.cos(a), np.full(7, h), .014 + .052 * np.sin(a)], 1) for h in (.90, .945)], 1), np.stack([np.stack([-np.cos(a), 0 * a, np.sin(a)], 1)] * 2, 1), a * .046, np.array([0, .045]), mat='hide', rt=(0, .3, 3), col=(.10, .040, .018), dens=1.3)]; fixwind(q); wood(q, 'y')
+    for r, zz, dx in ((.010, .60, .215), (-.022, .735, .235)): b = shared(clone(q), 'ski'); rot(b, 'z', r); rot(b, 'x', -math.atan((dx - .045) / 1.72)); axes(b, ZR, YR, (-1, 0, 0)); o += move(b, X - dx, .004, zz)
+    p0, p1 = np.array([X - .30, .012, .925]), np.array([X - .035, 1.40, .875]); d = p1 - p0; o += tube(np.array([p0, p0 + d * .86]), np.array([.009, .0115]), 6, mat='pine', rt=PINE, col=(.9, .75, .5), dens=1.); o += tube(np.array([p0 + d * .86, p1]), .0145, 6, mat='hide', rt=(0, .3, 3), col=(.10, .040, .018), dens=1.2)
+    u = nrm(np.cross(d, [0, 0, 1.])); v = nrm(np.cross(d, u)); g = p0 + d * .085; a = np.linspace(0, 2 * np.pi, 11); o += tube(np.stack([g + .058 * (math.cos(b) * u + math.sin(b) * v) for b in a]), .0052, 4, mat='hide', rt=(0, .3, 3), col=(.20, .11, .05), dens=.9, cap=False)
+    for e in (u, v): f = nrm(np.cross(e, d)); P = np.array([[g + e * .058 * i + f * .0055 * j for j in (-1, 1)] for i in (-1, 1)]); o += fixwind([grid(P, np.tile(nrm(d), (2, 2, 1)), np.array([0, .116]), np.array([0, .011]), mat='hide', rt=FLAT, col=(.12, .05, .024), dens=.9)])
+    return o
+def wcandles(): R = .148; return [(R * math.cos(a), R * math.sin(a), .040 + h) for a, h in zip(np.radians((20, 112, 205, 290)), (.074, .062, .086, .050))]
+def wreath():
+    """an Advent wreath on the chest of drawers. On Christmas Eve all four candles burn"""
+    x, y, z = WREATH; R = .148; k = dict(mat='needle', rt=FLAT); a = np.linspace(0, 2 * np.pi, 15); o = tube(np.stack([R * np.cos(a), .030 + 0 * a, R * np.sin(a)], 1), .027, 6, dens=1.1, cap=False, **k); Q = np.random.default_rng(24); n = 40
+    for i in range(n):      # twigs that follow the ring, some out, some up, some in
+        t = i * 2 * np.pi / n + Q.uniform(-.05, .05); f = math.radians((-18, 62, 20, 128)[i % 4] + Q.uniform(-10, 10)); out = np.array([math.cos(t), 0, math.sin(t)]); tan = np.array([-out[2], 0, out[0]]); up = np.array([0, 1., 0]); nn = nrm(out * math.cos(f) + up * math.sin(f)); b = out * R + up * .030 + nn * .020; d = nrm(tan * .80 + nn * .48); s = nrm(np.cross(nn, d)); l = Q.uniform(.082, .105); P, N, U, F = [], [], [], []; pt = lambda u, w: b + d * l * u + s * w + nn * (.010 * math.sin(u * 2.5) - abs(w) * .35)
+        for q in range(4):
+            u0, u1, u2 = q / 4, (q + 1.) / 4, min(1.12, (q + 2.4) / 4); wd = l * .30 * (1 - (q / 4) ** 1.6 * .7)
+            for sg in (-1, 1): j = len(P); P += [pt(u0, 0), pt(u1, 0), pt(u2, sg * wd)]; F.append([j, j + 1, j + 2]); N += [nrm(nn + s * sg * .45)] * 3; U += [(u0 * .1, .035), (u1 * .1, .035), (u2 * .1, .035 + sg * .031)]
+        o += shared(fixwind([Patch(P, N, U, F, .114, .070, dens=1.1, **k)]), 'twig')
+    for g in np.radians((66, 158, 248, 335)): e = np.array([-math.sin(g), 0, math.cos(g)]); c = np.array([R * math.cos(g), .030, R * math.sin(g)]); q = tube(np.array([c - e * .017, c + e * .017]), .0315, 7, mat='cloth', rt=FLAT, col=(.30, .018, .012), dens=1.1, cap=False); o += shared(q, 'ribbon')
+    for dx, dz, h in wcandles(): q = lathe(path([(.0128, .035), (.0125, .092), (.0085, .0965), (0, .0945)]), 8, sharp=80, mat='wax', rt=(0, .3, 3), dens=1.6); scale(q, (1, h / .0945, 1)); o += move(shared(q, 'wcandle'), dx, 0, dz)
+    return move(o, x, y, z)
 def rug():
     o = quad((-1.75, .009, 1.12), (3.5, 0, 0), (0, 0, -2.2), 6, 4, mat='rug', rt=FLAT, dens=1.05); return o
 def build():
@@ -362,8 +403,8 @@ def build():
     return walls() + floor_ceiling() + backwall() + rug()
 def props():
     """everything that stands or hangs in it: another picture"""
-    c = chair(); rot(c, 'y', 1.05); move(c, -1.95, 0, .42); return window() + stove() + curios() + left() + dresser() + fir() + lamp() + lantern() + c
-PARTS = [walls, floor_ceiling, window, stove, curios, left, dresser, fir, chair, lamp, backwall, rug]
+    c = chair(); rot(c, 'y', 1.05); move(c, -1.95, 0, .42); return window() + stove() + curios() + left() + dresser() + fir() + lamp() + lantern() + skis() + wreath() + c
+PARTS = [walls, floor_ceiling, window, stove, curios, left, dresser, fir, chair, lamp, backwall, rug, skis, wreath]
 if __name__ == '__main__':
     import time
     for f in PARTS: t = time.time(); p = f(); a, b = bounds(p); print(f.__name__, len(p), 'tris', ntri(p), 'verts', sum(len(q.P) for q in p), np.round(a, 2), np.round(b, 2), 'area', round(sum(q.w * q.h * q.dens ** 2 for q in p), 2), round(time.time() - t, 1))

@@ -36,7 +36,34 @@ def save(name, a, q=82, lossless=False):
     f = OUT + '.' + name + '.webp.tmp'; PEND.append((f, OUT + name + '.webp')); im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)); im.save(f, 'WEBP', quality=q, method=6, lossless=lossless, exact=True); SIZES[name] = os.path.getsize(f); print('  ', name, a.shape, round(SIZES[name] / 1024), 'KB', flush=True); return name + '.webp'
 def raw(n): f = WORK + n + '.npy'; return np.load(f).astype(np.float32) if os.path.exists(f) else None
 DN = None
-def light(w, what, n, normal=None, chans=(0, 1, 2)):
+def spots(ps, R):
+    """for every texel of a light picture: the place in the room it lies on and the way the surface looks there (0 where there is nothing)"""
+    import pack; P = np.zeros((R, R, 3), np.float32); N = np.zeros((R, R, 3), np.float32); ok = np.zeros((R, R), bool)
+    for p in ps:
+        if not p.bake or min(p.rect[2], p.rect[3]) * R < 8: continue
+        q = pack.uv(p) * R - .5
+        for t in p.F:
+            a, b, c = q[t]; x0, y0 = np.maximum(np.ceil(np.minimum(np.minimum(a, b), c)), 0).astype(int); x1, y1 = np.minimum(np.floor(np.maximum(np.maximum(a, b), c)), R - 1).astype(int); d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+            if x1 < x0 or y1 < y0 or abs(d) < 1e-9: continue
+            X, Y = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1)); u = ((X - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (Y - a[1])) / d; v = ((b[0] - a[0]) * (Y - a[1]) - (X - a[0]) * (b[1] - a[1])) / d; k = (u >= -.01) & (v >= -.01) & (u + v <= 1.01); X, Y, u, v = X[k], Y[k], u[k][:, None], v[k][:, None]
+            P[Y, X] = p.P[t[0]] * (1 - u - v) + p.P[t[1]] * u + p.P[t[2]] * v; N[Y, X] = p.N[t[0]] * (1 - u - v) + p.N[t[1]] * u + p.N[t[2]] * v; ok[Y, X] = True
+    return P, N, ok
+def mend(o, c, m, ps, thin=7):
+    """Strips a few texels wide are too narrow for the denoiser: it smears unrelated neighbours into them. So a strip takes the pattern of light from the broad surfaces next to it in the room,
+    and only its own mean brightness, slowly changing along its length, from its own noisy texels. Short pieces are simply evened out"""
+    from scipy.spatial import cKDTree; R = o.shape[0]; P, N, ok = spots(ps, R); ok &= m; F = np.concatenate([P[ok], N[ok] * .22], 1); V = o[ok]; tree = cKDTree(F) if len(F) else None; n = 0
+    for p in ps:
+        if not p.bake or min(p.rect[2], p.rect[3]) * R >= thin: continue
+        r = p.rect; x0, y0, x1, y1 = int(r[0] * R), int(r[1] * R), int(math.ceil((r[0] + r[2]) * R)), int(math.ceil((r[1] + r[3]) * R)); up = r[3] > r[2]; b = c[y0:y1, x0:x1]; k = m[y0:y1, x0:x1].astype(np.float32)[..., None]
+        if not k.any(): continue
+        if not up: b, k = b.transpose(1, 0, 2), k.transpose(1, 0, 2)
+        L = b.shape[0]; w = k.sum(1); a = (b * k).sum(1) / np.maximum(w, 1e-9); a = np.minimum(a, 3 * ndi.median_filter(a, (7, 1), mode='nearest') + 1e-6); g = lambda x, s: ndi.gaussian_filter1d(x, s, axis=0, mode='nearest'); s = min(max(L * .10, .8), 7.); even = lambda x, s: g(x * w, s) / np.maximum(g(w, s), 1e-9); e = even(a, s)
+        if L >= 16 and tree is not None and p.w * p.h > 0:
+            along_v = up != bool(r[4]); q = p.UV[:, 1] / max(p.h, 1e-9) if along_v else p.UV[:, 0] / max(p.w, 1e-9); q = 1 - q if (r[4] and up) else q; t = np.unique(np.round(q, 4)); A = np.array([p.P[np.abs(q - v) < 1e-3].mean(0) for v in t]); B = np.array([p.N[np.abs(q - v) < 1e-3].mean(0) for v in t]); z = (np.arange(L) + .5) / L; f = np.stack([np.interp(z, t, A[:, i]) for i in range(3)] + [np.interp(z, t, B[:, i]) * .22 for i in range(3)], 1); d, i = tree.query(f, 24)
+            if d[:, 0].max() < .30: h = np.exp(-(d / .07) ** 2 / 2) + 1e-4 / (d + .02) ; h /= h.sum(1, keepdims=True); y = g((V[i] * h[..., None]).sum(1), 1.5) + 1e-5; e = y * np.clip(even(a / y, min(L * .3, 16.)), 0, 4)
+        z = np.repeat(e[:, None], b.shape[1], 1); z = z if up else z.transpose(1, 0, 2); X0, Y0, X1, Y1 = max(x0 - 1, 0), max(y0 - 1, 0), min(x1 + 1, R), min(y1 + 1, R); z = np.pad(z, ((y0 - Y0, Y1 - y1), (x0 - X0, X1 - x1), (0, 0)), 'edge'); u = np.zeros((R, R), bool); own = ~m[Y0:Y1, X0:X1]; own[y0 - Y0:y1 - Y0, x0 - X0:x1 - X0] = True; o[Y0:Y1, X0:X1][own] = z[own]; n += 1
+    print('  ', n, 'narrow strips evened out', flush=True); return o
+def light(w, what, n, normal=None, chans=(0, 1, 2), ps=None):
     """one light picture, denoised lamp by lamp, as square roots of a share of the brightest"""
     global DN; a = raw(f'{w}_{what}')
     if a is None: print('no', w, what); return np.full((64, 64, 3), .02, np.float32), [.05, .05, .05]
@@ -46,6 +73,7 @@ def light(w, what, n, normal=None, chans=(0, 1, 2)):
     for k in chans:
         x = np.repeat(c[..., k:k + 1], 3, 2); s = max(float(x.mean()), 1e-9); d = DN(x / s, N)[..., 0] * s if x.max() > 0 else x[..., 0]; t = float(np.percentile(d[m], 99.8)) * 1.02 if x.max() > 0 else 0; top.append(t); o[..., k] = np.maximum(d, 0)
     while len(top) < 3: top.append(0)
+    if ps is not None: o = mend(o, c, m, ps)
     return o, top
 def enc(o, top, n): q = fit(o, n); return np.sqrt(np.clip(q / np.maximum(np.array(top, np.float32), 1e-9), 0, 1))
 def main():
@@ -60,13 +88,18 @@ def main():
             q = fill(N[..., :3], N[..., 3] > .5) * 2 - 1; q = np.stack([q[..., 0], q[..., 2], -q[..., 1]], -1); q = nrm(fit(q, min(int(kv.get('np', PX)), N.shape[0]))); pics[w + '_n'] = dict(f=save(w + '_n', q * .5 + .5, int(kv.get('qn', 84))), an=2); o, to = light(w, 'Lo', LP, N); c, tc = light(w, 'Lc', LP, N); i, ti = light(w, 'Li', LP, N, (2,)); lights[w] = dict(lo=[round(v, 5) for v in to], lc=[round(v, 5) for v in tc])
             pics[w + '_l'] = dict(f=save(w + '_l', enc(o, to, min(LP, o.shape[0])), int(kv.get('ql', 88))), an=2); pics[w + '_l0'] = dict(f=save(w + '_l0', enc(c, tc, min(LP, c.shape[0])), int(kv.get('ql', 88))), an=2); inner[w] = i[..., 2]
         else:
-            o, t = light(w, 'L', LP); c, tc = light(w, 'L0', LP); lights[w] = dict(lo=[round(v, 5) for v in t], lc=[round(v, 5) for v in tc]); pics[w + '_l'] = dict(f=save(w + '_l', enc(o, t, min(LP, o.shape[0])), int(kv.get('ql', 88))), an=2); pics[w + '_l0'] = dict(f=save(w + '_l0', enc(c, tc, min(LP, c.shape[0])), int(kv.get('ql', 88))), an=2)
+            o, t = light(w, 'L', LP, ps=G[w]); c, tc = light(w, 'L0', LP, ps=G[w]); lights[w] = dict(lo=[round(v, 5) for v in t], lc=[round(v, 5) for v in tc]); pics[w + '_l'] = dict(f=save(w + '_l', enc(o, t, min(LP, o.shape[0])), int(kv.get('ql', 88))), an=2); pics[w + '_l0'] = dict(f=save(w + '_l0', enc(c, tc, min(LP, c.shape[0])), int(kv.get('ql', 88))), an=2)
     d = raw('x_det'); pics['det'] = dict(f=save('det', np.concatenate(list(d), 0), 78), stack=3, tile=1, an=4); pics['pan'] = dict(f=save('pan', srgb(raw('x_pan')), 84), an=2); e = raw('x_env')
     if e is None: e = np.zeros((64, 384, 3), np.float32)
-    pics['env'] = dict(f=save('env', np.sqrt(np.clip(e / 1.5, 0, 1)), 90), cube=1); wi = raw('x_win'); wi = np.zeros((64, 64, 3), np.float32) + .02 if wi is None else wi; pics['win'] = dict(f=save('win', np.sqrt(np.clip(wi, 0, 1)), 80), an=2)
+    pics['env'] = dict(f=save('env', np.sqrt(np.clip(e / 1.5, 0, 1)), 90), cube=1); wi = raw('x_win'); wi = np.zeros((64, 64, 3), np.float32) + .02 if wi is None else wi; hh = wi.shape[0] // 4 * 4; wi = ndi.zoom(wi, (hh / wi.shape[0], 1, 1), order=1, grid_mode=True, mode='nearest');      # a height that divides by four can be packed on every chip
+    pics['win'] = dict(f=save('win', np.sqrt(np.clip(wi, 0, 1)), 80), an=2)
     # ---------- meshes
     for p in G['props']:      # how shiny a thing is can be changed here without a new bake
         if p.mat in SHINE: p.rt = SHINE[p.mat]
+    eyes = np.array([(x, y, z) for x in (-2.1, -1.2, 0, 1.2, 2.1) for y in (.25, .9, 1.5, 2.) for z in (-1., 0, 1., 2.3)]); gone = 0
+    for p in G['props']:      # what looks only at a wall or the floor stays out of the game
+        A = p.P[p.F]; nn = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]); see = (np.einsum('etk,tk->et', eyes[:, None] - A.mean(1)[None], nn) > 1e-12).any(0); gone += int((~see).sum()); p.F = p.F[see]
+    G['props'] = [p for p in G['props'] if len(p.F)]; print('   never seen, left out:', gone, 'triangles')
     def g(ps, aux): return pack.gather(ps, aux)
     ch = [p for p in G['chest'] if p.mat != 'panel']; M = {'chest': g(ch, lambda p: p.part), 'table': None, 'shell': g(G['shell'], lambda p: 0), 'props': g(G['props'], lambda p: 0)}
     for p in G['table']: p.aux = p.leg_w
