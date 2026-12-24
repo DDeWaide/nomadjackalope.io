@@ -32,6 +32,9 @@ bn=name.replace('room','roomb') if room else 'villageb'
 pF=pos_of(exr(OUT+name+'_F_r.exr')) if ready(name+'_F') else heights_pos(2); pB=pos_of(exr(OUT+bn+'_F_r.exr')) if ready(bn+'_F') else heights_pos(1); pF=pF[:HH,:HW]; pB=pB[:HH,:HW]
 code=cv2.resize(H8[...,0],(HW,HH),interpolation=cv2.INTER_NEAREST).astype(np.int32); BB=np.where(code[...,None]>0,B8,A8)
 Lbig=cv2.resize(L8,(HW,HH),interpolation=cv2.INTER_LINEAR); VF=View('F',A8,Lbig,pF,camF); VB=View('Fb',BB,Lbig,pB,camF); views_w=[VF]; views_b=[VB]
+def lamps_in(c): # spots far brighter than what is round them: a lamp or a bulb, never the colour of something dark
+    l=(c*np.float32([.3,.55,.15])).sum(-1); m=cv2.medianBlur((l*255).astype(np.uint8),31).astype(np.float32)/255; return cv2.dilate(((l>.45)&(l>2*m+.12)).astype(np.uint8),np.ones((3,3),np.uint8))>0
+VF.lamp=lamps_in(A8); VB.lamp=lamps_in(BB)
 def side(nm,vn,lst):
     if not ready(f'{nm}_{vn}'): log('no view',nm,vn); return
     ch=exr(OUT+f'{nm}_{vn}_r.exr'); cam=json.load(open(OUT+f'{nm}_{vn}.json')); lum=lambda a:(np.maximum(a,0)*np.array([.299,.587,.114],np.float32)).sum(-1); sh=np.stack([lum(ch['ViewLayer.Combined_'+g][...,:3].astype(np.float32)) for g in('moon','lamps','fire')],-1)+1e-5; sh=cv2.GaussianBlur(sh,(0,0),2.); sh/=sh.sum(-1,keepdims=True); lst.append(View(vn,tone(ch['ViewLayer.Combined'][...,:3].astype(np.float32)),sh.astype(np.float32),pos_of(ch),cam))
@@ -154,11 +157,11 @@ sem_=np.array([p.get('sem','') for p in PAT]); flat=(page==1)&((np.char.find(sem
 log('cells',len(uc),'picture',(page==0).sum(),'own page',(page==1).sum(),'both',two.sum(),'borrowed',borrow.sum(),'flat',flat.sum())
 tpage=page[ci]; tw=cW[ci]
 def uvA(p): return np.stack([(p[:,0]-M['x0'])/(M['x1']-M['x0']),(p[:,1]*CP-p[:,2]*SP-M['v0'])/(M['v1']-M['v0'])],1)
-def snap(p,pos,tol,R=4,conf=None): # corner -> the nearest spot of the picture that really shows it
+def snap(p,pos,tol,R=4,conf=None,lamp=None,dark=None): # corner -> the nearest spot of the picture that really shows it
     x,y=VF.uv(p); xi=np.clip(x.astype(int),0,HW-1); yi=np.clip(y.astype(int),0,HH-1); best=np.full(len(p),1e9); bx=x.copy(); by=y.copy()
     for dy in range(-R,R+1):
         for dx in range(-R,R+1):
-            X_=np.clip(xi+dx,0,HW-1); Y_=np.clip(yi+dy,0,HH-1); q=pos[Y_,X_]; t=np.abs((p-q)@FF); d=math.hypot(dx,dy); s=d+np.where(t<tol,0,50+t)+(0 if conf is None else np.where(conf[Y_,X_]>.5,0,2.5)); m=s<best; best=np.where(m,s,best); bx=np.where(m&(d>0),X_+.5,np.where(m,x,bx)); by=np.where(m&(d>0),Y_+.5,np.where(m,y,by))
+            X_=np.clip(xi+dx,0,HW-1); Y_=np.clip(yi+dy,0,HH-1); q=pos[Y_,X_]; t=np.abs((p-q)@FF); d=math.hypot(dx,dy); s=d+np.where(t<tol,0,50+t)+(0 if conf is None else np.where(conf[Y_,X_]>.5,0,2.5))+(0 if lamp is None else np.where(lamp[Y_,X_]&dark,60,0)); m=s<best; best=np.where(m,s,best); bx=np.where(m&(d>0),X_+.5,np.where(m,x,bx)); by=np.where(m&(d>0),Y_+.5,np.where(m,y,by))
     ok=best<50; return np.stack([np.where(ok,bx,x)/HW,1-np.where(ok,by,y)/HH],1),ok
 
 # ------------------------------------------------------------------ the page of hidden sides
@@ -302,18 +305,24 @@ if not room:
 ids=p_id[TP]; aft_t=p_after[TP]>0; base_id=np.where(aft_t,512+ids,ids); T3=[];PG=[];ID=[]
 one=tpage!=2; T3.append(T[one]); PG.append(tpage[one]); ID.append(base_id[one]); tq=np.nonzero(tpage==2)[0]; T3+= [T[tq],T[tq]]; PG+=[np.ones(len(tq),int),np.zeros(len(tq),int)]; ID+=[1024+tw[tq],512+tw[tq]]; KN=np.concatenate([p_kind[TP[one]],p_kind[TP[tq]],p_kind[TP[tq]]]); MT_=np.concatenate([TP[one],TP[tq],TP[tq]]); T3=np.concatenate(T3); PG=np.concatenate(PG); ID=np.concatenate(ID)
 key=T3.ravel()*8+np.repeat(PG,3); key2=np.stack([key,np.repeat(ID,3),np.repeat(KN,3)],1); u,inv=np.unique(key2,axis=0,return_inverse=True); inv=inv.reshape(-1); F3=inv.reshape(-1,3); vi=u[:,0]//8; vp=u[:,0]%8; vid_=u[:,1]; vk=u[:,2]; vpat=np.zeros(len(u),np.int64); vpat[F3.ravel()]=np.repeat(MT_,3); UV=np.zeros((len(u),2)); PV=P[vi]; NV=NR[vi]
-a=vp==0; stat=(vid_==0)|(vid_>=512); q=np.nonzero(a&stat)[0]; UV[q],_=snap(PV[q],VB.pos,p_tol[vpat[q]],4,VB.conf); q=np.nonzero(a&~stat)[0]; UV[q],_=snap(PV[q],VF.pos,p_tol[vpat[q]],4,VF.conf); q=vp==1; UV[q]=np.stack([SU[vi[q],0]/SW,1-SU[vi[q],1]/SH_],1)
+a=vp==0; stat=(vid_==0)|(vid_>=512); clean=np.ones(len(u),bool); dark_=(np.array([(np.array(p['c'])*[.3,.55,.15]).sum() for p in PAT])<.3)[vpat]; q=np.nonzero(a&stat)[0]; UV[q],clean[q]=snap(PV[q],VB.pos,p_tol[vpat[q]],4,VB.conf,VB.lamp,dark_[q]); q=np.nonzero(a&~stat)[0]; UV[q],clean[q]=snap(PV[q],VF.pos,p_tol[vpat[q]],4,VF.conf,VF.lamp,dark_[q]); q=vp==1; UV[q]=np.stack([SU[vi[q],0]/SW,1-SU[vi[q],1]/SH_],1)
 q=np.nonzero(vp==4)[0]; 
 if len(q): UV[q]=np.array([plain[k] for k in p_mat[vpat[q]]])
-prv=p_prim[vpat]; bq=np.nonzero(vp==3)[0]; aq=np.nonzero(a)[0]; oa=aq[np.argsort(prv[aq],kind='stable')]; pa=prv[oa]
+prv=p_prim[vpat]; bq=np.nonzero((vp==3)|(a&~clean))[0]; aq=np.nonzero(a&clean)[0]; log('corners without a clean spot',int((a&~clean).sum())) # those take the colour of a neighbour close by that has one
+if len(aq)==0: aq=np.nonzero(a)[0]
+oa=aq[np.argsort(prv[aq],kind='stable')]; pa=prv[oa]
 for pr_ in np.unique(prv[bq]):
     b=bq[prv[bq]==pr_] if len(bq)<2000 else None
     break
-ob=bq[np.argsort(prv[bq],kind='stable')]; pb=prv[ob]; ub_,sb=np.unique(pb,return_index=True); sb=np.append(sb,len(pb))
+aq0=np.nonzero(a)[0]; ob=bq[np.argsort(prv[bq],kind='stable')]; pb=prv[ob]; ub_,sb=np.unique(pb,return_index=True); sb=np.append(sb,len(pb))
 for k,pr_ in enumerate(ub_):
     b=ob[sb[k]:sb[k+1]]; l,r_=np.searchsorted(pa,pr_),np.searchsorted(pa,pr_,'right'); c=oa[l:r_]
-    if r_<=l: UV[b]=0; continue
-    d=((PV[b][:,None]-PV[c][None])**2).sum(-1); UV[b]=UV[c[d.argmin(1)]]
+    if r_<=l:
+        d_=b[vp[b]==3]; e_=aq0[prv[aq0]==pr_]
+        if len(e_): UV[d_]=UV[e_[((PV[d_][:,None]-PV[e_][None])**2).sum(-1).argmin(1)]]
+        else: UV[d_]=0
+        continue
+    d=((PV[b][:,None]-PV[c][None])**2).sum(-1); n_=(vp[b]==3)|(d.min(1)<.5); UV[b[n_]]=UV[c[d.argmin(1)]][n_]
 if not room: # the great tree's ornaments hang a little clear of its boughs
     sm2=np.array(['bauble' in p.get('sem','') or p['mat'] in('gold','flame','wax') for p in PAT])[vpat]&(vid_==tree_i); d=PV[sm2]-np.array([0,0,-4.4]); l=np.hypot(d[:,0],d[:,2]); PV[sm2,0]+=d[:,0]/np.maximum(l,.3)*.17; PV[sm2,2]+=d[:,2]/np.maximum(l,.3)*.17
 page01=np.where((vp==1)|(vp==4),1,0); flag=page01+2*vk; log('corners',len(u),'tris',len(F3))
