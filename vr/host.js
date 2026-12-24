@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '1a0a23de', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '5228a459', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -534,8 +534,10 @@ const Room = (() => {
       vec3 tint = bow(z * .55 + a * 1.1 + i * .23 - uKT * .036 + .16 * step(.5, u1) + .10 * step(.55, u2)); tint *= tint; vec3 kc = tint * (.45 + .75 * u1 * u2);
       /* the little world's own colours, but as gems: hue pushed to the full, light and dark pulled apart, snow turned into coloured glass */
       if (uHasSnap > .5) { vec3 c = textureLod(tSnap, .5 + .48 * w, .4).rgb; c *= c; float hi = max(max(c.r, c.g), max(c.b, .004)), lo = min(min(c.r, c.g), c.b), sat = 1. - lo / hi; vec3 h = c / hi; h *= h * h; h = mix(h * tint * 1.5, h, smoothstep(.15, .60, sat)); h = hue(h, .8 * sin(uKT * .20 + r * 5.)); kc = h * (.10 + 1.15 * hi * hi) + tint * .10 * u1; }
-      kc += tint * web * .45; kc *= .10 + .90 * smoothstep(.006, .006 + .016 + px, min(f, 1. - f)); kc *= .50 + .50 * smoothstep(0., .020 + px, a);
-      float g = uK * (.44 + .01 * uK); return col * (1. - m * .80 * min(1., uK * 2.6)) + kc * m * g * (.45 + 1.10 * shade); }`;
+      kc += tint * web * .36; kc *= .10 + .90 * smoothstep(.006, .006 + .016 + px, min(f, 1. - f)); kc *= .50 + .50 * smoothstep(0., .020 + px, a);
+      float g = uK * (.44 + .01 * uK); kc *= m * g * (.45 + 1.10 * shade);
+      /* yellow and lime look far brighter than violet at the same strength: held down by how bright they look, so that the little world stays the brightest thing in view */
+      kc /= 1. + dot(kc, vec3(.21, .72, .07)) / (.045 + .125 * uK); return col * (1. - m * .80 * min(1., uK * 2.6)) + kc; }`;
   const FAR_F = `
     uniform sampler2D tAlb, tLit, tLit0, tDet; uniform samplerCube tEnv; uniform vec3 uLm, uLm0, uAmb; uniform float uOpen; uniform vec4 uFl; ${LIGHTS} ${KAL} ${TONE}
     varying vec2 vUv, vD; varying vec3 vP, vV, vN; varying vec4 vM;

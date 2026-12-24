@@ -27,7 +27,7 @@ What each step does, with the settings of the version on the site and the time i
 | `extras.py det pan env win` | fine grain, painted boards, what brass mirrors (96 samples), the night outside (48 samples) | 512, 1024, 6 x 64, 1024 | | 3 |
 | `ship.py` | removes noise, packs webp, writes meshes and `room.json` | | | 2 |
 
-All in all about 40 minutes. The draft takes the same steps with fewer pixels and samples. Each step can be run alone: set `ROOM_WORK` and `PYTHONDONTWRITEBYTECODE=1` and call it with the Python above.
+All in all about 40 minutes. The draft takes the same steps with fewer pixels and samples: 16 minutes, tried from an empty folder with this one command. Each step can be run alone: set `ROOM_WORK` and `PYTHONDONTWRITEBYTECODE=1` and call it with the Python above.
 
 - Other options: `only=shell` or `only=props` (also `chest`, `table`) bakes one picture of a pair.
 - After a change to the room or the furniture (`shell.py`): `geo`, `shell A`, `shell L0 L`, `env`, `ship.py`. The pictures of chest and table stay valid as long as `chest.py`, `table.py`, `geo.py` and `pack.py` are untouched.

@@ -24,7 +24,7 @@ const VkWorld = {
 
 /* Everything that stands folds down at the window's edges and rises as it comes in, like a pop-up book. aU.z names the foot it stands on.
    uTop: the great tree on its way down */
-const VK_FOLD = `uniform highp sampler2D uFeet; uniform vec3 uWin; uniform vec4 uTop; void vkFold(inout vec3 p, int o) { if (o < 1) return; vec4 f = texelFetch(uFeet, ivec2(o, 0), 0); if (f.w < 0.) return; vec2 b = (f.xz - uWin.xy) / uWin.z; float r = f.w / uWin.z, k = smoothstep(r * .15 - .01, r * .8 + .045, .5 - b.y) * smoothstep(-r * .8 - .05, -r * .1, b.y + .5) * smoothstep(-r * .55 - .04, -r * .1 + .03, .65 - abs(b.x)); if (k < 1.) { k = k * (1. + .30 * sin(k * 3.1416) * k); p = f.xyz + (p - f.xyz) * k; } }`;
+const VK_FOLD = `uniform highp sampler2D uFeet; uniform vec3 uWin; uniform vec4 uTop; void vkFold(inout vec3 p, int o) { if (o < 1) return; vec4 f = texelFetch(uFeet, ivec2(o, 0), 0); if (f.w < 0.) return; vec2 b = (f.xz - uWin.xy) / uWin.z; float r = f.w / uWin.z, k = smoothstep(r * .1, r * 1.3 + .01, .5 - b.y) * smoothstep(-r * .8 - .05, -r * .1, b.y + .5) * smoothstep(-r * .55 - .04, -r * .1 + .03, .65 - abs(b.x)); if (k < 1.) { k = k * (1. + .30 * sin(k * 3.1416) * k); p = f.xyz + (p - f.xyz) * k; } }`;
 /* toward the front of the window the land settles, so the snow meets the chest's rail in one straight line */
 const VK_SETTLE = `uniform sampler2D uG; uniform vec4 uGR; uniform vec2 uGN; uniform float uFlat, uFront; void vkSettle(inout vec3 p) { if (uFlat > .5) return; float k = smoothstep(uFront - 7., uFront - .8, p.z); if (k <= 0.) return; vec2 q = clamp((p.xz - uGR.xy) * uGR.zw, 0., 1.); p.y -= max(textureLod(uG, (q * (uGN - 1.) + .5) / uGN, 0.).r - .1, 0.) * k; }`;
 const VK_WORLD_VERT = `
