@@ -1,18 +1,27 @@
 /* ---------- Before the first look: every shader compiled and every picture sent to the chip ----------
-   The first time something is drawn the headset would stop for it. So each thing in a game's worlds is drawn once, very small,
-   a few at a time, while the title pictures still say "packing". */
+   The first time something is drawn the headset would stop for it. So everything in a game's worlds is prepared while the title
+   pictures still say "packing". Shaders come first and take longest: the driver gets all of them at once and works on them beside
+   the page. When they are done, each thing is drawn once, very small, in helpings short enough that the page never stands still. */
+VR.breath = () => new Promise(ok => setTimeout(ok, 0)); VR.nap = ms => new Promise(ok => setTimeout(ok, ms));
+/* runs f with the renderer set as it is for the eyes, but aimed at a tiny picture, and puts everything back. Thin: only the things of this helping throw a shadow */
+const aside = (id, rt, f) => { const r = VR.renderer, eyes = VR.eyes, was = VR.lookId, xr = r.xr.enabled, tgt = r.getRenderTarget(), sm = r.shadowMap, need = sm.needsUpdate, kind = sm.type; VR.eyes = true; VR.lookId = id; r.xr.enabled = false; if (VR.facade && VR.facade[id]) sm.type = VR.facade[id].keep.type; r.setRenderTarget(rt); VR.thin = true; try { f(r); } catch (e) { VR.fault('warm-up', e); } VR.thin = false; r.setRenderTarget(tgt); r.xr.enabled = xr; sm.needsUpdate = need; sm.type = kind; VR.eyes = eyes; VR.lookId = was; };
+VR.brew = async (id, sc, list, lights, cam, rt, tell) => {
+  for (let i = 0; i < list.length; i += 6) { const part = list.slice(i, i + 6); aside(id, rt, r => { for (const l of lights) l.layers.enable(11); r.compile({ traverse: f => part.forEach(f), traverseVisible() { } }, cam, sc); for (const l of lights) l.layers.disable(11); }); await VR.breath(); }
+  const P = VR.renderer.info.programs, t0 = performance.now(), left = () => P.reduce((n, p) => n + (p.isReady() ? 0 : 1), 0), all = left(); let n = all; while (n && performance.now() - t0 < 90000) { tell && tell(1 - n / all); await VR.nap(40); n = left(); }
+};
 VR.warmGame = async (g, tell) => {
-  const r = VR.renderer, rt = new THREE.WebGLRenderTarget(64, 64, { samples: 4 }), cam = new THREE.PerspectiveCamera(60, 1, 1, 4000), rest = () => new Promise(ok => setTimeout(ok, 0)); cam.layers.set(11); cam.position.set(0, 40, 60); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
-  const steps = g.warm ? g.warm() : [{}], was = new Map(); let n = 0;
+  const r = VR.renderer, rt = new THREE.WebGLRenderTarget(64, 64, { samples: 4 }), cam = new THREE.PerspectiveCamera(60, 1, 1, 4000); cam.layers.set(11); cam.position.set(0, 40, 60); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+  const steps = g.warm ? g.warm() : [{}], was = new Map(), say = (n, f) => tell && tell((n + f) / steps.length); let n = 0;
   for (const st of steps) {
-    st.go && st.go(); const sc = g.scene(), L = [], O = [], more = st.extra ? st.extra() : []; if (!n && g.sky && Rm && Rm.sky[1]) { const q = new THREE.Mesh(Rm.sky[1].geometry, VR.raw(g.sky())); more.push(q); } more.forEach(o => sc.add(o));
+    st.go && st.go(); await VR.breath(); const sc = g.scene(), L = [], O = [], more = st.extra ? st.extra() : []; if (!n && g.sky && Rm && Rm.sky[1]) { const q = new THREE.Mesh(Rm.sky[1].geometry, VR.raw(g.sky())); more.push(q); } more.forEach(o => sc.add(o));
     if (!st.last) sc.traverse(o => { if (o.isLight) { L.push(o); return; } if (!(o.isMesh || o.isPoints || o.isLine) || !o.material) return; const mk = o.userData.vkL === undefined ? o.layers.mask : o.userData.vkL; if (!(mk & 1025)) return; let p = o; while (p && p !== rigS) p = p.parent; if (p) return; const k = was.get(o); if (k && k.has(sc)) return; if (!k) was.set(o, new Set([sc])); else k.add(sc); O.push(o); });
-    for (let i = 0; i < O.length; i += 10) {
-      const part = O.slice(i, i + 10), up = [], cull = part.map(o => o.frustumCulled), eyes = VR.eyes, id = VR.lookId, xr = r.xr.enabled, tgt = r.getRenderTarget(), need = r.shadowMap.needsUpdate;
+    await VR.brew(g.id, sc, O, L, cam, rt, f => say(n, f * .7));
+    for (let i = 0, size = 3; i < O.length;) {
+      const part = O.slice(i, i + size), up = [], cull = part.map(o => o.frustumCulled), t0 = performance.now();
       for (const l of L) l.layers.enable(11); for (const o of part) { o.layers.enable(11); o.frustumCulled = false; let p = o; while (p) { if (!p.visible) { up.push(p); p.visible = true; } p = p.parent; } }
-      VR.eyes = true; VR.lookId = g.id; r.xr.enabled = false; r.shadowMap.needsUpdate = true; r.setRenderTarget(rt); try { r.render(sc, cam); } catch (e) { console.error('warm', e); }
-      r.setRenderTarget(tgt); r.xr.enabled = xr; r.shadowMap.needsUpdate = need; VR.eyes = eyes; VR.lookId = id; for (const o of up) o.visible = false; part.forEach((o, k) => { o.layers.disable(11); o.frustumCulled = cull[k]; }); for (const l of L) l.layers.disable(11);
-      tell && tell((n + (i + part.length) / O.length) / steps.length); await rest();
+      aside(g.id, rt, r => { r.shadowMap.needsUpdate = true; r.render(sc, cam); });
+      for (const o of up) o.visible = false; part.forEach((o, k) => { o.layers.disable(11); o.frustumCulled = cull[k]; }); for (const l of L) l.layers.disable(11);
+      i += part.length; { const ms = performance.now() - t0; size = ms > 24 ? Math.max(1, size >> 1) : ms < 9 ? Math.min(24, size * 2) : size; } say(n, .7 + .3 * i / O.length); await VR.breath();
     }
     more.forEach(o => o.removeFromParent()); n++;
   }

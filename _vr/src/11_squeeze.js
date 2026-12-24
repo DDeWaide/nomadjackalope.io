@@ -75,7 +75,7 @@ void main(){
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteTexture(src); pr.__webglTexture = dst; pr.vrPacked = true; r.resetState(); const I = VR.packInfo, k = mip ? 1.333 : 1; I.n++; I.from += w * h * 4 * k; I.to += w * h * k; I.ms += performance.now() - t0; return true;
   };
   /* every painted picture of the named kinds in a scene */
-  squeeze.all = (roots, names) => { const L = new Set(); for (const g of roots) g.traverse(o => { for (const m of [].concat(o.material || [])) for (const n of names) { const t = m[n] && m[n].isTexture ? m[n] : m.uniforms && m.uniforms[n] && m.uniforms[n].value; if (t && t.isTexture && t.image && !t.isCanvasTexture && !(t.image instanceof HTMLCanvasElement)) L.add(t); } }); for (const t of L) { if (!VR.renderer.properties.get(t).__webglTexture) VR.renderer.initTexture(t); squeeze(t); } return L.size; };
+  squeeze.all = async (roots, names) => { const L = new Set(); for (const g of roots) g.traverse(o => { for (const m of [].concat(o.material || [])) for (const n of names) { const t = m[n] && m[n].isTexture ? m[n] : m.uniforms && m.uniforms[n] && m.uniforms[n].value; if (t && t.isTexture && t.image && !t.isCanvasTexture && !(t.image instanceof HTMLCanvasElement)) L.add(t); } }); for (const t of L) { if (!VR.renderer.properties.get(t).__webglTexture) { VR.renderer.initTexture(t); await VR.breath(); } squeeze(t); await VR.breath(); } return L.size; };
   /* gives the working space back once everything is packed */
   squeeze.done = () => { const gl = VR.gl; if (rt) gl.deleteTexture(rt); rt = null; side = 0; };
   /* for the test: the blocks of any form, so that the headset's form can be checked against another decoder */

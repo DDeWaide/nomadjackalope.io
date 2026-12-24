@@ -71,31 +71,31 @@ function pixels(g, w, h, fn) {
 const wrapDraw = (w, h, x, y, r, fn) => { for (const ox of [0, -w, w]) for (const oy of [0, -h, h]) if (x + ox > -r && x + ox < w + r && y + oy > -r && y + oy < h + r) fn(x + ox, y + oy); };
 
 const TX = {};
-function makeTextures() {
-  TX.noise = canvasTex(256, 256, (g, w, h) => pixels(g, w, h, (x, y) => [hash2(x, y) * 255, fbmTile(x, y, 8) * 255, fbmTile(x + 91, y + 37, 16) * 255, 255]), { data: true });
-  TX.wood = canvasTex(256, 256, (g, w, h) => {
+async function makeTextures() {
+  await VR.breath(); TX.noise = canvasTex(256, 256, (g, w, h) => pixels(g, w, h, (x, y) => [hash2(x, y) * 255, fbmTile(x, y, 8) * 255, fbmTile(x + 91, y + 37, 16) * 255, 255]), { data: true });
+  await VR.breath(); TX.wood = canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = grey(205); g.fillRect(0, 0, w, h);
     for (let i = 0; i < 420; i++) { const x = R(w), l = R(40, 240), y = R(-40, h); g.strokeStyle = grey(R(90, 245), R(.06, .3)); g.lineWidth = R(.5, 2.4); g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + R(-4, 4), y + l * .3, x + R(-4, 4), y + l * .6, x + R(-3, 3), y + l); g.stroke(); }
     for (let i = 0; i < 6; i++) { const x = R(w), y = R(h), r = R(3, 7); for (let k = 5; k > 0; k--) { g.strokeStyle = grey(70 + k * 18, .35); g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, y, r * k * .32, r * k * .55, 0, 0, TAU); g.stroke(); } }
   });
   // spruce bark: short scales in warm grey-brown
-  TX.bark = canvasTex(256, 256, (g, w, h) => {
+  await VR.breath(); TX.bark = canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = grey(120); g.fillRect(0, 0, w, h);
     for (let i = 0; i < 1500; i++) { const x = R(w), y = R(h), a = R(5, 15), b = R(8, 26), v = R(85, 230); wrapDraw(w, h, x, y, 30, (X, Y) => { g.fillStyle = grey(30, .5); g.beginPath(); g.ellipse(X + 1.5, Y + 2.5, a * .5, b * .5, R(-.2, .2), 0, TAU); g.fill(); g.fillStyle = grey(v, .8); g.beginPath(); g.ellipse(X, Y, a * .46, b * .46, 0, 0, TAU); g.fill(); }); }
   });
   // birch bark: chalk white with dark lenticels and a few black scars
-  TX.birch = canvasTex(256, 256, (g, w, h) => {
+  await VR.breath(); TX.birch = canvasTex(256, 256, (g, w, h) => {
     pixels(g, w, h, (x, y) => { const v = 214 + fbmTile(x, y, 8) * 46 + (hash2(x, y) - .5) * 12; return [v, v * .985, v * .95]; });
     for (let i = 0; i < 150; i++) { const x = R(w), y = R(h), l = R(6, 44); wrapDraw(w, h, x, y, 50, (X, Y) => { g.fillStyle = rgb(52, 42, 36, R(.35, .85)); g.beginPath(); g.ellipse(X, Y, l * .5, R(.7, 2.1), 0, 0, TAU); g.fill(); }); }
     for (let i = 0; i < 9; i++) { const x = R(w), y = R(h), s = R(8, 20); wrapDraw(w, h, x, y, 40, (X, Y) => { g.fillStyle = rgb(30, 24, 22, .92); g.beginPath(); g.moveTo(X - s, Y + s * .3); g.quadraticCurveTo(X, Y - s * 1.3, X + s, Y + s * .3); g.quadraticCurveTo(X, Y - s * .1, X - s, Y + s * .3); g.fill(); }); }
   });
-  TX.cloth = canvasTex(64, 64, (g, w, h) => pixels(g, w, h, (x, y) => { const v = 208 + ((x >> 1) + (y >> 1) & 1) * 30 + (hash2(x, y) - .5) * 44 + (x % 4 === 0) * -22 + (y % 4 === 0) * -22; return [v, v, v]; }));
-  TX.wool = TX.cloth.clone(); TX.wool.repeat.set(7, 7); TX.wool.needsUpdate = true;
+  await VR.breath(); TX.cloth = canvasTex(64, 64, (g, w, h) => pixels(g, w, h, (x, y) => { const v = 208 + ((x >> 1) + (y >> 1) & 1) * 30 + (hash2(x, y) - .5) * 44 + (x % 4 === 0) * -22 + (y % 4 === 0) * -22; return [v, v, v]; }));
+  await VR.breath(); TX.wool = TX.cloth.clone(); TX.wool.repeat.set(7, 7); TX.wool.needsUpdate = true;
   // hair and beard: long wavy strands. Pelt: short overlapping hairs.
-  TX.hair = canvasTex(256, 256, (g, w, h) => { g.fillStyle = grey(150); g.fillRect(0, 0, w, h); g.lineCap = 'round'; for (let i = 0; i < 520; i++) { const x = R(w), v = R(105, 255), k = R(4, 11), f = i % 3 + 1, p = R(TAU); g.strokeStyle = grey(v, R(.35, .85)); g.lineWidth = R(.8, 2.8); for (const o of [-w, 0, w]) { g.beginPath(); for (let y = 0; y <= h; y += 8) g[y ? 'lineTo' : 'moveTo'](x + o + Math.sin(y / h * TAU * f + p) * k, y); g.stroke(); } } });
-  TX.pelt = canvasTex(256, 256, (g, w, h) => { g.fillStyle = grey(196); g.fillRect(0, 0, w, h); for (let i = 0; i < 5200; i++) { const x = R(w), y = R(h), l = R(7, 17), a = R(-2.4, 2.4); wrapDraw(w, h, x, y, 20, (X, Y) => { g.strokeStyle = grey(R(120, 255), R(.3, .7)); g.lineWidth = R(.7, 1.7); g.beginPath(); g.moveTo(X, Y); g.lineTo(X + a, Y + l); g.stroke(); }); } });
+  await VR.breath(); TX.hair = canvasTex(256, 256, (g, w, h) => { g.fillStyle = grey(150); g.fillRect(0, 0, w, h); g.lineCap = 'round'; for (let i = 0; i < 520; i++) { const x = R(w), v = R(105, 255), k = R(4, 11), f = i % 3 + 1, p = R(TAU); g.strokeStyle = grey(v, R(.35, .85)); g.lineWidth = R(.8, 2.8); for (const o of [-w, 0, w]) { g.beginPath(); for (let y = 0; y <= h; y += 8) g[y ? 'lineTo' : 'moveTo'](x + o + Math.sin(y / h * TAU * f + p) * k, y); g.stroke(); } } });
+  await VR.breath(); TX.pelt = canvasTex(256, 256, (g, w, h) => { g.fillStyle = grey(196); g.fillRect(0, 0, w, h); for (let i = 0; i < 5200; i++) { const x = R(w), y = R(h), l = R(7, 17), a = R(-2.4, 2.4); wrapDraw(w, h, x, y, 20, (X, Y) => { g.strokeStyle = grey(R(120, 255), R(.3, .7)); g.lineWidth = R(.7, 1.7); g.beginPath(); g.moveTo(X, Y); g.lineTo(X + a, Y + l); g.stroke(); }); } });
   // prints: boot, hoof, runners, soft disc
-  TX.print = canvasTex(256, 256, (g, w) => {
+  await VR.breath(); TX.print = canvasTex(256, 256, (g, w) => {
     g.fillStyle = '#000'; g.fillRect(0, 0, w, w); g.fillStyle = '#fff'; const at = (x, y, fn) => { g.save(); g.beginPath(); g.rect(x, y, 128, 128); g.clip(); g.translate(x + 64, y + 64); fn(); g.restore(); };
     at(0, 0, () => { g.filter = 'blur(4px)'; g.beginPath(); g.ellipse(0, -18, 19, 32, 0, 0, TAU); g.ellipse(0, 36, 15, 16, 0, 0, TAU); g.fill(); });
     at(128, 0, () => { g.filter = 'blur(3px)'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 13, 0, 9, 36, s * .16, 0, TAU); g.fill(); } });
@@ -1591,8 +1591,8 @@ async function boot() {
   try {
     if (!window.THREE) throw new Error('The 3D library did not load. Check the connection and open the page again.');
     await tell('Walking into the forest', .05); renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance', stencil: false }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.outputColorSpace = T.LinearSRGBColorSpace; camera = new T.PerspectiveCamera(26, 1, 1, 420);
-    makeTextures(); await tell('Raking up leaves', .15); await loadPics(f => { $('load').firstElementChild.style.width = (.15 + f * .15) * 100 + '%'; }); makeMaterials(); Stamps.init(PHONE ? 1536 : 2048); Post.init(); await tell('Planting spruce and birch', .3); buildForest(); await tell('Raising a village', .55); buildVillage(); Sky.make();
-    await tell('Whistling for reindeer', .75); initShrooms(); initToys(); initDeer(); man = new Woodsman(); sled = makeSled(); sleigh = new Sleigh(); logsM = inst(logGeo(), M.woodIn, 150, { count: 0 }); Bits.init(); Ropes.init(); forest.scene.add(sled, logsM); setStage(); reset(); resize(); addEventListener('resize', resize);
+    await makeTextures(); await tell('Raking up leaves', .15); await loadPics(f => { $('load').firstElementChild.style.width = (.15 + f * .15) * 100 + '%'; }); makeMaterials(); await VR.breath(); Stamps.init(PHONE ? 1536 : 2048); await VR.breath(); Post.init(); await tell('Planting spruce and birch', .3); buildForest(); await tell('Raising a village', .55); buildVillage(); await VR.breath(); Sky.make();
+    await tell('Whistling for reindeer', .75); initShrooms(); await VR.breath(); initToys(); await VR.breath(); initDeer(); await VR.breath(); man = new Woodsman(); await VR.breath(); sled = makeSled(); await VR.breath(); sleigh = new Sleigh(); logsM = inst(logGeo(), M.woodIn, 150, { count: 0 }); Bits.init(); Ropes.init(); forest.scene.add(sled, logsM); setStage(); await VR.breath(); reset(); await VR.breath(); resize(); addEventListener('resize', resize);
     let g = null; try { g = localStorage.getItem('fliegenpilz-gentle'); } catch (e) { } setGentle(g === null ? CALM : g === '1'); saved = load(); const hot = self.claude && self.claude.hot; if (hot) { try { hot.snapshot && hot.snapshot(snap); if (hot.ready) hot.ready(d => { if (d && d.t && G.mode === 'title') { saved = d; $('start').lastElementChild.textContent = 'Back to the forest'; } }); } catch (e) { } }
     await tell('Lighting the fire', .9); if (!window.FPTEST) { G.team = DEER.list.slice(0, 8); F.s = 20; G.mode = 'fly'; scene = village.scene; DEER.to(scene); scene.add(sleigh.root); draw(.001); reset(); G.mode = 'title'; hintSeen.fly = undefined; delete hintSeen.fly; step(.02); draw(.02); renderer.shadowMap.needsUpdate = true; }
     G.mode = 'title'; $('title').classList.remove('boot'); $('loading').hidden = true; $('start').hidden = false; $('how').hidden = false; document.querySelector('#title [data-gentle]').hidden = false; startLabel(); howTo(); G.ok = true; if (!window.FPTEST) requestAnimationFrame(t => { lastT = t; frame(t); });
@@ -1640,9 +1640,9 @@ function vkMirror(src) {
 }
 const vkUp = (A, n) => { A.clearUpdateRanges(); A.addUpdateRange(0, n * A.itemSize); A.needsUpdate = true; };
 function vkCull(o, scene) { /* the window in world units, turned with it. The margin lets shadows fall in from outside */
-  const S = o.s, hx = WIN.x * S, hz = WIN.z * S, c = Math.cos(o.yaw), s = Math.sin(o.yaw), M = scene === forest.scene ? 5 : 7;
+  const S = o.s, hx = WIN.x * S * VR.wide, hz = WIN.z * S * VR.wide, c = Math.cos(o.yaw), s = Math.sin(o.yaw), M = scene === forest.scene ? 5 : 7;
   for (const t of vkTiles) if (t.scene === scene) { const b = t.b, cx = (b.min.x + b.max.x) / 2 - o.x, cz = (b.min.z + b.max.z) / 2 - o.z, ex = (b.max.x - b.min.x) / 2, ez = (b.max.z - b.min.z) / 2, lx = cx * c - cz * s, lz = cx * s + cz * c, rx = ex * Math.abs(c) + ez * Math.abs(s), rz = ex * Math.abs(s) + ez * Math.abs(c); t.m.visible = Math.abs(lx) < hx + rx + (t.m.castShadow ? M : 0) && Math.abs(lz) < hz + rz + (t.m.castShadow ? M : 0); }
-  const key = [o.x, o.z, o.yaw * 20, S].map(v => Math.round(v * 2)).join();
+  const key = [o.x, o.z, o.yaw * 20, S * VR.wide].map(v => Math.round(v * 2)).join();
   for (const t of vkInst) { const a = t.src; if (a.parent && a.parent !== t.m.parent) a.parent.add(t.m); let p = a.parent, on = a.visible; while (p && on && p !== scene) { on = p.visible; p = p.parent; } t.m.visible = on && p === scene; if (!t.m.visible) continue; let ver = a.instanceMatrix.version + (a.instanceColor ? a.instanceColor.version * 1e7 : 0) + a.count * 1e9; for (const q of t.own) ver += q[1].version * 1e4; if (t.key === key && t.ver === ver) continue; t.key = key; t.ver = ver;
     const A = a.instanceMatrix.array, B = t.m.instanceMatrix.array, C = a.instanceColor && a.instanceColor.array, D = C && t.m.instanceColor.array; let n = 0;
     for (let i = 0; i < a.count; i++) { const j = i * 16, k = Math.max(Math.abs(A[j]) + Math.abs(A[j + 1]) + Math.abs(A[j + 2]), Math.abs(A[j + 4]) + Math.abs(A[j + 5]) + Math.abs(A[j + 6])), r = t.r * k + (a.castShadow ? M : 0); if (k < 1e-4) continue; const x = A[j + 12] - o.x, z = A[j + 14] - o.z; if (Math.abs(x * c - z * s) > hx + r || Math.abs(x * s + z * c) > hz + r) continue; const e = n * 16; for (let f = 0; f < 16; f++) B[e + f] = A[j + f]; if (C) { D[n * 3] = C[i * 3]; D[n * 3 + 1] = C[i * 3 + 1]; D[n * 3 + 2] = C[i * 3 + 2]; } for (const [, P, Q] of t.own) { const q = P.itemSize; for (let f = 0; f < q; f++) Q.array[n * q + f] = P.array[i * q + f]; } n++; }
@@ -1652,7 +1652,7 @@ function vkCull(o, scene) { /* the window in world units, turned with it. The ma
 /* Single things (presents, mushrooms, robins, the sled) that stand outside the window are not drawn at all */
 const vkSph = new T.Sphere(), vkBox = new T.Box3();
 function vkOutside(o, scene) {
-  const S = o.s, hx = WIN.x * S, hz = WIN.z * S, c = Math.cos(o.yaw), s = Math.sin(o.yaw);
+  const S = o.s, hx = WIN.x * S * VR.wide, hz = WIN.z * S * VR.wide, c = Math.cos(o.yaw), s = Math.sin(o.yaw);
   for (const m of scene.children) { const d = m.userData; if (d.vkR === undefined) { d.vkR = -1; if (m === VR.rig || m.isLight || m.isInstancedMesh || m.isPoints || (!m.isMesh && !m.isGroup) || (m.isMesh && m.material.isShaderMaterial && !m.frustumCulled && m.position.lengthSq() < 1e-4)) continue; if (m.isGroup) { const p = m.position.clone(); let any = 0; m.traverse(q => { if (q.isMesh) any = 1; if (q.isInstancedMesh) any = -99; }); if (any < 1) { if (!any) d.vkR = undefined; continue; } vkBox.setFromObject(m); if (vkBox.isEmpty()) continue; vkBox.getBoundingSphere(vkSph); d.vkR = vkSph.radius + vkSph.center.distanceTo(p) + .6; } else { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const q = m.geometry.boundingSphere; d.vkR = (q.radius + q.center.length()) * m.scale.x + .3; } }
     if (d.vkR < 0) continue; const x = m.position.x - o.x, z = m.position.z - o.z, r = d.vkR, out = Math.abs(x * c - z * s) > hx + r || Math.abs(x * s + z * c) > hz + r; if (out === d.vkOff) continue; d.vkOff = out; m.traverse(q => { if (!q.isMesh) return; if (q.userData.vkL === undefined) q.userData.vkL = q.layers.mask; if (q.userData.vkL !== 1 << 9) q.layers.mask = out ? 1 << 9 : q.userData.vkL; }); }
 }
@@ -1795,6 +1795,9 @@ function vkTap(ray, spot) { /* tap() of the flat game with a ray in place of a s
 /* --- the adapter --- */
 let vkReady = 0, vkYaw = null, vkZoom = 0, vkStage = 0; const vkNo = { n: 0, of: 0 }, vkFwd = V(); const vkTxt = id => { const e = $(id), f = e.firstChild; return f ? f.textContent : ''; };
 const vkCount = { wood: { n: 0, of: 8, plus: 0, done: false }, deer: { n: 0, of: 8, plus: 0, done: false }, gift: { n: 0, of: 12, plus: 0, done: false }, mush: { n: 0, of: 12, plus: 0, done: false } };
+/* what the player's own eyes and hands need. Filled by the files in fp/, used by 13_view.js */
+const vkFirst = {};
+
 return {
   id: 'fp', title: 'Fliegenpilz',
   async load(tell) {
@@ -1812,7 +1815,7 @@ return {
     VR.sortKinds([forest.scene, village.scene]); { const tiles = new Set(vkTiles.map(t => t.m)); for (const s of [forest.scene, village.scene]) VR.still(s, o => tiles.has(o) || (o.isMesh && o.material.isShaderMaterial && !o.frustumCulled && !o.position.lengthSq() && o !== vkSea && !o.userData.halo)); }
     for (const n of ['g_leaf', 'g_moss']) { VR.renderer.initTexture(TX[n]); VR.squeeze(TX[n]); } hero.visible = false; vkReady = 1; tell && tell(1);
   },
-  G, K, F, In, U, TUNE, Snd, Lq, forest, village, course, get scn() { return scene; }, get saved() { return saved; },
+  first: vkFirst, G, K, F, In, U, TUNE, Snd, Lq, forest, village, course, get scn() { return scene; }, get saved() { return saved; },
   /* for the tests only: the same shortcuts the flat game's test page has */
   test: { run: n => { for (let i = 0; i < n; i++) { step(.033); } }, trip(t) { G.mush = Math.round(t * 12); G.trip = G.tripT = t; }, win(w) { G.wood = Math.round(w * 56); G.deer = Math.round(w * 8); G.winter = w; G.pile = G.wood; if (w > .2) G.sled = true; if (w >= 1) DEER.list.slice(0, 8).forEach((d, i) => { d.st = 'rail'; d.slot = i; d.x = RAIL.x - 1.25; d.z = RAIL.z - 3.9 + i * 1.1; }); }, at(x, z) { K.x = x; K.z = z; K.vx = K.vz = 0; K.trail = []; G.snap = 1; }, startFlight: () => { if (!G.team || !G.team.length) G.team = DEER.list.slice(0, 8); G.team.forEach(d => { d.st = 'team'; d.gone = false; }); startFlight(); }, moon: () => startMoon(), launch: () => launch(), eval: c => VR.q.get('hold') ? eval(c) : 0 },
   start(fresh) { if (G.mode === 'pause') { G.mode = pausedFrom; } if (G.mode !== 'title') { reset(); G.mode = 'title'; $('end').hidden = true; } if (fresh) { clearSave(); saved = null; } else if (!saved) saved = load(); begin(); vkYaw = null; vkStage = Math.min(4, G.mush / 3 | 0); },

@@ -18,7 +18,7 @@ const VkWorld = {
     scene.add(g); const w = { g, list, j: f.j, feet: null }; { const F = f.j.feet || [[0, 0, 0, -1]], a = new Float32Array(512 * 4); a.fill(-1); F.forEach((v, i) => a.set(v, i * 4)); const t = w.feet = new T.DataTexture(a, 512, 1, T.RGBAFormat, T.FloatType); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; } this.groups.set(p, w); VkGlow.build(p, f); f.b = null; f.un = null; return w;
   },
   /* only what the chest's window shows is drawn */
-  cull(o) { const w = this.groups.get(Stage.cur); if (!w) return; const hx = .65 * o.s, hz = .5 * o.s; let n = 0, k = 0; for (const t of w.list) { const b = t.b, on = b.max.x > o.x - hx && b.min.x < o.x + hx && b.max.z > o.z - hz && b.min.z < o.z + hz; t.m.visible = on; if (on) { n += t.tris; k++; } } this.tris = n; this.draws = k; },
+  cull(o) { const w = this.groups.get(Stage.cur); if (!w) return; const hx = .65 * o.s * VR.wide, hz = .5 * o.s * VR.wide; let n = 0, k = 0; for (const t of w.list) { const b = t.b, on = b.max.x > o.x - hx && b.min.x < o.x + hx && b.max.z > o.z - hz && b.min.z < o.z + hz; t.m.visible = on; if (on) { n += t.tris; k++; } } this.tris = n; this.draws = k; },
   show(p) { for (const [q, w] of this.groups) w.g.visible = q === p; VkGlow.show(p); }
 };
 
@@ -96,9 +96,9 @@ async function vkUnpack(t) { const { rec, o } = t.vk; if (!rec.blob) { t.image =
   const how = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let im = null; t.flipY = false;
   try { im = await createImageBitmap(rec.blob, how); if (o.pic && VR.tier && VR.tier.id === 'low') { const b = await createImageBitmap(rec.blob, { ...how, resizeWidth: Math.round(im.width * .7), resizeHeight: Math.round(im.height * .7), resizeQuality: 'medium' }); im.close(); im = b; } } catch (e) { im = await vkPlainImage(rec.blob); t.flipY = true; }
   t.image = im; rec.blob = null; }
-function vkUpload(t) { const im = t.image, w = im.width, h = im.height; t.needsUpdate = true; renderer.initTexture(t); if (t.vk.o.pic && VR.squeeze) VR.squeeze(t); if (t.vk.rec.blob !== undefined) { if (im.close) im.close(); t.image = { width: w, height: h }; } t.vk = null; return w * h; }
+async function vkUpload(t) { const im = t.image, w = im.width, h = im.height; t.needsUpdate = true; renderer.initTexture(t); if (t.vk.o.pic && VR.squeeze) { await VR.breath(); VR.squeeze(t); } if (t.vk.rec.blob !== undefined) { if (im.close) im.close(); t.image = { width: w, height: h }; } t.vk = null; return w * h; }
 /* a line of pictures: three are unpacked ahead, one large one is sent for each frame the headset draws */
-async function vkFill(list, tell) { const go = []; for (let k = 0; k < list.length; k++) { for (let j = k; j < Math.min(list.length, k + 3); j++) go[j] = go[j] || vkUnpack(list[j]); await go[k]; go[k] = 1; if (vkUpload(list[k]) > 4e5) await new Promise(ok => setTimeout(ok, 0)); tell && tell((k + 1) / list.length); } }
+async function vkFill(list, tell) { const go = []; let t0 = performance.now(); for (let k = 0; k < list.length; k++) { for (let j = k; j < Math.min(list.length, k + 3); j++) go[j] = go[j] || vkUnpack(list[j]); await go[k]; go[k] = 1; await vkUpload(list[k]); if (performance.now() - t0 > 6) { await VR.breath(); t0 = performance.now(); } tell && tell((k + 1) / list.length); } }
 /* all pictures of a place, in the order the stage expects */
 const vkTexs = p => [vkTex(p.img[0], { mip: 1, pic: 1 }), vkTex(p.img[1]), null, vkTex(p.img[3], { down: 1 }), vkTex(p.img[4], { mip: 1, pic: 1 }), null, null, ...(p.side ? [vkTex(p.side[0], { mip: 1, pic: 1 }), vkTex(p.side[1]), vkTex(p.side[2], { two: 1 })] : [null, null, null])];
 

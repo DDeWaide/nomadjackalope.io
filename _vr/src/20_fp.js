@@ -37,9 +37,9 @@ function vkMirror(src) {
 }
 const vkUp = (A, n) => { A.clearUpdateRanges(); A.addUpdateRange(0, n * A.itemSize); A.needsUpdate = true; };
 function vkCull(o, scene) { /* the window in world units, turned with it. The margin lets shadows fall in from outside */
-  const S = o.s, hx = WIN.x * S, hz = WIN.z * S, c = Math.cos(o.yaw), s = Math.sin(o.yaw), M = scene === forest.scene ? 5 : 7;
+  const S = o.s, hx = WIN.x * S * VR.wide, hz = WIN.z * S * VR.wide, c = Math.cos(o.yaw), s = Math.sin(o.yaw), M = scene === forest.scene ? 5 : 7;
   for (const t of vkTiles) if (t.scene === scene) { const b = t.b, cx = (b.min.x + b.max.x) / 2 - o.x, cz = (b.min.z + b.max.z) / 2 - o.z, ex = (b.max.x - b.min.x) / 2, ez = (b.max.z - b.min.z) / 2, lx = cx * c - cz * s, lz = cx * s + cz * c, rx = ex * Math.abs(c) + ez * Math.abs(s), rz = ex * Math.abs(s) + ez * Math.abs(c); t.m.visible = Math.abs(lx) < hx + rx + (t.m.castShadow ? M : 0) && Math.abs(lz) < hz + rz + (t.m.castShadow ? M : 0); }
-  const key = [o.x, o.z, o.yaw * 20, S].map(v => Math.round(v * 2)).join();
+  const key = [o.x, o.z, o.yaw * 20, S * VR.wide].map(v => Math.round(v * 2)).join();
   for (const t of vkInst) { const a = t.src; if (a.parent && a.parent !== t.m.parent) a.parent.add(t.m); let p = a.parent, on = a.visible; while (p && on && p !== scene) { on = p.visible; p = p.parent; } t.m.visible = on && p === scene; if (!t.m.visible) continue; let ver = a.instanceMatrix.version + (a.instanceColor ? a.instanceColor.version * 1e7 : 0) + a.count * 1e9; for (const q of t.own) ver += q[1].version * 1e4; if (t.key === key && t.ver === ver) continue; t.key = key; t.ver = ver;
     const A = a.instanceMatrix.array, B = t.m.instanceMatrix.array, C = a.instanceColor && a.instanceColor.array, D = C && t.m.instanceColor.array; let n = 0;
     for (let i = 0; i < a.count; i++) { const j = i * 16, k = Math.max(Math.abs(A[j]) + Math.abs(A[j + 1]) + Math.abs(A[j + 2]), Math.abs(A[j + 4]) + Math.abs(A[j + 5]) + Math.abs(A[j + 6])), r = t.r * k + (a.castShadow ? M : 0); if (k < 1e-4) continue; const x = A[j + 12] - o.x, z = A[j + 14] - o.z; if (Math.abs(x * c - z * s) > hx + r || Math.abs(x * s + z * c) > hz + r) continue; const e = n * 16; for (let f = 0; f < 16; f++) B[e + f] = A[j + f]; if (C) { D[n * 3] = C[i * 3]; D[n * 3 + 1] = C[i * 3 + 1]; D[n * 3 + 2] = C[i * 3 + 2]; } for (const [, P, Q] of t.own) { const q = P.itemSize; for (let f = 0; f < q; f++) Q.array[n * q + f] = P.array[i * q + f]; } n++; }
@@ -49,7 +49,7 @@ function vkCull(o, scene) { /* the window in world units, turned with it. The ma
 /* Single things (presents, mushrooms, robins, the sled) that stand outside the window are not drawn at all */
 const vkSph = new T.Sphere(), vkBox = new T.Box3();
 function vkOutside(o, scene) {
-  const S = o.s, hx = WIN.x * S, hz = WIN.z * S, c = Math.cos(o.yaw), s = Math.sin(o.yaw);
+  const S = o.s, hx = WIN.x * S * VR.wide, hz = WIN.z * S * VR.wide, c = Math.cos(o.yaw), s = Math.sin(o.yaw);
   for (const m of scene.children) { const d = m.userData; if (d.vkR === undefined) { d.vkR = -1; if (m === VR.rig || m.isLight || m.isInstancedMesh || m.isPoints || (!m.isMesh && !m.isGroup) || (m.isMesh && m.material.isShaderMaterial && !m.frustumCulled && m.position.lengthSq() < 1e-4)) continue; if (m.isGroup) { const p = m.position.clone(); let any = 0; m.traverse(q => { if (q.isMesh) any = 1; if (q.isInstancedMesh) any = -99; }); if (any < 1) { if (!any) d.vkR = undefined; continue; } vkBox.setFromObject(m); if (vkBox.isEmpty()) continue; vkBox.getBoundingSphere(vkSph); d.vkR = vkSph.radius + vkSph.center.distanceTo(p) + .6; } else { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const q = m.geometry.boundingSphere; d.vkR = (q.radius + q.center.length()) * m.scale.x + .3; } }
     if (d.vkR < 0) continue; const x = m.position.x - o.x, z = m.position.z - o.z, r = d.vkR, out = Math.abs(x * c - z * s) > hx + r || Math.abs(x * s + z * c) > hz + r; if (out === d.vkOff) continue; d.vkOff = out; m.traverse(q => { if (!q.isMesh) return; if (q.userData.vkL === undefined) q.userData.vkL = q.layers.mask; if (q.userData.vkL !== 1 << 9) q.layers.mask = out ? 1 << 9 : q.userData.vkL; }); }
 }
@@ -192,6 +192,9 @@ function vkTap(ray, spot) { /* tap() of the flat game with a ray in place of a s
 /* --- the adapter --- */
 let vkReady = 0, vkYaw = null, vkZoom = 0, vkStage = 0; const vkNo = { n: 0, of: 0 }, vkFwd = V(); const vkTxt = id => { const e = $(id), f = e.firstChild; return f ? f.textContent : ''; };
 const vkCount = { wood: { n: 0, of: 8, plus: 0, done: false }, deer: { n: 0, of: 8, plus: 0, done: false }, gift: { n: 0, of: 12, plus: 0, done: false }, mush: { n: 0, of: 12, plus: 0, done: false } };
+/* what the player's own eyes and hands need. Filled by the files in fp/, used by 13_view.js */
+const vkFirst = {};
+/* @parts */
 return {
   id: 'fp', title: 'Fliegenpilz',
   async load(tell) {
@@ -209,7 +212,7 @@ return {
     VR.sortKinds([forest.scene, village.scene]); { const tiles = new Set(vkTiles.map(t => t.m)); for (const s of [forest.scene, village.scene]) VR.still(s, o => tiles.has(o) || (o.isMesh && o.material.isShaderMaterial && !o.frustumCulled && !o.position.lengthSq() && o !== vkSea && !o.userData.halo)); }
     for (const n of ['g_leaf', 'g_moss']) { VR.renderer.initTexture(TX[n]); VR.squeeze(TX[n]); } hero.visible = false; vkReady = 1; tell && tell(1);
   },
-  G, K, F, In, U, TUNE, Snd, Lq, forest, village, course, get scn() { return scene; }, get saved() { return saved; },
+  first: vkFirst, G, K, F, In, U, TUNE, Snd, Lq, forest, village, course, get scn() { return scene; }, get saved() { return saved; },
   /* for the tests only: the same shortcuts the flat game's test page has */
   test: { run: n => { for (let i = 0; i < n; i++) { step(.033); } }, trip(t) { G.mush = Math.round(t * 12); G.trip = G.tripT = t; }, win(w) { G.wood = Math.round(w * 56); G.deer = Math.round(w * 8); G.winter = w; G.pile = G.wood; if (w > .2) G.sled = true; if (w >= 1) DEER.list.slice(0, 8).forEach((d, i) => { d.st = 'rail'; d.slot = i; d.x = RAIL.x - 1.25; d.z = RAIL.z - 3.9 + i * 1.1; }); }, at(x, z) { K.x = x; K.z = z; K.vx = K.vz = 0; K.trail = []; G.snap = 1; }, startFlight: () => { if (!G.team || !G.team.length) G.team = DEER.list.slice(0, 8); G.team.forEach(d => { d.st = 'team'; d.gone = false; }); startFlight(); }, moon: () => startMoon(), launch: () => launch(), eval: c => VR.q.get('hold') ? eval(c) : 0 },
   start(fresh) { if (G.mode === 'pause') { G.mode = pausedFrom; } if (G.mode !== 'title') { reset(); G.mode = 'title'; $('end').hidden = true; } if (fresh) { clearSave(); saved = null; } else if (!saved) saved = load(); begin(); vkYaw = null; vkStage = Math.min(4, G.mush / 3 | 0); },

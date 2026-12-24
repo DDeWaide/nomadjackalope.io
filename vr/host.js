@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'fce612db', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '1e4c7c4c', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -220,7 +220,7 @@ void main(){
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteTexture(src); pr.__webglTexture = dst; pr.vrPacked = true; r.resetState(); const I = VR.packInfo, k = mip ? 1.333 : 1; I.n++; I.from += w * h * 4 * k; I.to += w * h * k; I.ms += performance.now() - t0; return true;
   };
   /* every painted picture of the named kinds in a scene */
-  squeeze.all = (roots, names) => { const L = new Set(); for (const g of roots) g.traverse(o => { for (const m of [].concat(o.material || [])) for (const n of names) { const t = m[n] && m[n].isTexture ? m[n] : m.uniforms && m.uniforms[n] && m.uniforms[n].value; if (t && t.isTexture && t.image && !t.isCanvasTexture && !(t.image instanceof HTMLCanvasElement)) L.add(t); } }); for (const t of L) { if (!VR.renderer.properties.get(t).__webglTexture) VR.renderer.initTexture(t); squeeze(t); } return L.size; };
+  squeeze.all = async (roots, names) => { const L = new Set(); for (const g of roots) g.traverse(o => { for (const m of [].concat(o.material || [])) for (const n of names) { const t = m[n] && m[n].isTexture ? m[n] : m.uniforms && m.uniforms[n] && m.uniforms[n].value; if (t && t.isTexture && t.image && !t.isCanvasTexture && !(t.image instanceof HTMLCanvasElement)) L.add(t); } }); for (const t of L) { if (!VR.renderer.properties.get(t).__webglTexture) { VR.renderer.initTexture(t); await VR.breath(); } squeeze(t); await VR.breath(); } return L.size; };
   /* gives the working space back once everything is packed */
   squeeze.done = () => { const gl = VR.gl; if (rt) gl.deleteTexture(rt); rt = null; side = 0; };
   /* for the test: the blocks of any form, so that the headset's form can be checked against another decoder */
@@ -239,7 +239,8 @@ VR.pickTier = () => {
   const t = { low: { phone: true, scale: .95, fov: 1, every: 3, shadow: 1024 }, mid: { phone: true, scale: 1.2, fov: .6, every: 2, shadow: 1536 }, high: { phone: false, scale: 1.25, fov: 0, every: 1, shadow: 2048 } }[id] || {}; t.id = id; if (VR.q.get('scale')) t.scale = +VR.q.get('scale'); return t;
 };
 
-const seat = { o: new V3(), yaw: 0, H: .62, dist: .92, up: .62, size: 1, ready: false, tune: { H: 0, d: 0 } };   /* where the chest stands in the player's room, metres */
+VR.wide = 1; VR.im = 0; VR.persp = 'chest';   /* see 13_view.js */
+const seat = { o: new V3(), yaw: 0, H: .62, dist: 1.5, up: .62, size: 1, ready: false, tune: { H: 0, d: 0 } };   /* where the chest stands in the player's room, metres */
 const rig = new THREE.Group(), rigS = new THREE.Group(), vrCam = new THREE.PerspectiveCamera(55, 1.6, .5, 3000); rig.add(vrCam, rigS); rig.matrixAutoUpdate = true; VR.rig = rig;
 const lobby = new THREE.Scene(); lobby.name = 'lobby'; lobby.matrixAutoUpdate = false;
 const seen = { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1, scene: null };          /* what the chest shows, eased */
@@ -252,7 +253,7 @@ VR.init = canvas => {
   const r = VR.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: true, preserveDrawingBuffer: !!VR.q.get('shots') }); VR.gl = r.getContext();
   VR.clipHW = VR.testClip(VR.gl); r.resetState(); r.setClearColor(0x000000, 0);
   r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.autoUpdate = false; r.xr.enabled = true; r.xr.setReferenceSpaceType('local-floor'); r.xr.setFramebufferScaleFactor(VR.tier.scale); r.info.autoReset = false;
-  { const sm = r.shadowMap, draw = sm.render.bind(sm); sm.render = (l, sc, c) => { const a = r.info.render, c0 = a.calls, t0 = a.triangles; VR.clipOn(false); c.layers.enable(10); draw(l, sc, c); c.layers.disable(10); VR.clipOn(VR.eyes); VR.shadowInfo = { calls: a.calls - c0, tris: a.triangles - t0 }; }; }
+  { const sm = r.shadowMap, draw = sm.render.bind(sm); sm.render = (l, sc, c) => { const a = r.info.render, c0 = a.calls, t0 = a.triangles; VR.clipOn(false); if (!VR.thin) c.layers.enable(10); draw(l, sc, c); c.layers.disable(10); VR.clipOn(VR.eyes); VR.shadowInfo = { calls: a.calls - c0, tris: a.triangles - t0 }; }; }
   VR.size(); addEventListener('resize', VR.size); r.setAnimationLoop(VR.loop);
 };
 VR.size = () => { if (VR.xr) return; const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2); VR.renderer.setPixelRatio(d); VR.renderer.setSize(w, h, false); vrCam.aspect = w / h; VR.eyeH = h * d; };
@@ -288,7 +289,7 @@ seat.fix();
 
 /* ---------- the loop ---------- */
 let vrLast = 0;
-VR.loop = (t, xf) => { const dt = Math.min(Math.max((t - vrLast) / 1000, 0), .1); vrLast = t; if (VR.hold) return; try { VR.tick(dt, xf); } catch (e) { VR.fault('frame', e); VR.mend(); } };
+VR.loop = (t, xf) => { if (!xf && VR.busy && !VR.looking && t - vrLast < 85) return; const dt = Math.min(Math.max((t - vrLast) / 1000, 0), .1); vrLast = t; if (VR.hold) return; try { VR.tick(dt, xf); } catch (e) { VR.fault('frame', e); VR.mend(); } };
 /* Three.js asks for the next frame after this one has come back, so an error in here would stop the headset for good. It is noted, the switches go back to where they belong, and the next frame has another try. */
 VR.faults = []; VR.fault = (where, e) => { const s = where + ': ' + String(e && e.message || e).trim().slice(0, 300); if (VR.faults.includes(s)) return; VR.faults.push(s); console.error(where, e); VR.pageLog && VR.pageLog(); };
 VR.mend = () => { VR.eyes = false; VR.renderer.xr.enabled = true; VR.clipOn(false); VR.chipOff(); VR.renderer.setRenderTarget(null); };
@@ -735,7 +736,8 @@ VR.furnish = async tell => {
   for (const g of [Rm.shell, Rm.table, Rm.chest]) { g.traverse(m => { if (m.material) for (const q of [].concat(m.material)) if (q.userData.vr === undefined) q.userData.vr = false; }); rigS.add(g); } Rm.setTable(seat.H); Rm.shell.position.y = -seat.H; Rm.open(0); Rm.candles && Rm.candles(10);
   /* the two titles are framed pictures that lean on the closed chest */
   rigS.add(topG); ui.cards = DOORS.map((d, i) => { const p = new Plate(.60, .47, 1400, { parent: topG, order: 30 }); d.im = new window.Image(); d.im.src = d.art + '?v=' + VR.stamp; p.mat.depthWrite = true; p.mesh.position.set((i ? 1 : -1) * .325, Rm.frames ? .614 : .60, -.02); p.mesh.rotation.set(-.24, (i ? -1 : 1) * .20, 0, 'YXZ'); return { mesh: p.mesh, p, d, f: () => VR.choose(d.id) }; });
-  Rm.frames && Rm.frames(true); VR.rawAll(rigS); VR.squeeze.all([rigS], ['tAlb', 'tPan', 'tWin']); Rm.wings.forEach((m, i) => { m.material = wing[i].mat; }); VR.skyDef = Rm.sky.map(m => m.material);
+  Rm.frames && Rm.frames(true); VR.rawAll(rigS); await VR.squeeze.all([rigS], ['tAlb', 'tPan', 'tWin']); Rm.wings.forEach((m, i) => { m.material = wing[i].mat; }); VR.skyDef = Rm.sky.map(m => m.material);
+  if (VR.q.get('warm') !== '0') { const L = []; rigS.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine) && o.material) L.push(o); }); rigS.visible = false; try { await VR.brew('host', lobby, L, [], vrCam, null); } finally { rigS.visible = true; } }
 };
 /* the painted door */
 function drawCard(c, i) { const d = c.d, st = VR.state[d.id] || {}, hot = ui.card === i && VR.mode === 'doors'; c.p.draw([hot, st.f && Math.round(st.f * 40), st.err, st.ok, d.im.complete, icons()].join('|'), (g, W, H) => {
@@ -783,20 +785,29 @@ VR.dress = dt => {
 };
 
 /* ---------- Before the first look: every shader compiled and every picture sent to the chip ----------
-   The first time something is drawn the headset would stop for it. So each thing in a game's worlds is drawn once, very small,
-   a few at a time, while the title pictures still say "packing". */
+   The first time something is drawn the headset would stop for it. So everything in a game's worlds is prepared while the title
+   pictures still say "packing". Shaders come first and take longest: the driver gets all of them at once and works on them beside
+   the page. When they are done, each thing is drawn once, very small, in helpings short enough that the page never stands still. */
+VR.breath = () => new Promise(ok => setTimeout(ok, 0)); VR.nap = ms => new Promise(ok => setTimeout(ok, ms));
+/* runs f with the renderer set as it is for the eyes, but aimed at a tiny picture, and puts everything back. Thin: only the things of this helping throw a shadow */
+const aside = (id, rt, f) => { const r = VR.renderer, eyes = VR.eyes, was = VR.lookId, xr = r.xr.enabled, tgt = r.getRenderTarget(), sm = r.shadowMap, need = sm.needsUpdate, kind = sm.type; VR.eyes = true; VR.lookId = id; r.xr.enabled = false; if (VR.facade && VR.facade[id]) sm.type = VR.facade[id].keep.type; r.setRenderTarget(rt); VR.thin = true; try { f(r); } catch (e) { VR.fault('warm-up', e); } VR.thin = false; r.setRenderTarget(tgt); r.xr.enabled = xr; sm.needsUpdate = need; sm.type = kind; VR.eyes = eyes; VR.lookId = was; };
+VR.brew = async (id, sc, list, lights, cam, rt, tell) => {
+  for (let i = 0; i < list.length; i += 6) { const part = list.slice(i, i + 6); aside(id, rt, r => { for (const l of lights) l.layers.enable(11); r.compile({ traverse: f => part.forEach(f), traverseVisible() { } }, cam, sc); for (const l of lights) l.layers.disable(11); }); await VR.breath(); }
+  const P = VR.renderer.info.programs, t0 = performance.now(), left = () => P.reduce((n, p) => n + (p.isReady() ? 0 : 1), 0), all = left(); let n = all; while (n && performance.now() - t0 < 90000) { tell && tell(1 - n / all); await VR.nap(40); n = left(); }
+};
 VR.warmGame = async (g, tell) => {
-  const r = VR.renderer, rt = new THREE.WebGLRenderTarget(64, 64, { samples: 4 }), cam = new THREE.PerspectiveCamera(60, 1, 1, 4000), rest = () => new Promise(ok => setTimeout(ok, 0)); cam.layers.set(11); cam.position.set(0, 40, 60); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
-  const steps = g.warm ? g.warm() : [{}], was = new Map(); let n = 0;
+  const r = VR.renderer, rt = new THREE.WebGLRenderTarget(64, 64, { samples: 4 }), cam = new THREE.PerspectiveCamera(60, 1, 1, 4000); cam.layers.set(11); cam.position.set(0, 40, 60); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+  const steps = g.warm ? g.warm() : [{}], was = new Map(), say = (n, f) => tell && tell((n + f) / steps.length); let n = 0;
   for (const st of steps) {
-    st.go && st.go(); const sc = g.scene(), L = [], O = [], more = st.extra ? st.extra() : []; if (!n && g.sky && Rm && Rm.sky[1]) { const q = new THREE.Mesh(Rm.sky[1].geometry, VR.raw(g.sky())); more.push(q); } more.forEach(o => sc.add(o));
+    st.go && st.go(); await VR.breath(); const sc = g.scene(), L = [], O = [], more = st.extra ? st.extra() : []; if (!n && g.sky && Rm && Rm.sky[1]) { const q = new THREE.Mesh(Rm.sky[1].geometry, VR.raw(g.sky())); more.push(q); } more.forEach(o => sc.add(o));
     if (!st.last) sc.traverse(o => { if (o.isLight) { L.push(o); return; } if (!(o.isMesh || o.isPoints || o.isLine) || !o.material) return; const mk = o.userData.vkL === undefined ? o.layers.mask : o.userData.vkL; if (!(mk & 1025)) return; let p = o; while (p && p !== rigS) p = p.parent; if (p) return; const k = was.get(o); if (k && k.has(sc)) return; if (!k) was.set(o, new Set([sc])); else k.add(sc); O.push(o); });
-    for (let i = 0; i < O.length; i += 10) {
-      const part = O.slice(i, i + 10), up = [], cull = part.map(o => o.frustumCulled), eyes = VR.eyes, id = VR.lookId, xr = r.xr.enabled, tgt = r.getRenderTarget(), need = r.shadowMap.needsUpdate;
+    await VR.brew(g.id, sc, O, L, cam, rt, f => say(n, f * .7));
+    for (let i = 0, size = 3; i < O.length;) {
+      const part = O.slice(i, i + size), up = [], cull = part.map(o => o.frustumCulled), t0 = performance.now();
       for (const l of L) l.layers.enable(11); for (const o of part) { o.layers.enable(11); o.frustumCulled = false; let p = o; while (p) { if (!p.visible) { up.push(p); p.visible = true; } p = p.parent; } }
-      VR.eyes = true; VR.lookId = g.id; r.xr.enabled = false; r.shadowMap.needsUpdate = true; r.setRenderTarget(rt); try { r.render(sc, cam); } catch (e) { console.error('warm', e); }
-      r.setRenderTarget(tgt); r.xr.enabled = xr; r.shadowMap.needsUpdate = need; VR.eyes = eyes; VR.lookId = id; for (const o of up) o.visible = false; part.forEach((o, k) => { o.layers.disable(11); o.frustumCulled = cull[k]; }); for (const l of L) l.layers.disable(11);
-      tell && tell((n + (i + part.length) / O.length) / steps.length); await rest();
+      aside(g.id, rt, r => { r.shadowMap.needsUpdate = true; r.render(sc, cam); });
+      for (const o of up) o.visible = false; part.forEach((o, k) => { o.layers.disable(11); o.frustumCulled = cull[k]; }); for (const l of L) l.layers.disable(11);
+      i += part.length; { const ms = performance.now() - t0; size = ms > 24 ? Math.max(1, size >> 1) : ms < 9 ? Math.min(24, size * 2) : size; } say(n, .7 + .3 * i / O.length); await VR.breath();
     }
     more.forEach(o => o.removeFromParent()); n++;
   }
@@ -873,11 +884,14 @@ VR.offscreen = () => {
 };
 
 /* ---------- The page before the headset ---------- */
-{ const $$ = i => document.getElementById(i), vr = $$('vr'), ar = $$('ar'), look = $$('look'), note = $$('note'); let can = null;
-  const go = async a => { try { vr.disabled = ar.disabled = true; await VR.enter(a); } catch (e) { note.textContent = 'The headset did not start: ' + (e && e.message || e); console.error(e); } vr.disabled = ar.disabled = false; };
-  vr.onclick = () => go(false); ar.onclick = () => go(true); look.onclick = () => { document.body.classList.add('look'); $$('c').focus(); if (VR.state.fp.ok || VR.state.kn.ok) VR.unlock && VR.unlock(); };
+{ const $$ = i => document.getElementById(i), vr = $$('vr'), ar = $$('ar'), look = $$('look'), note = $$('note'); let can = null, going = false, bad = '';
+  /* nobody is let in before the chest is packed: packing makes the picture stop for moments, and in a headset that is unpleasant */
+  const S0 = VR.state, over = s => s.ok || s.err, one = VR.q.get('game'), packed = () => one && S0[one] ? over(S0[one]) : over(S0.fp) && over(S0.kn) || performance.now() > 150000 && (S0.fp.ok || S0.kn.ok);
+  const lock = () => { vr.disabled = ar.disabled = going || !packed(); };
+  const go = async a => { bad = ''; going = true; lock(); try { await VR.enter(a); } catch (e) { bad = 'The headset did not start: ' + (e && e.message || e); console.error(e); } going = false; VR.pageStep(); };
+  vr.onclick = () => go(false); ar.onclick = () => go(true); look.onclick = () => { VR.looking = true; document.body.classList.add('look'); $$('c').focus(); if (VR.state.fp.ok || VR.state.kn.ok) VR.unlock && VR.unlock(); };
   const ask = async () => { if (!navigator.xr) return false; const s = m => navigator.xr.isSessionSupported(m).catch(() => false); const v = await s('immersive-vr'); vr.hidden = !v; ar.hidden = !(await s('immersive-ar')); return v; };
-  VR.pageStep = () => { if (VR.dead) { note.textContent = VR.dead; vr.hidden = ar.hidden = look.hidden = true; return; } const S = VR.state, f = S.fp, k = S.kn; note.textContent = f.ok && k.ok ? (can ? 'Both games are packed. Put the headset on.' : 'Both games are packed.' + (can === false ? ' This browser has no headset. Open this page in the Quest browser.' : '')) : f.ok ? 'Fliegenpilz is ready.' + (k.err ? ' Krampusnacht could not be opened: ' + k.err : ' Krampusnacht is still being packed.') : f.err ? 'Fliegenpilz could not be opened: ' + f.err : 'Packing the chest'; };
+  VR.pageStep = () => { lock(); if (VR.dead) { note.textContent = VR.dead; vr.hidden = ar.hidden = look.hidden = true; return; } const S = VR.state, f = S.fp, k = S.kn; if (bad) { note.textContent = bad; return; } if (!packed()) { note.textContent = 'Packing the chest: ' + Math.round(50 * ((over(f) ? 1 : f.f || 0) + (over(k) ? 1 : k.f || 0))) + ' %' + (can ? '. Then you can enter.' : ''); return; } note.textContent = f.ok && k.ok ? (can ? 'Both games are packed. Put the headset on.' : 'Both games are packed.' + (can === false ? ' This browser has no headset. Open this page in the Quest browser.' : '')) : f.ok ? 'Fliegenpilz is ready.' + (k.err ? ' Krampusnacht could not be opened: ' + k.err : ' Krampusnacht is still being packed.') : f.err ? 'Fliegenpilz could not be opened: ' + f.err : 'Packing the chest'; };
   VR.pageLog = () => { const e = $$('log'), l = meter.log.slice(0, 3); e.hidden = !l.length && !VR.faults.length; e.textContent = VR.faults.slice(0, 3).map(s => 'Error in ' + s + ', build ' + VR.stamp).concat(l.map(o => `${o.when} ${o.game}: ${o.fps} of ${o.rate} fps, ${o.missed} % missed, slowest ${o.worst} ms, processor ${o.cpu} ms, chip ${o.gpu ? o.gpu + ' to ' + o.gpu95 + ' ms' : 'not told'}, ${o.calls} calls, ${Math.round(o.tris / 1000)}k triangles, ${o.tier}/${o.level}, eye ${o.eye}${o.sizeWorks ? ' at ' + Math.round(o.size * 100) + ' %' : ''}, pictures ${o.packed || 'plain'}, scale ${o.scale}, build ${o.build}`)).join('  |  '); }; VR.pageLog();
   /* a PC's own screen while the headset is on */
   $$('leave').onclick = () => { if (VR.xr) VR.xr.end().catch(() => { }); }; let at = 0, n0 = 0;
@@ -886,11 +900,12 @@ VR.offscreen = () => {
   ask().then(v => { can = v; look.hidden = !!VR.dead; VR.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; })); setInterval(VR.pageStep, 400); }
 
 /* ---------- Start ---------- */
-VR.load = async id => { while (!VR_GAMES[id]) await new Promise(r => setTimeout(r, 30)); const g = VR.games[id] || VR.make(id); if (!g.load) throw new Error('not built yet'); if (!g.loaded) { await g.load(f => VR.onLoad && VR.onLoad(id, f * .8)); if (VR.q.get('warm') !== '0' && (!VR.hold || VR.q.get('warm'))) await VR.warmGame(g, f => VR.onLoad && VR.onLoad(id, .8 + .2 * f)); g.loaded = true; } return g; };
+VR.load = async id => { while (!VR_GAMES[id]) await new Promise(r => setTimeout(r, 30)); const g = VR.games[id] || VR.make(id); if (!g.load) throw new Error('not built yet'); if (!g.loaded) { await g.load(f => VR.onLoad && VR.onLoad(id, f * .45)); if (VR.q.get('warm') !== '0' && (!VR.hold || VR.q.get('warm'))) await VR.warmGame(g, f => VR.onLoad && VR.onLoad(id, .45 + .55 * f)); g.loaded = true; } return g; };
+VR.busy = true;   /* the packing has the page to itself */
 (async () => {
   try { VR.init(document.getElementById('c')); } catch (e) { console.error(e); VR.dead = 'This browser cannot draw 3D (WebGL 2). Open the page in the Quest browser, or in Chrome or Edge on a PC with its graphics acceleration on.'; return; }
   document.getElementById('c').addEventListener('webglcontextlost', e => { e.preventDefault(); VR.dead = 'The graphics chip ran out of memory or was reset. Please load the page again.'; });
   await VR.furnish(); VR.mode = 'doors'; VR.ready = true; if (VR.q.get('hold')) { VR.hold = true; return; }
   for (const f of ['700 20px "UnifrakturCook"', '20px "Fondamento"', '700 20px "Grenze Gotisch"', '20px "IM Fell English"', 'italic 20px "IM Fell English"', 'italic 20px "Fondamento"']) document.fonts.load(f).catch(() => { });
-  const one = VR.q.get('game'); if (one) { await VR.pack(one); VR.choose(one); return; } await VR.pack('fp'); await VR.pack('kn'); VR.squeeze.done();
+  const one = VR.q.get('game'); if (one) { await VR.pack(one); VR.busy = false; VR.choose(one); return; } await VR.pack('fp'); await VR.pack('kn'); VR.busy = false; VR.squeeze.done();
 })();
