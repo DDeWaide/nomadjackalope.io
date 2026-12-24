@@ -102,7 +102,7 @@ git pull --ff-only && git add doomscroller _doomscroller && git commit && git pu
 
 - Pull right before committing. The pDoom bot commits here twice a day.
 - Before building, check that nobody has edited the live copies directly: rebuild the committed engine and compare its script with the one on the live page and in the artifact. Merge such changes into `engine/` first, or the next publish wipes them out.
-- Artifact: call `list_files`, then `publish_files` with `index.html` and every file of `/tmp/ds/a/` served as `a/<name>`, slug `eb6e54b8-e343-41b9-a924-0e743c4743bf`, `base_version` from `get_artifact` and mode `replace`, so old pictures go away.
+- Artifact: call `list_files`, then `publish_files` with `index.html` and every file of `/tmp/ds/a/` served as `a/<name>`, slug `eb6e54b8-e343-41b9-a924-0e743c4743bf`, `base_version` from `get_artifact` and mode `replace`, so old pictures go away. If the answer warns about a base style on a white background, delete the first `<style>` element with `edit_version`, or white covers the desk.
 - `og.png` and the icons are cut from the title and basement art by `tools/make_images.py`. They carry no episode name, so they never go stale. The front page shows the same icon from `home/apps/doomscroller.png`.
 - The site build keeps the GoatCounter hook (`<script src="/stats.js">`). The engine logs a stats event for each stage reached, for levels done, for finished and for each rating. These are visible at nomadjackalope.goatcounter.com.
 
