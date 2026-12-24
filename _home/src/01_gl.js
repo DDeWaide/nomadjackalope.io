@@ -77,7 +77,8 @@ const Q = {
     for (const [px, py, pu, pv] of [[x, y, u, v], [X, y, U, v], [x, Y, u, W], [x, Y, u, W], [X, y, U, v], [X, Y, U, W]]) { a[i++] = px; a[i++] = py; a[i++] = pu; a[i++] = pv; a[i++] = r; a[i++] = g; a[i++] = b; a[i++] = z; a[i++] = f; } this.n++;
   },
   flush() {
-    if (!this.n) return; const P = this.P[this.prog], u = P.u; gl.useProgram(P.p); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, this.a.subarray(0, this.n * 54), gl.STREAM_DRAW);
+    if (!this.n) return; if (!this.pic) { this.n = 0; return; }   // its picture is still on the way: leave it out this time
+    const P = this.P[this.prog], u = P.u; gl.useProgram(P.p); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, this.a.subarray(0, this.n * 54), gl.STREAM_DRAW);
     for (const [i, s, o] of [[0, 4, 0], [1, 4, 16], [2, 1, 32]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, s, gl.FLOAT, false, 36, o); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.pic.t); gl.uniform1i(u.t, 0); gl.uniform2f(u.V, V.w, V.h); gl.uniform2f(u.S, this.pic.w, this.pic.h);
     if (this.prog === 'sprite') gl.uniform3fv(u.z, Day.now.haze); if (this.set) this.set(u);

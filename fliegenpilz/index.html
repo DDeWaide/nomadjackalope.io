@@ -1217,7 +1217,7 @@ const Snd = {
   tick(dt, s) {
     if (!this.live()) return; const t = this.ctx.currentTime, set = (p, v, k = .5) => p.setTargetAtTime(v, t, k), x = s.trip, B = this.beds;
     if (B.autumn) { set(B.autumn.gain, .32 * (1 - s.fly) * sstep(.55, .15, s.winter)); set(B.winter.gain, .4 * (1 - s.fly) * sstep(.2, .7, s.winter)); set(B.fire.gain, .55 * s.fire); set(B.wind.gain, s.fly * (.32 + (s.rush || 0) * .5), .25); set(B.sled.gain, .5 * (s.sled || 0), .08); }
-    if (B.sneak) { set(B.sneak.gain, s.sneak ? .95 : 0, s.sneak ? .5 : .35); set(this.mus.gain, s.sneak ? .42 : .86, .5); } set(this.echo.gain, .05 + x * x * .26); this.wobG.gain.value = x * x * (s.fly ? 3 : 7) + (s.stage === 'play' && stage() === 2 ? 9 : 0);   // only the maniac hears it bend set(this.vw.gain, .1 + x * .25);
+    if (B.sneak) { set(B.sneak.gain, s.sneak ? .95 : 0, s.sneak ? .5 : .35); set(this.mus.gain, s.sneak ? .42 : .86, .5); } set(this.echo.gain, .05 + x * x * .26); this.wobG.gain.value = x * x * (s.fly ? 3 : 7) + (s.stage === 'play' && stage() === 2 ? 9 : 0); set(this.vw.gain, .1 + x * .25);   // only the maniac hears it bend
     const want = s.stage === 'fly' ? 5 : s.stage === 'end' ? 6 : s.stage === 'launch' ? -1 : s.stage === 'title' ? 0 : stage();
     if (want < 0) { this.load('c5'); this.load('c6'); if (this.cur >= 0 && this.cur < 5) { for (const v of this.voices) v.g.gain.setTargetAtTime(0, t, 1.2); this.voices = []; this.cur = -1; } } else if (want !== this.cur && t > (this.hold || 0)) this.cue(want, want >= 5 ? 1.2 : 1.8);
     if (this.cur >= 0 && t > this.nextT - .25 && t > (this.hold || 0)) this.play1(this.cur, Math.max(t + .005, this.nextT), 0);
