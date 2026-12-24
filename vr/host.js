@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '3b20d373', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'dc3c62de', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -433,20 +433,22 @@ const Room = (() => {
     float tri(float x){ return abs(fract(x) - .5) * 2.; }
     vec3 kaleido(vec3 col, vec3 p, float shade){
       vec3 d = normalize(p - uEye0); float r = acos(clamp(dot(d, uAx), -.9999, .9999)) * .31831; const float SG = .628318;
-      float a0 = atan(dot(d, uAy), d.x), r0 = mix(1.05, .085, pow(uK, .42)), m = smoothstep(r0 - .07, r0 + .11, r + .022 * sin(a0 * 10. + uKT * .21) + .012 * sin(a0 * 20. - uKT * .33)); if (m <= .002) return col;
+      float a0 = atan(dot(d, uAy), d.x), r0 = mix(.62, .11, pow(uK, .2)), m = smoothstep(r0, r0 + .20, r + .022 * sin(a0 * 10. + uKT * .21) + .012 * sin(a0 * 20. - uKT * .33)); if (m <= .002) return col;
       /* rings turn against each other, so the whole never seems to spin. Dark lead lines part them, as in a rose window */
-      float q = r * 4.4 - uKT * .012, i = floor(q), sw = mod(i, 2.) * 2. - 1., f = q - i, z = mod(i, 2.) < .5 ? f : 1. - f, a = abs(mod(a0 + sw * uKT * .040, SG) - SG * .5), b = a + uKT * .045 + i * .7; vec2 w = vec2(cos(b), sin(b)) * (.10 + .86 * z); vec3 kc; float px = fwidth(r) * 4.4 + .0008;
-      float u1 = tri(z * 2.6 + a * 1.9 - uKT * .031), u2 = tri(a * 4.7 + z * 1.3 + uKT * .043), u3 = tri(z * 4.1 - a * 3.1 + uKT * .027), l1 = abs(u1 - u2) * .30, l2 = abs(u2 - u3) * .22, web = smoothstep(.013 + px * 1.5, .004, l1) + .6 * smoothstep(.010 + px * 1.5, .002, l2); vec3 tint = bow(z * .55 + a * 1.1 + i * .23 - uKT * .036 + .16 * step(.5, u1) + .10 * step(.55, u2)), glass = tint * tint * (.62 + .5 * u1 * u2);
-      if (uHasSnap > .5) { kc = textureLod(tSnap, .5 + .48 * w, .4).rgb; kc *= kc; kc = hue(kc, .9 * sin(uKT * .20 + r * 5.)); kc = kc * (.70 + 1.0 * bow(r * 1.1 - uKT * .045)) * 1.15 + glass * .06; } else kc = glass * .55;
-      kc += (tint + vec3(.55, .42, .20)) * web * .16; kc *= .12 + .88 * smoothstep(.006, .006 + .016 + px, min(f, 1. - f)); kc *= .55 + .45 * smoothstep(0., .020 + px, a);
-      return mix(col, kc * (.22 + .92 * shade), m * .93); }`;
+      float q = r * 4.4 - uKT * .012, i = floor(q), sw = mod(i, 2.) * 2. - 1., f = q - i, z = mod(i, 2.) < .5 ? f : 1. - f, a = abs(mod(a0 + sw * uKT * .040, SG) - SG * .5), b = a + uKT * .045 + i * .7; vec2 w = vec2(cos(b), sin(b)) * (.10 + .86 * z); float px = fwidth(r) * 4.4 + .0008;
+      float u1 = tri(z * 2.6 + a * 1.9 - uKT * .031), u2 = tri(a * 4.7 + z * 1.3 + uKT * .043), u3 = tri(z * 4.1 - a * 3.1 + uKT * .027), l1 = abs(u1 - u2) * .30, l2 = abs(u2 - u3) * .22, web = smoothstep(.013 + px * 1.5, .004, l1) + .6 * smoothstep(.010 + px * 1.5, .002, l2);
+      vec3 tint = bow(z * .55 + a * 1.1 + i * .23 - uKT * .036 + .16 * step(.5, u1) + .10 * step(.55, u2)); tint *= tint; vec3 kc = tint * (.45 + .75 * u1 * u2);
+      /* the little world's own colours, but as gems: hue pushed to the full, light and dark pulled apart, snow turned into coloured glass */
+      if (uHasSnap > .5) { vec3 c = textureLod(tSnap, .5 + .48 * w, .4).rgb; c *= c; float hi = max(max(c.r, c.g), max(c.b, .004)), lo = min(min(c.r, c.g), c.b), sat = 1. - lo / hi; vec3 h = c / hi; h *= h * h; h = mix(h * tint * 1.5, h, smoothstep(.15, .60, sat)); h = hue(h, .8 * sin(uKT * .20 + r * 5.)); kc = h * (.10 + 1.15 * hi * hi) + tint * .10 * u1; }
+      kc += tint * web * .45; kc *= .10 + .90 * smoothstep(.006, .006 + .016 + px, min(f, 1. - f)); kc *= .50 + .50 * smoothstep(0., .020 + px, a);
+      float g = uK * (.44 + .01 * uK); return col * (1. - m * .80 * min(1., uK * 2.6)) + kc * m * g * (.45 + 1.10 * shade); }`;
   const FAR_F = `
     uniform sampler2D tAlb, tLit, tLit0, tDet; uniform samplerCube tEnv; uniform vec3 uLm, uLm0, uAmb; uniform float uOpen; uniform vec4 uFl; ${LIGHTS} ${KAL} ${TONE}
     varying vec2 vUv, vD; varying vec3 vP, vV, vN; varying vec4 vM;
     void main(){
       vec3 alb = texture2D(tAlb, vUv).rgb, L; ${LIGHT2} vec3 det = texture2D(tDet, vD * vec2(1.15, 1.55)).rgb; float d = vM.z < .2 ? det.r : .5 + (det.b - .5) * .6; alb = mix(vec3(dot(alb, vec3(.30, .59, .11))), alb, .88) * (.58 + .84 * d);
-      float fl = mix(uFl.x, uFl.w, smoothstep(-1.4, 1.4, vP.x)); vec3 lampc = cLamp * .5 + cCand * .5, irr = lampc * L.r + cFire * (fl * L.g) + cMoon * L.b, col = alb * (irr + uAmb * (.35 + .65 * min(dot(L, vec3(9.)), 1.))) * (1. - .5 * vM.x);
-      if (vM.y > .55) { vec3 n = normalize(vN), v = normalize(vV), r = reflect(-v, n); float nv = clamp(dot(n, v), 0., 1.), fr = 1. - nv; fr *= fr; fr *= fr * (1. - nv); vec3 e = textureLod(tEnv, r, (1. - vM.y) * 6. + .6).rgb; e *= e; col += (mix(vec3(.05), alb * 1.3, vM.x) + fr * .5) * (cLamp * e.r + cFire * (fl * e.g) + cMoon * e.b) * 2.2 * clamp(dot(irr, vec3(4.)) + .15, 0., 1.); }
+      L.g /= 1. + .30 * L.g; float fl = mix(uFl.x, uFl.w, smoothstep(-1.4, 1.4, vP.x)); vec3 lampc = cLamp * .5 + cCand * .5, irr = lampc * L.r + cFire * (fl * L.g) + cMoon * L.b, col = alb * (irr + uAmb * (.35 + .65 * min(dot(L, vec3(9.)), 1.))) * (1. - .74 * vM.x);
+      if (vM.y > .55) { vec3 n = normalize(vN), v = normalize(vV), r = reflect(-v, n); float nv = clamp(dot(n, v), 0., 1.), fr = 1. - nv; fr *= fr; fr *= fr * (1. - nv); vec3 e = textureLod(tEnv, r, (1. - vM.y) * 6. + .6).rgb; e *= e; e += vec3(.010) * vM.x; col += (mix(vec3(.05), alb * 1.6, vM.x) + fr * .5) * (cLamp * e.r + cFire * (fl * e.g) + cMoon * e.b) * 2.2 * clamp(dot(irr, vec3(4.)) + .15, 0., 1.); vec3 q = vec3(0., 2.18, 1.02) - vP; float s1 = max(dot(q, r) * inversesqrt(dot(q, q)), 0.); q = vec3(sign(vP.x) * .735, 1.06, clamp(vP.z, -.4, .4)) - vP; float s2 = max(dot(q, r) * inversesqrt(dot(q, q)), 0.), sh = exp2(vM.y * 6.6 + 1.5); col += mix(vec3(.05), alb * 1.4, vM.x) * (cLamp * pow(s1, sh) * .55 + cCand * pow(s2, sh) * .55) * min(1., L.r * 14.) * vM.y; }
       if (uK > .003) col = kaleido(col, vP, min(dot(irr, vec3(.42)), .9)); else col += alb * uTint;
       gl_FragColor = vec4(tone(col) + dither(), 1.); }`;
   /* things that shine: 0 the window's night, 1 embers, 2 lamp glass */
@@ -457,13 +459,13 @@ const Room = (() => {
     float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 u = i.xy + i.z * vec2(37., 17.); vec4 a = vec4(h1(u), h1(u + vec2(1., 0.)), h1(u + vec2(0., 1.)), h1(u + 1.)), b = vec4(h1(u + vec2(37., 17.)), h1(u + vec2(38., 17.)), h1(u + vec2(37., 18.)), h1(u + vec2(38., 18.))); a = mix(a, b, f.z); return mix(mix(a.x, a.y, f.x), mix(a.z, a.w, f.x), f.y); }
     /* flakes on a sheet of air t metres behind the glass */
-    float flakes(vec2 p, float s, float sp, float seed){ p.x += sin(uTime * .35 + p.y * 1.7 + seed) * .06; p.y += uTime * sp; vec2 g = p / s, i = floor(g), f = fract(g) - .5; float h = h1(i + seed * 7.); vec2 o = vec2(fract(h * 57.) - .5, fract(h * 91.) - .5) * .7; float r = .07 + .10 * fract(h * 131.); return h > .45 ? smoothstep(r, r * .35, length(f - o)) : 0.; }
+    float flakes(vec2 p, float s, float sp, float seed){ p.x += sin(uTime * .35 + p.y * 1.7 + seed) * .06; p.y += uTime * sp; vec2 g = p / s, i = floor(g), f = fract(g) - .5; float h = h1(i + seed * 7.); vec2 o = vec2(fract(h * 57.) - .5, fract(h * 91.) - .5) * .7; float r = .045 + .065 * fract(h * 131.); return h > .40 ? smoothstep(r, r * .35, length(f - o)) : 0.; }
     void main(){ vec3 c;
-      if (vK < .5) { vec3 d = -vV; d /= -d.z; vec2 w = vP.xy, sl = d.xy + (w - uWin.xy) / 16.; vec3 s = texture2D(tWin, vec2(sl.x / 1.3, (sl.y + .45) / 1.05)).rgb; s *= s; float dn = uDawn * smoothstep(-.1, .42, sl.y); s = mix(s, s * vec3(1.5, 1.25, 1.1) + vec3(.16, .085, .070) * smoothstep(-.12, .10, sl.y) * smoothstep(.55, .05, sl.y), uDawn);
-        float f = 0.; f += flakes(w + d.xy * .45, .16, .42, 1.) * .9; f += flakes(w + d.xy * 1.1, .19, .50, 2.) * .75; f += flakes(w + d.xy * 2.3, .26, .55, 3.) * .6; f += flakes(w + d.xy * 4.5, .40, .62, 4.) * .45; f += flakes(w + d.xy * 9., .62, .7, 5.) * .35; c = s * 1.9 + f * vec3(.20, .27, .42);
+      if (vK < .5) { vec3 d = -vV; d /= -d.z; vec2 w = vP.xy, sl = d.xy + (w - uWin.xy) / 16.; vec3 s = texture2D(tWin, vec2(sl.x / 1.3, (sl.y + .45) / 1.05)).rgb; s *= s; float dn = uDawn * smoothstep(-.1, .42, sl.y); s = mix(s, s * vec3(1.2, 1.12, 1.05) + vec3(.060, .036, .036) * smoothstep(-.12, .10, sl.y) * smoothstep(.60, .02, sl.y), uDawn);
+        float f = 0.; f += flakes(w + d.xy * .45, .115, .42, 1.) * .9; f += flakes(w + d.xy * 1.1, .145, .50, 2.) * .75; f += flakes(w + d.xy * 2.3, .21, .55, 3.) * .6; f += flakes(w + d.xy * 4.5, .32, .62, 4.) * .5; f += flakes(w + d.xy * 9., .50, .7, 5.) * .4; c = s * 1.9 + f * vec3(.20, .27, .42);
         /* frost creeps in from the corners of every pane */
         vec2 q = abs(fract(vUv * vec2(4., 3.)) - .5) * 2.; float fr = n3(vec3(vP.xy * 46., 1.)) * .55 + n3(vec3(vP.xy * 130., 2.)) * .35, e = smoothstep(.75, 1.75, q.x * q.x * q.x + q.y * q.y * q.y + fr * .9); c = mix(c, vec3(.080, .125, .22) * (.55 + fr), e * .85); c += cFire * .004 * e; c *= cMoon.b * 1.35; }
-      else if (vK < 1.5) { float t = uTime, a = n3(vP * 30. + vec3(0., t * .10, 0.)), b = n3(vP * 85. - vec3(t * .22, 0., 0.)), h = a * .7 + b * .45, g = smoothstep(.34, .86, h + .16 * sin(t * .9 + vP.x * 21.) + (uFl.x - 1.) * .5); c = mix(vec3(.030, .008, .004), vec3(1.6, .28, .035), g) + vec3(1.2, .70, .18) * smoothstep(.78, 1.05, h) * g; c *= .32 + .68 * max(vN.y, 0.); c *= .85 * cFire.r * uFl.x; }
+      else if (vK < 1.5) { float t = uTime, a = n3(vP * 30. + vec3(0., t * .10, 0.)), b = n3(vP * 85. - vec3(t * .22, 0., 0.)), h = a * .7 + b * .45, g = smoothstep(.34, .86, h + .16 * sin(t * .9 + vP.x * 21.) + (uFl.x - 1.) * .5); g *= g; c = mix(vec3(.030, .009, .005), vec3(1.05, .155, .018), g) + vec3(.95, .42, .08) * smoothstep(.70, 1.05, h) * g; c *= .40 + .60 * max(vN.y, 0.); c *= min(cFire.r, 1.4) * .95 * uFl.x; }
       else { vec3 n = normalize(vN), v = normalize(vV); float k = clamp(dot(n, v), 0., 1.); c = vec3(1., .56, .20) * (.35 + 2.4 * k * k) * uFl.w * (vK < 2.5 ? cLamp.r * .55 : .5); }
       gl_FragColor = vec4(tone(c) + dither(), 1.); }`;
   /* flames: small cards that turn to the eye, drawn last, only ever adding light. Kinds: 0 candle, 1 halo, 2 smoke, 3 log fire */
@@ -473,7 +475,7 @@ const Room = (() => {
       if (vKind == 0) { float sw = (sin(t * 2.1 + ph) + .6 * sin(t * 5.3 + ph * 2.) + .35 * sin(t * 11.7 + ph * 3.)) * .055, st = (1. + .07 * sin(t * 7.1 + ph) + .05 * sin(t * 17.3 + ph * 1.7)) * (.35 + .65 * a); vec3 dv = normalize(e); up = normalize(mix(up, normalize(up - dv * dot(up, dv)), .35)); p += sd * (q.x * .0125 * s + sw * q.y * q.y * .045 * s) + up * q.y * .047 * s * st; if (a < .01) p = aC; }
       else if (vKind == 1) { vec3 dv = normalize(e), rx = normalize(cross(vec3(0., 1., 0.), dv)), uy = cross(dv, rx); p += (rx * q.x + uy * (q.y * 2. - 1.)) * .058 * s * (.94 + .06 * sin(t * 9. + ph)) + vec3(0., .012 * s, 0.); if (a < .01) p = aC; }
       else if (vKind == 2) { float k = uSmoke[i]; a = k; p += sd * (q.x * (.004 + .016 * q.y) + sin(q.y * 7. - t * 2.2 + ph) * .012 * q.y) + up * q.y * .17; if (k < .01) p = aC; }
-      else { float sw = sin(t * 3.1 + ph) * .10 + sin(t * 7.7 + ph * 2.) * .05; p += sd * (q.x * .055 * s + sw * q.y * q.y * .10) + up * q.y * .20 * s * (.82 + .18 * sin(t * 4.7 + ph * 3.) + .08 * sin(t * 13. + ph)); }
+      else { float sw = sin(t * 3.1 + ph) * .10 + sin(t * 7.7 + ph * 2.) * .05; p += sd * (q.x * .078 * s + sw * q.y * q.y * .10) + up * q.y * .19 * s * (.82 + .18 * sin(t * 4.7 + ph * 3.) + .08 * sin(t * 13. + ph)); }
       vA = i < 10 ? a * uWax : a; vQ = q; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
   const FLAME_F = `
     varying vec2 vQ, vS; varying float vA; flat varying int vKind;
@@ -482,7 +484,7 @@ const Room = (() => {
       if (vKind == 0) { float w = .78 * pow(clamp(y * 1.05, 0., 1.), .42) * pow(clamp(1. - y, 0., 1.), .72) * 1.45, d = abs(x) / max(w, .001), b = smoothstep(1., .55, d), core = smoothstep(.75, .1, d) * smoothstep(.06, .34, y) * smoothstep(1., .55, y); c = vec3(1., .42, .09) * b * .85 + vec3(1., .80, .42) * core; c *= smoothstep(0., .16, y); c += vec3(.10, .22, .75) * b * smoothstep(.30, .02, y) * .55; c *= 1. - .55 * exp(-x * x * 30.) * smoothstep(.30, .10, y); }
       else if (vKind == 1) { float r2 = x * x + (y * 2. - 1.) * (y * 2. - 1.); float g = max(1. - r2, 0.); c = vec3(1., .46, .14) * (g * g * g * .30 + pow(g, 12.) * .25); }
       else if (vKind == 2) { float g = max(1. - x * x, 0.); c = vec3(.26, .27, .30) * g * g * smoothstep(0., .08, y) * pow(1. - y, 1.3) * .7; }
-      else { float n = vn(vec2(x * 2.3 + vS.x * 9., y * 2.6 - vS.y * 1.9)) * .6 + vn(vec2(x * 5. - vS.x * 5., y * 5.5 - vS.y * 3.3)) * .4, w = pow(clamp(1. - y, 0., 1.), .8), k = smoothstep(.10, .75, (1. - abs(x) / max(w, .001)) * .95 + n * .75 - .42 - y * .30); c = mix(vec3(.85, .16, .02), vec3(1., .72, .26), k * k) * k * smoothstep(0., .10, y) * .85; }
+      else { float n = vn(vec2(x * 2.3 + vS.x * 9., y * 2.6 - vS.y * 1.9)) * .6 + vn(vec2(x * 5. - vS.x * 5., y * 5.5 - vS.y * 3.3)) * .4, w = pow(clamp(1. - y, 0., 1.), .8), k = smoothstep(.10, .85, (1. - abs(x) / max(w, .001)) * .90 + n * .85 - .44 - y * .28); c = mix(vec3(.62, .10, .012), vec3(1., .62, .20), k * k) * k * smoothstep(0., .16, y) * .72; }
       gl_FragColor = vec4(c * vA, 0.); }`;
   /* the flat panels: painted boards on the doors, velvet with stars behind the little world */
   const PAN_V = `attribute vec3 aOpen; attribute vec2 aLuv; varying vec2 vUv, vL; varying vec3 vO, vV; ${EYE} void main(){ vUv = uv; vL = aLuv; vO = aOpen; vV = eyeHere() - position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
@@ -521,13 +523,18 @@ const Room = (() => {
     const R = ny + (d.ledge ? 1 : 0), w = nx + 1; for (let j = 0; j < R; j++) for (let i = 0; i < nx; i++) { const a = j * w + i; I.push(a, a + 1, a + w + 1, a, a + w + 1, a + w); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UVs, 2)); g.setAttribute('aOpen', new T.Float32BufferAttribute(O, 3)); g.setAttribute('aLuv', new T.Float32BufferAttribute(L, 2)); g.setIndex(I); const o = new T.Mesh(g, mat); mat.userData.vr = false; mat.toneMapped = false; pivot[k].add(o); return o;
   }
-  const pic = (url, o = {}) => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const t = new T.Texture(im); t.flipY = false; t.colorSpace = o.srgb ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = o.tile ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.anisotropy = o.an || 1; t.minFilter = T.LinearMipmapLinearFilter; t.needsUpdate = true; ok(o.stack ? pile(im, o) : t); }; im.onerror = () => no(new Error('Room picture missing: ' + url)); im.src = url; });
+  const grab = async url => {
+    try { const r = await fetch(url); if (!r.ok) throw 0; return await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }
+    catch (e) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('Room picture missing: ' + url)); im.src = url; }); }
+  };
+  const pic = async (url, o = {}) => {
+    const im = await grab(url); if (o.stack) return pile(im, o); const t = new T.Texture(im); t.flipY = false; t.colorSpace = o.srgb ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = o.tile ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.anisotropy = o.an || 1; t.minFilter = T.LinearMipmapLinearFilter; if (im.close) t.onUpdate = () => { im.close(); t.onUpdate = null; }; t.needsUpdate = true; return t;
+  };
   /* three grey pictures one under the other become red, green and blue: that way webp cannot smear one into the next */
   function pile(im, o) { const w = im.width, h = im.height / 3 | 0, c = document.createElement('canvas'); c.width = w; c.height = h * 3; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const s = x.getImageData(0, 0, w, h * 3).data, d = new Uint8Array(w * h * 4), n = w * h * 4; for (let i = 0; i < n; i += 4) { d[i] = s[i]; d[i + 1] = s[i + n]; d[i + 2] = s[i + 2 * n]; d[i + 3] = 255; } const t = new T.DataTexture(d, w, h); t.colorSpace = T.NoColorSpace; t.wrapS = t.wrapT = o.tile ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = o.an || 1; t.needsUpdate = true; return t; }
   /* six small faces side by side in one picture */
-  const cube = url => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const n = im.height, f = []; for (let i = 0; i < 6; i++) { const c = document.createElement('canvas'); c.width = c.height = n; c.getContext('2d').drawImage(im, -i * n, 0); f.push(c); } const t = new T.CubeTexture(f); t.colorSpace = T.NoColorSpace; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.flipY = false; t.needsUpdate = true; ok(t); }; im.onerror = () => no(new Error('Room picture missing: ' + url)); im.src = url; });
+  const cube = async url => { const im = await grab(url), n = im.height, f = []; for (let i = 0; i < 6; i++) { const c = document.createElement('canvas'); c.width = c.height = n; c.getContext('2d').drawImage(im, -i * n, 0); f.push(c); } const t = new T.CubeTexture(f); t.colorSpace = T.NoColorSpace; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.flipY = false; t.needsUpdate = true; return t; };
 
-  const panels = {};
   function artMaterial(texture, gain = 1) { const m = new T.ShaderMaterial({ uniforms: { ...KEYS(U), tLit: { value: mats.chest ? mats.chest.uniforms.tLit.value : null }, uLm: { value: mats.chest ? mats.chest.uniforms.uLm.value : V3(1, 1, 1) }, uRect: { value: new T.Vector4(0, 0, 1, 1) }, uArt: { value: 1 }, tArt: { value: texture }, uGain: { value: gain } }, vertexShader: PAN_V, fragmentShader: PAN_F }); m.userData.vr = false; m.toneMapped = false; return m; }
 
   async function load(base = '/vr/room/', onProgress = () => { }) {
@@ -556,7 +563,7 @@ const Room = (() => {
   function lean(e) { const t = .5 - Math.sin(Math.asin(clamp(1 - 2 * e, -1, 1)) / 3), q = sst(0, .28, t), k = framed && q < 1 ? 1 - .25 * q : 0; for (let i = 4; i < 6; i++) part[i].makeScale(k, k, k).setPosition(0, -.5 * q * q, 0); }
   function candles(n) { want.n = n === null || n === undefined ? null : clamp(Math.round(n), 0, NC); }
   /* how bright each light is in each mood: lamp, fire, moon */
-  const MOOD = { doors: [1, 1, 1], fp: [.52, .95, .85], kn: [.34, .92, 1.25] }, WARM = { cand: [1, .55, .23], lamp: [1, .635, .335], fire: [1, .335, .085], moon: [.20, .37, .86] };
+  const MOOD = { doors: [1, 1, 1], fp: [.52, .95, .85], kn: [.34, .92, 1.25] }, WARM = { cand: V3(1, .55, .23), lamp: V3(1, .635, .335), fire: V3(1, .335, .085) };
   let cur = MOOD.doors, trip = 0, night = 0;
   function mood(dt) {
     const k = 1 - Math.exp(-dt * 1.6), n = want.n; now.lamp += (cur[0] - now.lamp) * k; now.fire += (cur[1] - now.fire) * k; now.moon += (cur[2] * (1 + .35 * night) - now.moon) * k; now.wax += ((n === null ? 0 : 1) - now.wax) * (1 - Math.exp(-dt * 5)); if (dt > 5) { now.wax = n === null ? 0 : 1; now.lamp = cur[0]; now.fire = cur[1]; now.moon = cur[2]; }
@@ -565,13 +572,13 @@ const Room = (() => {
   }
   const fli = (t, a, b) => .5 * Math.sin(t * 7.3 * a + b) * Math.sin(t * 3.1 * a + b * 2.1) + .3 * Math.sin(t * 13.7 * a + b * 1.3) * Math.sin(t * 1.7 + b) + .2 * Math.sin(t * 23.1 * a + b * 3.7);
   function update(dt, s) {
-    const t = U.uTime.value = s.time % 3600, kq = 1 - Math.pow(1 - clamp(s.k || 0, 0, 1), 6); cur = MOOD[s.mood] || MOOD.doors; night = s.night || 0; trip += ((s.trip || 0) - trip) * Math.min(1, dt * 2); mood(Math.min(dt, .1));
-    const calm = s.gentle ? .45 : 1, a = 1 + .10 * calm * fli(t, 1, 0), b = 1 + .10 * calm * fli(t, 1.13, 4.1), c = 1 + .06 * calm * fli(t, .8, 2.2), f = 1 + .17 * calm * fli(t, .62, 1.3) + .05 * Math.sin(t * .9); U.uFl.value.set(f, b, c, 1 + .05 * calm * fli(t, .9, 5.2)); const ab = (a + b) * .5, dn = U.uDawn.value = sst(.62, 1, night);
-    U.cCand.value.set(...WARM.cand).multiplyScalar(EX.cand * now.cand * ab); U.cLamp.value.set(...WARM.lamp).multiplyScalar(EX.lamp * now.lamp * (1 + (c - 1) * .5)); U.cFire.value.set(...WARM.fire).multiplyScalar(EX.fire * now.fire); U.cMoon.value.set(.20 + .16 * dn, .37 + .08 * dn, .86 - .16 * dn).multiplyScalar(EX.moon * now.moon * (1 + .5 * dn));
+    const t = U.uTime.value = s.time % 3600, kk = clamp(s.k || 0, 0, 1); cur = MOOD[s.mood] || MOOD.doors; night = s.night || 0; trip += ((s.trip || 0) - trip) * Math.min(1, dt * 2); mood(Math.min(dt, .1));
+    const calm = s.gentle ? .45 : 1, a = 1 + .10 * calm * fli(t, 1, 0), b = 1 + .10 * calm * fli(t, 1.13, 4.1), c = 1 + .06 * calm * fli(t, .8, 2.2), f = 1 + .17 * calm * fli(t, .62, 1.3) + .05 * Math.sin(t * .9); U.uFl.value.set(f, b, c, 1 + .05 * calm * fli(t, .9, 5.2)); const ab = (a + b) * .5, dn = U.uDawn.value = s.mood === 'kn' ? sst(.62, 1, night) : 0;
+    U.cCand.value.copy(WARM.cand).multiplyScalar(EX.cand * now.cand * ab); U.cLamp.value.copy(WARM.lamp).multiplyScalar(EX.lamp * now.lamp * (1 + (c - 1) * .5)); U.cFire.value.copy(WARM.fire).multiplyScalar(EX.fire * now.fire); U.cMoon.value.set(.20 + .16 * dn, .37 + .08 * dn, .86 - .16 * dn).multiplyScalar(EX.moon * now.moon * (1 + .5 * dn));
     U.uAmb.value.set(.0150, .0098, .0066).multiplyScalar(EX.amb * (.45 + .55 * now.lamp)); U.cWarm.value.copy(U.cLamp.value).multiplyScalar(EX.near).addScaledVector(U.cFire.value, EX.nearFire * f);
     /* the little world lights its box: snow blue, forest gold, or whatever the mushrooms say */
-    const w = trip * trip, h = t * .35; ic.set(s.mood === 'kn' ? .34 : 1, s.mood === 'kn' ? .50 : .74, s.mood === 'kn' ? 1 : .42); if (w > .001) { ic.x += (.5 + .5 * Math.sin(h) - ic.x) * w * .8; ic.y += (.5 + .5 * Math.sin(h + 2.1) - ic.y) * w * .8; ic.z += (.5 + .5 * Math.sin(h + 4.2) - ic.z) * w * .8; } U.cIn.value.copy(ic).multiplyScalar(EX.inner * U.uOpen.value * (s.mood === 'doors' ? .5 : 1) * (1 + 1.2 * Math.max(w, kq)));
-    const g = s.gentle ? 0 : kq; U.uK.value = g; U.uKT.value = t; U.uTrip.value = trip; const tk = s.gentle ? kq : 0; U.uTint.value.set(.5 + .5 * Math.sin(h), .5 + .5 * Math.sin(h + 2.1), .5 + .5 * Math.sin(h + 4.2)).multiplyScalar(tk * .16);
+    const w = trip * trip, h = t * .35; ic.set(s.mood === 'kn' ? .34 : 1, s.mood === 'kn' ? .50 : .74, s.mood === 'kn' ? 1 : .42); if (w > .001) { ic.x += (.5 + .5 * Math.sin(h) - ic.x) * w * .8; ic.y += (.5 + .5 * Math.sin(h + 2.1) - ic.y) * w * .8; ic.z += (.5 + .5 * Math.sin(h + 4.2) - ic.z) * w * .8; } U.cIn.value.copy(ic).multiplyScalar(EX.inner * U.uOpen.value * (s.mood === 'doors' ? .5 : 1) * (1 + .55 * Math.max(w, kk)));
+    const g = s.gentle ? 0 : kk; U.uK.value = g; U.uKT.value = t; U.uTrip.value = trip; const tk = s.gentle ? kk : 0; U.uTint.value.set(.5 + .5 * Math.sin(h), .5 + .5 * Math.sin(h + 2.1), .5 + .5 * Math.sin(h + 4.2)).multiplyScalar(tk * .16);
     if (s.snap) { U.tSnap.value = s.snap.isTexture ? s.snap : s.snap.texture || Room.blank; U.uHasSnap.value = 1; } else U.uHasSnap.value = 0;
   }
   /* overall strength of each lamp. One place to make the room lighter or darker */
