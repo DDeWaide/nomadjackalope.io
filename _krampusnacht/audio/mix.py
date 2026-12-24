@@ -78,6 +78,8 @@ for k,x in L.items(): y=np.concatenate([x[-P:],x,x[:P]]); lp[k]=[round((pos+P)/S
 a=np.concatenate(out); os.makedirs('../page',exist_ok=True)
 def enc(x,ch,p,br): subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(SR),'-ac',str(ch),'-i','-','-b:a',br,p],input=x.astype(np.float32).tobytes(),check=True); print(p,len(x)/SR,os.path.getsize(p)//1024,'KB')
 enc(a,1,'../page/sfx.mp3','88k'); mus={}
-for k,n,db,s in (('calm','mus_calm1',-20,78.4),('fight','mus_fight1',-17,60)):
-    x=load(n,2)[:int(s*SR)]; b=filt(x,'low',160); x=x+.25*np.tanh(b*3); y=loop(x,db,2.2); z=np.concatenate([y[-P:],y,y[:P]]); mus[k]=[.25,round(len(y)/SR,4)]; enc(z,2,f'../page/{k}.mp3','112k')
+marks=json.load(open('marks.json'))
+for k,n,db,ch,br in (('calm','village',-18.5,2,'112k'),('fight','bells',-16.5,2,'112k'),('indoors','musicbox',-20.5,1,'80k')): # carols made by score.py; the last notes already ring on over the start
+    p=subprocess.run(['ffmpeg','-v','error','-i',f'raw/mus_{n}.wav','-f','f32le','-ac','2','-ar',str(SR),'-'],capture_output=True).stdout; x=np.frombuffer(p,np.float32).reshape(-1,2); x=x if ch==2 else x.mean(1); b=filt(x,'low',160); x=x+.18*np.tanh(b*3); r=np.sqrt((x**2).mean()); y=np.tanh(x*10**(db/20)/r*.9)/.9; z=np.concatenate([y[-P:],y,y[:P]]); mus[k]=[.25,round(len(y)/SR,4)]; enc(z,ch,f'../page/{k}.mp3',br); print(k,'peak',round(float(np.abs(y).max()),2))
+v=marks['village']; mus['wish']=v['wish']; mus['carols']=[0,v['rest'],v['deck'],v['wish'],v['tann']]
 json.dump({'clips':idx,'loops':lp,'music':mus},open('../page/sfx.json','w')); print({k:len(v) for k,v in idx.items()})

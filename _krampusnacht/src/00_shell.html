@@ -60,7 +60,9 @@ h1{font:800 clamp(48px,14.6vw,148px)/.86 var(--gothic);margin:0;letter-spacing:-
 @keyframes bump{30%{transform:scale(1.35) rotate(-9deg)}60%{transform:scale(.92) rotate(6deg)}}
 #dial{width:64px;height:64px;display:block}
 #tools{display:flex;justify-content:flex-end;gap:8px}
-#tools button{pointer-events:auto;width:44px;height:44px;border-radius:50%;background:rgba(9,20,44,.62);display:grid;place-items:center}
+#tools button{pointer-events:auto;position:relative;width:48px;height:48px;border-radius:50%;background:rgba(9,20,44,.66);box-shadow:inset 0 0 0 2px rgba(234,241,251,.34);display:grid;place-items:center}
+#tools kbd{display:none}
+body.keys #tools kbd{display:block;position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);font:15px/1 var(--text);text-shadow:0 1px 5px #081226,0 0 2px #081226}
 #tools svg{width:22px;height:22px}
 #life{position:absolute;left:16px;top:74px;display:flex;gap:4px;align-items:flex-end;filter:drop-shadow(0 2px 4px rgba(5,10,24,.75))}
 #life i{width:8px;height:18px;border-radius:2px 2px 1px 1px;background:linear-gradient(90deg,#fff7e4,#d9c49a);position:relative;transition:height .3s}
@@ -105,7 +107,7 @@ body.keys .pad kbd{display:block;position:absolute;top:calc(100% + 5px);left:50%
   <div id="top">
     <div id="sack"><svg viewBox="0 0 38 42"><path d="M13 12C4 18 1 28 4 35c2 6 28 7 31 0 3-8-2-18-10-23z" fill="#a9783f"/><path d="M13 12C4 18 1 28 4 35c1 3 6 4 11 5-6-9-4-20 2-28z" fill="#7d5528"/><path d="M12 3l3 8h9l4-8-5 3-4-4-3 4z" fill="#c79352"/><path d="M12 11q7 4 14 0" stroke="#5c1015" stroke-width="3" fill="none" stroke-linecap="round"/></svg><span id="got">0</span><small id="of">of 17</small></div>
     <svg id="dial" viewBox="-40 -40 80 80" aria-label="Hours until dawn"><circle r="36" fill="#0c1a38" stroke="#c9a15a" stroke-width="3.5"/><path id="arc" fill="#e2571e" opacity=".85"/><g fill="#eaf1fb" font-family="Grenze Gotisch,Georgia,serif" font-weight="700" font-size="16" text-anchor="middle"><text y="-19">XII</text><text x="23" y="5">III</text><text y="31">VI</text></g><path id="hand" d="M-2.2 6L0-27L2.2 6z" fill="#ffd894"/><circle r="4" fill="#c9a15a"/></svg>
-    <div id="tools"><button id="bSnd" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="#eaf1fb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#eaf1fb"/><path id="wav" d="M16.5 8.5q3 3.5 0 7M19 6q5 6 0 12"/></svg></button><button id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="#eaf1fb"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button></div>
+    <div id="tools"><button id="bSnd" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="#eaf1fb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#eaf1fb"/><path id="wav" d="M16.5 8.5q3 3.5 0 7M19 6q5 6 0 12"/></svg><kbd>M</kbd></button><button id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="#eaf1fb"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><kbd>Esc</kbd></button></div>
   </div>
   <div id="life" aria-label="Health"></div>
   <div id="say"></div>
@@ -117,6 +119,16 @@ body.keys .pad kbd{display:block;position:absolute;top:calc(100% + 5px);left:50%
 
 <style>
 #pause,#end{z-index:6;justify-content:center;gap:20px;background:rgba(6,13,30,.74)}
+#pause{gap:14px}
+#pause .go,#ends .go{border-radius:999px;min-width:min(250px,70vw)}
+#pause h2{margin-bottom:2px}
+#pause p{margin:0 0 12px;font-size:19px;text-shadow:0 1px 8px #081226}
+.alt{display:inline-block;min-width:min(250px,70vw);min-height:50px;font:500 24px/1 var(--gothic);color:var(--snow);padding:12px 26px 14px;border-radius:999px;background:rgba(9,20,44,.72);box-shadow:inset 0 0 0 2px rgba(234,241,251,.34)}
+.alt:active{transform:translateY(2px)}
+#credit{position:absolute;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom,0px));font-size:14px;opacity:.6}
+@media (hover:hover){.alt:hover{box-shadow:inset 0 0 0 2px var(--fire);color:#fff6e6}}
+#ends{display:flex;flex-wrap:wrap;gap:12px 16px;justify-content:center;align-items:center}
+@media (max-height:480px){#pause{display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;gap:12px 16px}#pause h2,#pause p{grid-column:1/-1;margin:0}#pause .alt{min-width:220px}}
 #pause h2,#end h2{font:800 clamp(44px,10vw,84px)/.92 var(--gothic);margin:0;text-shadow:0 0 40px rgba(255,150,60,.35)}
 #end{justify-content:space-between;padding-block:clamp(24px,7vh,70px) clamp(22px,6vh,56px);background:linear-gradient(180deg,rgba(6,13,30,.8) 0,rgba(6,13,30,.12) 40%,rgba(6,13,30,.08) 52%,rgba(6,13,30,.88) 100%)}
 #end>div:last-child{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%}
@@ -125,11 +137,11 @@ body.keys .pad kbd{display:block;position:absolute;top:calc(100% + 5px);left:50%
 #tally>div{font:800 clamp(36px,9.4vw,68px)/.95 var(--gothic);color:var(--fire)}
 #tally small{display:block;font:clamp(14px,3.9vw,17px)/1.25 var(--text);color:var(--snow);margin-top:6px}
 </style>
-<section id="pause" class="veil" hidden><h2>The night waits</h2><button id="resume" class="go">Go on</button></section>
+<section id="pause" class="veil" role="dialog" aria-modal="true" aria-labelledby="pTitle" hidden><h2 id="pTitle">The night waits</h2><p id="pText"></p><button id="resume" class="go">Go on</button><button id="over" class="alt">Start over</button><button id="pSnd" class="alt">Sound: on</button><button id="quit" class="alt">Exit the game</button><small id="credit">Old carols, played with recordings from VSCO 2 CE and FluidR3 GM (CC BY 3.0)</small></section>
 <section id="end" class="veil" hidden>
   <div><h2 id="eTitle"></h2><p id="eText"></p></div>
   <div><div id="tally"><div><span id="eKids"></span><small>children taken</small></div><div><span id="eFell"></span><small>villagers felled</small></div><div><span id="eWreck"></span><small>things smashed</small></div><div><span id="eTime"></span><small>time</small></div></div>
-  <button id="again" class="go">Another night</button></div>
+  <div id="ends"><button id="again" class="go">Another night</button><button id="quit2" class="alt">Exit the game</button></div></div>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>

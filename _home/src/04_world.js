@@ -49,7 +49,7 @@ const World = {
       if (a > -60) for (let y = 0; y < gh; y += 3) { const n = Math.sin(y * .31) * 13 + Math.sin(y * .93 + 2) * 9 + Math.sin(y * 2.7) * 6, X = Math.round(a + n), w = Math.round(a) + 44 - X; if (w > 0) Q.rect(X, y0 + y, w, 3, wrap(cam + X, 512), r[0] + y, w, 3, L[0], L[1], L[2], D.near); }
     }
     Q.flush();
-    if (!PIC.k) return;
+    if (!PIC.k || !PIC.l) return;         // things and their glows come in two pictures; draw nothing until both are here
     // everything that stands behind him, farthest first
     let kOn = false; const on = k => { if (k !== kOn) { Q.use('sprite', k ? PIC.k : PIC.l, !k); kOn = k; } };
     if (this.poles.length) {             // wires hang between the poles

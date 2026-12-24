@@ -1,9 +1,10 @@
 /* ---------- 6. Sound: recorded voices, blows, fire and music ---------- */
+const TRACKS = ['calm', 'fight', 'indoors']; // the village carols, Carol of the Bells for a fight, a music box indoors
 const Snd = {
   on: true, ctx: null, raw: null, buf: null, mus: {}, last: {}, turn: {}, live: 0,
   async load() { // decoded before the first tap, so the night starts with sound
     const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!O) return; const dec = async (src, ch, hz = 32000) => { const r = await fetch(src + VER); if (!r.ok) throw new Error(src); const a = await r.arrayBuffer(); return new Promise((ok, no) => { const p = new O(ch, 1, hz).decodeAudioData(a, ok, no); if (p && p.catch) p.catch(no); }); };
-    try { this.map = await (await fetch('sfx.json' + VER)).json(); this.buf = await dec('sfx.mp3', 1); this.beds(); this.mus.calm = await dec('calm.mp3', 2, PHONE ? 24000 : 32000); this.mus.fight = await dec('fight.mp3', 2, PHONE ? 24000 : 32000); this.music(); } catch (e) { console.warn('sound', e); }
+    try { this.map = await (await fetch('sfx.json' + VER)).json(); this.buf = await dec('sfx.mp3', 1); this.beds(); for (const k of TRACKS) { this.mus[k] = await dec(k + '.mp3', 2, PHONE ? 22050 : 32000); this.music(); } } catch (e) { console.warn('sound', e); }
   },
   start() { // called from every tap and key press, because phones suspend audio freely
     if (!this.ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { } this.ctx = new A({ latencyHint: 'interactive' }); this.build(); this.keepAlive(); this.beds(); this.music(); }
@@ -19,7 +20,10 @@ const Snd = {
     const rl = c.sampleRate * 2.2, ir = c.createBuffer(2, rl, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let y = 0; for (let i = 0; i < rl; i++) { const t = i / rl; y += (Math.random() * 2 - 1 - y) * mix(.5, .08, t); d[i] = y * Math.pow(1 - t, 3); } } const rv = c.createConvolver(); rv.buffer = ir; rv.connect(this.gain(.7, this.out)); this.wet = this.gain(1, rv);
   },
   beds() { if (!this.ctx || !this.buf || this.fire) return; for (const k of ['fire', 'wind', 'mob']) { const [t, d] = this.map.loops[k], s = this.ctx.createBufferSource(); s.buffer = this.buf; s.loop = true; s.loopStart = t; s.loopEnd = t + d; const g = this[k] = this.gain(0, this.bed); s.connect(g); s.start(0, t + Math.random() * d * .5); } },
-  music() { if (!this.ctx) return; for (const k of ['calm', 'fight']) if (this.mus[k] && !this['m_' + k]) { const [t, d] = this.map.music[k], s = this.ctx.createBufferSource(); s.buffer = this.mus[k]; s.loop = true; s.loopStart = t; s.loopEnd = t + d; const g = this['m_' + k] = this.gain(0, this.song); s.connect(g); s.start(0, t); } },
+  music() { if (!this.ctx) return; for (const k of TRACKS) if (this.mus[k] && !this['m_' + k]) { this['m_' + k] = this.gain(0, this.song); this.cue(k); } },
+  cue(k, at = 0) { // start a tune from a chosen spot, letting go of whatever it was playing
+    if (!this.ctx || !this['m_' + k]) return; const n = this.ctx.currentTime, old = this['s_' + k], [t, d] = this.map.music[k], s = this.ctx.createBufferSource(), g = this.gain(1, this['m_' + k]); if (old) { old.g.gain.setTargetAtTime(0, n, .12); old.s.stop(n + .8); g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(1, n + .06); } s.buffer = this.mus[k]; s.loop = true; s.loopStart = t; s.loopEnd = t + d; s.connect(g); s.onended = () => g.disconnect(); s.start(0, t + at); this['s_' + k] = { s, g };
+  },
   mute(v) { this.on = !v; if (this.ctx) this.out.gain.setTargetAtTime(v ? 0 : 1, this.ctx.currentTime, .05); if (this.tag) v ? this.tag.pause() : this.tag.play().catch(() => { }); },
   // one recording. i: which take (otherwise they take turns), r: speed, x: where it is on the ground
   clip(name, o = {}) {
@@ -44,10 +48,14 @@ const Snd = {
       case 'growl': c('growl', { v: .85 * v, gap: .8, wet: .2, r: .94, max: o.long ? 9 : 1.8 }); break; case 'roar': c('roar', { v: 1.25 * v, wet: .35, r: .95, must: 1 }); break; case 'grunt': c('grunt', { v: .7 * v, gap: .3, r: .92 }); break;
       case 'squeal': c('kid', { i: o.i, r: o.r, v: .68 * v, delay: o.delay, wet: .25, must: 1 }); break; case 'mmph': c('sack', { i: o.i, r: o.r, v: .75, must: 1 }); break;
       case 'hurt': c('jab', { v: .8 * v }); c('grunt', { v: .5 * v, gap: .5, r: .9 }); break; case 'door': c('door', { v: .9, wet: .15 }); break;
-      case 'bell': for (let i = 0; i < (o.n || 1); i++) c('bell', { v: .95, delay: i * 2.1, wet: .3, must: 1 }); break; case 'win': this.play('roar'); this.play('bell', { n: 1 }); break; case 'lose': this.play('growl', { long: 1 }); break;
+      case 'bell': for (let i = 0; i < (o.n || 1); i++) c('bell', { v: .95, delay: i * 2.1, wet: .3, must: 1 }); break; case 'win': this.play('roar'); this.play('bell', { n: 1 }); this.mood = 'calm'; this.war = false; this.cue('calm', this.map ? this.map.music.wish : 0); break; /* We Wish You a Merry Christmas */ case 'lose': this.play('growl', { long: 1 }); break;
     }
   },
-  tick(dt, { room, fireNear, mob, title }) {
-    if (!this.ctx || this.ctx.state !== 'running') return; const n = this.ctx.currentTime; if (n < (this.tk || 0)) return; this.tk = n + .12; const to = (g, v, k = .6) => g && g.gain.setTargetAtTime(v, n, k); to(this.wind, room ? .1 : .34); to(this.fire, .12 + fireNear * (room ? .75 : .85)); to(this.mob, Math.min(.42, mob * .07)); const h = this.heat = damp(this.heat || 0, mob > 1 ? 1 : mob ? .55 : 0, mob ? 3 : .5, .12); to(this.m_calm, mix(1, .0, h) * (title ? 1 : .85), .5); to(this.m_fight, h * .95, .4); to(this.song, G.slow > 0 ? .5 : .85, .15);
+  tick(dt, { room, fireNear, mob, close, title }) {
+    /* One tune at a time, and each gets a fair run. Outdoors the carols take turns, each from its first bar. Carol of the Bells
+       comes in when a crowd closes round him and stays a good while. Indoors a music box plays. */
+    this.since = (this.since || 0) + dt; const now = title ? 'title' : this.war && room === this.was ? (close > 1 ? this.quiet = 0 : this.quiet += dt, this.quiet > 3 && this.since > 11 ? '' : 'fight') : ''; let want = now; if (!want) { this.hot = close > 2 && room === this.was ? (this.hot || 0) + dt : 0; want = this.hot > .4 && this.since > (room ? 1.5 : 7) ? 'fight' : room ? 'indoors' : 'calm'; } this.was = room; this.war = want === 'fight';
+    if (want !== this.mood && this.map && this.map.music) { const m = this.map.music, from = this.mood; this.mood = want; this.since = 0; this.hot = this.quiet = 0; if (want === 'fight') this.cue('fight'); else if (want === 'indoors') this.cue('indoors'); else if (want === 'calm') { this.turnC = from === 'title' || from === undefined ? 0 : ((this.turnC || 0) + 1) % m.carols.length; this.cue('calm', m.carols[this.turnC]); } }
+    if (!this.ctx || this.ctx.state !== 'running') return; const n = this.ctx.currentTime; if (n < (this.tk || 0)) return; this.tk = n + .12; const to = (g, v, k = .6) => g && g.gain.setTargetAtTime(v, n, k); to(this.wind, room ? .1 : .34); to(this.fire, .12 + fireNear * (room ? .75 : .85)); to(this.mob, Math.min(.42, mob * .07)); const M = this.mood; to(this.m_calm, M === 'calm' ? .9 : M === 'title' ? 1 : 0, M === 'calm' ? .12 : .35); to(this.m_indoors, M === 'indoors' ? .95 : 0, M === 'indoors' ? .1 : .3); to(this.m_fight, M === 'fight' ? .95 : 0, M === 'fight' ? .08 : .45); to(this.song, G.slow > 0 ? .5 : .85, .15);
   }
 };

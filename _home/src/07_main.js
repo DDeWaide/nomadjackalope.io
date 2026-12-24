@@ -31,6 +31,6 @@ async function start() {
   canvas.addEventListener('webglcontextrestored', () => { wake(); Q.size(V.w, V.h); for (const n in Pics) texture(Pics[n][0], Pics[n][1], n); shown = dirty = true; });
   const load = (n, rep) => picture(n + '.webp').then(im => { if ((n === 'doom' || n === 'dawn') && Pics[n]) return; Pics[n] = [im, rep]; texture(im, rep, n); dirty = true; });
   requestAnimationFrame(t => { last = t; loop(t); canvas.classList.add('up'); });
-  await Promise.all([load('jack'), load('far', true), load('near', true), load('k')]); ['l', 'village', 'doom', 'dawn'].forEach(n => load(n));
+  await Promise.all([load('jack'), load('far', true), load('near', true), load('k'), load('l')]); ['village', 'doom', 'dawn'].forEach(n => load(n));
 }
 start().catch(e => { console.error(e); if (!PIC.jack) document.documentElement.classList.remove('walking'); });
