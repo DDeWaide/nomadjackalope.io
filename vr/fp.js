@@ -1778,12 +1778,13 @@ function vkNear(ray, x, y0, y1, z) { /* how far the ray passes from an upright t
 }
 function vkPickThing(ray) {
   let b = null, bs = 1; const see = (k, o, X, Z, y0, y1, r, w = 1) => { const s = vkNear(ray, X, y0, y1, Z) / r * w; if (s < bs) { bs = s; b = { k, o, x: X, z: Z }; } };
-  if (G.ready) see('climb', 0, STOCKS.x, STOCKS.z, .4, 2, 2.4, .5); for (const s of shrooms) if (s.st === 'up') { const h = lift(s.x, s.z); see('mush', s, s.x, s.z, h, h + 1, 1.15, .7); } for (const q of finds) if (q.st === 'lie') see('find', q, q.x, q.z, q.m.position.y, q.m.position.y + .4, 1.1, .7); if (wanted()) for (const d of DEER.list) if (d.st === 'graze' && !d.gone) see('deer', d, d.x, d.z, d.y + .3, d.y + 1.6, 1.4, .8); if (!G.parked) for (const t of forest.trees) if (!t.st) see('tree', t, t.x, t.z, t.y, t.y + 2.6 * t.s, 1.0); return b;
+  if (G.ready) see('climb', 0, STOCKS.x, STOCKS.z, .4, 2, 2.4, .5); for (const s of shrooms) if (s.st === 'up') { const h = lift(s.x, s.z); see('mush', s, s.x, s.z, h, h + 1, 1.15, .7); } for (const q of finds) if (q.st === 'lie') see('find', q, q.x, q.z, q.m.position.y, q.m.position.y + .4, 1.1, .7); if (wanted()) for (const d of DEER.list) if (d.st === 'graze' && !d.gone) see('deer', d, d.x, d.z, d.y + .3, d.y + 1.6, 1.4, .8); if (!G.parked) for (const t of forest.trees) if (!t.st) see('tree', t, t.x, t.z, t.y, t.y + 4.2 * t.s, 1.2); return b;
 }
+let vkOver = false;
 function vkGround(ray) { const o = ray.o, d = ray.d; if (d.y > -.02) return null; let h = K.y; for (let i = 0; i < 3; i++) { const t = (h - o.y) / d.y; h = groundH(o.x + d.x * t, o.z + d.z * t); } const t = (h - o.y) / d.y; return [o.x + d.x * t, o.z + d.z * t]; }
-function vkTap(ray) { /* tap() of the flat game with a ray in place of a screen point */
+function vkTap(ray, spot) { /* tap() of the flat game with a ray in place of a screen point */
   if (G.mode === 'fly') { drop(); return; } if (G.mode !== 'play') return; if (K.act && K.act.k === 'chop') { beat(); const q = vkPickThing(ray); if (!q || (q.k === 'tree' && q.o === K.act.tree)) return; }
-  const q = vkPickThing(ray); if (q) { send(q); mark(q.x, q.z, 0xffd766); return; } const g = vkGround(ray); if (g) { const l = Math.hypot(...g), e = EDGE - .5; if (l > e) { g[0] *= e / l; g[1] *= e / l; } send({ k: 'spot', x: g[0], z: g[1] }); mark(g[0], g[1], 0xfff3dc); }
+  const q = vkPickThing(ray); if (q) { send(q); mark(q.x, q.z, 0xffd766); return; } const g = spot ? [spot.x, spot.z] : vkGround(ray); if (g) { const l = Math.hypot(...g), e = EDGE - .5; if (l > e) { g[0] *= e / l; g[1] *= e / l; } send({ k: 'spot', x: g[0], z: g[1] }); mark(g[0], g[1], 0xfff3dc); }
 }
 /* hints name the hands he has now, not a finger or a mouse */
 { const hint0 = hint, W = { first: 'Point at a tree and pull the trigger. He will go and fell it.', creep: 'Hold a grip to creep while their heads are down. Let go when they look up.', edge: 'Close enough. Hold a grip to creep, and let go when they look up.', beat: 'Pull again just as the axe lands: one clean stroke does the work of two.', fly: 'The stick steers. Pull the trigger when the ring turns gold.' },
@@ -1823,7 +1824,7 @@ return {
     { last: 1, go: () => { G.mode = 'title'; reset(); G.mode = 'title'; vkYaw = null; } }]; },
   scene: () => scene, sun: () => scene === forest.scene ? sun : moonL, sky: () => vkSky,
   input(i) {
-    if (G.mode === 'play') { const m = Math.hypot(i.mx, i.mz); In.x = i.mx; In.z = i.mz; In.creep = !!i.act2Held && m > .05; if (i.act2Held && m < .05 && i.act2) { const d = nearHerd(); if (d) send({ k: 'stalk', o: d, x: d.x, z: d.z }); } if (!i.act2Held && !i.actHeld && In.go && In.go.k === 'stalk') letGo(); if (i.pick) vkTap(i.ray); else if (i.act) { In.axe = 1; press(); } if (!i.actHeld) In.axe = 0; }
+    if (G.mode === 'play') { const m = Math.hypot(i.mx, i.mz); In.x = i.mx; In.z = i.mz; In.creep = !!i.act2Held && m > .05; if (i.act2Held && m < .05 && i.act2) { const d = nearHerd(); if (d) send({ k: 'stalk', o: d, x: d.x, z: d.z }); } if (!i.act2Held && !i.actHeld && In.go && In.go.k === 'stalk') letGo(); if (i.pick) vkTap(i.ray, i.spot); else if (i.act) { In.axe = 1; press(); } if (!i.actHeld) In.axe = 0; if (i.ray && m < .1) { if (VR.frameN % 3 === 0) vkOver = !!vkPickThing(i.ray); i.on = vkOver; } }
     else if (G.mode === 'fly') { In.x = i.mx; In.z = 0; if (Math.abs(i.mx) > .08) F.want = null; else if (i.ray && !VR.stickUsed) { const c = course.at(F.s + 8), t = (c.y * .3 - i.ray.o.y) / i.ray.d.y, x = i.ray.o.x + i.ray.d.x * t - c.x, z = i.ray.o.z + i.ray.d.z * t - c.z; F.want = clamp(x * c.rx + z * c.rz, -TUNE.latMax, TUNE.latMax); } if (Math.abs(i.mx) > .08) VR.stickUsed = 1; if (i.act || i.pick || i.act2) press(); }
     else { In.x = In.z = 0; In.axe = 0; }
   },

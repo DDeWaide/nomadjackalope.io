@@ -41,7 +41,7 @@ Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2
 | Fliegenpilz, flight | about 223 | about 498,000 |
 | Krampusnacht, the most in four whole nights | 182 | 655,000 |
 
-- Processor time on that PC: 0.9 ms a frame in the flight, 0.3 ms a step in Krampusnacht.
+- Processor time on a desktop PC: 0.9 ms a frame in the flight, 0.3 ms a step in Krampusnacht.
 - Fliegenpilz's test player finishes the woods through the VR page (56 logs, 8 reindeer, 12 mushrooms, take-off after 226 seconds of play), the reckless one catches no reindeer, the pilot lights 40 of 40 chimneys and reaches the end.
 - Krampusnacht's test player takes 17 of 17 children. The wreck test leaves nothing standing and every child where it was.
 - Pictures: 484 MB as they arrive, 121 MB packed (33 pictures, 1.2 seconds on the desktop card). ASTC blocks from the page's shader were unpacked by another program: they differ from the picture that went in by 42 dB, which the eye does not see. The ASTC path itself has not run on a headset chip.

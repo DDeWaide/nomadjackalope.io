@@ -1535,8 +1535,9 @@ function vkRoute(x, z) { const n = NAV.get(G.room), i0 = clamp(Math.round((x - n
   const D = new Uint16Array(n.open.length).fill(65535), q = new Int32Array(n.open.length); let a = 0, e = 0; q[e++] = s; D[s] = 0; while (a < e) { const k = q[a++], i = k % n.nx, d = D[k] + 1; for (const m of [i > 0 ? k - 1 : -1, i < n.nx - 1 ? k + 1 : -1, k - n.nx, k + n.nx]) if (m >= 0 && m < D.length && n.open[m] && D[m] === 65535) { D[m] = d; q[e++] = m; } } return { n, D }; }
 function vkSteer(r) { const n = r.n, i0 = Math.round((K.x - n.x0) / CELL), j0 = Math.round((K.z - n.z0) / CELL); let b = 1e9, bx = 0, bz = 0; for (const [R_, w] of [[7, 1], [4, .6], [2, .3]]) for (let a = 0; a < 24; a++) { const t = a / 24 * TAU, dx = Math.cos(t), dz = Math.sin(t); let ok = 1, d = 65535; for (let s = 1; s <= R_; s++) { const i = Math.round(i0 + dx * s), j = Math.round(j0 + dz * s), k = j * n.nx + i; if (i < 0 || j < 0 || i >= n.nx || j >= n.nz || !n.open[k]) { ok = 0; break; } d = r.D[k]; } if (ok && d - w * R_ * .1 < b) { b = d - w * R_ * .1; bx = dx; bz = dz; } } return b < 65000 ? [bx, bz] : null; }
 function vkSend(g) { g.r = vkRoute(g.x, g.z); g.t = 0; g.best = 1e9; vkS.goal = g; }
-function vkTap(ray) {
-  const g = vkGround(ray), q = vkPick(ray); if (q && q.k === 'foe' && dist(q.o, K) < 5) { vkS.goal = null; attack(q); return; } if (q && q.k === 'kid' && Math.hypot(q.x - K.x, q.z - K.z) < 2.7) { vkS.goal = null; grab(); return; }
+let vkOver = false;
+function vkTap(ray, spot) {
+  const g = spot ? { x: spot.x, z: spot.z } : vkGround(ray), q = vkPick(ray); if (q && q.k === 'foe' && dist(q.o, K) < 5) { vkS.goal = null; attack(q); return; } if (q && q.k === 'kid' && Math.hypot(q.x - K.x, q.z - K.z) < 2.7) { vkS.goal = null; grab(); return; }
   if (q && q.k === 'thing' && Wreck.gap(q.o, K.x, K.z)[0] < 2.1) { vkS.goal = null; const [, dx, dz] = Wreck.gap(q.o, K.x, K.z); attack({ x: K.x + dx, z: K.z + dz }); return; } if (q) vkSend(q); else if (g) { if (G.room && g.z > G.room.D / 2 - .3 && Math.abs(g.x) < 2) { g.x = 0; g.z = G.room.D / 2 + 1; g.out = 1; } vkSend({ k: 'spot', ...g }); }
 }
 function vkWalk(dt) { /* each moment on the way to where the wand sent him */
@@ -1588,8 +1589,8 @@ return {
   },
   input(i) {
     if (G.mode !== 'play') { In.x = In.z = In.atk = 0; vkS.goal = null; return; } const m = Math.hypot(i.mx, i.mz); if (m > .05) { In.x = i.mx; In.z = i.mz; vkS.goal = null; } else if (!vkS.goal) In.x = In.z = 0;
-    if (i.pick && i.ray) vkTap(i.ray); else if (i.act) { vkS.goal = null; attack(null); } else if (i.actHeld && i.ray && m < .05 && (vkS.goal === null || vkS.goal.k === 'spot') && !K.atk) { const g = vkGround(i.ray); vkS.held = (vkS.held || 0) + 1; if (g && vkS.held % 9 === 0 && Math.hypot(g.x - K.x, g.z - K.z) > .8) vkSend({ k: 'spot', ...g }); } if (!i.actHeld) vkS.held = 0;
-    if (i.act2) { vkS.goal = null; grab(); } In.atk = i.actHeld && !i.ray && !vkS.goal ? 1 : 0;
+    if (i.ray && m < .1) { if (VR.frameN % 3 === 0) vkOver = !!vkPick(i.ray); i.on = vkOver; } if (i.pick && i.ray) vkTap(i.ray, i.spot); else if (i.act) { vkS.goal = null; attack(null); } else if (i.actHeld && i.ray && m < .05 && (vkS.goal === null || vkS.goal.k === 'spot') && !K.atk) { const g = i.spot ? { x: i.spot.x, z: i.spot.z } : vkGround(i.ray); vkS.held = (vkS.held || 0) + 1; if (g && vkS.held % 9 === 0 && Math.hypot(g.x - K.x, g.z - K.z) > .8) vkSend({ k: 'spot', ...g }); } if (!i.actHeld) vkS.held = 0;
+    if (i.act2) { vkS.goal = null; grab(); } In.atk = i.actHeld && (!i.ray || m >= .1) && !vkS.goal ? 1 : 0;
   },
   hud() {
     const h = vkHud; h.kids = G.kids; h.total = KIDS_TOTAL; h.hp = G.hp; h.t = clamp(G.t / NIGHT); h.say = vkS.say; h.hint = vkS.hint; h.mode = G.mode; h.room = G.room ? G.room.idx : -1; h.next = vkHasNext ? vkNext : null; h.kills = G.kills; const k = G.mode === 'play' ? reachable() : null; h.act = 'Strike'; h.act2 = k && !K.atk ? 'Into the sack' : null; h.mob = G.mob || 0; h.dawn = G.dawn; h.hurt = G.hurt;

@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'e1186ec9', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '3899bfad', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -308,7 +308,15 @@ VR.tick = (dt, xf = null) => {
 VR.warm = scene => { VR.eyes = true; try { VR.renderer.compile(scene, vrCam); } finally { VR.eyes = false; } };
 
 /* ---------- Hands, stick and pointer. Without a headset: keys and mouse ---------- */
-const inp = { mx: 0, mz: 0, act: 0, act2: 0, actHeld: 0, act2Held: 0, pick: 0, ray: null, pause: 0, hit: null };
+const inp = { mx: 0, mz: 0, act: 0, act2: 0, actHeld: 0, act2Held: 0, pick: 0, ray: null, spot: null, on: false, pause: 0, hit: null };
+/* the pointer meets the miniature's ground, or, on its way over things that stand at the side, one of the chest's inner walls. Then the ground
+   at the foot of that wall is the place he means, unless something stands in between */
+const spotV = new V3(), beadOn = { v: false };
+const boxHit = (o, d) => {
+  if (d.y < -.02) { const t = (.01 - o.y) / d.y; if (t > 0 && Math.abs(o.x + d.x * t) < WIN.x && Math.abs(o.z + d.z * t) < WIN.z) { inp.spot = null; return t; } }
+  let t = Infinity; if (Math.abs(d.x) > 1e-4) { const a = (Math.sign(d.x) * WIN.x - o.x) / d.x; if (a > 0) t = a; } if (d.z < -1e-4) t = Math.min(t, (-WIN.z - o.z) / d.z); if (!(t > 0 && t < 3)) return 0;
+  const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (y < -.03 || y > .36 || Math.abs(x) > WIN.x + .01 || z > WIN.z || z < -WIN.z - .01) return 0; inp.spot = spotV.set(x * .92, 0, z * .92).applyMatrix4(VR.toWorld); return t;
+};
 const hands = [0, 1].map(() => ({ src: null, on: false, m: new M4(), p: new V3(), d: new V3(0, 0, -1), was: {}, g: new THREE.Group(), side: '' }));
 const flatIn = { keys: {}, x: .5, y: .5, down: 0, click: 0, alt: 0, drag: null };
 let aimHand = 1; const ray0 = { o: new V3(), d: new V3() }, rayW = { o: new V3(), d: new V3() };
@@ -350,11 +358,11 @@ VR.input = (dt, xf) => {
     if (hands[0].fake || hands[1].fake) { } hands.forEach(h => { h.g.visible = false; });
   }
   /* what the pointer touches: a panel first, then the miniature's ground */
-  let far = 1.4, over = null; if (ray) { over = VR.uiHit ? VR.uiHit(ray, trig) : null; if (over) far = over.t; else if (ray.d.y < -.02) { const t = (.01 - ray.o.y) / ray.d.y, x = ray.o.x + ray.d.x * t, z = ray.o.z + ray.d.z * t; if (t > 0 && Math.abs(x) < WIN.x && Math.abs(z) < WIN.z) { far = t; inp.ray = rayW; rayW.o.copy(ray.o).applyMatrix4(VR.toWorld || rigS.matrixWorld); rayW.d.copy(ray.d).transformDirection(VR.toWorld || rigS.matrixWorld); } } }
+  let far = 1.4, over = null; if (ray) { over = VR.uiHit ? VR.uiHit(ray, trig) : null; if (over) far = over.t; else if (VR.stage) { const t = boxHit(ray.o, ray.d); if (t) { far = t; inp.ray = rayW; rayW.o.copy(ray.o).applyMatrix4(VR.toWorld); rayW.d.copy(ray.d).transformDirection(VR.toWorld); } } }
   if (trig && !over) { if (inp.ray && Math.hypot(inp.mx, inp.mz) < .1) inp.pick = 1; else inp.act = 1; } if (over) { inp.act = inp.pick = 0; }
-  const show = xf && ray && (over || inp.ray); beam.visible = bead.visible = !!show; if (show) { const h = hands[aimHand]; beam.matrixAutoUpdate = false; beam.matrix.copy(h.m).scale(_s.set(1, 1, far)); beam.matrixWorldNeedsUpdate = true; bead.position.copy(ray.o).addScaledVector(ray.d, far); }
+  const show = xf && ray && (over || inp.ray); beam.visible = bead.visible = !!show; if (show) { const h = hands[aimHand]; beam.matrixAutoUpdate = false; beam.matrix.copy(h.m).scale(_s.set(1, 1, far)); beam.matrixWorldNeedsUpdate = true; bead.position.copy(ray.o).addScaledVector(ray.d, far); const on = !!(over || (inp.ray && inp.on)); bead.scale.setScalar(on && !over ? 2.3 : 1); beam.material.uniforms.uA.value = on ? .95 : .5; if (on && !beadOn.v && !over) VR.buzz(.16, 14); beadOn.v = on; }
   if (inp.both && xf) VR.arrange && VR.arrange(dt, ls, rs); else if (VR.arranging) VR.arrange && VR.arrange(0, null, null);
-  if (VR.mode === 'play' && VR.cur && !inp.both) VR.cur.input(inp); if (inp.pause) VR.on && VR.on('pause');
+  inp.on = false; if (VR.mode === 'play' && VR.cur && !inp.both) VR.cur.input(inp); if (inp.pause) VR.on && VR.on('pause');
 };
 { const c = document.getElementById('c'), at = e => { flatIn.x = e.clientX / innerWidth; flatIn.y = e.clientY / innerHeight; };
   addEventListener('keydown', e => { if (e.repeat) return; flatIn.keys[e.code] = 1; if (e.code === 'Space') { flatIn.press = 1; e.preventDefault(); } if (e.code === 'KeyE') flatIn.alt = 1; if (e.code === 'Escape' || e.code === 'KeyP') flatIn.esc = 1; });
