@@ -6,11 +6,17 @@
 const PHYS = { g: 980, holdG: 220, holdT: 0.2, cut: 0.45, jumpV: 180, run: 104, maxFall: 420, coyote: 0.1, buffer: 0.12, dt: 1 / 60 };
 const PW = 10, PH = 20;                       // player hitbox
 
+// Events tell the scene what to show and play: [name, x, y, detail]. Planning copies of a state stay silent.
+//   jump, land {v, on}, step {on}, spring, hurt {dir, by}, die {by}, fall, respawn, toss, thud, box n, boxheal, crumble, score text
+//   stomp {type, combo, dir}, hit {type, dir, by}, poof {type, dir, by}, spray {dir, type}, drop, clue i, cocoa i, frenzy i, frenzyEnd,
+//   checkpoint i, thought {text, face, i}, exit, tick, deflect, dizzy, bubble, summon, bossjump, quake, bosshit, bossdown
 function emit(st, name, x, y, extra) { if (!st.sim) st.ev.push([name, x, y, extra]); }
 
-// Each enemy type is a skin on one of four behaviours: walker, floater, suit, drone.
-const ENEMY_KIND = { marmot: 'marmot', pheasant: 'marmot', germ: 'germ', dust: 'germ', suit: 'suit', drone: 'drone',
-  flea: 'hopper', kernel: 'hopper', rock: 'hopper', minirover: 'marmot' };
+// Each enemy type is a skin on one of five behaviours: walker, floater, suit, drone, hopper.
+const ENEMY_KIND = { marmot: 'marmot', pheasant: 'marmot', minirover: 'marmot', robodog: 'marmot',
+  germ: 'germ', dust: 'germ', orb: 'germ',
+  suit: 'suit', hazmat: 'suit', guard: 'suit', drone: 'drone',
+  flea: 'hopper', kernel: 'hopper', rock: 'hopper', can: 'hopper' };
 function makeEnemy(type, x, y) {
   const kind = ENEMY_KIND[type];
   if (kind === 'marmot') return { type: type, kind: kind, x: x, y: y, w: 14, h: 9, hp: 1, dir: -1, flash: 0 };
@@ -21,6 +27,14 @@ function makeEnemy(type, x, y) {
   if (kind === 'drone') return { type: type, kind: kind, x: x, y: y - 4, ox: x, oy: y - 4, w: 16, h: 8, hp: 1, dir: 1, cd: 0.8, flash: 0 };
   throw new Error('unknown enemy ' + type);
 }
+
+// How a boss is built. coat and corn are plain walkers. Another look can bring its own body, moves and picture:
+//   BOSS_LOOKS.door = { x, y, w, h, targets: [160, 204], attacks: ['bubbles', ...],
+//     step(lv, st, inp, dt, bossDef),          instead of stepBoss (which it may still call)
+//     draw(g, st, cam, scene), light(st, cam, scene), glow(g, st, cam, scene), down(g, st, cam, scene, t), assets: [...], downFor: seconds }
+// Everything is optional; what is missing falls back to the coat's.
+const BOSS_LOOKS = { coat: {}, corn: {} };
+function bossLook(def) { return (def && BOSS_LOOKS[def.look]) || BOSS_LOOKS.coat; }
 
 function newState(lv, hero, bossDef) {
   const st = {
@@ -37,8 +51,9 @@ function newState(lv, hero, bossDef) {
   lv.spawns.forEach((s) => st.ents.push(makeEnemy(s.type, s.x, s.y)));
   lv.pickups.forEach(() => st.taken.push(false));
   if (bossDef) {
-    st.boss = { x: 196, y: 128, w: 26, h: 52, hp: bossDef.hp, maxHp: bossDef.hp, state: 'intro', t: 0, seq: 0,
-      n: 0, vy: 0, air: false, inv: 0, flash: 0, target: 196, taunt: 0 };
+    const L = bossLook(bossDef), x = L.x === undefined ? 196 : L.x;
+    st.boss = { x: x, y: L.y || 128, w: L.w || 26, h: L.h || 52, hp: bossDef.hp, maxHp: bossDef.hp, state: 'intro', t: 0, seq: 0,
+      n: 0, vy: 0, air: false, inv: 0, flash: 0, target: x, taunt: 0 };
   }
   return st;
 }
@@ -82,22 +97,22 @@ function bumpBox(lv, st, tx, ty) {
   for (let i = 0; i < st.ents.length; i++) {      // whoever stood on it goes flying
     const e = st.ents[i];
     if (!e.gone && (e.kind === 'marmot' || e.kind === 'suit' || e.kind === 'hopper') &&
-        Math.abs(e.x - cx) < 14 && Math.abs(e.y - top) < 3) { damageEnemy(st, e, 9); addScore(st, 200, e.x, e.y - 14); }
+        Math.abs(e.x - cx) < 14 && Math.abs(e.y - top) < 3) { damageEnemy(st, e, 9, 'box', p.face); addScore(st, 200, e.x, e.y - 14); }
   }
 }
 
-function hurtPlayer(lv, st, n, srcX) {
+function hurtPlayer(lv, st, n, srcX, by) {
   const p = st.p;
   if (p.inv > 0 || p.frenzy > 0 || p.dead > 0 || st.done) return false;
   p.hp -= n; st.hits++;
   if (p.hp <= 0) {
     p.hp = 0; p.dead = 1.0; st.deaths++;
-    emit(st, 'die', p.x, p.y);
+    emit(st, 'die', p.x, p.y, st.sim ? null : { by: by, dir: p.x < srcX ? -1 : 1 });
     return true;
   }
   p.inv = 1.4; p.stun = 0.22; p.jumping = false;
   p.vx = (p.x < srcX ? -1 : 1) * 110; p.vy = -170; p.ground = false;
-  emit(st, 'hurt', p.x, p.y);
+  emit(st, 'hurt', p.x, p.y, st.sim ? null : { by: by, dir: p.x < srcX ? -1 : 1 });
   return true;
 }
 
@@ -176,6 +191,7 @@ function stepPlayer(lv, st, inp, dt) {
   const tx0 = Math.floor((p.x - PW / 2) / TILE), tx1 = Math.floor((p.x + PW / 2 - 0.01) / TILE);
   const wasGround = p.ground, fallV = p.vy;
   p.ground = false; p.ride = -1;
+  let on = T_EMPTY;                                 // what he stands on: footsteps and dust depend on it
   if (p.vy >= 0) {
     const ty = Math.floor(ny / TILE);
     for (let tx = tx0; tx <= tx1; tx++) {
@@ -189,7 +205,7 @@ function stepPlayer(lv, st, inp, dt) {
           if (!st.van[k]) { st.van[k] = { ph: 1, t: 0.45 }; emit(st, 'crumble', tx * TILE + 8, ty * TILE); }
         }
       }
-      if (land) { ny = ty * TILE; p.vy = 0; p.ground = true; }
+      if (land) { ny = ty * TILE; p.vy = 0; p.ground = true; on = t; }
     }
     if (!p.ground) {                                // lifts carry whoever lands on them
       for (let i = 0; i < lv.movers.length; i++) {
@@ -214,8 +230,8 @@ function stepPlayer(lv, st, inp, dt) {
   p.y = ny;
   if (p.ground) {
     st.combo = 0;
-    if (!wasGround && fallV > 150) emit(st, 'land', p.x, p.y);
-    if (Math.abs(p.vx) > 60) { p.stepT += dt; if (p.stepT > 0.2) { p.stepT = 0; emit(st, 'step', p.x - p.face * 4, p.y); } }
+    if (!wasGround && fallV > 150) emit(st, 'land', p.x, p.y, st.sim ? null : { v: fallV, on: on });
+    if (Math.abs(p.vx) > 60) { p.stepT += dt; if (p.stepT > 0.2) { p.stepT = 0; emit(st, 'step', p.x - p.face * 4, p.y, on); } }
   }
   // springs: anything that drops or walks onto one gets thrown up; holding A throws higher
   for (let i = 0; i < lv.springs.length; i++) {
@@ -235,7 +251,7 @@ function stepPlayer(lv, st, inp, dt) {
   }
   if (p.y > lv.h * TILE + 28) {
     p.hp -= 1; st.hits++;
-    if (p.hp <= 0) { p.hp = 0; p.dead = 1.0; st.deaths++; emit(st, 'die', p.x, lv.h * TILE); }
+    if (p.hp <= 0) { p.hp = 0; p.dead = 1.0; st.deaths++; emit(st, 'die', p.x, lv.h * TILE, st.sim ? null : { by: 'pit', dir: p.face }); }
     else {
       p.x = p.safeX; p.y = p.safeY; p.vx = 0; p.vy = 0; p.inv = 1.6; p.stun = 0.3; p.ride = -1;
       emit(st, 'fall', p.x, p.y);
@@ -245,9 +261,15 @@ function stepPlayer(lv, st, inp, dt) {
   for (let ty = Math.floor((p.y - PH + 2) / TILE); ty <= Math.floor((p.y - 1) / TILE); ty++) {
     for (let tx = Math.floor((p.x - 3) / TILE); tx <= Math.floor((p.x + 3) / TILE); tx++) {
       if (tileAt(lv, tx, ty) === T_HAZARD && p.y > ty * TILE + 8) {
-        hurtPlayer(lv, st, 1, tx * TILE + 8 + (p.vx >= 0 ? 6 : -6));
+        hurtPlayer(lv, st, 1, tx * TILE + 8 + (p.vx >= 0 ? 6 : -6), 'hazard');
       }
     }
+  }
+
+  // --- vents: a jet hurts only while it is on ---
+  for (let i = 0; i < lv.vents.length; i++) {
+    const v = lv.vents[i];
+    if (Math.abs(p.x - v.x) < PW / 2 + 6 && p.y > v.y - VENT_H + 4 && p.y - PH < v.y && ventOn(v, st.t)) hurtPlayer(lv, st, 1, v.x + (p.vx >= 0 ? 6 : -6), 'vent');
   }
 
   // --- throw a printout ---

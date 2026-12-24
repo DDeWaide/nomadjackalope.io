@@ -1,0 +1,100 @@
+{
+ "type": "sprite",
+ "cell": [
+  48,
+  48
+ ],
+ "cols": 6,
+ "anchor": [
+  24,
+  48
+ ],
+ "anims": {
+  "neutral": {
+   "f": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "fps": 6,
+   "loop": true
+  },
+  "suspicious": {
+   "f": [
+    3
+   ],
+   "fps": 1,
+   "loop": false
+  },
+  "alarmed": {
+   "f": [
+    4,
+    5
+   ],
+   "fps": 6,
+   "loop": true
+  },
+  "eureka": {
+   "f": [
+    6,
+    7
+   ],
+   "fps": 5,
+   "loop": true
+  },
+  "smug": {
+   "f": [
+    8
+   ],
+   "fps": 1,
+   "loop": false
+  },
+  "tired": {
+   "f": [
+    9,
+    9,
+    9,
+    9,
+    9,
+    10,
+    10,
+    10
+   ],
+   "fps": 3,
+   "loop": true
+  },
+  "mom": {
+   "f": [
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    12,
+    12
+   ],
+   "fps": 4,
+   "loop": true
+  },
+  "mom_firm": {
+   "f": [
+    13
+   ],
+   "fps": 1,
+   "loop": false
+  }
+ }
+}

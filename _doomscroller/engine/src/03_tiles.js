@@ -1,445 +1,289 @@
 // ---------------------------------------------------------------------------
-// Tiles. Each theme bakes a small tile set procedurally; a daily pack only
-// has to name the theme and a palette.
+// The body of a level. Ground, platforms and set dressing are painted once into
+// canvas strips of at most 2048 px; only what moves (hazards, vanishing blocks,
+// lifts, vents) is drawn live. Everything here is in world pixels (units x S).
 // ---------------------------------------------------------------------------
-const TILE = 16;
+const TPX = TILE * S, STRIP_W = 2048, STRIP_PAD = TPX;       // the strips start one tile left of the level, so shake never shows an end
+const GROUND_ROW = 8, GROUND_Y = GROUND_ROW * TPX;
 
-function rng(seed) {
-  let a = seed >>> 0;
-  return function () {
-    a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+function themePic(T, kind) {                              // 'tiles' -> 'tiles_street'
+  const l = (T && T.assets) || [];
+  for (let i = 0; i < l.length; i++) if (l[i].indexOf(kind + '_') === 0) return l[i];
+  return '';
+}
+
+// ---- dithered shadows -----------------------------------------------------------
+const SHADES = {};
+function shade(key, w, h, col, fn) {                      // fn(u, v) says how dark, 0..1, at u, v = 0..1
+  if (SHADES[key]) return SHADES[key];
+  const c = makeCanvas(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data, q = hexRgb(col);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const f = clamp(fn((x + 0.5) / w, (y + 0.5) / h), 0, 1) * 6, b = Math.floor(f), up = (f - b) * 16 > LDITHER[(x & 3) + ((y & 3) << 2)] ? 1 : 0, i = (y * w + x) * 4;
+    d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; d[i + 3] = Math.round((b + up) / 6 * 255);
+  }
+  g.putImageData(im, 0, 0);
+  SHADES[key] = c;
+  return c;
+}
+// The soft patch under anything that stands on the ground; w in px, rounded to a handful of sizes.
+function footShade(w) {
+  const k = Math.max(12, Math.min(144, Math.round(w / 12) * 12));
+  return shade('foot' + k, k, 7, '#05040c', (u, v) => 0.75 * Math.sqrt(Math.max(0, 1 - Math.pow(u * 2 - 1, 2))) * (1 - v));
+}
+
+// ---- where the set dressing goes ----------------------------------------------------
+// Props stand behind him on free, flat ground: never over an edge, a hazard, a vent, a spring, a checkpoint or the
+// exit, and not behind a pickup or the spot where an enemy waits. Lamps are placed first, in an even rhythm.
+// The first screen shows him clearly: nothing there in the colours of any of the episode's three heroes.
+const START_CLEAR = {
+  street: ['car', 'wood', 'stop'], lab: ['drum', 'gas', 'cage', 'crt', 'trolley'], farm: ['tractor', 'hay', 'crow', 'corn'], plant: ['barrier', 'cart', 'bags', 'blink'],
+  moon: ['flag', 'dish', 'slab', 'boulder', 'crate', 'sensor', 'camera'], closed: ['barrier', 'barrels', 'radsign', 'sandbags', 'mosaic'],
+  servers: ['coil', 'bed', 'mop', 'rack', 'laptop'], compound: ['bucket', 'mast', 'hose', 'tarp', 'barrier', 'sign', 'mixer'],
+};
+function placeProps(lv, T, sheet, seed, notFirst) {
+  const out = [], list = (T.props || []).filter((p) => partSize(sheet, p.part)[0]);
+  if (!list.length) return out;
+  const n = lv.w, flat = new Uint8Array(n), roof = new Uint8Array(n);        // flat: 1 = usable ground, roof: lowest thing hanging over it (row)
+  for (let x = 0; x < n; x++) {
+    flat[x] = lv.tiles[GROUND_ROW * n + x] === T_SOLID ? 1 : 0;
+    for (let y = 0; y < GROUND_ROW; y++) {
+      const t = lv.tiles[y * n + x];
+      if (t === T_SOLID || t === T_HAZARD) flat[x] = 0;
+      if (t !== T_EMPTY) roof[x] = y + 1;
+    }
+  }
+  const spoil = (x, r) => { const c = Math.floor(x / TILE); for (let k = c - r; k <= c + r; k++) if (k >= 0 && k < n) flat[k] = 0; };
+  lv.vents.forEach((v) => spoil(v.x, 1)); lv.springs.forEach((v) => spoil(v.x, 1)); lv.checkpoints.forEach((v) => spoil(v.x, 1));
+  if (lv.exit) spoil(lv.exit.x, 2);
+  spoil(lv.start.x, 0);
+  const r = rng(seed), taken = [];
+  const cost = (x, w, h) => {                             // how bad this spot is, 99 = impossible
+    const a = Math.floor((x - w / 2 + 3) / TPX), b = Math.floor((x + w / 2 - 3) / TPX);
+    if (a < 1 || b > n - 2) return 99;
+    for (let k = a; k <= b; k++) if (!flat[k]) return 99;
+    if (lv.tiles[GROUND_ROW * n + a - 1] !== T_SOLID || lv.tiles[GROUND_ROW * n + b + 1] !== T_SOLID) { if (w > 30) return 99; }
+    for (let k = 0; k < taken.length; k++) if (x + w / 2 + 5 > taken[k][0] && x - w / 2 - 5 < taken[k][1]) return 99;
+    let c = 0;
+    for (let k = 0; k < lv.pickups.length; k++) { const q = lv.pickups[k]; if (Math.abs(q.x * S - x) < w / 2 + 12 && q.y * S > GROUND_Y - h - 14) c += w < 30 ? 1.5 : 5; }
+    for (let k = 0; k < lv.spawns.length; k++) { const q = lv.spawns[k]; if (Math.abs(q.x * S - x) < w / 2 + 10 && q.y * S > GROUND_Y - h) c += 2.5; }
+    for (let k = a; k <= b; k++) if (roof[k] && roof[k] * TPX > GROUND_Y - h) c += 1.2;
+    return c;
   };
-}
-function hash2(x, y) {
-  let h = (x * 374761393 + y * 668265263) | 0;
-  h = (h ^ (h >>> 13)) * 1274126177;
-  return ((h ^ (h >>> 16)) >>> 0);
-}
-function R(g, x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); }
-
-const TILES = {};
-
-function speckle(g, r, cols, n) {
-  for (let i = 0; i < n; i++) {
-    R(g, (r() * TILE) | 0, (r() * TILE) | 0, 1 + ((r() * 2) | 0), 1, cols[(r() * cols.length) | 0]);
-  }
-}
-
-function buildTiles() {
-  // ---- street: snow over frozen ground -------------------------------------
-  (function () {
-    const set = { top: [], fill: [], plat: null, hazard: [] };
-    for (let v = 0; v < 3; v++) {
-      const r = rng(100 + v);
-      const f = makeCanvas(TILE, TILE), fg = f.getContext('2d');
-      R(fg, 0, 0, TILE, TILE, '#23233a');
-      speckle(fg, r, ['#2f2f4a', '#1b1b2e', '#2a2a44'], 14);
-      set.fill.push(f);
-      const t = makeCanvas(TILE, TILE), tg = t.getContext('2d');
-      tg.drawImage(f, 0, 0);
-      for (let x = 0; x < TILE; x++) {
-        const hgt = 4 + ((r() * 3) | 0);
-        R(tg, x, 0, 1, hgt, '#eef3ff');
-        R(tg, x, hgt, 1, 1, '#b9c6ea');
-        if (r() < 0.25) R(tg, x, hgt + 1, 1, 1, '#8794c4');
+  const put = (p, first) => {
+    const s = partSize(sheet, p.part), w = s[0], h = s[1];
+    let at = first ? 4 + r() * p.every * 0.6 : r() * p.every;
+    while (at < n - 2) {
+      let best = 6, bx = -1;
+      for (let k = 0; k < 9; k++) {
+        const x = Math.round((at + ((k & 1) ? 1 : -1) * ((k + 1) >> 1) * 0.8 + 0.5) * TPX), c = cost(x, w, h) + k * 0.25;
+        if (notFirst && x - w / 2 < 6.5 * TPX && notFirst.indexOf(p.part) >= 0) continue;
+        if (c < best) { best = c; bx = x; }
       }
-      R(tg, 0, 0, TILE, 1, '#ffffff');
-      set.top.push(t);
-    }
-    const p = makeCanvas(TILE, TILE), pg = p.getContext('2d');
-    R(pg, 0, 0, TILE, 2, '#eef3ff'); R(pg, 0, 2, TILE, 1, '#b9c6ea');
-    R(pg, 0, 3, TILE, 3, '#4a4f6a'); R(pg, 0, 6, TILE, 1, '#2a2d42');
-    R(pg, 3, 4, 1, 1, '#8a90b0'); R(pg, 11, 4, 1, 1, '#8a90b0');
-    R(pg, 7, 7, 2, 2, '#2a2d42');
-    set.plat = p;
-    for (let fr = 0; fr < 2; fr++) {
-      const h = makeCanvas(TILE, TILE), hg = h.getContext('2d');
-      for (let i = 0; i < 3; i++) {
-        const cx = 2 + i * 5;
-        for (let y = 0; y < 9; y++) {
-          const w = Math.max(1, Math.round((y + 1) * 0.5));
-          R(hg, cx - ((w / 2) | 0) + 1, 7 + y, w, 1, y < 2 + fr ? '#ffffff' : (y < 6 ? '#bfe6ff' : '#7fb6e8'));
-        }
+      if (bx > 0) {
+        const flip = !p.light && !/sign|mosaic|flag|mail/.test(p.part) && r() < 0.5;
+        out.push({ part: p.part, x: bx, w: w, h: h, flip: flip, light: p.light || null });
+        taken.push([bx - w / 2, bx + w / 2]);
       }
-      set.hazard.push(h);
+      at += p.every * (0.78 + r() * 0.44);
     }
-    TILES.street = set;
-  })();
-
-  // ---- lab: steel floor, hazard stripe, goo ---------------------------------
-  (function () {
-    const set = { top: [], fill: [], plat: null, hazard: [] };
-    for (let v = 0; v < 3; v++) {
-      const r = rng(200 + v);
-      const f = makeCanvas(TILE, TILE), fg = f.getContext('2d');
-      R(fg, 0, 0, TILE, TILE, '#2b383f');
-      R(fg, 0, 0, TILE, 1, '#22303a'); R(fg, 0, 0, 1, TILE, '#22303a');
-      R(fg, 2, 2, 1, 1, '#4f626b'); R(fg, 13, 13, 1, 1, '#4f626b');
-      speckle(fg, r, ['#313f47', '#26323a'], 6);
-      set.fill.push(f);
-      const t = makeCanvas(TILE, TILE), tg = t.getContext('2d');
-      tg.drawImage(f, 0, 0);
-      R(tg, 0, 0, TILE, 1, '#dfe7ea'); R(tg, 0, 1, TILE, 1, '#9fb0b8');
-      for (let x = 0; x < TILE; x++) {
-        for (let y = 2; y < 5; y++) {
-          R(tg, x, y, 1, 1, (((x + y + v * 3) >> 2) & 1) ? '#f2c230' : '#1d1d24');
-        }
-      }
-      R(tg, 0, 5, TILE, 1, '#1a242a');
-      set.top.push(t);
-    }
-    const p = makeCanvas(TILE, TILE), pg = p.getContext('2d');
-    R(pg, 0, 0, TILE, 1, '#dfe7ea'); R(pg, 0, 1, TILE, 2, '#90a4ae');
-    for (let x = 1; x < TILE; x += 4) R(pg, x, 1, 2, 1, '#37474f');
-    R(pg, 0, 3, TILE, 1, '#37474f'); R(pg, 7, 4, 2, 3, '#37474f');
-    set.plat = p;
-    for (let fr = 0; fr < 2; fr++) {
-      const h = makeCanvas(TILE, TILE), hg = h.getContext('2d');
-      R(hg, 0, 6, TILE, 10, '#3f9b3a');
-      for (let x = 0; x < TILE; x++) {
-        const wob = ((x + fr * 4) % 8) < 4 ? 0 : 1;
-        R(hg, x, 5 + wob, 1, 2, '#7ed957');
-        if (((x + fr * 3) % 7) === 0) R(hg, x, 4 + wob, 1, 1, '#d2ffab');
-      }
-      R(hg, 3 + fr * 6, 10, 2, 2, '#7ed957'); R(hg, 11 - fr * 5, 12, 1, 1, '#d2ffab');
-      set.hazard.push(h);
-    }
-    TILES.lab = set;
-  })();
-
-  // ---- feed: dark interface blocks with a neon edge -------------------------
-  (function () {
-    const set = { top: [], fill: [], plat: null, hazard: [] };
-    for (let v = 0; v < 3; v++) {
-      const r = rng(300 + v);
-      const f = makeCanvas(TILE, TILE), fg = f.getContext('2d');
-      R(fg, 0, 0, TILE, TILE, '#100e1f');
-      for (let y = 3; y < TILE; y += 4) R(fg, 2, y, 4 + ((r() * 9) | 0), 1, '#221f3d');
-      set.fill.push(f);
-      const t = makeCanvas(TILE, TILE), tg = t.getContext('2d');
-      tg.drawImage(f, 0, 0);
-      R(tg, 0, 0, TILE, 1, '#9af1ff'); R(tg, 0, 1, TILE, 1, '#4de3ff');
-      R(tg, 0, 2, TILE, 1, '#1e6f8a'); R(tg, 0, 3, TILE, 1, '#14304a');
-      set.top.push(t);
-    }
-    const p = makeCanvas(TILE, TILE), pg = p.getContext('2d');
-    R(pg, 0, 0, TILE, 1, '#ffb3d6'); R(pg, 0, 1, TILE, 2, '#ff4d9a'); R(pg, 0, 3, TILE, 1, '#7a1f4a');
-    set.plat = p;
-    for (let fr = 0; fr < 2; fr++) {
-      const r = rng(350 + fr);
-      const h = makeCanvas(TILE, TILE), hg = h.getContext('2d');
-      for (let y = 7; y < TILE; y++) {
-        for (let x = 0; x < TILE; x++) {
-          const q = r();
-          R(hg, x, y, 1, 1, q < 0.4 ? '#ff3b3b' : (q < 0.7 ? '#ffffff' : '#20101a'));
-        }
-      }
-      set.hazard.push(h);
-    }
-    TILES.feed = set;
-  })();
-
-  // ---- office: carpet over dark wood (boss room) ----------------------------
-  (function () {
-    const set = { top: [], fill: [], plat: null, hazard: TILES.feed.hazard };
-    for (let v = 0; v < 3; v++) {
-      const f = makeCanvas(TILE, TILE), fg = f.getContext('2d');
-      R(fg, 0, 0, TILE, TILE, '#2a1a1c');
-      R(fg, 0, 5 + v * 3, TILE, 1, '#3a2426');
-      set.fill.push(f);
-      const t = makeCanvas(TILE, TILE), tg = t.getContext('2d');
-      tg.drawImage(f, 0, 0);
-      R(tg, 0, 0, TILE, 5, '#7a2a3a'); R(tg, 0, 0, TILE, 1, '#a8485a');
-      for (let x = v; x < TILE; x += 4) R(tg, x, 2, 2, 1, '#c98a3a');
-      R(tg, 0, 5, TILE, 1, '#3d1520');
-      set.top.push(t);
-    }
-    const p = makeCanvas(TILE, TILE), pg = p.getContext('2d');
-    R(pg, 0, 0, TILE, 1, '#e0b070'); R(pg, 0, 1, TILE, 3, '#9a6b3a'); R(pg, 0, 4, TILE, 1, '#5a3a1c');
-    set.plat = p;
-    TILES.office = set;
-  })();
-
-  // ---- farm: frosted dirt, corn stubble, hay bales -------------------------
-  (function () {
-    const set = { top: [], fill: [], plat: null, hazard: [] };
-    for (let v = 0; v < 3; v++) {
-      const r = rng(400 + v);
-      const f = makeCanvas(TILE, TILE), fg = f.getContext('2d');
-      R(fg, 0, 0, TILE, TILE, '#2a2018');
-      speckle(fg, r, ['#352a20', '#1f1712', '#3a2d22'], 14);
-      set.fill.push(f);
-      const t = makeCanvas(TILE, TILE), tg = t.getContext('2d');
-      tg.drawImage(f, 0, 0);
-      R(tg, 0, 0, TILE, 5, '#5a4430');
-      for (let x = 0; x < TILE; x++) {
-        R(tg, x, 0, 1, 1 + ((r() * 2) | 0), '#dfe7f2');
-        if (r() < 0.35) R(tg, x, 2, 1, 1, '#a9b6c8');
-      }
-      R(tg, 0, 5, TILE, 1, '#3a2c20');
-      for (let k = 0; k < 3; k++) {                     // stubs of cut corn
-        const sx = 2 + k * 5 + ((r() * 2) | 0);
-        R(tg, sx, 1, 1, 3, '#c9a35a'); R(tg, sx, 1, 1, 1, '#f0d890');
-      }
-      set.top.push(t);
-    }
-    const p = makeCanvas(TILE, TILE), pg = p.getContext('2d');
-    R(pg, 0, 0, TILE, 7, '#d8b45a'); R(pg, 0, 0, TILE, 1, '#f0d890');
-    for (let x = 1; x < TILE; x += 3) R(pg, x, 2, 1, 4, '#a8852f');
-    R(pg, 0, 3, TILE, 1, '#6b4a2a'); R(pg, 0, 7, TILE, 1, '#7a5a20');
-    set.plat = p;
-    for (let fr = 0; fr < 2; fr++) {                   // sharp frozen stalks
-      const h = makeCanvas(TILE, TILE), hg = h.getContext('2d');
-      for (let i = 0; i < 4; i++) {
-        const cx = 1 + i * 4, ht = 6 + ((i + fr) % 2) * 2;
-        R(hg, cx, 16 - ht, 2, ht, '#c9a35a'); R(hg, cx, 16 - ht, 1, ht, '#f0d890');
-        R(hg, cx, 16 - ht - 1, 1, 1, fr ? '#ffffff' : '#dfe7f2');
-      }
-      set.hazard.push(h);
-    }
-    TILES.farm = set;
-  })();
-
-  // ---- moon: gray regolith, little craters, spikes of frozen water ---------
-  (function () {
-    const set = { top: [], fill: [], plat: null, hazard: [] };
-    for (let v = 0; v < 3; v++) {
-      const r = rng(700 + v);
-      const f = makeCanvas(TILE, TILE), fg = f.getContext('2d');
-      R(fg, 0, 0, TILE, TILE, '#3a3d48');
-      speckle(fg, r, ['#2e3039', '#454955', '#50545f'], 16);
-      set.fill.push(f);
-      const t = makeCanvas(TILE, TILE), tg = t.getContext('2d');
-      tg.drawImage(f, 0, 0);
-      R(tg, 0, 0, TILE, 4, '#8a909d'); R(tg, 0, 0, TILE, 1, '#c9ced8');
-      for (let x = 0; x < TILE; x++) if (r() < 0.3) R(tg, x, 1, 1, 1, '#aab0bc');
-      const cx = 3 + ((r() * 9) | 0);                    // a small crater on the surface
-      R(tg, cx, 1, 4, 1, '#5f6472'); R(tg, cx + 1, 2, 2, 1, '#4a4e5a'); R(tg, cx + 4, 1, 1, 1, '#d8dce4');
-      R(tg, 0, 4, TILE, 1, '#2a2c35');
-      set.top.push(t);
-    }
-    const p = makeCanvas(TILE, TILE), pg = p.getContext('2d');
-    R(pg, 0, 0, TILE, 6, '#6b707d'); R(pg, 0, 0, TILE, 1, '#b9bfcb');
-    for (let x = 2; x < TILE; x += 5) R(pg, x, 2, 2, 2, '#55596a');
-    R(pg, 0, 6, TILE, 1, '#2a2c35');
-    set.plat = p;
-    for (let fr = 0; fr < 2; fr++) {                   // spikes of frozen water
-      const h = makeCanvas(TILE, TILE), hg = h.getContext('2d');
-      for (let i = 0; i < 4; i++) {
-        const cx = 1 + i * 4, ht = 6 + ((i + fr) % 2) * 3;
-        R(hg, cx, 16 - ht, 2, ht, '#9fe8ff'); R(hg, cx, 16 - ht, 1, ht, '#d8f6ff');
-        R(hg, cx, 16 - ht - 1, 1, 1, '#ffffff');
-      }
-      set.hazard.push(h);
-    }
-    TILES.moon = set;
-  })();
-
-  // ---- plant: concrete apron, steel grate, mitigation foam -------------------
-  (function () {
-    const set = { top: [], fill: [], plat: null, hazard: [] };
-    for (let v = 0; v < 3; v++) {
-      const r = rng(500 + v);
-      const f = makeCanvas(TILE, TILE), fg = f.getContext('2d');
-      R(fg, 0, 0, TILE, TILE, '#34363a');
-      speckle(fg, r, ['#3d4044', '#2b2d30', '#45474a'], 12);
-      R(fg, 0, 15, TILE, 1, '#26282b');
-      set.fill.push(f);
-      const t = makeCanvas(TILE, TILE), tg = t.getContext('2d');
-      tg.drawImage(f, 0, 0);
-      R(tg, 0, 0, TILE, 1, '#d8d6cc'); R(tg, 0, 1, TILE, 3, '#a7a59a');
-      speckle(tg, r, ['#8a887e', '#c4c2b8'], 6);
-      R(tg, 0, 4, TILE, 1, '#5b5d58');
-      if (v === 1) R(tg, 7, 1, 1, 3, '#6f6d64');
-      set.top.push(t);
-    }
-    const p = makeCanvas(TILE, TILE), pg = p.getContext('2d');
-    R(pg, 0, 0, TILE, 1, '#c8ccb0'); R(pg, 0, 1, TILE, 2, '#6f7a50');
-    for (let x = 1; x < TILE; x += 3) R(pg, x, 1, 1, 2, '#3f4628');
-    R(pg, 0, 3, TILE, 1, '#3f4628'); R(pg, 3, 4, 1, 3, '#3f4628'); R(pg, 12, 4, 1, 3, '#3f4628');
-    set.plat = p;
-    for (let fr = 0; fr < 2; fr++) {
-      const r = rng(550 + fr);
-      const h = makeCanvas(TILE, TILE), hg = h.getContext('2d');
-      R(hg, 0, 10, TILE, 6, '#cfe3f0');
-      for (let i = 0; i < 9; i++) {
-        const bx = (r() * 14) | 0, by = 5 + ((r() * 7) | 0), rad = 1 + ((r() * 2) | 0);
-        R(hg, bx, by, rad + 2, rad + 2, '#eef7fb'); R(hg, bx, by, 1, 1, '#ffffff'); R(hg, bx + rad + 1, by + rad + 1, 1, 1, '#9fc0d6');
-      }
-      R(hg, 0, 15, TILE, 1, '#9fc0d6');
-      set.hazard.push(h);
-    }
-    TILES.plant = set;
-  })();
-
-  // ---- docket: ruled paper over the dark --------------------------------------
-  (function () {
-    const set = { top: [], fill: [], plat: null, hazard: TILES.feed.hazard };
-    for (let v = 0; v < 3; v++) {
-      const r = rng(600 + v);
-      const f = makeCanvas(TILE, TILE), fg = f.getContext('2d');
-      R(fg, 0, 0, TILE, TILE, '#14162a');
-      for (let y = 3; y < TILE; y += 4) R(fg, 2, y, 4 + ((r() * 9) | 0), 1, '#20243e');
-      set.fill.push(f);
-      const t = makeCanvas(TILE, TILE), tg = t.getContext('2d');
-      tg.drawImage(f, 0, 0);
-      R(tg, 0, 0, TILE, 5, '#ece6d2'); R(tg, 0, 2, TILE, 1, '#b9c6e0'); R(tg, 0, 4, TILE, 1, '#b9b3a0');
-      if (v === 0) R(tg, 3, 0, 1, 5, '#e07070');
-      R(tg, 0, 5, TILE, 1, '#3a3450');
-      set.top.push(t);
-    }
-    const p = makeCanvas(TILE, TILE), pg = p.getContext('2d');
-    R(pg, 0, 0, TILE, 1, '#f0dca0'); R(pg, 0, 1, TILE, 3, '#d9b870'); R(pg, 0, 4, TILE, 1, '#8a6a30');
-    R(pg, 2, 2, 5, 1, '#8a6a30');
-    set.plat = p;
-    TILES.docket = set;
-  })();
-
-  // ---- bunker: concrete floor with spilled sand (boss room) -------------------
-  (function () {
-    const set = { top: [], fill: [], plat: null, hazard: TILES.plant.hazard };
-    for (let v = 0; v < 3; v++) {
-      const r = rng(700 + v);
-      const f = makeCanvas(TILE, TILE), fg = f.getContext('2d');
-      R(fg, 0, 0, TILE, TILE, '#2b2a28');
-      speckle(fg, r, ['#33312e', '#232220'], 10);
-      set.fill.push(f);
-      const t = makeCanvas(TILE, TILE), tg = t.getContext('2d');
-      tg.drawImage(f, 0, 0);
-      R(tg, 0, 0, TILE, 4, '#8a8270'); R(tg, 0, 0, TILE, 1, '#b8ae94');
-      for (let x = 0; x < TILE; x++) if (r() < 0.45) R(tg, x, 0, 1, 1 + ((r() * 2) | 0), '#d8bf86');
-      R(tg, 0, 4, TILE, 1, '#1f1e1c');
-      set.top.push(t);
-    }
-    const p = makeCanvas(TILE, TILE), pg = p.getContext('2d');
-    R(pg, 1, 0, 6, 5, '#b99a5e'); R(pg, 9, 0, 6, 5, '#b99a5e');
-    R(pg, 1, 0, 6, 1, '#d8bf86'); R(pg, 9, 0, 6, 1, '#d8bf86');
-    R(pg, 0, 5, TILE, 1, '#6a5430');
-    set.plat = p;
-    TILES.bunker = set;
-  })();
-
-  // ---- closed: packed snow over concrete, steel walkways, black ice ------------
-  (function () {
-    const set = { top: [], fill: [], plat: TILES.plant.plat, hazard: [] };
-    for (let v = 0; v < 3; v++) {
-      const r = rng(800 + v);
-      const f = makeCanvas(TILE, TILE), fg = f.getContext('2d');
-      R(fg, 0, 0, TILE, TILE, '#2a2d34');
-      speckle(fg, r, ['#33363e', '#22252b', '#3a3e47'], 12);
-      R(fg, 0, 15, TILE, 1, '#1e2126');
-      set.fill.push(f);
-      const t = makeCanvas(TILE, TILE), tg = t.getContext('2d');
-      tg.drawImage(f, 0, 0);
-      R(tg, 0, 0, TILE, 2, '#eef3f8'); R(tg, 0, 2, TILE, 2, '#c4d0de');
-      for (let x = 0; x < TILE; x++) if (r() < 0.4) R(tg, x, 4, 1, 1, '#c4d0de');
-      R(tg, 0, 5, TILE, 1, '#4a4f58');
-      set.top.push(t);
-    }
-    for (let fr = 0; fr < 2; fr++) {
-      const r = rng(850 + fr);
-      const h = makeCanvas(TILE, TILE), hg = h.getContext('2d');
-      R(hg, 0, 9, TILE, 7, '#0e2238'); R(hg, 0, 9, TILE, 1, '#7fb6e8');
-      for (let i = 0; i < 5; i++) R(hg, (r() * 14) | 0, 10 + ((r() * 5) | 0), 2, 1, '#2f6bb0');
-      R(hg, 2 + fr * 5, 9, 3, 1, '#eef7fb');
-      set.hazard.push(h);
-    }
-    TILES.closed = set;
-  })();
-
-  // ---- servers: raised floor panels, a grated catwalk, live cable pits ---------
-  (function () {
-    const set = { top: [], fill: [], plat: null, hazard: [] };
-    for (let v = 0; v < 3; v++) {
-      const r = rng(900 + v);
-      const f = makeCanvas(TILE, TILE), fg = f.getContext('2d');
-      R(fg, 0, 0, TILE, TILE, '#1d232e');
-      R(fg, 0, 7, TILE, 1, '#151a23'); R(fg, 7, 0, 1, TILE, '#151a23');
-      for (let y = 2; y < TILE; y += 4) for (let x = 2; x < TILE; x += 4) if (r() < 0.8) R(fg, x, y, 1, 1, '#29313f');
-      set.fill.push(f);
-      const t = makeCanvas(TILE, TILE), tg = t.getContext('2d');
-      tg.drawImage(f, 0, 0);
-      R(tg, 0, 0, TILE, 1, '#cfdbe6'); R(tg, 0, 1, TILE, 1, '#8295a8');
-      R(tg, 0, 2, TILE, 1, '#2fb8b2'); R(tg, 0, 3, TILE, 1, '#12171f');
-      if (v === 1) R(tg, 3, 2, 2, 1, '#9af1e8');
-      set.top.push(t);
-    }
-    const p = makeCanvas(TILE, TILE), pg = p.getContext('2d');
-    R(pg, 0, 0, TILE, 1, '#c3ced9'); R(pg, 0, 1, TILE, 2, '#66778a');
-    for (let x = 1; x < TILE; x += 3) R(pg, x, 1, 1, 2, '#2a3240');
-    R(pg, 0, 3, TILE, 1, '#1a2029'); R(pg, 3, 4, 1, 3, '#2a3240'); R(pg, 12, 4, 1, 3, '#2a3240');
-    set.plat = p;
-    for (let fr = 0; fr < 2; fr++) {
-      const r = rng(950 + fr);
-      const h = makeCanvas(TILE, TILE), hg = h.getContext('2d');
-      R(hg, 0, 8, TILE, 8, '#100b10');
-      for (let x = 0; x < TILE; x++) R(hg, x, 9 + ((x + fr * 3) % 5 < 2 ? 1 : 0), 1, 1, '#3a2f36');
-      for (let x = 0; x < TILE; x++) R(hg, x, 12 + ((x + fr) % 6 < 3 ? 0 : 1), 1, 1, '#2c3a4a');
-      for (let i = 0; i < 4; i++) {
-        const sx = (r() * 15) | 0, sy = 7 + ((r() * 4) | 0);
-        R(hg, sx, sy, 1, 1, i % 2 ? '#fff2c0' : '#ffb347');
-      }
-      set.hazard.push(h);
-    }
-    TILES.servers = set;
-  })();
+  };
+  list.filter((p) => p.light).forEach((p, i) => put(p, i === 0));
+  list.filter((p) => !p.light).forEach((p) => put(p, false));
+  return out.sort((a, b) => a.x - b.x);
 }
 
-// Render the static part of a level (solids + one-way platforms) once.
-function renderLevelLayer(level, theme) {
-  const set = TILES[theme];
-  const c = makeCanvas(level.w * TILE, level.h * TILE);
-  const g = c.getContext('2d');
-  for (let y = 0; y < level.h; y++) {
-    for (let x = 0; x < level.w; x++) {
-      const t = level.tiles[y * level.w + x];
-      if (t === 1) {
-        const above = y > 0 ? level.tiles[(y - 1) * level.w + x] : 0;
-        const v = hash2(x, y) % 3;
-        g.drawImage(above === 1 ? set.fill[v] : set.top[v], x * TILE, y * TILE);
-      } else if (t === 2) {
-        g.drawImage(set.plat, x * TILE, y * TILE);
-      }
-    }
+// ---- the bake -------------------------------------------------------------------------
+// How platforms are held up: on posts from the ground, or on rods from the ceiling. Colours: dark, lit edge.
+const HOLD = {
+  street: ['post', '#241a2c', '#4a3a55'], farm: ['post', '#1a1512', '#40352b'], plant: ['post', '#24211a', '#565040'], closed: ['post', '#1b1a22', '#3c3c4a'],
+  compound: ['post', '#1a1c26', '#424a5c'], moon: ['post', '#101116', '#3a3d48'], lab: ['rod', '#0d1a14', '#35543f'], servers: ['rod', '#0b141d', '#2c4a5e'],
+};
+// The light on the edge of a cliff: colour and strength. The Moon has hard sun and black rock, so there it has to be strong.
+const CLIFF = { any: ['#8f93b8', 0.3], moon: ['#c3c9d8', 0.85], closed: ['#8fa3c8', 0.4], compound: ['#c2563c', 0.35], farm: ['#8a6f52', 0.35], plant: ['#b0a888', 0.35], street: ['#8fa0e0', 0.25] };
+const ONE_WAY_ART = { lab: 1, servers: 1 };                                       // stripes and pipes that must not be mirrored
+// How much darker each of the three rows of fill ends than it begins (measured in the tile sheets). Where a tall wall repeats
+// a row, the repeat is darkened at its top by as much, or a line would show every 32 px.
+const ROW_FALL = { street: [0.27, 0.49, 0.2], lab: [0, 0.47, 0.42], farm: [0.32, 0.52, 0.15], plant: [0.34, 0.4, 0.24], moon: [0.62, 0.37, 0.5], closed: [0.63, 0.35, 0.47], servers: [0.17, 0.25, 0.34], compound: [0.3, 0.24, 0.07] };
+// Returns what the play scene draws from: strips, lamp lights, and lists of the live tiles.
+function buildView(lv, name, seed) {
+  const T = THEMES[name] || {}, tiles = themePic(T, 'tiles'), props = themePic(T, 'props'), im = Assets.img(tiles);
+  const V = { T: T, name: name, tiles: im, w: lv.w * TPX, strips: [], lights: [], haz: [], van: [], props: [], arena: T.arena || null };
+  const at = (tx, ty) => lv.tiles[ty * lv.w + clamp(tx, 0, lv.w - 1)];
+  for (let ty = 0; ty < lv.h; ty++) for (let tx = 0; tx < lv.w; tx++) {
+    const t = at(tx, ty);
+    if (t === T_HAZARD) V.haz.push([tx, ty]); else if (t === T_VANISH) V.van.push([tx, ty]);
   }
-  // a little depth: shade the air under ledges and darken block sides that face open air
-  const solidAt = (x, y) => x >= 0 && x < level.w && y >= 0 && y < level.h && level.tiles[y * level.w + x] === 1;
-  g.fillStyle = '#000000';
-  for (let y = 0; y < level.h; y++) {
-    for (let x = 0; x < level.w; x++) {
-      const t = level.tiles[y * level.w + x];
-      if (t === 1) {
-        g.globalAlpha = 0.28;
-        if (!solidAt(x - 1, y) && x > 0) g.fillRect(x * TILE, y * TILE + 2, 1, TILE - 2);
-        if (!solidAt(x + 1, y) && x < level.w - 1) g.fillRect(x * TILE + TILE - 1, y * TILE + 2, 1, TILE - 2);
-        g.globalAlpha = 1;
-      } else {
-        // under a solid ledge the shadow sits in the tile below; under a platform, just under its plank
-        const up = y > 0 ? level.tiles[(y - 1) * level.w + x] : 0;
-        const depth = t === 2 ? 3 : (t === 0 && up === 1 ? 5 : 0), y0 = y * TILE + (t === 2 ? 7 : 0);
-        g.globalAlpha = 0.45;
-        for (let k = 0; k < depth; k++) {
-          for (let px = 0; px < TILE; px++) {
-            if ((depth - k) * 3 > BAYER[(px & 3) + (((y0 + k) & 3) << 2)]) g.fillRect(x * TILE + px, y0 + k, 1, 1);
-          }
-        }
-        g.globalAlpha = 1;
-      }
-    }
+  V.haz.sort((a, b) => a[0] - b[0]); V.van.sort((a, b) => a[0] - b[0]);
+  if (!V.arena) V.props = placeProps(lv, T, props, seed || 1, START_CLEAR[name]);
+  V.edges = V.arena ? [] : walkEdges(lv); V.low = lowDanger(lv); V.tilesName = tiles;          // for 14f_rim.js
+  V.props.forEach((p, i) => { if (p.light) { const l = p.light; V.lights.push({ x: p.x + l.dx, y: GROUND_Y + l.dy, r: l.r, col: l.col, p: l.p === undefined ? 1 : l.p, f: l.flicker || 0, s: i * 7 + 3 }); } });
+  // a mirrored copy of the ground texture: every 256 px one of the two, so the eye finds no pattern
+  let flip = null;
+  if (im) { flip = makeCanvas(256, 144); const g = flip.getContext('2d'); g.translate(256, 0); g.scale(-1, 1); g.drawImage(im, 0, 0, 256, 144, 0, 0, 256, 144); }
+  const src = (tx) => (im && !ONE_WAY_ART[name] && hash2(tx >> 3, 41 + (seed || 0)) % 5 < 2 ? flip : im);
+  const total = V.w + STRIP_PAD * 2;
+  for (let o = 0; o < total; o += STRIP_W) {
+    const w = Math.min(STRIP_W, total - o), c = makeCanvas(w, H), g = c.getContext('2d');
+    g.imageSmoothingEnabled = false; g.translate(STRIP_PAD - o, 0);
+    paintStrip(g, lv, V, at, src, props, Math.floor((o - STRIP_PAD) / TPX) - 5, Math.ceil((o + w - STRIP_PAD) / TPX) + 5);
+    V.strips.push(c);
   }
-  // bottomless pits fade to black so they never read as safe ground
-  for (let x = 0; x < level.w; x++) {
-    if (level.tiles[(level.h - 1) * level.w + x] !== 0 || level.tiles[(level.h - 2) * level.w + x] === 1) continue;
-    for (let y = 126; y < VH; y++) {
-      const k = (y - 124) / 30;
-      for (let px = 0; px < TILE; px++) {
-        if (k * 16 > BAYER[(px & 3) + ((y & 3) << 2)]) R(g, x * TILE + px, y, 1, 1, '#05040c');
-      }
-    }
+  if (T.glowFx) {                                          // where the world hides the little lights behind it: one flag per 4 x 4 px
+    const cw = Math.ceil(total / 4), ch = H / 4, small = makeCanvas(cw, ch), q = small.getContext('2d', { willReadFrequently: true });
+    q.imageSmoothingEnabled = false;
+    V.strips.forEach((c, i) => q.drawImage(c, (i * STRIP_W) / 4, 0, c.width / 4, ch));
+    try {                                                  // a browser may refuse to read pixels: then the lights simply show in front too
+      const px = q.getImageData(0, 0, cw, ch).data;
+      V.mask = new Uint8Array(cw * ch); V.maskW = cw;
+      for (let i = 0; i < V.mask.length; i++) V.mask[i] = px[i * 4 + 3] > 110 ? 1 : 0;
+    } catch (e) { V.mask = null; }
   }
+  return V;
+}
+// Is something of the world in front of this spot on the screen? For the lights of a dark theme (glowFx).
+let COVER_V = null, COVER_X = 0, COVER_Y = 0;
+function covered(x, y) {
+  const V = COVER_V, cx = (x + COVER_X + STRIP_PAD) >> 2, cy = (y - COVER_Y) >> 2;
+  return !!(V && V.mask && cx >= 0 && cx < V.maskW && cy >= 0 && cy < H / 4 && V.mask[cy * V.maskW + cx]);
+}
+function freeView(V) { if (V) { V.strips.forEach((c) => { c.width = c.height = 1; }); V.strips.length = 0; } }     // phones keep canvas memory otherwise
+
+// The lit surface of the Moon, turned on its side for a cliff: k = 0 the left edge, 1 the right. It darkens as it turns away
+// and then dissolves into the rock behind it; on a top tile it begins below the bright lip.
+let FOLD = null;
+function foldedRock(im, sx, k, d) {
+  const c = FOLD || (FOLD = makeCanvas(27, 32)), q = c.getContext('2d'), side = (u) => (k ? 1 - u : u);
+  q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, 27, 32); q.imageSmoothingEnabled = false;
+  q.save(); q.translate(k ? 27 : 0, k ? 0 : 32); q.rotate(k ? Math.PI / 2 : -Math.PI / 2); q.drawImage(im, sx, 17, 32, 27, 0, 0, 32, 27); q.restore();
+  q.drawImage(shade('fold' + k, 27, 32, '#05040c', (u) => 0.7 * Math.pow(side(u), 1.4)), 0, 0);
+  q.globalCompositeOperation = 'destination-out';
+  q.drawImage(shade('foldIn' + k, 27, 32, '#000000', (u) => clamp((side(u) - 0.4) / 0.55, 0, 1)), 0, 0);
+  if (!d) q.drawImage(shade('foldTop', 27, 32, '#000000', (u, v) => clamp((0.62 - v) / 0.28, 0, 1)), 0, 0);
   return c;
 }
 
+function paintStrip(g, lv, V, at, src, props, a, b) {
+  const im = V.tiles, solid = (x, y) => at(x, y) === T_SOLID, hold = HOLD[V.name];
+  // posts and rods, behind everything
+  if (hold && !V.arena) for (let ty = 1; ty < lv.h; ty++) for (let tx = a; tx < b; tx++) {
+    if (at(tx, ty) !== T_ONEWAY || tx < 0 || tx >= lv.w) continue;
+    const L = at(tx - 1, ty) !== T_ONEWAY, Rr = at(tx + 1, ty) !== T_ONEWAY;
+    if (L) holdUp(g, lv, at, hold, tx, ty, tx * TPX + 7);
+    if (Rr) holdUp(g, lv, at, hold, tx, ty, tx * TPX + TPX - 11);
+  }
+  V.props.forEach((p) => {
+    if (p.x + p.w < a * TPX || p.x - p.w > b * TPX) return;
+    drawPart(g, props, p.part, p.x, GROUND_Y + 2, { flip: p.flip });
+  });
+  // how far into the ground a tile lies: 0 = surface, then 1..3 = ever darker rows of the fill, by the distance to open air on any side
+  const deep = (tx, ty) => {
+    if (ty === 0 || !solid(tx, ty - 1)) return 0;
+    for (let r = 1; r < 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) === r && ty + dy >= 0 && ty + dy < lv.h && !solid(tx + dx, ty + dy)) return Math.max(1, r - 1);
+    }
+    return 3;
+  };
+  const under = (tx, ty) => { let n = 0; while (ty - n - 1 >= 0 && solid(tx, ty - n - 1)) n++; return n; };
+  if (!V.arena) for (let ty = 0; ty < lv.h; ty++) for (let tx = a; tx < b; tx++) {
+    if (!solid(tx, ty)) continue;
+    const x = tx * TPX, y = ty * TPX, d = deep(tx, ty);
+    if (!im) { R(g, x, y, TPX, TPX, d ? '#1b1830' : '#2c2848'); if (!d) R(g, x, y, TPX, 3, '#6d6a92'); continue; }
+    if (d) g.drawImage(src(tx), mod(x + (under(tx, ty) - 1) * 96, 256), 48 + (d - 1) * 32, 32, 32, x, y, 32, 32);       // each row of a wall starts elsewhere in the picture
+    else g.drawImage(src(tx), mod(x, 256), 16, 32, 32, x, y, 32, 32);
+  }
+  if (!V.arena && im) for (let ty = 0; ty < lv.h; ty++) for (let tx = a; tx < b; tx++) {
+    if (!solid(tx, ty)) continue;
+    const x = tx * TPX, y = ty * TPX, d = deep(tx, ty), dl = solid(tx - 1, ty) ? deep(tx - 1, ty) - d : 0, dr = solid(tx + 1, ty) ? deep(tx + 1, ty) - d : 0;
+    // the dark inside a hill spreads into the lighter tile beside it, so no straight edge shows
+    if (dl > 0) g.drawImage(shade('inL' + dl, 32, 32, '#05040c', (u) => (0.46 + 0.2 * dl) * Math.pow(1 - u, 1.4)), x, y);
+    if (dr > 0) g.drawImage(shade('inR' + dr, 32, 32, '#05040c', (u) => (0.46 + 0.2 * dr) * Math.pow(u, 1.4)), x, y);
+    const dt = ty > 0 && solid(tx, ty - 1) ? deep(tx, ty - 1) - d : 0, db = ty < lv.h - 1 && solid(tx, ty + 1) ? deep(tx, ty + 1) - d : 0;
+    const fall = d && dt === 0 && ty > 0 && solid(tx, ty - 1) && ROW_FALL[V.name] ? ROW_FALL[V.name][d - 1] : 0;
+    if (fall) g.drawImage(shade('again' + fall, 32, 32, '#05040c', (u, v) => fall * Math.pow(1 - v, 1.1)), x, y);
+    if (dt > 0) g.drawImage(shade('inT' + dt, 32, 32, '#05040c', (u, v) => (0.3 + 0.2 * dt) * Math.pow(1 - v, 1.4)), x, y);
+    if (db > 1) g.drawImage(shade('inB' + db, 32, 32, '#05040c', (u, v) => (0.2 * db) * Math.pow(v, 1.4)), x, y);
+    // cliffs: the artist's edge, and light that catches on it. On the Moon the lit surface itself is folded over the edge.
+    const rim = CLIFF[V.name] || CLIFF.any;
+    if (V.name === 'moon' && d < 2) for (let k = 0; k < 2; k++) if (!solid(tx + (k ? 1 : -1), ty)) g.drawImage(foldedRock(im, mod(tx * 64 + ty * 32 + k * 96, 224), k, d), k ? x + 5 : x, y);
+    if (!solid(tx - 1, ty)) { g.drawImage(im, 128, 192, 16, 32, x, y, 16, 32); g.globalAlpha = rim[1]; g.drawImage(shade('rimL' + V.name, 12, 32, rim[0], (u) => Math.pow(1 - u, 2)), x, y); g.globalAlpha = 1; }
+    if (!solid(tx + 1, ty)) { g.drawImage(im, 144, 192, 16, 32, x + 16, y, 16, 32); g.globalAlpha = rim[1]; g.drawImage(shade('rimR' + V.name, 12, 32, rim[0], (u) => Math.pow(u, 2)), x + 20, y); g.globalAlpha = 1; }
+    if (d === 0 && ty > 0) g.drawImage(src(tx), mod(x, 256), 0, 32, 16, x, y - 16, 32, 16);
+  }
+  V.props.forEach((p) => {
+    if (p.x + p.w < a * TPX || p.x - p.w > b * TPX) return;
+    const s = footShade(p.w * 0.94);
+    g.drawImage(s, Math.round(p.x - s.width / 2), GROUND_Y + 1);
+  });
+  // one-way platforms, each with the shadow it drops
+  for (let ty = 0; ty < lv.h; ty++) for (let tx = Math.max(0, a); tx < Math.min(lv.w, b); tx++) {
+    if (at(tx, ty) !== T_ONEWAY) continue;
+    const x = tx * TPX, y = ty * TPX, L = tx > 0 && at(tx - 1, ty) === T_ONEWAY, Rr = tx < lv.w - 1 && at(tx + 1, ty) === T_ONEWAY;
+    g.globalAlpha = 0.55; g.drawImage(shade('under', 32, 22, '#05040c', (u, v) => 0.7 * (1 - v)), x, y + 14); g.globalAlpha = 1;
+    if (!im) { R(g, x, y, TPX, 8, '#4a4670'); R(g, x, y, TPX, 2, '#a9a4d6'); continue; }
+    g.drawImage(im, L && Rr ? (hash2(tx, ty) & 1 ? 64 : 32) : (L ? 96 : (Rr ? 0 : 128)), 144, 32, 32, x, y - 8, 32, 32);
+  }
+  // a pit has no bottom
+  if (!V.arena) for (let tx = Math.max(0, a); tx < Math.min(lv.w, b); tx++) {
+    if (at(tx, lv.h - 1) !== T_EMPTY || solid(tx, lv.h - 2)) continue;
+    g.drawImage(shade('pit', 32, 84, '#04030a', (u, v) => Math.pow(v, 0.8) * 1.25), tx * TPX, H - 84);
+  }
+}
+function holdUp(g, lv, at, hold, tx, ty, x) {
+  const y = ty * TPX;
+  if (hold[0] === 'rod') {                                 // hangs from the ceiling
+    let top = 0;
+    for (let k = ty - 1; k >= 0; k--) if (at(tx, k) !== T_EMPTY) { top = (k + 1) * TPX; break; }
+    R(g, x, top, 3, y - top, hold[1]); R(g, x, top, 1, y - top, hold[2]);
+    for (let k = top + 14; k < y - 8; k += 46) { R(g, x - 1, k, 5, 4, hold[1]); R(g, x - 1, k, 5, 1, hold[2]); }
+    return;
+  }
+  let bot = H;
+  for (let k = ty + 1; k < lv.h; k++) if (at(tx, k) === T_SOLID) { bot = k * TPX + 3; break; }
+  R(g, x, y + 4, 4, bot - y - 4, hold[1]); R(g, x, y + 4, 1, bot - y - 4, hold[2]);
+  for (let k = y + 26; k < Math.min(bot, GROUND_Y) - 10; k += 40) { R(g, x - 1, k, 6, 3, hold[1]); R(g, x - 1, k, 6, 1, hold[2]); }
+}
+
+// ---- drawing it --------------------------------------------------------------------------
+function drawStrips(g, V, cam) {
+  const c = cam + STRIP_PAD;
+  for (let i = Math.max(0, Math.floor(c / STRIP_W)); i < V.strips.length && i * STRIP_W < c + W; i++) {
+    const s = V.strips[i], sx = Math.max(0, c - i * STRIP_W), w = Math.min(W, s.width - sx);
+    if (w > 0) g.drawImage(s, sx, 0, w, H, i * STRIP_W + sx - c, 0, w, H);
+  }
+}
+function drawLoop(g, l, cam, dy) {                         // one endless background layer
+  const im = Assets.img(l.img);
+  if (!im) return false;
+  const w = im.width, ga = g.globalAlpha;
+  if (l.a !== undefined) g.globalAlpha = ga * l.a;
+  for (let x = -mod(Math.round(cam * l.f), w); x < W; x += w) g.drawImage(im, x, (l.y || 0) + (dy || 0));
+  g.globalAlpha = ga;
+  return true;
+}
+
+// Hazards breathe through four frames; vanishing blocks crack, drop and come back.
+function drawLiveTiles(g, V, st, lv, cam, t) {
+  const im = V.tiles, fr = Math.floor(t * 7);
+  for (let i = 0; i < V.haz.length; i++) {
+    const q = V.haz[i], x = q[0] * TPX - cam;
+    if (x < -TPX || x > W) continue;
+    if (im) g.drawImage(im, ((fr + q[0]) & 3) * 32, 176, 32, 48, x, q[1] * TPX - 16, 32, 48);
+    else for (let k = 0; k < 4; k++) R(g, x + k * 8 + 2, q[1] * TPX + 14, 4, 18, k & 1 ? '#ff8b96' : RED);
+  }
+  for (let i = 0; i < V.van.length; i++) {
+    const q = V.van[i], x = q[0] * TPX - cam, y = q[1] * TPX - 8;
+    if (x < -TPX || x > W) continue;
+    const v = st.van[q[1] * lv.w + q[0]];
+    if (!v) { if (im) g.drawImage(im, 160, 144, 32, 32, x, y, 32, 32); else R(g, x, y + 8, TPX, 12, '#8a86b8'); continue; }
+    if (v.ph === 1) {                                      // under his feet: cracked, shaking
+      const sh = REDUCED ? 0 : ((((t * 38) | 0) + q[0]) & 1 ? 1 : -1);
+      if (im) g.drawImage(im, 192, 144, 32, 32, x + sh, y + (v.t < 0.2 ? 1 : 0), 32, 32); else R(g, x + sh, y + 8, TPX, 12, '#ffb3b3');
+      continue;
+    }
+    const gone = 2.6 - v.t;
+    if (gone < 0.5 && im) { g.globalAlpha = 1 - gone * 2; g.drawImage(im, 192, 144, 32, 32, x, Math.round(y + 30 * gone + 620 * gone * gone), 32, 32); g.globalAlpha = 1; }
+    if (v.t < 0.55 && im) {                                // on its way back
+      g.globalAlpha = ((t * 16) | 0) & 1 ? 0.65 : 0.25; g.drawImage(im, 160, 144, 32, 32, x, y, 32, 32); g.globalAlpha = 1;
+    } else { g.globalAlpha = 0.4; for (let k = 1; k < 32; k += 6) R(g, x + k, y + 9, 3, 1, '#c9c4ea'); g.globalAlpha = 1; }
+  }
+}

@@ -1,30 +1,28 @@
 #!/usr/bin/env python3
-"""Share-preview image and icons from a 240x160 title-screen frame, scaled with hard pixels.
+"""The share picture and the icons, cut from the title and basement paintings with hard pixels.
 
-Usage: make_images.py <title_frame.png> <output dir>
+Usage: make_images.py <output dir>        normally: make_images.py doomscroller   (from the repo root)
+They carry no episode name, so they only need remaking when art/out/scene_title.png, scene_basement.png or logo.png change.
+The front page shows the same icon: copy icon.png to home/apps/doomscroller.png.
 """
 import pathlib
 import sys
 
 from PIL import Image
 
-frame = Image.open(sys.argv[1]).convert("RGB")
-out = pathlib.Path(sys.argv[2])
+ART = pathlib.Path(__file__).resolve().parent.parent / "art" / "out"
+out = pathlib.Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
-assert frame.size == (240, 160), frame.size
 
-# Share preview, 1200x630. Crop above the "NEW: EPISODE ..." line so the image never goes stale.
-art = frame.crop((0, 0, 240, 134)).resize((960, 536), Image.NEAREST)
-bg = frame.getpixel((1, 1))
-og = Image.new("RGB", (1200, 630), bg)
-og.paste(art, ((1200 - 960) // 2, (630 - 536) // 2))
-og.save(out / "og.png", optimize=True)
+# Share picture, 1200x630: 480x252 of the title at two and a half times its size (five times up, then halved, so every edge stays even).
+title, logo = Image.open(ART / "scene_title.png").convert("RGB"), Image.open(ART / "logo.png").convert("RGBA")
+card = title.crop((0, 34, 480, 286))
+card.paste(logo, (72, 5), logo)
+card.resize((2400, 1260), Image.NEAREST).resize((1200, 630), Image.BOX).save(out / "og.png", optimize=True)
 
-# Icons: the hero's foil hat and face.
-head32 = frame.crop((100, 60, 132, 92))
-head32.resize((64, 64), Image.NEAREST).save(out / "icon.png", optimize=True)
-frame.crop((98, 58, 134, 94)).resize((180, 180), Image.NEAREST).save(out / "apple-touch-icon.png", optimize=True)
+# Icons: the hat, the eye, the glow.
+title.crop((198, 121, 262, 185)).save(out / "icon.png", optimize=True)
+Image.open(ART / "scene_basement.png").convert("RGB").crop((112, 92, 202, 182)).resize((180, 180), Image.NEAREST).save(out / "apple-touch-icon.png", optimize=True)
 
 for f in ("og.png", "icon.png", "apple-touch-icon.png"):
-    p = out / f
-    print(f, Image.open(p).size, f"{p.stat().st_size:,} bytes")
+    print(f, Image.open(out / f).size, f"{(out / f).stat().st_size:,} bytes")
