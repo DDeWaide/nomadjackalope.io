@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '8b4aea38', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '63bd7ad2', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -105,15 +105,20 @@ VR.patch = (s, m) => {
   s.vertexShader = (o.cut ? VR_DECL : '') + s.vertexShader.replace(vrMain, 'void vr_main_(){') + VR_VERT(o.cut, hw, o.cut && o.grow);
   if (o.cut || o.grade || o.see) s.fragmentShader = s.fragmentShader.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw);
 };
-{ const P = THREE.Material.prototype, key0 = P.customProgramCacheKey;
-  P.onBuild = function (obj, params) {
-    if (!VR.eyes || this.isMeshDepthMaterial || this.isMeshDistanceMaterial || this.__vr) return; this.__vr = 1;
-    const f = this.onBeforeCompile, own = Object.prototype.hasOwnProperty.call(this, 'customProgramCacheKey') ? this.customProgramCacheKey : null, id = VR.lookId, opt = JSON.stringify(VR.optOf(this));
-    this.onBeforeCompile = function (s, r) { f.call(this, s, r); VR.patch(s, this); };
-    const base = own ? own.call(this) : f.toString(); this.customProgramCacheKey = () => 'vr|' + id + opt + base;
-  };
-  P.customProgramCacheKey = function () { return VR.eyes ? 'vr|' + VR.lookId + JSON.stringify(VR.optOf(this)) + this.onBeforeCompile.toString() : key0.call(this); };
+/* A shader's name must be the same before and after the patch, or Three.js compiles it twice. So the name a game gives its
+   material is caught here, and the patch's own part always stands in front of it. */
+{ const P = THREE.Material.prototype;
+  const keyOf = function () { const m = this, base = m.__key ? m.__key.call(m) : (m.__obc || m.onBeforeCompile).toString(); return VR.eyes || m.__vr ? 'vr|' + (m.__vr || VR.lookId) + JSON.stringify(VR.optOf(m)) + base : base; };
+  Object.defineProperty(P, 'customProgramCacheKey', { configurable: true, get() { return keyOf; }, set(f) { this.__key = f; } });
+  P.onBuild = function () { if (!VR.eyes || this.isMeshDepthMaterial || this.isMeshDistanceMaterial || this.__vr) return; const f = this.onBeforeCompile; this.__vr = VR.lookId; this.__obc = f; this.onBeforeCompile = function (s, r) { f.call(this, s, r); VR.patch(s, this); }; };
 }
+
+/* The chest, the room and the painted boards move with the player from world to world, and Three.js would compile each of their
+   shaders again for every world's set of lights, though none of them uses a light. As "raw" shaders they are compiled once. */
+const VR_RAWV = 'precision highp float; precision highp int; precision highp sampler2D;\n#define attribute in\n#define varying out\n#define texture2D texture\nuniform mat4 modelMatrix, modelViewMatrix, projectionMatrix, viewMatrix; uniform mat3 normalMatrix; uniform vec3 cameraPosition; uniform bool isOrthographic; in vec3 position, normal; in vec2 uv;\n';
+const VR_RAWF = 'precision highp float; precision highp int; precision highp sampler2D;\n#define varying in\nlayout(location = 0) out highp vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\n#define texture2D texture\n#define textureCube texture\nuniform mat4 viewMatrix; uniform vec3 cameraPosition; uniform bool isOrthographic;\n';
+VR.raw = m => { if (!m || !m.isShaderMaterial || m.isRawShaderMaterial || m.userData.noRaw || /#include/.test(m.vertexShader + m.fragmentShader)) return m; m.isRawShaderMaterial = true; m.glslVersion = THREE.GLSL3; m.vertexShader = VR_RAWV + m.vertexShader; m.fragmentShader = VR_RAWF + m.fragmentShader; m.needsUpdate = true; return m; };
+VR.rawAll = g => g.traverse(o => { if (o.material) for (const m of [].concat(o.material)) VR.raw(m); });
 
 /* Clip distances cut the miniature at the walls without a discard in every pixel, which keeps the headset chip's hidden-surface
    rejection. Not every driver has them, or has them right, so a tiny test picture decides. */
@@ -267,7 +272,7 @@ class Plate {
   constructor(w, h, res, o = {}) {
     this.w = w; this.h = h; this.c = document.createElement('canvas'); this.c.width = Math.round(w * res); this.c.height = Math.round(h * res); this.g = this.c.getContext('2d'); this.W = this.c.width; this.H = this.c.height;
     this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.NoColorSpace; this.tex.premultiplyAlpha = true; this.tex.anisotropy = 8; this.tex.generateMipmaps = true; this.tex.minFilter = THREE.LinearMipmapLinearFilter;
-    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, side: o.double ? THREE.DoubleSide : THREE.FrontSide, depthTest: !o.over, uniforms: { t: { value: this.tex }, uA: { value: 1 }, uL: { value: 1 } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vU; uniform sampler2D t; uniform float uA, uL; void main(){ vec4 c = texture2D(t, vU, -.6); gl_FragColor = vec4(c.rgb * uL, c.a) * uA; }' }); this.mat.userData.vr = false;
+    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, side: o.double ? THREE.DoubleSide : THREE.FrontSide, depthTest: !o.over, uniforms: { t: { value: this.tex }, uA: { value: 1 }, uL: { value: 1 } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vU; uniform sampler2D t; uniform float uA, uL; void main(){ vec4 c = texture2D(t, vU, -.6); gl_FragColor = vec4(c.rgb * uL, c.a) * uA; }' }); this.mat.userData.vr = false; VR.raw(this.mat);
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), this.mat); this.mesh.renderOrder = o.order || 40; this.key = null; this.a = 0; this.want = 1; if (o.parent !== null) (o.parent || rigS).add(this.mesh);
   }
   draw(key, f) { if (key === this.key) return; this.key = key; const g = this.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.W, this.H); f(g, this.W, this.H); this.tex.needsUpdate = true; }
@@ -281,6 +286,8 @@ function plaque(g, x, y, w, h, r, k, o = {}) {
   const b = g.createLinearGradient(x, y, x + w, y + h); b.addColorStop(0, '#f0cf86'); b.addColorStop(.3, '#9a6a27'); b.addColorStop(.55, '#e3b862'); b.addColorStop(.8, '#7d5420'); b.addColorStop(1, '#d9aa55'); g.lineWidth = o.lw || Math.max(3, h * .028); g.strokeStyle = b; g.stroke(); g.lineWidth = Math.max(1, h * .008); g.strokeStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.roundRect(x + h * .035, y + h * .035, w - h * .07, h - h * .07, Math.max(1, r - h * .03)); g.stroke(); g.restore();
 }
 function words(g, t, x, y, font, fill, o = {}) { g.font = font; g.textAlign = o.al || 'left'; g.textBaseline = o.base || 'middle'; if (o.max && g.measureText(t).width > o.max) { const q = o.max / g.measureText(t).width; g.save(); g.translate(x, y); g.scale(q, q); x = y = 0; } if (o.halo) { g.lineJoin = 'round'; g.lineWidth = o.halo; g.strokeStyle = o.hc || 'rgba(20,9,3,.9)'; g.strokeText(t, x, y); } g.fillStyle = fill; g.fillText(t, x, y); if (o.max && x === 0 && y === 0) g.restore(); return g.measureText(t).width; }
+/* a line that may break into two when it is long */
+function para(g, t, x, y, w, px, k, fill, o = {}) { if (!t) return; g.font = F_(k, px, 0, o.it); if (g.measureText(t).width <= w * 1.06) { words(g, t, x, y, F_(k, px, 0, o.it), fill, { al: o.al, max: w }); return; } const q = px * .80, W2 = t.split(' '); let b = 1, bd = 1e9; g.font = F_(k, q, 0, o.it); for (let i = 1; i < W2.length; i++) { const d = Math.max(g.measureText(W2.slice(0, i).join(' ')).width, g.measureText(W2.slice(i).join(' ')).width); if (d < bd) { bd = d; b = i; } } words(g, W2.slice(0, b).join(' '), x, y - q * .56, F_(k, q, 0, o.it), fill, { al: o.al, max: w }); words(g, W2.slice(b).join(' '), x, y + q * .56, F_(k, q, 0, o.it), fill, { al: o.al, max: w }); }
 /* the flat games' own icons, drawn once from their page */
 const iconCache = {}; VR.icon = (env, sel, key) => { if (iconCache[key]) return iconCache[key]; const e = env.root.querySelector(sel); if (!e) return null; const s = e.cloneNode(true); s.removeAttribute('hidden'); s.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); s.setAttribute('width', 256); s.setAttribute('height', 256); const im = new window.Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(s)); im.onload = () => { VR.iconN = (VR.iconN || 0) + 1; }; return iconCache[key] = im; };
 const pic = (g, im, x, y, s) => { if (im && im.complete && im.naturalWidth) g.drawImage(im, x, y, s, s); };
@@ -319,14 +326,14 @@ function railFP(h, env) {
     else { const w = W * .225; plaque(g, p, p, w, ph, ph * .16, k); pic(g, ch, p + ph * .1, p + ph * .1, ph * .8); words(g, String(h.lit), p + ph * 1.05, p + ph * .45, F_(k, ph * .62, 1), k.ink); words(g, 'of 40 chimneys', p + ph * 1.05, p + ph * .84, F_(k, ph * .2, 0), k.dim); }
     const x0 = fly ? W * .245 : W * .532, w = fly ? W * .60 : W * .335; plaque(g, x0, p, w, ph, ph * .16, k); const sw = Math.min(w * .5, words(g, h.stage, x0 + ph * .16, p + ph * .27, F_(k, ph * .36, 1), k.gold, { max: w * .5 }));
     if (!fly) { const n = 12, s = w * .46 / n; for (let i = 0; i < n; i++) { const cx = x0 + w * .53 + i * s + s * .4, cy = p + ph * .27, r = s * .36; g.beginPath(); g.arc(cx, cy, r, 0, 7); if (i < h.pips) { const q = g.createRadialGradient(cx - r * .3, cy - r * .35, r * .1, cx, cy, r); q.addColorStop(0, '#fff5e2'); q.addColorStop(.28, '#ff5a40'); q.addColorStop(1, '#b0140c'); g.fillStyle = q; } else g.fillStyle = 'rgba(255,243,220,.12)'; g.fill(); g.lineWidth = 2; g.strokeStyle = i < h.pips ? '#2a1708' : 'rgba(255,243,220,.55)'; g.stroke(); } } else { const bx = x0 + Math.max(w * .42, sw + ph * .34), bw = x0 + w * .96 - bx, by = p + ph * .27; g.fillStyle = 'rgba(255,243,220,.16)'; g.beginPath(); g.roundRect(bx, by - 7, bw, 14, 7); g.fill(); g.fillStyle = k.gold; g.beginPath(); g.roundRect(bx, by - 7, Math.max(14, bw * h.fly), 14, 7); g.fill(); g.beginPath(); g.arc(bx + bw, by, 17, 0, 7); g.fillStyle = '#fff4cf'; g.fill(); }
-    words(g, h.hint || h.goal || '', x0 + ph * .16, p + ph * .7, F_(k, ph * .31, 0), h.hint ? k.gold : k.ink, { max: w - ph * .32 }); const xd = W * .876; plaque(g, xd, p, W - xd - p, ph, ph * .16, k); words(g, String(h.day), xd + (W - xd - p) / 2, p + ph * .4, F_(k, ph * .6, 1), k.gold, { al: 'center' }); words(g, 'December', xd + (W - xd - p) / 2, p + ph * .8, F_(k, ph * .25, 0), k.ink, { al: 'center' }); });
+    para(g, h.hint || h.goal || '', x0 + ph * .16, p + ph * .70, w - ph * .32, ph * .31, k, h.hint ? k.gold : k.ink); const xd = W * .876; plaque(g, xd, p, W - xd - p, ph, ph * .16, k); words(g, String(h.day), xd + (W - xd - p) / 2, p + ph * .4, F_(k, ph * .6, 1), k.gold, { al: 'center' }); words(g, 'December', xd + (W - xd - p) / 2, p + ph * .8, F_(k, ph * .25, 0), k.ink, { al: 'center' }); });
 }
 function railKN(h, env) {
-  const k = UIK.kn, R = ui.rail, sack = VR.icon(env, '#sack svg', 'kn-sack'), hp = Math.ceil((h.hp || 0) / 10), t = Math.round((h.t || 0) * 180), line = h.end ? '' : h.hint || h.goal || '';
+  const k = UIK.kn, R = ui.rail, sack = VR.icon(env, '#sack svg', 'kn-sack'), hp = Math.ceil((h.hp || 0) / 10), t = Math.round((h.t || 0) * 180), left = h.total - h.kids, line = h.end ? '' : h.hint || h.goal || (h.room >= 0 ? 'Smash what hides them, then into the sack' : left > 1 ? left + ' children still in their beds' : left ? 'One child still in its bed' : 'All of them. Out by the gate');
   R.draw(JSON.stringify([h.kids, h.total, hp, t, line, h.act2, icons()]), (g, W, H) => {
     const p = H * .06, ph = H - p * 2; plaque(g, p, p, W * .17, ph, ph * .16, k); pic(g, sack, p + ph * .1, p + ph * .08, ph * .84); words(g, String(h.kids), p + ph * 1.06, p + ph * .43, F_(k, ph * .64, 1), k.ink); words(g, 'of ' + h.total, p + ph * 1.08, p + ph * .83, F_(k, ph * .25, 0), k.dim);
     const x0 = W * .18, w = W * .22; plaque(g, x0, p, w, ph, ph * .16, k); for (let i = 0; i < 10; i++) { const cx = x0 + w * (.075 + i * .0945), on = i < hp, by = p + ph * .82, cw = w * .05; g.fillStyle = on ? '#f4e6c8' : '#5c5a58'; g.fillRect(cx - cw / 2, by - ph * .36, cw, ph * .36); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(cx + cw * .15, by - ph * .36, cw * .35, ph * .36); if (on) { const q = g.createRadialGradient(cx, by - ph * .5, 1, cx, by - ph * .5, ph * .2); q.addColorStop(0, 'rgba(255,236,170,1)'); q.addColorStop(.35, 'rgba(255,160,50,.75)'); q.addColorStop(1, 'rgba(255,110,20,0)'); g.fillStyle = q; g.fillRect(cx - ph * .2, by - ph * .72, ph * .4, ph * .44); g.fillStyle = '#fff6d2'; g.beginPath(); g.ellipse(cx, by - ph * .47, cw * .28, ph * .1, 0, 0, 7); g.fill(); } }
-    const x1 = W * .408, w1 = W * .44; plaque(g, x1, p, w1, ph, ph * .16, k); words(g, line, x1 + w1 / 2, p + ph * .52, F_(k, ph * .38, 0, 1), k.ink, { al: 'center', max: w1 * .94 });
+    const x1 = W * .408, w1 = W * .44; plaque(g, x1, p, w1, ph, ph * .16, k); para(g, line, x1 + w1 / 2, p + ph * .52, w1 * .94, ph * .38, k, k.ink, { al: 'center', it: 1 });
     const xd = W * .857; plaque(g, xd, p, W - xd - p, ph, ph * .16, k); const cx = xd + ph * .5, cy = p + ph * .5, r = ph * .38; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = '#0c1a38'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#c9a15a'; g.stroke(); g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r * .86, -Math.PI / 2, -Math.PI / 2 + t / 180 * Math.PI); g.closePath(); g.fillStyle = 'rgba(226,87,30,.85)'; g.fill(); const a = -Math.PI / 2 + t / 180 * Math.PI; g.lineWidth = 7; g.strokeStyle = '#ffd894'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r * .8, cy + Math.sin(a) * r * .8); g.stroke(); const left = Math.max(0, 6 - t / 30); words(g, left > .99 ? String(Math.ceil(left)) : '!', xd + ph * 1.16, p + ph * .4, F_(k, ph * .52, 1), k.gold, { al: 'center' }); words(g, left > .99 ? 'hours' : 'dawn', xd + ph * 1.16, p + ph * .8, F_(k, ph * .22, 0), k.dim, { al: 'center' }); });
 }
 const vA = new V3(), vB = new V3(); let sayKey = '', sayT = 0, tagKey = '';
@@ -579,7 +586,7 @@ VR.furnish = async tell => {
   for (const g of [Rm.shell, Rm.table, Rm.chest]) { g.traverse(m => { if (m.material) for (const q of [].concat(m.material)) if (q.userData.vr === undefined) q.userData.vr = false; }); rigS.add(g); } Rm.setTable(seat.H); Rm.shell.position.y = -seat.H; Rm.open(0); Rm.candles && Rm.candles(10);
   /* the two titles are framed pictures that lean on the closed chest */
   rigS.add(topG); ui.cards = DOORS.map((d, i) => { const p = new Plate(.60, .47, 1400, { parent: topG, order: 30 }); d.im = new window.Image(); d.im.src = d.art; p.mat.depthWrite = true; p.mesh.position.set((i ? 1 : -1) * .325, .60, -.02); p.mesh.rotation.set(-.24, (i ? -1 : 1) * .20, 0, 'YXZ'); return { mesh: p.mesh, p, d, f: () => VR.choose(d.id) }; });
-  Rm.wings.forEach((m, i) => { m.material = wing[i].mat; }); VR.skyDef = Rm.sky.map(m => m.material);
+  VR.rawAll(rigS); Rm.wings.forEach((m, i) => { m.material = wing[i].mat; }); VR.skyDef = Rm.sky.map(m => m.material);
 };
 /* the painted door */
 function drawCard(c, i) { const d = c.d, st = VR.state[d.id] || {}, hot = ui.card === i && VR.mode === 'doors'; c.p.draw([hot, st.f && Math.round(st.f * 40), st.err, st.ok, d.im.complete, icons()].join('|'), (g, W, H) => {
@@ -593,7 +600,7 @@ function drawWings(id) { const H2 = HOWTO[id], k = UIK[id]; if (!H2) return; win
 
 VR.state = { fp: {}, kn: {} }; VR.snd = true; VR.soft = false; try { VR.soft = localStorage.getItem('vr:gentle') === '1'; } catch (e) { }
 VR.pack = async id => { const s = VR.state[id]; if (s.ok || s.go) return s.go; s.f = .04; VR.onLoad = (i, f) => { if (f !== undefined) VR.state[i].f = f; }; return s.go = VR.load(id).then(() => { s.ok = true; s.f = 1; }, e => { s.err = String(e && e.message || e); console.error(id, e); }); };
-VR.choose = id => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') return; VR.pending = id; VR.mode = 'opening'; opening.want = 1; const g = VR.games[id]; VR.cur = g; VR.stage = true; VR.fade = 0; g.start(false); g.sound && g.sound(VR.snd); g.gentle && g.gentle(VR.soft); drawWings(id); Rm.sky.forEach(m => { m.material = g.sky ? g.sky() || m.material : m.material; }); ui.panel(); };
+VR.choose = id => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') return; VR.pending = id; VR.mode = 'opening'; opening.want = 1; const g = VR.games[id]; VR.cur = g; VR.stage = true; VR.fade = 0; g.start(false); g.sound && g.sound(VR.snd); g.gentle && g.gentle(VR.soft); drawWings(id); Rm.sky.forEach(m => { m.material = g.sky ? VR.raw(g.sky()) || m.material : m.material; }); ui.panel(); };
 VR.toDoors = () => { const g = VR.cur; ui.panel(); if (g && g.quit) g.quit(); VR.mode = 'closing'; opening.want = 0; };
 const menuPause = () => { const g = VR.cur; ui.panel(g.id === 'kn' ? 'The night waits' : 'A rest by the fire', g.id === 'kn' ? 'Old carols, played with recordings from VSCO 2 CE and FluidR3 GM (CC BY 3.0)' : 'Old carols, played with recordings from VSCO 2 CE and FluidR3 GM (CC BY 3.0)', [
   { t: 'Go on', f: () => VR.on('pause') }, { t: 'Start over', f: () => { ui.panel('Start over?', 'What you have done so far is lost.', [{ t: 'Yes, start over', f: () => { ui.panel(); g.pause(false); g.start(true); VR.mode = 'play'; } }, { t: 'No, go on', f: () => VR.on('pause') }]); } },
@@ -621,7 +628,38 @@ VR.dress = dt => {
   VR.uiStep(dt); VR.statsDraw(dt); if (ui.cards && opening.t < .5) ui.cards.forEach(drawCard); const h = VR.hudNow;
   if (VR.mode === 'play' && h && h.end && !ui.menuOn) { const E = h.end; ui.panel(E.title, [].concat(E.text || [], E.lines || []), [{ t: 'Again', f: () => { ui.panel(); g.start(true); } }, { t: 'Close the chest', f: () => VR.toDoors() }]); }
   const n = h && g.id === 'kn' ? Math.ceil((h.hp || 0) / 10) : 10; if (n !== candleN) { candleN = n; Rm.candles && Rm.candles(n); }
-  roomS.time = VR.now; roomS.mood = g && VR.stage ? g.id : 'doors'; roomS.k = h && h.k ? h.k * e : 0; roomS.trip = h && h.trip || 0; roomS.night = h && h.night || 0; roomS.gentle = VR.soft; roomS.snap = VR.snapT || null; Rm.update && Rm.update(dt, roomS); Rm.shell.visible = !VR.ar;
+  roomS.time = VR.now; roomS.mood = g && VR.stage ? g.id : 'doors'; roomS.k = h && h.k ? h.k * e : 0; roomS.trip = h && h.trip || 0; roomS.night = h && h.night || 0; roomS.gentle = VR.soft; roomS.snap = VR.snapT || null; Rm.update && Rm.update(dt, roomS); Rm.shell.visible = Rm.table.visible = !VR.ar; VR.hear();
+};
+
+/* ---------- Before the first look: every shader compiled and every picture sent to the chip ----------
+   The first time something is drawn the headset would stop for it. So each thing in a game's worlds is drawn once, very small,
+   a few at a time, while the title pictures still say "packing". */
+VR.warmGame = async (g, tell) => {
+  const r = VR.renderer, rt = new THREE.WebGLRenderTarget(64, 64, { samples: 4 }), cam = new THREE.PerspectiveCamera(60, 1, 1, 4000), rest = () => new Promise(ok => setTimeout(ok, 0)); cam.layers.set(11); cam.position.set(0, 40, 60); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+  const steps = g.warm ? g.warm() : [{}], was = new Map(); let n = 0;
+  for (const st of steps) {
+    st.go && st.go(); const sc = g.scene(), L = [], O = [], more = st.extra ? st.extra() : []; if (!n && g.sky && Rm && Rm.sky[1]) { const q = new THREE.Mesh(Rm.sky[1].geometry, VR.raw(g.sky())); more.push(q); } more.forEach(o => sc.add(o));
+    if (!st.last) sc.traverse(o => { if (o.isLight) { L.push(o); return; } if (!(o.isMesh || o.isPoints || o.isLine) || !o.material) return; const mk = o.userData.vkL === undefined ? o.layers.mask : o.userData.vkL; if (!(mk & 1025)) return; let p = o; while (p && p !== rigS) p = p.parent; if (p) return; const k = was.get(o); if (k && k.has(sc)) return; if (!k) was.set(o, new Set([sc])); else k.add(sc); O.push(o); });
+    for (let i = 0; i < O.length; i += 10) {
+      const part = O.slice(i, i + 10), up = [], cull = part.map(o => o.frustumCulled), eyes = VR.eyes, id = VR.lookId, xr = r.xr.enabled, tgt = r.getRenderTarget(), need = r.shadowMap.needsUpdate;
+      for (const l of L) l.layers.enable(11); for (const o of part) { o.layers.enable(11); o.frustumCulled = false; let p = o; while (p) { if (!p.visible) { up.push(p); p.visible = true; } p = p.parent; } }
+      VR.eyes = true; VR.lookId = g.id; r.xr.enabled = false; r.shadowMap.needsUpdate = true; r.setRenderTarget(rt); try { r.render(sc, cam); } catch (e) { console.error('warm', e); }
+      r.setRenderTarget(tgt); r.xr.enabled = xr; r.shadowMap.needsUpdate = need; VR.eyes = eyes; VR.lookId = id; for (const o of up) o.visible = false; part.forEach((o, k) => { o.layers.disable(11); o.frustumCulled = cull[k]; }); for (const l of L) l.layers.disable(11);
+      tell && tell((n + (i + part.length) / O.length) / steps.length); await rest();
+    }
+    more.forEach(o => o.removeFromParent()); n++;
+  }
+  rt.dispose();
+};
+/* one plain mesh of every material that a world so far holds only by the hundred or on bones: what falls, flies or breaks off later needs that shader */
+VR.plain = sc => { const have = new Set(), all = new Set(); sc.traverse(o => { const m = o.material; if (!m || Array.isArray(m) || m.isShaderMaterial || !(o.isMesh || o.isInstancedMesh)) return; all.add(m); if (!o.isInstancedMesh && !o.isSkinnedMesh && (o.userData.vkL === undefined ? o.layers.mask : o.userData.vkL) & 1) have.add(m); }); const g = new THREE.PlaneGeometry(.01, .01); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(12).fill(1), 3)); return [...all].filter(m => !have.has(m)).map(m => { const q = new THREE.Mesh(g, m); q.receiveShadow = true; return q; }); };
+/* ---------- Where the sounds come from: out of the chest. The music fills the room ---------- */
+const ear = new V3(), earF = new V3(), earU = new V3();
+VR.hear = () => {
+  const g = VR.cur, S = g && g.Snd; if (!VR.xr || !S || !S.ctx || !S.fx || !S.out) return; const c = S.ctx;
+  if (!S.vrBox) { const p = S.vrBox = c.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = .95; p.rolloffFactor = .8; p.maxDistance = 6; if (p.positionX) { p.positionX.value = 0; p.positionY.value = .08; p.positionZ.value = -.05; } else p.setPosition(0, .08, -.05); p.connect(S.out); for (const k of ['fx', 'vox', 'bed']) if (S[k]) { try { S[k].disconnect(S.out); S[k].connect(p); } catch (e) { } } }
+  if (VR.frameN % 2) return; const L = c.listener; ear.copy(headR.p); earF.set(0, 0, -1).applyQuaternion(headR.q); earU.set(0, 1, 0).applyQuaternion(headR.q);
+  if (L.positionX) { L.positionX.value = ear.x; L.positionY.value = ear.y; L.positionZ.value = ear.z; L.forwardX.value = earF.x; L.forwardY.value = earF.y; L.forwardZ.value = earF.z; L.upX.value = earU.x; L.upY.value = earU.y; L.upZ.value = earU.z; } else { L.setPosition(ear.x, ear.y, ear.z); L.setOrientation(earF.x, earF.y, earF.z, earU.x, earU.y, earU.z); }
 };
 
 /* ---------- What the headset really does, and the hand that keeps it smooth ----------
@@ -673,7 +711,7 @@ VR.offscreen = () => {
   ask().then(v => { can = v; look.hidden = false; VR.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; })); setInterval(VR.pageStep, 400); }
 
 /* ---------- Start ---------- */
-VR.load = async id => { while (!VR_GAMES[id]) await new Promise(r => setTimeout(r, 30)); const g = VR.games[id] || VR.make(id); if (!g.load) throw new Error('not built yet'); if (!g.loaded) { await g.load(f => VR.onLoad && VR.onLoad(id, f)); g.loaded = true; } return g; };
+VR.load = async id => { while (!VR_GAMES[id]) await new Promise(r => setTimeout(r, 30)); const g = VR.games[id] || VR.make(id); if (!g.load) throw new Error('not built yet'); if (!g.loaded) { await g.load(f => VR.onLoad && VR.onLoad(id, f * .8)); if (!VR.hold || VR.q.get('warm')) await VR.warmGame(g, f => VR.onLoad && VR.onLoad(id, .8 + .2 * f)); g.loaded = true; } return g; };
 (async () => {
   VR.init(document.getElementById('c')); await VR.furnish(); VR.mode = 'doors'; VR.ready = true; if (VR.q.get('hold')) { VR.hold = true; return; }
   for (const f of ['700 20px "UnifrakturCook"', '20px "Fondamento"', '700 20px "Grenze Gotisch"', '20px "IM Fell English"', 'italic 20px "IM Fell English"', 'italic 20px "Fondamento"']) document.fonts.load(f).catch(() => { });

@@ -213,10 +213,24 @@ def tin(H, px, n, hole=None, edge=.03, keep=None, err0=0., rim=0.):
 def cavity(H, px, r=.004):
     """1 = stands proud, 0 = lies in a groove, .5 = flat"""
     s = r * px; d = H - ndi.gaussian_filter(H, s, mode='nearest'); return np.clip(.5 + d / (r * 1.3), 0, 1)
-def relief(H, px, n, hole=None, mask=None, step=None, edge=.03, keep=None, floor=None, W=None, err=.0009, ground=None, rim=0., **k):
+def trace(hole, px, c, n, inner=False):
+    """the outline of a shape as seen from a point inside it (or, inner, of a hole from a point inside the hole)"""
+    ny, nx = hole.shape; o = []
+    for a in np.linspace(0, 2 * np.pi, n + 1)[:-1] + .001:
+        r = np.arange(0, 1.5 * max(ny, nx), .5); x = c[0] * px + np.cos(a) * r; y = c[1] * px + np.sin(a) * r; ok = (x >= 0) & (y >= 0) & (x <= nx - 1) & (y <= ny - 1); x, y = x[ok], y[ok]; h = hole[y.round().astype(int), x.round().astype(int)]; e = ~h if inner else h; i = int(np.argmax(e)) if e.any() else len(x); i = max(i - 1, 0); o.append((x[i], y[i]))
+    return np.array(o)
+def outlined(hole, px, spec, full=False):
+    """clean edges for a shaped piece: spec = [(x, y, points, inner)]. Gives the points and a mask that ends exactly on them"""
+    from PIL import Image, ImageDraw
+    ny, nx = hole.shape; m = Image.new('L', (nx, ny), 1 if full else 0); d = ImageDraw.Draw(m); keep = []
+    for x, y, n, inner in sorted(spec, key=lambda t: t[3]): p = trace(hole, px, (x, y), n, inner); keep.append(p); d.polygon([tuple(q) for q in p], fill=0 if inner else 1)
+    return np.concatenate(keep), np.asarray(m) == 0
+def relief(H, px, n, hole=None, mask=None, step=None, edge=.03, keep=None, floor=None, W=None, err=.0009, ground=None, rim=0., cut=None, full=False, **k):
     """a carved panel in the x-y plane, facing +z, lower left corner at 0. H in metres"""
     ny, nx = H.shape; w, h = (nx - 1) / px, (ny - 1) / px; Hs = ndi.gaussian_filter(H, .0004 * px, mode='nearest'); gy, gx = np.gradient(Hs, 1 / px); NN = nrm(np.stack([-gx, -gy, np.ones_like(gx)], -1)); cav = cavity(H, px); lo_, hi_ = (H.min() if floor is None else floor), H.max(); hg = np.clip((H - lo_) / max(hi_ - lo_, 1e-6), 0, 1); hg = hg if ground is None else np.where(ground, 0., np.maximum(hg, .2)); mask = np.zeros_like(H) if mask is None else mask
-    pts, F, e = tin(H, px, n, hole, edge, keep, err, rim); xi, yi = pts[:, 0].astype(int), pts[:, 1].astype(int); P = np.stack([pts[:, 0] / px, pts[:, 1] / px, H[yi, xi]], 1); K = np.stack([cav[yi, xi], hg[yi, xi], mask[yi, xi], np.zeros(len(xi))], 1); lo = Patch(P, NN[yi, xi], P[:, :2], F, w, h, K=K, **k)
+    lh = hole
+    if cut: q, lh = outlined(hole, px, cut, full); keep = q if keep is None else np.concatenate([np.array(keep, float), q]); rim = rim or .0025
+    pts, F, e = tin(H, px, n, lh, edge, keep, err, rim); xi, yi = pts[:, 0].astype(int), pts[:, 1].astype(int); P = np.stack([pts[:, 0] / px, pts[:, 1] / px, H[yi, xi]], 1); K = np.stack([cav[yi, xi], hg[yi, xi], mask[yi, xi], np.zeros(len(xi))], 1); lo = Patch(P, NN[yi, xi], P[:, :2], F, w, h, K=K, **k)
     s = max(1, int(round((step or .001) * px))); ys = np.unique(np.r_[np.arange(0, ny, s), ny - 1]); xs = np.unique(np.r_[np.arange(0, nx, s), nx - 1]); G = Hs[np.ix_(ys, xs)]; X, Y = np.meshgrid(xs / px, ys / px); a, b = len(ys), len(xs); id = np.arange(a * b).reshape(a, b); q = np.stack([id[:-1, :-1], id[:-1, 1:], id[1:, 1:], id[1:, :-1]], -1).reshape(-1, 4)
     if hole is not None: cx = ((xs[:-1] + xs[1:]) / 2).astype(int); cy = ((ys[:-1] + ys[1:]) / 2).astype(int); q = q[~hole[np.ix_(cy, cx)].ravel()]
     Fh = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); Ph = np.stack([X.ravel(), Y.ravel(), G.ravel()], 1); S = np.ix_(ys, xs); Kh = np.stack([cav[S].ravel(), hg[S].ravel(), mask[S].ravel(), np.zeros(a * b)], 1); used = np.zeros(a * b, bool); used[Fh.ravel()] = True; re = np.cumsum(used) - 1

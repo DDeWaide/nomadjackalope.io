@@ -1279,16 +1279,13 @@ Stage.draw = function () { const c = cam, s = this.sun, d = U.uSun.value; this.b
 /* ---------- Part C: the sky in the lid ----------
    A window into a deep winter night: stars, a moon low over two mountain ridges, thin cloud, and the dawn that ends the hunt.
    The direction is taken from each eye, so the mountains are as far away as mountains are. */
-const VkSky = { mat: null, haze: new T.Color(), foot: { value: new T.Color(.05, .085, .19) } };
+const VkSky = { mat: null, peaks: { value: null }, haze: new T.Color(), foot: { value: new T.Color(.05, .085, .19) } };
 VkSky.make = () => {
-  const m = VkSky.mat = new T.ShaderMaterial({ uniforms: { uTime: U.uTime, uNoise: U.uNoise, uDawn: Post.fin.uniforms.uDawn, uFoot: VkSky.foot, uUp: { value: .46 }, uIn: { value: 0 } },
+  const m = VkSky.mat = new T.ShaderMaterial({ uniforms: { uTime: U.uTime, uNoise: U.uNoise, uDawn: Post.fin.uniforms.uDawn, uFoot: VkSky.foot, uPeaks: VkSky.peaks, uUp: { value: .43 }, uIn: { value: 0 } },
     vertexShader: 'uniform float uUp; attribute vec3 aOpen; varying highp vec3 vD; varying vec3 vS; void main(){ vS = aOpen; vec4 w = modelMatrix * vec4(position, 1.); vD = (w.xyz - cameraPosition) / length(modelMatrix[0].xyz); vD.y += uUp; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `
-varying highp vec3 vD; varying vec3 vS; uniform sampler2D uNoise; uniform float uTime, uDawn; uniform vec3 uFoot;
+varying highp vec3 vD; varying vec3 vS; uniform sampler2D uNoise; uniform highp sampler2D uPeaks; uniform float uTime, uDawn; uniform vec3 uFoot;
 float h1(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-float n1(float x, float r) { return textureLod(uNoise, vec2(x, r), 0.).g; }
-float far_(float a) { float k = abs(n1(a * .23 + .33, .13) - .47) * 2.6, l = abs(n1(a * .83 + .07, .37) - .47) * 2.2, m = abs(n1(a * 2.3 + .4, .61) - .47), s = n1(a * 5.1, .71) - .47; return .262 - k * .24 - l * .088 - m * .055 + s * .016; }
-float near2(float a) { return .062 + (n1(a * .23 + .6, .53) - .47) * .22 + (n1(a * .9, .21) - .47) * .05; }
 vec3 stars(vec2 q, float cell, float seed, float px) { vec2 c = floor(q * cell), f = fract(q * cell) - .5; vec3 s = vec3(0.); float r = h1(c + seed); vec2 o = (vec2(h1(c + seed + 7.7), h1(c + seed + 3.1)) - .5) * .7; float b = pow(r, 14.) * 1.6 + step(.86, r) * .22, d = length(f - o) / cell, w = max(.0008 + b * .0006, px * .8), t = .82 + .18 * sin(uTime * (1.3 + 3. * h1(c + 9.)) + r * 90.); float a = exp(-d * d / (w * w)) * b * t * min(1., .0016 / w + .25); return a * mix(vec3(1., .82, .62), vec3(.72, .84, 1.), h1(c + seed + 1.3)); }
 void main(){
   vec3 d = normalize(vD); float e = d.y, a = atan(d.x, -d.z); vec2 q = d.xy / max(-d.z, .15); float px = max(fwidth(q.x), fwidth(q.y));
@@ -1302,10 +1299,10 @@ void main(){
   c += (vec3(.17, .235, .42) * pow(md, 120.) + vec3(.030, .048, .105) * pow(md, 9.)) * dim; float aa = px / .046 * 1.2, disc = 1. - smoothstep(1. - aa, 1. + aa, mr);
   if (disc > 0.) { float z = sqrt(max(1. - mr * mr, 0.)); vec2 mu = mq * (.55 + .12 * (1. - z)); float sea = texture2D(uNoise, mu * .33 + .21).g * .7 + texture2D(uNoise, mu * .9 + .6).b * .3; vec3 mc = mix(vec3(1.02, 1., .92), vec3(.60, .64, .70), smoothstep(.44, .6, sea) * .8) * (.62 + .38 * z); c = mix(c, mc * mix(1.25, .75, uDawn), disc); }
   c = mix(c, mix(vec3(.055, .078, .14) + vec3(.34, .40, .52) * pow(md, 14.) * dim, vec3(.75, .36, .24), uDawn * exp(-max(e, 0.) * 3.)), cl * .55);
-  /* far peaks with moonlit snow, then a near ridge with firs */
-  float hf = far_(a), k = smoothstep(hf + px, hf - px, e); if (k > 0.) { float sl = (far_(a + .012) - far_(a - .012)) / .024, g = texture2D(uNoise, vec2(a * 1.7 + e * .9, e * 2.6)).g, g2 = texture2D(uNoise, vec2(a * 4.1 - e * 2.2, e * 3.1)).b, lit = clamp(.42 - sl * .55 + (g - .5) * 1.9, 0., 1.), snow = smoothstep(.34, .52, g2 * .55 + (e / max(hf, .02)) * .34); vec3 rock = mix(vec3(.014, .022, .05), vec3(.10, .07, .09), uDawn), sn = mix(vec3(.105, .155, .29), vec3(.62, .36, .30), uDawn) * (.22 + .95 * lit); vec3 pk = mix(rock * (.6 + .8 * lit), sn, snow); pk = mix(pk, hor * .92, smoothstep(.17, .0, e) * .75); c = mix(c, pk, k); }
-  float tr = floor(a * 74.), ta = fract(a * 74.) - .5, th = (.012 + .020 * h1(vec2(tr, 3.))) * (1. - abs(ta + (h1(vec2(tr, 5.)) - .5) * .3) * 2.1); float hn = near2(a) + max(th, 0.), kn = smoothstep(hn + px, hn - px, e); c = mix(c, mix(vec3(.018, .034, .082), uFoot, smoothstep(.1, -.02, e) * .8), kn);
-  c = mix(c, uFoot, 1. - smoothstep(-.03, .24, vS.y)); gl_FragColor = vec4(c, 1.); }` });
+  /* the range across the valley, its fir ridges and a hamlet with its lamps lit: a picture of a real height field, one spot for each pixel of the headset */
+  vec4 pk = texture2D(uPeaks, vec2(a * .44762465 + .5, (atan(e, length(d.xz)) * 57.29578 + 4.) / 24.)); vec3 pl = pow(pk.rgb * .625, vec3(2.2)); float lu = dot(pl, vec3(.3, .59, .11)); pl = mix(pl, vec3(lu) * vec3(6.2, 3.9, 3.3) + vec3(.045, .030, .036), uDawn); pl = mix(pl, hor * .9, .34 * smoothstep(.15, .0, e));
+  c = mix(c, pl, pk.a * smoothstep(.36, .33, e));
+  c = mix(c, uFoot, 1. - smoothstep(-.01, .15, vS.y)); gl_FragColor = vec4(c, 1.); }` });
   m.name = 'sky'; m.userData.vr = { cut: false }; return m;
 };
 /* the foot of the sky, which is also the haze the back of the village melts into */
@@ -1490,8 +1487,8 @@ return {
   id: 'kn', title: 'Krampusnacht', G, K, In, U, Snd, Wreck, Stage, village, rooms, VkWorld, vkS, get foes() { return foes; }, get loose() { return loose; }, get scn() { return scene; }, get kr() { return kr; },
   test: { eval: c => eval(c), run(n, dt = 1 / 45) { for (let i = 0; i < n; i++) guard(() => step(dt)); } },
   async load(tell) {
-    const names = ['village', ...Array.from({ length: 8 }, (_, i) => 'room' + i)], tick0 = Files.tick; Files.tick = function () { tick0.call(this); tell && tell(Math.min(.8, this.done / Math.max(40, this.total) * .8)); }; const shapes = names.map(n => VkWorld.get(n)); shapes.push(VkWorld.img('leaf.webp'), ...VkSides.flatMap(n => [VkWorld.img(n + '_s.webp'), VkWorld.img(n + '_sl.webp'), VkWorld.img(n + '_k.webp')])); shapes.forEach(p => p.catch(() => { }));
-    await boot(); if (!G.ready) throw new Error($('loadmsg').textContent || 'Krampusnacht did not start'); await Promise.all(shapes); tell && tell(.92); VkWorld.leaf.value = vkTex(VkWorld.pics['leaf.webp'], { mip: 1, once: 1 }); [village, ...rooms].forEach((p, i) => { const n = names[i]; if (VkSides.includes(n)) { p.side = [VkWorld.pics[n + '_s.webp'], VkWorld.pics[n + '_sl.webp'], VkWorld.pics[n + '_k.webp']]; if (Stage.cur === p) { p.tex[7] = vkTex(p.side[0], { mip: 1, once: p === village }); p.tex[8] = vkTex(p.side[1]); p.tex[9] = vkTex(p.side[2]); Stage.u.uS.value = p.tex[7]; Stage.u.uSL.value = p.tex[8]; Stage.u.uK.value = p.tex[9]; } } VkWorld.build(p, n); }); Stage.u.uFeet.value = VkWorld.groups.get(village).feet; VkWorld.show(Stage.cur); vkS.ready = 1; tell && tell(1);
+    const names = ['village', ...Array.from({ length: 8 }, (_, i) => 'room' + i)], tick0 = Files.tick; Files.tick = function () { tick0.call(this); tell && tell(Math.min(.8, this.done / Math.max(40, this.total) * .8)); }; const shapes = names.map(n => VkWorld.get(n)); shapes.push(VkWorld.img('leaf.webp'), VkWorld.img('peaks.webp'), ...VkSides.flatMap(n => [VkWorld.img(n + '_s.webp'), VkWorld.img(n + '_sl.webp'), VkWorld.img(n + '_k.webp')])); shapes.forEach(p => p.catch(() => { }));
+    await boot(); if (!G.ready) throw new Error($('loadmsg').textContent || 'Krampusnacht did not start'); await Promise.all(shapes); tell && tell(.92); VkWorld.leaf.value = vkTex(VkWorld.pics['leaf.webp'], { mip: 1, once: 1 }); VkSky.peaks.value = vkTex(VkWorld.pics['peaks.webp'], { mip: 1, once: 1 }); [village, ...rooms].forEach((p, i) => { const n = names[i]; if (VkSides.includes(n)) { p.side = [VkWorld.pics[n + '_s.webp'], VkWorld.pics[n + '_sl.webp'], VkWorld.pics[n + '_k.webp']]; if (Stage.cur === p) { p.tex[7] = vkTex(p.side[0], { mip: 1, once: p === village }); p.tex[8] = vkTex(p.side[1]); p.tex[9] = vkTex(p.side[2]); Stage.u.uS.value = p.tex[7]; Stage.u.uSL.value = p.tex[8]; Stage.u.uK.value = p.tex[9]; } } VkWorld.build(p, n); }); Stage.u.uFeet.value = VkWorld.groups.get(village).feet; VkWorld.show(Stage.cur); vkS.ready = 1; tell && tell(1);
   },
   start(fresh) { vkS.end = null; vkS.goal = null; if (!fresh && G.mode === 'pause') { pause(); return; } if (G.mode !== 'title') { $('end').hidden = $('pause').hidden = true; if (Snd.ctx) Snd.ctx.resume(); G.mode = 'title'; } begin0(); },
   step(dt) {

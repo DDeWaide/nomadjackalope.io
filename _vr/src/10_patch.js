@@ -59,15 +59,20 @@ VR.patch = (s, m) => {
   s.vertexShader = (o.cut ? VR_DECL : '') + s.vertexShader.replace(vrMain, 'void vr_main_(){') + VR_VERT(o.cut, hw, o.cut && o.grow);
   if (o.cut || o.grade || o.see) s.fragmentShader = s.fragmentShader.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw);
 };
-{ const P = THREE.Material.prototype, key0 = P.customProgramCacheKey;
-  P.onBuild = function (obj, params) {
-    if (!VR.eyes || this.isMeshDepthMaterial || this.isMeshDistanceMaterial || this.__vr) return; this.__vr = 1;
-    const f = this.onBeforeCompile, own = Object.prototype.hasOwnProperty.call(this, 'customProgramCacheKey') ? this.customProgramCacheKey : null, id = VR.lookId, opt = JSON.stringify(VR.optOf(this));
-    this.onBeforeCompile = function (s, r) { f.call(this, s, r); VR.patch(s, this); };
-    const base = own ? own.call(this) : f.toString(); this.customProgramCacheKey = () => 'vr|' + id + opt + base;
-  };
-  P.customProgramCacheKey = function () { return VR.eyes ? 'vr|' + VR.lookId + JSON.stringify(VR.optOf(this)) + this.onBeforeCompile.toString() : key0.call(this); };
+/* A shader's name must be the same before and after the patch, or Three.js compiles it twice. So the name a game gives its
+   material is caught here, and the patch's own part always stands in front of it. */
+{ const P = THREE.Material.prototype;
+  const keyOf = function () { const m = this, base = m.__key ? m.__key.call(m) : (m.__obc || m.onBeforeCompile).toString(); return VR.eyes || m.__vr ? 'vr|' + (m.__vr || VR.lookId) + JSON.stringify(VR.optOf(m)) + base : base; };
+  Object.defineProperty(P, 'customProgramCacheKey', { configurable: true, get() { return keyOf; }, set(f) { this.__key = f; } });
+  P.onBuild = function () { if (!VR.eyes || this.isMeshDepthMaterial || this.isMeshDistanceMaterial || this.__vr) return; const f = this.onBeforeCompile; this.__vr = VR.lookId; this.__obc = f; this.onBeforeCompile = function (s, r) { f.call(this, s, r); VR.patch(s, this); }; };
 }
+
+/* The chest, the room and the painted boards move with the player from world to world, and Three.js would compile each of their
+   shaders again for every world's set of lights, though none of them uses a light. As "raw" shaders they are compiled once. */
+const VR_RAWV = 'precision highp float; precision highp int; precision highp sampler2D;\n#define attribute in\n#define varying out\n#define texture2D texture\nuniform mat4 modelMatrix, modelViewMatrix, projectionMatrix, viewMatrix; uniform mat3 normalMatrix; uniform vec3 cameraPosition; uniform bool isOrthographic; in vec3 position, normal; in vec2 uv;\n';
+const VR_RAWF = 'precision highp float; precision highp int; precision highp sampler2D;\n#define varying in\nlayout(location = 0) out highp vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\n#define texture2D texture\n#define textureCube texture\nuniform mat4 viewMatrix; uniform vec3 cameraPosition; uniform bool isOrthographic;\n';
+VR.raw = m => { if (!m || !m.isShaderMaterial || m.isRawShaderMaterial || m.userData.noRaw || /#include/.test(m.vertexShader + m.fragmentShader)) return m; m.isRawShaderMaterial = true; m.glslVersion = THREE.GLSL3; m.vertexShader = VR_RAWV + m.vertexShader; m.fragmentShader = VR_RAWF + m.fragmentShader; m.needsUpdate = true; return m; };
+VR.rawAll = g => g.traverse(o => { if (o.material) for (const m of [].concat(o.material)) VR.raw(m); });
 
 /* Clip distances cut the miniature at the walls without a discard in every pixel, which keeps the headset chip's hidden-surface
    rejection. Not every driver has them, or has them right, so a tiny test picture decides. */
