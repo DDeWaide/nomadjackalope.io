@@ -1,0 +1,73 @@
+/* ---------- Shader patch: the window's cut, the dark toward its walls, the haze at the back, the game's grade ----------
+   Three.js calls onBuild for every material just before it is compiled. In the eye pass that is where each shader gets its
+   last step: "main" is renamed and a new one runs it. The flat games' shaders are not edited. */
+const WIN = { x: .65, z: .5, y0: -.06 };
+VR.u = {
+  vrBox: { value: new THREE.Matrix4() },      /* world to rig metres */
+  vrHead: { value: new THREE.Vector3() },     /* the middle of the head, in world units */
+  vrHero: { value: new THREE.Vector4() },     /* the one to keep in sight: position, and the radius of the hole in front of him */
+  vrWin: { value: new THREE.Vector4(WIN.x, WIN.z, WIN.y0, .075) },   /* half width, half depth, floor, width of the dark band */
+  vrDim: { value: 1 },
+  vrHaze: { value: new THREE.Vector4(0, 0, 0, 0) },                 /* colour at the back wall before the grade, and how much */
+};
+VR.eyes = false; VR.clipHW = null; VR.lookId = 'host';
+VR.look.host = { glsl: 'vec3 vrGrade(vec3 c){ return c; }', uniforms: {} };
+
+VR.optOf = m => { const o = m.userData && m.userData.vr; return o === false ? { cut: false, grade: false } : Object.assign({ cut: true, grade: true, see: false }, o || {}); };
+const VR_VERT = (cut, hw) => `
+${hw ? 'out highp float gl_ClipDistance[5];' : ''}
+${cut ? 'uniform mat4 vrBox; uniform vec4 vrWin; varying highp vec3 vrP; varying highp vec3 vrW;' : ''}
+void main(){ vr_main_();
+${cut ? `  { highp vec4 c_ = gl_Position; highp vec3 v_ = vec3((c_.x + projectionMatrix[2][0] * c_.w) / projectionMatrix[0][0], (c_.y + projectionMatrix[2][1] * c_.w) / projectionMatrix[1][1], -c_.w);
+    vrW = v_ * mat3(viewMatrix) + cameraPosition; vrP = (vrBox * vec4(vrW, 1.)).xyz; }
+  ${hw ? 'gl_ClipDistance[0] = vrWin.x - vrP.x; gl_ClipDistance[1] = vrWin.x + vrP.x; gl_ClipDistance[2] = vrWin.y - vrP.z; gl_ClipDistance[3] = vrWin.y + vrP.z; gl_ClipDistance[4] = vrP.y - vrWin.z;' : ''}` : `${hw ? 'for (int i_ = 0; i_ < 5; i_++) gl_ClipDistance[i_] = 1.;' : ''}`}
+}`;
+const VR_FRAG = (o, look, hw) => `
+${o.cut ? 'uniform vec4 vrWin; uniform float vrDim; uniform vec4 vrHaze; varying highp vec3 vrP; varying highp vec3 vrW;' : ''}
+${o.see ? 'uniform vec3 vrHead; uniform vec4 vrHero;' : ''}
+${o.grade ? look.glsl : ''}
+void main(){
+${o.cut && !hw ? '  if (abs(vrP.x) > vrWin.x || abs(vrP.z) > vrWin.y || vrP.y < vrWin.z) discard;' : ''}
+${o.see ? `  if (vrHero.w > 0.) { vec3 a_ = vrHero.xyz - vrHead, b_ = vrW - vrHead; float t_ = dot(a_, b_) / dot(a_, a_); if (t_ < .985 && t_ > .1 && vrW.y > vrHero.y - .65) { float r_ = length(b_ - a_ * t_) / (vrHero.w * (.35 + .65 * t_)); if (r_ < 1.) { float k_ = smoothstep(.62, 1., r_) * smoothstep(.985, .97, t_) + smoothstep(.97, .985, t_); if (k_ < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .001) discard; } } }` : ''}
+  vr_main_();
+${o.cut ? `  float e_ = min(vrWin.x - abs(vrP.x), vrP.z > 0. ? vrWin.y - vrP.z : (vrWin.y + vrP.z)${o.add ? ' * .45' : ' + 9. * vrHaze.w'}); e_ = smoothstep(0., vrWin.w, e_); e_ *= e_ * (3. - 2. * e_);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, vrHaze.rgb, vrHaze.w * ${o.add ? '0.' : 'smoothstep(-vrWin.y + .20, -vrWin.y + .01, vrP.z)'});` : ''}
+${o.grade ? '  gl_FragColor.rgb = vrGrade(max(gl_FragColor.rgb, 0.));' : ''}
+${o.cut ? `  gl_FragColor.rgb *= e_ * vrDim; ${o.fade ? 'gl_FragColor.a *= e_;' : ''}` : ''}
+}`;
+const vrMain = /void\s+main\s*\(\s*(void)?\s*\)\s*\{/;
+VR.patch = (s, m) => {
+  if (s.vertexShader.includes('vr_main_')) return;
+  const o = VR.optOf(m), look = VR.look[VR.lookId] || VR.look.host, hw = !!VR.clipHW;
+  if (m.blending === THREE.AdditiveBlending) o.add = true; if (m.transparent && m.blending !== THREE.AdditiveBlending) o.fade = true;
+  if (!vrMain.test(s.vertexShader) || !vrMain.test(s.fragmentShader)) { console.warn('VR: no main in', m.type, m.name); return; }
+  Object.assign(s.uniforms, VR.u, o.grade ? look.uniforms : {});
+  s.vertexShader = s.vertexShader.replace(vrMain, 'void vr_main_(){') + VR_VERT(o.cut, hw);
+  if (o.cut || o.grade || o.see) s.fragmentShader = s.fragmentShader.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw);
+};
+{ const P = THREE.Material.prototype, key0 = P.customProgramCacheKey;
+  P.onBuild = function (obj, params) {
+    if (!VR.eyes || this.isMeshDepthMaterial || this.isMeshDistanceMaterial || this.__vr) return; this.__vr = 1;
+    const f = this.onBeforeCompile, own = Object.prototype.hasOwnProperty.call(this, 'customProgramCacheKey') ? this.customProgramCacheKey : null, id = VR.lookId, opt = JSON.stringify(VR.optOf(this));
+    this.onBeforeCompile = function (s, r) { f.call(this, s, r); VR.patch(s, this); };
+    const base = own ? own.call(this) : f.toString(); this.customProgramCacheKey = () => 'vr|' + id + opt + base;
+  };
+  P.customProgramCacheKey = function () { return VR.eyes ? 'vr|' + VR.lookId + JSON.stringify(VR.optOf(this)) + this.onBeforeCompile.toString() : key0.call(this); };
+}
+
+/* Clip distances cut the miniature at the walls without a discard in every pixel, which keeps the headset chip's hidden-surface
+   rejection. Not every driver has them, or has them right, so a tiny test picture decides. */
+VR.testClip = gl => {
+  if (VR.q.get('clip') === '0') return null; const ext = gl.getExtension('WEBGL_clip_cull_distance'); if (!ext) return null;
+  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; }, p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, '#version 300 es\n#extension GL_ANGLE_clip_cull_distance : require\nprecision highp float;\nout highp float gl_ClipDistance[5];\nvoid main(){ vec2 q = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)) * 2. - 1.; gl_Position = vec4(q, 0., 1.); for (int i = 0; i < 5; i++) gl_ClipDistance[i] = 1.; gl_ClipDistance[3] = q.x; gl_ClipDistance[4] = q.y; }'));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision mediump float;\nout vec4 o;\nvoid main(){ o = vec4(1.); }')); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
+  const tex = gl.createTexture(), fb = gl.createFramebuffer(), vao = gl.createVertexArray(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 8, 8, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  gl.viewport(0, 0, 8, 8); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(p); gl.bindVertexArray(vao); for (let i = 0; i < 5; i++) gl.enable(ext.CLIP_DISTANCE0_WEBGL + i); gl.drawArrays(gl.TRIANGLES, 0, 3); for (let i = 0; i < 5; i++) gl.disable(ext.CLIP_DISTANCE0_WEBGL + i);
+  const px = new Uint8Array(256); gl.readPixels(0, 0, 8, 8, gl.RGBA, gl.UNSIGNED_BYTE, px); const at = (x, y) => px[(y * 8 + x) * 4], ok = at(6, 6) === 255 && at(1, 6) === 0 && at(6, 1) === 0 && at(1, 1) === 0 && !gl.getError();
+  gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, null); gl.useProgram(null); gl.deleteTexture(tex); gl.deleteFramebuffer(fb); gl.deleteProgram(p); gl.deleteVertexArray(vao);
+  if (!ok) return null;
+  const src0 = gl.shaderSource.bind(gl); gl.shaderSource = (s, src) => src0(s, src.includes('gl_ClipDistance') && !src.includes('GL_ANGLE_clip_cull_distance') ? src.replace(/^#version 300 es\n?/, '#version 300 es\n#extension GL_ANGLE_clip_cull_distance : require\n') : src);
+  return ext;
+};
+VR.clipOn = on => { if (!VR.clipHW) return; const gl = VR.gl; for (let i = 0; i < 5; i++) on ? gl.enable(VR.clipHW.CLIP_DISTANCE0_WEBGL + i) : gl.disable(VR.clipHW.CLIP_DISTANCE0_WEBGL + i); };

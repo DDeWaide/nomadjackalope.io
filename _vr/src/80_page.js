@@ -1,0 +1,7 @@
+/* ---------- The page before the headset ---------- */
+{ const $$ = i => document.getElementById(i), vr = $$('vr'), ar = $$('ar'), look = $$('look'), note = $$('note'); let can = null;
+  const go = async a => { try { vr.disabled = ar.disabled = true; await VR.enter(a); } catch (e) { note.textContent = 'The headset did not start: ' + (e && e.message || e); console.error(e); } vr.disabled = ar.disabled = false; };
+  vr.onclick = () => go(false); ar.onclick = () => go(true); look.onclick = () => { document.body.classList.add('look'); $$('c').focus(); if (VR.state.fp.ok || VR.state.kn.ok) VR.unlock && VR.unlock(); };
+  const ask = async () => { if (!navigator.xr) return false; const s = m => navigator.xr.isSessionSupported(m).catch(() => false); const v = await s('immersive-vr'); vr.hidden = !v; ar.hidden = !(await s('immersive-ar')); return v; };
+  VR.pageStep = () => { const S = VR.state, f = S.fp, k = S.kn; note.textContent = f.ok && k.ok ? (can ? 'Both games are packed. Put the headset on.' : 'Both games are packed.' + (can === false ? ' This browser has no headset. Open this page in the Quest browser.' : '')) : f.ok ? 'Fliegenpilz is ready.' + (k.err ? '' : ' Krampusnacht is still being packed.') : 'Packing the chest'; };
+  ask().then(v => { can = v; look.hidden = false; VR.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; })); setInterval(VR.pageStep, 400); }

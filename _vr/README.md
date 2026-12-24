@@ -1,0 +1,14 @@
+# The Showman's Chest: Krampusnacht and Fliegenpilz in VR
+
+One WebXR page, `/vr/`, for the browser of a Meta Quest. Both games play as living miniatures inside a chest on a table. The two flat games are read, never changed.
+
+- `CONTRACT.md`: how the pieces fit (space, the chest, a game's adapter, the shader patch, the budget)
+- `PROGRESS.md`: where things stand, what was decided and why, what is measured, what is next
+- `src/`: `05` wrapper round the flat games, `10` shader patch, `12` engine, `14` hands, `16` counters and menus, `20` Fliegenpilz, `30` Krampusnacht, `40` room and chest, `45` the flow of an evening, `80` the page
+- `build.py`: `python3 _vr/build.py` writes `vr/index.html`, `vr/host.js`, `vr/fp.js`, `vr/kn.js`. Run it after any change here or in a flat game's `src/`
+- `room/`, `krampus/`: Blender and Node scripts that made `vr/room/` and `vr/kn/`
+- `test/look.py OUT.png "js"`: the page without a headset, stepped by hand. `test/emu.py OUT.png "js"`: both eyes in an emulated Quest 3
+
+Useful addresses: `?game=fp` or `?game=kn` skips the doors, `?q=low|mid|high` forces a tier, `?scale=1.4` sets the sharpness, `?room=0` uses the plain chest, `?clip=0` turns off hardware clipping.
+
+Every push to a branch other than `main` is served at `https://BRANCH-nj-site.ddewaide.workers.dev/vr/`.

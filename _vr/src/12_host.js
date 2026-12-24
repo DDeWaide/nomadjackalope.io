@@ -1,0 +1,74 @@
+/* ---------- The engine: one renderer, the headset session, the player as a giant, the loop ---------- */
+const { Vector3: V3, Quaternion: Q4, Matrix4: M4 } = THREE;
+const vrClamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), vrMix = (a, b, t) => a + (b - a) * t, vrStep = (a, b, x) => { const t = vrClamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const UPY = new V3(0, 1, 0);
+
+/* What each headset is asked to carry. ?q=low|mid|high forces one, ?scale= sets the sharpness */
+VR.pickTier = () => {
+  const ua = navigator.userAgent, quest = /Quest|OculusBrowser/i.test(ua), old = /Quest 2|Quest Pro/i.test(ua) || (quest && !/Quest 3/i.test(ua)), id = VR.q.get('q') || (quest ? (old ? 'low' : 'mid') : 'high');
+  const t = { low: { phone: true, scale: .95, fov: 1, every: 3, shadow: 1024 }, mid: { phone: true, scale: 1.2, fov: .6, every: 2, shadow: 1536 }, high: { phone: false, scale: 1.25, fov: 0, every: 1, shadow: 2048 } }[id] || {}; t.id = id; if (VR.q.get('scale')) t.scale = +VR.q.get('scale'); return t;
+};
+
+const seat = { o: new V3(), yaw: 0, H: .62, dist: .92, up: .62, size: 1, ready: false, tune: { H: 0, d: 0 } };   /* where the chest stands in the player's room, metres */
+const rig = new THREE.Group(), rigS = new THREE.Group(), vrCam = new THREE.PerspectiveCamera(55, 1.6, .5, 3000); rig.add(vrCam, rigS); rig.matrixAutoUpdate = true;
+const lobby = new THREE.Scene(); lobby.name = 'lobby';
+const seen = { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1, scene: null };          /* what the chest shows, eased */
+const headR = { p: new V3(0, .62, .92), q: new Q4() };                          /* the head in rig metres */
+const flatHead = { x: 0, y: .62, z: .92, tx: 0, ty: -.02, tz: .06, fov: 56, up: 1 };      /* without a headset */
+VR.toWorld = new M4().makeScale(20, 20, 20); VR.S = 20; VR.frameN = 0; VR.now = 0; VR.xr = null; VR.ar = false; VR.cur = null; VR.mode = 'boot';
+
+VR.init = canvas => {
+  VR.tier = VR.pickTier();
+  const r = VR.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: true, preserveDrawingBuffer: !!VR.q.get('shots') }); VR.gl = r.getContext();
+  VR.clipHW = VR.testClip(VR.gl); r.resetState(); r.setClearColor(0x000000, 0);
+  r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.autoUpdate = false; r.xr.enabled = true; r.xr.setReferenceSpaceType('local-floor'); r.xr.setFramebufferScaleFactor(VR.tier.scale); r.info.autoReset = false;
+  { const sm = r.shadowMap, draw = sm.render.bind(sm); sm.render = (l, sc, c) => { const a = r.info.render, c0 = a.calls, t0 = a.triangles; VR.clipOn(false); draw(l, sc, c); VR.clipOn(VR.eyes); VR.shadowInfo = { calls: a.calls - c0, tris: a.triangles - t0 }; }; }
+  VR.size(); addEventListener('resize', VR.size); r.setAnimationLoop(VR.loop);
+};
+VR.size = () => { if (VR.xr) return; const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2); VR.renderer.setPixelRatio(d); VR.renderer.setSize(w, h, false); vrCam.aspect = w / h; VR.eyeH = h * d; };
+/* the games get the shared renderer. What they set for themselves is remembered per game; size and pixel ratio are not theirs */
+VR.rendererFor = id => { const r = VR.renderer, keep = { type: THREE.PCFShadowMap }, sm = new Proxy(r.shadowMap, { get: (o, k) => k === 'type' ? keep.type : o[k], set(o, k, v) { if (k === 'type') { keep.type = v; o.type = v; } else if (k === 'needsUpdate') o.needsUpdate = v; return true; } });
+  const f = new Proxy(r, { get(o, k) { if (k === 'setSize' || k === 'setPixelRatio' || k === 'setAnimationLoop') return () => { }; if (k === 'shadowMap') return sm; const v = o[k]; return typeof v === 'function' ? v.bind(o) : v; }, set(o, k, v) { if (k !== 'outputColorSpace') o[k] = v; return true; } }); f.keep = keep; (VR.facade = VR.facade || {})[id] = { keep }; return f; };
+
+/* ---------- the headset ---------- */
+VR.enter = async (ar = false) => {
+  const mode = ar ? 'immersive-ar' : 'immersive-vr', s = await navigator.xr.requestSession(mode, { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor', 'hand-tracking'] });
+  VR.ar = ar; VR.xr = s; seat.ready = false; await VR.renderer.xr.setSession(s); VR.renderer.xr.setFoveation(VR.tier.fov);
+  if (s.updateTargetFrameRate && s.supportedFrameRates && [...s.supportedFrameRates].includes(72)) s.updateTargetFrameRate(+VR.q.get('hz') || 72).catch(() => { });
+  s.addEventListener('end', () => { VR.xr = null; VR.ar = false; seat.ready = false; VR.size(); VR.on && VR.on('left'); }); s.addEventListener('visibilitychange', () => { if (s.visibilityState !== 'visible') VR.on && VR.on('hidden'); }); VR.on && VR.on('entered'); return s;
+};
+const _a = new V3(), _b = new V3(), _q = new Q4(), _q2 = new Q4(), _m = new M4(), _s = new V3(1, 1, 1), xrToRig = new M4();
+/* Puts the chest in front of the player: the middle of the miniature `up` below the eyes and `dist` ahead of them */
+VR.recentre = (hp, hq) => { const f = _a.set(0, 0, -1).applyQuaternion(hq); f.y = 0; f.normalize(); seat.yaw = Math.atan2(-f.x, -f.z); seat.H = vrClamp(hp.y - seat.up, .42, 1.1) + seat.tune.H; seat.o.set(hp.x + f.x * (seat.dist + seat.tune.d), seat.H, hp.z + f.z * (seat.dist + seat.tune.d)); seat.ready = true; seat.fix(); VR.on && VR.on('seat', seat.H); };
+seat.fix = () => { _q.setFromAxisAngle(UPY, seat.yaw); _m.compose(seat.o, _q, _s.set(1, 1, 1)); xrToRig.copy(_m).invert(); };
+seat.fix();
+
+/* ---------- the loop ---------- */
+let vrLast = 0;
+VR.loop = (t, xf) => { const dt = Math.min(Math.max((t - vrLast) / 1000, 0), .1); vrLast = t; if (VR.hold) return; VR.tick(dt, xf); };
+VR.tick = (dt, xf = null) => {
+  const r = VR.renderer; VR.frameN++; VR.now += dt; r.info.reset(); const eyeRT = r.getRenderTarget();
+  if (xf) { const pose = xf.getViewerPose(r.xr.getReferenceSpace()); if (pose) { _m.fromArray(pose.transform.matrix).decompose(_a, _q, _s); const p = _a.clone(), q = _q.clone(); if (!seat.ready) VR.recentre(p, q); headR.p.copy(p).applyMatrix4(xrToRig); headR.q.copy(_q2.setFromAxisAngle(UPY, -seat.yaw)).multiply(q); } }
+  else { const up = VR.mode === 'doors' || VR.mode === 'boot' ? 1 : VR.mode === 'opening' || VR.mode === 'closing' ? 1 - opening.t : 0; flatHead.up += (up - flatHead.up) * (dt > .09 ? 1 : 1 - Math.exp(-dt * 4)); headR.p.set(flatHead.x, flatHead.y, flatHead.z + .28 * flatHead.up); _m.lookAt(headR.p, _a.set(flatHead.tx, flatHead.ty + .44 * flatHead.up, flatHead.tz), UPY); headR.q.setFromRotationMatrix(_m); }
+  VR.input && VR.input(dt, xf);
+  /* the game's step and every off-screen picture it draws: before the eyes, never between them */
+  const g = VR.cur; r.xr.enabled = false; VR.eyes = false; r.setRenderTarget(null); if (g && VR.mode === 'play') g.step(dt); VR.offscreen && VR.offscreen(dt); r.setRenderTarget(null);
+  /* which part of the world the chest frames */
+  const scene = g && VR.stage ? g.scene() : lobby, v = VR.view_ || (VR.view_ = { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 }); if (g && VR.stage) g.view(v); else Object.assign(v, { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 });
+  const cut = scene !== seen.scene; if (cut) { if (rig.parent !== scene) scene.add(rig); seen.scene = scene; } const kS = cut || v.snap ? 1 : 1 - Math.exp(-dt * 3.2); v.snap = 0;
+  seen.s += (v.s / seat.size - seen.s) * kS; seen.x = v.x; seen.y = v.y; seen.z = v.z; seen.yaw = v.yaw; seen.dim = v.dim === undefined ? 1 : 1 - v.dim;
+  const S = seen.s; rig.position.set(seen.x, seen.y, seen.z); rig.quaternion.setFromAxisAngle(UPY, seen.yaw); rigS.scale.setScalar(S); rig.updateMatrix(); VR.S = S;
+  _m.copy(rig.matrix).scale(_s.set(S, S, S)); VR.u.vrBox.value.copy(_m).invert(); VR.toWorld = (VR.toWorld || new M4()).copy(_m); VR.u.vrHead.value.copy(headR.p).applyMatrix4(_m); VR.u.vrDim.value = seen.dim * (VR.fade === undefined ? 1 : VR.fade);
+  VR.dress && VR.dress(dt);
+  /* the shadow map is drawn inside render(), before the eye buffer is cleared, so the eyes are still one unbroken pass */
+  const sm = r.shadowMap, sun = g && VR.stage && g.sun ? g.sun() : null; sm.autoUpdate = false; sm.needsUpdate = !!sun && (cut || VR.frameN % VR.tier.every === 0 || !sun.shadow.map); if (sun && VR.facade[g.id]) sm.type = VR.facade[g.id].keep.type;
+  /* the eyes */
+  VR.lookId = g && VR.stage ? g.id : 'host'; VR.eyes = true; r.xr.enabled = true; r.setRenderTarget(eyeRT);
+  if (r.xr.isPresenting) { for (const c of r.xr.getCamera().cameras) { c.matrix.premultiply(xrToRig); const e = c.matrix.elements; e[12] *= S; e[13] *= S; e[14] *= S; } }
+  else { vrCam.fov = flatHead.fov; vrCam.position.copy(headR.p).multiplyScalar(S); vrCam.quaternion.copy(headR.q); vrCam.updateProjectionMatrix(); }
+  r.setClearColor(0x060403, VR.ar ? 0 : 1);
+  VR.clipOn(true); r.render(scene, vrCam); VR.clipOn(false); VR.eyes = false;
+  VR.stats && VR.stats(dt, xf);
+};
+/* compile everything a scene holds ahead of time, so the first look does not stutter */
+VR.warm = scene => { VR.eyes = true; try { VR.renderer.compile(scene, vrCam); } finally { VR.eyes = false; } };
