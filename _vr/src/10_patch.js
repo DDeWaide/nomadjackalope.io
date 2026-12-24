@@ -28,13 +28,16 @@ const VR_GROW = `
     if (k_ < 1.) { k_ = k_ * (1. + .35 * sin(k_ * 3.1416) * k_); b_.y = clamp(b_.y, -.05, .05); vrP = b_ + (vrP - b_) * k_; vrW = (vrRoom * vec4(vrP, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vrW, 1.); } }
 #endif
 `;
-const VR_VERT = (cut, hw, grow) => `
+/* flakes, leaves and sparks: none so close to the face that both eyes have to chase it */
+const VR_NEAR = `  { float n_ = smoothstep(.30, .62, distance(vrP, (vrBox * vec4(cameraPosition, 1.)).xyz)); gl_PointSize *= n_; if (n_ < .05) gl_Position = vec4(2., 2., 2., 1.); }
+`;
+const VR_VERT = (cut, hw, grow, dots) => `
 ${hw ? 'out highp float gl_ClipDistance[5];' : ''}
 void main(){ vr_main_();
 ${cut ? `  { highp vec4 c_ = gl_Position; highp vec3 v_ = vec3((c_.x + projectionMatrix[2][0] * c_.w) / projectionMatrix[0][0], (c_.y + projectionMatrix[2][1] * c_.w) / projectionMatrix[1][1], -c_.w);
     vrW = v_ * mat3(viewMatrix) + cameraPosition; vrP = (vrBox * vec4(vrW, 1.)).xyz; }
   ${grow ? VR_GROW : ''}
-  ${hw ? 'gl_ClipDistance[0] = vrWin.x - vrP.x; gl_ClipDistance[1] = vrWin.x + vrP.x; gl_ClipDistance[2] = vrWin.y - vrP.z; gl_ClipDistance[3] = vrWin.y + vrP.z; gl_ClipDistance[4] = vrP.y - vrWin.z;' : ''}` : `${hw ? 'for (int i_ = 0; i_ < 5; i_++) gl_ClipDistance[i_] = 1.;' : ''}`}
+${dots ? VR_NEAR : ''}  ${hw ? 'gl_ClipDistance[0] = vrWin.x - vrP.x; gl_ClipDistance[1] = vrWin.x + vrP.x; gl_ClipDistance[2] = vrWin.y - vrP.z; gl_ClipDistance[3] = vrWin.y + vrP.z; gl_ClipDistance[4] = vrP.y - vrWin.z;' : ''}` : `${hw ? 'for (int i_ = 0; i_ < 5; i_++) gl_ClipDistance[i_] = 1.;' : ''}`}
 }`;
 const VR_FRAG = (o, look, hw) => `
 ${o.cut ? 'uniform vec4 vrWin; uniform float vrDim; uniform vec4 vrHaze; varying highp vec3 vrP; varying highp vec3 vrW;' : ''}
@@ -59,7 +62,7 @@ VR.patch = (s, m) => {
   if (m.blending === THREE.AdditiveBlending) o.add = true; if (m.transparent && m.blending !== THREE.AdditiveBlending) o.fade = true;
   if (!vrMain.test(s.vertexShader) || !vrMain.test(s.fragmentShader)) { console.warn('VR: no main in', m.type, m.name); return; }
   Object.assign(s.uniforms, VR.u, o.grade ? look.uniforms : {});
-  s.vertexShader = (o.cut ? VR_DECL : '') + s.vertexShader.replace(vrMain, 'void vr_main_(){') + VR_VERT(o.cut, hw, o.cut && o.grow);
+  s.vertexShader = (o.cut ? VR_DECL : '') + s.vertexShader.replace(vrMain, 'void vr_main_(){') + VR_VERT(o.cut, hw, o.cut && o.grow, /gl_PointSize/.test(s.vertexShader));
   if (o.cut || o.grade || o.see) s.fragmentShader = s.fragmentShader.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw);
 };
 /* A shader's name must be the same before and after the patch, or Three.js compiles it twice. So the name a game gives its
