@@ -1,0 +1,24 @@
+{
+ "type": "sprite",
+ "cell": [
+  48,
+  48
+ ],
+ "cols": 4,
+ "anchor": [
+  24,
+  40
+ ],
+ "anims": {
+  "float": {
+   "f": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "fps": 6,
+   "loop": true
+  }
+ }
+}

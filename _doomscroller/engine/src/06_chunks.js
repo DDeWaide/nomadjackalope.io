@@ -3,7 +3,7 @@
 // chunk ids. Letters a/b/c/d are enemy SLOTS that each stage fills in.
 //   # solid   = one-way platform   ~ vanishing platform   ^ hazard
 //   o clue    H cocoa (heal)       Y red yarn             C checkpoint
-//   P start   E exit
+//   P start   E exit               v timed vent: a jet three tiles tall, standing on the ground below it
 // ---------------------------------------------------------------------------
 const CHUNKS = {
   //   ? box (bonk from below)   ! box with cocoa inside   S spring   h hopper
@@ -32,15 +32,16 @@ const CHUNKS = {
     '########################',
     '########################',
   ],
+  // The spikes stand right behind each spring: running onto it throws him over them, with A held also up to the clues.
   spring_chain: [
     '..........................',
     '..........................',
-    '.......ooo.....ooo........',
+    '.......ooo...ooo..........',
     '..........................',
     '..........................',
     '..........................',
     '..........................',
-    '....S.^^^.S.^^^.S.........',
+    '....S^^...S^^...S.........',
     '##########################',
     '##########################',
   ],
@@ -229,11 +230,11 @@ const CHUNKS = {
     '........................',
     '........................',
     '........................',
-    '.....o.o...b...o.o......',
+    '.....oo....b...oo.......',
     '........................',
     '........................',
     '........................',
-    '#####^^^#######^^^######',
+    '#####^^########^^#######',
     '########################',
   ],
   drone_alley: [
@@ -297,16 +298,29 @@ const CHUNKS = {
     '####################',
   ],
   pillars: [
-    '........................',
-    '........................',
-    '........................',
-    '...........o............',
-    '.......o.......o........',
-    '...........##...........',
-    '.......##..##..##.......',
-    '...##..##..##..##..##...',
-    '#####..##..##..##..#####',
-    '#####..##..##..##..#####',
+    '..........................',
+    '..........................',
+    '..........................',
+    '.............o............',
+    '........o.........o.......',
+    '............###...........',
+    '.......###..###..###......',
+    '...##..###..###..###..##..',
+    '#####..###..###..###..####',
+    '#####..###..###..###..####',
+  ],
+  // The same for low gravity: a full jump floats six tiles there, so pillars and gaps are three wide.
+  pillars_low: [
+    '.............................',
+    '.............................',
+    '.............................',
+    '.............................',
+    '..............o..............',
+    '........o...........o........',
+    '.............###.............',
+    '.......###...###...###.......',
+    '####...###...###...###...####',
+    '####...###...###...###...####',
   ],
   gauntlet: [
     '..........................',
@@ -373,7 +387,7 @@ const CHUNKS = {
     '....................',
     '....................',
     '....................',
-    '......b......b......',
+    '.........b......b...',
     '....................',
     '...o......o......o..',
     '....................',
@@ -404,6 +418,68 @@ const CHUNKS = {
     '###############',
     '###############',
   ],
+  // ---- timed jets, walls and lifts -------------------------------------------
+  // Three jets fire one after the other, left to right: run right behind the wave.
+  vent_row: [
+    '............................',
+    '............................',
+    '............................',
+    '............................',
+    '............................',
+    '......o......o......o.......',
+    '............................',
+    '......v......v......v.......',
+    '############################',
+    '############################',
+  ],
+  vent_gap: [
+    '............................',
+    '............................',
+    '............................',
+    '............................',
+    '......o.......o.......o.....',
+    '............................',
+    '............................',
+    '..........v.......v.........',
+    '#####...#####...#####...####',
+    '#####...#####...#####...####',
+  ],
+  wall_hop: [
+    '..............................',
+    '..............................',
+    '...........oooo...............',
+    '..............................',
+    '............##................',
+    '............##..........##....',
+    '.........===##.......===##....',
+    '............##...a......##....',
+    '##############################',
+    '##############################',
+  ],
+  pipe_run: [
+    '................................',
+    '................................',
+    '................................',
+    '................................',
+    '.........o...o...o..............',
+    '.......===========.......o......',
+    '....==.............==...........',
+    '...........o..a..o.....^^...^^..',
+    '################################',
+    '################################',
+  ],
+  crane_lift: [
+    '..............................',
+    '..............................',
+    '..............................',
+    '.........ooo......o...........',
+    '..............................',
+    '.................A............',
+    '..............................',
+    '.....<........>...............',
+    '#####............V.....#######',
+    '#####..................#######',
+  ],
 };
 
 const T_EMPTY = 0, T_SOLID = 1, T_ONEWAY = 2, T_HAZARD = 3, T_VANISH = 4, T_BOX = 5;
@@ -414,15 +490,29 @@ function moverAt(m, t) {
   const k = 0.5 - 0.5 * Math.cos(t * m.w);
   return [m.x0 + (m.x1 - m.x0) * k, m.y0 + (m.y1 - m.y0) * k];
 }
+// Vents: quiet, then a warning, then a jet. Neighbours fire one beat apart, away from the start,
+// so somebody who runs just behind the wave gets through without stopping.
+const VENT_OFF = 1.5, VENT_WARN = 0.55, VENT_ON = 0.8, VENT_T = VENT_OFF + VENT_WARN + VENT_ON, VENT_H = 48, VENT_BEAT = 0.95;
+function ventClock(v, t) { return (t + v.ph) % VENT_T; }                        // seconds into its cycle
+function ventOn(v, t) { return ventClock(v, t) >= VENT_OFF + VENT_WARN; }
 const LEVEL_H = 10;
+
+// 'pits_plat' or 'suit_hall#2' (the second one of that name) -> index in the chunk list, -1 if absent
+function chunkIndex(ids, on) {
+  const q = String(on).split('#');
+  let n = q.length > 1 ? Math.max(1, parseInt(q[1], 10) || 1) : 1;
+  for (let i = 0; i < ids.length; i++) if (ids[i] === q[0] && --n === 0) return i;
+  return -1;
+}
 
 // Build a static level description from a stage definition.
 function buildLevel(stage) {
-  const ids = stage.chunks;
+  const ids = stage.chunks.map((id) => (id === 'arena' && THEMES[stage.theme] && THEMES[stage.theme].chunk) || id);     // a boss room may bring its own floor plan
+  const low = !!(stage.phys && stage.phys.g < 600), rowsOf = (id) => (low && CHUNKS[id + '_low']) || CHUNKS[id];                 // low gravity may have its own version of a chunk
   let w = 0;
   const starts = [];
   ids.forEach((id) => {
-    const c = CHUNKS[id];
+    const c = rowsOf(id);
     if (!c) throw new Error('unknown chunk ' + id);
     if (c.length !== LEVEL_H) throw new Error('chunk ' + id + ' needs ' + LEVEL_H + ' rows');
     c.forEach((row) => { if (row.length !== c[0].length) throw new Error('ragged chunk ' + id); });
@@ -430,13 +520,13 @@ function buildLevel(stage) {
     w += c[0].length;
   });
   const lv = {
-    w: w, h: LEVEL_H, theme: stage.theme, tiles: new Uint8Array(w * LEVEL_H),
-    spawns: [], pickups: [], checkpoints: [], thoughts: [], springs: [], movers: [], boxes: {},
+    w: w, h: LEVEL_H, theme: stage.theme, tiles: new Uint8Array(w * LEVEL_H), chunks: ids.slice(), starts: starts,
+    spawns: [], pickups: [], checkpoints: [], thoughts: [], springs: [], movers: [], boxes: {}, vents: [], vent: stage.vent || 'steam',
     start: { x: 40, y: 100 }, exit: null, cluesTotal: 0,
     phys: Object.assign({}, PHYS, stage.phys || {}), clueArt: stage.clueArt || null, exitArt: stage.exitArt || null,
   };
   ids.forEach((id, ci) => {
-    const c = CHUNKS[id], ox = starts[ci];
+    const c = rowsOf(id), ox = starts[ci];
     for (let y = 0; y < LEVEL_H; y++) {
       for (let x = 0; x < c[0].length; x++) {
         const ch = c[y][x], gx = ox + x, px = gx * TILE, py = y * TILE, i = y * w + gx;
@@ -446,6 +536,7 @@ function buildLevel(stage) {
         else if (ch === '^') lv.tiles[i] = T_HAZARD;
         else if (ch === '?' || ch === '!') { lv.tiles[i] = T_BOX; lv.boxes[i] = ch; }
         else if (ch === 'S') lv.springs.push({ x: px + 8, y: py + TILE });
+        else if (ch === 'v') lv.vents.push({ x: px + 8, y: py + TILE, ph: 0 });
         else if (ch === '<') {                       // a lift slides from here to the matching '>'
           const end = c[y].indexOf('>', x);
           if (end < 0) throw new Error('lift without > in ' + id);
@@ -467,9 +558,13 @@ function buildLevel(stage) {
       }
     }
   });
-  (stage.thoughts || []).forEach((t) => {
-    lv.thoughts.push({ x: starts[t.at] * TILE + 24, text: t.text });
+  lv.vents.sort((a, b) => a.x - b.x).forEach((v, k) => { v.ph = ((-k * VENT_BEAT) % VENT_T + VENT_T) % VENT_T; });
+  // A thought fires the first time he gets a little way into its chunk. i = its place in the pack, for the voice line.
+  (stage.thoughts || []).forEach((t, i) => {
+    const at = t.on !== undefined ? chunkIndex(ids, t.on) : t.at;
+    if (at === undefined || at < 0 || at >= ids.length) { if (typeof console !== 'undefined') console.warn('thought on unknown chunk: ' + t.on); return; }
+    lv.thoughts.push({ x: starts[at] * TILE + 24, text: t.text, face: t.face || 'neutral', i: i });
   });
+  lv.thoughts.sort((a, b) => a.x - b.x);
   return lv;
 }
-

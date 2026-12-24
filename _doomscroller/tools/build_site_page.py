@@ -2,8 +2,9 @@
 """Turn the Doomscroller artifact HTML into the standalone page for
 nomadjackalope.io/doomscroller/.
 
-Usage: build_site_page.py <artifact index.html> <output dir> [fontsource extract root]
-The fonts are copied only if the output dir does not have them yet.
+Usage: build_site_page.py <build dir> <output dir> [fontsource extract root]
+<build dir> is what tools/build.py wrote: index.html and the a/ folder with pictures and sound, which is
+copied over as it is. The fonts are copied only if the output dir does not have them yet.
 
 What changes from the artifact build (the game code itself is untouched):
   - a real <head>: title, description, canonical, theme colors, share-preview tags
@@ -21,9 +22,8 @@ import sys
 SITE = "https://nomadjackalope.io"
 PAGE = SITE + "/doomscroller/"
 TITLE = "Doomscroller: today's news, badly understood"
-DESC = ("A free side-scroller you play in the browser. Each episode turns one strange news story "
-        "into a short run through a conspiracy theorist's 3 a.m. spiral, then sorts what is real "
-        "from what he made up.")
+DESC = ("One real headline. One man in a foil hat. Three short levels at 3 a.m. "
+        "Then the game tells you which parts were true. Free, in your browser.")
 
 FONTS = [
     # (family, weight, file name in @fontsource package, package dir)
@@ -41,7 +41,8 @@ def replace_once(text, old, new, label):
 
 
 def main():
-    src_path, out_dir = (pathlib.Path(a) for a in sys.argv[1:3])
+    built, out_dir = (pathlib.Path(a) for a in sys.argv[1:3])
+    src_path = built / "index.html" if built.is_dir() else built
     fonts_root = pathlib.Path(sys.argv[3]) if len(sys.argv) > 3 else None
     src = src_path.read_text(encoding="utf-8")
 
@@ -51,6 +52,8 @@ def main():
         sys.exit("build: could not find the game's <title>")
     body = src[start:]
     body = replace_once(body, "<title>Doomscroller</title>\n", "", "title")
+    body = re.sub(r'<meta name="claude:search"[^>]*>\n', "", body, count=1)            # only for claude.ai
+    body = body.replace("</style>\n</head>\n<body>\n", "</style>\n", 1)               # the head below brings its own
     body, n = re.subn(r'<link rel="stylesheet" href="https://fonts\.googleapis\.com[^"]*">\n', "", body, count=1)
     if n != 1:
         sys.exit("build: Google Fonts link not found")
@@ -115,8 +118,7 @@ def main():
 <title>{TITLE}</title>
 <meta name="description" content="{DESC}">
 <link rel="canonical" href="{PAGE}">
-<meta name="theme-color" content="#c6ccbe" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#100f18" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#14121f">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NomadJackalope">
 <meta property="og:title" content="{TITLE}">
@@ -125,7 +127,7 @@ def main():
 <meta property="og:image" content="{PAGE}og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The Doomscroller title screen: a pixel-art man in a foil hat and bathrobe under the words Today's news, badly understood">
+<meta property="og:image:alt" content="Pixel art: a sleepless man in a tin-foil hat and bathrobe hunched over a glowing old monitor at 3 a.m., under the word Doomscroller">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="/doomscroller/icon.png">
 <link rel="apple-touch-icon" href="/doomscroller/apple-touch-icon.png">
@@ -149,6 +151,9 @@ img {{ max-width: 100%; }}
     if "fonts.googleapis.com" in page:
         sys.exit("build: Google Fonts reference survived")
     out_dir.mkdir(parents=True, exist_ok=True)
+    if (src_path.parent / "a").is_dir():                  # pictures and sound, named by content hash
+        shutil.rmtree(out_dir / "a", ignore_errors=True)
+        shutil.copytree(src_path.parent / "a", out_dir / "a")
     (out_dir / "index.html").write_text(page, encoding="utf-8")
     print(f"wrote {out_dir / 'index.html'} ({len(page.encode('utf-8')):,} bytes)")
 

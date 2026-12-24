@@ -1,19 +1,10 @@
 #!/usr/bin/env python3
-"""Rebuild the single-file Doomscroller page from page parts and engine modules.
+"""Kept for old notes and scheduled prompts: the build is tools/build.py now.
 
-Usage: build_engine.py <work dir> <out index.html>
-Modules in <work dir>/src are concatenated in file-name order.
+Usage: build_engine.py <engine dir, ignored> <out index.html>     same as: build.py <folder of out index.html>
 """
 import pathlib
+import subprocess
 import sys
 
-work = pathlib.Path(sys.argv[1])
-out = pathlib.Path(sys.argv[2])
-head = (work / "page_head.html").read_text(encoding="utf-8")
-tail = (work / "page_tail.html").read_text(encoding="utf-8")
-mods = sorted((work / "src").glob("*.js"))
-body = "".join(f"// ==== {m.name} ====\n" + m.read_text(encoding="utf-8") for m in mods)
-page = head + "<script>\n(function () {\n'use strict';\n" + body + tail
-out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(page, encoding="utf-8")
-print(f"wrote {out} ({len(page.encode('utf-8')):,} bytes, {len(mods)} modules)")
+sys.exit(subprocess.call([sys.executable, str(pathlib.Path(__file__).resolve().parent / "build.py"), str(pathlib.Path(sys.argv[2]).parent)]))
