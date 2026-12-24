@@ -92,12 +92,13 @@ const vkFetch = (url, name) => fetch(url).then(r => { if (!r.ok) throw new Error
 /* o.mip: small versions too; o.near: exact values; o.two: only red and green are used; o.pic: a painted picture, smaller on weak headsets */
 const vkTex = (rec, o = {}) => { const t = new T.Texture(); t.colorSpace = T.NoColorSpace; t.generateMipmaps = !!o.mip; t.magFilter = o.near ? T.NearestFilter : T.LinearFilter; t.minFilter = o.near ? T.NearestFilter : o.mip ? T.LinearMipmapLinearFilter : T.LinearFilter; if (o.mip) t.anisotropy = 6; if (o.two) { t.format = T.RGFormat; t.internalFormat = 'RG8'; } t.vk = { rec, o }; return t; };
 const vkPlainImage = blob => new Promise((ok, no) => { const u = URL.createObjectURL(blob), i = new window.Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = no; i.src = u; });
-async function vkFill(t) {
-  if (!t || !t.vk) return t; const { rec, o } = t.vk; t.vk = null; if (!rec.blob) { t.image = rec; t.flipY = !o.down; t.needsUpdate = true; renderer.initTexture(t); return t; }
+async function vkUnpack(t) { const { rec, o } = t.vk; if (!rec.blob) { t.image = rec; t.flipY = !o.down; return; }
   const how = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let im = null; t.flipY = false;
   try { im = await createImageBitmap(rec.blob, how); if (o.pic && VR.tier && VR.tier.id === 'low') { const b = await createImageBitmap(rec.blob, { ...how, resizeWidth: Math.round(im.width * .7), resizeHeight: Math.round(im.height * .7), resizeQuality: 'medium' }); im.close(); im = b; } } catch (e) { im = await vkPlainImage(rec.blob); t.flipY = true; }
-  t.image = im; t.needsUpdate = true; renderer.initTexture(t); const w = im.width, h = im.height; if (im.close) im.close(); t.image = { width: w, height: h }; rec.blob = null; return t;
-}
+  t.image = im; rec.blob = null; }
+function vkUpload(t) { const im = t.image, w = im.width, h = im.height; t.needsUpdate = true; renderer.initTexture(t); if (t.vk.o.pic && VR.squeeze) VR.squeeze(t); if (t.vk.rec.blob !== undefined) { if (im.close) im.close(); t.image = { width: w, height: h }; } t.vk = null; return w * h; }
+/* a line of pictures: three are unpacked ahead, one large one is sent for each frame the headset draws */
+async function vkFill(list, tell) { const go = []; for (let k = 0; k < list.length; k++) { for (let j = k; j < Math.min(list.length, k + 3); j++) go[j] = go[j] || vkUnpack(list[j]); await go[k]; go[k] = 1; if (vkUpload(list[k]) > 4e5) await new Promise(ok => setTimeout(ok, 0)); tell && tell((k + 1) / list.length); } }
 /* all pictures of a place, in the order the stage expects */
 const vkTexs = p => [vkTex(p.img[0], { mip: 1, pic: 1 }), vkTex(p.img[1]), null, vkTex(p.img[3], { down: 1 }), vkTex(p.img[4], { mip: 1, pic: 1 }), null, null, ...(p.side ? [vkTex(p.side[0], { mip: 1, pic: 1 }), vkTex(p.side[1]), vkTex(p.side[2], { two: 1 })] : [null, null, null])];
 

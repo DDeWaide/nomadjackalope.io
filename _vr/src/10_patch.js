@@ -48,6 +48,9 @@ ${o.cut ? `  float e_ = min(vrWin.x - abs(vrP.x), vrP.z > 0. ? (vrWin.y - vrP.z)
   gl_FragColor.rgb = mix(gl_FragColor.rgb, vrHaze.rgb, vrHaze.w * ${o.add ? '0.' : 'smoothstep(-vrWin.y + .20, -vrWin.y + .01, vrP.z)'});` : ''}
 ${o.grade ? '  gl_FragColor.rgb = vrGrade(max(gl_FragColor.rgb, 0.));' : ''}
 ${o.cut ? `  gl_FragColor.rgb *= e_ * vrDim; ${o.fade ? 'gl_FragColor.a *= e_;' : ''}` : ''}
+#ifdef OPAQUE
+  gl_FragColor.a = 1.;   /* on his own table the headset shows the room through anything less than solid */
+#endif
 }`;
 const vrMain = /void\s+main\s*\(\s*(void)?\s*\)\s*\{/;
 VR.patch = (s, m) => {

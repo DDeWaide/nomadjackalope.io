@@ -68,17 +68,21 @@ def light(w, what, n, normal=None, chans=(0, 1, 2), ps=None, thin=7):
     """one light picture, denoised lamp by lamp, as square roots of a share of the brightest"""
     global DN; a = raw(f'{w}_{what}')
     if a is None: print('no', w, what); return np.full((64, 64, 3), .02, np.float32), [.05, .05, .05]
-    DN = DN or Oidn(); m = a[..., 3] > .5; c = fill(a[..., :3], m); N = None
+    DN = DN or Oidn(); m = a[..., 3] > .5; c = fill(a[..., :3], m); N = None; seen = m.copy(); R = len(m)
+    for p in ps or []:
+        if getattr(p, 'hidden', False): r = p.rect; seen[int(r[1] * R):int(math.ceil((r[1] + r[3]) * R)), int(r[0] * R):int(math.ceil((r[0] + r[2]) * R))] = False
     if normal is not None: N = fill(normal[..., :3] * 2 - 1, normal[..., 3] > .5); N = fit(N, c.shape[0]) if N.shape[0] >= c.shape[0] else fit(N, c.shape[0])
     o = np.zeros_like(c); top = []
     for k in chans:
-        x = np.repeat(c[..., k:k + 1], 3, 2); s = max(float(x.mean()), 1e-9); d = DN(x / s, N)[..., 0] * s if x.max() > 0 else x[..., 0]; t = float(np.percentile(d[m], 99.8)) * 1.02 if x.max() > 0 else 0; top.append(t); o[..., k] = np.maximum(d, 0)
+        x = np.repeat(c[..., k:k + 1], 3, 2); s = max(float(x.mean()), 1e-9); d = DN(x / s, N)[..., 0] * s if x.max() > 0 else x[..., 0]; t = float(np.percentile(d[seen], 99.8)) * 1.02 if x.max() > 0 else 0; top.append(t); o[..., k] = np.maximum(d, 0)
     while len(top) < 3: top.append(0)
     if ps is not None: o = mend(o, c, m, ps, thin)
     return o, top
 def enc(o, top, n): q = fit(o, n); return np.sqrt(np.clip(q / np.maximum(np.array(top, np.float32), 1e-9), 0, 1))
 def main():
     kv = dict(x.split('=') for x in sys.argv[1:] if '=' in x); PX = int(kv.get('px', 2048)); LP = int(kv.get('lp', 1024)); import bake, chest, table, shell, pack; from geo import nrm; os.makedirs(OUT, exist_ok=True); G = bake.load(); pics = {}; lights = {}; mesh = {}; inner = {}
+    for p in G['props']:      # the underside of the lamp's shade lies behind the glowing one and right at the flame: it must not set the scale for the whole room
+        p.hidden = p.mat == 'enamel' and np.linalg.norm(p.P.mean(0) - np.array(shell.LAMP) - (0, .1, 0)) < .06 and p.N[:, 1].mean() < -.3
     for w in ('chest', 'table', 'shell', 'props'):
         a = raw(w + '_A')
         if a is None: a = np.full((256, 256, 4), .1, np.float32); print('no colour for', w)
@@ -100,7 +104,7 @@ def main():
     eyes = np.array([(x, y, z) for x in (-2.1, -1.2, 0, 1.2, 2.1) for y in (.25, .9, 1.5, 2.) for z in (-1., 0, 1., 2.3)]); gone = 0
     for p in G['props']:      # what looks only at a wall or the floor stays out of the game
         A = p.P[p.F]; nn = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]); see = (np.einsum('etk,tk->et', eyes[:, None] - A.mean(1)[None], nn) > 1e-12).any(0); gone += int((~see).sum()); p.F = p.F[see]
-    G['props'] = [p for p in G['props'] if len(p.F)]; print('   never seen, left out:', gone, 'triangles')
+    G['props'] = [p for p in G['props'] if len(p.F) and not p.hidden]; print('   never seen, left out:', gone, 'triangles')
     def g(ps, aux): return pack.gather(ps, aux)
     ch = [p for p in G['chest'] if p.mat != 'panel']; M = {'chest': g(ch, lambda p: p.part), 'table': None, 'shell': g(G['shell'], lambda p: 0), 'props': g(G['props'], lambda p: 0)}
     for p in G['table']: p.aux = p.leg_w

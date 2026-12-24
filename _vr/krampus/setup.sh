@@ -7,5 +7,6 @@ cp "$R"/_krampusnacht/gen/* "$W"/krampus/v2/gen/; cp "$W"/krampus/v2/gen/v1_core
 grep -rlE '/home/claude/(work-kn|nomadjackalope.io)' "$W"/{gen,dev,rview.py,leaf.py,render_all.sh,bake_all.sh} | xargs sed -i "s#/home/claude/nomadjackalope.io#$R#g; s#/home/claude/work-kn#$W#g"
 (cd "$W"/krampus && npm init -y > /dev/null && npm i three@0.160.0 > /dev/null)
 python3.13 -m venv "$W"/venv && "$W"/venv/bin/pip install -q bpy==5.3.1 numpy scipy numba opencv-python-headless OpenEXR pillow
+cat "$W"/src/30_kn_*.js | sha1sum | cut -c1-40 > "$W"/dev/last_published.sha1 # so that publish.sh notices when someone has edited the joined file
 cd "$W"/krampus/v2; node gen/village.js; cp out/village.json out/village_final.json; node gen/rooms.js; "$W"/venv/bin/python gen/noise.py
 echo "ready: $W. Next: render_all.sh (only when a model changed), bake_all.sh, python3 dev/serve.py &, python3 dev/build_dev.py"

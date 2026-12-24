@@ -14,7 +14,7 @@ const Room = (() => {
   const U = {
     uTime: { value: 0 }, uOpen: { value: 0 }, uDH: { value: 0 }, uPart: { value: part }, uTurn: { value: turn }, uLit: { value: lit }, uSmoke: { value: smoke }, uWax: { value: 0 }, uRow: { value: new T.Vector2() },
     cCand: { value: V3() }, cLamp: { value: V3() }, cFire: { value: V3() }, cMoon: { value: V3() }, cIn: { value: V3() }, cWarm: { value: V3() }, uFl: { value: new T.Vector4(1, 1, 1, 1) },
-    uK: { value: 0 }, uKT: { value: 0 }, uTrip: { value: 0 }, uTint: { value: V3() }, uAmb: { value: V3() }, uDawn: { value: 0 }, uHasSnap: { value: 0 }, tSnap: { value: null }, uEye0: { value: V3(0, H0 + .62, .92) }, uAx: { value: V3() }, uAy: { value: V3() }, uFloor: { value: H0 },
+    uK: { value: 0 }, uKT: { value: 0 }, uTrip: { value: 0 }, uTint: { value: V3() }, uAmb: { value: V3() }, uDawn: { value: 0 }, uHasSnap: { value: 0 }, tSnap: { value: null }, uEye0: { value: V3(0, H0 + .62, .92) }, uAx: { value: V3() }, uAy: { value: V3() }, uFloor: { value: H0 }, uRoom: { value: 1 },
     tEnv: { value: null }, tDet: { value: null }, tPan: { value: null }, tWin: { value: null }, tLit: { value: null }, uLm: { value: V3(1, 1, 1) }
   };
   const KEYS = o => { const r = {}; for (const k in o) r[k] = o[k]; return r; };
@@ -94,7 +94,7 @@ const Room = (() => {
       if (vM.y > .55) { vec3 n = normalize(vN), v = normalize(vV), r = reflect(-v, n); float nv = clamp(dot(n, v), 0., 1.), fr = 1. - nv; fr *= fr; fr *= fr * (1. - nv); vec3 e = textureLod(tEnv, r, (1. - vM.y) * 6. + .6).rgb; e *= e; e += vec3(.010) * vM.x; col += (mix(vec3(.05), alb * 1.6, vM.x) + fr * .5) * (cLamp * e.r + cFire * (fl * e.g) + cMoon * e.b) * 2.2 * clamp(dot(irr, vec3(4.)) + .15, 0., 1.); vec3 q = vec3(0., 2.18, 1.02) - vP; float s1 = max(dot(q, r) * inversesqrt(dot(q, q)), 0.); q = vec3(sign(vP.x) * .735, 1.06, clamp(vP.z, -.4, .4)) - vP; float s2 = max(dot(q, r) * inversesqrt(dot(q, q)), 0.), sh = exp2(vM.y * 6.6 + 1.5); col += mix(vec3(.05), alb * 1.4, vM.x) * (cLamp * pow(s1, sh) * .55 + cCand * pow(s2, sh) * .55) * min(1., L.r * 14.) * vM.y; }
       if (uK > .003) col = kaleido(col, vP, min(dot(irr, vec3(.42)), .9)); else col += alb * uTint;
       gl_FragColor = vec4(tone(col) + dither(), 1.); }`;
-  /* things that shine: 0 the window's night, 1 embers, 2 lamp glass */
+  /* things that shine: 0 the window's night, 1 embers, 2 lamp glass, 3 the white inside of the lamp's shade */
   const GLOW_V = `attribute vec4 aPos, aNrm, aMat; attribute vec2 aUv; uniform vec3 uLo, uS; varying vec3 vP, vV, vN; varying float vK; varying vec2 vUv; ${EYE}
     void main(){ vec3 p = (aPos.xyz / 65534. + .5) * uS + uLo; vP = p; vV = eyeHere() - p; vN = aNrm.xyz; vK = aPos.w; vUv = aUv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
   const GLOW_F = `
@@ -109,15 +109,17 @@ const Room = (() => {
         /* frost creeps in from the corners of every pane */
         vec2 q = abs(fract(vUv * vec2(4., 3.)) - .5) * 2.; float fr = n3(vec3(vP.xy * 46., 1.)) * .55 + n3(vec3(vP.xy * 130., 2.)) * .35, e = smoothstep(.75, 1.75, q.x * q.x * q.x + q.y * q.y * q.y + fr * .9); c = mix(c, vec3(.080, .125, .22) * (.55 + fr), e * .85); c += cFire * .004 * e; c *= cMoon.b * 1.35; }
       else if (vK < 1.5) { float t = uTime, a = n3(vP * 30. + vec3(0., t * .10, 0.)), b = n3(vP * 85. - vec3(t * .22, 0., 0.)), h = a * .7 + b * .45, g = smoothstep(.34, .86, h + .16 * sin(t * .9 + vP.x * 21.) + (uFl.x - 1.) * .5); g *= g; c = mix(vec3(.030, .009, .005), vec3(1.05, .155, .018), g) + vec3(.95, .42, .08) * smoothstep(.70, 1.05, h) * g; c *= .40 + .60 * max(vN.y, 0.); c *= min(cFire.r, 1.4) * .95 * uFl.x; }
-      else { vec3 n = normalize(vN), v = normalize(vV); float k = clamp(dot(n, v), 0., 1.); c = vec3(1., .56, .20) * (.35 + 2.4 * k * k) * uFl.w * (vK < 2.5 ? cLamp.r * .55 : .5); }
+      else if (vK < 2.5) { vec3 n = normalize(vN), v = normalize(vV); float k = clamp(dot(n, v), 0., 1.); c = vec3(1., .56, .20) * (.35 + 2.4 * k * k) * uFl.w * cLamp.r * .55; }
+      else { float h = clamp((vP.y - 2.234) * 9.5, 0., 1.); c = mix(vec3(1., .47, .17), vec3(1., .68, .36), h) * (.09 + .60 * h * h) * cLamp.r * uFl.w; }
       gl_FragColor = vec4(tone(c) + dither(), 1.); }`;
-  /* flames: small cards that turn to the eye, drawn last, only ever adding light. Kinds: 0 candle, 1 halo, 2 smoke, 3 log fire */
+  /* flames: small cards that turn to the eye, drawn last, only ever adding light. Kinds: 0 candle, 1 halo, 2 smoke, 3 log fire.
+     One draw call for all of them. Lights 0 to 9 are the candles of the chest; 10 (fire) and 11 (lamp) belong to the room: they stand on its floor and go when it is hidden */
   const FLAME_V = `
-    attribute vec3 aC; attribute vec2 aQ; attribute vec4 aT; uniform float uTime, uLit[10], uSmoke[10], uWax; uniform vec3 cFire, cLamp; varying vec2 vQ; varying vec2 vS; varying float vA; flat varying int vKind; ${EYE}
-    void main(){ vKind = int(aT.x + .5); int i = int(aT.y + .5); vec3 e = eyeHere() - aC; vec3 f = normalize(vec3(e.x, 0., e.z)), sd = vec3(f.z, 0., -f.x), up = vec3(0., 1., 0.); float a = i < 10 ? uLit[i] : i == 10 ? min(cFire.r * 1.2, 1.) : min(cLamp.r * 1.2, 1.); vec2 q = aQ; float s = aT.w, ph = aT.z * 6.283, t = uTime; vec3 p = aC; vS = vec2(aT.z, t);
-      if (vKind == 0) { float sw = (sin(t * 2.1 + ph) + .6 * sin(t * 5.3 + ph * 2.) + .35 * sin(t * 11.7 + ph * 3.)) * .055, st = (1. + .07 * sin(t * 7.1 + ph) + .05 * sin(t * 17.3 + ph * 1.7)) * (.35 + .65 * a); vec3 dv = normalize(e); up = normalize(mix(up, normalize(up - dv * dot(up, dv)), .35)); p += sd * (q.x * .0125 * s + sw * q.y * q.y * .045 * s) + up * q.y * .047 * s * st; if (a < .01) p = aC; }
-      else if (vKind == 1) { vec3 dv = normalize(e), rx = normalize(cross(vec3(0., 1., 0.), dv)), uy = cross(dv, rx); p += (rx * q.x + uy * (q.y * 2. - 1.)) * .058 * s * (.94 + .06 * sin(t * 9. + ph)) + vec3(0., .012 * s, 0.); if (a < .01) p = aC; }
-      else if (vKind == 2) { float k = uSmoke[i]; a = k; p += sd * (q.x * (.004 + .016 * q.y) + sin(q.y * 7. - t * 2.2 + ph) * .012 * q.y) + up * q.y * .17; if (k < .01) p = aC; }
+    attribute vec3 aC; attribute vec2 aQ; attribute vec4 aT; uniform float uTime, uLit[10], uSmoke[10], uWax, uFloor, uRoom; uniform vec3 cFire, cLamp; varying vec2 vQ; varying vec2 vS; varying float vA; flat varying int vKind; ${EYE}
+    void main(){ vKind = int(aT.x + .5); int i = int(aT.y + .5); vec3 c0 = aC; if (i > 9) c0.y -= uFloor; vec3 e = eyeHere() - c0; vec3 f = normalize(vec3(e.x, 0., e.z)), sd = vec3(f.z, 0., -f.x), up = vec3(0., 1., 0.); float a = i < 10 ? uLit[i] : i == 10 ? min(cFire.r * 1.2, 1.) : min(cLamp.r * 1.2, 1.); vec2 q = aQ; float s = aT.w, ph = aT.z * 6.283, t = uTime; vec3 p = c0; if (i > 9 && uRoom < .5) { gl_Position = vec4(0., 0., 2., 1.); vA = 0.; vQ = q; vS = vec2(0.); return; } vS = vec2(aT.z, t);
+      if (vKind == 0) { float sw = (sin(t * 2.1 + ph) + .6 * sin(t * 5.3 + ph * 2.) + .35 * sin(t * 11.7 + ph * 3.)) * .055, st = (1. + .07 * sin(t * 7.1 + ph) + .05 * sin(t * 17.3 + ph * 1.7)) * (.35 + .65 * a); vec3 dv = normalize(e); up = normalize(mix(up, normalize(up - dv * dot(up, dv)), .35)); p += sd * (q.x * .0125 * s + sw * q.y * q.y * .045 * s) + up * q.y * .047 * s * st; if (a < .01) p = c0; }
+      else if (vKind == 1) { vec3 dv = normalize(e), rx = normalize(cross(vec3(0., 1., 0.), dv)), uy = cross(dv, rx); p += (rx * q.x + uy * (q.y * 2. - 1.)) * .058 * s * (.94 + .06 * sin(t * 9. + ph)) + vec3(0., .012 * s, 0.); if (a < .01) p = c0; }
+      else if (vKind == 2) { float k = uSmoke[i]; a = k; p += sd * (q.x * (.004 + .016 * q.y) + sin(q.y * 7. - t * 2.2 + ph) * .012 * q.y) + up * q.y * .17; if (k < .01) p = c0; }
       else { float sw = sin(t * 3.1 + ph) * .10 + sin(t * 7.7 + ph * 2.) * .05; p += sd * (q.x * .078 * s + sw * q.y * q.y * .10) + up * q.y * .19 * s * (.82 + .18 * sin(t * 4.7 + ph * 3.) + .08 * sin(t * 13. + ph)); }
       vA = i < 10 ? a * uWax : a; vQ = q; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
   const FLAME_F = `
@@ -166,6 +168,13 @@ const Room = (() => {
     const R = ny + (d.ledge ? 1 : 0), w = nx + 1; for (let j = 0; j < R; j++) for (let i = 0; i < nx; i++) { const a = j * w + i; I.push(a, a + 1, a + w + 1, a, a + w + 1, a + w); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UVs, 2)); g.setAttribute('aOpen', new T.Float32BufferAttribute(O, 3)); g.setAttribute('aLuv', new T.Float32BufferAttribute(L, 2)); g.setIndex(I); const o = new T.Mesh(g, mat); mat.userData.vr = false; mat.toneMapped = false; pivot[k].add(o); return o;
   }
+  /* adds the second panel, where it stands when the chest is open, to the first. Then one draw call does for both: open() switches between the two ways */
+  let backN = Infinity; const upN = V3();
+  function both(a, b) {
+    const A = a.geometry, B = b.geometry, n = A.attributes.position.count, piv = wide[1], I = Array.from(A.index.array); backN = I.length; for (const i of B.index.array) I.push(i + n);
+    for (const k of ['position', 'normal', 'uv', 'aOpen', 'aLuv']) { const x = A.attributes[k], y = B.attributes[k], q = new Float32Array(x.array.length + y.array.length); q.set(x.array); q.set(k === 'position' ? B.attributes.aOpen.array : y.array, x.array.length); if (k === 'normal') for (let i = 0; i < y.count; i++) { upN.fromBufferAttribute(y, i).transformDirection(piv).toArray(q, x.array.length + i * 3); } A.setAttribute(k, new T.BufferAttribute(q, x.itemSize)); }
+    A.setIndex(I); A.boundingSphere = null; A.boundingBox = null; A.computeBoundingSphere(); A.setDrawRange(0, backN);
+  }
   const grab = async url => {
     try { const r = await fetch(url); if (!r.ok) throw 0; return await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }
     catch (e) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('Room picture missing: ' + url)); im.src = url; }); }
@@ -189,9 +198,9 @@ const Room = (() => {
     add('chest', geom(J, bin, J.mesh.chest), near('chest', { CHEST: 1 }), chest); add('table', geom(J, bin, J.mesh.table), near('table', {}), table); add('shell', geom(J, bin, J.mesh.shell), far('shell'), shell); add('props', geom(J, bin, J.mesh.props), far('props'), shell);
     add('glow', geom(J, bin, J.mesh.glow), new T.ShaderMaterial({ uniforms: { ...KEYS(U), ...box(J.mesh.glow), uWin: { value: new T.Vector4(...J.win) } }, vertexShader: GLOW_V, fragmentShader: GLOW_F }), shell);
     U.tLit = mats.chest.uniforms.tLit; U.uLm = mats.chest.uniforms.uLm; const SHUT = { tLit: mats.chest.uniforms.tLit0, uLm: mats.chest.uniforms.uLm0 }, pm = (r, shut) => new T.ShaderMaterial({ uniforms: { ...KEYS(U), uRect: { value: new T.Vector4(...r) }, uArt: { value: 0 }, tArt: { value: blank }, uGain: { value: 1 }, ...(shut ? SHUT : {}) }, vertexShader: PAN_V, fragmentShader: PAN_F }), sm = () => new T.ShaderMaterial({ uniforms: KEYS(U), vertexShader: PAN_V, fragmentShader: SKY_F }), Q = J.panels, H = .34 + .065, HA = H + .015 + 1.02;
-    sky.push(flat(Q.skyB, sm(), 6, 3, [0, H / HA]), flat(Q.skyL, sm(), 6, 6, [(H + .015) / HA, 1])); cards.push(flat(Q.cardL, pm([0, 0, .5, .5], 1), 4, 2), flat(Q.cardR, pm([.5, 0, .5, .5], 1), 4, 2)); wings.push(flat(Q.wingL, pm([0, .5, .5, .5]), 4, 2), flat(Q.wingR, pm([.5, .5, .5, .5]), 4, 2));
+    sky.push(flat(Q.skyB, sm(), 6, 3, [0, H / HA]), flat(Q.skyL, sm(), 6, 6, [(H + .015) / HA, 1])); both(sky[0], sky[1]); cards.push(flat(Q.cardL, pm([0, 0, .5, .5], 1), 4, 2), flat(Q.cardR, pm([.5, 0, .5, .5], 1), 4, 2)); wings.push(flat(Q.wingL, pm([0, .5, .5, .5]), 4, 2), flat(Q.wingR, pm([.5, .5, .5, .5]), 4, 2));
     ['skyBack', 'skyLid'].forEach((n, i) => sky[i].name = 'room-' + n); ['cardLeft', 'cardRight'].forEach((n, i) => cards[i].name = 'room-' + n); ['wingLeft', 'wingRight'].forEach((n, i) => wings[i].name = 'room-' + n);
-    const cl = []; J.candles.forEach((c, i) => { cl.push([[c[0], c[1] + J.ch * .985, c[2]], 0, i, (i * .37) % 1, 1], [[c[0], c[1] + J.ch * 1.05, c[2]], 1, i, (i * .37) % 1, 1], [[c[0], c[1] + J.ch * 1.03, c[2]], 2, i, (i * .37) % 1, 1]); }); flames(cl, chest, 'flames'); meshes.flames.visible = false; flames(J.fires, shell, 'fires');
+    const cl = []; J.candles.forEach((c, i) => { cl.push([[c[0], c[1] + J.ch * .985, c[2]], 0, i, (i * .37) % 1, 1], [[c[0], c[1] + J.ch * 1.05, c[2]], 1, i, (i * .37) % 1, 1], [[c[0], c[1] + J.ch * 1.03, c[2]], 2, i, (i * .37) % 1, 1]); }); flames(cl.concat(J.fires), chest, 'flames').onBeforeRender = () => { U.uRoom.value = shell.visible ? 1 : 0; };
     const t0 = Math.max(openT, 0); openT = -1; open(t0); if (!placed) setTable(H0); mood(9); onProgress(1); return Room;
   }
 
@@ -200,7 +209,7 @@ const Room = (() => {
   function setTable(H) { placed = true; U.uDH.value = H - H0; U.uFloor.value = H; shell.position.set(0, -H, 0); U.uEye0.value.set(0, H + .62, .92); const a = U.uAx.value.set(0, .10 - .62, -.92).normalize(); U.uAy.value.set(1, 0, 0).cross(a); }
   function open(t) {
     t = clamp(t, 0, 1); if (t === openT) return; openT = t; matrices(t, part); lean(t); pivot[1].rotation.x = -t * Math.PI / 2; pivot[2].rotation.y = -t * OPEN; pivot[3].rotation.y = t * OPEN; U.uOpen.value = sst(.15, .95, t);
-    for (const c of cards) c.visible = t < .72; for (const w of wings) w.visible = t > .22; for (const s of sky) s.visible = t > .01;
+    for (const c of cards) c.visible = t < .72; for (const w of wings) w.visible = t > .22; for (const s of sky) s.visible = t > .01; if (sky.length) { sky[0].geometry.setDrawRange(0, t < 1 ? backN : Infinity); if (t >= 1) sky[1].visible = false; }
   }
   /* carved frames for two pictures of .60 x .47 that lean on the shut chest; they leave the way the host's pictures do */
   let framed = false; function frames(on) { framed = !!on; const t = openT; openT = -1; open(t); }
@@ -212,7 +221,7 @@ const Room = (() => {
   function mood(dt) {
     const k = 1 - Math.exp(-dt * 1.6), n = want.n; now.lamp += (cur[0] - now.lamp) * k; now.fire += (cur[1] - now.fire) * k; now.moon += (cur[2] * (1 + .35 * night) - now.moon) * k; now.wax += ((n === null ? 0 : 1) - now.wax) * (1 - Math.exp(-dt * 5)); if (dt > 5) { now.wax = n === null ? 0 : 1; now.lamp = cur[0]; now.fire = cur[1]; now.moon = cur[2]; }
     let sum = 0, L = 0, R = 0; for (let i = 0; i < NC; i++) { const on = n !== null && i < n, w = lit[i]; lit[i] += ((on ? 1 : 0) - w) * (1 - Math.exp(-dt * (on ? 7 : 14))); if (!on && w > .5 && lit[i] <= .5) smoke[i] = 1; smoke[i] = Math.max(0, smoke[i] - dt * .30); if (lit[i] < .004) lit[i] = 0; sum += lit[i]; if (lit[i] > .4) { if (i % 2) R = (i >> 1) + 1; else L = (i >> 1) + 1; } }
-    now.cand = sum / NC; U.uRow.value.set(L - 1, R - 1); U.uWax.value = now.wax < .002 ? 0 : now.wax; if (meshes.flames) meshes.flames.visible = now.wax > .01;
+    now.cand = sum / NC; U.uRow.value.set(L - 1, R - 1); U.uWax.value = now.wax < .002 ? 0 : now.wax; U.uRoom.value = shell.visible ? 1 : 0; if (meshes.flames) meshes.flames.visible = now.wax > .01 || shell.visible;
   }
   const fli = (t, a, b) => .5 * Math.sin(t * 7.3 * a + b) * Math.sin(t * 3.1 * a + b * 2.1) + .3 * Math.sin(t * 13.7 * a + b * 1.3) * Math.sin(t * 1.7 + b) + .2 * Math.sin(t * 23.1 * a + b * 3.7);
   function update(dt, s) {

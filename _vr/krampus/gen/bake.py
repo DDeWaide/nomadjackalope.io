@@ -317,7 +317,7 @@ for k,pr_ in enumerate(ub_):
 if not room: # the great tree's ornaments hang a little clear of its boughs
     sm2=np.array(['bauble' in p.get('sem','') or p['mat'] in('gold','flame','wax') for p in PAT])[vpat]&(vid_==tree_i); d=PV[sm2]-np.array([0,0,-4.4]); l=np.hypot(d[:,0],d[:,2]); PV[sm2,0]+=d[:,0]/np.maximum(l,.3)*.17; PV[sm2,2]+=d[:,2]/np.maximum(l,.3)*.17
 page01=np.where((vp==1)|(vp==4),1,0); flag=page01+2*vk; log('corners',len(u),'tris',len(F3))
-vob=np.where(vid_>=1024,0,p_ob[vpat]); O=Out(); ce=PV[F3].mean(1); ts_=10.4 if not room else 60.; tx=np.floor((ce[:,0]+26)/ts_).astype(int); tz=np.floor((ce[:,2]+31)/ts_).astype(int)
+vob=np.where(vid_>=1024,0,p_ob[vpat]); O=Out(); ce=PV[F3].mean(1); ts_=8.6 if not room else 60.; tx=np.floor((ce[:,0]+26)/ts_).astype(int); tz=np.floor((ce[:,2]+31)/ts_).astype(int)
 def addtile(PV,NV,UV,F3,vid_,flag,sel,m,C_=None,ob=None):
     f=F3[sel]; uu,iv=np.unique(f.ravel(),return_inverse=True); O.add(PV[uu],NV[uu],UV[uu],iv.reshape(-1,3),vid_[uu],flag[uu],m,C=None if C_ is None else C_[uu],ob=ob[uu])
 for k in sorted(set(zip(tx,tz))): addtile(PV,NV,UV,F3,vid_,flag,(tx==k[0])&(tz==k[1]),'set',ob=vob)
@@ -355,7 +355,7 @@ if lv:
     kn_=LW>.05; Li=np.zeros((m,3)); Li[kn_]=LC_[kn_]/LW[kn_][:,None]; Sh=np.zeros((m,3)); Sh[kn_]=LS[kn_]/LW[kn_][:,None]; snowy=LSN if LSN.any() else np.ones(m,bool); src=np.nonzero(kn_&snowy)[0]
     if not LSN.any(): alb_=np.maximum(LAB,.02)*.62
     else: alb_=np.maximum(LAB*1.12,.05)
-    lum=np.zeros((m,3)); lum[src]=Li[src]/alb_[src]; rest=np.setdiff1d(np.arange(m),src); d,i=cKDTree(LP[src]).query(LP[rest],k=5); w=1/(d+.15)**2; w/=w.sum(1,keepdims=True); dk=np.clip(1.05-.22*d.mean(1),.35,1)[:,None]; lum[rest]=(lum[src[i]]*w[...,None]).sum(1)*dk; Sh[rest]=(Sh[src[i]]*w[...,None]).sum(1); tip=np.concatenate([np.array([.50,1.06,.86,1.02,.86,1.02])[:len(q)] if len(q)==6 else np.array([.55,1.05,.95,.95]) for q in lv])[:,None]; lum=lum*tip; rgb=np.sqrt(np.clip(lum/4,0,1))*255; warm=(Sh[:,1]+Sh[:,2])/np.maximum(Sh.sum(1),1e-6); LCOL=np.concatenate([rgb,warm[:,None]*255],1); LN/=np.linalg.norm(LN,axis=1,keepdims=True); ce=LP[LT].mean(1); tl_=26. if not room else 60.; tx=np.floor((ce[:,0]+26)/tl_).astype(int); tz=np.floor((ce[:,2]+31)/tl_).astype(int); tx=np.clip(tx,0,1); tz=np.clip(tz,-1,1); log('needles',len(LT))
+    lum=np.zeros((m,3)); lum[src]=Li[src]/alb_[src]; rest=np.setdiff1d(np.arange(m),src); d,i=cKDTree(LP[src]).query(LP[rest],k=5); w=1/(d+.15)**2; w/=w.sum(1,keepdims=True); dk=np.clip(1.05-.22*d.mean(1),.35,1)[:,None]; lum[rest]=(lum[src[i]]*w[...,None]).sum(1)*dk; Sh[rest]=(Sh[src[i]]*w[...,None]).sum(1); tip=np.concatenate([np.array([.50,1.06,.86,1.02,.86,1.02])[:len(q)] if len(q)==6 else np.array([.55,1.05,.95,.95]) for q in lv])[:,None]; lum=lum*tip; rgb=np.sqrt(np.clip(lum/4,0,1))*255; warm=(Sh[:,1]+Sh[:,2])/np.maximum(Sh.sum(1),1e-6); LCOL=np.concatenate([rgb,warm[:,None]*255],1); LN/=np.linalg.norm(LN,axis=1,keepdims=True); ce=LP[LT].mean(1); tl_=13. if not room else 60.; tx=np.floor((ce[:,0]+26)/tl_).astype(int); tz=np.floor((ce[:,2]+31)/tl_).astype(int); tx=np.clip(tx,-1,4); tz=np.clip(tz,-1,4); log('needles',len(LT))
     LO=np.zeros(m,np.int64)
     if not room:
         inst_o={}
