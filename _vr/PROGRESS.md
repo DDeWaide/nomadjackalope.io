@@ -8,7 +8,7 @@ Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2
 - The whole evening works in the emulated headset: the closed chest with its two framed titles, choosing by pointer and trigger, the opening, both games, pausing, the numbers, closing the chest, the other game.
 - **Fliegenpilz** is complete: woods, trip, winter, take-off, flight, and an ending over a sea of cloud in front of a great moon.
 - **Krampusnacht** is complete: the village and eight houses as real shapes with their Cycles pictures on them.
-- **The parlour, table and chest** are modelled and baked.
+- **The parlour, table and chest** are modelled and baked, all the way round: stove, window, tree with lit candles, dresser, coat, skis, Advent wreath, a Krampus mask.
 
 ## Decisions made without Damon, for his review
 
@@ -27,7 +27,7 @@ Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2
 | Trigger: does the thing at hand, or, with the pointer on the miniature and no stick, sends him there | One button for both ways of playing | `VR.input` in `14_input.js` |
 | The table is set from the height of the eyes when the session starts | Works seated and standing | hold both grips: the sticks move table and size |
 | Sound comes from the chest, music from all around | The world is in the box | `VR.hear` in `48_warm.js` |
-| If frames are missed for four seconds, quality steps down by itself: a smaller picture where the browser can do that live, sharper in the middle only, slower shadows, fewer flakes. The step is remembered for the next visit | Smooth is worth more than sharp | `50_stats.js` |
+| If frames are missed for a few seconds, quality steps down by itself: a smaller picture where the browser can do that live, sharper in the middle only, slower shadows, fewer flakes. The step is remembered for the next visit | Smooth is worth more than sharp | `50_stats.js` |
 | Large painted pictures are packed on the graphics chip as they arrive (ASTC on the headset, BC7 on a PC), a quarter of the memory. A test picture decides whether the chip does it right | Less memory, so the browser is less likely to close the page, and less to fetch for every pixel | `?pack=0`, `11_squeeze.js` |
 | Bare hands work too: right pinch is the trigger, left pinch the grip, no stick | It costs nothing | `14_input.js` |
 
@@ -38,11 +38,11 @@ Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2
 | Budget for Quest 3 | 250 | 700,000 |
 | Fliegenpilz, camp | 196 | 594,000 |
 | Fliegenpilz, winter at the height of the trip | about 215 | about 580,000 |
-| Fliegenpilz, flight | about 215 | about 480,000 |
-| Krampusnacht, start of the night | 130 | 463,000 |
-| Krampusnacht, eleven villagers beside the great tree | 149 | 614,000 |
+| Fliegenpilz, flight | about 223 | about 498,000 |
+| Krampusnacht, the most in four whole nights | 182 | 655,000 |
 
-- Fliegenpilz's test player finishes the woods through the VR page (56 logs, 8 reindeer, 12 mushrooms, take-off after 235 seconds of play), the reckless one catches no reindeer, the pilot lights 40 of 40 chimneys and reaches the end.
+- Processor time on that PC: 0.9 ms a frame in the flight, 0.3 ms a step in Krampusnacht.
+- Fliegenpilz's test player finishes the woods through the VR page (56 logs, 8 reindeer, 12 mushrooms, take-off after 226 seconds of play), the reckless one catches no reindeer, the pilot lights 40 of 40 chimneys and reaches the end.
 - Krampusnacht's test player takes 17 of 17 children. The wreck test leaves nothing standing and every child where it was.
 - Pictures: 484 MB as they arrive, 121 MB packed (33 pictures, 1.2 seconds on the desktop card). ASTC blocks from the page's shader were unpacked by another program: they differ from the picture that went in by 42 dB, which the eye does not see. The ASTC path itself has not run on a headset chip.
 - Time on the desktop graphics card for the pixels of one eye at 2016 by 2112: 0.29 ms Fliegenpilz's camp, 0.31 ms the height of the trip, 0.29 ms the flight, 0.24 ms Krampusnacht. A Quest 3 is very roughly 14 to 20 times slower than that card, so both eyes would take 7 to 12 ms of the 13.9 ms a frame has, before the headset's own savings at the edges. That is an estimate, not a measurement.
@@ -56,8 +56,9 @@ Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2
 - Everything only a headset can tell: frame rate, comfort, reach of the sticks, size of the lettering, brightness, sound balance.
 - Whether the headset's browser changes the picture's size live (`requestViewportScale`). The emulator does not. If it does not either, the next visit starts smaller.
 - Quest 2 is over its own budget of 400,000 triangles; the lowest tier helps with sharpness and shadows only.
+- Passthrough (On my own table) was only checked as a picture: the chest is solid, the parlour is left out.
 
 ## How to look at it
 
-- Left stick pressed: the numbers. Trigger on that plate: record one minute; the result also stands on the front page.
+- Left stick pressed: the numbers, with the graphics chip's own time where the browser tells it. Trigger on that plate: record one minute; the result also stands on the front page. That line is what a next round of tuning needs.
 - `python3 _vr/test/look.py`, `emu.py`, `bots.py fp|rash|fly|kn|wreck`: see the top of each file.

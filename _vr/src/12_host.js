@@ -71,7 +71,7 @@ VR.tick = (dt, xf = null) => {
   if (r.xr.isPresenting) { for (const c of r.xr.getCamera().cameras) { c.matrix.premultiply(xrToRig); const e = c.matrix.elements; e[12] *= S; e[13] *= S; e[14] *= S; } }
   else { vrCam.fov = flatHead.fov; vrCam.position.copy(headR.p).multiplyScalar(S); vrCam.quaternion.copy(headR.q); vrCam.updateProjectionMatrix(); }
   r.setClearColor(0x060403, VR.ar ? 0 : 1);
-  VR.clipOn(true); r.render(scene, vrCam); VR.clipOn(false); VR.eyes = false;
+  VR.chipOn(); VR.clipOn(true); r.render(scene, vrCam); VR.clipOn(false); VR.chipOff(); VR.eyes = false;
   VR.stats && VR.stats(dt, xf);
 };
 /* compile everything a scene holds ahead of time, so the first look does not stutter */
