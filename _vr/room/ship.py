@@ -46,7 +46,7 @@ def spots(ps, R):
             a, b, c = q[t]; x0, y0 = np.maximum(np.ceil(np.minimum(np.minimum(a, b), c)), 0).astype(int); x1, y1 = np.minimum(np.floor(np.maximum(np.maximum(a, b), c)), R - 1).astype(int); d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
             if x1 < x0 or y1 < y0 or abs(d) < 1e-9: continue
             X, Y = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1)); u = ((X - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (Y - a[1])) / d; v = ((b[0] - a[0]) * (Y - a[1]) - (X - a[0]) * (b[1] - a[1])) / d; k = (u >= -.01) & (v >= -.01) & (u + v <= 1.01); X, Y, u, v = X[k], Y[k], u[k][:, None], v[k][:, None]
-            P[Y, X] = p.P[t[0]] * (1 - u - v) + p.P[t[1]] * u + p.P[t[2]] * v; N[Y, X] = p.N[t[0]] * (1 - u - v) + p.N[t[1]] * u + p.N[t[2]] * v; ok[Y, X] = True
+            P[Y, X] = p.P[t[0]] * (1 - u - v) + p.P[t[1]] * u + p.P[t[2]] * v + (p.part * 9., 0, 0); N[Y, X] = p.N[t[0]] * (1 - u - v) + p.N[t[1]] * u + p.N[t[2]] * v; ok[Y, X] = True
     return P, N, ok
 def mend(o, c, m, ps, thin=7):
     """Strips a few texels wide are too narrow for the denoiser: it smears unrelated neighbours into them. So a strip takes the pattern of light from the broad surfaces next to it in the room,
@@ -59,11 +59,12 @@ def mend(o, c, m, ps, thin=7):
         if not up: b, k = b.transpose(1, 0, 2), k.transpose(1, 0, 2)
         L = b.shape[0]; w = k.sum(1); a = (b * k).sum(1) / np.maximum(w, 1e-9); a = np.minimum(a, 3 * ndi.median_filter(a, (7, 1), mode='nearest') + 1e-6); g = lambda x, s: ndi.gaussian_filter1d(x, s, axis=0, mode='nearest'); s = min(max(L * .10, .8), 7.); even = lambda x, s: g(x * w, s) / np.maximum(g(w, s), 1e-9); e = even(a, s)
         if L >= 16 and tree is not None and p.w * p.h > 0:
-            along_v = up != bool(r[4]); q = p.UV[:, 1] / max(p.h, 1e-9) if along_v else p.UV[:, 0] / max(p.w, 1e-9); q = 1 - q if (r[4] and up) else q; t = np.unique(np.round(q, 4)); A = np.array([p.P[np.abs(q - v) < 1e-3].mean(0) for v in t]); B = np.array([p.N[np.abs(q - v) < 1e-3].mean(0) for v in t]); z = (np.arange(L) + .5) / L; f = np.stack([np.interp(z, t, A[:, i]) for i in range(3)] + [np.interp(z, t, B[:, i]) * .22 for i in range(3)], 1); d, i = tree.query(f, 24)
+            along_v = up != bool(r[4]); q = p.UV[:, 1] / max(p.h, 1e-9) if along_v else p.UV[:, 0] / max(p.w, 1e-9); q = 1 - q if (r[4] and up) else q; t = np.unique(np.round(q, 4)); A = np.array([p.P[np.abs(q - v) < 1e-3].mean(0) for v in t]); B = np.array([p.N[np.abs(q - v) < 1e-3].mean(0) for v in t]); z = (np.arange(L) + .5) / L; f = np.stack([np.interp(z, t, A[:, i]) for i in range(3)] + [np.interp(z, t, B[:, i]) * .22 for i in range(3)], 1); f[:, 0] += p.part * 9.; d, i = tree.query(f, 24)      # a moving part only looks at itself
+           
             if d[:, 0].max() < .30: h = np.exp(-(d / .07) ** 2 / 2) + 1e-4 / (d + .02) ; h /= h.sum(1, keepdims=True); y = g((V[i] * h[..., None]).sum(1), 1.5) + 1e-5; e = y * np.clip(even(a / y, min(L * .3, 16.)), 0, 4)
         z = np.repeat(e[:, None], b.shape[1], 1); z = z if up else z.transpose(1, 0, 2); X0, Y0, X1, Y1 = max(x0 - 1, 0), max(y0 - 1, 0), min(x1 + 1, R), min(y1 + 1, R); z = np.pad(z, ((y0 - Y0, Y1 - y1), (x0 - X0, X1 - x1), (0, 0)), 'edge'); u = np.zeros((R, R), bool); own = ~m[Y0:Y1, X0:X1]; own[y0 - Y0:y1 - Y0, x0 - X0:x1 - X0] = True; o[Y0:Y1, X0:X1][own] = z[own]; n += 1
     print('  ', n, 'narrow strips evened out', flush=True); return o
-def light(w, what, n, normal=None, chans=(0, 1, 2), ps=None):
+def light(w, what, n, normal=None, chans=(0, 1, 2), ps=None, thin=7):
     """one light picture, denoised lamp by lamp, as square roots of a share of the brightest"""
     global DN; a = raw(f'{w}_{what}')
     if a is None: print('no', w, what); return np.full((64, 64, 3), .02, np.float32), [.05, .05, .05]
@@ -73,7 +74,7 @@ def light(w, what, n, normal=None, chans=(0, 1, 2), ps=None):
     for k in chans:
         x = np.repeat(c[..., k:k + 1], 3, 2); s = max(float(x.mean()), 1e-9); d = DN(x / s, N)[..., 0] * s if x.max() > 0 else x[..., 0]; t = float(np.percentile(d[m], 99.8)) * 1.02 if x.max() > 0 else 0; top.append(t); o[..., k] = np.maximum(d, 0)
     while len(top) < 3: top.append(0)
-    if ps is not None: o = mend(o, c, m, ps)
+    if ps is not None: o = mend(o, c, m, ps, thin)
     return o, top
 def enc(o, top, n): q = fit(o, n); return np.sqrt(np.clip(q / np.maximum(np.array(top, np.float32), 1e-9), 0, 1))
 def main():
@@ -85,7 +86,7 @@ def main():
         if w in ('chest', 'table'):
             N = raw(w + '_N')
             if N is None: N = np.full((256, 256, 4), .5, np.float32); N[..., 3] = 1
-            q = fill(N[..., :3], N[..., 3] > .5) * 2 - 1; q = np.stack([q[..., 0], q[..., 2], -q[..., 1]], -1); q = nrm(fit(q, min(int(kv.get('np', PX)), N.shape[0]))); pics[w + '_n'] = dict(f=save(w + '_n', q * .5 + .5, int(kv.get('qn', 84))), an=2); o, to = light(w, 'Lo', LP, N); c, tc = light(w, 'Lc', LP, N); i, ti = light(w, 'Li', LP, N, (2,)); lights[w] = dict(lo=[round(v, 5) for v in to], lc=[round(v, 5) for v in tc])
+            q = fill(N[..., :3], N[..., 3] > .5) * 2 - 1; q = np.stack([q[..., 0], q[..., 2], -q[..., 1]], -1); q = nrm(fit(q, min(int(kv.get('np', PX)), N.shape[0]))); pics[w + '_n'] = dict(f=save(w + '_n', q * .5 + .5, int(kv.get('qn', 84))), an=2); o, to = light(w, 'Lo', LP, N, ps=G[w], thin=5); c, tc = light(w, 'Lc', LP, N, ps=G[w], thin=5); i, ti = light(w, 'Li', LP, N, (2,)); lights[w] = dict(lo=[round(v, 5) for v in to], lc=[round(v, 5) for v in tc])
             pics[w + '_l'] = dict(f=save(w + '_l', enc(o, to, min(LP, o.shape[0])), int(kv.get('ql', 88))), an=2); pics[w + '_l0'] = dict(f=save(w + '_l0', enc(c, tc, min(LP, c.shape[0])), int(kv.get('ql', 88))), an=2); inner[w] = i[..., 2]
         else:
             o, t = light(w, 'L', LP, ps=G[w]); c, tc = light(w, 'L0', LP, ps=G[w]); lights[w] = dict(lo=[round(v, 5) for v in t], lc=[round(v, 5) for v in tc]); pics[w + '_l'] = dict(f=save(w + '_l', enc(o, t, min(LP, o.shape[0])), int(kv.get('ql', 88))), an=2); pics[w + '_l0'] = dict(f=save(w + '_l0', enc(c, tc, min(LP, c.shape[0])), int(kv.get('ql', 88))), an=2)
