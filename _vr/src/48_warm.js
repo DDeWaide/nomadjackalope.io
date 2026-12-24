@@ -18,6 +18,12 @@ VR.warmGame = async (g, tell) => {
   }
   rt.dispose();
 };
+/* Three.js looks a shader up by a long name each time one material goes from a crowd to a single thing or to a figure with bones,
+   and that costs the headset's processor more than the drawing. So each kind of thing gets its own twin of the material, sharing its colours. */
+VR.twin = m => { const c = m.clone(); for (const k in m) { const v = m[k]; if (v && typeof v === 'object' && (v.isColor || v.isTexture || v.isVector2)) c[k] = v; } c.onBeforeCompile = m.__obc || m.onBeforeCompile; if (m.__key) c.customProgramCacheKey = m.__key; c.userData = m.userData; c.name = m.name; return c; };
+VR.sortKinds = scenes => { const all = new Map(); for (const sc of scenes) sc.traverse(o => { const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || m.isShaderMaterial || m.isMeshBasicMaterial || o.layers.mask === 512) return; const t = o.isSkinnedMesh ? 's' : o.isInstancedMesh ? (o.instanceColor ? 'c' : 'i') : 'p'; let k = all.get(m); if (!k) all.set(m, k = {}); (k[t] = k[t] || []).push(o); }); let n = 0; for (const [m, k] of all) ['s', 'p', 'i', 'c'].filter(t => k[t]).slice(1).forEach(t => { const c = VR.twin(m); n++; for (const o of k[t]) o.material = c; }); return n; };
+/* things that never move need no new matrix every frame */
+VR.still = (sc, more = () => false) => { sc.matrixAutoUpdate = false; sc.updateMatrixWorld(true); for (const o of sc.children) if ((o.isInstancedMesh && !o.position.lengthSq() && o.scale.x === 1) || more(o)) { o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; } };
 /* one plain mesh of every material that a world so far holds only by the hundred or on bones: what falls, flies or breaks off later needs that shader */
 VR.plain = sc => { const have = new Set(), all = new Set(); sc.traverse(o => { const m = o.material; if (!m || Array.isArray(m) || m.isShaderMaterial || !(o.isMesh || o.isInstancedMesh)) return; all.add(m); if (!o.isInstancedMesh && !o.isSkinnedMesh && (o.userData.vkL === undefined ? o.layers.mask : o.userData.vkL) & 1) have.add(m); }); const g = new THREE.PlaneGeometry(.01, .01); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(12).fill(1), 3)); return [...all].filter(m => !have.has(m)).map(m => { const q = new THREE.Mesh(g, m); q.receiveShadow = true; return q; }); };
 /* ---------- Where the sounds come from: out of the chest. The music fills the room ---------- */

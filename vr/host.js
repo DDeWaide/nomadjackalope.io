@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'dc3c62de', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'c9ff2d93', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -53,7 +53,7 @@ VR.u = {
   vrRoom: { value: new THREE.Matrix4() },     /* and back */
   vrHead: { value: new THREE.Vector3() },     /* the middle of the head, in world units */
   vrHero: { value: new THREE.Vector4() },     /* the one to keep in sight: position, and the radius of the hole in front of him */
-  vrWin: { value: new THREE.Vector4(WIN.x, WIN.z, WIN.y0, .075) },   /* half width, half depth, floor, width of the dark band */
+  vrWin: { value: new THREE.Vector4(WIN.x, WIN.z, WIN.y0, .052) },   /* half width, half depth, floor, width of the dark band */
   vrDim: { value: 1 },
   vrHaze: { value: new THREE.Vector4(0, 0, 0, 0) },                 /* colour at the back wall before the grade, and how much */
 };
@@ -150,7 +150,7 @@ VR.pickTier = () => {
 
 const seat = { o: new V3(), yaw: 0, H: .62, dist: .92, up: .62, size: 1, ready: false, tune: { H: 0, d: 0 } };   /* where the chest stands in the player's room, metres */
 const rig = new THREE.Group(), rigS = new THREE.Group(), vrCam = new THREE.PerspectiveCamera(55, 1.6, .5, 3000); rig.add(vrCam, rigS); rig.matrixAutoUpdate = true; VR.rig = rig;
-const lobby = new THREE.Scene(); lobby.name = 'lobby';
+const lobby = new THREE.Scene(); lobby.name = 'lobby'; lobby.matrixAutoUpdate = false;
 const seen = { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1, scene: null };          /* what the chest shows, eased */
 const headR = { p: new V3(0, .62, .92), q: new Q4() };                          /* the head in rig metres */
 const flatHead = { x: 0, y: .64, z: .97, tx: 0, ty: .015, tz: .03, fov: 58, up: 1 };      /* without a headset */
@@ -671,6 +671,12 @@ VR.warmGame = async (g, tell) => {
   }
   rt.dispose();
 };
+/* Three.js looks a shader up by a long name each time one material goes from a crowd to a single thing or to a figure with bones,
+   and that costs the headset's processor more than the drawing. So each kind of thing gets its own twin of the material, sharing its colours. */
+VR.twin = m => { const c = m.clone(); for (const k in m) { const v = m[k]; if (v && typeof v === 'object' && (v.isColor || v.isTexture || v.isVector2)) c[k] = v; } c.onBeforeCompile = m.__obc || m.onBeforeCompile; if (m.__key) c.customProgramCacheKey = m.__key; c.userData = m.userData; c.name = m.name; return c; };
+VR.sortKinds = scenes => { const all = new Map(); for (const sc of scenes) sc.traverse(o => { const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || m.isShaderMaterial || m.isMeshBasicMaterial || o.layers.mask === 512) return; const t = o.isSkinnedMesh ? 's' : o.isInstancedMesh ? (o.instanceColor ? 'c' : 'i') : 'p'; let k = all.get(m); if (!k) all.set(m, k = {}); (k[t] = k[t] || []).push(o); }); let n = 0; for (const [m, k] of all) ['s', 'p', 'i', 'c'].filter(t => k[t]).slice(1).forEach(t => { const c = VR.twin(m); n++; for (const o of k[t]) o.material = c; }); return n; };
+/* things that never move need no new matrix every frame */
+VR.still = (sc, more = () => false) => { sc.matrixAutoUpdate = false; sc.updateMatrixWorld(true); for (const o of sc.children) if ((o.isInstancedMesh && !o.position.lengthSq() && o.scale.x === 1) || more(o)) { o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; } };
 /* one plain mesh of every material that a world so far holds only by the hundred or on bones: what falls, flies or breaks off later needs that shader */
 VR.plain = sc => { const have = new Set(), all = new Set(); sc.traverse(o => { const m = o.material; if (!m || Array.isArray(m) || m.isShaderMaterial || !(o.isMesh || o.isInstancedMesh)) return; all.add(m); if (!o.isInstancedMesh && !o.isSkinnedMesh && (o.userData.vkL === undefined ? o.layers.mask : o.userData.vkL) & 1) have.add(m); }); const g = new THREE.PlaneGeometry(.01, .01); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(12).fill(1), 3)); return [...all].filter(m => !have.has(m)).map(m => { const q = new THREE.Mesh(g, m); q.receiveShadow = true; return q; }); };
 /* ---------- Where the sounds come from: out of the chest. The music fills the room ---------- */

@@ -7,7 +7,7 @@ VR.u = {
   vrRoom: { value: new THREE.Matrix4() },     /* and back */
   vrHead: { value: new THREE.Vector3() },     /* the middle of the head, in world units */
   vrHero: { value: new THREE.Vector4() },     /* the one to keep in sight: position, and the radius of the hole in front of him */
-  vrWin: { value: new THREE.Vector4(WIN.x, WIN.z, WIN.y0, .075) },   /* half width, half depth, floor, width of the dark band */
+  vrWin: { value: new THREE.Vector4(WIN.x, WIN.z, WIN.y0, .052) },   /* half width, half depth, floor, width of the dark band */
   vrDim: { value: 1 },
   vrHaze: { value: new THREE.Vector4(0, 0, 0, 0) },                 /* colour at the back wall before the grade, and how much */
 };
