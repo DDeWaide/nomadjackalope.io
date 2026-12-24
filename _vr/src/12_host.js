@@ -53,7 +53,7 @@ VR.enter = async (ar = false) => {
 };
 const _a = new V3(), _b = new V3(), _q = new Q4(), _q2 = new Q4(), _m = new M4(), _s = new V3(1, 1, 1), xrToRig = new M4();
 /* Puts the chest in front of the player: the middle of the miniature `up` below the eyes and `dist` ahead of them */
-VR.recentre = (hp, hq) => { const f = _a.set(0, 0, -1).applyQuaternion(hq); f.y = 0; f.normalize(); seat.yaw = Math.atan2(-f.x, -f.z); seat.H = vrClamp(hp.y - seat.up, .42, 1.1) + seat.tune.H; seat.o.set(hp.x + f.x * (seat.dist + seat.tune.d), seat.H, hp.z + f.z * (seat.dist + seat.tune.d)); seat.ready = true; seat.fix(); VR.on && VR.on('seat', seat.H); };
+VR.recentre = (hp, hq) => { if (VR.im && VR.stage && seat.was) VR.turn += yawOf(headR.q); const f = _a.set(0, 0, -1).applyQuaternion(hq); f.y = 0; f.normalize(); seat.yaw = Math.atan2(-f.x, -f.z); seat.H = vrClamp(hp.y - seat.up, .42, 1.1) + seat.tune.H; seat.o.set(hp.x + f.x * (seat.dist + seat.tune.d), seat.H, hp.z + f.z * (seat.dist + seat.tune.d)); seat.ready = true; seat.was = 1; seat.fix(); h0.copy(hp).applyMatrix4(xrToRig); vw.body = 0; VR.on && VR.on('seat', seat.H); };
 seat.fix = () => { _q.setFromAxisAngle(UPY, seat.yaw); _m.compose(seat.o, _q, _s.set(1, 1, 1)); xrToRig.copy(_m).invert(); };
 seat.fix();
 
@@ -66,25 +66,28 @@ VR.mend = () => { VR.eyes = false; VR.renderer.xr.enabled = true; VR.clipOn(fals
 VR.tick = (dt, xf = null) => {
   const r = VR.renderer; VR.t0 = performance.now(); VR.frameN++; VR.now += dt; r.info.reset(); const eyeRT = r.getRenderTarget();
   if (xf) { const pose = xf.getViewerPose(r.xr.getReferenceSpace()); if (pose) { VR.heads++; VR.sharpen && VR.sharpen(pose); { const c = r.xr.getCamera().cameras[0]; if (c && c.viewport && c.viewport.w) VR.eyeH = c.viewport.w * c.projectionMatrix.elements[5] * .5543; }   /* flakes and sparks are as large as on the page */ _m.fromArray(pose.transform.matrix).decompose(_a, _q, _s); const p = _a.clone(), q = _q.clone(); if (!seat.ready) VR.recentre(p, q); headR.p.copy(p).applyMatrix4(xrToRig); headR.q.copy(_q2.setFromAxisAngle(UPY, -seat.yaw)).multiply(q); } }
+  else if (VR.im && VR.stage) VR.flatEyes();
   else { const up = VR.mode === 'doors' || VR.mode === 'boot' ? 1 : VR.mode === 'opening' || VR.mode === 'closing' ? 1 - opening.t : 0; flatHead.up += (up - flatHead.up) * (dt > .09 ? 1 : 1 - Math.exp(-dt * 4)); const lk = VR.view_ && VR.view_.look || 0; flatHead.lk = (flatHead.lk || 0) + (lk - (flatHead.lk || 0)) * (1 - Math.exp(-dt * 1.4)); headR.p.set(flatHead.x, flatHead.y, flatHead.z + .28 * flatHead.up + .16 * flatHead.lk); _m.lookAt(headR.p, _a.set(flatHead.tx, flatHead.ty + .44 * flatHead.up + .24 * flatHead.lk, flatHead.tz), UPY); headR.q.setFromRotationMatrix(_m); }
   VR.input && VR.input(dt, xf);
   /* the game's step and every off-screen picture it draws: before the eyes, never between them */
   const g = VR.cur; r.xr.enabled = false; VR.eyes = false; r.setRenderTarget(null); if (g && VR.mode === 'play') g.step(dt); VR.offscreen && VR.offscreen(dt); r.setRenderTarget(null);
   /* which part of the world the chest frames */
-  const scene = g && VR.stage ? g.scene() : lobby, v = VR.view_ || (VR.view_ = { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 }); if (g && VR.stage) g.view(v); else Object.assign(v, { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 });
+  const scene = g && VR.stage ? g.scene() : lobby, v = VR.view_ || (VR.view_ = { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 }); if (g && VR.stage) g.view(v); else Object.assign(v,  { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 });
   const cut = scene !== seen.scene; if (cut) { if (rig.parent !== scene) scene.add(rig); seen.scene = scene; } const kS = cut || v.snap ? 1 : 1 - Math.exp(-dt * 3.2); v.snap = 0;
-  seen.s += (v.s / seat.size - seen.s) * kS; seen.x = v.x; seen.y = v.y; seen.z = v.z; seen.yaw = v.yaw; seen.dim = v.dim === undefined ? 1 : 1 - v.dim;
+  const im = VR.im && g && VR.stage; if (im) VR.place(g, v, dt, scene); else { seen.s += (v.s / seat.size - seen.s) * kS; seen.x = v.x; seen.y = v.y; seen.z = v.z; seen.yaw = v.yaw; seen.dim = v.dim === undefined ? 1 : 1 - v.dim; }
   const S = seen.s; rig.position.set(seen.x, seen.y, seen.z); rig.quaternion.setFromAxisAngle(UPY, seen.yaw); rigS.scale.setScalar(S); rig.updateMatrix(); VR.S = S;
   _m.copy(rig.matrix).scale(_s.set(S, S, S)); VR.u.vrBox.value.copy(_m).invert(); VR.toWorld.copy(_m); VR.u.vrRoom.value.copy(_m); VR.u.vrHead.value.copy(headR.p).applyMatrix4(_m); VR.u.vrDim.value = seen.dim * (VR.fade === undefined ? 1 : VR.fade);
-  VR.dress && VR.dress(dt);
+  if (im) { meOut(); handsOut(S); const P = vw.part, on = VR.persp === 'first'; hand3.forEach(h => { h.grp.visible = on && h.on && !ui.menuOn; }); if (on && P && P.hands) P.hands(hand3, dt); }
+  VR.dress && VR.dress(dt); VR.viewStep(dt);
+  { const n = vrClamp(S * .03, .03, .5); if (Math.abs(vrCam.near - n) > n * .1) { vrCam.near = n; vrCam.updateProjectionMatrix(); } }
   /* the shadow map is drawn inside render(), before the eye buffer is cleared, so the eyes are still one unbroken pass */
   const sm = r.shadowMap, sun = g && VR.stage && g.sun ? g.sun() : null; sm.autoUpdate = false; sm.needsUpdate = !!sun && (cut || VR.frameN % VR.tier.every === 0 || !sun.shadow.map); if (sun && VR.facade[g.id]) sm.type = VR.facade[g.id].keep.type;
   /* the eyes */
   VR.lookId = g && VR.stage ? g.id : 'host'; VR.eyes = true; r.xr.enabled = true; r.setRenderTarget(eyeRT);
   if (r.xr.isPresenting) { for (const c of r.xr.getCamera().cameras) { c.matrix.premultiply(xrToRig); const e = c.matrix.elements; e[12] *= S; e[13] *= S; e[14] *= S; } }
-  else { vrCam.fov = flatHead.fov; vrCam.position.copy(headR.p).multiplyScalar(S); vrCam.quaternion.copy(headR.q); vrCam.updateProjectionMatrix(); }
+  else { vrCam.fov = im ? 78 : flatHead.fov; vrCam.position.copy(headR.p).multiplyScalar(S); vrCam.quaternion.copy(headR.q); vrCam.updateProjectionMatrix(); }
   r.setClearColor(0x060403, VR.ar ? 0 : 1);
-  VR.chipOn(); VR.clipOn(true); r.render(scene, vrCam); VR.clipOn(false); VR.chipOff(); VR.eyes = false;
+  VR.chipOn(); VR.clipOn(!im); r.render(scene, vrCam); VR.clipOn(false); VR.chipOff(); VR.eyes = false;
   VR.stats && VR.stats(dt, xf);
 };
 /* compile everything a scene holds ahead of time, so the first look does not stutter */

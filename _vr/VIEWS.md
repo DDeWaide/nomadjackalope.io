@@ -1,0 +1,17 @@
+# Three views
+
+`VR.persp` is `chest`, `god` or `first`; `VR.im` is 1 in the last two. `_vr/src/13_view.js` owns them, `_vr/src/fp/*.js` and `_vr/src/kn/*.js` fill in what each game needs. `?view=chest|god|first` forces one.
+
+The player's room is a stiff frame (`rigS`, metres). Only its place, turn and scale in the game's world change:
+
+- **chest**: the middle of the miniature stands in the chest, cut off at its walls.
+- **god**: `view()` with `s * .28`, the world's ground 1.5 m under his eyes, no cut, sky all round. `first.god(q, dt)` may change `q` (`x y z yaw s up off`).
+- **first**: the frame hangs on the hero's eyes. `first.by[G.mode]` has `pose(o, dt)`, `hands(H, dt)`, `input(i, H, dt)`, `enter()`, `leave()`. `first.view(p)` is told of every change of view.
+
+`pose` fills `o`: `x y z` the eyes in world units, `yaw` the vehicle's direction, `s` units per metre, `turn` 0 when the right stick must not turn him, `cut` 1 when the place changes at once, `move` metres a second for the blinders, `dim` darkness, `hurt` red edge.
+
+`hands` gets left and right: `on`, `grp` (a group in the world at the grip pose, -z is the way a held rod points), `p q v spd` in the world, `trig grip trigNow gripNow trigOff gripOff`, `ray`.
+
+`input` gets the usual `i` with the left stick turned to where he looks, `i.sx i.sz` the raw stick, `i.swing` = null or `{ h, v }` when a hand starts a fast swing.
+
+`VR.me` = `eye look flat yaw tilt` (tilt: how far the head is above or below its first height, metres). `VR.wide` widens the culls. Tests without a headset: `VR.setPersp('first', true)`, `flatLook.yaw`, `flatLook.pitch`, `flatHand[0|1]`.

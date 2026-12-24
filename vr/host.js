@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '1e4c7c4c', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '571a8035', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -283,7 +283,7 @@ VR.enter = async (ar = false) => {
 };
 const _a = new V3(), _b = new V3(), _q = new Q4(), _q2 = new Q4(), _m = new M4(), _s = new V3(1, 1, 1), xrToRig = new M4();
 /* Puts the chest in front of the player: the middle of the miniature `up` below the eyes and `dist` ahead of them */
-VR.recentre = (hp, hq) => { const f = _a.set(0, 0, -1).applyQuaternion(hq); f.y = 0; f.normalize(); seat.yaw = Math.atan2(-f.x, -f.z); seat.H = vrClamp(hp.y - seat.up, .42, 1.1) + seat.tune.H; seat.o.set(hp.x + f.x * (seat.dist + seat.tune.d), seat.H, hp.z + f.z * (seat.dist + seat.tune.d)); seat.ready = true; seat.fix(); VR.on && VR.on('seat', seat.H); };
+VR.recentre = (hp, hq) => { if (VR.im && VR.stage && seat.was) VR.turn += yawOf(headR.q); const f = _a.set(0, 0, -1).applyQuaternion(hq); f.y = 0; f.normalize(); seat.yaw = Math.atan2(-f.x, -f.z); seat.H = vrClamp(hp.y - seat.up, .42, 1.1) + seat.tune.H; seat.o.set(hp.x + f.x * (seat.dist + seat.tune.d), seat.H, hp.z + f.z * (seat.dist + seat.tune.d)); seat.ready = true; seat.was = 1; seat.fix(); h0.copy(hp).applyMatrix4(xrToRig); vw.body = 0; VR.on && VR.on('seat', seat.H); };
 seat.fix = () => { _q.setFromAxisAngle(UPY, seat.yaw); _m.compose(seat.o, _q, _s.set(1, 1, 1)); xrToRig.copy(_m).invert(); };
 seat.fix();
 
@@ -296,29 +296,119 @@ VR.mend = () => { VR.eyes = false; VR.renderer.xr.enabled = true; VR.clipOn(fals
 VR.tick = (dt, xf = null) => {
   const r = VR.renderer; VR.t0 = performance.now(); VR.frameN++; VR.now += dt; r.info.reset(); const eyeRT = r.getRenderTarget();
   if (xf) { const pose = xf.getViewerPose(r.xr.getReferenceSpace()); if (pose) { VR.heads++; VR.sharpen && VR.sharpen(pose); { const c = r.xr.getCamera().cameras[0]; if (c && c.viewport && c.viewport.w) VR.eyeH = c.viewport.w * c.projectionMatrix.elements[5] * .5543; }   /* flakes and sparks are as large as on the page */ _m.fromArray(pose.transform.matrix).decompose(_a, _q, _s); const p = _a.clone(), q = _q.clone(); if (!seat.ready) VR.recentre(p, q); headR.p.copy(p).applyMatrix4(xrToRig); headR.q.copy(_q2.setFromAxisAngle(UPY, -seat.yaw)).multiply(q); } }
+  else if (VR.im && VR.stage) VR.flatEyes();
   else { const up = VR.mode === 'doors' || VR.mode === 'boot' ? 1 : VR.mode === 'opening' || VR.mode === 'closing' ? 1 - opening.t : 0; flatHead.up += (up - flatHead.up) * (dt > .09 ? 1 : 1 - Math.exp(-dt * 4)); const lk = VR.view_ && VR.view_.look || 0; flatHead.lk = (flatHead.lk || 0) + (lk - (flatHead.lk || 0)) * (1 - Math.exp(-dt * 1.4)); headR.p.set(flatHead.x, flatHead.y, flatHead.z + .28 * flatHead.up + .16 * flatHead.lk); _m.lookAt(headR.p, _a.set(flatHead.tx, flatHead.ty + .44 * flatHead.up + .24 * flatHead.lk, flatHead.tz), UPY); headR.q.setFromRotationMatrix(_m); }
   VR.input && VR.input(dt, xf);
   /* the game's step and every off-screen picture it draws: before the eyes, never between them */
   const g = VR.cur; r.xr.enabled = false; VR.eyes = false; r.setRenderTarget(null); if (g && VR.mode === 'play') g.step(dt); VR.offscreen && VR.offscreen(dt); r.setRenderTarget(null);
   /* which part of the world the chest frames */
-  const scene = g && VR.stage ? g.scene() : lobby, v = VR.view_ || (VR.view_ = { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 }); if (g && VR.stage) g.view(v); else Object.assign(v, { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 });
+  const scene = g && VR.stage ? g.scene() : lobby, v = VR.view_ || (VR.view_ = { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 }); if (g && VR.stage) g.view(v); else Object.assign(v,  { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 });
   const cut = scene !== seen.scene; if (cut) { if (rig.parent !== scene) scene.add(rig); seen.scene = scene; } const kS = cut || v.snap ? 1 : 1 - Math.exp(-dt * 3.2); v.snap = 0;
-  seen.s += (v.s / seat.size - seen.s) * kS; seen.x = v.x; seen.y = v.y; seen.z = v.z; seen.yaw = v.yaw; seen.dim = v.dim === undefined ? 1 : 1 - v.dim;
+  const im = VR.im && g && VR.stage; if (im) VR.place(g, v, dt, scene); else { seen.s += (v.s / seat.size - seen.s) * kS; seen.x = v.x; seen.y = v.y; seen.z = v.z; seen.yaw = v.yaw; seen.dim = v.dim === undefined ? 1 : 1 - v.dim; }
   const S = seen.s; rig.position.set(seen.x, seen.y, seen.z); rig.quaternion.setFromAxisAngle(UPY, seen.yaw); rigS.scale.setScalar(S); rig.updateMatrix(); VR.S = S;
   _m.copy(rig.matrix).scale(_s.set(S, S, S)); VR.u.vrBox.value.copy(_m).invert(); VR.toWorld.copy(_m); VR.u.vrRoom.value.copy(_m); VR.u.vrHead.value.copy(headR.p).applyMatrix4(_m); VR.u.vrDim.value = seen.dim * (VR.fade === undefined ? 1 : VR.fade);
-  VR.dress && VR.dress(dt);
+  if (im) { meOut(); handsOut(S); const P = vw.part, on = VR.persp === 'first'; hand3.forEach(h => { h.grp.visible = on && h.on && !ui.menuOn; }); if (on && P && P.hands) P.hands(hand3, dt); }
+  VR.dress && VR.dress(dt); VR.viewStep(dt);
+  { const n = vrClamp(S * .03, .03, .5); if (Math.abs(vrCam.near - n) > n * .1) { vrCam.near = n; vrCam.updateProjectionMatrix(); } }
   /* the shadow map is drawn inside render(), before the eye buffer is cleared, so the eyes are still one unbroken pass */
   const sm = r.shadowMap, sun = g && VR.stage && g.sun ? g.sun() : null; sm.autoUpdate = false; sm.needsUpdate = !!sun && (cut || VR.frameN % VR.tier.every === 0 || !sun.shadow.map); if (sun && VR.facade[g.id]) sm.type = VR.facade[g.id].keep.type;
   /* the eyes */
   VR.lookId = g && VR.stage ? g.id : 'host'; VR.eyes = true; r.xr.enabled = true; r.setRenderTarget(eyeRT);
   if (r.xr.isPresenting) { for (const c of r.xr.getCamera().cameras) { c.matrix.premultiply(xrToRig); const e = c.matrix.elements; e[12] *= S; e[13] *= S; e[14] *= S; } }
-  else { vrCam.fov = flatHead.fov; vrCam.position.copy(headR.p).multiplyScalar(S); vrCam.quaternion.copy(headR.q); vrCam.updateProjectionMatrix(); }
+  else { vrCam.fov = im ? 78 : flatHead.fov; vrCam.position.copy(headR.p).multiplyScalar(S); vrCam.quaternion.copy(headR.q); vrCam.updateProjectionMatrix(); }
   r.setClearColor(0x060403, VR.ar ? 0 : 1);
-  VR.chipOn(); VR.clipOn(true); r.render(scene, vrCam); VR.clipOn(false); VR.chipOff(); VR.eyes = false;
+  VR.chipOn(); VR.clipOn(!im); r.render(scene, vrCam); VR.clipOn(false); VR.chipOff(); VR.eyes = false;
   VR.stats && VR.stats(dt, xf);
 };
 /* compile everything a scene holds ahead of time, so the first look does not stutter */
 VR.warm = scene => { VR.eyes = true; try { VR.renderer.compile(scene, vrCam); } finally { VR.eyes = false; } };
+
+/* ---------- Three ways to be there: beside the chest, as a giant over the world, or in it with the hero's own eyes ----------
+   The player's room is a stiff frame (rigS, metres). It is set into the game's world at some place, turned and scaled. Beside the
+   chest, the middle of the miniature stands in it. In god mode the world's ground lies under his feet and the world goes on all
+   round him. In first person the frame hangs on the hero's eyes. What is beside him (signs, menus, hands) stays in the frame.
+   A game gives first.by[MODE] = { pose, hands, input, enter, leave } and first.god; see _vr/VIEWS.md. */
+const VIEWS = { chest: 'In the chest', god: 'God mode', first: 'First person' };
+VR.turn = 0; VR.godEye = 1.5; VR.comfort = true; try { VR.comfort = localStorage.getItem('vr:comfort') !== '0'; } catch (e) { }
+const h0 = new V3(0, .62, 1.5);                       /* the head in rig metres when the view was set straight */
+const vw = { to: null, then: null, veil: 0, turned: 0, zoom: 1, part: null, cut: 1, body: 0, menuYaw: 0, blind: 0, hurt: 0, dim: 0, s: 1, y: null, o: { x: 0, y: 0, z: 0, yaw: 0, s: 1, turn: 1, cut: 0, move: 0, dim: 0, hurt: 0 } };
+VR.me = { eye: new V3(), look: new V3(0, 0, -1), flat: new V3(0, 0, -1), yaw: 0, tilt: 0 };
+/* without a headset: where the head looks, and where the hands are held (metres from the head) */
+const flatLook = { yaw: 0, pitch: -.14 }, flatHand = [{ x: -.22, y: -.36, z: -.42, rx: .5, ry: -.15, rz: 0, trig: 0, grip: 0 }, { x: .22, y: -.36, z: -.42, rx: .5, ry: .15, rz: 0, trig: 0, grip: 0 }];
+
+const hand3 = VR.hand3 = [0, 1].map(i => ({ i, on: false, side: i ? 'right' : 'left', grp: new THREE.Group(), p: new V3(), q: new Q4(), v: new V3(), spd: 0, trig: 0, grip: 0, trigNow: 0, gripNow: 0, trigOff: 0, gripOff: 0, ray: { o: new V3(), d: new V3(0, 0, -1) },
+  rp: new V3(), rq: new Q4(), rv: new V3(), ro: new V3(), rd: new V3(0, 0, -1), tip: new V3(), tv: new V3(), was: 0, rest: 0 }));
+hand3.forEach(h => { h.grp.matrixAutoUpdate = false; h.grp.userData.vkR = -1; h.grp.name = 'hand'; });
+const swing = { h: 0, v: new V3() };
+const _v1 = new V3(), _v2 = new V3(), _q3 = new Q4(), _e3 = new THREE.Euler(0, 0, 0, 'YXZ'), _m3 = new M4(), ONE = new V3(1, 1, 1);
+
+/* the sky all round */
+const dome = new THREE.Mesh(new THREE.SphereGeometry(1400, 64, 40), new THREE.MeshBasicMaterial({ color: 0 })); { const g = dome.geometry, p = g.attributes.position.array, a = new Float32Array(p.length); for (let i = 0; i < p.length; i++) a[i] = p[i] / 1400; g.setAttribute('aOpen', new THREE.BufferAttribute(a, 3)); }
+dome.frustumCulled = false; dome.renderOrder = -30; dome.visible = false; dome.userData.vkR = -1; dome.name = 'dome';
+/* a shell close round the head: darkness between two views, blinders while the world rushes by, red when he is struck */
+const shell = new THREE.Mesh(new THREE.SphereGeometry(.16, 40, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, uniforms: { uV: { value: 0 }, uB: { value: 0 }, uH: { value: 0 }, uR: { value: new THREE.Vector2(.80, .55) } },
+  vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 vD; uniform float uV, uB, uH; uniform vec2 uR; void main(){ float c = -normalize(vD).z, e = smoothstep(uR.x, uR.y, c), r = smoothstep(.93, .60, c) * uH; float a = max(uV, max(e * uB, r * .75)); gl_FragColor = vec4(vec3(.42, .01, .0) * r * (1. - uV) * (1. - e * uB), a); }' }));
+shell.material.userData.vr = false; VR.raw(shell.material); shell.renderOrder = 2000; shell.frustumCulled = false; shell.visible = false; rigS.add(shell);
+
+const viewKey = id => 'vr:view:' + id;
+VR.viewFor = id => { const q = VR.q.get('view'); if (VIEWS[q]) return q; try { const v = localStorage.getItem(viewKey(id)); if (VIEWS[v]) return v; } catch (e) { } return 'chest'; };
+const putView = p => {
+  const g = VR.cur, w = VR.u.vrWin.value; if (vw.part && vw.part.leave) vw.part.leave(); vw.part = null; VR.persp = p; VR.im = p === 'chest' ? 0 : 1; VR.wide = VR.im ? { high: 5, mid: 3.4, low: 2.6 }[VR.tier.id] || 3 : 1; VR.turn = 0; vw.cut = 1; vw.zoom = 1; vw.y = null; vw.body = 0; seat.ready = false;
+  VR.im ? w.set(1e4, 1e4, -1e4, .052) : w.set(WIN.x, WIN.z, WIN.y0, .052); if (g && g.first && g.first.view) g.first.view(p); if (!VR.im) { dome.removeFromParent(); hand3.forEach(h => h.grp.removeFromParent()); }
+};
+/* changes the view behind a short darkness, or at once */
+VR.setPersp = (p, now, then) => { if (!VIEWS[p]) return; if (now) { vw.to = null; vw.veil = 0; putView(p); then && then(); return; } vw.to = p; vw.then = then || null; };
+VR.rememberView = (id, p) => { try { localStorage.setItem(viewKey(id), p); } catch (e) { } };
+
+const yawOf = q => { _v1.set(0, 0, -1).applyQuaternion(q); return Math.atan2(-_v1.x, -_v1.z); };
+/* the head without a headset */
+VR.flatEyes = () => { headR.p.copy(h0); headR.q.setFromEuler(_e3.set(flatLook.pitch, flatLook.yaw, 0)); };
+/* one hand in rig metres. t: 1 while the trigger is held, g: the grip */
+VR.hold3 = (h, on, dt, t, g) => {
+  h.on = on; h.trig = t && !h.trigNow ? 1 : 0; h.grip = g && !h.gripNow ? 1 : 0; h.trigOff = !t && h.trigNow ? 1 : 0; h.gripOff = !g && h.gripNow ? 1 : 0; h.trigNow = t ? 1 : 0; h.gripNow = g ? 1 : 0; if (!on) { h.was = 0; return; }
+  _v1.set(0, 0, -.45).applyQuaternion(h.rq).add(h.rp); if (h.was && dt > .001) { const k = 1 - Math.exp(-dt * 38); _v2.copy(h.rp).sub(h.last).divideScalar(dt); h.rv.lerp(_v2, k); _v2.copy(_v1).sub(h.tip).divideScalar(dt); h.tv.lerp(_v2, k); } else { h.rv.set(0, 0, 0); h.tv.set(0, 0, 0); h.last = h.last || new V3(); } h.last.copy(h.rp); h.tip.copy(_v1); h.was = 1; h.spd = h.rv.length(); h.rest -= dt;
+};
+/* the hands' places in the world, once the frame stands where it belongs */
+const handsOut = S => { const qy = _q3.setFromAxisAngle(UPY, seen.yaw); for (const h of hand3) { h.p.copy(h.rp).applyMatrix4(VR.toWorld); h.q.copy(qy).multiply(h.rq); h.v.copy(h.rv).applyQuaternion(qy); h.ray.o.copy(h.ro).applyMatrix4(VR.toWorld); h.ray.d.copy(h.rd).applyQuaternion(qy); h.grp.matrix.compose(h.p, h.q, _v1.set(S, S, S)); h.grp.matrixWorldNeedsUpdate = true; } };
+const meOut = () => { const q = _q3.setFromAxisAngle(UPY, seen.yaw).multiply(headR.q), M = VR.me; M.eye.copy(headR.p).applyMatrix4(VR.toWorld); M.look.set(0, 0, -1).applyQuaternion(q); M.flat.set(M.look.x, 0, M.look.z); if (M.flat.lengthSq() < 1e-4) M.flat.set(0, 0, -1); M.flat.normalize(); M.yaw = Math.atan2(-M.flat.x, -M.flat.z); M.tilt = headR.p.y - h0.y; };
+
+/* the sticks and hands in the two open views. raw: both sticks as they are */
+VR.viewInput = (i, dt, ls, rs) => {
+  const g = VR.cur, one = VR.persp === 'first', P = vw.part, walk = !g || g.id !== 'fp' || g.G.mode === 'play'; i.sx = i.mx; i.sz = i.mz; i.swing = null;
+  if (Math.abs(rs[0]) > .65) { if (!vw.turned && (!one || vw.o.turn)) { VR.turn -= Math.sign(rs[0]) * Math.PI / 6; vw.turned = 1; vw.cut = 1; VR.buzz(.2, 14); } } else if (Math.abs(rs[0]) < .3) vw.turned = 0;
+  if (!one && Math.abs(rs[1]) > .3) vw.zoom = vrClamp(vw.zoom * Math.exp(rs[1] * dt * .8), .45, 2.4);
+  if (walk) { const a = seen.yaw + yawOf(headR.q), c = Math.cos(a), s = Math.sin(a), x = i.mx, z = i.mz; i.mx = x * c + z * s; i.mz = -x * s + z * c; }
+  if (one) { i.ray = null; for (const h of hand3) if (h.on && h.rest <= 0 && h.tv.length() > 2.4 && h.tv.y < 1.5) { h.rest = .34; swing.h = h.i; swing.v.copy(h.tv).applyQuaternion(_q3.setFromAxisAngle(UPY, seen.yaw)); i.swing = swing; break; } }
+  if (one && P && P.input) P.input(i, hand3, dt); else { if (i.swing) i.act = 1; g.input(i); }
+};
+
+/* sets the player's frame into the world. v: the game's own idea of what the chest frames */
+VR.place = (g, v, dt, scene) => {
+  const o = vw.o, first = VR.persp === 'first', cut = vw.cut; vw.cut = 0; let S, yaw;
+  if (dome.parent !== scene) scene.add(dome); const sky = VR.raw(g.sky()); if (dome.material !== sky) { sky.side = THREE.DoubleSide; dome.material = sky; } dome.visible = true; VR.u.vrHaze.value.w = 0;
+  if (first) {
+    const by = g.first && g.first.by, P = by && (by[g.G.mode] || vw.part || by.play) || VR.plainEyes; if (P !== vw.part) { if (vw.part && vw.part.leave) vw.part.leave(); vw.part = P; o.yaw = 0; o.s = 1; o.turn = 1; o.move = o.dim = o.hurt = 0; if (P.enter) P.enter(); vw.y = null; }
+    o.cut = 0; P.pose(o, dt, g); if (o.cut) { vw.veil = Math.max(vw.veil, 1); } S = o.s; yaw = o.yaw + VR.turn; const c = Math.cos(yaw), s = Math.sin(yaw); rig.position.set(o.x - S * (h0.x * c + h0.z * s), o.y - S * h0.y, o.z - S * (-h0.x * s + h0.z * c)); VR.u.vrHero.value.w = 0; for (const h of hand3) if (h.grp.parent !== scene) scene.add(h.grp);
+  } else {
+    const q = vw.g = vw.g || { x: 0, y: 0, z: 0, yaw: 0, s: 5 }; q.x = v.x; q.y = v.y; q.z = v.z; q.yaw = v.yaw; q.s = v.s * .28; q.up = VR.godEye; q.off = .55; if (g.first && g.first.god) g.first.god(q, dt); S = q.s * vw.zoom; if (!cut && !v.snap) S = seen.s + (S - seen.s) * (1 - Math.exp(-dt * 2.4)); vw.y = vw.y === null || cut || v.snap ? q.y : vw.y + (q.y - vw.y) * (1 - Math.exp(-dt * 3)); yaw = q.yaw + VR.turn; /* the hero a step ahead of him, not under his nose */ rig.position.set(q.x + S * q.off * Math.sin(yaw), vw.y + S * (q.up - h0.y), q.z + S * q.off * Math.cos(yaw)); o.move = o.hurt = 0; o.dim = 0;
+  }
+  seen.s = S; seen.yaw = yaw; seen.x = rig.position.x; seen.y = rig.position.y; seen.z = rig.position.z; seen.dim = 1; return S;
+};
+/* first person for a game that has not said anything */
+VR.plainEyes = { pose(o, dt, g) { const K = g.K; o.x = K.x; o.y = (K.y || 0) + (g.id === 'kn' ? 2.35 : 1.62); o.z = K.z; o.move = 0; } };
+
+VR.viewStep = dt => {
+  /* the darkness between two views */
+  if (vw.to) { vw.veil = Math.min(1, vw.veil + dt * 3.4); if (vw.veil >= 1) { const p = vw.to, f = vw.then; vw.to = vw.then = null; putView(p); f && f(); } } else vw.veil = Math.max(0, vw.veil - dt * 2.4);
+  const o = vw.o, one = VR.persp === 'first', u = shell.material.uniforms, on = VR.im && VR.stage; vw.blind += ((one && VR.comfort && VR.mode === 'play' && o.move > .5 ? vrClamp(.35 + o.move * .12, 0, .92) : 0) - vw.blind) * (1 - Math.exp(-dt * 5)); vw.hurt += ((on ? o.hurt || 0 : 0) - vw.hurt) * (1 - Math.exp(-dt * 9));
+  u.uV.value = Math.max(vw.veil, on ? o.dim || 0 : 0); u.uB.value = vw.blind; u.uH.value = vw.hurt; shell.visible = u.uV.value > .004 || vw.blind > .02 || vw.hurt > .02; shell.position.copy(headR.p); shell.quaternion.copy(headR.q);
+  if (!on) return; dome.position.copy(VR.me.eye); dome.updateMatrix(); dome.matrixWorldNeedsUpdate = true;
+  /* the signs follow him, but not every turn of the head */
+  const hy = yawOf(headR.q); let d = hy - vw.body; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > .6) vw.body += (d - Math.sign(d) * .6) * (1 - Math.exp(-dt * 6));
+  const put = (m, yaw, x, y, z, tilt, k) => { const c = Math.cos(yaw), s = Math.sin(yaw); m.position.set(headR.p.x + x * c + z * s, h0.y + y, headR.p.z - x * s + z * c); m.rotation.set(tilt, yaw, 0, 'YXZ'); m.scale.setScalar(k); };
+  put(ui.rail.mesh, vw.body, 0, one ? -.78 : -.86, one ? -.62 : -.66, -.98, one ? .72 : .8); put(ui.say.mesh, vw.body, 0, .02, -1.9, 0, 1.15); put(ui.menu.mesh, vw.menuYaw, 0, -.20, -1.05, -.16, 1); put(ui.stats.mesh, vw.body, .62, -.30, -.95, -.2, 1);
+};
+VR.viewUIBack = () => { ui.rail.mesh.rotation.set(-.815, 0, 0); ui.rail.mesh.position.set(0, -.0035, .5592); ui.rail.mesh.scale.setScalar(1); ui.say.mesh.position.set(0, .43, -.18); ui.menu.mesh.position.set(0, .225, .33); ui.menu.mesh.rotation.set(-.50, 0, 0); ui.menu.mesh.scale.setScalar(1); ui.stats.mesh.position.set(.62, .24, .42); ui.stats.mesh.rotation.set(-.45, -.55, 0, 'YXZ'); ui.stats.mesh.scale.setScalar(1); };
 
 /* ---------- Hands, stick and pointer. Without a headset: keys and mouse ---------- */
 const inp = { mx: 0, mz: 0, act: 0, act2: 0, actHeld: 0, act2Held: 0, pick: 0, ray: null, spot: null, on: false, pause: 0, hit: null };
@@ -326,6 +416,7 @@ const inp = { mx: 0, mz: 0, act: 0, act2: 0, actHeld: 0, act2Held: 0, pick: 0, r
    at the foot of that wall is the place he means, unless something stands in between */
 const spotV = new V3(), beadOn = { v: false };
 const boxHit = (o, d) => {
+  if (VR.im) { inp.spot = null; if (d.y > -.05) return 0; const t = (h0.y - VR.godEye - o.y) / d.y; return t > 0 && t < 9 ? t : 0; }
   if (d.y < -.02) { const t = (.01 - o.y) / d.y; if (t > 0 && Math.abs(o.x + d.x * t) < WIN.x && Math.abs(o.z + d.z * t) < WIN.z) { inp.spot = null; return t; } }
   let t = Infinity; if (Math.abs(d.x) > 1e-4) { const a = (Math.sign(d.x) * WIN.x - o.x) / d.x; if (a > 0) t = a; } if (d.z < -1e-4) t = Math.min(t, (-WIN.z - o.z) / d.z); if (!(t > 0 && t < 3)) return 0;
   const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (y < -.03 || y > .36 || Math.abs(x) > WIN.x + .01 || z > WIN.z || z < -WIN.z - .01) return 0; inp.spot = spotV.set(x * .92, 0, z * .92).applyMatrix4(VR.toWorld); return t;
@@ -357,30 +448,31 @@ VR.input = (dt, xf) => {
     list.forEach((s, i) => {
       const h = hands[s.handedness === 'left' ? 0 : s.handedness === 'right' ? 1 : i % 2], pose = xf.getPose(s.targetRaySpace, ref); h.src = s; h.side = s.handedness; if (!pose) return; h.on = true;
       h.m.fromArray(pose.transform.matrix).premultiply(xrToRig); h.p.setFromMatrixPosition(h.m); h.d.set(0, 0, -1).transformDirection(h.m); h.g.matrix.copy(h.m); h.g.matrixWorldNeedsUpdate = true;
+      const h3 = hand3[hands.indexOf(h)], gs = s.gripSpace && xf.getPose(s.gripSpace, ref); if (gs) _m3.fromArray(gs.transform.matrix).premultiply(xrToRig); else _m3.copy(h.m); _m3.decompose(h3.rp, h3.rq, _v1); h3.ro.copy(h.p); h3.rd.copy(h.d); { const G = s.gamepad, b = k => !!(G && G.buttons[k] && (G.buttons[k].value > .55 || G.buttons[k].pressed)); VR.hold3(h3, true, dt, b(0), s.hand ? b(0) : b(1)); h3.seen = VR.frameN; }
       const gp = s.gamepad; if (!gp) return; const b = k => (gp.buttons[k] ? gp.buttons[k].value > .55 || gp.buttons[k].pressed : false), ax = gp.axes.length > 3 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0] || 0, gp.axes[1] || 0], me = hands.indexOf(h);
       if (h === hands[0]) ls = ax; else rs = ax; /* bare hands have one button, the pinch: the right one is the trigger, the left one the grip */ const bare = !!s.hand && me === 0 && list.length > 1, t = !bare && b(0), g = bare ? b(0) : b(1); if (edge(h, 't', t)) { aimHand = me; trig = 1; } if (t) inp.actHeld = 1; if (edge(h, 'g', g)) inp.act2 = 1; if (g) { inp.act2Held = 1; grips++; }
       if (edge(h, 'a', b(4))) inp.act = 1; if (b(4)) inp.actHeld = 1; if (edge(h, 'b', b(5))) inp.pause = 1; if (edge(h, 's', b(3))) VR.on && VR.on('stick', me);
     });
     if (!hands[aimHand].on) aimHand = hands[1].on ? 1 : 0; const h = hands[aimHand]; if (h.on) ray = { o: h.p, d: h.d };
-    hands.forEach(q => { q.g.visible = q.on; }); const pick = Math.hypot(...ls) > Math.hypot(...rs) ? ls : rs, l = Math.hypot(...pick), dz = .16; inp.both = grips > 1; inp.ls = ls; inp.rs = rs;
+    hand3.forEach(q => { if (q.on && q.seen !== VR.frameN) VR.hold3(q, false, dt, 0, 0); }); hands.forEach(q => { q.g.visible = q.on && (!VR.im || VR.persp === 'god' || ui.menuOn); }); const pick = VR.im && hands[0].on ? ls : Math.hypot(...ls) > Math.hypot(...rs) ? ls : rs, l = Math.hypot(...pick), dz = .16; inp.both = grips > 1 && !VR.im; inp.ls = ls; inp.rs = rs;
     if (!inp.both && l > dz) { const k = Math.min(1, (l - dz) / (1 - dz)) / l; inp.mx = pick[0] * k; inp.mz = pick[1] * k; }
   } else {
     const k = flatIn.keys, x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), z = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0), l = Math.hypot(x, z) || 1; inp.mx = x / l; inp.mz = z / l; if (k.ShiftLeft || k.ShiftRight) inp.act2Held = 1;
     if (flatIn.press) { inp.act = 1; flatIn.press = 0; } if (k.Space) inp.actHeld = 1; if (flatIn.alt) { inp.act2 = 1; flatIn.alt = 0; } if (flatIn.esc) { inp.pause = 1; flatIn.esc = 0; }
     ray0.o.copy(headR.p); ray0.d.set((flatIn.x * 2 - 1) * Math.tan(flatHead.fov * Math.PI / 360) * vrCam.aspect, (1 - flatIn.y * 2) * Math.tan(flatHead.fov * Math.PI / 360), -1).normalize().applyQuaternion(headR.q); ray = ray0; if (flatIn.click) { trig = 1; flatIn.click = 0; }
-    if (hands[0].fake || hands[1].fake) { } hands.forEach(h => { h.g.visible = false; });
+    hands.forEach(h => { h.g.visible = false; }); if (VR.im) { inp.rs = rs; if (k.KeyQ && !flatIn.q) flatLook.yaw += .4; if (k.KeyR && !flatIn.q) flatLook.yaw -= .4; flatIn.q = k.KeyQ || k.KeyR; hand3.forEach((h, n) => { const F = flatHand[n]; h.rq.setFromEuler(_e3.set(F.rx, F.ry + flatLook.yaw, F.rz)); h.rp.set(F.x, F.y, F.z).applyAxisAngle(UPY, flatLook.yaw).add(h0); h.ro.copy(h.rp); h.rd.set(0, 0, -1).applyQuaternion(headR.q); VR.hold3(h, true, dt, F.trig, F.grip); }); }
   }
   /* what the pointer touches: a panel first, then the miniature's ground */
-  let far = 1.4, over = null; if (ray) { over = VR.uiHit ? VR.uiHit(ray, trig) : null; if (over) far = over.t; else if (VR.stage) { const t = boxHit(ray.o, ray.d); if (t) { far = t; inp.ray = rayW; rayW.o.copy(ray.o).applyMatrix4(VR.toWorld); rayW.d.copy(ray.d).transformDirection(VR.toWorld); } } }
+  let far = 1.4, over = null; if (ray) { over = VR.uiHit ? VR.uiHit(ray, trig) : null; if (over) far = over.t; else if (VR.stage && VR.persp !== 'first') { const t = boxHit(ray.o, ray.d); if (t) { far = t; inp.ray = rayW; rayW.o.copy(ray.o).applyMatrix4(VR.toWorld); rayW.d.copy(ray.d).transformDirection(VR.toWorld); } } }
   if (trig && !over) { if (inp.ray && Math.hypot(inp.mx, inp.mz) < .1) inp.pick = 1; else inp.act = 1; } if (over) { inp.act = inp.pick = 0; }
   const show = xf && ray && (over || inp.ray); beam.visible = bead.visible = !!show; if (show) { const h = hands[aimHand]; beam.matrixAutoUpdate = false; beam.matrix.copy(h.m).scale(_s.set(1, 1, far)); beam.matrixWorldNeedsUpdate = true; bead.position.copy(ray.o).addScaledVector(ray.d, far); const on = !!(over || (inp.ray && inp.on)); bead.scale.setScalar(on && !over ? 2.3 : 1); beam.material.uniforms.uA.value = on ? .95 : .5; if (on && !beadOn.v && !over) VR.buzz(.16, 14); beadOn.v = on; }
   if (inp.both && xf) VR.arrange && VR.arrange(dt, ls, rs); else if (VR.arranging) VR.arrange && VR.arrange(0, null, null);
-  inp.on = false; if (VR.mode === 'play' && VR.cur && !inp.both) VR.cur.input(inp); if (inp.pause) VR.on && VR.on('pause');
+  inp.on = false; if (VR.mode === 'play' && VR.cur && !inp.both) { if (VR.im) VR.viewInput(inp, dt, ls, rs); else VR.cur.input(inp); } if (inp.pause) VR.on && VR.on('pause');
 };
 { const c = document.getElementById('c'), at = e => { flatIn.x = e.clientX / innerWidth; flatIn.y = e.clientY / innerHeight; };
   addEventListener('keydown', e => { if (e.repeat) return; flatIn.keys[e.code] = 1; if (e.code === 'Space') { flatIn.press = 1; e.preventDefault(); } if (e.code === 'KeyE') flatIn.alt = 1; if (e.code === 'Escape' || e.code === 'KeyP') flatIn.esc = 1; });
   addEventListener('keyup', e => { flatIn.keys[e.code] = 0; }); addEventListener('blur', () => { flatIn.keys = {}; });
-  c.addEventListener('pointerdown', e => { at(e); if (e.button === 0) flatIn.click = 1; else flatIn.drag = [e.clientX, e.clientY, flatHead.x, flatHead.y]; }); addEventListener('pointermove', e => { at(e); const d = flatIn.drag; if (d) { flatHead.x = vrClamp(d[2] - (e.clientX - d[0]) * .0022, -.75, .75); flatHead.y = vrClamp(d[3] + (e.clientY - d[1]) * .0022, .12, 1.15); } }); addEventListener('pointerup', () => { flatIn.drag = null; }); c.addEventListener('contextmenu', e => e.preventDefault());
+  c.addEventListener('pointerdown', e => { at(e); if (e.button === 0) flatIn.click = 1; else flatIn.drag = [e.clientX, e.clientY, flatHead.x, flatHead.y]; }); addEventListener('pointermove', e => { at(e); const d = flatIn.drag; if (d && VR.im) { flatLook.yaw += (e.clientX - d[0]) * .005; flatLook.pitch = vrClamp(flatLook.pitch + (e.clientY - d[1]) * .004, -1.3, 1.2); d[0] = e.clientX; d[1] = e.clientY; } else if (d) { flatHead.x = vrClamp(d[2] - (e.clientX - d[0]) * .0022, -.75, .75); flatHead.y = vrClamp(d[3] + (e.clientY - d[1]) * .0022, .12, 1.15); } }); addEventListener('pointerup', () => { flatIn.drag = null; }); c.addEventListener('contextmenu', e => e.preventDefault());
   c.addEventListener('wheel', e => { flatHead.z = vrClamp(flatHead.z + e.deltaY * .0007, .5, 1.5); }, { passive: true }); }
 
 /* ---------- Plates: everything that was HTML is now a small painted board on or over the chest ---------- */
@@ -420,12 +512,12 @@ const inRig = (p, out) => out.set(p.x, p.y, p.z).applyMatrix4(VR.u.vrBox.value);
 /* ---------- the pointer on plates and cards ---------- */
 const caster = new THREE.Raycaster(), hitList = [];
 VR.uiHit = (ray, trig) => {
-  hitList.length = 0; if (VR.mode === 'play' && ui.rail.mesh.visible) hitList.push(ui.rail.mesh); if (ui.menu.mesh.visible && ui.menu.a > .5) hitList.push(ui.menu.mesh); if (ui.stats.mesh.visible && ui.stats.a > .5) hitList.push(ui.stats.mesh); if (VR.mode === 'doors' && ui.cards) hitList.push(...ui.cards.map(c => c.mesh)); if (!hitList.length) { ui.hover = -1; return null; }
+  hitList.length = 0; if (VR.mode === 'play' && ui.rail.mesh.visible && VR.persp !== 'first') hitList.push(ui.rail.mesh); if (ui.menu.mesh.visible && ui.menu.a > .5) hitList.push(ui.menu.mesh); if (ui.stats.mesh.visible && ui.stats.a > .5) hitList.push(ui.stats.mesh); if (VR.mode === 'doors' && ui.cards && !ui.menuOn) hitList.push(...ui.cards.map(c => c.mesh)); if (!hitList.length) { ui.hover = -1; return null; }
   const M = VR.toWorld; caster.ray.origin.copy(ray.o).applyMatrix4(M); caster.ray.direction.copy(ray.d).transformDirection(M); caster.near = 0; caster.far = 1e5; caster.layers.enableAll(); const h = caster.intersectObjects(hitList, false)[0]; let hov = -1, card = -1;
   if (h && h.uv) { if (h.object === ui.rail.mesh) { const on = h.uv.x > .85; ui.railHot = on; if (on && trig) { VR.buzz(.5, 28); VR.on && VR.on('pause'); } else if (!on) { ui.hover = ui.card = -1; return null; } } else if (h.object === ui.menu.mesh) { const x = h.uv.x * ui.menu.W, y = (1 - h.uv.y) * ui.menu.H; hov = ui.buttons.findIndex(b => !b.off && x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h); if (hov !== ui.hover && hov >= 0) VR.buzz(.12, 12); if (trig && hov >= 0) { VR.buzz(.5, 28); ui.buttons[hov].f(); } } else if (h.object === ui.stats.mesh) { if (trig) VR.on && VR.on('stats'); } else { card = ui.cards.findIndex(c => c.mesh === h.object); if (card !== ui.card && card >= 0) VR.buzz(.15, 14); if (trig && card >= 0) { VR.buzz(.7, 40); ui.cards[card].f(); } } }
   if (!h || h.object !== ui.rail.mesh) ui.railHot = false; ui.hover = hov; ui.card = card; return h ? { t: h.distance / VR.S } : null;
 };
-ui.panel = (title, sub, list) => { ui.title = title; ui.sub = sub; ui.list = list; ui.buttons = []; ui.menu.key = null; ui.menuOn = !!list; };
+ui.panel = (title, sub, list) => { ui.title = title; ui.sub = sub; ui.list = list; ui.buttons = []; ui.menu.key = null; if (list && !ui.menuOn) vw.menuYaw = yawOf(headR.q); ui.menuOn = !!list; };
 function drawMenu() {
   const k = UIK[VR.cur && VR.stage ? VR.cur.id : 'host'], L = ui.list || []; if (!L.length) return; ui.menu.draw([ui.title, ui.sub, ui.hover, L.map(b => b.t).join(), document.fonts ? document.fonts.status : ''].join('|'), (g, W, H) => {
     const subs = Array.isArray(ui.sub) ? ui.sub : ui.sub ? [ui.sub] : [], n = L.length, two = n > 4, rows = two ? Math.ceil(n / 2) : n, bh = H * .135, gap = H * .022, hT = H * .20, hS = subs.length * H * .066 + (subs.length ? H * .025 : 0), all = hT + hS + rows * (bh + gap) + H * .045, y0 = Math.max(6, (H - all) / 2);
@@ -457,7 +549,7 @@ const vA = new V3(), vB = new V3(); let sayKey = '', sayT = 0, tagKey = '';
 const bauble = new THREE.Group(); { const m = new THREE.ShaderMaterial({ vertexShader: 'attribute vec3 color; varying vec3 vC, vN, vV; void main(){ vC = color; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying vec3 vC, vN, vV; void main(){ vec3 n = normalize(vN), v = normalize(vV), r = reflect(-v, n); float f = pow(1. - max(dot(n, v), 0.), 3.), w = smoothstep(.80, .95, r.y) + .6 * smoothstep(.93, .985, dot(r, normalize(vec3(-.6, .35, .7)))) + .5 * smoothstep(.95, .99, dot(r, normalize(vec3(.75, .3, .5)))); vec3 c = vC * (.42 + .5 * max(n.y, 0.) + .25 * smoothstep(-.2, -.9, r.y)) + vec3(1., .78, .5) * w * .75 + vC * f * .9; gl_FragColor = vec4(pow(c, vec3(.75)), 1.); }' }); m.userData.vr = false; VR.raw(m);
   const P = [], N = [], C = [], I = [], add = (g, col, y) => { const b = P.length / 3, p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i) + y, p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(...col); } for (const i of g.index.array) I.push(b + i); }; add(new THREE.SphereGeometry(.0135, 22, 16), [.86, .035, .03], 0); add(new THREE.CylinderGeometry(.0042, .0048, .0052, 10), [.82, .60, .24], .0152); add(new THREE.TorusGeometry(.0028, .0007, 5, 12), [.86, .66, .30], .0202); add(new THREE.CylinderGeometry(.0004, .0004, .05, 4), [.7, .55, .3], .047); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); bauble.add(new THREE.Mesh(g, m)); bauble.visible = false; bauble.a = 0; rigS.add(bauble); }
 const baubleTo = new V3();
-function hangBauble(h, dt) { const q = h && h.next ? h.next : null; bauble.a += ((q ? 1 : 0) - bauble.a) * (1 - Math.exp(-dt * 6)); bauble.visible = bauble.a > .02; if (!q) return null; inRig(q, vA); const m = Math.max(Math.abs(vA.x) / .56, Math.abs(vA.z) / .40); let far = null; if (m > 1) { vA.x /= m; vA.z /= m; vA.y = .062; far = Math.atan2(vA.x, vA.z); } else vA.y = Math.max(vA.y, 0) + .085; vA.y += .006 * Math.sin(VR.now * 2.4); if (bauble.a < .1 || baubleTo.distanceTo(vA) > .5) baubleTo.copy(vA); baubleTo.lerp(vA, 1 - Math.exp(-dt * 5)); bauble.position.copy(baubleTo); bauble.rotation.set(.08 * Math.sin(VR.now * 1.7), VR.now * .5, .10 * Math.sin(VR.now * 1.3)); bauble.scale.setScalar(bauble.a * (1.15 + .06 * Math.sin(VR.now * 4))); return far; }
+function hangBauble(h, dt) { const q = h && h.next ? h.next : null; bauble.a += ((q ? 1 : 0) - bauble.a) * (1 - Math.exp(-dt * 6)); bauble.visible = bauble.a > .02; if (!q) return null; inRig(q, vA); const m = Math.max(Math.abs(vA.x) / .56, Math.abs(vA.z) / .40); let far = null; if (m > 1) { vA.x /= m; vA.z /= m; vA.y = .062; far = Math.atan2(vA.x, vA.z); } else vA.y = Math.max(vA.y, 0) + .085; vA.y += .006 * Math.sin(VR.now * 2.4); if (VR.im) { inRig(q, vA); vA.y += .9 / VR.S + .15; } if (bauble.a < .1 || baubleTo.distanceTo(vA) > .5) baubleTo.copy(vA); baubleTo.lerp(vA, 1 - Math.exp(-dt * 5)); bauble.position.copy(baubleTo); bauble.rotation.set(.08 * Math.sin(VR.now * 1.7), VR.now * .5, .10 * Math.sin(VR.now * 1.3)); bauble.scale.setScalar(bauble.a * (1.15 + .06 * Math.sin(VR.now * 4)) * (VR.im ? Math.max(1, baubleTo.distanceTo(headR.p) * 1.7) : 1)); return far; }
 VR.uiStep = dt => {
   const g = VR.cur, on = VR.stage && g && (VR.mode === 'play' || VR.mode === 'pause'), h = on && g.hud ? g.hud() : null; VR.hudNow = h; if (h) (g.id === 'fp' ? railFP : railKN)(h, g.env); ui.rail.show(!!h, dt); const k = UIK[g ? g.id : 'host'], play = VR.mode === 'play';
   /* the banner over the miniature */
@@ -469,7 +561,7 @@ VR.uiStep = dt => {
   /* the ring that closes as the axe comes down: pull again when it meets the other */
   const q0 = h && play && h.ring && h.ring.on > 0 ? h.ring : null; if (q0) { ui.r1.draw(q0.good ? 'g' : 'w', (c, W, H) => { c.beginPath(); c.arc(W / 2, H / 2, W * .30, 0, 7); c.lineWidth = W * (q0.good ? .10 : .055); c.strokeStyle = q0.good ? '#ffd766' : 'rgba(255,243,220,.95)'; c.shadowColor = q0.good ? '#ffc850' : '#1e0f00'; c.shadowBlur = W * .08; c.stroke(); }); ui.r2.draw('r', (c, W, H) => { c.beginPath(); c.arc(W / 2, H / 2, W * .30, 0, 7); c.lineWidth = W * .05; c.strokeStyle = '#f3c566'; c.stroke(); }); for (const p of [ui.r1, ui.r2]) { inRig(q0, p.mesh.position); faceHead(p.mesh); } ui.r2.mesh.scale.setScalar(1 + q0.u * 1.9); } ui.r1.show(!!q0, dt, 40); ui.r2.show(!!q0 && !q0.good, dt, 40);
   /* arrows on the rim for what lies outside the chest */
-  const bf = hangBauble(h && play && g.id === 'kn' ? h : null, dt); const A = h && play && h.points ? h.points : bf !== null && h ? [{ x: h.next.x, y: h.next.y, z: h.next.z, icon: 'kn-way', col: '#e23a26', bare: 1 }] : []; ui.arrows.forEach((p, i) => { const q = A[i]; let show = false; if (q) { inRig(q, vA); const ox = Math.abs(vA.x) / .57, oz = Math.abs(vA.z) / .42, m = Math.max(ox, oz); if (m > 1) { show = true; const a = Math.atan2(vA.x, vA.z); p.draw(q.icon + icons(), (c, W, H) => { c.save(); c.translate(W / 2, H / 2); const im = q.sel ? VR.icon(g.env, q.sel, q.icon) : null; c.beginPath(); c.moveTo(0, H * .49); c.lineTo(W * .16, H * .25); c.lineTo(-W * .16, H * .25); c.closePath(); c.fillStyle = q.col; c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(20,9,3,.8)'; c.stroke(); c.restore(); p.im = im; }); p.mesh.position.set(vA.x / m, .035 + .012 * Math.sin(VR.now * 3 + i), vA.z / m); p.mesh.rotation.set(-Math.PI / 2, 0, 0); p.mesh.rotation.z = a; if (!p.ic) { p.ic = new Plate(.045, .045, 1400, { order: 59, over: true }); } if (p.im && !q.bare) p.ic.draw(q.icon + icons(), (c, W, H) => { c.beginPath(); c.arc(W / 2, H / 2, W * .47, 0, 7); c.fillStyle = 'rgba(30,18,8,.85)'; c.fill(); pic(c, p.im, W * .06, H * .06, W * .88); }); p.ic.mesh.position.copy(p.mesh.position); p.ic.mesh.position.y += .004; faceHead(p.ic.mesh); } } p.show(show, dt, 8); if (p.ic) p.ic.show(show && !(q && q.bare), dt, 8); });
+  const bf = hangBauble(h && play && g.id === 'kn' ? h : null, dt); const A = h && play && h.points ? h.points : bf !== null && h ? [{ x: h.next.x, y: h.next.y, z: h.next.z, icon: 'kn-way', col: '#e23a26', bare: 1 }] : []; ui.arrows.forEach((p, i) => { const q = A[i]; let show = false; if (q) { inRig(q, vA); let m; if (VR.im) { const dx = vA.x - headR.p.x, dz = vA.z - headR.p.z, l = Math.hypot(dx, dz); m = l > (VR.persp === 'first' ? 5 : 2.6) ? 1.01 : 0; vA.set(dx / l * .62 + headR.p.x, 0, dz / l * .62 + headR.p.z); vB.set(dx, 0, dz); } else { m = Math.max(Math.abs(vA.x) / .57, Math.abs(vA.z) / .42); vB.set(vA.x, 0, vA.z); } if (m > 1) { show = true; const a = Math.atan2(vB.x, vB.z); p.draw(q.icon + icons(), (c, W, H) => { c.save(); c.translate(W / 2, H / 2); const im = q.sel ? VR.icon(g.env, q.sel, q.icon) : null; c.beginPath(); c.moveTo(0, H * .49); c.lineTo(W * .16, H * .25); c.lineTo(-W * .16, H * .25); c.closePath(); c.fillStyle = q.col; c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(20,9,3,.8)'; c.stroke(); c.restore(); p.im = im; }); p.mesh.position.set(vA.x / m, (VR.im ? h0.y - .62 : .035) + .012 * Math.sin(VR.now * 3 + i), vA.z / m); p.mesh.rotation.set(-Math.PI / 2, 0, 0); p.mesh.rotation.z = a; if (!p.ic) { p.ic = new Plate(.045, .045, 1400, { order: 59, over: true }); } if (p.im && !q.bare) p.ic.draw(q.icon + icons(), (c, W, H) => { c.beginPath(); c.arc(W / 2, H / 2, W * .47, 0, 7); c.fillStyle = 'rgba(30,18,8,.85)'; c.fill(); pic(c, p.im, W * .06, H * .06, W * .88); }); p.ic.mesh.position.copy(p.mesh.position); p.ic.mesh.position.y += .004; faceHead(p.ic.mesh); } } p.show(show, dt, 8); if (p.ic) p.ic.show(show && !(q && q.bare), dt, 8); });
   ui.menu.show(ui.menuOn, dt, 9); if (ui.menuOn) drawMenu();
 };
 
@@ -735,7 +827,7 @@ VR.furnish = async tell => {
   Rm = typeof Room !== 'undefined' && VR.q.get('room') !== '0' ? Room : Stub; try { await Rm.load('/vr/room/', tell); } catch (e) { console.error('room', e); Rm = Stub; await Rm.load(); }
   for (const g of [Rm.shell, Rm.table, Rm.chest]) { g.traverse(m => { if (m.material) for (const q of [].concat(m.material)) if (q.userData.vr === undefined) q.userData.vr = false; }); rigS.add(g); } Rm.setTable(seat.H); Rm.shell.position.y = -seat.H; Rm.open(0); Rm.candles && Rm.candles(10);
   /* the two titles are framed pictures that lean on the closed chest */
-  rigS.add(topG); ui.cards = DOORS.map((d, i) => { const p = new Plate(.60, .47, 1400, { parent: topG, order: 30 }); d.im = new window.Image(); d.im.src = d.art + '?v=' + VR.stamp; p.mat.depthWrite = true; p.mesh.position.set((i ? 1 : -1) * .325, Rm.frames ? .614 : .60, -.02); p.mesh.rotation.set(-.24, (i ? -1 : 1) * .20, 0, 'YXZ'); return { mesh: p.mesh, p, d, f: () => VR.choose(d.id) }; });
+  rigS.add(topG); ui.cards = DOORS.map((d, i) => { const p = new Plate(.60, .47, 1400, { parent: topG, order: 30 }); d.im = new window.Image(); d.im.src = d.art + '?v=' + VR.stamp; p.mat.depthWrite = true; p.mesh.position.set((i ? 1 : -1) * .325, Rm.frames ? .614 : .60, -.02); p.mesh.rotation.set(-.24, (i ? -1 : 1) * .20, 0, 'YXZ'); return { mesh: p.mesh, p, d, f: () => VR.askView(d.id) }; });
   Rm.frames && Rm.frames(true); VR.rawAll(rigS); await VR.squeeze.all([rigS], ['tAlb', 'tPan', 'tWin']); Rm.wings.forEach((m, i) => { m.material = wing[i].mat; }); VR.skyDef = Rm.sky.map(m => m.material);
   if (VR.q.get('warm') !== '0') { const L = []; rigS.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine) && o.material) L.push(o); }); rigS.visible = false; try { await VR.brew('host', lobby, L, [], vrCam, null); } finally { rigS.visible = true; } }
 };
@@ -753,12 +845,17 @@ function drawWings(id) { const H2 = HOWTO[id], k = UIK[id]; if (!H2) return; win
 
 VR.state = { fp: {}, kn: {} }; VR.snd = true; VR.soft = false; try { VR.soft = localStorage.getItem('vr:gentle') === '1'; } catch (e) { }
 VR.pack = async id => { const s = VR.state[id]; if (s.ok || s.go) return s.go; s.f = .04; VR.onLoad = (i, f) => { if (f !== undefined) VR.state[i].f = f; }; return s.go = VR.load(id).then(() => { s.ok = true; s.f = 1; }, e => { s.err = String(e && e.message || e); console.error(id, e); }); };
+/* how he wants to be there. The last answer comes first */
+VR.askView = id => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') return; if (VR.q.get('view')) { VR.choose(id); return; } const D = DOORS.find(d => d.id === id), was = VR.viewFor(id), go = v => () => { ui.panel(); VR.rememberView(id, v); VR.choose(id); }; ui.panel(D.name, 'How do you want to be there?', ['first', 'god', 'chest'].map(v => ({ t: VIEWS[v] + (v === was ? '  *' : ''), f: go(v) })).concat({ t: 'Back', f: () => ui.panel() })); };
 VR.choose = id => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') return; VR.pending = id; VR.mode = 'opening'; opening.want = 1; const g = VR.games[id]; VR.cur = g; VR.stage = true; VR.fade = 0; g.start(false); g.sound && g.sound(VR.snd); g.gentle && g.gentle(VR.soft); drawWings(id); Rm.sky.forEach(m => { m.material = g.sky ? VR.raw(g.sky()) || m.material : m.material; }); ui.panel(); };
-VR.toDoors = () => { const g = VR.cur; ui.panel(); if (g && g.quit) g.quit(); VR.mode = 'closing'; opening.want = 0; };
+VR.toDoors = () => { if (VR.im) { ui.panel(); VR.setPersp('chest', false, VR.toDoors); return; } const g = VR.cur; ui.panel(); if (g && g.quit) g.quit(); VR.mode = 'closing'; opening.want = 0; };
+/* the next of the three views, from the pause */
+const otherView = () => { const L = ['chest', 'god', 'first'], p = L[(L.indexOf(vw.to || VR.persp) + 1) % 3]; VR.rememberView(VR.cur.id, p); VR.setPersp(p, false, () => { if (ui.menuOn) { ui.panel(); menuPause(); } }); };
 const menuPause = () => { const g = VR.cur; ui.panel(g.id === 'kn' ? 'The night waits' : 'A rest by the fire', g.id === 'kn' ? 'Old carols, played with recordings from VSCO 2 CE and FluidR3 GM (CC BY 3.0)' : 'Old carols, played with recordings from VSCO 2 CE and FluidR3 GM (CC BY 3.0)', [
   { t: 'Go on', f: () => VR.on('pause') }, { t: 'Start over', f: () => { ui.panel('Start over?', 'What you have done so far is lost.', [{ t: 'Yes, start over', f: () => { ui.panel(); g.pause(false); g.start(true); VR.mode = 'play'; } }, { t: 'No, go on', f: () => VR.on('pause') }]); } },
   { t: 'Sound: ' + (VR.snd ? 'on' : 'off'), f: () => { VR.snd = !VR.snd; VR.games.fp && VR.games.fp.sound && VR.state.fp.ok && VR.games.fp.sound(VR.snd); VR.games.kn && VR.games.kn.sound && VR.state.kn.ok && VR.games.kn.sound(VR.snd); menuPause(); } }, { t: 'Gentler visuals: ' + (VR.soft ? 'on' : 'off'), f: () => { VR.soft = !VR.soft; try { localStorage.setItem('vr:gentle', VR.soft ? 1 : 0); } catch (e) { } g.gentle && g.gentle(VR.soft); menuPause(); } },
-  { t: 'Move the chest to me', f: () => { seat.ready = false; } }, { t: 'Close the chest', f: () => VR.toDoors() }]); };
+  { t: 'View: ' + VIEWS[vw.to || VR.persp], f: () => { otherView(); menuPause(); } }, { t: 'Blinders: ' + (VR.comfort ? 'on' : 'off'), f: () => { VR.comfort = !VR.comfort; try { localStorage.setItem('vr:comfort', VR.comfort ? 1 : 0); } catch (e) { } menuPause(); } },
+  { t: VR.im ? 'Set me straight' : 'Move the chest to me', f: () => { seat.ready = false; } }, { t: 'Close the chest', f: () => VR.toDoors() }]); };
 VR.on = (ev, a) => {
   if (ev === 'pause' || ev === 'hidden') { if (VR.mode === 'play') { VR.mode = 'pause'; VR.cur.pause(true); menuPause(); } else if (VR.mode === 'pause' && ev === 'pause') { ui.panel(); VR.cur.pause(false); VR.mode = 'play'; } }
   else if (ev === 'seat') { if (Rm) { Rm.setTable(seat.H); Rm.shell.position.y = -seat.H; } }
@@ -774,14 +871,14 @@ VR.arrange = (dt, ls, rs) => { if (!ls) { VR.arranging = false; try { localStora
 seat.move = (dt, h, d) => { seat.o.y = vrClamp(seat.o.y - h * dt * .35, .3, 1.35); seat.H = seat.o.y; const f = _a.set(-Math.sin(seat.yaw), 0, -Math.cos(seat.yaw)); seat.o.addScaledVector(f, -d * dt * .35); seat.fix(); VR.on('seat'); };
 try { const s = JSON.parse(localStorage.getItem('vr:seat') || 'null'); if (s) { seat.tune.H = s[0]; seat.tune.d = s[1]; seat.size = s[2]; } } catch (e) { }
 
-const roomS = { time: 0, k: 0, snap: null, mood: 'doors', trip: 0, gentle: false, night: 0 }; let candleN = null;
+const dress = { was: 0 }, roomS = { time: 0, k: 0, snap: null, mood: 'doors', trip: 0, gentle: false, night: 0 }; let candleN = null;
 VR.dress = dt => {
   if (!Rm) return; const g = VR.cur; opening.t += Math.sign(opening.want - opening.t) * Math.min(Math.abs(opening.want - opening.t), dt / (opening.want ? 2.6 : 1.5)); const t = opening.t, e = t * t * (3 - 2 * t); Rm.open(e); { const q = vrStep(.0, .28, t); topG.visible = q < 1; topG.position.y = -.5 * q * q; topG.scale.setScalar(1 - .25 * q); } VR.fade = vrStep(.35, 1, t);
-  if (VR.mode === 'opening' && opening.t > .82) VR.mode = 'play'; if (VR.mode === 'closing' && opening.t < .02) { VR.mode = 'doors'; VR.stage = false; VR.cur = null; Rm.sky.forEach((m, i) => { m.material = VR.skyDef[i]; }); }
+  if (VR.mode === 'opening' && opening.t > .82) { VR.mode = 'play'; const p = VR.viewFor(g.id); if (p !== 'chest') VR.setPersp(p, VR.hold); } if (VR.mode === 'closing' && opening.t < .02) { VR.mode = 'doors'; VR.stage = false; VR.cur = null; Rm.sky.forEach((m, i) => { m.material = VR.skyDef[i]; }); }
   VR.uiStep(dt); VR.statsDraw(dt); if (ui.cards && opening.t < .5) ui.cards.forEach(drawCard); const h = VR.hudNow;
   if (VR.mode === 'play' && h && h.end && !ui.menuOn) { const E = h.end; ui.panel(E.title, [].concat(E.text || [], E.lines || []), [{ t: 'Again', f: () => { ui.panel(); g.start(true); } }, { t: 'Close the chest', f: () => VR.toDoors() }]); }
   const n = h && g.id === 'kn' ? Math.ceil((h.hp || 0) / 10) : 10; if (n !== candleN) { candleN = n; Rm.candles && Rm.candles(n); }
-  roomS.time = VR.now; roomS.mood = g && VR.stage ? g.id : 'doors'; roomS.k = h && h.k ? h.k * e : 0; roomS.trip = h && h.trip || 0; roomS.night = h && h.night || 0; roomS.gentle = VR.soft; roomS.snap = VR.snapT || null; Rm.update && Rm.update(dt, roomS); Rm.shell.visible = Rm.table.visible = !VR.ar; VR.hear();
+  roomS.time = VR.now; roomS.mood = g && VR.stage ? g.id : 'doors'; roomS.k = h && h.k ? h.k * e : 0; roomS.trip = h && h.trip || 0; roomS.night = h && h.night || 0; roomS.gentle = VR.soft; roomS.snap = VR.snapT || null; Rm.update && Rm.update(dt, roomS); { const out = VR.im && VR.stage; Rm.shell.visible = Rm.table.visible = !VR.ar && !out; Rm.chest.visible = !out; if (out) topG.visible = false; if (!out && dress.was) VR.viewUIBack(); dress.was = out; } VR.hear();
 };
 
 /* ---------- Before the first look: every shader compiled and every picture sent to the chip ----------
@@ -843,9 +940,9 @@ const steps = [
 /* Part of the picture's area can be left unused from one frame to the next, which is the gentlest way to save time. Not every
    browser does it. Where it does not, the next visit starts with a smaller picture. The step is remembered either way. */
 VR.sharp = 1; let sizeNow = 1, sizeWas = 0, sizeWorks = null, stepWas = 0;
-try { const o = JSON.parse(localStorage.getItem('vr:pace') || 'null'); if (o && o.tier === VR.pickTier().id) { VR.sharp = vrClamp(+o.sharp || 1, .7, 1); stepWas = vrClamp(o.level | 0, 0, 3); } } catch (e) { }
+try { const o = JSON.parse(localStorage.getItem('vr:pace') || 'null'); if (o && o.v === 2 && o.tier === VR.pickTier().id) { VR.sharp = vrClamp(+o.sharp || 1, .7, 1); stepWas = vrClamp(o.level | 0, 0, 3); } } catch (e) { }
 VR.sharpen = pose => { const want = steps[VR.level].size; if (want === 1 && sizeNow === 1) { const c = VR.renderer.xr.getCamera().cameras[0]; if (c && c.viewport) sizeWas = c.viewport.z; return; } sizeNow = want; for (const v of pose.views) v.requestViewportScale && v.requestViewportScale(want); const c = VR.renderer.xr.getCamera().cameras[0]; if (want < 1 && sizeWas && c && c.viewport && ++meter.sized > 10) { sizeWorks = c.viewport.z < sizeWas * .97; } };
-VR.keepLevel = () => { try { if (!sizeWorks && VR.level >= 2) VR.sharp = Math.max(.7, VR.sharp * .87); else if (VR.level === 0 && meter.good >= 60) VR.sharp = Math.min(1, VR.sharp * 1.07); localStorage.setItem('vr:pace', JSON.stringify({ tier: VR.tier.id, level: VR.level, sharp: +VR.sharp.toFixed(3) })); stepWas = VR.level; } catch (e) { } };
+VR.keepLevel = () => { try { if (!sizeWorks && VR.level >= 2) VR.sharp = Math.max(.7, VR.sharp * .87); else if (VR.level === 0 && meter.good >= 60) VR.sharp = Math.min(1, VR.sharp * 1.07); localStorage.setItem('vr:pace', JSON.stringify({ v: 2, tier: VR.tier.id, level: VR.level, sharp: +VR.sharp.toFixed(3) })); stepWas = VR.level; } catch (e) { } };
 VR.setLevel = n => { VR.level = n; const s = steps[n], T0 = VR.tier; T0.every0 = T0.every0 || T0.every; T0.every = T0.every0 + s.every; VR.flakes = s.flakes; if (VR.xr) VR.renderer.xr.setFoveation(Math.min(1, T0.fov + s.fov)); };
 VR.startPace = () => { if (stepWas > VR.level) VR.setLevel(stepWas); stepWas = 0; meter.wait = 6; meter.good = 0; meter.once = 0; };
 VR.flakes = 1;
@@ -863,7 +960,7 @@ VR.stats = (dt, xf) => {
   if (meter.rec) { const r = meter.rec; r.g.push(gap); r.cpu += now - VR.t0; r.calls = Math.max(r.calls, inf.calls); r.tris = Math.max(r.tris, inf.triangles); if (now - r.t > 60000) VR.recordEnd(); }
   /* the governor looks at two seconds of play at a time, never at a loading hitch */
   if (VR.mode !== 'play') { meter.win.length = 0; meter.mark = now; } else meter.win.push(gap);
-  if (now - meter.mark > 2000) { const q = meterSum(meter.win); meter.win = []; meter.mark = now; if (meter.wait > 0) meter.wait -= 2; else if (q.miss > 7) { const far = q.miss > 22; meter.good = 0; meter.bad += far ? 2 : 1; if (meter.bad >= 2 && VR.level < 3 && !VR.q.get('hold')) { meter.bad = 0; meter.wait = 4; VR.setLevel(Math.min(3, VR.level + (far ? 2 : 1))); } } else { meter.bad = 0; if (q.miss < 1) meter.good += 2; if (meter.good >= 40 && VR.level > 0 && !meter.once && (!chip.ms || chip.ms < 720 / meter.rate)) { meter.once = 1; meter.good = 0; meter.wait = 6; VR.setLevel(VR.level - 1); } } }
+  if (now - meter.mark > 2000) { const q = meterSum(meter.win); meter.win = []; meter.mark = now; if (meter.wait > 0) meter.wait -= 2; else if (q.miss > 7 && !(chip.ms && chip.ms < 520 / meter.rate)) { const far = q.miss > 22; meter.good = 0; meter.bad += far ? 2 : 1; if (meter.bad >= 2 && VR.level < 3 && !VR.q.get('hold')) { meter.bad = 0; meter.wait = 4; VR.setLevel(Math.min(3, VR.level + (far ? 2 : 1))); } } else { meter.bad = 0; if (q.miss < 1) meter.good += 2; if (meter.good >= 40 && VR.level > 0 && !meter.once && (!chip.ms || chip.ms < 720 / meter.rate)) { meter.once = 1; meter.good = 0; meter.wait = 6; VR.setLevel(VR.level - 1); } } }
 };
 VR.record = () => { meter.rec = { t: performance.now(), g: [], gpu: [], cpu: 0, calls: 0, tris: 0, game: VR.cur ? VR.cur.id : 'chest' }; };
 VR.recordEnd = () => { const r = meter.rec, q = meterSum(r.g); meter.rec = null; const L = VR.renderer.xr.getBaseLayer && VR.renderer.xr.getBaseLayer(), o = { game: r.game, build: VR.stamp, when: new Date().toISOString().slice(0, 16), rate: meter.rate, fps: +q.fps.toFixed(1), p95: +q.p95.toFixed(1), worst: +q.worst.toFixed(1), missed: +q.miss.toFixed(2), cpu: +(r.cpu / Math.max(1, r.g.length)).toFixed(2), calls: r.calls, tris: r.tris, tier: VR.tier.id, level: VR.level, scale: VR.tier.scale, size: steps[VR.level].size, sizeWorks, sharp: VR.sharp, gpu: r.gpu.length ? +(r.gpu.reduce((x, y) => x + y, 0) / r.gpu.length).toFixed(1) : null, gpu95: r.gpu.length ? +pct(Float32Array.from(r.gpu).sort(), .95).toFixed(1) : null, packed: VR.packInfo.form, eye: L ? (L.framebufferWidth || L.textureWidth || 0) + 'x' + (L.framebufferHeight || L.textureHeight || 0) : '', clip: !!VR.clipHW, ua: navigator.userAgent.replace(/^.*?\((.*?)\).*?(OculusBrowser\/[\d.]+)?.*$/, '$1 $2').slice(0, 90) };

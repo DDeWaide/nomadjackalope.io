@@ -4,6 +4,7 @@ const inp = { mx: 0, mz: 0, act: 0, act2: 0, actHeld: 0, act2Held: 0, pick: 0, r
    at the foot of that wall is the place he means, unless something stands in between */
 const spotV = new V3(), beadOn = { v: false };
 const boxHit = (o, d) => {
+  if (VR.im) { inp.spot = null; if (d.y > -.05) return 0; const t = (h0.y - VR.godEye - o.y) / d.y; return t > 0 && t < 9 ? t : 0; }
   if (d.y < -.02) { const t = (.01 - o.y) / d.y; if (t > 0 && Math.abs(o.x + d.x * t) < WIN.x && Math.abs(o.z + d.z * t) < WIN.z) { inp.spot = null; return t; } }
   let t = Infinity; if (Math.abs(d.x) > 1e-4) { const a = (Math.sign(d.x) * WIN.x - o.x) / d.x; if (a > 0) t = a; } if (d.z < -1e-4) t = Math.min(t, (-WIN.z - o.z) / d.z); if (!(t > 0 && t < 3)) return 0;
   const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (y < -.03 || y > .36 || Math.abs(x) > WIN.x + .01 || z > WIN.z || z < -WIN.z - .01) return 0; inp.spot = spotV.set(x * .92, 0, z * .92).applyMatrix4(VR.toWorld); return t;
@@ -35,28 +36,29 @@ VR.input = (dt, xf) => {
     list.forEach((s, i) => {
       const h = hands[s.handedness === 'left' ? 0 : s.handedness === 'right' ? 1 : i % 2], pose = xf.getPose(s.targetRaySpace, ref); h.src = s; h.side = s.handedness; if (!pose) return; h.on = true;
       h.m.fromArray(pose.transform.matrix).premultiply(xrToRig); h.p.setFromMatrixPosition(h.m); h.d.set(0, 0, -1).transformDirection(h.m); h.g.matrix.copy(h.m); h.g.matrixWorldNeedsUpdate = true;
+      const h3 = hand3[hands.indexOf(h)], gs = s.gripSpace && xf.getPose(s.gripSpace, ref); if (gs) _m3.fromArray(gs.transform.matrix).premultiply(xrToRig); else _m3.copy(h.m); _m3.decompose(h3.rp, h3.rq, _v1); h3.ro.copy(h.p); h3.rd.copy(h.d); { const G = s.gamepad, b = k => !!(G && G.buttons[k] && (G.buttons[k].value > .55 || G.buttons[k].pressed)); VR.hold3(h3, true, dt, b(0), s.hand ? b(0) : b(1)); h3.seen = VR.frameN; }
       const gp = s.gamepad; if (!gp) return; const b = k => (gp.buttons[k] ? gp.buttons[k].value > .55 || gp.buttons[k].pressed : false), ax = gp.axes.length > 3 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0] || 0, gp.axes[1] || 0], me = hands.indexOf(h);
       if (h === hands[0]) ls = ax; else rs = ax; /* bare hands have one button, the pinch: the right one is the trigger, the left one the grip */ const bare = !!s.hand && me === 0 && list.length > 1, t = !bare && b(0), g = bare ? b(0) : b(1); if (edge(h, 't', t)) { aimHand = me; trig = 1; } if (t) inp.actHeld = 1; if (edge(h, 'g', g)) inp.act2 = 1; if (g) { inp.act2Held = 1; grips++; }
       if (edge(h, 'a', b(4))) inp.act = 1; if (b(4)) inp.actHeld = 1; if (edge(h, 'b', b(5))) inp.pause = 1; if (edge(h, 's', b(3))) VR.on && VR.on('stick', me);
     });
     if (!hands[aimHand].on) aimHand = hands[1].on ? 1 : 0; const h = hands[aimHand]; if (h.on) ray = { o: h.p, d: h.d };
-    hands.forEach(q => { q.g.visible = q.on; }); const pick = Math.hypot(...ls) > Math.hypot(...rs) ? ls : rs, l = Math.hypot(...pick), dz = .16; inp.both = grips > 1; inp.ls = ls; inp.rs = rs;
+    hand3.forEach(q => { if (q.on && q.seen !== VR.frameN) VR.hold3(q, false, dt, 0, 0); }); hands.forEach(q => { q.g.visible = q.on && (!VR.im || VR.persp === 'god' || ui.menuOn); }); const pick = VR.im && hands[0].on ? ls : Math.hypot(...ls) > Math.hypot(...rs) ? ls : rs, l = Math.hypot(...pick), dz = .16; inp.both = grips > 1 && !VR.im; inp.ls = ls; inp.rs = rs;
     if (!inp.both && l > dz) { const k = Math.min(1, (l - dz) / (1 - dz)) / l; inp.mx = pick[0] * k; inp.mz = pick[1] * k; }
   } else {
     const k = flatIn.keys, x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), z = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0), l = Math.hypot(x, z) || 1; inp.mx = x / l; inp.mz = z / l; if (k.ShiftLeft || k.ShiftRight) inp.act2Held = 1;
     if (flatIn.press) { inp.act = 1; flatIn.press = 0; } if (k.Space) inp.actHeld = 1; if (flatIn.alt) { inp.act2 = 1; flatIn.alt = 0; } if (flatIn.esc) { inp.pause = 1; flatIn.esc = 0; }
     ray0.o.copy(headR.p); ray0.d.set((flatIn.x * 2 - 1) * Math.tan(flatHead.fov * Math.PI / 360) * vrCam.aspect, (1 - flatIn.y * 2) * Math.tan(flatHead.fov * Math.PI / 360), -1).normalize().applyQuaternion(headR.q); ray = ray0; if (flatIn.click) { trig = 1; flatIn.click = 0; }
-    if (hands[0].fake || hands[1].fake) { } hands.forEach(h => { h.g.visible = false; });
+    hands.forEach(h => { h.g.visible = false; }); if (VR.im) { inp.rs = rs; if (k.KeyQ && !flatIn.q) flatLook.yaw += .4; if (k.KeyR && !flatIn.q) flatLook.yaw -= .4; flatIn.q = k.KeyQ || k.KeyR; hand3.forEach((h, n) => { const F = flatHand[n]; h.rq.setFromEuler(_e3.set(F.rx, F.ry + flatLook.yaw, F.rz)); h.rp.set(F.x, F.y, F.z).applyAxisAngle(UPY, flatLook.yaw).add(h0); h.ro.copy(h.rp); h.rd.set(0, 0, -1).applyQuaternion(headR.q); VR.hold3(h, true, dt, F.trig, F.grip); }); }
   }
   /* what the pointer touches: a panel first, then the miniature's ground */
-  let far = 1.4, over = null; if (ray) { over = VR.uiHit ? VR.uiHit(ray, trig) : null; if (over) far = over.t; else if (VR.stage) { const t = boxHit(ray.o, ray.d); if (t) { far = t; inp.ray = rayW; rayW.o.copy(ray.o).applyMatrix4(VR.toWorld); rayW.d.copy(ray.d).transformDirection(VR.toWorld); } } }
+  let far = 1.4, over = null; if (ray) { over = VR.uiHit ? VR.uiHit(ray, trig) : null; if (over) far = over.t; else if (VR.stage && VR.persp !== 'first') { const t = boxHit(ray.o, ray.d); if (t) { far = t; inp.ray = rayW; rayW.o.copy(ray.o).applyMatrix4(VR.toWorld); rayW.d.copy(ray.d).transformDirection(VR.toWorld); } } }
   if (trig && !over) { if (inp.ray && Math.hypot(inp.mx, inp.mz) < .1) inp.pick = 1; else inp.act = 1; } if (over) { inp.act = inp.pick = 0; }
   const show = xf && ray && (over || inp.ray); beam.visible = bead.visible = !!show; if (show) { const h = hands[aimHand]; beam.matrixAutoUpdate = false; beam.matrix.copy(h.m).scale(_s.set(1, 1, far)); beam.matrixWorldNeedsUpdate = true; bead.position.copy(ray.o).addScaledVector(ray.d, far); const on = !!(over || (inp.ray && inp.on)); bead.scale.setScalar(on && !over ? 2.3 : 1); beam.material.uniforms.uA.value = on ? .95 : .5; if (on && !beadOn.v && !over) VR.buzz(.16, 14); beadOn.v = on; }
   if (inp.both && xf) VR.arrange && VR.arrange(dt, ls, rs); else if (VR.arranging) VR.arrange && VR.arrange(0, null, null);
-  inp.on = false; if (VR.mode === 'play' && VR.cur && !inp.both) VR.cur.input(inp); if (inp.pause) VR.on && VR.on('pause');
+  inp.on = false; if (VR.mode === 'play' && VR.cur && !inp.both) { if (VR.im) VR.viewInput(inp, dt, ls, rs); else VR.cur.input(inp); } if (inp.pause) VR.on && VR.on('pause');
 };
 { const c = document.getElementById('c'), at = e => { flatIn.x = e.clientX / innerWidth; flatIn.y = e.clientY / innerHeight; };
   addEventListener('keydown', e => { if (e.repeat) return; flatIn.keys[e.code] = 1; if (e.code === 'Space') { flatIn.press = 1; e.preventDefault(); } if (e.code === 'KeyE') flatIn.alt = 1; if (e.code === 'Escape' || e.code === 'KeyP') flatIn.esc = 1; });
   addEventListener('keyup', e => { flatIn.keys[e.code] = 0; }); addEventListener('blur', () => { flatIn.keys = {}; });
-  c.addEventListener('pointerdown', e => { at(e); if (e.button === 0) flatIn.click = 1; else flatIn.drag = [e.clientX, e.clientY, flatHead.x, flatHead.y]; }); addEventListener('pointermove', e => { at(e); const d = flatIn.drag; if (d) { flatHead.x = vrClamp(d[2] - (e.clientX - d[0]) * .0022, -.75, .75); flatHead.y = vrClamp(d[3] + (e.clientY - d[1]) * .0022, .12, 1.15); } }); addEventListener('pointerup', () => { flatIn.drag = null; }); c.addEventListener('contextmenu', e => e.preventDefault());
+  c.addEventListener('pointerdown', e => { at(e); if (e.button === 0) flatIn.click = 1; else flatIn.drag = [e.clientX, e.clientY, flatHead.x, flatHead.y]; }); addEventListener('pointermove', e => { at(e); const d = flatIn.drag; if (d && VR.im) { flatLook.yaw += (e.clientX - d[0]) * .005; flatLook.pitch = vrClamp(flatLook.pitch + (e.clientY - d[1]) * .004, -1.3, 1.2); d[0] = e.clientX; d[1] = e.clientY; } else if (d) { flatHead.x = vrClamp(d[2] - (e.clientX - d[0]) * .0022, -.75, .75); flatHead.y = vrClamp(d[3] + (e.clientY - d[1]) * .0022, .12, 1.15); } }); addEventListener('pointerup', () => { flatIn.drag = null; }); c.addEventListener('contextmenu', e => e.preventDefault());
   c.addEventListener('wheel', e => { flatHead.z = vrClamp(flatHead.z + e.deltaY * .0007, .5, 1.5); }, { passive: true }); }

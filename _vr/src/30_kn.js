@@ -478,7 +478,7 @@ return {
   scene: () => scene, sun: () => Stage.sun, sky: () => VkSky.mat || VkSky.make(),
   view(o) {
     o.s = 2 * cam.hv / SP; const s = vkS.calm || CALM ? 0 : G.trauma * G.trauma, t = performance.now() * .001; o.x = cam.x + Math.sin(t * 71) * s * .09; o.z = -cam.v / SP + Math.sin(t * 83 + 2) * s * .07; o.y = 0; o.yaw = 0; o.dim = G.fade ? (G.fade.t < .26 ? G.fade.t / .26 : clamp(1 - (G.fade.t - .3) / .26)) : 0; if (vkS.place !== Stage.cur) { vkS.place = Stage.cur; o.snap = 1; } { const s_ = Math.max(o.s, VR.S || 0); VkWorld.cull({ x: o.x, z: o.z, s: s_ }); VkGlow.cull(o.x, o.z, s_); }
-    Stage.u.uWin.value.set(o.x, o.z, Math.max(o.s, VR.S || 0)); vkTopple(); Stage.u.uFront.value = o.z + .5 * Math.max(o.s, VR.S || 0); VkSky.step(); if (VR.u) VR.u.vrHero.value.w = 0;
+    Stage.u.uWin.value.set(o.x, o.z, VR.im ? 400 : Math.max(o.s, VR.S || 0)); vkTopple(); Stage.u.uFront.value = VR.im ? 1e4 : o.z + .5 * Math.max(o.s, VR.S || 0); VkSky.step(); if (VR.u) VR.u.vrHero.value.w = 0;
   },
   input(i) {
     if (G.mode !== 'play') { In.x = In.z = In.atk = 0; vkS.goal = null; return; } const m = Math.hypot(i.mx, i.mz); if (m > .05) { In.x = i.mx; In.z = i.mz; vkS.goal = null; } else if (!vkS.goal) In.x = In.z = 0;
