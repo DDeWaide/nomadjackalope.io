@@ -29,7 +29,7 @@ files = {
     'kn.js': game('kn', '_krampusnacht', '/krampusnacht/', '30_kn.js', [("const VER = '';", f"const VER = '{VER}';"), ('else go(hot && hot.data); }', '}')]),
 }
 host = '\n'.join((SRC / f).read_text(encoding='utf-8') for f in sorted(p.name for p in SRC.glob('*.js')) if f[:2] not in ('20', '30'))
-data = b''.join(p.read_bytes() for d in ('kn', 'room') if (OUT / d).is_dir() for p in sorted((OUT / d).iterdir()) if p.is_file())
+data = b''.join(p.read_bytes() for d in ('cards', 'kn', 'room') if (OUT / d).is_dir() for p in sorted((OUT / d).iterdir()) if p.is_file())
 files['host.js'] = '/* built by _vr/build.py. Do not edit */\n' + host
 stamp = hashlib.sha1(''.join(files.values()).encode() + data).hexdigest()[:8]; files['host.js'] = files['host.js'].replace('%STAMP%', stamp); (OUT / 'host.js').write_text(files['host.js'], encoding='utf-8')
 for f in files: subprocess.run(['node', '--check', str(OUT / f)], check=True)
