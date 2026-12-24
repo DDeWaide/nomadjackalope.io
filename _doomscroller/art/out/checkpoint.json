@@ -1,0 +1,31 @@
+{
+ "type": "sprite",
+ "cell": [
+  44,
+  64
+ ],
+ "cols": 5,
+ "anchor": [
+  22,
+  60
+ ],
+ "anims": {
+  "off": {
+   "f": [
+    0
+   ],
+   "fps": 1,
+   "loop": false
+  },
+  "on": {
+   "f": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "fps": 7,
+   "loop": true
+  }
+ }
+}

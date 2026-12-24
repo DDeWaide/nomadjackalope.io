@@ -1,0 +1,34 @@
+{
+ "type": "sprite",
+ "cell": [
+  16,
+  16
+ ],
+ "cols": 4,
+ "anchor": [
+  8,
+  8
+ ],
+ "anims": {
+  "spin": {
+   "f": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "fps": 16,
+   "loop": true
+  },
+  "idle": {
+   "f": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "fps": 16,
+   "loop": true
+  }
+ }
+}

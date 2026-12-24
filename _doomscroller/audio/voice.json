@@ -1,0 +1,1524 @@
+{
+ "ep6": {
+  "f": "vo_ep6.mp3",
+  "mark": 0.1,
+  "lines": {
+   "cold0": [
+    0.32,
+    1.262,
+    1
+   ],
+   "cold1": [
+    1.732,
+    1.072,
+    1
+   ],
+   "cold2": [
+    2.954,
+    1.796,
+    1
+   ],
+   "cold3": [
+    4.9,
+    1.876,
+    1
+   ],
+   "snap": [
+    6.926,
+    2.722,
+    1,
+    [
+     0.1,
+     1.11,
+     1.96
+    ]
+   ],
+   "crawl0": [
+    9.798,
+    5.432,
+    1
+   ],
+   "crawl1": [
+    15.38,
+    4.908,
+    1
+   ],
+   "crawl2": [
+    20.4379,
+    5.774,
+    1
+   ],
+   "l0t0": [
+    26.3619,
+    2.442,
+    1
+   ],
+   "l0t1": [
+    28.9539,
+    2.428,
+    1
+   ],
+   "l0t2": [
+    31.5319,
+    3.464,
+    1
+   ],
+   "l0t3": [
+    35.1459,
+    2.866,
+    1
+   ],
+   "l0t4": [
+    38.1619,
+    2.91,
+    1
+   ],
+   "l0t5": [
+    41.2219,
+    3.78,
+    1
+   ],
+   "l0t6": [
+    45.1519,
+    2.35,
+    1
+   ],
+   "l0t7": [
+    47.6519,
+    3.094,
+    1
+   ],
+   "l1t0": [
+    50.8959,
+    4.482,
+    1
+   ],
+   "l1t1": [
+    55.5279,
+    4.334,
+    1
+   ],
+   "l1t2": [
+    60.0119,
+    2.774,
+    1
+   ],
+   "l1t3": [
+    62.9359,
+    3.154,
+    1
+   ],
+   "l1t4": [
+    66.2398,
+    2.788,
+    1
+   ],
+   "bosst": [
+    69.1778,
+    3.47,
+    1
+   ],
+   "end0": [
+    72.7978,
+    2.14,
+    1
+   ],
+   "end1": [
+    75.0878,
+    3.06,
+    1
+   ],
+   "end2": [
+    78.2978,
+    2.558,
+    1
+   ],
+   "end3": [
+    81.0058,
+    1.51,
+    1
+   ],
+   "end4": [
+    82.6658,
+    4.67,
+    1
+   ],
+   "end5": [
+    87.4858,
+    1.64,
+    1
+   ]
+  },
+  "said": {
+   "cold0": [
+    "THEY KNOW WHAT THEY MADE.",
+    "e6_crawl"
+   ],
+   "cold1": [
+    "THAT IS MY JOB.",
+    "e6_crawl"
+   ],
+   "cold2": [
+    "SHELTER FIRST. THEN MACHINE.",
+    "e6_cold"
+   ],
+   "cold3": [
+    "MINE IS 612 SQUARE FEET.",
+    "e6_cold"
+   ],
+   "snap": [
+    "NOBODY SAYS BUNKER.",
+    "fix_a"
+   ],
+   "crawl0": [
+    "It is a period of wonderful machines. The people who build them say the future is bright.",
+    "e6_crawl"
+   ],
+   "crawl1": [
+    "Some of those people are, reportedly, buying food, guns and an old mine.",
+    "e6_crawl"
+   ],
+   "crawl2": [
+    "One man in a bathrobe has drawn an island that does not exist. Then he drew what is under it....",
+    "e6_crawl"
+   ],
+   "l0t0": [
+    "NOBODY POURS THIS MUCH CONCRETE FOR THE VIEW.",
+    "e6_b"
+   ],
+   "l0t1": [
+    "THE DOG SCANNED MY FACE. IT TRIED TO WAG.",
+    "e6_crawl"
+   ],
+   "l0t2": [
+    "A WALL. ON AN ISLAND. THE OCEAN WAS NOT ENOUGH.",
+    "e6_l0"
+   ],
+   "l0t3": [
+    "HE GUARDS THE HOLE. ASK HIM IF HE GETS A BED.",
+    "e6_l0"
+   ],
+   "l0t4": [
+    "THEY BUILT A MACHINE. THEN A FENCE TO KEEP IT OUT.",
+    "e6_l0"
+   ],
+   "l0t5": [
+    "FORTY-ONE TRUCKS OF DIRT. ONE HOUSE. DO THE SUBTRACTION.",
+    "e6_l0"
+   ],
+   "l0t6": [
+    "COCOA. SO MOM IS ON THE LIST.",
+    "e6_l0"
+   ],
+   "l0t7": [
+    "A HATCH IN THE LAWN. SOMEBODY MOWS AROUND IT.",
+    "e6_l0"
+   ],
+   "l1t0": [
+    "612 SQUARE FEET. MY WHOLE BASEMENT. THIS IS THE LOBBY.",
+    "e6_b"
+   ],
+   "l1t1": [
+    "6,208 SQUARE FEET SO FAR. NOT ONE WET FOOTPRINT.",
+    "e6_b"
+   ],
+   "l1t2": [
+    "ONE TIN IS MISSING. I HAD SOUP ON TUESDAY.",
+    "e6_b"
+   ],
+   "l1t3": [
+    "MONEY RUNS THIS PLACE UNTIL DAY FOUR. THEN THE GUARDS DO.",
+    "e6_b"
+   ],
+   "l1t4": [
+    "THE LIGHTS WENT OUT. SOMETHING SAID SORRY.",
+    "e6_b"
+   ],
+   "bosst": [
+    "IT STARES WHEN IT APOLOGIZES. THAT IS WHEN I THROW.",
+    "e6_b"
+   ],
+   "end0": [
+    "WELCOME HOME, SIR.",
+    "door_justin"
+   ],
+   "end1": [
+    "612 SQUARE FEET. I KNOW THAT NUMBER.",
+    "e6_b"
+   ],
+   "end2": [
+    "MY CANS. MY FOIL. MY LAMP.",
+    "e6_b"
+   ],
+   "end3": [
+    "...HOW LONG HAVE I BEEN IN MINE?",
+    "e6_b"
+   ],
+   "end4": [
+    "COME UP, HONEY. IT IS A BASEMENT. A LITTLE ONE.",
+    "mom_b"
+   ],
+   "end5": [
+    "THAT IS WHAT THEY ALL SAY.",
+    "e6_b"
+   ]
+  }
+ },
+ "ep1": {
+  "f": "vo_ep1.mp3",
+  "mark": 0.1,
+  "lines": {
+   "cold0": [
+    0.32,
+    1.44,
+    1
+   ],
+   "cold1": [
+    1.91,
+    1.124,
+    1
+   ],
+   "cold2": [
+    3.184,
+    1.536,
+    1
+   ],
+   "cold3": [
+    4.87,
+    1.532,
+    1
+   ],
+   "snap": [
+    6.552,
+    1.578,
+    1,
+    [
+     0.06,
+     0.6,
+     0.97,
+     1.12
+    ]
+   ],
+   "crawl0": [
+    8.28,
+    7.404,
+    1
+   ],
+   "crawl1": [
+    15.8339,
+    8.5,
+    1
+   ],
+   "crawl2": [
+    24.4839,
+    5.546,
+    1
+   ],
+   "l0t0": [
+    30.1799,
+    2.92,
+    1
+   ],
+   "l0t1": [
+    33.2499,
+    3.036,
+    1
+   ],
+   "l0t2": [
+    36.4359,
+    2.632,
+    1
+   ],
+   "l0t3": [
+    39.2179,
+    3.384,
+    1
+   ],
+   "l0t4": [
+    42.7519,
+    3.448,
+    1
+   ],
+   "l0t5": [
+    46.3499,
+    3.346,
+    1
+   ],
+   "l1t0": [
+    49.8459,
+    2.96,
+    1
+   ],
+   "l1t1": [
+    52.9559,
+    2.566,
+    1
+   ],
+   "l1t2": [
+    55.6719,
+    2.394,
+    1
+   ],
+   "l1t3": [
+    58.2159,
+    2.646,
+    1
+   ],
+   "l1t4": [
+    61.0118,
+    3.632,
+    1
+   ],
+   "l1t5": [
+    64.7938,
+    2.194,
+    1
+   ],
+   "l1t6": [
+    67.1378,
+    2.486,
+    1
+   ],
+   "bosst": [
+    69.7738,
+    2.912,
+    1
+   ],
+   "end0": [
+    72.8358,
+    1.908,
+    1
+   ],
+   "end1": [
+    74.8938,
+    1.91,
+    1
+   ],
+   "end2": [
+    76.9538,
+    2.068,
+    1
+   ],
+   "end3": [
+    79.1718,
+    2.03,
+    1
+   ],
+   "end4": [
+    81.3517,
+    2.682,
+    1
+   ]
+  },
+  "said": {
+   "cold0": [
+    "THAT IS NOT A NAME.",
+    "e2_a"
+   ],
+   "cold1": [
+    "UNKNOWN TO WHO?",
+    "e1_a"
+   ],
+   "cold2": [
+    "TOO LATE. I PRINTED IT.",
+    "e1_a"
+   ],
+   "cold3": [
+    "ALL OF THEM? WHO CHECKED?",
+    "e1_a"
+   ],
+   "snap": [
+    "NOBODY SLEEPS THAT LONG.",
+    "e1_a"
+   ],
+   "crawl0": [
+    "It is a period of careful wording. In Siberia a lab worker has died, and officials do not agree on why.",
+    "e1_b"
+   ],
+   "crawl1": [
+    "One said plague, then \"maybe.\" One says unknown. The animals that carry it, an expert says, are usually asleep by now.",
+    "fix_a"
+   ],
+   "crawl2": [
+    "One man in a bathrobe has been awake for 31 hours. He has questions for the animals....",
+    "e1_b"
+   ],
+   "l0t0": [
+    "WHOLE CITY ASLEEP. THAT MAKES TWO SPECIES.",
+    "e1_a"
+   ],
+   "l0t1": [
+    "A MARMOT. AWAKE. THERE GOES THE ALIBI.",
+    "e1_a"
+   ],
+   "l0t2": [
+    "QUESTIONS IN THE AIR. I HIT THEM FROM BELOW.",
+    "e1_a"
+   ],
+   "l0t3": [
+    "ANOTHER CORKBOARD. THEY CANNOT SLEEP EITHER. HELLO.",
+    "e1_a"
+   ],
+   "l0t4": [
+    "FLEAS. ALSO UP. IS ANYTHING HERE HIBERNATING?",
+    "e1_a"
+   ],
+   "l0t5": [
+    "THE INSTITUTE. NO TRACKS IN THE SNOW. THEY IRON IT.",
+    "e1_a"
+   ],
+   "l1t0": [
+    "SOMETHING IN EVERY TANK. ASLEEP. SURE.",
+    "e1_a"
+   ],
+   "l1t1": [
+    "FULL SUIT. TAPED GLOVES. FOR \"PNEUMONIA.\"",
+    "e1_a"
+   ],
+   "l1t2": [
+    "THE PIPES BREATHE. I GO ON THE IN.",
+    "e1_a"
+   ],
+   "l1t3": [
+    "BLACK BARS. SO THIS IS WHERE THE WORD WENT.",
+    "e1_a"
+   ],
+   "l1t4": [
+    "SOMEBODY WALKS IN HERE EVERY DAY SO I NEVER HAVE TO.",
+    "e1_a"
+   ],
+   "l1t5": [
+    "SAME HALL. THEY MOVED THE CLUES.",
+    "e1_a"
+   ],
+   "l1t6": [
+    "GLASS FLOOR. SOMETHING IN IT JUST WOKE UP.",
+    "e1_a"
+   ],
+   "bosst": [
+    "WHEN HE YAWNS, THE BAR SLIPS. THEN I THROW.",
+    "e1_a"
+   ],
+   "end0": [
+    "THREE MARMOTS. ONE COAT.",
+    "e2_a"
+   ],
+   "end1": [
+    "YOU WERE SUPPOSED TO BE ASLEEP.",
+    "e2_a"
+   ],
+   "end2": [
+    "SO WERE YOU, HONEY.",
+    "mom_a"
+   ],
+   "end3": [
+    "...32 HOURS NOW.",
+    "e1_b"
+   ],
+   "end4": [
+    "AND YET YOU ARE UP, MOM. INTERESTING.",
+    "e1_b"
+   ]
+  }
+ },
+ "ep2": {
+  "f": "vo_ep2.mp3",
+  "mark": 0.1,
+  "lines": {
+   "cold0": [
+    0.32,
+    1.232,
+    1
+   ],
+   "cold1": [
+    1.702,
+    1.502,
+    1
+   ],
+   "cold2": [
+    3.354,
+    0.61,
+    1
+   ],
+   "cold3": [
+    4.114,
+    1.162,
+    1
+   ],
+   "snap": [
+    5.426,
+    1.222,
+    1,
+    [
+     0.06,
+     0.25,
+     0.37,
+     0.49
+    ]
+   ],
+   "crawl0": [
+    6.798,
+    9.154,
+    1
+   ],
+   "crawl1": [
+    16.102,
+    5.018,
+    1
+   ],
+   "crawl2": [
+    21.27,
+    6.536,
+    1
+   ],
+   "l0t0": [
+    27.9559,
+    3.408,
+    1
+   ],
+   "l0t1": [
+    31.5139,
+    3.746,
+    1
+   ],
+   "l0t2": [
+    35.4099,
+    3.022,
+    1
+   ],
+   "l0t3": [
+    38.5819,
+    3.578,
+    1
+   ],
+   "l0t4": [
+    42.3099,
+    2.752,
+    1
+   ],
+   "l0t5": [
+    45.2119,
+    2.528,
+    1
+   ],
+   "l1t0": [
+    47.8899,
+    2.728,
+    1
+   ],
+   "l1t1": [
+    50.7678,
+    2.314,
+    1
+   ],
+   "l1t2": [
+    53.2318,
+    2.786,
+    1
+   ],
+   "l1t3": [
+    56.1678,
+    4.404,
+    1
+   ],
+   "l1t4": [
+    60.7218,
+    2.904,
+    1
+   ],
+   "l1t5": [
+    63.7758,
+    2.722,
+    1
+   ],
+   "l1t6": [
+    66.6478,
+    2.336,
+    1
+   ],
+   "bosst": [
+    69.1338,
+    3.0,
+    1
+   ],
+   "end0": [
+    72.2838,
+    3.482,
+    1
+   ],
+   "end1": [
+    75.9158,
+    2.946,
+    1
+   ],
+   "end2": [
+    79.0118,
+    1.728,
+    1
+   ],
+   "end3": [
+    80.8898,
+    3.4,
+    1
+   ],
+   "end4": [
+    84.4398,
+    1.67,
+    1
+   ]
+  },
+  "said": {
+   "cold0": [
+    "\"ABOUT\"? WEIGH IT.",
+    "e2_a"
+   ],
+   "cold1": [
+    "IT GREW. IN THE DARK.",
+    "e2_a"
+   ],
+   "cold2": [
+    "PICK ONE.",
+    "e2_a"
+   ],
+   "cold3": [
+    "WHAT DID NOT FIT?",
+    "e2_a"
+   ],
+   "snap": [
+    "WHERE ARE THE DOORS?",
+    "e2_a"
+   ],
+   "crawl0": [
+    "It is a period of calm adjectives. The Army will set off about five tons of old explosive in Iowa. The word for this is \"mitigated.\"",
+    "e23_crawl"
+   ],
+   "crawl1": [
+    "A court paused the permit, then unpaused it. The bunkers have lost their blast doors.",
+    "fix_a"
+   ],
+   "crawl2": [
+    "One man in a bathrobe studies a map of Iowa. It is mostly corn. Corn, he recalls, has ears....",
+    "e23_crawl"
+   ],
+   "l0t0": [
+    "ROWS OF EARS. WALK NORMAL. SAY NOTHING.",
+    "e2_a"
+   ],
+   "l0t1": [
+    "STATE BIRD: GOLDFINCH. THIS IS NOT A GOLDFINCH.",
+    "e2_a"
+   ],
+   "l0t2": [
+    "THE CORN IS POPPING. NOBODY LIT ANYTHING.",
+    "e2_a"
+   ],
+   "l0t3": [
+    "RED LIGHTS. ALL BLINKING TOGETHER. THAT TAKES A MEETING.",
+    "e2_a"
+   ],
+   "l0t4": [
+    "RED YARN. TIED TO NOTHING. YET.",
+    "e2_a"
+   ],
+   "l0t5": [
+    "A LIGHT UPSTAIRS. THE CORN CALLED AHEAD.",
+    "e2_a"
+   ],
+   "l1t0": [
+    "GRASS ON THE ROOF. IT IS HIDING FROM THE SKY.",
+    "e2_a"
+   ],
+   "l1t1": [
+    "CLEAN SHOES. HE DID NOT WALK HERE.",
+    "e2_a"
+   ],
+   "l1t2": [
+    "\"CONTROLLED.\" SO IT KEEPS TIME. SO DO I.",
+    "e2_a"
+   ],
+   "l1t3": [
+    "SAND. WATER. GEL. FOAM. THEY ARE BURYING A SOUND.",
+    "e2_a"
+   ],
+   "l1t4": [
+    "LEAVE A THING IN THE DARK LONG ENOUGH. IT CHANGES.",
+    "e2_a"
+   ],
+   "l1t5": [
+    "THEY SAID NINE A.M. IT IS 3:07.",
+    "e2_a"
+   ],
+   "l1t6": [
+    "NOT LOCKED. NOT OPEN. NO DOOR.",
+    "e2_a"
+   ],
+   "bosst": [
+    "IT RUNS OUT OF CALM WORDS. THEN I THROW.",
+    "e2_a"
+   ],
+   "end0": [
+    "CORN. IN A FIELD JACKET. IT HEARD EVERYTHING.",
+    "e2_a"
+   ],
+   "end1": [
+    "THEY PRINTED THE TONS. THE DAY. THE HOUR.",
+    "e2_a"
+   ],
+   "end2": [
+    "...WHO KEEPS A SECRET LIKE THAT?",
+    "e2_a"
+   ],
+   "end3": [
+    "HONEY? WHERE IS MY PANTRY DOOR?",
+    "mom_a"
+   ],
+   "end4": [
+    "IT HAS BEEN MITIGATED, MOM.",
+    "e2_a"
+   ]
+  }
+ },
+ "ep3": {
+  "f": "vo_ep3.mp3",
+  "mark": 0.1,
+  "lines": {
+   "cold0": [
+    0.32,
+    1.736,
+    1
+   ],
+   "cold1": [
+    2.206,
+    1.962,
+    1
+   ],
+   "cold2": [
+    4.318,
+    1.432,
+    1
+   ],
+   "cold3": [
+    5.9,
+    1.378,
+    1
+   ],
+   "snap": [
+    7.428,
+    1.024,
+    1,
+    [
+     0.07,
+     0.33,
+     0.45
+    ]
+   ],
+   "crawl0": [
+    8.602,
+    7.638,
+    1
+   ],
+   "crawl1": [
+    16.3899,
+    6.378,
+    1
+   ],
+   "crawl2": [
+    22.9179,
+    6.596,
+    1
+   ],
+   "l0t0": [
+    29.6639,
+    2.394,
+    1
+   ],
+   "l0t1": [
+    32.2079,
+    2.704,
+    1
+   ],
+   "l0t2": [
+    35.0619,
+    2.762,
+    1
+   ],
+   "l0t3": [
+    37.9739,
+    2.804,
+    1
+   ],
+   "l1t0": [
+    40.9279,
+    3.3,
+    1
+   ],
+   "l1t1": [
+    44.3779,
+    3.462,
+    1
+   ],
+   "l1t2": [
+    47.9899,
+    2.7,
+    1
+   ],
+   "l1t3": [
+    50.8399,
+    2.472,
+    1
+   ],
+   "l1t4": [
+    53.4619,
+    3.062,
+    1
+   ],
+   "l1t5": [
+    56.6739,
+    2.684,
+    1
+   ],
+   "l1t6": [
+    59.5078,
+    3.136,
+    1
+   ],
+   "l2t0": [
+    62.7938,
+    2.918,
+    1
+   ],
+   "l2t1": [
+    65.8618,
+    2.99,
+    1
+   ],
+   "end0": [
+    69.0018,
+    2.866,
+    1
+   ],
+   "end1": [
+    72.0178,
+    2.204,
+    1
+   ],
+   "end2": [
+    74.3718,
+    1.528,
+    1
+   ],
+   "end3": [
+    76.0498,
+    3.056,
+    1
+   ],
+   "end4": [
+    79.2558,
+    1.408,
+    1
+   ]
+  },
+  "said": {
+   "cold0": [
+    "ONE. WHERE ARE THE OTHER THREE?",
+    "e3_a"
+   ],
+   "cold1": [
+    "95% OFF THE MOON.",
+    "e3_a"
+   ],
+   "cold2": [
+    "THEY SHOP WHERE I SHOP.",
+    "e3_a"
+   ],
+   "cold3": [
+    "THEN WHO LOST A WHEEL?",
+    "e3_a"
+   ],
+   "snap": [
+    "COUNT THE WHEELS.",
+    "e3_a"
+   ],
+   "crawl0": [
+    "It is a period of great deals. A wheel made for a NASA moon rover turns up on Facebook Marketplace. $2,000.",
+    "e23_crawl"
+   ],
+   "crawl1": [
+    "NASA notices. The ad vanishes. Investigators find the seller anyway, and he pleads guilty.",
+    "e23_crawl"
+   ],
+   "crawl2": [
+    "One man in a bathrobe has one question. If a wheel is down here, what is up there, driving on three....",
+    "e23_crawl"
+   ],
+   "l0t0": [
+    "I KNOW THAT COUCH. KEEP SCROLLING.",
+    "e3_a"
+   ],
+   "l0t1": [
+    "SERIOUS BUYERS ONLY. MY PEOPLE.",
+    "e3_a"
+   ],
+   "l0t2": [
+    "THREE PEOPLE ARE VIEWING THIS. TWO ARE NASA.",
+    "e3_a"
+   ],
+   "l0t3": [
+    "THERE. THE WHEEL. IS THIS STILL AVAILABLE?",
+    "e3_a"
+   ],
+   "l1t0": [
+    "HOLD THE JUMP. FLOAT. THE MOON IS NOT EVEN TRYING.",
+    "e3_a"
+   ],
+   "l1t1": [
+    "THREE WHEELS. ONE BARE AXLE. NOBODY PULLED IT OVER.",
+    "e3_a"
+   ],
+   "l1t2": [
+    "ICE. ON THE MOON. WHOSE DRINK IS THIS?",
+    "e3_a"
+   ],
+   "l1t3": [
+    "SOMETHING CLEARED ITS THROAT. IT WAS THE MOON.",
+    "e3_a"
+   ],
+   "l1t4": [
+    "NO WIND HERE. MY FOOTPRINTS WILL OUTLIVE MY NAME.",
+    "e3_a"
+   ],
+   "l1t5": [
+    "THE ROCKS HOP. SELLER DID NOT DISCLOSE.",
+    "e3_a"
+   ],
+   "l1t6": [
+    "ONE. TWO. THREE. THEY LEFT IT UP ON BLOCKS.",
+    "e3_a"
+   ],
+   "l2t0": [
+    "I STAMP WHAT HAPPENED. I SHRED WHAT I ONLY FELT.",
+    "e3_a"
+   ],
+   "l2t1": [
+    "I AM SHREDDING DOCUMENTS. I HAVE BECOME THEY.",
+    "e3_a"
+   ],
+   "end0": [
+    "ONE WHEEL. ONE AD. ONE GUILTY PLEA.",
+    "e3_a"
+   ],
+   "end1": [
+    "THERE IS NO THEY. THERE IS A GUY.",
+    "e3_a"
+   ],
+   "end2": [
+    "...SO WHO SENT THE GUY?",
+    "e3_a"
+   ],
+   "end3": [
+    "HONEY? A MAN IS HERE FOR MY COUCH.",
+    "mom_a"
+   ],
+   "end4": [
+    "TELL HIM NO LOWBALLS.",
+    "e3_a"
+   ]
+  }
+ },
+ "ep4": {
+  "f": "vo_ep4.mp3",
+  "mark": 0.1,
+  "lines": {
+   "cold0": [
+    0.32,
+    1.624,
+    1
+   ],
+   "cold1": [
+    2.094,
+    1.284,
+    1
+   ],
+   "cold2": [
+    3.528,
+    1.45,
+    1
+   ],
+   "cold3": [
+    5.128,
+    1.422,
+    1
+   ],
+   "snap": [
+    6.7,
+    1.162,
+    1,
+    [
+     0.06,
+     0.18,
+     0.31,
+     0.43
+    ]
+   ],
+   "crawl0": [
+    8.012,
+    9.058,
+    1
+   ],
+   "crawl1": [
+    17.22,
+    5.672,
+    1
+   ],
+   "crawl2": [
+    23.042,
+    4.666,
+    1
+   ],
+   "l0t0": [
+    27.8579,
+    3.304,
+    1
+   ],
+   "l0t1": [
+    31.3119,
+    2.66,
+    1
+   ],
+   "l0t2": [
+    34.1219,
+    3.01,
+    1
+   ],
+   "l0t3": [
+    37.2819,
+    2.728,
+    1
+   ],
+   "l1t0": [
+    40.1599,
+    3.092,
+    1
+   ],
+   "l1t1": [
+    43.4019,
+    3.414,
+    1
+   ],
+   "l1t2": [
+    46.9659,
+    3.614,
+    1
+   ],
+   "l1t3": [
+    50.7299,
+    3.078,
+    1
+   ],
+   "l1t4": [
+    53.9579,
+    3.388,
+    1
+   ],
+   "l1t5": [
+    57.4959,
+    3.38,
+    1
+   ],
+   "l1t6": [
+    61.0259,
+    2.716,
+    1
+   ],
+   "l2t0": [
+    63.8918,
+    3.578,
+    1
+   ],
+   "l2t1": [
+    67.6198,
+    2.83,
+    1
+   ],
+   "end0": [
+    70.5998,
+    2.214,
+    1
+   ],
+   "end1": [
+    72.9638,
+    2.914,
+    1
+   ],
+   "end2": [
+    76.0278,
+    1.428,
+    1
+   ],
+   "end3": [
+    77.6058,
+    2.896,
+    1
+   ],
+   "end4": [
+    80.6518,
+    1.292,
+    1
+   ],
+   "end5": [
+    82.0938,
+    1.934,
+    1
+   ]
+  },
+  "said": {
+   "cold0": [
+    "NOT ON MY MAP. I CHECKED.",
+    "e4_a"
+   ],
+   "cold1": [
+    "I HAD NOT ASKED YET.",
+    "e4_a"
+   ],
+   "cold2": [
+    "I WROTE DOWN BOTH NUMBERS.",
+    "e4_a"
+   ],
+   "cold3": [
+    "SO THERE IS A REASON.",
+    "e4_a"
+   ],
+   "snap": [
+    "WHAT DOES IT SMELL?",
+    "e4_a"
+   ],
+   "crawl0": [
+    "It is a period of official statements. An explosion hits a nuclear center in a closed Russian city. No radiation, officials say.",
+    "e45_crawl"
+   ],
+   "crawl1": [
+    "Three days later an American plane that sniffs for fallout lands in England. Nobody says why.",
+    "e45_crawl"
+   ],
+   "crawl2": [
+    "One man in a bathrobe has taped his windows shut. He is trying to breathe less....",
+    "e45_crawl"
+   ],
+   "l0t0": [
+    "EVERY RUMOR KNOWS A GUY. NO RUMOR KNOWS HIS NAME.",
+    "e4_a"
+   ],
+   "l0t1": [
+    "THIS ONE SAYS \"TRUST ME.\" I ALMOST DID.",
+    "e4_a"
+   ],
+   "l0t2": [
+    "PHOTOS NOW. ALL OF THEM OF FOG. CONVENIENT.",
+    "e4_a"
+   ],
+   "l0t3": [
+    "FOUR ENGINES. ONE VERY LARGE NOSE.",
+    "e4_a"
+   ],
+   "l1t0": [
+    "MY COUNTER CLICKS NEAR THE TRUTH. SOMETIMES IT DINGS.",
+    "e4_a"
+   ],
+   "l1t1": [
+    "LITTLE MACHINES, SWEEPING. YOU ONLY SWEEP A MESS.",
+    "e4_a"
+   ],
+   "l1t2": [
+    "YELLOW SUITS. NOT IN ANY REPORT. SO I ADDED THEM.",
+    "e4_a"
+   ],
+   "l1t3": [
+    "RED LIGHT. BACK AND FORTH. IT IS READING ME.",
+    "e4_a"
+   ],
+   "l1t4": [
+    "COCOA. TWO MARSHMALLOWS. ONLY ONE PERSON DOES TWO.",
+    "e4_a"
+   ],
+   "l1t5": [
+    "THE OFFICIAL COUNT WAS FIVE. THE OBITUARIES SAID SIX.",
+    "e4_a"
+   ],
+   "l1t6": [
+    "A KITCHEN LIGHT. TEA. PEOPLE LIVE HERE.",
+    "e4_a"
+   ],
+   "l2t0": [
+    "SOME OF THIS STATIC IS ME. I NEVER KNOW WHICH PART.",
+    "e4_a"
+   ],
+   "l2t1": [
+    "THAT ONE HAD MY VOICE. IT WAS VERY CONVINCING.",
+    "e4_a"
+   ],
+   "end0": [
+    "NINE READINGS. THREE OF THEM WERE ME.",
+    "e4_a"
+   ],
+   "end1": [
+    "NOBODY GAVE A REASON. SO I GAVE THREE.",
+    "e4_a"
+   ],
+   "end2": [
+    "...I MAY DO THAT A LOT.",
+    "e4_a"
+   ],
+   "end3": [
+    "HONEY? DO YOU HAVE MY KITCHEN TIMER?",
+    "mom_a"
+   ],
+   "end4": [
+    "NO COMMENT, MOM.",
+    "e4_a"
+   ],
+   "end5": [
+    "I CAN HEAR IT TICKING.",
+    "mom_a"
+   ]
+  }
+ },
+ "ep5": {
+  "f": "vo_ep5.mp3",
+  "mark": 0.1,
+  "lines": {
+   "cold0": [
+    0.32,
+    1.844,
+    1
+   ],
+   "cold1": [
+    2.314,
+    1.678,
+    1
+   ],
+   "cold2": [
+    4.142,
+    1.89,
+    1
+   ],
+   "cold3": [
+    6.182,
+    2.32,
+    1
+   ],
+   "snap": [
+    8.652,
+    1.368,
+    1,
+    [
+     0.06,
+     0.48,
+     0.76,
+     1.07
+    ]
+   ],
+   "crawl0": [
+    10.17,
+    9.41,
+    1
+   ],
+   "crawl1": [
+    19.73,
+    5.326,
+    1
+   ],
+   "crawl2": [
+    25.2059,
+    5.412,
+    1
+   ],
+   "l0t0": [
+    30.7679,
+    2.834,
+    1
+   ],
+   "l0t1": [
+    33.7519,
+    3.266,
+    1
+   ],
+   "l1t0": [
+    37.1679,
+    2.834,
+    1
+   ],
+   "l1t1": [
+    40.1519,
+    2.312,
+    1
+   ],
+   "l1t2": [
+    42.6139,
+    2.41,
+    1
+   ],
+   "l1t3": [
+    45.1739,
+    3.076,
+    1
+   ],
+   "l1t4": [
+    48.3999,
+    1.334,
+    1
+   ],
+   "l1t5": [
+    49.8839,
+    1.848,
+    1
+   ],
+   "l1t6": [
+    51.8819,
+    3.268,
+    1
+   ],
+   "l1t7": [
+    55.2998,
+    2.292,
+    1
+   ],
+   "l2t0": [
+    57.7418,
+    3.0,
+    1
+   ],
+   "l2t1": [
+    60.8918,
+    2.03,
+    1
+   ],
+   "end0": [
+    63.0718,
+    2.938,
+    1
+   ],
+   "end1": [
+    66.1598,
+    1.096,
+    1
+   ],
+   "end2": [
+    67.4058,
+    2.922,
+    1
+   ],
+   "end3": [
+    70.4778,
+    3.514,
+    1
+   ],
+   "end4": [
+    74.1418,
+    1.166,
+    1
+   ]
+  },
+  "said": {
+   "cold0": [
+    "NASA AGAIN. FIRST THE WHEEL.",
+    "e5_a"
+   ],
+   "cold1": [
+    "SOMEBODY ROBBED THE ALARM.",
+    "e5_a"
+   ],
+   "cold2": [
+    "BURGLARS DO NOT KEEP DIARIES.",
+    "e5_a"
+   ],
+   "cold3": [
+    "I SAID AGENTS IN 1997.",
+    "e5_a"
+   ],
+   "snap": [
+    "THEY FINALLY SAID IT.",
+    "e5_a"
+   ],
+   "crawl0": [
+    "It is a period of security updates. About 80 US agencies have been broken into, reportedly with help from a free kit that runs AI agents.",
+    "e5_crawl0_fix"
+   ],
+   "crawl1": [
+    "Agents. One man in a bathrobe has been saying that word since 1997.",
+    "e45_crawl"
+   ],
+   "crawl2": [
+    "He is not happy to be right. He is a little happy. The router is in the freezer....",
+    "e45_crawl"
+   ],
+   "l0t0": [
+    "REAL ALERTS ARE BORING. STAMP THE BORING ONES.",
+    "e5_a"
+   ],
+   "l0t1": [
+    "I ASKED MYSELF FOR MY PASSWORD. I REFUSED. GOOD.",
+    "e5_a"
+   ],
+   "l1t0": [
+    "NOT ONE CHAIR. THIS ROOM WAS NEVER FOR US.",
+    "e5_a"
+   ],
+   "l1t1": [
+    "THEY BUILT A DOG. THEY LEFT OUT THE DOG.",
+    "e5_a"
+   ],
+   "l1t2": [
+    "SPARKS. SOMEBODY SKIPPED AN UPDATE.",
+    "e5_a"
+   ],
+   "l1t3": [
+    "AGENTS IN TIES. THE OLD KIND. I MISSED THEM.",
+    "e5_a"
+   ],
+   "l1t4": [
+    "THE FLOOR JUST LOGGED OUT.",
+    "e5_a"
+   ],
+   "l1t5": [
+    "COCOA. MOM HAS CLEARANCE.",
+    "e5_a"
+   ],
+   "l1t6": [
+    "IT NEVER SLEEPS. IT NEVER EATS. WE WOULD GET ALONG.",
+    "e5_a"
+   ],
+   "l1t7": [
+    "THE LAST ONE LEFT A LIGHT ON. FOR ME.",
+    "e5_a"
+   ],
+   "l2t0": [
+    "OTHER PEOPLE GET LETTERS. I GET LOGS.",
+    "e5_a"
+   ],
+   "l2t1": [
+    "THREE OF THESE ARE IN MY HANDWRITING.",
+    "e5_a"
+   ],
+   "end0": [
+    "A PERSON. ALL NIGHT. AT A KEYBOARD.",
+    "fix_a"
+   ],
+   "end1": [
+    "...I KNOW THE TYPE.",
+    "e5_a"
+   ],
+   "end2": [
+    "NOW MY COMPUTER WANTS TO UPDATE. NICE TRY.",
+    "e5_a"
+   ],
+   "end3": [
+    "HONEY? WHY IS THE ROUTER IN WITH THE PEAS?",
+    "mom_a"
+   ],
+   "end4": [
+    "IT KNOWS WHAT IT DID.",
+    "e5_a"
+   ]
+  }
+ }
+}

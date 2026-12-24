@@ -1,15 +1,18 @@
 # Doomscroller: source, build and the weekly pipeline
 
-Doomscroller is the news game at https://nomadjackalope.io/doomscroller/. Each episode takes one real, strange news story from the week. A conspiracy theorist in a bathrobe spins it through three short levels, then the game sorts what is real from what he made up. This folder holds everything needed to make and ship an episode. Jekyll skips folders that start with `_`, so none of this is served.
+Doomscroller is the news game at https://nomadjackalope.io/doomscroller/. Each episode takes one real, strange news story from the week. A sleepless conspiracy theorist in a bathrobe and a tin-foil hat reads it at 3 a.m. and gets it badly wrong for three short levels. Then the game sorts what is real from what he made up. This folder holds everything needed to make and ship an episode. Jekyll skips folders that start with `_`, so none of this is served.
 
 | Path | What it is |
 |---|---|
-| `engine/page_head.html`, `engine/page_tail.html` | The page around the game: styles, the CRT and keys, the notes strip and the episode list |
+| `engine/page_head.html`, `engine/page_tail.html` | The page around the game: styles, the monitor and keys, the notes strip and the episode list |
 | `engine/src/NN_*.js` | Engine modules. The build joins them in file-name order inside one function. A new module must sort before `17_main.js` |
-| `engine/src/05_pack_NNN.js` | One data pack per episode (EP001 and EP002 share `05_pack_001_002.js`). Each one ends with `PACKS.push(EPNNN)` |
-| `tools/` | Build, site build, tests and bots, the module splitter, and the share-image maker |
+| `engine/src/05_pack_NNN.js` | One data pack per episode, ending with `PACKS.push(EPNNN)`: all its words, levels and sources |
+| `engine/src/04_theme_*.js` | One file per place: which pictures it uses, its lamps, weather and ground |
+| `art/out/` | Finished pixel art: `name.png`, with `name.json` beside it for sheets and named areas. `art/*.py` are the scripts that made it from the paintings |
+| `audio/out/` | Finished sound: effects, music, room tone and voices. `audio/*.py` made them; `audio/manifest.json` names them |
+| `tools/` | Build, site build, pixelizer, tests and bots, share-picture maker |
 | `pitch-deck/` | The Saturday brief's look: `deck.css`, a cover, one pitch slide and the approve slide |
-| `../doomscroller/` | The live page: `index.html`, `og.png`, icons and `fonts/` |
+| `../doomscroller/` | The live page: `index.html`, `a/` (pictures and sound, named by content hash), `og.png`, icons and `fonts/` |
 
 The same page is also a claude.ai artifact named "Doomscroller" (slug `eb6e54b8-e343-41b9-a924-0e743c4743bf`). Republish it whenever the site changes.
 
@@ -20,11 +23,11 @@ A scheduled task fires every Saturday morning (Central time) and opens a fresh s
 1. **Research.** Find news from the last seven days. A good story:
    - is real and recent, reported by at least two independent, reputable outlets, with dates checked;
    - is strange, funny or eerie enough for a 3 a.m. theorist to misread, without mocking victims;
-   - yields 6 to 9 short, sourced facts a player can uncover;
+   - yields 9 short, sourced facts a player can uncover (6 at least);
    - has not been an episode before (see the list below).
 
-   Skip deaths and tragedies played for laughs, violence, identifiable victims, children, elections and partisan fights, and health advice that could mislead. Never name or show private people: a defendant, a seller or a bystander stays off screen, as the seller does in EP003.
-2. **Pitch.** Write 3 to 5 pitches. Each has a title (uppercase, 20 characters at most), a one-line hook, the real story in three bullets, his theory, three levels (mode, name, one-line design that says how it differs), sources and a risk note. Prefer the modes that already exist (below). A pitch that needs a new mode says so and why.
+   Skip deaths and tragedies played for laughs, violence, identifiable victims, children, elections and partisan fights, and health advice that could mislead. Never name or show private people: a defendant, a seller or a bystander stays off screen, as the seller does in EP003. Public figures appear only in facts, headlines and notes, exactly as reported, never as characters and never with invented words.
+2. **Pitch.** Write 3 to 5 pitches. Each has a title (uppercase, about 20 characters), a one-line hook, the real story in three bullets, his theory, three levels (mode, name, one-line design that says how it differs), what new art it needs, sources and a risk note. Prefer the modes and places that already exist (below).
 3. **Deck.** Create a Slides artifact titled "Doomscroller pitches: week of Mon D, YYYY" from the Slides type. Use `pitch-deck/`: the cover with every pitch as a pinned clip and NEW on it, one slide per pitch in the `moon-wheel.html` layout, then the approve slide. Check that nothing overflows.
 4. **Notify.** Send Damon a push notification with the deck link, and ask him to reply in that session with the numbers to build, for example "Build 1 and 3". Tweaks in the reply are fine. Pitches that are not approved are dropped and never built.
 5. **Build** each approved pitch as the next episode number (below).
@@ -33,52 +36,86 @@ A scheduled task fires every Saturday morning (Central time) and opens a fresh s
 
 ## Building an episode
 
-Copy `engine/src/05_pack_003.js` to `05_pack_NNN.js` and rewrite every field:
+### 1. Words: `05_pack_NNN.js`
 
-- `number`, `iso` (the day it ships, `YYYY-MM-DD`), `date` (`'DEC 12, 2026'`), `title`, `board` (the headline on the board, about 50 characters), `selectTitle`, `link` (the main story) and `sources`.
-- `facts`: 6 to 9 entries `{ text, src: [source indexes] }`, written in normal case. Each level lists the indexes of the facts it hides in `stage.facts`, usually three per level.
-- `feed` (cold-open headlines plus his thought after each), `snap`, `crawlLead`, `crawl`, three `heroes` (skins on the shared body; `head` is one of the existing heads), `ending`, `reality` pages, `notes.text` (what is real as of the ship date, and what is invented) and `ranks`.
-- `stages`: exactly three, with `boss: null`. Each stage has a `name`, `intro` (three short lines) and `music`, plus one of the modes below. An optional `hint` replaces the yellow control hint on the stage's intro card.
-  - `platform`: the side-scroller. Needs `theme` (one of street, lab, feed, office, farm, moon, plant, docket, bunker, closed, servers), `chunks` (start with `start`, end with `exit`, put a `checkpoint` every 5 or 6 chunks), `slots` (letters to enemy types: marmot, pheasant, minirover, germ, dust, suit, drone, flea, kernel, rock) and `thoughts` (`{ at: chunk index, text }`). Add `phys` for other gravity: the Moon uses `{ g: 430, holdG: 150, jumpV: 160, maxFall: 260 }`. `clueArt` and `exitArt` swap the clue and exit sprites. `dark: true` turns the lights out: the level is black except for a pool of light around him and a torch beam ahead, pickups glow when near, enemies show only their eyes, and a counter ticks faster near a clue. A theme can add `drawGlow` in `04_bg.js` for lights that still show in the dark, as the `servers` racks do. `skins: { suit: 'hazmat' }` swaps the suit enemy's look for that stage.
-  - `feed`: listings fall and the player catches and flags. `feed.waves` (three of `{ dur, speed, every }`), `scams` and `junk` labels written `'TOP|BOTTOM'` (7 characters a line at most), `wheel` (the one listing to catch, 12 characters a line) and four `thoughts`. Everything else on screen can be renamed: `title`, `search`, `wheelShort`, `found`, `wheelNote`, `icon` (`'plane'` or `'shield'`), `factLabel`, `popHurt`, `popFalse`, `waveWord`, `hint`, `flaggedLabel` and `missThought`. Left out, they read as EP003's Marketplace.
-  - `signal`: a band of static with signals drifting in it. The player holds the needle on one until it comes clear, reads it, then logs it with A if it is real or cuts it with B if it is his own voice. Voices left on the air jam the band and cost a heart. Up to 9 `stations` `{ id, head, text, debunk }` (heads 11 characters at most; text and debunk 3 lines of 36 characters at most; a station with a `debunk` is his voice, one without is real), `factAt` (real station id to fact index) and two `thoughts`. Optional: `title`, `needle` (`'plane'`), `footer`, `idle` and `doneTitle`.
-  - `deduce`: the evidence board. Up to 9 `cards` `{ id, head, text, debunk }` (heads 11 characters at most, and a `debunk` on every theory card), a `chain` of the real card ids in the order things happened, `factAt` (card id to fact index) and two `thoughts`. Damon asked on Dec 12, 2026 not to use this level again. Use `signal`, or pitch a new mode.
-- Chunks: box_row, spring_up, spring_chain, lift_gap, lift_up, hopper_field, flat_a, gap1, steps, hazard_run, double_gap, tower, pits_plat, yarn_room, mixed_1, suit_hall, goo_pools, drone_alley, high_road, vanish_bridge, vanish_climb, staircase, pillars, gauntlet, ledges, cocoa_stop, zigzag, vanish_run and germ_cloud, plus start, checkpoint and exit. In low gravity, leave out `mixed_1`, because the planner stalls at its pit.
-- New art or music, such as a theme, an enemy skin or a song, goes in `02_sprites.js`, `03_tiles.js`, `04_bg.js` and `10_songs.js`. Reuse whatever fits first.
-- Game text uses a 5x7 font that is uppercase only. The glyphs are A to Z, 0 to 9 and `. , ! ? : ; ' " - + / ( ) [ ] # % & * = < > _ @ $`. That means straight quotes only, with no curly quotes or long dashes. Keep thoughts short, because they wrap at 31 characters.
+Copy the pack nearest to your story and rewrite every field. Never `var`, no functions: plain data. `node tools/ds_sim.js --check NNN` lists whatever is too long or missing.
 
-Build and test:
+- `number`, `iso` (the day it ships, `YYYY-MM-DD`), `date` (`'DEC 24, 2026'`), `title` (38 characters at most), `board` (the headline on the wall, 44), `link` (the main story) and `sources` (`{ name, url }`).
+- `facts`: 9 entries `{ text, src: [source indexes] }`, sentence case, 120 characters at most, strictly true. Every level hides three; each fact is hidden once.
+- `cold`: exactly 4 clippings `{ head, note, ring }`: a real headline in sentence case (64), his scrawl over it (34) and the words he circles, which must occur in `head`. `snap`: the moment he slips (24).
+- `crawl`: his overture, 3 paragraphs, 60 words in all. `select`: the title of the line-up (24).
+- `heroes`: three of `{ id, name (16), tag (36), perk, hp, speed, tossCd }`. Skins that exist: researcher, cover, prepper, agronomist, hazmat, reseller, astronaut, spotter, counter, lurker, unplugger, patcher, digger, canner. Every episode has the researcher or the lurker (him) plus two of his other selves.
+- `stages` and `boss`: three levels in all, either three stages with `boss: null` or two stages and a boss. Each has `mode`, `name` (20), `line` (his one-line intro, 46), `facts: [three indexes]`, `music`, `amb`, and the fields of its mode (below).
+- `ending`: 4 to 6 lines `{ who: 'HIM' | 'MOM' | ..., text (64), face }`. Mom always gets the last or second-last word.
+- `reality`: `real` (4 items, 78 characters), `fake` (3 items, 66) and `open` (what nobody knows yet, 92). `notes.text` for the page: what is real as of the ship date and what is invented, 90 words. `ranks`: five names (18).
+- Pictures the story screens want: `epN_art.png` (480x320, the cover) and `epN_card.png` (64x48).
+
+His voice, in short: he is not stupid. He is lonely, sleepless and allergic to coincidence, always one step from a real insight, and he takes the other step. Fragments. A full stop. Then a smaller fragment that turns the knife. He quotes official words back as evidence. Numbers are sacred. He never says "conspiracy" and never winks. "They" is whoever controls the lights, never an ethnic, religious or political group. Capitals for him and the interface, sentence case for headlines, facts and notes. No emojis, straight quotes only, no long dashes.
+
+### 2. Levels
+
+- `platform`: `theme`, `chunks` (from `start` to `exit`, two `checkpoint`s), `slots` (letters a, b, c, d, h to enemies), `thoughts` (`{ on: chunk name, or 'name#2' for the second one, text (two lines), face }`). Optional: `vent` (`steam`, `blast`, `arc`, `laser`, `geyser`: jets on `vent_row` and `vent_gap`), `dark: true` (only his torch), `phys` (the Moon: `{ g: 430, holdG: 150, jumpV: 160, maxFall: 260 }`), `clueArt: 'ice'`, `exitArt: 'rover' | 'hatch'`, `skins: { suit: 'hazmat' }`.
+  - Places: street, lab, farm, plant, moon, closed, servers, compound.
+  - Enemies: walkers marmot, pheasant, minirover, robodog; floaters germ, dust, orb; sprayers suit, hazmat, guard; hoppers flea, kernel, rock, can; and the drone, which drops black bars.
+  - Chunks: box_row, spring_up, spring_chain, lift_gap, lift_up, hopper_field, flat_a, gap1, steps, hazard_run, double_gap, tower, pits_plat, yarn_room, mixed_1, suit_hall, goo_pools, drone_alley, high_road, vanish_bridge, vanish_climb, staircase, pillars, gauntlet, ledges, cocoa_stop, zigzag, vanish_run, germ_cloud, vent_row, vent_gap, wall_hop, pipe_run, crane_lift, plus start, checkpoint and exit. On the Moon leave out `mixed_1`, because the planner stalls at its pit.
+- `boss`: `look` (`coat`, `corn` or `door`), `theme` (office, bunker or vault), `hp: 9`, `bar`, `summon` (an enemy), `reveal`, `taunts` and `thought`. It gives out its facts as it loses hearts.
+- `feed`: things fall; catch what is true, flag what is false. `feed: { title, search, waves (three of { dur, speed, every }), scams, junk ('TOP|BOTTOM', 9 characters a line), prize, prizeNote, found, factLabel, waveWord, popHurt, popFalse, flagged, missThought, thoughts (4) }`. Two looks: `market` and `wire`.
+- `stamp`: his desk, one sentence at a time. A stamps it real, B shreds what he made up. `stamp: { title, yes, no, docs, thoughts (2) }` with 14 docs: 7 real (three carry a fact) and 7 false with a `why` that sets it straight.
+- `signal`: a band of static. Hold the needle on a signal until it clears, then log it (A) or cut it (B) if it is his own voice. `signal: { title, art: 'scene_plane' | 'scene_logs', stations (6 real, 3 with a debunk), factAt, idle, done, thoughts (2) }`.
+- `descent`: a freight lift that only goes down, twelve rooms. `descent: { floors: [{ room, sign (14), line (56) }], thoughts: [{ on: room }] }`.
+
+A new mode needs a scene module that sorts before `17_main.js` with `LEVEL_MODES.<name>` and `LEVEL_ASSETS.<name>`, its simulation as pure functions shown through `HOOKS`, a bot and a content check in `tools/bots_*.js`, and its name in `tools/ds_sim.js` and `tools/test_episode.py`.
+
+### 3. Pictures
+
+The screen is 480x320 real pixels; the simulation still thinks in 240x160 units, so 1 unit is 2 px. Art is painted large with ElevenLabs (`gpt-image-2.5-sunburst`, medium quality; 40 to 90 credits for one picture as of Dec 2026) and then turned into true pixels by `tools/pixelize.py`: shrunk, snapped to a small palette, hard edges. The look is "3 A.M. noir": deep shadow, a few hard lights, one or two strong accents per place. No text in the art, no real people, no logos.
+
+A normal weekly episode reuses the places, enemies and scenes above and needs only a cover (`epN_art`, `epN_card`), about 90 to 180 credits. A new place needs a far layer, a middle layer, a tile sheet and props, about 250 to 400 credits. Sheet formats are in the JSON files themselves; `04_theme_street.js` is the model for a place. The original paintings and recordings are too big for the repo: they stay in the ElevenLabs flow "Doomscroller overhaul (Dec 24)" (`6itEwJpdR17ZXVRCvYaq`), and the `art/*.py` scripts say which picture became what.
+
+### 4. Sound and voices
+
+Everything is in D minor around one motif, D F E A, a question that only resolves in the ending: clues play it note by note, a fact answers it. `audio/build_audio.py` builds it all (`sfx`, `rooms`, `music`, `voices`, `manifest`; it needs numpy, scipy, numba and pyloudnorm from pip) and writes `engine/src/10_songs.js`, the list the engine reads. Never edit that file by hand.
+
+- **Music** to choose from: wall, coldopen, crawl, ep1, ep2, feed, moon, desk, closed, signal, servers, compound, descent, boss, ending, reality. A new track costs about 13 ElevenLabs credits a second, or nothing if it is written in `music.py` from the instruments in `band.py`, as wall, signal and reality are.
+- **Room tone** (`amb`): basement, wind, lab, field, moon, servers, jungle, shaft, morning.
+- **Voices** are what a new episode needs. `python3 audio/voice.py sheet NNN` prints the prompts to record and what they cost (model `eleven_v4`, about 550 to 700 credits an episode): him is "Brad - Phone Memos", Mom "Carol", the voice ids are in `CAST`. Save each take as the script says, then `voice.py cut NNN` finds the lines by their words, finishes them to -18 LUFS and writes `audio/out/vo_epN.mp3`; `voice.py check` lists lines whose words changed after they were recorded. The recordings themselves stay outside the repo. An episode without a voice file plays fine: his lines are then only typed.
+
+### 5. Build and test
 
 ```bash
-python3 tools/build_engine.py engine /tmp/ds/index.html
-python3 tools/test_episode.py /tmp/ds /tmp/ds-shots --ep NNN        # must end FAILS: 0 (about 10 minutes)
+python3 tools/build.py /tmp/ds                                     # index.html and a/ (add --dev to look at half-finished work)
+python3 tools/test_episode.py /tmp/ds /tmp/ds-shots --ep NNN       # must end FAILS: 0 (about 6 minutes on a quiet machine)
 ```
 
-`test_episode.py` runs the planner bot through every platform level with every hero from three start timings. It solves every evidence board and checks that running out of hearts tangles the string. It solves every signal level and checks that running out of hearts wipes the log. It checks that labels fit. Then it plays one full run per hero through the real scenes, and checks the rating and the console. The tests need Python Playwright and Google Chrome at `/usr/bin/google-chrome`.
+`test_episode.py` checks every text against its place, lets bots finish every level with every hero from several starts, plays the whole episode through the real scenes once per hero, checks the rating and the console, and throws random keys at every level. `test_play.py`, `test_screens.py`, `test_modes_a.py` and `test_modes_b.py` go deeper on the platform levels, the story screens, the feed, stamp and signal levels, and the lift and the door; run them after changing the engine. The tests need Node, Python Playwright and Google Chrome at `/usr/bin/google-chrome`.
+
+`tools/build_engine.py` still works for old notes: it only calls `build.py`.
 
 ## Publishing
 
 ```bash
 # site page, from the repo root (fonts are already in doomscroller/fonts)
-python3 _doomscroller/tools/build_site_page.py /tmp/ds/index.html doomscroller
+python3 _doomscroller/tools/build_site_page.py /tmp/ds doomscroller      # writes index.html and replaces a/
 python3 _doomscroller/tools/test_site_page.py . /tmp/site-shots          # must print "No problems found."
-git pull --ff-only && git add doomscroller/index.html _doomscroller && git commit && git push origin main
+git pull --ff-only && git add doomscroller _doomscroller && git commit && git push origin main
 ```
 
 - Pull right before committing. The pDoom bot commits here twice a day.
-- Before building, check that nobody has edited the live copies directly. Read the artifact, split it with `tools/split_engine.py` (drop its first line, the wrapper the artifact service adds) and compare each part with `engine/`; do the same for `../doomscroller/index.html` against a site build of the committed engine. On Dec 12, 2026 the artifact held a Dec 6 revision (new page copy, louder music, two songs, new title lines) that was not in the repo. Merge such changes into `engine/` with `git merge-file` before building, or the next publish wipes them out.
-- Artifact: call `list_files`, then `publish_files` with `index.html` set to `/tmp/ds/index.html`, slug `eb6e54b8-e343-41b9-a924-0e743c4743bf` and `base_version` from `get_artifact`.
-- `og.png` and the icons come from the title art above the "TONIGHT: EPISODE" line, so they never go stale. Use `tools/make_images.py` only if the title art changes.
+- Before building, check that nobody has edited the live copies directly: rebuild the committed engine and compare its script with the one on the live page and in the artifact. Merge such changes into `engine/` first, or the next publish wipes them out.
+- Artifact: call `list_files`, then `publish_files` with `index.html` and every file of `/tmp/ds/a/` served as `a/<name>`, slug `eb6e54b8-e343-41b9-a924-0e743c4743bf`, `base_version` from `get_artifact` and mode `replace`, so old pictures go away.
+- `og.png` and the icons are cut from the title and basement art by `tools/make_images.py`. They carry no episode name, so they never go stale. The front page shows the same icon from `home/apps/doomscroller.png`.
 - The site build keeps the GoatCounter hook (`<script src="/stats.js">`). The engine logs a stats event for each stage reached, for levels done, for finished and for each rating. These are visible at nomadjackalope.goatcounter.com.
 
 ## How the game fits together
 
-- Scenes: title, board, ident, cold open, crawl, select, stage intro, then each level's scene (`play`, `feed`, `signal` or `deduce`), ending, reality, results and back to the board. A new mode needs a scene module that sorts before `17_main.js`, a line in `makeLevelScene` (`15_scene_play.js`), its name in the pause list and the test hooks in `17_main.js`, a bot in `tools/ds_bots.js` and a branch in `tools/test_episode.py`.
-- Board (`16e_board.js`): it shows every episode from the last 91 days, counted back from the newest one. The latest week sits in the middle with NEW on its corner, and older ones scatter around it with red yarn between them. Left and right move between episodes; A plays.
-- Under the screen: a dated "All episodes" list where each title links to its news story, with a Play button, and notes for the episode in view. The notes show the story link, the rating, what is real, the facts found so far with sources, and the sources.
-- Facts (`16b_facts.js`): on a platform level, a quarter of the clues frees the first fact and about two thirds frees the last. A feed level drops each fact as a gold card, with one second chance. On a signal level and on the evidence board, facts come from `factAt`. Found facts are kept per device under `doomscroller.facts.v1`.
-- Ratings (`05_registry.js`): from 1 to 5 stars on the results screen, one rating per episode per device. They go to `RATINGS_URL` (`https://api.nomadjackalope.io/doomscroller`). If that service cannot be reached, the board and list show the player's own rating.
-- Test hooks: load with `window.__DS_MANUAL = true` and drive the clock with `__ds.advance(sec)`. Bots live in `tools/ds_bots.js`.
+- Scenes: title, wall (`board`), ident, cold open, overture (`crawl`), line-up (`select`), level card (`stageintro`), then each level's scene (`play`, `feed`, `stamp`, `signal` or `descent`), ending, what is real (`reality`), the file (`results`) and back to the wall.
+- `00_core.js` holds constants, helpers and the picture loader (each scene asks for what it needs with `Assets.need`), `01_font*.js` the pixel fonts, `02_gfx.js` drawing, light, particles and weather, `02b_post.js` the tube: bloom, scanlines, glitch, in WebGL with a plain fallback (`?plain` forces it), `11_game.js` input, scene changes, shake and hit-stop, `14*.js` and `15_scene_play.js` the platform picture.
+- The wall (`16e_board.js`) shows every episode from the last 91 days, counted back from the newest one. Left and right move between them; A plays.
+- Under the screen: a dated "All episodes" list where each title links to its news story, with a Play button, and notes for the episode in view.
+- Facts (`16b_facts.js`): found facts are kept per device under `doomscroller.facts.v1`.
+- Ratings (`05_registry.js`): 1 to 5 stars on the results screen, one rating per episode per device. They go to `RATINGS_URL` (`https://api.nomadjackalope.io/doomscroller`). If that service cannot be reached, the wall and list show the player's own rating.
+- `prefers-reduced-motion` switches off shake, flicker and glitch.
+- Test hooks: load with `window.__DS_MANUAL = true` and drive the clock with `__ds.advance(sec)`. Simulations are pure functions of their state, so bots can copy a state and plan ahead, in the page or in Node (`tools/ds_sim.js`).
 
 ## Ratings service
 
@@ -88,8 +125,11 @@ The ratings are kept by the studio's server, a Cloudflare Worker in `_api/` at t
 
 | # | Ships | Title | Story | Levels |
 |---|---|---|---|---|
-| 001 | Oct 4, 2026 | The Particularly Dangerous Infection | Irkutsk anti-plague lab worker death | platform x3 + boss |
-| 002 | Nov 24, 2026 | The Controlled, Mitigated Detonation | Iowa Army Ammunition Plant lead azide | platform x3 + boss |
-| 003 | Dec 5, 2026 | The Moon Wheel | NASA VIPER rover wheel sold on Facebook Marketplace | feed, platform (low gravity), deduce |
-| 004 | Dec 12, 2026 | The Nuke Sniffer | Sarov nuclear center blast and the US WC-135R landing in England | feed, platform (lights out), signal |
-| 005 | Dec 19, 2026 | The AI Break-In | Justice Department alert system breached in an AI-assisted hacking wave through Microsoft's NemesIIS flaw | feed, platform (lights out, servers), signal |
+| 001 | Oct 4, 2026 | The Particularly Dangerous Infection | Irkutsk anti-plague lab worker death | platform (street), platform (lab), boss (coat) |
+| 002 | Nov 24, 2026 | The Controlled, Mitigated Detonation | Iowa Army Ammunition Plant lead azide | platform (farm), platform (plant), boss (corn) |
+| 003 | Dec 5, 2026 | The Moon Wheel | NASA VIPER rover wheel sold on Facebook Marketplace | feed, platform (moon), stamp |
+| 004 | Dec 12, 2026 | The Nuke Sniffer | Sarov nuclear center blast and the US WC-135R landing in England | feed, platform (closed city, dark), signal |
+| 005 | Dec 19, 2026 | The AI Break-In | Justice Department alert system breached in an AI-assisted hacking wave through Microsoft's NemesIIS flaw | stamp, platform (servers, dark), signal |
+| 006 | Dec 24, 2026 | The Escape Hatch | AI leaders and other billionaires reported to be building doomsday bunkers, and what they say about it | platform (compound), descent, boss (door) |
+
+On Dec 24, 2026 the whole game was rebuilt: twice the resolution, painted art, new sound, every word rewritten, episodes 1 and 2 cut from four levels to three (The Memory Hole and The Docket are gone), and the evidence board replaced by the stamp desk. The old engine is in the git history before that date.

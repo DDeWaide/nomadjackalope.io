@@ -1,119 +1,86 @@
 // ---------------------------------------------------------------------------
-// 5x7 bitmap font. Each glyph is 7 rows of 5 bits (16 = leftmost pixel).
+// Text. Proportional one-bit fonts drawn from 01_fontdata.js. y is always the
+// top of the capitals. Styles: ui, body, head, big, mono, hand (his marker),
+// scrawl (his marker, larger).
 // ---------------------------------------------------------------------------
-const FONT = {
-  ' ': [0, 0, 0, 0, 0, 0, 0],
-  A: [14, 17, 17, 31, 17, 17, 17], B: [30, 17, 17, 30, 17, 17, 30],
-  C: [14, 17, 16, 16, 16, 17, 14], D: [30, 17, 17, 17, 17, 17, 30],
-  E: [31, 16, 16, 30, 16, 16, 31], F: [31, 16, 16, 30, 16, 16, 16],
-  G: [14, 17, 16, 23, 17, 17, 15], H: [17, 17, 17, 31, 17, 17, 17],
-  I: [14, 4, 4, 4, 4, 4, 14], J: [7, 2, 2, 2, 2, 18, 12],
-  K: [17, 18, 20, 24, 20, 18, 17], L: [16, 16, 16, 16, 16, 16, 31],
-  M: [17, 27, 21, 21, 17, 17, 17], N: [17, 25, 21, 19, 17, 17, 17],
-  O: [14, 17, 17, 17, 17, 17, 14], P: [30, 17, 17, 30, 16, 16, 16],
-  Q: [14, 17, 17, 17, 21, 18, 13], R: [30, 17, 17, 30, 20, 18, 17],
-  S: [15, 16, 16, 14, 1, 1, 30], T: [31, 4, 4, 4, 4, 4, 4],
-  U: [17, 17, 17, 17, 17, 17, 14], V: [17, 17, 17, 17, 17, 10, 4],
-  W: [17, 17, 17, 21, 21, 27, 17], X: [17, 17, 10, 4, 10, 17, 17],
-  Y: [17, 17, 10, 4, 4, 4, 4], Z: [31, 1, 2, 4, 8, 16, 31],
-  0: [14, 17, 19, 21, 25, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14],
-  2: [14, 17, 1, 2, 4, 8, 31], 3: [14, 17, 1, 6, 1, 17, 14],
-  4: [2, 6, 10, 18, 31, 2, 2], 5: [31, 16, 30, 1, 1, 17, 14],
-  6: [6, 8, 16, 30, 17, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8],
-  8: [14, 17, 17, 14, 17, 17, 14], 9: [14, 17, 17, 15, 1, 2, 12],
-  '.': [0, 0, 0, 0, 0, 12, 12], ',': [0, 0, 0, 0, 12, 4, 8],
-  '!': [4, 4, 4, 4, 4, 0, 4], '?': [14, 17, 1, 2, 4, 0, 4],
-  ':': [0, 12, 12, 0, 12, 12, 0], ';': [0, 12, 12, 0, 12, 4, 8],
-  "'": [12, 4, 8, 0, 0, 0, 0], '"': [10, 10, 10, 0, 0, 0, 0],
-  '-': [0, 0, 0, 31, 0, 0, 0], '+': [0, 4, 4, 31, 4, 4, 0],
-  '/': [0, 1, 2, 4, 8, 16, 0], '(': [2, 4, 8, 8, 8, 4, 2],
-  ')': [8, 4, 2, 2, 2, 4, 8], '[': [14, 8, 8, 8, 8, 8, 14],
-  ']': [14, 2, 2, 2, 2, 2, 14], '#': [10, 10, 31, 10, 31, 10, 10],
-  '%': [24, 25, 2, 4, 8, 19, 3], '&': [12, 18, 20, 8, 21, 18, 13],
-  '*': [0, 4, 21, 14, 21, 4, 0], '=': [0, 0, 31, 0, 31, 0, 0],
-  '<': [2, 4, 8, 16, 8, 4, 2], '>': [8, 4, 2, 1, 2, 4, 8],
-  '_': [0, 0, 0, 0, 0, 0, 31], '@': [14, 17, 1, 13, 21, 21, 14],
-  '$': [4, 15, 20, 14, 5, 30, 4],
-};
-const FONT_KEYS = Object.keys(FONT);
-const FONT_INDEX = {};
-FONT_KEYS.forEach((k, i) => { FONT_INDEX[k] = i; });
-const FONT_W = 6, FONT_H = 8;           // cell size (5x7 glyph + 1px gap)
-
-function makeCanvas(w, h) {
-  const c = document.createElement('canvas');
-  c.width = Math.max(1, w | 0); c.height = Math.max(1, h | 0);
+const FONT_BASE = {}, FONT_TINT = {};
+function fontBase(name) {
+  if (FONT_BASE[name]) return FONT_BASE[name];
+  const f = FONT_DATA[name], bin = atob(f.b), stride = f.w >> 3;
+  const c = makeCanvas(f.w, f.h), g = c.getContext('2d'), im = g.createImageData(f.w, f.h), d = im.data;
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+    if (bin.charCodeAt(y * stride + (x >> 3)) & (128 >> (x & 7))) { const i = (y * f.w + x) * 4; d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 255; }
+  }
+  g.putImageData(im, 0, 0);
+  FONT_BASE[name] = c;
   return c;
 }
-
-const fontAtlases = {};
-function fontAtlas(color) {
-  let a = fontAtlases[color];
-  if (a) return a;
-  a = makeCanvas(FONT_KEYS.length * FONT_W, FONT_H);
-  const g = a.getContext('2d');
-  g.fillStyle = color;
-  FONT_KEYS.forEach((k, i) => {
-    const rows = FONT[k];
-    for (let y = 0; y < 7; y++) {
-      for (let x = 0; x < 5; x++) {
-        if (rows[y] & (16 >> x)) g.fillRect(i * FONT_W + x, y, 1, 1);
-      }
-    }
-  });
-  fontAtlases[color] = a;
-  return a;
+function fontIn(name, col) {
+  const k = name + col;
+  if (FONT_TINT[k]) return FONT_TINT[k];
+  const b = fontBase(name), c = makeCanvas(b.width, b.height), g = c.getContext('2d');
+  g.drawImage(b, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+  FONT_TINT[k] = c;
+  return c;
 }
-
-function textWidth(str, scale) {
-  const s = scale || 1;
-  return str.length ? (str.length * FONT_W - 1) * s : 0;
+const TXT_FIX = { '\u2018': "'", '\u2019': "'", '\u201c': '"', '\u201d': '"', '\u2013': '-', '\u2014': '-', '\u00a0': ' ' };
+function glyphOf(f, ch) { return f.g[ch] || f.g[TXT_FIX[ch]] || f.g['?']; }
+function fontCap(font) { return FONT_DATA[font].cap; }
+function fontLh(font) { return FONT_DATA[font].lh; }
+function txtW(str, font, sp, scale) {
+  const f = FONT_DATA[font || 'body'];
+  let w = 0;
+  str = String(str);
+  for (let i = 0; i < str.length; i++) w += glyphOf(f, str[i])[5] + (sp || 0);
+  return Math.max(0, w - (sp || 0)) * (scale || 1);
 }
-
-// opts: {scale, align: 'left'|'center'|'right', shadow: color}
-function drawText(ctx, str, x, y, color, opts) {
-  const o = opts || {};
-  const s = o.scale || 1;
-  str = String(str).toUpperCase();
+function blitText(g, atlas, f, str, x, y, sp, sc, n) {
+  let px = x;
+  const m = n === undefined ? str.length : Math.min(str.length, n);
+  for (let i = 0; i < m; i++) {
+    const q = glyphOf(f, str[i]);
+    if (q[1]) g.drawImage(atlas, q[0], 0, q[1], q[2], px + q[3] * sc, y + q[4] * sc, q[1] * sc, q[2] * sc);
+    px += (q[5] + sp) * sc;
+  }
+}
+function txt(g, str, x, y, font, col, o) {
+  const f = FONT_DATA[font], sp = (o && o.sp) || 0, sc = (o && o.scale) || 1, w = txtW(str, font, sp, sc);
+  str = String(str);
   let px = Math.round(x);
-  const py = Math.round(y);
-  if (o.align === 'center') px -= Math.round(textWidth(str, s) / 2);
-  else if (o.align === 'right') px -= textWidth(str, s);
-  if (o.shadow) {
-    const sh = fontAtlas(o.shadow);
-    for (let i = 0; i < str.length; i++) {
-      const gi = FONT_INDEX[str[i]];
-      if (gi === undefined || str[i] === ' ') continue;
-      ctx.drawImage(sh, gi * FONT_W, 0, 5, 7, px + i * FONT_W * s + s, py + s, 5 * s, 7 * s);
-    }
+  const py = Math.round(y), n = o ? o.n : undefined;
+  if (o && o.align === 'c') px = Math.round(x - w / 2); else if (o && o.align === 'r') px = Math.round(x - w);
+  const ga = g.globalAlpha;
+  if (o && o.a !== undefined) g.globalAlpha = ga * o.a;
+  if (o && o.outline) {
+    const at = fontIn(font, o.outline);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) blitText(g, at, f, str, px + dx * sc, py + dy * sc, sp, sc, n);
   }
-  const at = fontAtlas(color);
-  for (let i = 0; i < str.length; i++) {
-    const gi = FONT_INDEX[str[i]];
-    if (gi === undefined || str[i] === ' ') continue;
-    ctx.drawImage(at, gi * FONT_W, 0, 5, 7, px + i * FONT_W * s, py, 5 * s, 7 * s);
-  }
+  if (o && o.shadow) blitText(g, fontIn(font, o.shadow), f, str, px + sc, py + 2 * sc, sp, sc, n);
+  blitText(g, fontIn(font, col), f, str, px, py, sp, sc, n);
+  g.globalAlpha = ga;
+  return w;
 }
-
-function wrapText(str, maxChars) {
+function wrapTxt(str, font, maxW, sp) {
   const out = [];
-  String(str).split('\n').forEach((para) => {
-    const words = para.split(' ');
-    let line = '';
-    words.forEach((w) => {
-      if (!line.length) line = w;
-      else if ((line + ' ' + w).length <= maxChars) line += ' ' + w;
-      else { out.push(line); line = w; }
+  String(str).split('\n').forEach((par) => {
+    let ln = '';
+    par.split(' ').forEach((w) => {
+      const t = ln ? ln + ' ' + w : w;
+      if (!ln || txtW(t, font, sp) <= maxW) ln = t; else { out.push(ln); ln = w; }
     });
-    out.push(line);
+    out.push(ln);
   });
   return out;
 }
-
-function drawTextBlock(ctx, lines, x, y, color, opts) {
-  const o = opts || {};
-  const lh = (o.lineHeight || 9) * (o.scale || 1);
-  lines.forEach((ln, i) => drawText(ctx, ln, x, y + i * lh, color, o));
+// Wrapped text; o.n reveals only the first n letters (typewriter). Returns the height used.
+function para(g, str, x, y, maxW, font, col, o) {
+  const lines = Array.isArray(str) ? str : wrapTxt(str, font, maxW, o && o.sp), lh = (o && o.lh) || fontLh(font);
+  let left = o && o.n !== undefined ? o.n : 1e9;
+  const q = Object.assign({}, o);
+  for (let i = 0; i < lines.length && left > 0; i++) {
+    q.n = left;
+    txt(g, lines[i], x, y + i * lh, font, col, q);
+    left -= lines[i].length;
+  }
   return lines.length * lh;
 }
-

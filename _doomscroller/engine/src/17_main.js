@@ -11,6 +11,9 @@ const KEYMAP = {
 function tick(dt) {
   G.t += dt;
   if (G.fade > 0) G.fade = Math.max(0, G.fade - dt);
+  if (G.shake.t > 0) G.shake.t = Math.max(0, G.shake.t - dt);
+  if (G.flash.t > 0) G.flash.t = Math.max(0, G.flash.t - dt);
+  Post.step(dt);
   pollInput();
   if (G.scene) G.scene.update(dt);
   G.tap = null;
@@ -35,10 +38,15 @@ function refreshSound() {
 }
 function render() {
   syncKeys();
-  G.ctx.imageSmoothingEnabled = false;
-  G.ctx.globalAlpha = 1;
-  if (G.scene) G.scene.draw(G.ctx);
-  if (G.fade > 0) dim(G.ctx, Math.min(1, G.fade / 0.2));      // quick fade in on every scene change
+  const g = G.ctx;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  if (G.scene) G.scene.draw(g);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  const f = G.flash;
+  if (f.t > 0) dim(g, f.a * (f.t / f.d), f.c);
+  if (G.fade > 0) dim(g, Math.min(1, G.fade / G.fadeD), '#05040a');       // every scene change cuts in from black
+  Post.present(G.buf);
 }
 
 function wireInput(root) {
@@ -48,7 +56,8 @@ function wireInput(root) {
     if (!k) return;
     const tg = e.target, tag = tg && tg.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if (e.code === 'Enter' && (tag === 'A' || (tag === 'BUTTON' && !tg.hasAttribute('data-btn')))) return;
+    if (e.code === 'Enter' && (tag === 'A' || tag === 'SUMMARY' || (tag === 'BUTTON' && !tg.hasAttribute('data-btn')))) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     audioInit();
     if (!e.repeat) keyDown(k);
     e.preventDefault();
@@ -59,7 +68,7 @@ function wireInput(root) {
   });
   window.addEventListener('blur', () => { G.held.l = G.held.r = G.held.j = G.held.t = G.held.start = false; });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && ['play', 'feed', 'deduce', 'signal'].indexOf(G.sceneName) >= 0 && !G.scene.st.done) G.paused = true;
+    if (document.hidden && G.scene && G.scene.st && !G.scene.st.done) G.paused = true;       // levels keep their state in st
     if (document.hidden && Sound.silent) Sound.silent.pause();
   });
 
@@ -108,7 +117,7 @@ function wireInput(root) {
   G.canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault(); audioInit();
     const r = G.canvas.getBoundingClientRect();
-    G.tap = { x: ((e.clientX - r.left) / r.width) * VW, y: ((e.clientY - r.top) / r.height) * VH };
+    G.tap = { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
   });
   const mute = root.querySelector('[data-act="mute"]');
   if (mute) {
@@ -132,13 +141,12 @@ function toggleMute() {
 
 function boot() {
   const root = document.getElementById('ds-root');
-  G.canvas = document.getElementById('ds-screen');
-  G.ctx = G.canvas.getContext('2d');
-  buildSprites(); buildTiles(); buildBackgrounds();
-  EPISODES.forEach((ep) => ep.heroes.forEach((h) => { if (!G.heroSprites[h.id]) G.heroSprites[h.id] = buildHero(h); }));
+  G.buf = makeCanvas(W, H);
+  G.ctx = G.buf.getContext('2d', { alpha: false });
+  G.canvas = Post.init(document.getElementById('ds-screen'));
   useEpisode(EPISODE);
   renderEpisodeList(); wireEpisodeList(); fetchRatings();
-  G.hero = EPISODE.heroes[0]; G.heroSpr = G.heroSprites[G.hero.id];
+  G.hero = EPISODE.heroes[0];
   G.run = newRun();
   wireInput(root);
   keyEls = { pad: root.querySelector('[data-pad]'), a: document.getElementById('ds-a'), b: document.getElementById('ds-b'), start: document.getElementById('ds-start'), mute: document.getElementById('ds-mute') };
@@ -162,24 +170,22 @@ function boot() {
 
   // test hooks: drive the game deterministically without the frame clock
   window.__ds = {
-    G: G, get EPISODE() { return EPISODE; }, EPISODES: EPISODES, useEpisode: useEpisode, CHUNKS: CHUNKS, SONGS: SONGS, PHYS: PHYS,
+    G: G, get EPISODE() { return EPISODE; }, EPISODES: EPISODES, useEpisode: useEpisode, CHUNKS: CHUNKS, SONGS: SONGS, PHYS: PHYS, THEMES: THEMES,
+    MANIFEST: MANIFEST, Assets: Assets, LEVEL_MODES: LEVEL_MODES, Post: Post, FX: FX,
     tick: tick, render: render, setScene: setScene, buildLevel: buildLevel, newState: newState, stepWorld: stepWorld,
-    scenes: { TitleScene: TitleScene, BoardScene: BoardScene, IdentScene: IdentScene, ColdOpenScene: ColdOpenScene, CrawlScene: CrawlScene, SelectScene: SelectScene,
-      StageIntroScene: StageIntroScene, PlayScene: PlayScene, FeedScene: FeedScene, DeduceScene: DeduceScene, SignalScene: SignalScene, EndingScene: EndingScene, RealityScene: RealityScene, ResultsScene: ResultsScene },
-    newFeedState: newFeedState, stepFeed: stepFeed, newDeduceState: newDeduceState, dedAct: dedAct, makeLevelScene: makeLevelScene,
-    newSignalState: newSignalState, stepSignal: stepSignal,
-    boardEpisodes: boardEpisodes, boardLayout: boardLayout, ratingFor: ratingFor, submitRating: submitRating, fetchRatings: fetchRatings,
-    playEpisode: playEpisode, uncoverFact: uncoverFact, foundCount: foundCount, newRun: newRun,
+    makeLevelScene: makeLevelScene, levelCount: levelCount, isBossLevel: isBossLevel, levelDef: levelDef, levelMode: levelMode, levelAssets: levelAssets, HOOKS: HOOKS,
+    ratingFor: ratingFor, submitRating: submitRating, fetchRatings: fetchRatings, uncoverFact: uncoverFact, foundCount: foundCount, newRun: newRun,
+    txtW: txtW, wrapTxt: wrapTxt,
     advance(sec, step) { const s = step || 1 / 60; for (let t = 0; t < sec; t += s) tick(s); render(); },
-    compileSong: compileSong, audioInit: audioInit, playSong: playSong, stopSong: stopSong, sfx: sfx, Sound: Sound, soundLive: soundLive,
+    audioInit: audioInit, playSong: playSong, stopSong: stopSong, sfx: sfx, Sound: Sound, soundLive: soundLive,
   };
   if (window.__DS_MANUAL) return;
 
   let last = performance.now();
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const ms = now - last, dt = Math.min(0.05, ms / 1000);
     last = now;
-    tick(dt); render();
+    tick(dt); render(); Post.pace(ms);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
