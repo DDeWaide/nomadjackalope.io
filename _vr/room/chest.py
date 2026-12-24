@@ -66,12 +66,12 @@ def body():
     # ----- outer sides: frame, moulding and raised field
     M = path([(0, .0), (0, .0025)], arc(.0045, .0025, .0045, 180, 90, 3), [(.0085, .0060)], arc(.0085, .0015, .0045, 90, 0, 3), [(.0130, -.0030), (.0155, -.0050)])
     def panel(w, h, st=.05, n=2, mid=.05, rt=WALNUT, d=.5):
-        r = quad((0, 0, -.004), (w, 0, 0), (0, h, 0), mat='walnut', rt=rt, dens=d * .5); q = [];  pw_ = (w - 2 * st - (n - 1) * mid) / n
+        q = [];  pw_ = (w - 2 * st - (n - 1) * mid) / n
         for a, b, e, f in [(0, 0, w, st), (0, h - st, w, st)]: q += quad((a, b, 0), (e, 0, 0), (0, f, 0), mat='walnut', rt=rt, dens=d)
         for i in range(n + 1): x = 0 if i == 0 else w - st if i == n else st + i * (pw_ + mid) - mid; q += quad((x, st, 0), (st if i in (0, n) else mid, 0, 0), (0, h - 2 * st, 0), mat='walnut', rt=rt, dens=d, gv=True)
         for i in range(n):
-            x = st + i * (pw_ + mid); fr = sweep(M * [-1, 1], rectpath(pw_, h - 2 * st), True, mat='walnut', rt=rt, dens=d); move(fr, x + pw_ / 2, h / 2); q += fr; f = .034; fw, fh = pw_ - 2 * f, h - 2 * st - 2 * f; bev = sweep(np.array([(0., -.0040), (-.018, .0030)]), rectpath(fw, fh), True, mat='walnut', rt=rt, dens=d); move(bev, x + pw_ / 2, h / 2); q += bev; q += quad((x + pw_ / 2 - fw / 2 + .018, st + f + .018, .0030), (fw - .036, 0, 0), (0, fh - .036, 0), mat='walnut', rt=rt, dens=d)
-        return fixwind(r[:0] + q)
+            x = st + i * (pw_ + mid); q += quad((x, st, -.0049), (pw_, 0, 0), (0, h - 2 * st, 0), mat='walnut', rt=rt, dens=d * .8); fr = sweep(M * [-1, 1], rectpath(pw_, h - 2 * st), True, mat='walnut', rt=rt, dens=d); move(fr, x + pw_ / 2, h / 2); q += fr; f = .034; fw, fh = pw_ - 2 * f, h - 2 * st - 2 * f; bev = sweep(np.array([(0., -.0040), (-.018, .0030)]), rectpath(fw, fh), True, mat='walnut', rt=rt, dens=d); move(bev, x + pw_ / 2, h / 2); q += bev; q += quad((x + pw_ / 2 - fw / 2 + .018, st + f + .018, .0030), (fw - .036, 0, 0), (0, fh - .036, 0), mat='walnut', rt=rt, dens=d)
+        return fixwind(q)
     sw, sh = 1.156, .379; sp = panel(sw, sh); so = clone(sp); axes(so, (0, 0, -1), YR, XR); move(so, XO, -.045, .606); o += so; so = clone(sp); axes(so, (0, 0, 1), YR, (-1, 0, 0)); move(so, -XO, -.045, -.550); o += so
     for s in (-1, 1):       # a small carved star on each raised field
         c = Cv(.12, .12, 1600); cv.medal(c, (.06, .06), .056, .55); c.hole = np.hypot(*(np.meshgrid(np.arange(c.nx) / 1600 - .06, np.arange(c.ny) / 1600 - .06))) > .0565; m = relief(c.H, 1600, 100, hole=c.hole, step=.0012, edge=.05, cut=[(.06, .06, 28, 0)], mat='gild', rt=GOLD, dens=.75)
@@ -108,9 +108,9 @@ def upward(ps):
 def lid():
     o = []; T = .040       # board thickness before the carving on top
     # ----- under side: two carved posts and the head
-    sl, sw = 1.019, .055; c = Cv(sl, sw, 2000); c.bar(0, 0, sl, sw, .0085, .0012); c.sink(.0, .0062, sl, sw - .0075, .0085, .0022); c.rope(0, .0270, sl, .0270, .0098, .0078, 2.9); c.beads(.002, sw - .0118, sl - .002, sw - .0118, .0030, .0034, 1.08); c.beads(.002, .0112, sl - .002, .0112, .0030, .0034, 1.08); H = np.minimum(c.hand(.00010).H, .0086); st = relief(H, 2000, 270, step=.0010, edge=.08, mat='gild', rt=GOLD, dens=1.12)
-    a = clone(st); axes(a, ZR, (-1, 0, 0), (0, -1, 0)); move(a, .705, LIDY + .0086, -.519); o += a; a = clone(st); a = mat3(a, np.diag([1, -1., 1])); axes(a, ZR, (-1, 0, 0), (0, -1, 0)); move(a, -.705, LIDY + .0086, -.519); o += a
-    hw, hh = 1.41, .1355; c = Cv(hw, hh, 2000); f = cv.frieze(1.31, .108); y0 = int(.0128 * 2000); x0 = int(.05 * 2000); c.H[y0:y0 + f.ny, x0:x0 + f.nx] = f.H; b = .0098
+    sl, sw = 1.019, .0497; c = Cv(sl, sw, 2000); c.bar(0, 0, sl, sw, .0085, .0012); c.sink(.0, .0050, sl, sw - .0062, .0085, .0022); c.rope(0, sw / 2, sl, sw / 2, .0098, .0078, 2.9); c.beads(.002, sw - .0100, sl - .002, sw - .0100, .0028, .0034, 1.08); c.beads(.002, .0092, sl - .002, .0092, .0028, .0034, 1.08); H = np.minimum(c.hand(.00010).H, .0086); st = relief(H, 2000, 270, step=.0010, edge=.08, mat='gild', rt=GOLD, dens=1.12)
+    a = clone(st); axes(a, ZR, (-1, 0, 0), (0, -1, 0)); move(a, .6998, LIDY + .0086, -.519); o += a; a = clone(st); a = mat3(a, np.diag([1, -1., 1])); axes(a, ZR, (-1, 0, 0), (0, -1, 0)); move(a, -.6998, LIDY + .0086, -.519); o += a
+    hw, hh = 1.3996, .1360; c = Cv(hw, hh, 2000); f = cv.frieze(1.300, .108); y0 = int(.0128 * 2000); x0 = int(.0498 * 2000); c.H[y0:y0 + f.ny, x0:x0 + f.nx] = f.H; b = .0098
     c.bar(0, hh - .0085, hw, hh, b, .0012); c.beads(.004, hh - .0118, hw - .004, hh - .0118, .0030, .0040, 1.08); c.bar(0, 0, hw, .0040, b, .0012); c.rope(0, .0078, hw, .0078, .0040, .0066, 2.6)
     for x in (0, hw - .046):       # a small flower field over each post
         c.bar(x + .001, .0128, x + .045, hh - .0150, .0045, .0012); c.sink(x + .0045, .0165, x + .0415, hh - .0188, .0045, .002); c.star((x + .023, hh / 2 - .001), .0165, 8, .42, .0075, second=.72); c.leaf(bez((x + .023, hh / 2 + .018), (x + .024, hh / 2 + .030), (x + .023, hh - .022), n=30), .0072, .006, 5); c.leaf(bez((x + .023, hh / 2 - .020), (x + .024, hh / 2 - .032), (x + .023, .020), n=30), .0072, .006, 5)

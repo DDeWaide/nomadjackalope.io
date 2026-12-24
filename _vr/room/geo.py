@@ -96,10 +96,10 @@ def runs(pts, closed, sharp=50.):
         i = j; done += 1
     return out
 def rrect(w, h, b, n=1):
-    """rectangle with cut (n=1) or rounded corners, walked so that the normal points out: starts bottom left, goes round clockwise seen with a to the right, b up"""
+    """rectangle with cut (n=1) or rounded corners, walked against the clock (a to the right, b up), so that the normal, on the right of the walk, points out"""
     x, y = w / 2, h / 2; q = []
     for cx, cy, a0 in ((-x + b, -y + b, 270), (-x + b, y - b, 180), (x - b, y - b, 90), (x - b, -y + b, 0)): q.append(arc(cx, cy, b, a0, a0 - 90, n))
-    return path(*q)
+    return path(*q)[::-1]
 
 # ---------- surfaces ----------
 def grid(P, N, u, v, flip=False, **k):
@@ -223,7 +223,7 @@ def outlined(hole, px, spec, full=False):
     """clean edges for a shaped piece: spec = [(x, y, points, inner)]. Gives the points and a mask that ends exactly on them"""
     from PIL import Image, ImageDraw
     ny, nx = hole.shape; m = Image.new('L', (nx, ny), 1 if full else 0); d = ImageDraw.Draw(m); keep = []
-    for x, y, n, inner in sorted(spec, key=lambda t: t[3]): p = trace(hole, px, (x, y), n, inner); keep.append(p); d.polygon([tuple(q) for q in p], fill=0 if inner else 1)
+    for x, y, n, inner, *own in sorted(spec, key=lambda t: t[3]): p = trace(own[0] if own else hole, px, (x, y), n, inner); keep.append(p); d.polygon([tuple(q) for q in p], fill=0 if inner else 1)
     return np.concatenate(keep), np.asarray(m) == 0
 def relief(H, px, n, hole=None, mask=None, step=None, edge=.03, keep=None, floor=None, W=None, err=.0009, ground=None, rim=0., cut=None, full=False, **k):
     """a carved panel in the x-y plane, facing +z, lower left corner at 0. H in metres"""

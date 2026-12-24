@@ -22,9 +22,10 @@ with sync_playwright() as p:
     pg.on('console', lambda m: logs.append(m.type + ': ' + m.text[:900]) if m.type in ('error', 'warning') and 'GPU stall' not in m.text and 'deprecated with r150' not in m.text and '404' not in m.text else None); pg.on('pageerror', lambda e: logs.append('PAGEERROR ' + str(e)[:1200]))
     pg.add_init_script(SETUP); t = time.time(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/vr/index.html?{q}&shots=1'); pg.wait_for_function('window.VR && VR.ready', timeout=90000)
     try:
-        print('result:', pg.evaluate('(async () => { HEAD(.2, 1.22, .1, .2, .7, -.9); await VR.enter(false); await F(3); ' + js + ' })()'))
+        pg.set_default_timeout(560000); print('result:', pg.evaluate('(async () => { HEAD(.2, 1.22, .1, .2, .7, -.9); await VR.enter(false); await F(3); ' + js + ' })()'))
         d = pg.evaluate('new Promise(ok => { const f = VR.stats; VR.stats = (...a) => { f && f(...a); VR.stats = f; ok(document.getElementById("c").toDataURL("image/png")); }; })'); open(out, 'wb').write(base64.b64decode(d.split(',')[1]))
     except Exception as e: print('SCRIPT ERROR', str(e)[:1500])
+    for i, u in enumerate(pg.evaluate('window.__pics || []')): open(out.replace('.png', f'_{i}.jpg'), 'wb').write(base64.b64decode(u.split(',')[1]))
     print('saved', out, '%.1f s' % (time.time() - t))
     for l in logs[:14]: print('  ', l)
     b.close()

@@ -67,7 +67,7 @@ Blobs = class {
 const VkWorld = {
   base: '/vr/kn/', files: {}, leaf: { value: null }, pics: {}, groups: new Map(), mats: null, tris: 0,
   async get(name) { const r = await fetch(this.base + name + '.bin' + (VR.stamp ? '?v=' + VR.stamp : '')); if (!r.ok) throw new Error('A part of the village did not load. Check the connection and open the page again.'); let b = await r.arrayBuffer(); const h = new Uint8Array(b, 0, 2); if (h[0] === 0x1f && h[1] === 0x8b) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); const n = new Uint32Array(b, 0, 2)[1], j = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); this.files[name] = { j, b, at: 8 + n }; return this.files[name]; },
-  img(name) { return new Promise((ok, no) => { const i = new window.Image(); i.decoding = 'async'; i.onload = () => { this.pics[name] = i; ok(i); }; i.onerror = () => no(new Error('A picture did not load (' + name + '). Check the connection and open the page again.')); i.src = this.base + name + (VR.stamp ? '?v=' + VR.stamp : ''); }); },
+  img(name) { return vkFetch(this.base + name + (VR.stamp ? '?v=' + VR.stamp : ''), name).then(r => this.pics[name] = r); },
   /* one mesh for each tile. id 0 is the set, 1..N a thing that stands, 512 + i what is seen once thing i is gone */
   build(p, name) {
     const f = this.files[name], g = new T.Group(); g.matrixAutoUpdate = false; g.name = 'world ' + name; g.visible = false; const list = [];
@@ -146,10 +146,21 @@ Wreck.topple = function (t, dx) {
   const s = dx >= 0 ? 1 : -1, m = new T.Object3D(); m.geometry = { dispose() { } }; m.material = { dispose() { }, uniforms: { uK: { value: 1 } } }; this.fall = { m, t: 0, s, th: t }; for (const q of village.things) if (q.k === 'string') this.crash(q); Snd.play('timber', { x: t.x }); G.trauma = Math.min(1, G.trauma + .4); say('The great tree falls', ''); for (const f of foes) if (f.standing && dist(f, t) < 6) { f.st = 'flee'; cry(f, 'long'); }
 };
 const vkTopple = () => { const F = Wreck.fall, u = Stage.u.uTop.value; if (!F) { u.set(0, 0, 0, 1); return; } const a = Math.min(1, F.t / 1.35); u.set(F.th.i + 1, F.s * 1.5 * Math.pow(a, 2.6), F.th.x, F.m.material.uniforms.uK.value); };
-/* pictures only the flat page needs are not fetched */
-{ const img0 = Files.img; Files.img = function (src) { if (/_(h|c|ch)\.webp$/.test(src)) { const c = document.createElement('canvas'); c.width = c.height = 1; return Promise.resolve(c); } return img0.call(this, src); }; }
-
-const vkTex = (img, o = {}) => { const t = new T.Texture(img); t.colorSpace = T.NoColorSpace; t.generateMipmaps = !!o.mip; t.magFilter = o.near ? T.NearestFilter : T.LinearFilter; t.minFilter = o.near ? T.NearestFilter : o.mip ? T.LinearMipmapLinearFilter : T.LinearFilter; if (o.mip) t.anisotropy = 6; t.needsUpdate = true; if (o.once) t.onUpdate = () => { t.onUpdate = null; t.image = { width: img.width, height: img.height }; img.src = 'data:,'; }; return t; };
+/* --- pictures. They arrive as files. Each is unpacked away from the main thread, sent to the graphics chip before play and let go,
+   so that no picture has to be unpacked or sent while he plays, and never more than one lies unpacked in memory --- */
+const vkFetch = (url, name) => fetch(url).then(r => { if (!r.ok) throw new Error('A picture did not load (' + name + '). Check the connection and open the page again.'); return r.blob(); }).then(blob => ({ blob, name }));
+{ const img0 = Files.img; Files.img = function (src) { if (/_(h|c|ch)\.webp$/.test(src)) { const c = document.createElement('canvas'); c.width = c.height = 1; return Promise.resolve(c); } if (/\.webp$/.test(src)) { this.total++; return vkFetch(src + VER, src).then(r => { this.tick(); return r; }); } return img0.call(this, src); }; }
+/* o.mip: small versions too; o.near: exact values; o.two: only red and green are used; o.pic: a painted picture, smaller on weak headsets */
+const vkTex = (rec, o = {}) => { const t = new T.Texture(); t.colorSpace = T.NoColorSpace; t.generateMipmaps = !!o.mip; t.magFilter = o.near ? T.NearestFilter : T.LinearFilter; t.minFilter = o.near ? T.NearestFilter : o.mip ? T.LinearMipmapLinearFilter : T.LinearFilter; if (o.mip) t.anisotropy = 6; if (o.two) { t.format = T.RGFormat; t.internalFormat = 'RG8'; } t.vk = { rec, o }; return t; };
+const vkPlainImage = blob => new Promise((ok, no) => { const u = URL.createObjectURL(blob), i = new window.Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = no; i.src = u; });
+async function vkFill(t) {
+  if (!t || !t.vk) return t; const { rec, o } = t.vk; t.vk = null; if (!rec.blob) { t.image = rec; t.flipY = !o.down; t.needsUpdate = true; renderer.initTexture(t); return t; }
+  const how = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let im = null; t.flipY = false;
+  try { im = await createImageBitmap(rec.blob, how); if (o.pic && VR.tier && VR.tier.id === 'low') { const b = await createImageBitmap(rec.blob, { ...how, resizeWidth: Math.round(im.width * .7), resizeHeight: Math.round(im.height * .7), resizeQuality: 'medium' }); im.close(); im = b; } } catch (e) { im = await vkPlainImage(rec.blob); t.flipY = true; }
+  t.image = im; t.needsUpdate = true; renderer.initTexture(t); const w = im.width, h = im.height; if (im.close) im.close(); t.image = { width: w, height: h }; rec.blob = null; return t;
+}
+/* all pictures of a place, in the order the stage expects */
+const vkTexs = p => [vkTex(p.img[0], { mip: 1, pic: 1 }), vkTex(p.img[1]), null, vkTex(p.img[3], { down: 1 }), vkTex(p.img[4], { mip: 1, pic: 1 }), null, null, ...(p.side ? [vkTex(p.side[0], { mip: 1, pic: 1 }), vkTex(p.side[1]), vkTex(p.side[2], { two: 1 })] : [null, null, null])];
 
 Stage.init = function () {
   const g = DATA.village.gh, hf = new Uint16Array(g.n * g.m); for (let i = 0; i < hf.length; i++) hf[i] = T.DataUtils.toHalfFloat(g.h[i]); const gt = new T.DataTexture(hf, g.n, g.m, T.RedFormat, T.HalfFloatType); gt.magFilter = gt.minFilter = T.LinearFilter; gt.needsUpdate = true;
@@ -158,9 +169,8 @@ Stage.init = function () {
   const s = this.sun = new T.DirectionalLight(0xffffff, 1); s.castShadow = true; const k = VR.tier && VR.tier.shadow || 1280; s.shadow.mapSize.set(k, k); const c = s.shadow.camera; c.left = c.bottom = -14; c.right = c.top = 14; c.near = 1; c.far = 60; c.updateProjectionMatrix(); s.shadow.autoUpdate = true; scene.add(s, s.target); U.uShTx.value = 1 / s.shadow.mapSize.x;
 };
 Stage.open = function (p) {
-  if (this.cur && this.cur !== p && this.cur !== village && this.cur.tex) { for (const t of this.cur.tex) t && t.dispose(); this.cur.tex = null; } this.cur = p; const m = p.map, v = p === village;
-  if (!p.tex) p.tex = [vkTex(p.img[0], { mip: 1, once: v }), vkTex(p.img[1]), null, vkTex(p.img[3]), vkTex(p.img[4], { mip: 1, once: v }), null, null, p.side ? vkTex(p.side[0], { mip: 1, once: v }) : null, p.side ? vkTex(p.side[1]) : null, p.side ? vkTex(p.side[2]) : null];
-  const u = this.u; u.uA.value = p.tex[0]; u.uL.value = p.tex[1]; u.uK.value = p.tex[9] || TX.none; u.uB.value = p.tex[4]; u.uC.value = p.tex[5] || TX.none; u.uCH.value = p.tex[6] || TX.none; u.uS.value = p.tex[7] || TX.none; u.uSL.value = p.tex[8] || TX.none; { const w = VkWorld.groups.get(p); if (w) u.uFeet.value = w.feet; } if (p.cs) u.uCS.value.set(p.cs[0], p.cs[1], 1 / p.cs[2], 1 / p.cs[3]); u.uLut.value = p.lutT; U.uKM.value = p.darkT; U.uE.value = p.tex[3]; p.tex[3].flipY = false; u.uMap.value.set(m.x0, m.v0, 1 / (m.x1 - m.x0), 1 / (m.v1 - m.v0)); U.uER.value.set(m.rect[0], m.rect[1], 1 / m.rect[2], 1 / m.rect[3]); U.uEM.value.set(...m.max); U.uHM.value.set(...m.hue[0]); U.uHL.value.set(...m.hue[1]); U.uHF.value.set(...m.hue[2]);
+  this.cur = p; const m = p.map, v = p === village; if (!p.tex) p.tex = vkTexs(p);
+  const u = this.u; u.uA.value = p.tex[0]; u.uL.value = p.tex[1]; u.uK.value = p.tex[9] || TX.none; u.uB.value = p.tex[4]; u.uC.value = p.tex[5] || TX.none; u.uCH.value = p.tex[6] || TX.none; u.uS.value = p.tex[7] || TX.none; u.uSL.value = p.tex[8] || TX.none; { const w = VkWorld.groups.get(p); if (w) u.uFeet.value = w.feet; } if (p.cs) u.uCS.value.set(p.cs[0], p.cs[1], 1 / p.cs[2], 1 / p.cs[3]); u.uLut.value = p.lutT; U.uKM.value = p.darkT; U.uE.value = p.tex[3]; u.uMap.value.set(m.x0, m.v0, 1 / (m.x1 - m.x0), 1 / (m.v1 - m.v0)); U.uER.value.set(m.rect[0], m.rect[1], 1 / m.rect[2], 1 / m.rect[3]); U.uEM.value.set(...m.max); U.uHM.value.set(...m.hue[0]); U.uHL.value.set(...m.hue[1]); U.uHF.value.set(...m.hue[2]);
   u.uFlat.value = v ? 0 : 1; U.uFill.value = v ? 1.4 : 1.12; u.uSnowy.value = v ? 1 : 0; u.uShK.value.set(...(v ? [.68, .16, .12] : [.6, .42, .34])); U.uSun.value.set(...(v ? [-.42, .8, -.36] : [.12, .95, .3])).normalize(); this.dims(); VkWorld.show(p);
 };
 /* the sun's shadow box follows the window; the picture itself is the world now */
@@ -217,7 +227,9 @@ rbox = (w, h, d, r = .04, j = 0) => { /* two corners on each edge are enough: th
 #ifdef USE_SKINNING
   m = getBoneMatrix(skinIndex.x); vWet = m[0][3] * 1e4; m[0][3] = 0.;
 #endif`).replace(/transpose\(mat3\(modelMatrix\)\)/g, 'transpose(mat3(m))'); m.fragmentShader = 'varying float vWet;\n' + m.fragmentShader; m.userData.vr = { grow: false }; return m; }; }
-const VkM = {}; { const mm0 = makeMaterials; makeMaterials = () => { mm0(); VkM.foe = live({ side: T.DoubleSide, fColor: '{ if (vWet > .01) { vec2 q_ = vO.xy * 2.3 + vO.z * .7; float n_ = texture2D(uNoise, mat2(.8, .6, -.6, .8) * q_).g * .6 + texture2D(uNoise, mat2(.33, -.94, .94, .33) * q_ * .83 + .37).b * .4, b_ = smoothstep(.70, .79, n_ + .25) * vWet; C = mix(C, vec3(.3, .004, .008), b_ * .95); gl = mix(gl, 1.1, b_); sp = mix(sp, 60., b_); } }' }); VkM.foe.name = 'foe'; }; }
+const VkM = {}; { const mm0 = makeMaterials; makeMaterials = () => { mm0(); VkM.foe = live({ side: T.DoubleSide, fColor: '{ if (vWet > .01) { vec2 q_ = vO.xy * 2.3 + vO.z * .7; float n_ = texture2D(uNoise, mat2(.8, .6, -.6, .8) * q_).g * .6 + texture2D(uNoise, mat2(.33, -.94, .94, .33) * q_ * .83 + .37).b * .4, b_ = smoothstep(.70, .79, n_ + .25) * vWet; C = mix(C, vec3(.3, .004, .008), b_ * .95); gl = mix(gl, 1.1, b_); sp = mix(sp, 60., b_); } }' }); VkM.foe.name = 'foe';
+  /* the same look for things drawn by the hundred, and for still heaps: a material that is used in two ways makes Three.js look up its shader again at every change */
+  for (const k of ['inst', 'still']) { const m = M.figure, t = VkM[k] = m.clone(); t.uniforms = m.uniforms; if (Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile')) t.onBeforeCompile = m.onBeforeCompile; t.name = k; } }; }
 
 /* --- merging: parts [geometry, mesh] into one, each corner knowing its part --- */
 const VkSkins = new Map();
@@ -251,7 +263,7 @@ const VkKids = new Map();
 const VkFur = 10;
 { const Kr0 = Krampus; Krampus = class extends Kr0 { constructor() { super(); const skin = [], fig = [], fur = [], sack = [];
   this.root.traverse(m => { if (!m.isMesh || this.ghosts.includes(m)) return; if (m.isInstancedMesh) fur.push(m); else if (m.material === M.skin) skin.push(m); else if (m.material === M.sack) sack.push(m); else fig.push(m); }); this.ghosts.forEach(vkOff);
-  this.vk = { skin: new VkRig(null, skin, M.skin, { name: 'krampus skin', cast: .1 }), fig: new VkRig(null, fig, M.figure, { name: 'krampus gear', cast: .1 }), fur: new VkRig(null, fur, M.fur, { name: 'krampus fur', shells: VkFur, extra: [['aFur', 1], ['aFuv', 2]] }), sack: new VkRig(null, sack, M.sack, { name: 'krampus sack', cast: .12 }) }; M.fur.uniforms.uShells.value = VkFur; this.chain.material.userData.vr = { grow: false };
+  this.vk = { skin: new VkRig(null, skin, M.skin, { name: 'krampus skin', cast: .1 }), fig: new VkRig(null, fig, M.figure, { name: 'krampus gear', cast: .1 }), fur: new VkRig(null, fur, M.fur, { name: 'krampus fur', shells: VkFur, extra: [['aFur', 1], ['aFuv', 2]] }), sack: new VkRig(null, sack, M.sack, { name: 'krampus sack', cast: .12 }) }; M.fur.uniforms.uShells.value = VkFur; this.chain.material = VkM.inst;
   const all = [...skin, ...sack]; this.vk.ghost = new VkRig(null, all, M.ghost, { name: 'ghost', order: -5, quiet: 1 }); } }; }
 
 /* --- where something hides him he glows through it. The pattern sits on him, not on the screen, so both eyes agree --- */
@@ -273,7 +285,7 @@ function vkThin(g, cell = .05) {
 }
 /* a mesh that is written by hand: pieces are copied in where they stand */
 class VkHeap {
-  constructor(nv, ni, name, o = {}) { this.nv = nv; this.ni = ni; this.v = this.i = 0; const g = this.g = new T.BufferGeometry(), at = (k, s) => { const a = new T.BufferAttribute(new Float32Array(nv * s), s); a.setUsage(o.still ? T.StaticDrawUsage : T.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.P = at('position', 3); this.N = at('normal', 3); this.C = at('color', 3); this.K = at('aK', 2); this.I = new T.BufferAttribute(new Uint16Array(ni), 1); this.I.setUsage(T.DynamicDrawUsage); g.setIndex(this.I); g.boundingSphere = new T.Sphere(V(), 60); g.setDrawRange(0, 0); const m = this.m = new T.Mesh(g, o.mat || M.figure); m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = !!o.cast; m.name = name; scene.add(m); }
+  constructor(nv, ni, name, o = {}) { this.nv = nv; this.ni = ni; this.v = this.i = 0; const g = this.g = new T.BufferGeometry(), at = (k, s) => { const a = new T.BufferAttribute(new Float32Array(nv * s), s); a.setUsage(o.still ? T.StaticDrawUsage : T.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.P = at('position', 3); this.N = at('normal', 3); this.C = at('color', 3); this.K = at('aK', 2); this.I = new T.BufferAttribute(new Uint16Array(ni), 1); this.I.setUsage(T.DynamicDrawUsage); g.setIndex(this.I); g.boundingSphere = new T.Sphere(V(), 60); g.setDrawRange(0, 0); const m = this.m = new T.Mesh(g, o.mat || VkM.still); m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = !!o.cast; m.name = name; scene.add(m); }
   put(r, M4, wet = 0) { /* returns [first corner, corners, first index, indices] or null when full */
     if (this.v + r.n > this.nv || this.i + r.i.length > this.ni) return null; const e = M4.elements, P = this.P.array, N = this.N.array, v0 = this.v, i0 = this.i, I = this.I.array; for (let i = 0, a = v0 * 3; i < r.n; i++, a += 3) { const j = i * 3, x = r.p[j], y = r.p[j + 1], z = r.p[j + 2], nx = r.q[j], ny = r.q[j + 1], nz = r.q[j + 2]; P[a] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[a + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[a + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; N[a] = e[0] * nx + e[4] * ny + e[8] * nz; N[a + 1] = e[1] * nx + e[5] * ny + e[9] * nz; N[a + 2] = e[2] * nx + e[6] * ny + e[10] * nz; }
     const C = this.C.array; C.set(r.c, v0 * 3); if (wet) for (let i = 0; i < r.n; i++) { const q = vnoise(r.p[i * 3] * 7 + v0, r.p[i * 3 + 1] * 7 + r.p[i * 3 + 2] * 5); if (q > .42) { const a = (v0 + i) * 3, k = sstep(.42, .62, q) * wet; C[a] = mix(C[a], .26, k); C[a + 1] = mix(C[a + 1], .006, k); C[a + 2] = mix(C[a + 2], .008, k); } } this.K.array.set(r.k, v0 * 2); for (let i = 0; i < r.i.length; i++) I[i0 + i] = v0 + r.i[i]; this.v += r.n; this.i += r.i.length; return [v0, r.n, i0, r.i.length]; }
@@ -303,11 +315,13 @@ const VkLoose = { heap: null, props: null, room: null, n: -1,
     const r = G.room, n = r && r.live ? r.live.length : 0; if (r !== this.room || n !== this.n) { this.room = r; this.n = n; const p = this.props; p.clear(); if (r && r.live) for (const q of r.live) { q.o.updateMatrixWorld(true); q.o.traverse(m => { if (m.isMesh) { vkOff(m); p.put(vkThin(m.geometry, .04), m.matrixWorld); } }); } p.touch(); }
   } };
 /* the eight stars that say a house is still lit */
-let vkStars = null; { const a0 = makeAmbience; makeAmbience = () => { a0(); starM.forEach(vkOff); vkStars = new T.InstancedMesh(starM[0].geometry, M.figure, starM.length); vkStars.frustumCulled = false; vkStars.renderOrder = 4; vkStars.name = 'stars'; scene.add(vkStars); snowF[1].removeFromParent(); }; }
+let vkStars = null; { const a0 = makeAmbience; makeAmbience = () => { a0(); starM.forEach(vkOff); vkStars = new T.InstancedMesh(starM[0].geometry, VkM.inst, starM.length); for (const m of Bits.all) if (m.material === M.figure) m.material = VkM.inst; vkStars.frustumCulled = false; vkStars.renderOrder = 4; vkStars.name = 'stars'; scene.add(vkStars); snowF[1].removeFromParent(); }; }
+/* is this spot inside the chest's window, or within m units of it */
+const vkIn = (x, z, m = 0) => { const w = Stage.u.uWin.value; return Math.abs(x - w.x) < .65 * w.z + m && Math.abs(z - w.y) < .5 * w.z + m; };
 /* figures come and go: what the game took off the stage leaves here too */
 function vkFigures() {
   for (const f of foes) if (f.kind === 'lamp' && !f.dropped && !f.lost.armR) { /* the lantern hangs from the hand */ const a = f.w.rotation.x, c = Math.cos(a), s = Math.sin(a); f.w.position.set(0, -.30 + .3 * c + .02 * s, .01 + .3 * s - .02 * c); f.w.updateMatrixWorld(true); }
-  for (const [f, r] of VkFigs) { let on = false; for (let i = 0; i < r.meshes.length; i++) { r.meshes[i].userData.fig = 1; if (!r.gone[i]) { let q = r.meshes[i]; while (q.parent) q = q.parent; if (q === scene) { on = true; break; } } } if (!on) { r.drop(); VkFigs.delete(f); } }
+  for (const [f, r] of VkFigs) { let on = false; for (let i = 0; i < r.meshes.length; i++) { r.meshes[i].userData.fig = 1; if (!r.gone[i]) { let q = r.meshes[i]; while (q.parent) q = q.parent; if (q === scene) { on = true; break; } } } if (!on) { r.drop(); VkFigs.delete(f); } else r.show(Object.keys(f.lost).length > 0 || f.st === 'air' || f.st === 'held' || vkIn(f.x, f.z, 1.7)); }
   for (const [k, [r, g]] of VkKids) { if (!k.root.parent) { r.drop(); g.m.removeFromParent(); VkKids.delete(k); } else { r.show(k.root.visible); g.m.visible = k.root.visible && k.st === 'hid'; } }
   let n = 0; for (const m of starM) if (m.visible) { m.updateMatrix(); vkStars.setMatrixAt(n++, m.matrix); } vkStars.count = n; vkStars.instanceMatrix.needsUpdate = true; VkLoose.step(); VkRest.step();
 }
@@ -332,6 +346,21 @@ void main(){ vU = position.xy * 2.; vec3 p = aG.xyz * uQ; int id = int(aG.w + .5
 };
 /* his eyes burn, and torches throw a wider light */
 { const am1 = ambient; ambient = dt => { const e0 = fire.end; fire.end = function () { if (kr && kr.head) for (const e of [-1, 1]) { vkA.set(e * .105, .125, .30).applyMatrix4(kr.head.matrixWorld); this.halo(vkA.x, vkA.y, vkA.z, .42, .85); } e0.call(this); }; try { am1(dt); } finally { delete fire.end; } }; }
+
+/* breath in the cold: a small cloud from every mouth, thrown forward and then taken by the air. Outside only */
+const VkBreath = { n: 80, k: 0, m: null, at: new Map(),
+  make() {
+    const n = this.n, q = new T.PlaneGeometry(1, 1), g = new T.InstancedBufferGeometry(), a = (k, s) => { const b = new T.InstancedBufferAttribute(new Float32Array(n * s).fill(-99), s); b.setUsage(T.DynamicDrawUsage); g.setAttribute(k, b); return b; }; g.index = q.index; g.setAttribute('position', q.attributes.position); this.p = a('aP', 4); this.v = a('aV', 4); g.instanceCount = n;
+    const mt = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uNoise: U.uNoise, uMoonC: U.uMoonC }, vertexShader: `attribute vec4 aP, aV; uniform float uTime; varying vec3 vU; varying float vA; void main(){ float t = uTime - aP.w, l = t / (1. + aV.w * 1.6); if (t < 0. || l >= 1.) { gl_Position = vec4(0., 0., -9., 1.); return; } float s = aV.w * (.5 + 2.6 * sqrt(l)), a = aP.w * 17. + t * .5; vU = vec3(position.xy * 2., fract(aP.w * 3.7)); vec3 p = aP.xyz + aV.xyz * (1. - exp(-t * 3.)) * .34 + vec3(.16, .20, .03) * t * t; vec4 c = viewMatrix * vec4(p, 1.); c.xy += mat2(cos(a), sin(a), -sin(a), cos(a)) * position.xy * s; gl_Position = projectionMatrix * c; vA = smoothstep(0., .1, l) * (1. - l) * (1. - l); }`,
+      fragmentShader: 'varying vec3 vU; varying float vA; uniform sampler2D uNoise; uniform vec3 uMoonC; void main(){ float d = length(vU.xy), n = texture2D(uNoise, vU.xy * .16 + vU.z).g; float a = smoothstep(1., .05, d + (n - .5) * 1.1) * vA * .42; gl_FragColor = vec4(vec3(.40, .48, .66) * uMoonC, a); }' }); mt.name = 'breath'; const m = this.m = new T.Mesh(g, mt); m.frustumCulled = false; m.renderOrder = 6; m.name = 'breath'; scene.add(m);
+  },
+  puff(M4, y, z, s, v) { const e = M4.elements, i = this.k = (this.k + 1) % this.n, r = () => (Math.random() - .5) * .3 * v; this.p.setXYZW(i, e[4] * y + e[8] * z + e[12], e[5] * y + e[9] * z + e[13], e[6] * y + e[10] * z + e[14], U.uTime.value); this.v.setXYZW(i, e[8] * v + r(), e[9] * v - .15 * v + r() * .5, e[10] * v + r(), s); this.p.needsUpdate = this.v.needsUpdate = true; },
+  step(dt) {
+    if (!this.m) this.make(); const out = !G.room; this.m.visible = out; if (!out) return;
+    const one = (o, head, y, z, s, v, rest) => { let q = this.at.get(o); if (!q) this.at.set(o, q = { t: Math.random() * rest, n: 0 }); q.t -= dt; if (q.t > 0) return; if (q.n <= 0) q.n = 4; q.n--; q.t = q.n ? .07 : rest * (.8 + Math.random() * .4); this.puff(head.matrixWorld, y, z, s * (.8 + Math.random() * .4), v); };
+    for (const f of foes) if (f.standing && !f.lost.head && vkIn(f.x, f.z, .5)) one(f, f.b.head, .07, .17, .11, .9, f.st === 'flee' ? .7 : 2.1); if (this.at.size > 90) this.at.clear(); if (kr && G.mode === 'play') one(kr, kr.head, -.02, .52, .20, 1.5, K.atk || Math.hypot(K.vx, K.vz) > 3 ? .75 : 1.7);
+  }
+};
 
 /* ---------- Part Z: the adapter ---------- */
 { const f0 = finish; finish = k => { if (G.mode !== 'end' && G.mode !== 'ending') { vkS.end = k; vkS.endT = G.t; } f0(k); }; }
@@ -362,7 +391,7 @@ function vkWalk(dt) { /* each moment on the way to where the wand sent him */
 
 function vkDraw(real) { /* what the flat page's draw() did, without the last pass */
   moveCamera(real); if (!G.room) { const z = -cam.v / SP; snowF[0].material.uniforms.uC.value.set(cam.x, 11, z); } const px = VR.eyeH || vkS.eye; for (const m of [...snowF, twinkles.m]) m.material.uniforms.uPx.value = px;
-  for (const [p, o, r] of Bodies.pend.splice(0, 3)) Bodies.stamp(p, o, r); Bodies.flush(); Stage.body(); Bits.draw(); vkFigures(); Stamps.flush(G.surf); const w = 2 * cam.hw + 5; blobs.draw(cam.x, -cam.v / SP, w, Math.max(w * .8, 2 * cam.hv / SP + 5));
+  for (const [p, o, r] of Bodies.pend.splice(0, 3)) Bodies.stamp(p, o, r); Bodies.flush(); Stage.body(); Bits.draw(); vkFigures(); VkBreath.step(Math.min(real, .05)); Stamps.flush(G.surf); const w = 2 * cam.hw + 5; blobs.draw(cam.x, -cam.v / SP, w, Math.max(w * .8, 2 * cam.hv / SP + 5));
 }
 /* the red bauble: the next lit house, the way out, or a child who hides */
 const vkNext = V(); let vkHasNext = false;
@@ -378,12 +407,22 @@ return {
   test: { eval: c => eval(c), run(n, dt = 1 / 45) { for (let i = 0; i < n; i++) guard(() => step(dt)); } },
   async load(tell) {
     const names = ['village', ...Array.from({ length: 8 }, (_, i) => 'room' + i)], tick0 = Files.tick; Files.tick = function () { tick0.call(this); tell && tell(Math.min(.8, this.done / Math.max(40, this.total) * .8)); }; const shapes = names.map(n => VkWorld.get(n)); shapes.push(VkWorld.img('leaf.webp'), VkWorld.img('peaks.webp'), ...VkSides.flatMap(n => [VkWorld.img(n + '_s.webp'), VkWorld.img(n + '_sl.webp'), VkWorld.img(n + '_k.webp')])); shapes.forEach(p => p.catch(() => { }));
-    await boot(); if (!G.ready) throw new Error($('loadmsg').textContent || 'Krampusnacht did not start'); await Promise.all(shapes); tell && tell(.92); VkWorld.leaf.value = vkTex(VkWorld.pics['leaf.webp'], { mip: 1, once: 1 }); VkSky.peaks.value = vkTex(VkWorld.pics['peaks.webp'], { mip: 1, once: 1 }); [village, ...rooms].forEach((p, i) => { const n = names[i]; if (VkSides.includes(n)) { p.side = [VkWorld.pics[n + '_s.webp'], VkWorld.pics[n + '_sl.webp'], VkWorld.pics[n + '_k.webp']]; if (Stage.cur === p) { p.tex[7] = vkTex(p.side[0], { mip: 1, once: p === village }); p.tex[8] = vkTex(p.side[1]); p.tex[9] = vkTex(p.side[2]); Stage.u.uS.value = p.tex[7]; Stage.u.uSL.value = p.tex[8]; Stage.u.uK.value = p.tex[9]; } } VkWorld.build(p, n); }); Stage.u.uFeet.value = VkWorld.groups.get(village).feet; VkWorld.show(Stage.cur); vkS.ready = 1; tell && tell(1);
+    await boot(); if (!G.ready) throw new Error($('loadmsg').textContent || 'Krampusnacht did not start'); await Promise.all(shapes); const rest = () => new Promise(ok => setTimeout(ok, 0)); VkWorld.leaf.value = await vkFill(vkTex(VkWorld.pics['leaf.webp'], { mip: 1 })); VkSky.peaks.value = await vkFill(vkTex(VkWorld.pics['peaks.webp'], { mip: 1 }));
+    for (const [i, p] of [village, ...rooms].entries()) { const n = names[i]; p.side = ['_s', '_sl', '_k'].map(k => VkWorld.pics[n + k + '.webp']); if (p.tex) for (const t of p.tex) if (t) t.dispose(); p.tex = vkTexs(p); VkWorld.build(p, n); await rest(); for (const t of p.tex) if (t) { await vkFill(t); await rest(); } for (const t of [p.lutT, p.darkT]) renderer.initTexture(t); Bodies.target(p); Stamps.flush(p.surf); VkRest.of(p); tell && tell(.82 + .02 * i); } VkWorld.pics = {}; Stage.open(Stage.cur); vkS.ready = 1; tell && tell(1);
   },
   start(fresh) { vkS.end = null; vkS.goal = null; if (!fresh && G.mode === 'pause') { pause(); return; } if (G.mode !== 'title') { $('end').hidden = $('pause').hidden = true; if (Snd.ctx) Snd.ctx.resume(); G.mode = 'title'; } begin0(); },
   step(dt) {
     if (!vkS.ready || G.mode === 'pause') return; const real = Math.min(dt, .1); vkWalk(real); if (In.atk && !K.atk && G.mode === 'play' && !vkS.goal) attack(null); const n = real > .036 ? Math.min(3, Math.ceil(real / .034)) : 1; for (let i = 0; i < n; i++) guard(() => step(real / n)); guard(() => vkDraw(real));
     if (vkS.sayT > 0 && (vkS.sayT -= real) <= 0) vkS.say = null; if (vkS.hintT > 0 && (vkS.hintT -= real) <= 0) vkS.hint = ''; if (G.mode === 'play' && !G.seen.grab && vkS.hintT <= 0 && reachable()) hint('Squeeze the grip to put the child in the sack'); vkGuide();
+  },
+  /* every kind of thing that can ever be drawn stands there once, before play: a fight, thrown pieces, the fallen, the great tree on its way down */
+  warm() {
+    const o = {}, see = () => { this.view(o); vkDraw(.016); this.view(o); for (const m of Bits.all) m.count = Math.max(1, m.count); vkStars.count = Math.max(1, vkStars.count); };
+    return [
+      { go: () => { place(null); K.x = 0; K.z = 3; G.snap = 1; const F = ['fork', 'torch', 'axe'].map((k, i) => new Foe(k, i * 1.4 - 1.4, 1)); for (const k of [0, 1, 2, 3]) Bits.burst(k, V(0, 1, 3), V(0, 1, 0), 3, 1, 1, .05); { const q = new Body(0).root; q.position.set(1, 1, 3); scene.add(q); hang(q, 0, V(), V()); } Bodies.stamp(village, new Body(1).root, 1.5); Stamps.add(G.surf, 0, 3, 1, 1, 0, 3, .5); wallMark(0, 1, 3, .5); for (const t of trails) for (let i = 0; i < 4; i++) t.step(.001, 1, V(i * .1, 1, 3), V(i * .1, 1.5, 3)); for (let i = 0; i < 3; i++) step(.016); see(); } },
+      { go: () => { place(rooms[0]); K.x = 0; K.z = 3; G.snap = 1; Bodies.stamp(rooms[0], new Body(2).root, 1.5); Stamps.add(G.surf, 0, 2, 1, 1, 0, 3, .5); wallMark(0, 1, 2, .5); step(.016); see(); } },
+      { last: 1, go: () => { reset(); G.mode = 'title'; populate(); G.snap = 1; vkS.end = null; vkS.goal = null; vkS.say = null; vkS.hint = ''; step(.016); see(); } }
+    ];
   },
   scene: () => scene, sun: () => Stage.sun, sky: () => VkSky.mat || VkSky.make(),
   view(o) {

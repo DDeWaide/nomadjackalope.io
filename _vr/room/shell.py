@@ -135,11 +135,11 @@ def tile(s, r=2):
     """a dished stove tile: flat rim, round hollow"""
     u = np.linspace(-1, 1, 2 * (r // 2) + 3); U, V = np.meshgrid(u, u, indexing='ij'); d = np.clip(np.hypot(U, V) / .84, 0, 1); z = -.030 * np.cos(d * np.pi / 2) ** .8 * (d < 1); e = 1e-3
     def zf(a, b): d = np.clip(np.hypot(a, b) / .84, 0, 1); return -.030 * np.maximum(np.cos(d * np.pi / 2), 0) ** .8
-    nx = -(zf(U + e, V) - zf(U - e, V)) / (2 * e * s / 2); ny = -(zf(U, V + e) - zf(U, V - e)) / (2 * e * s / 2); P = np.stack([U * (s / 2 - .003), V * (s / 2 - .003), z], -1); return [grid(P, nrm(np.stack([nx, ny, np.ones_like(nx)], -1)), (u + 1) * s / 2, (u + 1) * s / 2, mat='tile', rt=(0, 1., 3), dens=1.35)]
+    nx = -(zf(U + e, V) - zf(U - e, V)) / (2 * e * s / 2); ny = -(zf(U, V + e) - zf(U, V - e)) / (2 * e * s / 2); P = np.stack([U * (s / 2), V * (s / 2), z], -1); return [grid(P, nrm(np.stack([nx, ny, np.ones_like(nx)], -1)), (u + 1) * s / 2, (u + 1) * s / 2, mat='tile', rt=(0, 1., 3), dens=1.35)]
 def stove():
     o = []; k = dict(mat='tile', rt=(0, 1., 3))
     def block(w, d, y0, y1, nx, ny, nz, skip=()):
-        q = quad((-w / 2 + .004, y0, d / 2 - .036), (w - .008, 0, 0), (0, y1 - y0, 0), mat='grout', rt=FLAT, dens=.5) if not skip else []; sx = w / nx; sy = (y1 - y0) / ny; sz = d / nz
+        q = []; sx = w / nx; sy = (y1 - y0) / ny; sz = d / nz
         def add(t, a, b): 
             for p in t: p.P[:, 0] *= a / .2; p.P[:, 1] *= b / .2
             return t
@@ -206,7 +206,7 @@ def birch(n=15):
     for s in (-1, 1): t = np.linspace(0, 1, 6); P = np.stack([s * (.006 + .045 * np.sin(t * 2.6)), -.108 - .16 * t, .045 + .010 * np.sin(t * 6)], 1); w = np.array([.011, 0, .004]); g = grid(np.stack([P - w, P + w], 1), np.tile([0, 0, 1.], (6, 2, 1)), t * .18, np.array([0, .022]), mat='cloth', rt=FLAT, col=(.30, .015, .012), dens=1.6); o += fixwind([g])
     return o
 def cowbell(s=1.):
-    b = lathe(path([(.050, 0), (.053, .003), (.052, .012), (.045, .016), (.041, .050), (.038, .082), (.030, .098), (.012, .104), (0, .105)]), 14, sharp=60, mat='brass', rt=BR, dens=2.2); b += move(ball(.010, 6, 4, mat='iron', rt=(.5, .4, 2), dens=1.), y=-.006); t = np.linspace(0, np.pi, 9); a, r = np.stack([.105 * np.cos(t) * .62, .100 + .15 * np.sin(t) ** .8, 0 * t], 1), .024; w = np.array([0, 0, r]); n = nrm(np.stack([np.cos(t), np.sin(t), 0 * t], 1)); P = np.stack([a - w, a + w], 1); st = [grid(P, np.stack([n, n], 1), t * .13, np.array([0, .048]), mat='hide', rt=(0, .3, 3), col=(.16, .045, .018), dens=1.8), grid(P - n[:, None] * .004, np.stack([-n, -n], 1), t * .13, np.array([0, .048]), mat='hide', rt=(0, .2, 3), col=(.08, .03, .014), dens=.6)]; b += fixwind(st); return scale(b, s) if s != 1 else b
+    b = lathe(path([(.050, 0), (.053, .003), (.052, .012), (.045, .016), (.041, .050), (.038, .082), (.030, .098), (.012, .104), (0, .105)]), 14, sharp=60, mat='brass', rt=BR, dens=2.2); b += move(ball(.010, 6, 4, mat='iron', rt=(.5, .4, 2), dens=1.), y=-.006); t = np.linspace(0, np.pi, 9); a, r = np.stack([.105 * np.cos(t) * .62, .100 + .15 * np.sin(t) ** .8, 0 * t], 1), .024; w = np.array([0, 0, r]); n = nrm(np.stack([np.cos(t), np.sin(t), 0 * t], 1)); P = np.stack([a - w, a + w], 1); st = [grid(P, np.stack([n, n], 1), t * .13, np.array([0, .048]), mat='hide', rt=(0, .3, 3), col=(.16, .045, .018), dens=1.8), grid(P - n[:, None] * .004, np.stack([-n, -n], 1), t * .13, np.array([0, .048]), mat='hide', rt=(0, .2, 3), col=(.08, .03, .014), dens=.6)]; st += [grid(np.stack([P[:, e], (P - n[:, None] * .004)[:, e]], 1), np.tile([0, 0, 1. if e else -1.], (9, 2, 1)), t * .13, np.array([0, .004]), mat='hide', rt=(0, .2, 3), col=(.12, .035, .015), dens=1.) for e in (0, 1)]; b += fixwind(st); return scale(b, s) if s != 1 else b
 def bellstrap(L=.95, n=11):
     """a reindeer's strap of round bells, hanging in a swag between two pegs"""
     t = np.linspace(0, 1, 17); x = (t - .5) * L * .72; y = -.30 * (1 - (2 * t - 1) ** 2); C = np.stack([x, y, 0 * t + .012], 1); d = nrm(np.gradient(C, axis=0)); up = np.stack([-d[:, 1], d[:, 0], 0 * t], 1); P = np.stack([C - up * .021, C + up * .021], 1); o = fixwind([grid(P, np.tile([0, 0, 1.], (17, 2, 1)), t * L, np.array([0, .042]), mat='hide', rt=(0, .35, 3), col=(.20, .022, .014), dens=1.8)])
@@ -320,6 +320,9 @@ def fir():
     for a in range(4): q = np.array([(.13 * (1 if a in (0, 1) else -1), .115, .13 * (1 if a in (0, 2) else -1))]); e = q[0] * [1.25, 0, 1.25]; o += tube(np.array([q[0], e]), np.array([.018, .014]), 6, mat='pine', rt=PINE, dens=.8)
     rot(o, 'y', .3); return move(o, 2.10, 0, -1.62)
 def polyd(r, y): a = np.linspace(0, 2 * np.pi, 13)[:-1]; q = polygon(np.stack([r * np.cos(a), r * np.sin(a)], 1), 0, 1, mat='soot', rt=FLAT, dens=.6); axes(q, XR, (0, 0, -1), YR); return move(q, y=y)
+def side(pts, z0, z1, sg):
+    """the narrow wall round a shaped board (sg 1) or round a hole in it (-1)"""
+    p = np.concatenate([pts, pts[:1]]); t = nrm(np.gradient(p, axis=0)); n = np.stack([t[:, 1], -t[:, 0], 0 * t[:, 0]], 1) * sg; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; return fixwind([grid(np.stack([np.c_[p, np.full(len(p), z0)], np.c_[p, np.full(len(p), z1)]], 1), np.stack([n, n], 1), L, np.array([0, z1 - z0]), mat='pine', rt=PINE, dens=.7)])
 def chair():
     """a farmhouse chair: a carved back with a heart cut through it"""
     o = []; k = dict(mat='pine', rt=(0, .35, 0), col=(.95, .9, .85)); o += move(box(.44, .038, .42, .010, 'x', dens=1.4, **k), 0, .44, 0)
@@ -327,7 +330,7 @@ def chair():
         for sz in (-1, 1): o += tube(np.array([(sx * .15, .43, sz * .14), (sx * .19, .21, sz * .175), (sx * .215, 0, sz * .20)]), np.array([.020, .017, .013]), 6, dens=1., **k)
     c = Cv(.40, .47, 500); Xg, Yg = np.meshgrid(np.arange(c.nx) / 500 - .20, np.arange(c.ny) / 500); edge = .105 + .085 * ss(.0, .30, Yg) + .012 * np.cos(Yg / .47 * np.pi * 6) - .30 * np.maximum(Yg - .36, 0) ** 1.0 * 1.2; e = np.minimum(edge - np.abs(Xg), .47 - Yg - .10 * (np.abs(Xg) / .2) ** 2 * 1.4); hx, hy = np.abs(Xg) / .040, (Yg - .275) / .040; heart = ((hx * 1.15) ** 2 + hy ** 2 - 1) ** 3 - (hx * 1.15) ** 2 * hy ** 3 < 0; c.H = .012 * np.clip(np.minimum(e / .010, 1), 0, 1) ** .5; dh = ndi.distance_transform_edt(~heart) / 500; c.H += .004 * np.exp(-((dh - .014) / .004) ** 2)
     for s in (-1, 1): cv.scroll(c, (.20 + s * .070, .155), .036, math.pi / 2, s, .0050, 1.1, 1.2, 4, .010, 'rose'); cv.sprig(c, (.20 + s * .040, .345), math.pi / 2 - s * .7, .085, .0040, 6, .010, -.2 * s)
-    c.hole = (e < 0) | heart; f = relief(c.H, 500, 260, hole=c.hole, step=.003, edge=.05, cut=[(.20, .21, 52, 0), (.20, .272, 22, 1)], rim=.004, mat='pinecarve', rt=(0, .35, 0), dens=1.7); b = mat3(clone(f), np.diag([1, 1, -.4])); q = f + move(b, z=-.020); move(q, -.20, .455, 0); rot(q, 'x', -.17); move(q, 0, .030, -.165); o += q; return o
+    c.hole = (e < 0) | heart; f = relief(c.H, 500, 260, hole=c.hole, step=.003, edge=.05, cut=[(.20, .21, 60, 0, e < 0), (.20, .272, 24, 1, heart)], rim=.004, mat='pinecarve', rt=(0, .35, 0), dens=1.7); b = mat3(clone(f), np.diag([1, 1, -.4])); q = f + move(b, z=-.020); q += side(trace(e < 0, 500, (.20, .21), 60) / 500, -.0200, .0008, 1) + side(trace(heart, 500, (.20, .272), 24, True) / 500, -.0240, .0110, -1); move(q, -.20, .455, 0); rot(q, 'x', -.17); move(q, 0, .030, -.165); o += q; return o
 def lamp():
     """an oil lamp on a chain over the table"""
     x, y, z = LAMP; o = []; k = dict(mat='brass', rt=BR); o += lathe(path([(0, -.120), (.012, -.116), (.020, -.100), (.055, -.085), (.075, -.060), (.070, -.040), (.030, -.026), (.030, -.012), (.022, .0)]), 16, sharp=60, dens=1.8, **k); o += lathe(path([(.030, .160), (.200, .055), (.206, .050), (.200, .060), (.032, .170)]), 22, sharp=70, mat='enamel', rt=(0, .8, 3), col=(.030, .060, .040), dens=1.2); o += lathe(path([(.030, .1595), (.199, .0545)])[::-1], 22, mat='enamel', rt=FLAT, col=(.62, .56, .46), dens=1.2)

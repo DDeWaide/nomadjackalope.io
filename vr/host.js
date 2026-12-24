@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '63bd7ad2', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'd71b6d57', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -172,7 +172,8 @@ VR.rendererFor = id => { const r = VR.renderer, keep = { type: THREE.PCFShadowMa
 /* ---------- the headset ---------- */
 VR.enter = async (ar = false) => {
   const mode = ar ? 'immersive-ar' : 'immersive-vr', s = await navigator.xr.requestSession(mode, { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor', 'hand-tracking'] });
-  VR.ar = ar; VR.xr = s; seat.ready = false; await VR.renderer.xr.setSession(s); VR.renderer.xr.setFoveation(VR.tier.fov);
+  VR.ar = ar; VR.xr = s; seat.ready = false; await VR.renderer.xr.setSession(s); VR.renderer.xr.setFoveation(Math.min(1, VR.tier.fov + (VR.level ? steps[VR.level].fov : 0)));
+  { const rs = VR.renderer.xr.getReferenceSpace(); if (rs && rs.addEventListener) rs.addEventListener('reset', () => { seat.ready = false; }); }
   if (s.updateTargetFrameRate && s.supportedFrameRates && [...s.supportedFrameRates].includes(72)) s.updateTargetFrameRate(+VR.q.get('hz') || 72).catch(() => { });
   s.addEventListener('end', () => { VR.xr = null; VR.ar = false; seat.ready = false; VR.size(); VR.on && VR.on('left'); }); s.addEventListener('visibilitychange', () => { if (s.visibilityState !== 'visible') VR.on && VR.on('hidden'); }); VR.on && VR.on('entered'); return s;
 };
@@ -304,10 +305,10 @@ const inRig = (p, out) => out.set(p.x, p.y, p.z).applyMatrix4(VR.u.vrBox.value);
 /* ---------- the pointer on plates and cards ---------- */
 const caster = new THREE.Raycaster(), hitList = [];
 VR.uiHit = (ray, trig) => {
-  hitList.length = 0; if (ui.menu.mesh.visible && ui.menu.a > .5) hitList.push(ui.menu.mesh); if (ui.stats.mesh.visible && ui.stats.a > .5) hitList.push(ui.stats.mesh); if (VR.mode === 'doors' && ui.cards) hitList.push(...ui.cards.map(c => c.mesh)); if (!hitList.length) { ui.hover = -1; return null; }
+  hitList.length = 0; if (VR.mode === 'play' && ui.rail.mesh.visible) hitList.push(ui.rail.mesh); if (ui.menu.mesh.visible && ui.menu.a > .5) hitList.push(ui.menu.mesh); if (ui.stats.mesh.visible && ui.stats.a > .5) hitList.push(ui.stats.mesh); if (VR.mode === 'doors' && ui.cards) hitList.push(...ui.cards.map(c => c.mesh)); if (!hitList.length) { ui.hover = -1; return null; }
   const M = VR.toWorld; caster.ray.origin.copy(ray.o).applyMatrix4(M); caster.ray.direction.copy(ray.d).transformDirection(M); caster.near = 0; caster.far = 1e5; caster.layers.enableAll(); const h = caster.intersectObjects(hitList, false)[0]; let hov = -1, card = -1;
-  if (h && h.uv) { if (h.object === ui.menu.mesh) { const x = h.uv.x * ui.menu.W, y = (1 - h.uv.y) * ui.menu.H; hov = ui.buttons.findIndex(b => !b.off && x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h); if (hov !== ui.hover && hov >= 0) VR.buzz(.12, 12); if (trig && hov >= 0) { VR.buzz(.5, 28); ui.buttons[hov].f(); } } else if (h.object === ui.stats.mesh) { if (trig) VR.on && VR.on('stats'); } else { card = ui.cards.findIndex(c => c.mesh === h.object); if (card !== ui.card && card >= 0) VR.buzz(.15, 14); if (trig && card >= 0) { VR.buzz(.7, 40); ui.cards[card].f(); } } }
-  ui.hover = hov; ui.card = card; return h ? { t: h.distance / VR.S } : null;
+  if (h && h.uv) { if (h.object === ui.rail.mesh) { const on = h.uv.x > .85; ui.railHot = on; if (on && trig) { VR.buzz(.5, 28); VR.on && VR.on('pause'); } else if (!on) { ui.hover = ui.card = -1; return null; } } else if (h.object === ui.menu.mesh) { const x = h.uv.x * ui.menu.W, y = (1 - h.uv.y) * ui.menu.H; hov = ui.buttons.findIndex(b => !b.off && x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h); if (hov !== ui.hover && hov >= 0) VR.buzz(.12, 12); if (trig && hov >= 0) { VR.buzz(.5, 28); ui.buttons[hov].f(); } } else if (h.object === ui.stats.mesh) { if (trig) VR.on && VR.on('stats'); } else { card = ui.cards.findIndex(c => c.mesh === h.object); if (card !== ui.card && card >= 0) VR.buzz(.15, 14); if (trig && card >= 0) { VR.buzz(.7, 40); ui.cards[card].f(); } } }
+  if (!h || h.object !== ui.rail.mesh) ui.railHot = false; ui.hover = hov; ui.card = card; return h ? { t: h.distance / VR.S } : null;
 };
 ui.panel = (title, sub, list) => { ui.title = title; ui.sub = sub; ui.list = list; ui.buttons = []; ui.menu.key = null; ui.menuOn = !!list; };
 function drawMenu() {
@@ -337,6 +338,11 @@ function railKN(h, env) {
     const xd = W * .857; plaque(g, xd, p, W - xd - p, ph, ph * .16, k); const cx = xd + ph * .5, cy = p + ph * .5, r = ph * .38; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = '#0c1a38'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#c9a15a'; g.stroke(); g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r * .86, -Math.PI / 2, -Math.PI / 2 + t / 180 * Math.PI); g.closePath(); g.fillStyle = 'rgba(226,87,30,.85)'; g.fill(); const a = -Math.PI / 2 + t / 180 * Math.PI; g.lineWidth = 7; g.strokeStyle = '#ffd894'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r * .8, cy + Math.sin(a) * r * .8); g.stroke(); const left = Math.max(0, 6 - t / 30); words(g, left > .99 ? String(Math.ceil(left)) : '!', xd + ph * 1.16, p + ph * .4, F_(k, ph * .52, 1), k.gold, { al: 'center' }); words(g, left > .99 ? 'hours' : 'dawn', xd + ph * 1.16, p + ph * .8, F_(k, ph * .22, 0), k.dim, { al: 'center' }); });
 }
 const vA = new V3(), vB = new V3(); let sayKey = '', sayT = 0, tagKey = '';
+/* the red glass bauble that shows Krampus where the next child sleeps: over the house, or on the rim toward it */
+const bauble = new THREE.Group(); { const m = new THREE.ShaderMaterial({ vertexShader: 'attribute vec3 color; varying vec3 vC, vN, vV; void main(){ vC = color; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying vec3 vC, vN, vV; void main(){ vec3 n = normalize(vN), v = normalize(vV), r = reflect(-v, n); float f = pow(1. - max(dot(n, v), 0.), 3.), w = smoothstep(.80, .95, r.y) + .6 * smoothstep(.93, .985, dot(r, normalize(vec3(-.6, .35, .7)))) + .5 * smoothstep(.95, .99, dot(r, normalize(vec3(.75, .3, .5)))); vec3 c = vC * (.42 + .5 * max(n.y, 0.) + .25 * smoothstep(-.2, -.9, r.y)) + vec3(1., .78, .5) * w * .75 + vC * f * .9; gl_FragColor = vec4(pow(c, vec3(.75)), 1.); }' }); m.userData.vr = false; VR.raw(m);
+  const P = [], N = [], C = [], I = [], add = (g, col, y) => { const b = P.length / 3, p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i) + y, p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(...col); } for (const i of g.index.array) I.push(b + i); }; add(new THREE.SphereGeometry(.0135, 22, 16), [.86, .035, .03], 0); add(new THREE.CylinderGeometry(.0042, .0048, .0052, 10), [.82, .60, .24], .0152); add(new THREE.TorusGeometry(.0028, .0007, 5, 12), [.86, .66, .30], .0202); add(new THREE.CylinderGeometry(.0004, .0004, .05, 4), [.7, .55, .3], .047); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); bauble.add(new THREE.Mesh(g, m)); bauble.visible = false; bauble.a = 0; rigS.add(bauble); }
+const baubleTo = new V3();
+function hangBauble(h, dt) { const q = h && h.next ? h.next : null; bauble.a += ((q ? 1 : 0) - bauble.a) * (1 - Math.exp(-dt * 6)); bauble.visible = bauble.a > .02; if (!q) return null; inRig(q, vA); const m = Math.max(Math.abs(vA.x) / .56, Math.abs(vA.z) / .40); let far = null; if (m > 1) { vA.x /= m; vA.z /= m; vA.y = .062; far = Math.atan2(vA.x, vA.z); } else vA.y = Math.max(vA.y, 0) + .085; vA.y += .006 * Math.sin(VR.now * 2.4); if (bauble.a < .1 || baubleTo.distanceTo(vA) > .5) baubleTo.copy(vA); baubleTo.lerp(vA, 1 - Math.exp(-dt * 5)); bauble.position.copy(baubleTo); bauble.rotation.set(.08 * Math.sin(VR.now * 1.7), VR.now * .5, .10 * Math.sin(VR.now * 1.3)); bauble.scale.setScalar(bauble.a * (1.15 + .06 * Math.sin(VR.now * 4))); return far; }
 VR.uiStep = dt => {
   const g = VR.cur, on = VR.stage && g && (VR.mode === 'play' || VR.mode === 'pause'), h = on && g.hud ? g.hud() : null; VR.hudNow = h; if (h) (g.id === 'fp' ? railFP : railKN)(h, g.env); ui.rail.show(!!h, dt); const k = UIK[g ? g.id : 'host'], play = VR.mode === 'play';
   /* the banner over the miniature */
@@ -348,7 +354,7 @@ VR.uiStep = dt => {
   /* the ring that closes as the axe comes down: pull again when it meets the other */
   const q0 = h && play && h.ring && h.ring.on > 0 ? h.ring : null; if (q0) { ui.r1.draw(q0.good ? 'g' : 'w', (c, W, H) => { c.beginPath(); c.arc(W / 2, H / 2, W * .30, 0, 7); c.lineWidth = W * (q0.good ? .10 : .055); c.strokeStyle = q0.good ? '#ffd766' : 'rgba(255,243,220,.95)'; c.shadowColor = q0.good ? '#ffc850' : '#1e0f00'; c.shadowBlur = W * .08; c.stroke(); }); ui.r2.draw('r', (c, W, H) => { c.beginPath(); c.arc(W / 2, H / 2, W * .30, 0, 7); c.lineWidth = W * .05; c.strokeStyle = '#f3c566'; c.stroke(); }); for (const p of [ui.r1, ui.r2]) { inRig(q0, p.mesh.position); faceHead(p.mesh); } ui.r2.mesh.scale.setScalar(1 + q0.u * 1.9); } ui.r1.show(!!q0, dt, 40); ui.r2.show(!!q0 && !q0.good, dt, 40);
   /* arrows on the rim for what lies outside the chest */
-  const A = h && play && h.points ? h.points : []; ui.arrows.forEach((p, i) => { const q = A[i]; let show = false; if (q) { inRig(q, vA); const ox = Math.abs(vA.x) / .57, oz = Math.abs(vA.z) / .42, m = Math.max(ox, oz); if (m > 1) { show = true; const a = Math.atan2(vA.x, vA.z); p.draw(q.icon + icons(), (c, W, H) => { c.save(); c.translate(W / 2, H / 2); const im = VR.icon(g.env, q.sel, q.icon); c.beginPath(); c.moveTo(0, H * .49); c.lineTo(W * .16, H * .25); c.lineTo(-W * .16, H * .25); c.closePath(); c.fillStyle = q.col; c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(20,9,3,.8)'; c.stroke(); c.restore(); p.im = im; }); p.mesh.position.set(vA.x / m, .035 + .012 * Math.sin(VR.now * 3 + i), vA.z / m); p.mesh.rotation.set(-Math.PI / 2, 0, 0); p.mesh.rotation.z = a; if (!p.ic) { p.ic = new Plate(.045, .045, 1400, { order: 59, over: true }); } if (p.im) p.ic.draw(q.icon + icons(), (c, W, H) => { c.beginPath(); c.arc(W / 2, H / 2, W * .47, 0, 7); c.fillStyle = 'rgba(30,18,8,.85)'; c.fill(); pic(c, p.im, W * .06, H * .06, W * .88); }); p.ic.mesh.position.copy(p.mesh.position); p.ic.mesh.position.y += .004; faceHead(p.ic.mesh); } } p.show(show, dt, 8); if (p.ic) p.ic.show(show, dt, 8); });
+  const bf = hangBauble(h && play && g.id === 'kn' ? h : null, dt); const A = h && play && h.points ? h.points : bf !== null && h ? [{ x: h.next.x, y: h.next.y, z: h.next.z, icon: 'kn-way', col: '#e23a26', bare: 1 }] : []; ui.arrows.forEach((p, i) => { const q = A[i]; let show = false; if (q) { inRig(q, vA); const ox = Math.abs(vA.x) / .57, oz = Math.abs(vA.z) / .42, m = Math.max(ox, oz); if (m > 1) { show = true; const a = Math.atan2(vA.x, vA.z); p.draw(q.icon + icons(), (c, W, H) => { c.save(); c.translate(W / 2, H / 2); const im = q.sel ? VR.icon(g.env, q.sel, q.icon) : null; c.beginPath(); c.moveTo(0, H * .49); c.lineTo(W * .16, H * .25); c.lineTo(-W * .16, H * .25); c.closePath(); c.fillStyle = q.col; c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(20,9,3,.8)'; c.stroke(); c.restore(); p.im = im; }); p.mesh.position.set(vA.x / m, .035 + .012 * Math.sin(VR.now * 3 + i), vA.z / m); p.mesh.rotation.set(-Math.PI / 2, 0, 0); p.mesh.rotation.z = a; if (!p.ic) { p.ic = new Plate(.045, .045, 1400, { order: 59, over: true }); } if (p.im && !q.bare) p.ic.draw(q.icon + icons(), (c, W, H) => { c.beginPath(); c.arc(W / 2, H / 2, W * .47, 0, 7); c.fillStyle = 'rgba(30,18,8,.85)'; c.fill(); pic(c, p.im, W * .06, H * .06, W * .88); }); p.ic.mesh.position.copy(p.mesh.position); p.ic.mesh.position.y += .004; faceHead(p.ic.mesh); } } p.show(show, dt, 8); if (p.ic) p.ic.show(show && !(q && q.bare), dt, 8); });
   ui.menu.show(ui.menuOn, dt, 9); if (ui.menuOn) drawMenu();
 };
 
@@ -362,13 +368,13 @@ const Room = (() => {
   const shell = new T.Group(), table = new T.Group(), chest = new T.Group(); shell.name = 'room-shell'; table.name = 'room-table'; chest.name = 'room-chest';
   const pivot = [chest, new T.Group(), new T.Group(), new T.Group()]; pivot[1].position.set(0, LY, LZ); pivot[2].position.set(-HX, 0, HZ); pivot[3].position.set(HX, 0, HZ); for (let i = 1; i < 4; i++) chest.add(pivot[i]);
   const sky = [], cards = [], wings = [], V3 = (x, y, z) => new T.Vector3(x, y, z), clamp = (v, a, b) => v < a ? a : v > b ? b : v, sst = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
-  const part = [0, 1, 2, 3].map(() => new T.Matrix4()), turn = [0, 1, 2, 3].map(() => new T.Matrix3()), lit = new Float32Array(NC), smoke = new Float32Array(NC), want = { n: null };
+  const part = [0, 1, 2, 3, 4, 5].map(() => new T.Matrix4()), turn = [0, 1, 2, 3, 4, 5].map(() => new T.Matrix3()), lit = new Float32Array(NC), smoke = new Float32Array(NC), want = { n: null };
 
   /* values every shader shares */
   const U = {
     uTime: { value: 0 }, uOpen: { value: 0 }, uDH: { value: 0 }, uPart: { value: part }, uTurn: { value: turn }, uLit: { value: lit }, uSmoke: { value: smoke }, uWax: { value: 0 }, uRow: { value: new T.Vector2() },
     cCand: { value: V3() }, cLamp: { value: V3() }, cFire: { value: V3() }, cMoon: { value: V3() }, cIn: { value: V3() }, cWarm: { value: V3() }, uFl: { value: new T.Vector4(1, 1, 1, 1) },
-    uK: { value: 0 }, uKT: { value: 0 }, uTrip: { value: 0 }, uTint: { value: V3() }, uDawn: { value: 0 }, uHasSnap: { value: 0 }, tSnap: { value: null }, uEye0: { value: V3(0, H0 + .62, .92) }, uAx: { value: V3() }, uAy: { value: V3() }, uFloor: { value: H0 },
+    uK: { value: 0 }, uKT: { value: 0 }, uTrip: { value: 0 }, uTint: { value: V3() }, uAmb: { value: V3() }, uDawn: { value: 0 }, uHasSnap: { value: 0 }, tSnap: { value: null }, uEye0: { value: V3(0, H0 + .62, .92) }, uAx: { value: V3() }, uAy: { value: V3() }, uFloor: { value: H0 },
     tEnv: { value: null }, tDet: { value: null }, tPan: { value: null }, tWin: { value: null }, tLit: { value: null }, uLm: { value: V3(1, 1, 1) }
   };
   const KEYS = o => { const r = {}; for (const k in o) r[k] = o[k]; return r; };
@@ -380,27 +386,29 @@ const Room = (() => {
   /* the eye in the mesh's own space, whatever scale the host gives the player */
   const EYE = 'vec3 eyeHere(){ vec3 t = modelViewMatrix[3].xyz; return -(t * mat3(modelViewMatrix)) / dot(modelViewMatrix[0].xyz, modelViewMatrix[0].xyz); }';
   const NEAR_V = `
-    attribute vec4 aPos, aNrm, aMat; attribute vec2 aUv, aDet; uniform vec3 uLo, uS; uniform mat4 uPart[4]; uniform float uDH, uWax, uLit[10], uTime, uLi;
+    attribute vec4 aPos, aNrm, aMat; attribute vec2 aUv, aDet; uniform vec3 uLo, uS; uniform mat4 uPart[6]; uniform float uDH, uWax, uLit[10], uTime, uLi;
     varying vec2 vUv, vD; varying vec3 vP, vV; varying vec4 vM; varying float vI, vG; flat varying int vPart; ${EYE}
     void main(){ vec3 p = (aPos.xyz / 65534. + .5) * uS + uLo; int k = int(aPos.w + .5); vG = -1.; vPart = 0;
       #ifdef CHEST
-        if (k > 0 && k < 4) { p = (uPart[k] * vec4(p, 1.)).xyz; vPart = k; }
-        if (k > 3) { vG = uLit[k - 4]; p.y = mix(.34, p.y, uWax); vI = 0.; }
+        int j = k < 4 ? k : k > 13 ? k - 10 : 0; if (j > 0) { p = (uPart[j] * vec4(p, 1.)).xyz; vPart = j; }
+        if (k > 3 && k < 14) { vG = uLit[k - 4]; p.y = mix(.34, p.y, uWax); vI = 0.; }
       #else
         p.y -= aPos.w * uDH;
       #endif
       vP = p; vV = eyeHere() - p; vUv = aUv; vD = aDet * (1. / 4000.); vM = aMat; vI = max(aNrm.w, 0.); vI *= vI * uLi; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
   const LIGHTS = 'uniform vec3 cCand, cLamp, cFire, cMoon, cIn, cWarm; uniform float uTime;';
+  /* two light pictures: chest shut and chest open. Only while it opens are both read */
+  const LIGHT2 = 'if (uOpen <= .001) { L = texture2D(tLit0, vUv).rgb; L *= L * uLm0; } else { L = texture2D(tLit, vUv).rgb; L *= L * uLm; if (uOpen < .999) { vec3 l0 = texture2D(tLit0, vUv).rgb; L = mix(l0 * l0 * uLm0, L, uOpen); } }';
   const NEAR_F = `
-    uniform sampler2D tAlb, tNrm, tLit, tLit0, tDet; uniform samplerCube tEnv; uniform vec3 uLm, uLm0; uniform float uOpen, uTrip; uniform vec2 uRow; uniform mat3 uTurn[4]; uniform vec4 uFl; ${LIGHTS}
+    uniform sampler2D tAlb, tNrm, tLit, tLit0, tDet; uniform samplerCube tEnv; uniform vec3 uLm, uLm0; uniform vec3 uAmb; uniform float uOpen, uTrip; uniform vec2 uRow; uniform mat3 uTurn[6]; uniform vec4 uFl; ${LIGHTS}
     varying vec2 vUv, vD; varying vec3 vP, vV; varying vec4 vM; varying float vI, vG; flat varying int vPart; ${TONE}
     /* the nearest burning candle of a row, as a mirror sees it */
     float row(vec3 r, float sx, float last, float sh){ if (last < 0.) return 0.; vec3 a = vec3(sx, .441, -.40) - vP; float rz = r.z, ar = dot(r, a), t = (ar * rz - a.z) / max(1. - rz * rz, .02) / .20; a.z += clamp(floor(t + .5), 0., last) * .20; float d2 = dot(a, a), c = dot(a, r) * inversesqrt(d2); return exp2((c - 1.) * sh) / (.25 + 6. * d2); }
     void main(){
-      vec3 alb = texture2D(tAlb, vUv).rgb, L = texture2D(tLit, vUv).rgb; L *= L * uLm;
-      if (uOpen < .999) { vec3 l0 = texture2D(tLit0, vUv).rgb; l0 *= l0 * uLm0; L = mix(vec3(L.r, l0.rg), L, uOpen); }
+      vec3 alb = texture2D(tAlb, vUv).rgb, L; ${LIGHT2}
       vec3 det = texture2D(tDet, vD * (vM.z < .5 && vM.z > .2 ? 7. : 4.3)).rgb; float metal = vM.x, gloss = vM.y, d = vM.z < .2 ? det.r : vM.z < .9 ? det.g : det.b; alb *= .52 + .96 * d;
-      vec3 irr = cCand * L.r + cWarm * L.g + cMoon * L.b + cIn * vI, col = alb * irr * (1. - .62 * metal);
+      vec3 irr = cCand * L.r + cWarm * L.g + cMoon * L.b + cIn * vI, col = alb * (irr + uAmb * (.30 + .70 * min(dot(L, vec3(7.)), 1.))) * (1. - .55 * metal);
+      if (vM.z > .9 && gloss < .02 && vG < 0.) { vec3 n = uTurn[vPart] * (texture2D(tNrm, vUv).rgb * 2. - 1.), v = normalize(vV); float q = 1. - clamp(dot(n, v), 0., 1.); col += irr * vec3(.085, .030, .026) * q * q * smoothstep(-.02, .33, vP.y); }
       #ifndef FLAT
       if (gloss > .02) {
         vec3 n = texture2D(tNrm, vUv).rgb * 2. - 1.; n = normalize(uTurn[vPart] * n + (d - .5) * .10 * metal); vec3 v = normalize(vV); float nv = clamp(dot(n, v), 0., 1.); vec3 r = reflect(-v, n); float g = clamp(gloss + (d - .5) * .5, .05, .98), fr = 1. - nv; fr *= fr; fr *= fr * (1. - nv);
@@ -421,23 +429,22 @@ const Room = (() => {
     vec3 bow(float t){ return .5 + .5 * cos(6.28318 * (t + vec3(0., .33, .67))); }
     float tri(float x){ return abs(fract(x) - .5) * 2.; }
     vec3 kaleido(vec3 col, vec3 p, float shade){
-      vec3 d = normalize(p - uEye0); float cz = dot(d, uAx), r = acos(clamp(cz, -.9999, .9999)) * .31831; vec2 q = vec2(dot(d, vec3(1., 0., 0.)), dot(d, uAy));
-      const float SG = .628318; float ring = r * 5.2 + .10 * sin(uKT * .3), sw = mod(floor(ring), 2.) * 2. - 1., a = atan(q.y, q.x) + uKT * .045; a = abs(mod(a, SG) - SG * .5); float edge = .05 * sin(a * 20.);
-      float m = smoothstep(mix(1.10, .13, uK), mix(1.42, .30, uK), r + edge); if (m <= .002) return col;
-      float b = a + uKT * .03; vec2 w = vec2(cos(b), sin(b)) * (r * 1.7 + .04 * sin(uKT * .3)); vec3 kc;
-      if (uHasSnap > .5) { vec2 s = abs(mod(w + 1.5, 2.) - 1.); kc = texture2D(tSnap, s).rgb; kc *= kc; kc = hue(kc, .9 * sin(uKT * .2 + r * 6.)) * 1.5; }
-      else kc = vec3(0.);
-      /* leaded glass: petals and lozenges in the colours of the rainbow, thin dark lines between them */
-      float u1 = tri(w.x * 3.1 + .06 * uKT), u2 = tri(w.y * 4.3 - .05 * uKT), u3 = tri((w.x + w.y) * 2.4 + .03 * uKT), pet = abs(u1 - u2) + u3 * .6; vec3 glass = bow(r * 1.6 - uKT * .05 + pet * .35); glass *= glass * (.30 + .70 * smoothstep(.02, .12, abs(u1 - u2))) * (.35 + .65 * smoothstep(.03, .14, u3)) * (.5 + .5 * u1);
-      kc = mix(glass * .85, kc + glass * .10, uHasSnap); float l = .30 + 1.3 * shade; return mix(col, kc * l * .62, m * min(1., uK * 2.2) * .94); }`;
+      vec3 d = normalize(p - uEye0); float r = acos(clamp(dot(d, uAx), -.9999, .9999)) * .31831; const float SG = .628318;
+      float a0 = atan(dot(d, uAy), d.x), r0 = mix(1.05, .085, pow(uK, .42)), m = smoothstep(r0 - .07, r0 + .11, r + .022 * sin(a0 * 10. + uKT * .21) + .012 * sin(a0 * 20. - uKT * .33)); if (m <= .002) return col;
+      /* rings turn against each other, so the whole never seems to spin. Dark lead lines part them, as in a rose window */
+      float q = r * 4.4 - uKT * .012, i = floor(q), sw = mod(i, 2.) * 2. - 1., f = q - i, z = mod(i, 2.) < .5 ? f : 1. - f, a = abs(mod(a0 + sw * uKT * .040, SG) - SG * .5), b = a + uKT * .045 + i * .7; vec2 w = vec2(cos(b), sin(b)) * (.10 + .86 * z); vec3 kc; float px = fwidth(r) * 4.4 + .0008;
+      float u1 = tri(z * 2.6 + a * 1.9 - uKT * .031), u2 = tri(a * 4.7 + z * 1.3 + uKT * .043), u3 = tri(z * 4.1 - a * 3.1 + uKT * .027), l1 = abs(u1 - u2) * .30, l2 = abs(u2 - u3) * .22, web = smoothstep(.013 + px * 1.5, .004, l1) + .6 * smoothstep(.010 + px * 1.5, .002, l2); vec3 tint = bow(z * .55 + a * 1.1 + i * .23 - uKT * .036 + .16 * step(.5, u1) + .10 * step(.55, u2)), glass = tint * tint * (.62 + .5 * u1 * u2);
+      if (uHasSnap > .5) { kc = textureLod(tSnap, .5 + .48 * w, .4).rgb; kc *= kc; kc = hue(kc, .9 * sin(uKT * .20 + r * 5.)); kc = kc * (.70 + 1.0 * bow(r * 1.1 - uKT * .045)) * 1.15 + glass * .06; } else kc = glass * .55;
+      kc += (tint + vec3(.55, .42, .20)) * web * .16; kc *= .12 + .88 * smoothstep(.006, .006 + .016 + px, min(f, 1. - f)); kc *= .55 + .45 * smoothstep(0., .020 + px, a);
+      return mix(col, kc * (.22 + .92 * shade), m * .93); }`;
   const FAR_F = `
-    uniform sampler2D tAlb, tLit, tDet; uniform samplerCube tEnv; uniform vec3 uLm; uniform vec4 uFl; ${LIGHTS} ${KAL} ${TONE}
+    uniform sampler2D tAlb, tLit, tLit0, tDet; uniform samplerCube tEnv; uniform vec3 uLm, uLm0, uAmb; uniform float uOpen; uniform vec4 uFl; ${LIGHTS} ${KAL} ${TONE}
     varying vec2 vUv, vD; varying vec3 vP, vV, vN; varying vec4 vM;
     void main(){
-      vec3 alb = texture2D(tAlb, vUv).rgb, L = texture2D(tLit, vUv).rgb; L *= L * uLm; vec3 det = texture2D(tDet, vD * vec2(1.15, 1.55)).rgb; float d = vM.z < .2 ? det.r : .5 + (det.b - .5) * .6; alb *= .58 + .84 * d;
-      float fl = mix(uFl.x, uFl.w, smoothstep(-1.4, 1.4, vP.x)); vec3 lampc = cLamp + cCand * .10, irr = lampc * L.r + cFire * (fl * L.g) + cMoon * L.b, col = alb * irr * (1. - .5 * vM.x);
+      vec3 alb = texture2D(tAlb, vUv).rgb, L; ${LIGHT2} vec3 det = texture2D(tDet, vD * vec2(1.15, 1.55)).rgb; float d = vM.z < .2 ? det.r : .5 + (det.b - .5) * .6; alb *= .58 + .84 * d;
+      float fl = mix(uFl.x, uFl.w, smoothstep(-1.4, 1.4, vP.x)); vec3 lampc = cLamp * .5 + cCand * .5, irr = lampc * L.r + cFire * (fl * L.g) + cMoon * L.b, col = alb * (irr + uAmb * (.35 + .65 * min(dot(L, vec3(9.)), 1.))) * (1. - .5 * vM.x);
       if (vM.y > .55) { vec3 n = normalize(vN), v = normalize(vV), r = reflect(-v, n); float nv = clamp(dot(n, v), 0., 1.), fr = 1. - nv; fr *= fr; fr *= fr * (1. - nv); vec3 e = textureLod(tEnv, r, (1. - vM.y) * 6. + .6).rgb; e *= e; col += (mix(vec3(.05), alb * 1.3, vM.x) + fr * .5) * (cLamp * e.r + cFire * (fl * e.g) + cMoon * e.b) * 2.2 * clamp(dot(irr, vec3(4.)) + .15, 0., 1.); }
-      if (uK > .003) col = kaleido(col, vP, min(dot(irr, vec3(2.2)), .8)); else col += alb * uTint;
+      if (uK > .003) col = kaleido(col, vP, min(dot(irr, vec3(.42)), .9)); else col += alb * uTint;
       gl_FragColor = vec4(tone(col) + dither(), 1.); }`;
   /* things that shine: 0 the window's night, 1 embers, 2 lamp glass */
   const GLOW_V = `attribute vec4 aPos, aNrm, aMat; attribute vec2 aUv; uniform vec3 uLo, uS; varying vec3 vP, vV, vN; varying float vK; varying vec2 vUv; ${EYE}
@@ -523,12 +530,12 @@ const Room = (() => {
   async function load(base = '/vr/room/', onProgress = () => { }) {
     const J = await (await fetch(base + 'room.json')).json(); let done = 0; const all = Object.keys(J.pics).length + 2, tick = x => { onProgress(++done / all); return x; }; const v = '?v=' + J.v, P = {};
     const binP = fetch(base + J.bin + v).then(r => { if (!r.ok) throw new Error('Room mesh missing'); return r.arrayBuffer(); }).then(tick);
-    await Promise.all(Object.entries(J.pics).map(([k, o]) => (o.cube ? cube(base + o.f + v) : pic(base + o.f + v, o)).then(t => { P[k] = tick(t); }))); const bin = await binP, near = (n, def) => { const d = J.mesh[n], L = J.light[n]; return new T.ShaderMaterial({ defines: def, uniforms: { ...KEYS(U), ...box(d), tAlb: { value: P[n + '_a'] }, tNrm: { value: P[n + '_n'] }, tLit: { value: P[n + '_l'] }, tLit0: { value: P[n + '_l0'] }, uLm: { value: V3(...L.lo) }, uLm0: { value: V3(...L.lc) }, uLi: { value: L.li || 0 } }, vertexShader: NEAR_V, fragmentShader: NEAR_F }); }, far = n => new T.ShaderMaterial({ uniforms: { ...KEYS(U), ...box(J.mesh[n]), tAlb: { value: P[n + '_a'] }, tLit: { value: P[n + '_l'] }, uLm: { value: V3(...J.light[n].l) } }, vertexShader: FAR_V, fragmentShader: FAR_F });
+    await Promise.all(Object.entries(J.pics).map(([k, o]) => (o.cube ? cube(base + o.f + v) : pic(base + o.f + v, o)).then(t => { P[k] = tick(t); }))); const bin = await binP, near = (n, def) => { const d = J.mesh[n], L = J.light[n]; return new T.ShaderMaterial({ defines: def, uniforms: { ...KEYS(U), ...box(d), tAlb: { value: P[n + '_a'] }, tNrm: { value: P[n + '_n'] }, tLit: { value: P[n + '_l'] }, tLit0: { value: P[n + '_l0'] }, uLm: { value: V3(...L.lo) }, uLm0: { value: V3(...L.lc) }, uLi: { value: L.li || 0 } }, vertexShader: NEAR_V, fragmentShader: NEAR_F }); }, far = n => new T.ShaderMaterial({ uniforms: { ...KEYS(U), ...box(J.mesh[n]), tAlb: { value: P[n + '_a'] }, tLit: { value: P[n + '_l'] }, tLit0: { value: P[n + '_l0'] }, uLm: { value: V3(...J.light[n].lo) }, uLm0: { value: V3(...J.light[n].lc) } }, vertexShader: FAR_V, fragmentShader: FAR_F });
     U.tEnv.value = P.env; U.tDet.value = P.det; U.tPan.value = P.pan; U.tWin.value = P.win; const blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true; U.tSnap.value = blank; Room.blank = blank;
     add('chest', geom(J, bin, J.mesh.chest), near('chest', { CHEST: 1 }), chest); add('table', geom(J, bin, J.mesh.table), near('table', {}), table); add('shell', geom(J, bin, J.mesh.shell), far('shell'), shell); add('props', geom(J, bin, J.mesh.props), far('props'), shell);
     add('glow', geom(J, bin, J.mesh.glow), new T.ShaderMaterial({ uniforms: { ...KEYS(U), ...box(J.mesh.glow), uWin: { value: new T.Vector4(...J.win) } }, vertexShader: GLOW_V, fragmentShader: GLOW_F }), shell);
-    U.tLit = mats.chest.uniforms.tLit; U.uLm = mats.chest.uniforms.uLm; const pm = r => new T.ShaderMaterial({ uniforms: { ...KEYS(U), uRect: { value: new T.Vector4(...r) }, uArt: { value: 0 }, tArt: { value: blank }, uGain: { value: 1 } }, vertexShader: PAN_V, fragmentShader: PAN_F }), sm = () => new T.ShaderMaterial({ uniforms: KEYS(U), vertexShader: PAN_V, fragmentShader: SKY_F }), Q = J.panels, H = .34 + .065, HA = H + .015 + 1.02;
-    sky.push(flat(Q.skyB, sm(), 6, 3, [0, H / HA]), flat(Q.skyL, sm(), 6, 6, [(H + .015) / HA, 1])); cards.push(flat(Q.cardL, pm([0, 0, .5, .5]), 4, 2), flat(Q.cardR, pm([.5, 0, .5, .5]), 4, 2)); wings.push(flat(Q.wingL, pm([0, .5, .5, .5]), 4, 2), flat(Q.wingR, pm([.5, .5, .5, .5]), 4, 2));
+    U.tLit = mats.chest.uniforms.tLit; U.uLm = mats.chest.uniforms.uLm; const SHUT = { tLit: mats.chest.uniforms.tLit0, uLm: mats.chest.uniforms.uLm0 }, pm = (r, shut) => new T.ShaderMaterial({ uniforms: { ...KEYS(U), uRect: { value: new T.Vector4(...r) }, uArt: { value: 0 }, tArt: { value: blank }, uGain: { value: 1 }, ...(shut ? SHUT : {}) }, vertexShader: PAN_V, fragmentShader: PAN_F }), sm = () => new T.ShaderMaterial({ uniforms: KEYS(U), vertexShader: PAN_V, fragmentShader: SKY_F }), Q = J.panels, H = .34 + .065, HA = H + .015 + 1.02;
+    sky.push(flat(Q.skyB, sm(), 6, 3, [0, H / HA]), flat(Q.skyL, sm(), 6, 6, [(H + .015) / HA, 1])); cards.push(flat(Q.cardL, pm([0, 0, .5, .5], 1), 4, 2), flat(Q.cardR, pm([.5, 0, .5, .5], 1), 4, 2)); wings.push(flat(Q.wingL, pm([0, .5, .5, .5]), 4, 2), flat(Q.wingR, pm([.5, .5, .5, .5]), 4, 2));
     ['skyBack', 'skyLid'].forEach((n, i) => sky[i].name = 'room-' + n); ['cardLeft', 'cardRight'].forEach((n, i) => cards[i].name = 'room-' + n); ['wingLeft', 'wingRight'].forEach((n, i) => wings[i].name = 'room-' + n);
     const cl = []; J.candles.forEach((c, i) => { cl.push([[c[0], c[1] + J.ch * .985, c[2]], 0, i, (i * .37) % 1, 1], [[c[0], c[1] + J.ch * 1.05, c[2]], 1, i, (i * .37) % 1, 1], [[c[0], c[1] + J.ch * 1.03, c[2]], 2, i, (i * .37) % 1, 1]); }); flames(cl, chest, 'flames'); meshes.flames.visible = false; flames(J.fires, shell, 'fires');
     const t0 = Math.max(openT, 0); openT = -1; open(t0); if (!placed) setTable(H0); mood(9); onProgress(1); return Room;
@@ -538,12 +545,15 @@ const Room = (() => {
   let openT = -1, placed = false; const now = { lamp: 1, fire: 1, moon: 1, cand: 0, inn: 0, wax: 0 }, ic = V3(1, .75, .45);
   function setTable(H) { placed = true; U.uDH.value = H - H0; U.uFloor.value = H; shell.position.set(0, -H, 0); U.uEye0.value.set(0, H + .62, .92); const a = U.uAx.value.set(0, .10 - .62, -.92).normalize(); U.uAy.value.set(1, 0, 0).cross(a); }
   function open(t) {
-    t = clamp(t, 0, 1); if (t === openT) return; openT = t; matrices(t, part); pivot[1].rotation.x = -t * Math.PI / 2; pivot[2].rotation.y = -t * OPEN; pivot[3].rotation.y = t * OPEN; U.uOpen.value = sst(.15, .95, t);
+    t = clamp(t, 0, 1); if (t === openT) return; openT = t; matrices(t, part); lean(t); pivot[1].rotation.x = -t * Math.PI / 2; pivot[2].rotation.y = -t * OPEN; pivot[3].rotation.y = t * OPEN; U.uOpen.value = sst(.15, .95, t);
     for (const c of cards) c.visible = t < .72; for (const w of wings) w.visible = t > .22; for (const s of sky) s.visible = t > .01;
   }
+  /* carved frames for two pictures of .60 x .47 that lean on the shut chest; they leave the way the host's pictures do */
+  let framed = false; function frames(on) { framed = !!on; const t = openT; openT = -1; open(t); }
+  function lean(e) { const t = .5 - Math.sin(Math.asin(clamp(1 - 2 * e, -1, 1)) / 3), q = sst(0, .28, t), k = framed && q < 1 ? 1 - .25 * q : 0; for (let i = 4; i < 6; i++) part[i].makeScale(k, k, k).setPosition(0, -.5 * q * q, 0); }
   function candles(n) { want.n = n === null || n === undefined ? null : clamp(Math.round(n), 0, NC); }
   /* how bright each light is in each mood: lamp, fire, moon */
-  const MOOD = { doors: [1, 1, 1], fp: [.34, .80, .75], kn: [.16, .72, 1.15] }, WARM = { cand: [1, .50, .185], lamp: [1, .585, .265], fire: [1, .335, .085], moon: [.20, .37, .86] };
+  const MOOD = { doors: [1, 1, 1], fp: [.52, .95, .85], kn: [.34, .92, 1.25] }, WARM = { cand: [1, .50, .185], lamp: [1, .585, .265], fire: [1, .335, .085], moon: [.20, .37, .86] };
   let cur = MOOD.doors, trip = 0, night = 0;
   function mood(dt) {
     const k = 1 - Math.exp(-dt * 1.6), n = want.n; now.lamp += (cur[0] - now.lamp) * k; now.fire += (cur[1] - now.fire) * k; now.moon += (cur[2] * (1 + .35 * night) - now.moon) * k; now.wax += ((n === null ? 0 : 1) - now.wax) * (1 - Math.exp(-dt * 5)); if (dt > 5) { now.wax = n === null ? 0 : 1; now.lamp = cur[0]; now.fire = cur[1]; now.moon = cur[2]; }
@@ -552,18 +562,18 @@ const Room = (() => {
   }
   const fli = (t, a, b) => .5 * Math.sin(t * 7.3 * a + b) * Math.sin(t * 3.1 * a + b * 2.1) + .3 * Math.sin(t * 13.7 * a + b * 1.3) * Math.sin(t * 1.7 + b) + .2 * Math.sin(t * 23.1 * a + b * 3.7);
   function update(dt, s) {
-    const t = U.uTime.value = s.time % 3600; cur = MOOD[s.mood] || MOOD.doors; night = s.night || 0; trip += ((s.trip || 0) - trip) * Math.min(1, dt * 2); mood(Math.min(dt, .1));
+    const t = U.uTime.value = s.time % 3600, kq = 1 - Math.pow(1 - clamp(s.k || 0, 0, 1), 6); cur = MOOD[s.mood] || MOOD.doors; night = s.night || 0; trip += ((s.trip || 0) - trip) * Math.min(1, dt * 2); mood(Math.min(dt, .1));
     const calm = s.gentle ? .45 : 1, a = 1 + .10 * calm * fli(t, 1, 0), b = 1 + .10 * calm * fli(t, 1.13, 4.1), c = 1 + .06 * calm * fli(t, .8, 2.2), f = 1 + .17 * calm * fli(t, .62, 1.3) + .05 * Math.sin(t * .9); U.uFl.value.set(f, b, c, 1 + .05 * calm * fli(t, .9, 5.2)); const ab = (a + b) * .5, dn = U.uDawn.value = sst(.62, 1, night);
     U.cCand.value.set(...WARM.cand).multiplyScalar(EX.cand * now.cand * ab); U.cLamp.value.set(...WARM.lamp).multiplyScalar(EX.lamp * now.lamp * (1 + (c - 1) * .5)); U.cFire.value.set(...WARM.fire).multiplyScalar(EX.fire * now.fire); U.cMoon.value.set(.20 + .16 * dn, .37 + .08 * dn, .86 - .16 * dn).multiplyScalar(EX.moon * now.moon * (1 + .5 * dn));
-    U.cWarm.value.copy(U.cLamp.value).multiplyScalar(EX.near).addScaledVector(U.cFire.value, EX.nearFire * f);
+    U.uAmb.value.set(.0150, .0098, .0066).multiplyScalar(EX.amb * (.45 + .55 * now.lamp)); U.cWarm.value.copy(U.cLamp.value).multiplyScalar(EX.near).addScaledVector(U.cFire.value, EX.nearFire * f);
     /* the little world lights its box: snow blue, forest gold, or whatever the mushrooms say */
-    const w = trip * trip, h = t * .35; ic.set(s.mood === 'kn' ? .34 : 1, s.mood === 'kn' ? .50 : .74, s.mood === 'kn' ? 1 : .42); if (w > .001) { ic.x += (.5 + .5 * Math.sin(h) - ic.x) * w * .8; ic.y += (.5 + .5 * Math.sin(h + 2.1) - ic.y) * w * .8; ic.z += (.5 + .5 * Math.sin(h + 4.2) - ic.z) * w * .8; } U.cIn.value.copy(ic).multiplyScalar(EX.inner * U.uOpen.value * (s.mood === 'doors' ? .5 : 1) * (1 + 1.2 * Math.max(w, s.k || 0)));
-    const g = s.gentle ? 0 : clamp(s.k || 0, 0, 1); U.uK.value = g; U.uKT.value = t; U.uTrip.value = trip; const tk = s.gentle ? clamp(s.k || 0, 0, 1) : 0; U.uTint.value.set(.5 + .5 * Math.sin(h), .5 + .5 * Math.sin(h + 2.1), .5 + .5 * Math.sin(h + 4.2)).multiplyScalar(tk * .16);
+    const w = trip * trip, h = t * .35; ic.set(s.mood === 'kn' ? .34 : 1, s.mood === 'kn' ? .50 : .74, s.mood === 'kn' ? 1 : .42); if (w > .001) { ic.x += (.5 + .5 * Math.sin(h) - ic.x) * w * .8; ic.y += (.5 + .5 * Math.sin(h + 2.1) - ic.y) * w * .8; ic.z += (.5 + .5 * Math.sin(h + 4.2) - ic.z) * w * .8; } U.cIn.value.copy(ic).multiplyScalar(EX.inner * U.uOpen.value * (s.mood === 'doors' ? .5 : 1) * (1 + 1.2 * Math.max(w, kq)));
+    const g = s.gentle ? 0 : kq; U.uK.value = g; U.uKT.value = t; U.uTrip.value = trip; const tk = s.gentle ? kq : 0; U.uTint.value.set(.5 + .5 * Math.sin(h), .5 + .5 * Math.sin(h + 2.1), .5 + .5 * Math.sin(h + 4.2)).multiplyScalar(tk * .16);
     if (s.snap) { U.tSnap.value = s.snap.isTexture ? s.snap : s.snap.texture || Room.blank; U.uHasSnap.value = 1; } else U.uHasSnap.value = 0;
   }
   /* overall strength of each lamp. One place to make the room lighter or darker */
-  const EX = { cand: 1.5, lamp: 6.5, fire: 2.2, moon: 3.2, inner: 1.6, near: 1.0, nearFire: 1.4 };
-  return { shell, table, chest, load, setTable, open, sky, cards, wings, candles, update, artMaterial, EX, MOOD, uniforms: U, meshes, blank: null };
+  const EX = { cand: 3.2, lamp: 9.5, fire: 3.0, moon: 2.8, inner: 1.6, near: 1.15, nearFire: 1.4, amb: 2.8 };
+  return { shell, table, chest, load, setTable, open, sky, cards, wings, candles, frames, update, artMaterial, EX, MOOD, uniforms: U, meshes, blank: null };
 })();
 
 /* ---------- The evening: doors, opening, playing, pausing, the end ---------- */
@@ -585,8 +595,8 @@ VR.furnish = async tell => {
   Rm = typeof Room !== 'undefined' && VR.q.get('room') !== '0' ? Room : Stub; try { await Rm.load('/vr/room/', tell); } catch (e) { console.error('room', e); Rm = Stub; await Rm.load(); }
   for (const g of [Rm.shell, Rm.table, Rm.chest]) { g.traverse(m => { if (m.material) for (const q of [].concat(m.material)) if (q.userData.vr === undefined) q.userData.vr = false; }); rigS.add(g); } Rm.setTable(seat.H); Rm.shell.position.y = -seat.H; Rm.open(0); Rm.candles && Rm.candles(10);
   /* the two titles are framed pictures that lean on the closed chest */
-  rigS.add(topG); ui.cards = DOORS.map((d, i) => { const p = new Plate(.60, .47, 1400, { parent: topG, order: 30 }); d.im = new window.Image(); d.im.src = d.art; p.mat.depthWrite = true; p.mesh.position.set((i ? 1 : -1) * .325, .60, -.02); p.mesh.rotation.set(-.24, (i ? -1 : 1) * .20, 0, 'YXZ'); return { mesh: p.mesh, p, d, f: () => VR.choose(d.id) }; });
-  VR.rawAll(rigS); Rm.wings.forEach((m, i) => { m.material = wing[i].mat; }); VR.skyDef = Rm.sky.map(m => m.material);
+  rigS.add(topG); ui.cards = DOORS.map((d, i) => { const p = new Plate(.60, .47, 1400, { parent: topG, order: 30 }); d.im = new window.Image(); d.im.src = d.art; p.mat.depthWrite = true; p.mesh.position.set((i ? 1 : -1) * .325, Rm.frames ? .614 : .60, -.02); p.mesh.rotation.set(-.24, (i ? -1 : 1) * .20, 0, 'YXZ'); return { mesh: p.mesh, p, d, f: () => VR.choose(d.id) }; });
+  Rm.frames && Rm.frames(true); VR.rawAll(rigS); Rm.wings.forEach((m, i) => { m.material = wing[i].mat; }); VR.skyDef = Rm.sky.map(m => m.material);
 };
 /* the painted door */
 function drawCard(c, i) { const d = c.d, st = VR.state[d.id] || {}, hot = ui.card === i && VR.mode === 'doors'; c.p.draw([hot, st.f && Math.round(st.f * 40), st.err, st.ok, d.im.complete, icons()].join('|'), (g, W, H) => {
@@ -711,7 +721,7 @@ VR.offscreen = () => {
   ask().then(v => { can = v; look.hidden = false; VR.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; })); setInterval(VR.pageStep, 400); }
 
 /* ---------- Start ---------- */
-VR.load = async id => { while (!VR_GAMES[id]) await new Promise(r => setTimeout(r, 30)); const g = VR.games[id] || VR.make(id); if (!g.load) throw new Error('not built yet'); if (!g.loaded) { await g.load(f => VR.onLoad && VR.onLoad(id, f * .8)); if (!VR.hold || VR.q.get('warm')) await VR.warmGame(g, f => VR.onLoad && VR.onLoad(id, .8 + .2 * f)); g.loaded = true; } return g; };
+VR.load = async id => { while (!VR_GAMES[id]) await new Promise(r => setTimeout(r, 30)); const g = VR.games[id] || VR.make(id); if (!g.load) throw new Error('not built yet'); if (!g.loaded) { await g.load(f => VR.onLoad && VR.onLoad(id, f * .8)); if (VR.q.get('warm') !== '0' && (!VR.hold || VR.q.get('warm'))) await VR.warmGame(g, f => VR.onLoad && VR.onLoad(id, .8 + .2 * f)); g.loaded = true; } return g; };
 (async () => {
   VR.init(document.getElementById('c')); await VR.furnish(); VR.mode = 'doors'; VR.ready = true; if (VR.q.get('hold')) { VR.hold = true; return; }
   for (const f of ['700 20px "UnifrakturCook"', '20px "Fondamento"', '700 20px "Grenze Gotisch"', '20px "IM Fell English"', 'italic 20px "IM Fell English"', 'italic 20px "Fondamento"']) document.fonts.load(f).catch(() => { });

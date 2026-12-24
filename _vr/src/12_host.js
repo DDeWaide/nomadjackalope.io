@@ -33,7 +33,8 @@ VR.rendererFor = id => { const r = VR.renderer, keep = { type: THREE.PCFShadowMa
 /* ---------- the headset ---------- */
 VR.enter = async (ar = false) => {
   const mode = ar ? 'immersive-ar' : 'immersive-vr', s = await navigator.xr.requestSession(mode, { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor', 'hand-tracking'] });
-  VR.ar = ar; VR.xr = s; seat.ready = false; await VR.renderer.xr.setSession(s); VR.renderer.xr.setFoveation(VR.tier.fov);
+  VR.ar = ar; VR.xr = s; seat.ready = false; await VR.renderer.xr.setSession(s); VR.renderer.xr.setFoveation(Math.min(1, VR.tier.fov + (VR.level ? steps[VR.level].fov : 0)));
+  { const rs = VR.renderer.xr.getReferenceSpace(); if (rs && rs.addEventListener) rs.addEventListener('reset', () => { seat.ready = false; }); }
   if (s.updateTargetFrameRate && s.supportedFrameRates && [...s.supportedFrameRates].includes(72)) s.updateTargetFrameRate(+VR.q.get('hz') || 72).catch(() => { });
   s.addEventListener('end', () => { VR.xr = null; VR.ar = false; seat.ready = false; VR.size(); VR.on && VR.on('left'); }); s.addEventListener('visibilitychange', () => { if (s.visibilityState !== 'visible') VR.on && VR.on('hidden'); }); VR.on && VR.on('entered'); return s;
 };

@@ -8,13 +8,13 @@ const Room = (() => {
   const shell = new T.Group(), table = new T.Group(), chest = new T.Group(); shell.name = 'room-shell'; table.name = 'room-table'; chest.name = 'room-chest';
   const pivot = [chest, new T.Group(), new T.Group(), new T.Group()]; pivot[1].position.set(0, LY, LZ); pivot[2].position.set(-HX, 0, HZ); pivot[3].position.set(HX, 0, HZ); for (let i = 1; i < 4; i++) chest.add(pivot[i]);
   const sky = [], cards = [], wings = [], V3 = (x, y, z) => new T.Vector3(x, y, z), clamp = (v, a, b) => v < a ? a : v > b ? b : v, sst = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
-  const part = [0, 1, 2, 3].map(() => new T.Matrix4()), turn = [0, 1, 2, 3].map(() => new T.Matrix3()), lit = new Float32Array(NC), smoke = new Float32Array(NC), want = { n: null };
+  const part = [0, 1, 2, 3, 4, 5].map(() => new T.Matrix4()), turn = [0, 1, 2, 3, 4, 5].map(() => new T.Matrix3()), lit = new Float32Array(NC), smoke = new Float32Array(NC), want = { n: null };
 
   /* values every shader shares */
   const U = {
     uTime: { value: 0 }, uOpen: { value: 0 }, uDH: { value: 0 }, uPart: { value: part }, uTurn: { value: turn }, uLit: { value: lit }, uSmoke: { value: smoke }, uWax: { value: 0 }, uRow: { value: new T.Vector2() },
     cCand: { value: V3() }, cLamp: { value: V3() }, cFire: { value: V3() }, cMoon: { value: V3() }, cIn: { value: V3() }, cWarm: { value: V3() }, uFl: { value: new T.Vector4(1, 1, 1, 1) },
-    uK: { value: 0 }, uKT: { value: 0 }, uTrip: { value: 0 }, uTint: { value: V3() }, uDawn: { value: 0 }, uHasSnap: { value: 0 }, tSnap: { value: null }, uEye0: { value: V3(0, H0 + .62, .92) }, uAx: { value: V3() }, uAy: { value: V3() }, uFloor: { value: H0 },
+    uK: { value: 0 }, uKT: { value: 0 }, uTrip: { value: 0 }, uTint: { value: V3() }, uAmb: { value: V3() }, uDawn: { value: 0 }, uHasSnap: { value: 0 }, tSnap: { value: null }, uEye0: { value: V3(0, H0 + .62, .92) }, uAx: { value: V3() }, uAy: { value: V3() }, uFloor: { value: H0 },
     tEnv: { value: null }, tDet: { value: null }, tPan: { value: null }, tWin: { value: null }, tLit: { value: null }, uLm: { value: V3(1, 1, 1) }
   };
   const KEYS = o => { const r = {}; for (const k in o) r[k] = o[k]; return r; };
@@ -26,27 +26,29 @@ const Room = (() => {
   /* the eye in the mesh's own space, whatever scale the host gives the player */
   const EYE = 'vec3 eyeHere(){ vec3 t = modelViewMatrix[3].xyz; return -(t * mat3(modelViewMatrix)) / dot(modelViewMatrix[0].xyz, modelViewMatrix[0].xyz); }';
   const NEAR_V = `
-    attribute vec4 aPos, aNrm, aMat; attribute vec2 aUv, aDet; uniform vec3 uLo, uS; uniform mat4 uPart[4]; uniform float uDH, uWax, uLit[10], uTime, uLi;
+    attribute vec4 aPos, aNrm, aMat; attribute vec2 aUv, aDet; uniform vec3 uLo, uS; uniform mat4 uPart[6]; uniform float uDH, uWax, uLit[10], uTime, uLi;
     varying vec2 vUv, vD; varying vec3 vP, vV; varying vec4 vM; varying float vI, vG; flat varying int vPart; ${EYE}
     void main(){ vec3 p = (aPos.xyz / 65534. + .5) * uS + uLo; int k = int(aPos.w + .5); vG = -1.; vPart = 0;
       #ifdef CHEST
-        if (k > 0 && k < 4) { p = (uPart[k] * vec4(p, 1.)).xyz; vPart = k; }
-        if (k > 3) { vG = uLit[k - 4]; p.y = mix(.34, p.y, uWax); vI = 0.; }
+        int j = k < 4 ? k : k > 13 ? k - 10 : 0; if (j > 0) { p = (uPart[j] * vec4(p, 1.)).xyz; vPart = j; }
+        if (k > 3 && k < 14) { vG = uLit[k - 4]; p.y = mix(.34, p.y, uWax); vI = 0.; }
       #else
         p.y -= aPos.w * uDH;
       #endif
       vP = p; vV = eyeHere() - p; vUv = aUv; vD = aDet * (1. / 4000.); vM = aMat; vI = max(aNrm.w, 0.); vI *= vI * uLi; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
   const LIGHTS = 'uniform vec3 cCand, cLamp, cFire, cMoon, cIn, cWarm; uniform float uTime;';
+  /* two light pictures: chest shut and chest open. Only while it opens are both read */
+  const LIGHT2 = 'if (uOpen <= .001) { L = texture2D(tLit0, vUv).rgb; L *= L * uLm0; } else { L = texture2D(tLit, vUv).rgb; L *= L * uLm; if (uOpen < .999) { vec3 l0 = texture2D(tLit0, vUv).rgb; L = mix(l0 * l0 * uLm0, L, uOpen); } }';
   const NEAR_F = `
-    uniform sampler2D tAlb, tNrm, tLit, tLit0, tDet; uniform samplerCube tEnv; uniform vec3 uLm, uLm0; uniform float uOpen, uTrip; uniform vec2 uRow; uniform mat3 uTurn[4]; uniform vec4 uFl; ${LIGHTS}
+    uniform sampler2D tAlb, tNrm, tLit, tLit0, tDet; uniform samplerCube tEnv; uniform vec3 uLm, uLm0; uniform vec3 uAmb; uniform float uOpen, uTrip; uniform vec2 uRow; uniform mat3 uTurn[6]; uniform vec4 uFl; ${LIGHTS}
     varying vec2 vUv, vD; varying vec3 vP, vV; varying vec4 vM; varying float vI, vG; flat varying int vPart; ${TONE}
     /* the nearest burning candle of a row, as a mirror sees it */
     float row(vec3 r, float sx, float last, float sh){ if (last < 0.) return 0.; vec3 a = vec3(sx, .441, -.40) - vP; float rz = r.z, ar = dot(r, a), t = (ar * rz - a.z) / max(1. - rz * rz, .02) / .20; a.z += clamp(floor(t + .5), 0., last) * .20; float d2 = dot(a, a), c = dot(a, r) * inversesqrt(d2); return exp2((c - 1.) * sh) / (.25 + 6. * d2); }
     void main(){
-      vec3 alb = texture2D(tAlb, vUv).rgb, L = texture2D(tLit, vUv).rgb; L *= L * uLm;
-      if (uOpen < .999) { vec3 l0 = texture2D(tLit0, vUv).rgb; l0 *= l0 * uLm0; L = mix(vec3(L.r, l0.rg), L, uOpen); }
+      vec3 alb = texture2D(tAlb, vUv).rgb, L; ${LIGHT2}
       vec3 det = texture2D(tDet, vD * (vM.z < .5 && vM.z > .2 ? 7. : 4.3)).rgb; float metal = vM.x, gloss = vM.y, d = vM.z < .2 ? det.r : vM.z < .9 ? det.g : det.b; alb *= .52 + .96 * d;
-      vec3 irr = cCand * L.r + cWarm * L.g + cMoon * L.b + cIn * vI, col = alb * irr * (1. - .62 * metal);
+      vec3 irr = cCand * L.r + cWarm * L.g + cMoon * L.b + cIn * vI, col = alb * (irr + uAmb * (.30 + .70 * min(dot(L, vec3(7.)), 1.))) * (1. - .55 * metal);
+      if (vM.z > .9 && gloss < .02 && vG < 0.) { vec3 n = uTurn[vPart] * (texture2D(tNrm, vUv).rgb * 2. - 1.), v = normalize(vV); float q = 1. - clamp(dot(n, v), 0., 1.); col += irr * vec3(.085, .030, .026) * q * q * smoothstep(-.02, .33, vP.y); }
       #ifndef FLAT
       if (gloss > .02) {
         vec3 n = texture2D(tNrm, vUv).rgb * 2. - 1.; n = normalize(uTurn[vPart] * n + (d - .5) * .10 * metal); vec3 v = normalize(vV); float nv = clamp(dot(n, v), 0., 1.); vec3 r = reflect(-v, n); float g = clamp(gloss + (d - .5) * .5, .05, .98), fr = 1. - nv; fr *= fr; fr *= fr * (1. - nv);
@@ -67,23 +69,22 @@ const Room = (() => {
     vec3 bow(float t){ return .5 + .5 * cos(6.28318 * (t + vec3(0., .33, .67))); }
     float tri(float x){ return abs(fract(x) - .5) * 2.; }
     vec3 kaleido(vec3 col, vec3 p, float shade){
-      vec3 d = normalize(p - uEye0); float cz = dot(d, uAx), r = acos(clamp(cz, -.9999, .9999)) * .31831; vec2 q = vec2(dot(d, vec3(1., 0., 0.)), dot(d, uAy));
-      const float SG = .628318; float ring = r * 5.2 + .10 * sin(uKT * .3), sw = mod(floor(ring), 2.) * 2. - 1., a = atan(q.y, q.x) + uKT * .045; a = abs(mod(a, SG) - SG * .5); float edge = .05 * sin(a * 20.);
-      float m = smoothstep(mix(1.10, .13, uK), mix(1.42, .30, uK), r + edge); if (m <= .002) return col;
-      float b = a + uKT * .03; vec2 w = vec2(cos(b), sin(b)) * (r * 1.7 + .04 * sin(uKT * .3)); vec3 kc;
-      if (uHasSnap > .5) { vec2 s = abs(mod(w + 1.5, 2.) - 1.); kc = texture2D(tSnap, s).rgb; kc *= kc; kc = hue(kc, .9 * sin(uKT * .2 + r * 6.)) * 1.5; }
-      else kc = vec3(0.);
-      /* leaded glass: petals and lozenges in the colours of the rainbow, thin dark lines between them */
-      float u1 = tri(w.x * 3.1 + .06 * uKT), u2 = tri(w.y * 4.3 - .05 * uKT), u3 = tri((w.x + w.y) * 2.4 + .03 * uKT), pet = abs(u1 - u2) + u3 * .6; vec3 glass = bow(r * 1.6 - uKT * .05 + pet * .35); glass *= glass * (.30 + .70 * smoothstep(.02, .12, abs(u1 - u2))) * (.35 + .65 * smoothstep(.03, .14, u3)) * (.5 + .5 * u1);
-      kc = mix(glass * .85, kc + glass * .10, uHasSnap); float l = .30 + 1.3 * shade; return mix(col, kc * l * .62, m * min(1., uK * 2.2) * .94); }`;
+      vec3 d = normalize(p - uEye0); float r = acos(clamp(dot(d, uAx), -.9999, .9999)) * .31831; const float SG = .628318;
+      float a0 = atan(dot(d, uAy), d.x), r0 = mix(1.05, .085, pow(uK, .42)), m = smoothstep(r0 - .07, r0 + .11, r + .022 * sin(a0 * 10. + uKT * .21) + .012 * sin(a0 * 20. - uKT * .33)); if (m <= .002) return col;
+      /* rings turn against each other, so the whole never seems to spin. Dark lead lines part them, as in a rose window */
+      float q = r * 4.4 - uKT * .012, i = floor(q), sw = mod(i, 2.) * 2. - 1., f = q - i, z = mod(i, 2.) < .5 ? f : 1. - f, a = abs(mod(a0 + sw * uKT * .040, SG) - SG * .5), b = a + uKT * .045 + i * .7; vec2 w = vec2(cos(b), sin(b)) * (.10 + .86 * z); vec3 kc; float px = fwidth(r) * 4.4 + .0008;
+      float u1 = tri(z * 2.6 + a * 1.9 - uKT * .031), u2 = tri(a * 4.7 + z * 1.3 + uKT * .043), u3 = tri(z * 4.1 - a * 3.1 + uKT * .027), l1 = abs(u1 - u2) * .30, l2 = abs(u2 - u3) * .22, web = smoothstep(.013 + px * 1.5, .004, l1) + .6 * smoothstep(.010 + px * 1.5, .002, l2); vec3 tint = bow(z * .55 + a * 1.1 + i * .23 - uKT * .036 + .16 * step(.5, u1) + .10 * step(.55, u2)), glass = tint * tint * (.62 + .5 * u1 * u2);
+      if (uHasSnap > .5) { kc = textureLod(tSnap, .5 + .48 * w, .4).rgb; kc *= kc; kc = hue(kc, .9 * sin(uKT * .20 + r * 5.)); kc = kc * (.70 + 1.0 * bow(r * 1.1 - uKT * .045)) * 1.15 + glass * .06; } else kc = glass * .55;
+      kc += (tint + vec3(.55, .42, .20)) * web * .16; kc *= .12 + .88 * smoothstep(.006, .006 + .016 + px, min(f, 1. - f)); kc *= .55 + .45 * smoothstep(0., .020 + px, a);
+      return mix(col, kc * (.22 + .92 * shade), m * .93); }`;
   const FAR_F = `
-    uniform sampler2D tAlb, tLit, tDet; uniform samplerCube tEnv; uniform vec3 uLm; uniform vec4 uFl; ${LIGHTS} ${KAL} ${TONE}
+    uniform sampler2D tAlb, tLit, tLit0, tDet; uniform samplerCube tEnv; uniform vec3 uLm, uLm0, uAmb; uniform float uOpen; uniform vec4 uFl; ${LIGHTS} ${KAL} ${TONE}
     varying vec2 vUv, vD; varying vec3 vP, vV, vN; varying vec4 vM;
     void main(){
-      vec3 alb = texture2D(tAlb, vUv).rgb, L = texture2D(tLit, vUv).rgb; L *= L * uLm; vec3 det = texture2D(tDet, vD * vec2(1.15, 1.55)).rgb; float d = vM.z < .2 ? det.r : .5 + (det.b - .5) * .6; alb *= .58 + .84 * d;
-      float fl = mix(uFl.x, uFl.w, smoothstep(-1.4, 1.4, vP.x)); vec3 lampc = cLamp + cCand * .10, irr = lampc * L.r + cFire * (fl * L.g) + cMoon * L.b, col = alb * irr * (1. - .5 * vM.x);
+      vec3 alb = texture2D(tAlb, vUv).rgb, L; ${LIGHT2} vec3 det = texture2D(tDet, vD * vec2(1.15, 1.55)).rgb; float d = vM.z < .2 ? det.r : .5 + (det.b - .5) * .6; alb *= .58 + .84 * d;
+      float fl = mix(uFl.x, uFl.w, smoothstep(-1.4, 1.4, vP.x)); vec3 lampc = cLamp * .5 + cCand * .5, irr = lampc * L.r + cFire * (fl * L.g) + cMoon * L.b, col = alb * (irr + uAmb * (.35 + .65 * min(dot(L, vec3(9.)), 1.))) * (1. - .5 * vM.x);
       if (vM.y > .55) { vec3 n = normalize(vN), v = normalize(vV), r = reflect(-v, n); float nv = clamp(dot(n, v), 0., 1.), fr = 1. - nv; fr *= fr; fr *= fr * (1. - nv); vec3 e = textureLod(tEnv, r, (1. - vM.y) * 6. + .6).rgb; e *= e; col += (mix(vec3(.05), alb * 1.3, vM.x) + fr * .5) * (cLamp * e.r + cFire * (fl * e.g) + cMoon * e.b) * 2.2 * clamp(dot(irr, vec3(4.)) + .15, 0., 1.); }
-      if (uK > .003) col = kaleido(col, vP, min(dot(irr, vec3(2.2)), .8)); else col += alb * uTint;
+      if (uK > .003) col = kaleido(col, vP, min(dot(irr, vec3(.42)), .9)); else col += alb * uTint;
       gl_FragColor = vec4(tone(col) + dither(), 1.); }`;
   /* things that shine: 0 the window's night, 1 embers, 2 lamp glass */
   const GLOW_V = `attribute vec4 aPos, aNrm, aMat; attribute vec2 aUv; uniform vec3 uLo, uS; varying vec3 vP, vV, vN; varying float vK; varying vec2 vUv; ${EYE}
@@ -169,12 +170,12 @@ const Room = (() => {
   async function load(base = '/vr/room/', onProgress = () => { }) {
     const J = await (await fetch(base + 'room.json')).json(); let done = 0; const all = Object.keys(J.pics).length + 2, tick = x => { onProgress(++done / all); return x; }; const v = '?v=' + J.v, P = {};
     const binP = fetch(base + J.bin + v).then(r => { if (!r.ok) throw new Error('Room mesh missing'); return r.arrayBuffer(); }).then(tick);
-    await Promise.all(Object.entries(J.pics).map(([k, o]) => (o.cube ? cube(base + o.f + v) : pic(base + o.f + v, o)).then(t => { P[k] = tick(t); }))); const bin = await binP, near = (n, def) => { const d = J.mesh[n], L = J.light[n]; return new T.ShaderMaterial({ defines: def, uniforms: { ...KEYS(U), ...box(d), tAlb: { value: P[n + '_a'] }, tNrm: { value: P[n + '_n'] }, tLit: { value: P[n + '_l'] }, tLit0: { value: P[n + '_l0'] }, uLm: { value: V3(...L.lo) }, uLm0: { value: V3(...L.lc) }, uLi: { value: L.li || 0 } }, vertexShader: NEAR_V, fragmentShader: NEAR_F }); }, far = n => new T.ShaderMaterial({ uniforms: { ...KEYS(U), ...box(J.mesh[n]), tAlb: { value: P[n + '_a'] }, tLit: { value: P[n + '_l'] }, uLm: { value: V3(...J.light[n].l) } }, vertexShader: FAR_V, fragmentShader: FAR_F });
+    await Promise.all(Object.entries(J.pics).map(([k, o]) => (o.cube ? cube(base + o.f + v) : pic(base + o.f + v, o)).then(t => { P[k] = tick(t); }))); const bin = await binP, near = (n, def) => { const d = J.mesh[n], L = J.light[n]; return new T.ShaderMaterial({ defines: def, uniforms: { ...KEYS(U), ...box(d), tAlb: { value: P[n + '_a'] }, tNrm: { value: P[n + '_n'] }, tLit: { value: P[n + '_l'] }, tLit0: { value: P[n + '_l0'] }, uLm: { value: V3(...L.lo) }, uLm0: { value: V3(...L.lc) }, uLi: { value: L.li || 0 } }, vertexShader: NEAR_V, fragmentShader: NEAR_F }); }, far = n => new T.ShaderMaterial({ uniforms: { ...KEYS(U), ...box(J.mesh[n]), tAlb: { value: P[n + '_a'] }, tLit: { value: P[n + '_l'] }, tLit0: { value: P[n + '_l0'] }, uLm: { value: V3(...J.light[n].lo) }, uLm0: { value: V3(...J.light[n].lc) } }, vertexShader: FAR_V, fragmentShader: FAR_F });
     U.tEnv.value = P.env; U.tDet.value = P.det; U.tPan.value = P.pan; U.tWin.value = P.win; const blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true; U.tSnap.value = blank; Room.blank = blank;
     add('chest', geom(J, bin, J.mesh.chest), near('chest', { CHEST: 1 }), chest); add('table', geom(J, bin, J.mesh.table), near('table', {}), table); add('shell', geom(J, bin, J.mesh.shell), far('shell'), shell); add('props', geom(J, bin, J.mesh.props), far('props'), shell);
     add('glow', geom(J, bin, J.mesh.glow), new T.ShaderMaterial({ uniforms: { ...KEYS(U), ...box(J.mesh.glow), uWin: { value: new T.Vector4(...J.win) } }, vertexShader: GLOW_V, fragmentShader: GLOW_F }), shell);
-    U.tLit = mats.chest.uniforms.tLit; U.uLm = mats.chest.uniforms.uLm; const pm = r => new T.ShaderMaterial({ uniforms: { ...KEYS(U), uRect: { value: new T.Vector4(...r) }, uArt: { value: 0 }, tArt: { value: blank }, uGain: { value: 1 } }, vertexShader: PAN_V, fragmentShader: PAN_F }), sm = () => new T.ShaderMaterial({ uniforms: KEYS(U), vertexShader: PAN_V, fragmentShader: SKY_F }), Q = J.panels, H = .34 + .065, HA = H + .015 + 1.02;
-    sky.push(flat(Q.skyB, sm(), 6, 3, [0, H / HA]), flat(Q.skyL, sm(), 6, 6, [(H + .015) / HA, 1])); cards.push(flat(Q.cardL, pm([0, 0, .5, .5]), 4, 2), flat(Q.cardR, pm([.5, 0, .5, .5]), 4, 2)); wings.push(flat(Q.wingL, pm([0, .5, .5, .5]), 4, 2), flat(Q.wingR, pm([.5, .5, .5, .5]), 4, 2));
+    U.tLit = mats.chest.uniforms.tLit; U.uLm = mats.chest.uniforms.uLm; const SHUT = { tLit: mats.chest.uniforms.tLit0, uLm: mats.chest.uniforms.uLm0 }, pm = (r, shut) => new T.ShaderMaterial({ uniforms: { ...KEYS(U), uRect: { value: new T.Vector4(...r) }, uArt: { value: 0 }, tArt: { value: blank }, uGain: { value: 1 }, ...(shut ? SHUT : {}) }, vertexShader: PAN_V, fragmentShader: PAN_F }), sm = () => new T.ShaderMaterial({ uniforms: KEYS(U), vertexShader: PAN_V, fragmentShader: SKY_F }), Q = J.panels, H = .34 + .065, HA = H + .015 + 1.02;
+    sky.push(flat(Q.skyB, sm(), 6, 3, [0, H / HA]), flat(Q.skyL, sm(), 6, 6, [(H + .015) / HA, 1])); cards.push(flat(Q.cardL, pm([0, 0, .5, .5], 1), 4, 2), flat(Q.cardR, pm([.5, 0, .5, .5], 1), 4, 2)); wings.push(flat(Q.wingL, pm([0, .5, .5, .5]), 4, 2), flat(Q.wingR, pm([.5, .5, .5, .5]), 4, 2));
     ['skyBack', 'skyLid'].forEach((n, i) => sky[i].name = 'room-' + n); ['cardLeft', 'cardRight'].forEach((n, i) => cards[i].name = 'room-' + n); ['wingLeft', 'wingRight'].forEach((n, i) => wings[i].name = 'room-' + n);
     const cl = []; J.candles.forEach((c, i) => { cl.push([[c[0], c[1] + J.ch * .985, c[2]], 0, i, (i * .37) % 1, 1], [[c[0], c[1] + J.ch * 1.05, c[2]], 1, i, (i * .37) % 1, 1], [[c[0], c[1] + J.ch * 1.03, c[2]], 2, i, (i * .37) % 1, 1]); }); flames(cl, chest, 'flames'); meshes.flames.visible = false; flames(J.fires, shell, 'fires');
     const t0 = Math.max(openT, 0); openT = -1; open(t0); if (!placed) setTable(H0); mood(9); onProgress(1); return Room;
@@ -184,12 +185,15 @@ const Room = (() => {
   let openT = -1, placed = false; const now = { lamp: 1, fire: 1, moon: 1, cand: 0, inn: 0, wax: 0 }, ic = V3(1, .75, .45);
   function setTable(H) { placed = true; U.uDH.value = H - H0; U.uFloor.value = H; shell.position.set(0, -H, 0); U.uEye0.value.set(0, H + .62, .92); const a = U.uAx.value.set(0, .10 - .62, -.92).normalize(); U.uAy.value.set(1, 0, 0).cross(a); }
   function open(t) {
-    t = clamp(t, 0, 1); if (t === openT) return; openT = t; matrices(t, part); pivot[1].rotation.x = -t * Math.PI / 2; pivot[2].rotation.y = -t * OPEN; pivot[3].rotation.y = t * OPEN; U.uOpen.value = sst(.15, .95, t);
+    t = clamp(t, 0, 1); if (t === openT) return; openT = t; matrices(t, part); lean(t); pivot[1].rotation.x = -t * Math.PI / 2; pivot[2].rotation.y = -t * OPEN; pivot[3].rotation.y = t * OPEN; U.uOpen.value = sst(.15, .95, t);
     for (const c of cards) c.visible = t < .72; for (const w of wings) w.visible = t > .22; for (const s of sky) s.visible = t > .01;
   }
+  /* carved frames for two pictures of .60 x .47 that lean on the shut chest; they leave the way the host's pictures do */
+  let framed = false; function frames(on) { framed = !!on; const t = openT; openT = -1; open(t); }
+  function lean(e) { const t = .5 - Math.sin(Math.asin(clamp(1 - 2 * e, -1, 1)) / 3), q = sst(0, .28, t), k = framed && q < 1 ? 1 - .25 * q : 0; for (let i = 4; i < 6; i++) part[i].makeScale(k, k, k).setPosition(0, -.5 * q * q, 0); }
   function candles(n) { want.n = n === null || n === undefined ? null : clamp(Math.round(n), 0, NC); }
   /* how bright each light is in each mood: lamp, fire, moon */
-  const MOOD = { doors: [1, 1, 1], fp: [.34, .80, .75], kn: [.16, .72, 1.15] }, WARM = { cand: [1, .50, .185], lamp: [1, .585, .265], fire: [1, .335, .085], moon: [.20, .37, .86] };
+  const MOOD = { doors: [1, 1, 1], fp: [.52, .95, .85], kn: [.34, .92, 1.25] }, WARM = { cand: [1, .50, .185], lamp: [1, .585, .265], fire: [1, .335, .085], moon: [.20, .37, .86] };
   let cur = MOOD.doors, trip = 0, night = 0;
   function mood(dt) {
     const k = 1 - Math.exp(-dt * 1.6), n = want.n; now.lamp += (cur[0] - now.lamp) * k; now.fire += (cur[1] - now.fire) * k; now.moon += (cur[2] * (1 + .35 * night) - now.moon) * k; now.wax += ((n === null ? 0 : 1) - now.wax) * (1 - Math.exp(-dt * 5)); if (dt > 5) { now.wax = n === null ? 0 : 1; now.lamp = cur[0]; now.fire = cur[1]; now.moon = cur[2]; }
@@ -198,16 +202,16 @@ const Room = (() => {
   }
   const fli = (t, a, b) => .5 * Math.sin(t * 7.3 * a + b) * Math.sin(t * 3.1 * a + b * 2.1) + .3 * Math.sin(t * 13.7 * a + b * 1.3) * Math.sin(t * 1.7 + b) + .2 * Math.sin(t * 23.1 * a + b * 3.7);
   function update(dt, s) {
-    const t = U.uTime.value = s.time % 3600; cur = MOOD[s.mood] || MOOD.doors; night = s.night || 0; trip += ((s.trip || 0) - trip) * Math.min(1, dt * 2); mood(Math.min(dt, .1));
+    const t = U.uTime.value = s.time % 3600, kq = 1 - Math.pow(1 - clamp(s.k || 0, 0, 1), 6); cur = MOOD[s.mood] || MOOD.doors; night = s.night || 0; trip += ((s.trip || 0) - trip) * Math.min(1, dt * 2); mood(Math.min(dt, .1));
     const calm = s.gentle ? .45 : 1, a = 1 + .10 * calm * fli(t, 1, 0), b = 1 + .10 * calm * fli(t, 1.13, 4.1), c = 1 + .06 * calm * fli(t, .8, 2.2), f = 1 + .17 * calm * fli(t, .62, 1.3) + .05 * Math.sin(t * .9); U.uFl.value.set(f, b, c, 1 + .05 * calm * fli(t, .9, 5.2)); const ab = (a + b) * .5, dn = U.uDawn.value = sst(.62, 1, night);
     U.cCand.value.set(...WARM.cand).multiplyScalar(EX.cand * now.cand * ab); U.cLamp.value.set(...WARM.lamp).multiplyScalar(EX.lamp * now.lamp * (1 + (c - 1) * .5)); U.cFire.value.set(...WARM.fire).multiplyScalar(EX.fire * now.fire); U.cMoon.value.set(.20 + .16 * dn, .37 + .08 * dn, .86 - .16 * dn).multiplyScalar(EX.moon * now.moon * (1 + .5 * dn));
-    U.cWarm.value.copy(U.cLamp.value).multiplyScalar(EX.near).addScaledVector(U.cFire.value, EX.nearFire * f);
+    U.uAmb.value.set(.0150, .0098, .0066).multiplyScalar(EX.amb * (.45 + .55 * now.lamp)); U.cWarm.value.copy(U.cLamp.value).multiplyScalar(EX.near).addScaledVector(U.cFire.value, EX.nearFire * f);
     /* the little world lights its box: snow blue, forest gold, or whatever the mushrooms say */
-    const w = trip * trip, h = t * .35; ic.set(s.mood === 'kn' ? .34 : 1, s.mood === 'kn' ? .50 : .74, s.mood === 'kn' ? 1 : .42); if (w > .001) { ic.x += (.5 + .5 * Math.sin(h) - ic.x) * w * .8; ic.y += (.5 + .5 * Math.sin(h + 2.1) - ic.y) * w * .8; ic.z += (.5 + .5 * Math.sin(h + 4.2) - ic.z) * w * .8; } U.cIn.value.copy(ic).multiplyScalar(EX.inner * U.uOpen.value * (s.mood === 'doors' ? .5 : 1) * (1 + 1.2 * Math.max(w, s.k || 0)));
-    const g = s.gentle ? 0 : clamp(s.k || 0, 0, 1); U.uK.value = g; U.uKT.value = t; U.uTrip.value = trip; const tk = s.gentle ? clamp(s.k || 0, 0, 1) : 0; U.uTint.value.set(.5 + .5 * Math.sin(h), .5 + .5 * Math.sin(h + 2.1), .5 + .5 * Math.sin(h + 4.2)).multiplyScalar(tk * .16);
+    const w = trip * trip, h = t * .35; ic.set(s.mood === 'kn' ? .34 : 1, s.mood === 'kn' ? .50 : .74, s.mood === 'kn' ? 1 : .42); if (w > .001) { ic.x += (.5 + .5 * Math.sin(h) - ic.x) * w * .8; ic.y += (.5 + .5 * Math.sin(h + 2.1) - ic.y) * w * .8; ic.z += (.5 + .5 * Math.sin(h + 4.2) - ic.z) * w * .8; } U.cIn.value.copy(ic).multiplyScalar(EX.inner * U.uOpen.value * (s.mood === 'doors' ? .5 : 1) * (1 + 1.2 * Math.max(w, kq)));
+    const g = s.gentle ? 0 : kq; U.uK.value = g; U.uKT.value = t; U.uTrip.value = trip; const tk = s.gentle ? kq : 0; U.uTint.value.set(.5 + .5 * Math.sin(h), .5 + .5 * Math.sin(h + 2.1), .5 + .5 * Math.sin(h + 4.2)).multiplyScalar(tk * .16);
     if (s.snap) { U.tSnap.value = s.snap.isTexture ? s.snap : s.snap.texture || Room.blank; U.uHasSnap.value = 1; } else U.uHasSnap.value = 0;
   }
   /* overall strength of each lamp. One place to make the room lighter or darker */
-  const EX = { cand: 1.5, lamp: 6.5, fire: 2.2, moon: 3.2, inner: 1.6, near: 1.0, nearFire: 1.4 };
-  return { shell, table, chest, load, setTable, open, sky, cards, wings, candles, update, artMaterial, EX, MOOD, uniforms: U, meshes, blank: null };
+  const EX = { cand: 3.2, lamp: 9.5, fire: 3.0, moon: 2.8, inner: 1.6, near: 1.15, nearFire: 1.4, amb: 2.8 };
+  return { shell, table, chest, load, setTable, open, sky, cards, wings, candles, frames, update, artMaterial, EX, MOOD, uniforms: U, meshes, blank: null };
 })();
