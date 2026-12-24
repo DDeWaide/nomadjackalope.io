@@ -68,6 +68,7 @@ h1{font:800 clamp(48px,14.6vw,148px)/.86 var(--gothic);margin:0;letter-spacing:-
     <p>The fifth of December, 1763. Every child in the village goes into the sack before the bell tolls six.</p>
     <div id="loading"><div id="loadmsg">Lighting the candles</div><div id="load"><i></i></div></div>
     <button id="start" class="go" hidden>Begin the night</button>
+    <button id="fast" hidden></button>
     <p id="how" hidden></p>
     <p class="gore">Blood and gore. Not for small children.</p>
   </div>
@@ -153,6 +154,33 @@ body.keys .pad kbd{display:block;position:absolute;top:calc(100% + 5px);left:50%
 @media (hover:hover){.alt:hover{box-shadow:inset 0 0 0 2px var(--fire);color:#fff6e6}}
 #ends{display:flex;flex-wrap:wrap;gap:12px 16px;justify-content:center;align-items:center}
 @media (max-height:480px){#pause{display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;gap:12px 16px}#pause h2,#pause p{grid-column:1/-1;margin:0}#pause .alt{min-width:220px}}
+#fast{display:block;margin:10px auto 0;min-height:44px;padding:8px 14px;font:500 21px/1.2 var(--gothic);text-decoration:underline;text-decoration-color:rgba(255,183,90,.7);text-underline-offset:4px;text-shadow:0 1px 6px #081226}
+#fast span{font-family:var(--text);letter-spacing:.08em}
+#title #fast+#how{margin-top:4px}
+body.board #title,body.board #end{visibility:hidden}
+#board{z-index:7;justify-content:safe center;gap:14px;background:rgba(6,13,30,.86);overflow:auto;touch-action:pan-y}
+#board h2{font:800 clamp(40px,10vw,64px)/.92 var(--gothic);margin:0;text-shadow:0 0 40px rgba(255,150,60,.35)}
+#board p{margin:0;font-size:19px;max-width:34ch}
+#bNote{min-height:1.45em}
+#bTime b{font:700 1.25em/1 var(--gothic);color:var(--fire)}
+#bForm{display:grid;gap:10px;justify-items:center}
+#bForm div{display:flex;gap:10px;align-items:center}
+#bForm small{font-size:15px;opacity:.8}
+#bIni{width:148px;height:60px;padding:7px 0 0 .16em;border:0;border-radius:12px;background:rgba(234,241,251,.1);box-shadow:inset 0 0 0 2px rgba(234,241,251,.45);color:var(--fire);font:700 40px/1 var(--text);letter-spacing:.16em;text-align:center;text-transform:uppercase;user-select:text;-webkit-user-select:text;touch-action:auto}
+#bIni::placeholder{color:rgba(234,241,251,.3)}
+#bIni:focus{outline:0;box-shadow:inset 0 0 0 3px var(--fire)}
+#bForm .go{min-width:0;border-radius:999px;padding:14px 26px 16px}
+#bAdd:disabled{opacity:.55}
+#bList{list-style:none;margin:0;padding:0;width:min(400px,100%)}
+#bList li{display:flex;align-items:baseline;gap:10px;padding:4px 12px;border-radius:8px;font-size:21px;line-height:1.35;break-inside:avoid}
+#bList .rank{width:1.6em;text-align:right;opacity:.75;font:500 .95em/1 var(--gothic)}
+#bList .who{letter-spacing:.12em}
+#bList .dots{flex:1;border-bottom:2px dotted rgba(234,241,251,.24);transform:translateY(-4px)}
+#bList .time{font:700 1.08em/1 var(--gothic);font-variant-numeric:tabular-nums lining-nums}
+#bList li:first-child{color:var(--fire)}
+#bList li.me{background:rgba(168,15,20,.6);color:#fff6e6}
+@media (max-height:480px){#board{gap:8px}#board h2{font-size:36px}#bList{columns:2;column-gap:28px;width:min(660px,100%)}#bList li{font-size:18px;padding-block:2px}#bForm:not([hidden])~#bList{display:none}#fast{margin-top:4px}
+#title{padding-block:22px 12px}#title h1{font-size:min(14.6vw,76px)}#title p{max-width:none;margin-bottom:10px;font-size:17px}#title #how,#title .gore{margin-top:2px}#ends{flex-wrap:nowrap;gap:10px}#ends .go,#ends .alt{min-width:0;font-size:21px;padding-inline:20px}#end>div:last-child{gap:12px}#end{padding-block:16px}#end h2{font-size:52px}#end p{margin-top:6px;max-width:none}}
 #pause h2,#end h2{font:800 clamp(44px,10vw,84px)/.92 var(--gothic);margin:0;text-shadow:0 0 40px rgba(255,150,60,.35)}
 #end{justify-content:space-between;padding-block:clamp(24px,7vh,70px) clamp(22px,6vh,56px);background:linear-gradient(180deg,rgba(6,13,30,.8) 0,rgba(6,13,30,.12) 40%,rgba(6,13,30,.08) 52%,rgba(6,13,30,.88) 100%)}
 #end>div:last-child{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%}
@@ -165,7 +193,14 @@ body.keys .pad kbd{display:block;position:absolute;top:calc(100% + 5px);left:50%
 <section id="end" class="veil" hidden>
   <div><h2 id="eTitle"></h2><p id="eText"></p></div>
   <div><div id="tally"><div><span id="eKids"></span><small>children taken</small></div><div><span id="eFell"></span><small>villagers felled</small></div><div><span id="eWreck"></span><small>things smashed</small></div><div><span id="eTime"></span><small>time</small></div></div>
-  <div id="ends"><button id="again" class="go">Another night</button><button id="quit2" class="alt">Exit the game</button></div></div>
+  <div id="ends"><button id="mark" class="go" hidden>Add your time</button><button id="again" class="go">Another night</button><button id="fast2" class="alt" hidden>Fastest nights</button><button id="quit2" class="alt">Exit the game</button></div></div>
+</section>
+<section id="board" class="veil" role="dialog" aria-modal="true" aria-labelledby="bTitle" hidden>
+  <h2 id="bTitle">Fastest nights</h2>
+  <form id="bForm" hidden><p id="bTime"></p><div><input id="bIni" maxlength="3" placeholder="ABC" aria-label="Your three initials" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button id="bAdd" class="go">Add</button></div><small>Everyone can see your initials and time.</small></form>
+  <p id="bNote" role="status"></p>
+  <ol id="bList"></ol>
+  <button id="bClose" class="alt">Back</button>
 </section>
 
 <script src="/krampusnacht/three.min.js"></script>
@@ -173,6 +208,7 @@ body.keys .pad kbd{display:block;position:absolute;top:calc(100% + 5px);left:50%
 <script>
 /* ---------- 1. Helpers, painted textures, materials ---------- */
 const HOME = '/#krampusnacht'; // where Exit goes. The site build fills this in; empty means back to the title screen
+const SCORES = 'https://api.nomadjackalope.io/scores/krampusnacht'; // where the fastest nights are kept. The site build fills this in; empty means no board
 const VER = '?v=23910a38'; // the site build puts a stamp here, so a browser never mixes old pictures with a new page
 const T = THREE, TAU = Math.PI * 2;
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -1130,6 +1166,43 @@ function ambient(dt) { // fires, torches, drifting embers, soft shadows, dawn
 }
 </script>
 <script>
+/* ---------- 7b. The board: the fastest nights, kept on the studio's own little server (_api/ in the site repo) ----------
+   Only where SCORES is set. If the server does not answer, every button that leads here stays hidden. */
+const Board = {
+  on: false, run: null, n: 0, t: 0, top: null, of: 0, mine: null, from: null,
+  me: (() => { try { return JSON.parse(localStorage.getItem('krampusnacht.board')) || {}; } catch (e) { return {}; } })(),
+  keep() { try { localStorage.setItem('krampusnacht.board', JSON.stringify(this.me)); } catch (e) { } },
+  clock(t) { const s = t / 100, m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(2).padStart(5, '0'); },
+  async call(path, body) { const c = new AbortController(), w = setTimeout(() => c.abort(), 9000); try { const r = await fetch(SCORES + path, body ? { method: 'POST', body: JSON.stringify(body), signal: c.signal } : { signal: c.signal }); return Object.assign(await r.json(), { status: r.status }); } finally { clearTimeout(w); } },
+  take(d) { this.top = d.top; this.of = d.of; const f = $('fast'), a = d.top[0]; if (a) { const w = document.createElement('span'); w.textContent = a.who; f.replaceChildren('Fastest night: ', w, ' in ' + this.clock(a.t)); } else f.textContent = 'Fastest nights: none yet'; f.hidden = false; },
+  async load() { if (!SCORES) return; try { const d = await this.call(''); if (Array.isArray(d.top)) { this.take(d); if (this.on) this.draw(); } } catch (e) { } },
+  /* A night that begins gets a stamped ticket. With it the server can tell that a time is not shorter than it could have been. */
+  async begin() { this.run = null; const n = ++this.n; if (!SCORES) return; for (const wait of [0, 2, 5, 7]) { await new Promise(r => setTimeout(r, wait * 1000)); if (n !== this.n) return; try { const d = await this.call('/night', {}); if (d.run) { if (n === this.n) this.run = d.run; return; } } catch (e) { } } },
+  /* the buttons on the last screen */
+  ending(kind, t) {
+    const win = kind === 'win' && !!SCORES && !!this.top; this.t = Math.round(t * 100); $('mark').hidden = !(win && this.run); $('fast2').hidden = !this.top || !$('mark').hidden; $('again').className = $('mark').hidden ? 'go' : 'alt';
+    if (win && !this.run) $('eText').textContent += ' The board could not be reached, so this time can’t go on it.';
+  },
+  show(add, from) {
+    this.on = true; document.body.classList.add('board'); this.from = from; this.mine = null; $('board').hidden = false; $('bForm').hidden = !add; $('bNote').textContent = ''; $('bAdd').disabled = false; this.draw();
+    if (add) { $('bTime').innerHTML = `You took all ${KIDS_TOTAL} in <b>${this.clock(this.t)}</b>`; $('bIni').value = this.me.who || ''; $('bIni').focus(); $('bIni').select(); } else { $('bClose').focus({ preventScroll: true }); this.load(); }
+  },
+  close() { this.on = false; document.body.classList.remove('board'); $('board').hidden = true; $('bIni').blur(); const f = this.from && !this.from.hidden ? this.from : $('again'); if (f.offsetParent) f.focus({ preventScroll: true }); },
+  row(rank, r) { const li = document.createElement('li'); if (r.id === this.me.id) li.className = 'me'; for (const [c, x] of [['rank', rank], ['who', r.who], ['dots', ''], ['time', this.clock(r.t)]]) { const s = document.createElement('span'); s.className = c; s.textContent = x; li.appendChild(s); } return li; },
+  draw() { const l = $('bList'), top = this.top || []; l.replaceChildren(...top.map((r, i) => this.row(i + 1, r))); if (this.mine && this.mine.rank > top.length) l.appendChild(this.row(this.mine.rank, this.mine)); if (!top.length) $('bNote').textContent = $('bForm').hidden ? `Nobody is on the board yet. Take all ${KIDS_TOTAL} children before six to be the first.` : ''; },
+  async add() {
+    const who = $('bIni').value; if (who.length < 3) { $('bNote').textContent = 'Three letters, A to Z.'; $('bIni').focus(); return; } if (!this.me.dev) this.me.dev = Array.from({ length: 12 }, () => '0123456789abcdefghijklmnopqrstuvwxyz'[Math.random() * 36 | 0]).join(''); this.me.who = who; this.keep(); $('bAdd').disabled = true; $('bNote').textContent = 'Carving it in';
+    let d = {}; try { d = await this.call('', { who, t: this.t, run: this.run, dev: this.me.dev }); } catch (e) { } if (!this.on) return; $('bAdd').disabled = false;
+    if (d.status !== 200) { $('bNote').textContent = { rude: 'Pick three other letters.', initials: 'Three letters, A to Z.', ticket: 'This night could not be added.', time: 'This night could not be added.', used: 'This night is already on the board.', 'slow down': 'Too many tries. Wait a minute, then try again.' }[d.error] || 'The board could not be reached. Try again.'; return; }
+    this.me.id = d.id; this.keep(); this.mine = { id: d.id, who, t: d.t, rank: d.rank }; this.take(d); $('bForm').hidden = $('mark').hidden = true; $('fast2').hidden = false; $('again').className = 'go'; tellSite('board', 'time added'); this.draw(); const k = d.rank % 100, o = k > 3 && k < 21 ? 'th' : ['th', 'st', 'nd', 'rd'][k % 10] || 'th';
+    $('bNote').textContent = (d.t < this.t ? `Your best is still ${this.clock(d.t)}. ` : '') + (d.rank === 1 ? 'You have the fastest night of all.' : `You are ${d.rank}${o} of ${d.of}.`); $('bClose').focus({ preventScroll: true });
+  },
+};
+$('bIni').addEventListener('input', () => { const i = $('bIni'), v = i.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); if (i.value !== v) i.value = v; $('bNote').textContent = ''; });
+$('bForm').addEventListener('submit', e => { e.preventDefault(); if (!$('bAdd').disabled) Board.add(); });
+$('fast').onclick = () => Board.show(false, $('fast')); $('fast2').onclick = () => Board.show(false, $('fast2')); $('mark').onclick = () => Board.show(true, $('mark')); $('bClose').onclick = () => Board.close(); Board.load();
+</script>
+<script>
 /* ---------- 8. Camera, controls, HUD and the loop ---------- */
 const TOUCH = () => !document.body.classList.contains('keys');
 const cam = { x: 0, v: 3, hv: 8, hw: 8, drift: 0, tight: 0 };
@@ -1179,7 +1252,7 @@ const mpos = { x: 0, z: 0 };
 function steerMouse() { if (!mouse.on || stick.id !== null || G.mode !== 'play') return; if (mouse.ui) { In.x = In.z = 0; return; } mouseAt(mpos); const dx = mpos.x - K.x, dz = mpos.z - K.z, d = Math.hypot(dx, dz), f = clamp((d - .75) / 1.5); In.x = dx / (d || 1) * f; In.z = dz / (d || 1) * f; }
 function mouseMoved(e) { const far = Math.hypot(e.clientX - mouse.x, e.clientY - mouse.y); mouse.x = e.clientX; mouse.y = e.clientY; mouse.ui = !!e.target.closest('button'); if (!mouse.on) { mouse.went += far; if (performance.now() - mouse.keys > 900 && mouse.went > 30) mouse.on = true; } if (mouse.on) mouse.went = 0; }
 function click1() { mouseAt(mpos); const kid = reachable(); if (kid && !near(3.4).length) return grab(); attack(mpos); }
-addEventListener('keydown', e => { Snd.start(); if (e.metaKey || e.ctrlKey) return; const onBtn = G.mode !== 'play' && e.target.closest && e.target.closest('button'); if (/^(Arrow|Space|Key[WASDEJKPM]$)/.test(e.code) && !(onBtn && e.code === 'Space')) e.preventDefault(); if (G.mode === 'pause' && /^(ArrowUp|ArrowDown|KeyW|KeyS)$/.test(e.code)) { const b = [...$('pause').querySelectorAll('button')], i = b.indexOf(document.activeElement); b[(i + (/Up|W/.test(e.code) ? -1 : 1) + b.length) % b.length].focus(); return; } if (!document.body.classList.contains('keys') && /^(Arrow|Space|Key[WASDEJK]$)/.test(e.code)) { document.body.classList.add('keys'); howTo(); } if (e.repeat) return; In.keys[e.code] = 1; keysToMove(); if (G.mode === 'play') { if (e.code === 'Space' || e.code === 'KeyJ') { In.atk = 1; attack(mouse.on ? mouseAt(mpos) : null); } if (e.code === 'KeyE' || e.code === 'KeyK') grab(); } if (e.code === 'KeyP' || e.code === 'Escape') pause(); if (e.code === 'KeyM') sound(); if ((e.code === 'Enter' || e.code === 'Space') && G.mode === 'title' && document.activeElement !== $('start')) begin0(); });
+addEventListener('keydown', e => { Snd.start(); if (e.metaKey || e.ctrlKey) return; if (Board.on) { if (e.code === 'Escape') Board.close(); return; } const onBtn = G.mode !== 'play' && e.target.closest && e.target.closest('button'); if (/^(Arrow|Space|Key[WASDEJKPM]$)/.test(e.code) && !(onBtn && e.code === 'Space')) e.preventDefault(); if (G.mode === 'pause' && /^(ArrowUp|ArrowDown|KeyW|KeyS)$/.test(e.code)) { const b = [...$('pause').querySelectorAll('button')], i = b.indexOf(document.activeElement); b[(i + (/Up|W/.test(e.code) ? -1 : 1) + b.length) % b.length].focus(); return; } if (!document.body.classList.contains('keys') && /^(Arrow|Space|Key[WASDEJK]$)/.test(e.code)) { document.body.classList.add('keys'); howTo(); } if (e.repeat) return; In.keys[e.code] = 1; keysToMove(); if (G.mode === 'play') { if (e.code === 'Space' || e.code === 'KeyJ') { In.atk = 1; attack(mouse.on ? mouseAt(mpos) : null); } if (e.code === 'KeyE' || e.code === 'KeyK') grab(); } if (e.code === 'KeyP' || e.code === 'Escape') pause(); if (e.code === 'KeyM') sound(); if ((e.code === 'Enter' || e.code === 'Space') && G.mode === 'title' && !onBtn) begin0(); });
 addEventListener('keyup', e => { In.keys[e.code] = 0; keysToMove(); if (e.code === 'Space' || e.code === 'KeyJ') In.atk = 0; });
 addEventListener('blur', () => { mouse.on = false; mouse.went = 0; In.keys = {}; In.x = In.z = In.atk = 0; stick.id = null; restStick(); }); // a finger still down is picked up again on its next move
 function moveStick(x, y) { const dx = x - stick.x, dy = y - stick.y, d = Math.hypot(dx, dy), m = 50, q = Math.min(d, m) / (d || 1), f = d < 7 ? 0 : Math.min(1, d / 40); $('stick').firstElementChild.style.transform = `translate(${dx * q}px,${dy * q}px)`; In.x = dx / (d || 1) * f; In.z = dy / (d || 1) * f; if (d > 78) { const k = (d - 78) / d; stick.x += dx * k; stick.y += dy * k; placeStick(); } } // the stick follows a thumb that wanders off
@@ -1214,14 +1287,14 @@ function howTo() { const h = $('how'); h.hidden = false; h.innerHTML = TOUCH() ?
 
 /* --- starting and ending --- */
 const tellSite = (n, t) => { try { if (window.njStat) njStat('krampusnacht/' + n, 'Krampusnacht: ' + t); } catch (e) { } }; // visit counts, only on nomadjackalope.io
-function begin0() { if (G.mode !== 'title') return; tellSite('start', 'start'); Snd.start(); $('title').hidden = true; reset(); G.mode = 'play'; const s = hud.saved; if (s) { hud.saved = null; G.t = s.t; G.hp = s.hp; G.kills = s.kills; G.lastBell = Math.floor(G.t / NIGHT * 6); rooms.forEach((r, i) => { const n = s.kids[i]; while (r.kids.filter(k => k.st !== 'gone').length > n) { const k = r.kids.find(q => q.st !== 'gone'); k.st = 'gone'; k.root.removeFromParent(); G.kids++; } if (!n) village.houses[i].cleared = true; }); Stage.dims(); } $('hud').classList.add('on'); hud.dirty = 1; $('view').focus({ preventScroll: true }); Snd.play('bell', { n: 1 }); setTimeout(() => Snd.play('roar'), 900); say('Midnight', 'Find a lit house and go in'); populate(); for (let i = 0; i < 2; i++) spawn(9, 14, Math.PI); }
+function begin0() { if (G.mode !== 'title') return; tellSite('start', 'start'); Snd.start(); Board.begin(); $('title').hidden = true; reset(); G.mode = 'play'; const s = hud.saved; if (s) { hud.saved = null; G.t = s.t; G.hp = s.hp; G.kills = s.kills; G.lastBell = Math.floor(G.t / NIGHT * 6); rooms.forEach((r, i) => { const n = s.kids[i]; while (r.kids.filter(k => k.st !== 'gone').length > n) { const k = r.kids.find(q => q.st !== 'gone'); k.st = 'gone'; k.root.removeFromParent(); G.kids++; } if (!n) village.houses[i].cleared = true; }); Stage.dims(); } $('hud').classList.add('on'); hud.dirty = 1; $('view').focus({ preventScroll: true }); Snd.play('bell', { n: 1 }); setTimeout(() => Snd.play('roar'), 900); say('Midnight', 'Find a lit house and go in'); populate(); for (let i = 0; i < 2; i++) spawn(9, 14, Math.PI); }
 $('start').onclick = begin0; $('again').onclick = () => { $('end').hidden = true; G.mode = 'title'; begin0(); };
 function reset() {
   for (const f of foes) f.b.root.removeFromParent(); for (const l of loose) l.o.removeFromParent(); foes = []; loose = []; spurts = []; pools = []; Bodies.pend.length = Bodies.walls.length = 0; KN = Math.random() * 40 | 0; for (const p of [village, ...rooms]) { Bodies.clear(p); p.surf.fresh = true; p.surf.q.length = 0; } G.room = null; for (const r of rooms) fillRoom(r); for (const h of village.houses) h.cleared = false; Wreck.reset();
   Object.assign(G, { t: 0, hp: 100, kids: 0, kills: 0, scale: 1, slow: 0, trauma: 0, zoom: 0, hurt: 0, lastBell: 0, spawnT: 5, winT: 0, seen: {}, fade: null, pose: null }); cam.tight = 0; Object.assign(K, { x: 0, z: 9.6, vx: 0, vz: 0, rot: Math.PI, atk: null, queue: null, last: [], bloody: 0, door: null }); K.y = groundH(K.x, K.z); U.uGore.value = 0; kr.sackN = 0; kr.sackPop = 0; place(null); hud.dirty = 1; hud.a = -9;
 }
 function finish(kind) {
-  if (G.mode === 'end' || G.mode === 'ending') return; G.mode = 'ending'; tellSite(kind, { win: 'sack full', dawn: 'caught by dawn', mob: 'driven off' }[kind]); In.atk = 0; const t = G.t; setTimeout(() => { if (G.mode !== 'ending') return; Snd.play(kind === 'win' ? 'win' : 'lose'); if (kind === 'dawn') Snd.play('bell', { n: 5 }); cut(() => { place(null); foes.forEach(f => f.b.root.removeFromParent()); foes = []; K.x = 0; K.z = 8.6; K.y = groundH(0, 8.6); K.rot = .15; K.vx = K.vz = 0; G.pose = { a: { dur: 9, keys: [[0, kind === 'win' ? { c: [.05, 0, 0], h: [-.6, 0, 0], l: [-.7, 0, .9, -.6], r: [-.7, 0, -.9, -.6], j: [.9] } : { b: [-.2, .1, 0], c: [.6, 0, 0], h: [.15, .3, 0], l: [.1, 0, .2, -.3], r: [.1, 0, -.2, -.3], j: [.1] }]] }, t: 1 }; G.mode = 'end'; cam.drift = 0; G.snap = 1; if (kind === 'dawn') G.t = NIGHT; $('hud').classList.remove('on'); const m = Math.floor(t / 60), s = Math.floor(t % 60); $('eTitle').textContent = { win: 'The sack is full', dawn: 'Six o’clock', mob: 'Driven off' }[kind]; $('eText').textContent = { win: 'Not one child left in the village. The mountain is a long walk, and the sack is heavy.', dawn: `Dawn caught you with ${KIDS_TOTAL - G.kids} children still in their beds.`, mob: 'Enough pitchforks will turn even Krampus back to the mountain.' }[kind]; $('eKids').textContent = G.kids; $('eFell').textContent = G.kills; $('eWreck').textContent = G.smashed || 0; $('eTime').textContent = m + ':' + String(s).padStart(2, '0'); setTimeout(() => { if (G.mode === 'end') { $('end').hidden = false; $('again').focus({ preventScroll: true }); } }, 1500); }); }, kind === 'mob' ? 900 : 300); if (kind === 'mob') { G.slow = .8; Snd.play('growl', { long: 1 }); }
+  if (G.mode === 'end' || G.mode === 'ending') return; G.mode = 'ending'; tellSite(kind, { win: 'sack full', dawn: 'caught by dawn', mob: 'driven off' }[kind]); In.atk = 0; const t = G.t; setTimeout(() => { if (G.mode !== 'ending') return; Snd.play(kind === 'win' ? 'win' : 'lose'); if (kind === 'dawn') Snd.play('bell', { n: 5 }); cut(() => { place(null); foes.forEach(f => f.b.root.removeFromParent()); foes = []; K.x = 0; K.z = 8.6; K.y = groundH(0, 8.6); K.rot = .15; K.vx = K.vz = 0; G.pose = { a: { dur: 9, keys: [[0, kind === 'win' ? { c: [.05, 0, 0], h: [-.6, 0, 0], l: [-.7, 0, .9, -.6], r: [-.7, 0, -.9, -.6], j: [.9] } : { b: [-.2, .1, 0], c: [.6, 0, 0], h: [.15, .3, 0], l: [.1, 0, .2, -.3], r: [.1, 0, -.2, -.3], j: [.1] }]] }, t: 1 }; G.mode = 'end'; cam.drift = 0; G.snap = 1; if (kind === 'dawn') G.t = NIGHT; $('hud').classList.remove('on'); const m = Math.floor(t / 60), s = Math.floor(t % 60); $('eTitle').textContent = { win: 'The sack is full', dawn: 'Six o’clock', mob: 'Driven off' }[kind]; $('eText').textContent = { win: 'Not one child left in the village. The mountain is a long walk, and the sack is heavy.', dawn: `Dawn caught you with ${KIDS_TOTAL - G.kids} children still in their beds.`, mob: 'Enough pitchforks will turn even Krampus back to the mountain.' }[kind]; $('eKids').textContent = G.kids; $('eFell').textContent = G.kills; $('eWreck').textContent = G.smashed || 0; $('eTime').textContent = m + ':' + String(s).padStart(2, '0'); Board.ending(kind, t); setTimeout(() => { if (G.mode === 'end') { $('end').hidden = false; ($('mark').hidden ? $('again') : $('mark')).focus({ preventScroll: true }); } }, 1500); }); }, kind === 'mob' ? 900 : 300); if (kind === 'mob') { G.slow = .8; Snd.play('growl', { long: 1 }); }
 }
 
 /* --- the loop --- */

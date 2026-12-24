@@ -45,6 +45,7 @@ h1{font:800 clamp(48px,14.6vw,148px)/.86 var(--gothic);margin:0;letter-spacing:-
     <p>The fifth of December, 1763. Every child in the village goes into the sack before the bell tolls six.</p>
     <div id="loading"><div id="loadmsg">Lighting the candles</div><div id="load"><i></i></div></div>
     <button id="start" class="go" hidden>Begin the night</button>
+    <button id="fast" hidden></button>
     <p id="how" hidden></p>
   </div>
 </section>
@@ -129,6 +130,33 @@ body.keys .pad kbd{display:block;position:absolute;top:calc(100% + 5px);left:50%
 @media (hover:hover){.alt:hover{box-shadow:inset 0 0 0 2px var(--fire);color:#fff6e6}}
 #ends{display:flex;flex-wrap:wrap;gap:12px 16px;justify-content:center;align-items:center}
 @media (max-height:480px){#pause{display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;gap:12px 16px}#pause h2,#pause p{grid-column:1/-1;margin:0}#pause .alt{min-width:220px}}
+#fast{display:block;margin:10px auto 0;min-height:44px;padding:8px 14px;font:500 21px/1.2 var(--gothic);text-decoration:underline;text-decoration-color:rgba(255,183,90,.7);text-underline-offset:4px;text-shadow:0 1px 6px #081226}
+#fast span{font-family:var(--text);letter-spacing:.08em}
+#title #fast+#how{margin-top:4px}
+body.board #title,body.board #end{visibility:hidden}
+#board{z-index:7;justify-content:safe center;gap:14px;background:rgba(6,13,30,.86);overflow:auto;touch-action:pan-y}
+#board h2{font:800 clamp(40px,10vw,64px)/.92 var(--gothic);margin:0;text-shadow:0 0 40px rgba(255,150,60,.35)}
+#board p{margin:0;font-size:19px;max-width:34ch}
+#bNote{min-height:1.45em}
+#bTime b{font:700 1.25em/1 var(--gothic);color:var(--fire)}
+#bForm{display:grid;gap:10px;justify-items:center}
+#bForm div{display:flex;gap:10px;align-items:center}
+#bForm small{font-size:15px;opacity:.8}
+#bIni{width:148px;height:60px;padding:7px 0 0 .16em;border:0;border-radius:12px;background:rgba(234,241,251,.1);box-shadow:inset 0 0 0 2px rgba(234,241,251,.45);color:var(--fire);font:700 40px/1 var(--text);letter-spacing:.16em;text-align:center;text-transform:uppercase;user-select:text;-webkit-user-select:text;touch-action:auto}
+#bIni::placeholder{color:rgba(234,241,251,.3)}
+#bIni:focus{outline:0;box-shadow:inset 0 0 0 3px var(--fire)}
+#bForm .go{min-width:0;border-radius:999px;padding:14px 26px 16px}
+#bAdd:disabled{opacity:.55}
+#bList{list-style:none;margin:0;padding:0;width:min(400px,100%)}
+#bList li{display:flex;align-items:baseline;gap:10px;padding:4px 12px;border-radius:8px;font-size:21px;line-height:1.35;break-inside:avoid}
+#bList .rank{width:1.6em;text-align:right;opacity:.75;font:500 .95em/1 var(--gothic)}
+#bList .who{letter-spacing:.12em}
+#bList .dots{flex:1;border-bottom:2px dotted rgba(234,241,251,.24);transform:translateY(-4px)}
+#bList .time{font:700 1.08em/1 var(--gothic);font-variant-numeric:tabular-nums lining-nums}
+#bList li:first-child{color:var(--fire)}
+#bList li.me{background:rgba(168,15,20,.6);color:#fff6e6}
+@media (max-height:480px){#board{gap:8px}#board h2{font-size:36px}#bList{columns:2;column-gap:28px;width:min(660px,100%)}#bList li{font-size:18px;padding-block:2px}#bForm:not([hidden])~#bList{display:none}#fast{margin-top:4px}
+#title{padding-block:22px 12px}#title h1{font-size:min(14.6vw,76px)}#title p{max-width:none;margin-bottom:10px;font-size:17px}#title #how,#title .gore{margin-top:2px}#ends{flex-wrap:nowrap;gap:10px}#ends .go,#ends .alt{min-width:0;font-size:21px;padding-inline:20px}#end>div:last-child{gap:12px}#end{padding-block:16px}#end h2{font-size:52px}#end p{margin-top:6px;max-width:none}}
 #pause h2,#end h2{font:800 clamp(44px,10vw,84px)/.92 var(--gothic);margin:0;text-shadow:0 0 40px rgba(255,150,60,.35)}
 #end{justify-content:space-between;padding-block:clamp(24px,7vh,70px) clamp(22px,6vh,56px);background:linear-gradient(180deg,rgba(6,13,30,.8) 0,rgba(6,13,30,.12) 40%,rgba(6,13,30,.08) 52%,rgba(6,13,30,.88) 100%)}
 #end>div:last-child{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%}
@@ -141,7 +169,14 @@ body.keys .pad kbd{display:block;position:absolute;top:calc(100% + 5px);left:50%
 <section id="end" class="veil" hidden>
   <div><h2 id="eTitle"></h2><p id="eText"></p></div>
   <div><div id="tally"><div><span id="eKids"></span><small>children taken</small></div><div><span id="eFell"></span><small>villagers felled</small></div><div><span id="eWreck"></span><small>things smashed</small></div><div><span id="eTime"></span><small>time</small></div></div>
-  <div id="ends"><button id="again" class="go">Another night</button><button id="quit2" class="alt">Exit the game</button></div></div>
+  <div id="ends"><button id="mark" class="go" hidden>Add your time</button><button id="again" class="go">Another night</button><button id="fast2" class="alt" hidden>Fastest nights</button><button id="quit2" class="alt">Exit the game</button></div></div>
+</section>
+<section id="board" class="veil" role="dialog" aria-modal="true" aria-labelledby="bTitle" hidden>
+  <h2 id="bTitle">Fastest nights</h2>
+  <form id="bForm" hidden><p id="bTime"></p><div><input id="bIni" maxlength="3" placeholder="ABC" aria-label="Your three initials" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button id="bAdd" class="go">Add</button></div><small>Everyone can see your initials and time.</small></form>
+  <p id="bNote" role="status"></p>
+  <ol id="bList"></ol>
+  <button id="bClose" class="alt">Back</button>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>

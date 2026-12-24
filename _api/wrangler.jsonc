@@ -1,0 +1,11 @@
+{
+  // The live service on Cloudflare. "npx wrangler dev" in this folder runs a private copy on this computer.
+  "name": "nomadjackalope-api",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "api.nomadjackalope.io", "custom_domain": true }],
+  "d1_databases": [{ "binding": "DB", "database_name": "nomadjackalope", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  // at most 30 posts a minute from one address
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }]
+}

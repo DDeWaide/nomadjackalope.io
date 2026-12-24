@@ -1,5 +1,6 @@
 /* ---------- 1. Helpers, painted textures, materials ---------- */
 const HOME = ''; // where Exit goes. The site build fills this in; empty means back to the title screen
+const SCORES = ''; // where the fastest nights are kept. The site build fills this in; empty means no board
 const VER = ''; // the site build puts a stamp here, so a browser never mixes old pictures with a new page
 const T = THREE, TAU = Math.PI * 2;
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);

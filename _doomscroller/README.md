@@ -7,7 +7,7 @@ Doomscroller is the news game at https://nomadjackalope.io/doomscroller/. Each e
 | `engine/page_head.html`, `engine/page_tail.html` | The page around the game: styles, the CRT and keys, the notes strip and the episode list |
 | `engine/src/NN_*.js` | Engine modules. The build joins them in file-name order inside one function. A new module must sort before `17_main.js` |
 | `engine/src/05_pack_NNN.js` | One data pack per episode (EP001 and EP002 share `05_pack_001_002.js`). Each one ends with `PACKS.push(EPNNN)` |
-| `tools/` | Build, site build, tests and bots, the module splitter, the share-image maker, and the ratings Worker |
+| `tools/` | Build, site build, tests and bots, the module splitter, and the share-image maker |
 | `pitch-deck/` | The Saturday brief's look: `deck.css`, a cover, one pitch slide and the approve slide |
 | `../doomscroller/` | The live page: `index.html`, `og.png`, icons and `fonts/` |
 
@@ -82,7 +82,7 @@ git pull --ff-only && git add doomscroller/index.html _doomscroller && git commi
 
 ## Ratings service
 
-The code is in `tools/ratings_worker.js`, a Cloudflare Worker with one D1 table holding a total and a count per episode. The setup steps are at the top of that file. **Status: not set up yet** as of Dec 5, 2026. Until it is, ratings stay on each player's device and show up as GoatCounter events.
+The ratings are kept by the studio's server, a Cloudflare Worker in `_api/` at the top of this repo. Its README says how it is set up. While it does not answer, ratings stay on each player's device and show up as GoatCounter events.
 
 ## Episodes
 

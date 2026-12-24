@@ -41,6 +41,7 @@ h, n = re.subn(r'<script src="https://cdn\.jsdelivr\.net/npm/three@[^"]*"></scri
 swap('<section id="title" class="veil boot">', '<section id="title" class="veil boot">\n  <a class="studio" href="/">NomadJackalope</a>')
 swap('<p id="how" hidden></p>', '<p id="how" hidden></p>\n    <p class="gore">Blood and gore. Not for small children.</p>')
 swap("const HOME = '';", "const HOME = '/#krampusnacht';")   # Exit goes back to the game's stop on the front page
+swap("const SCORES = '';", "const SCORES = 'https://api.nomadjackalope.io/scores/krampusnacht';")   # the board, see _api/
 swap('</body>', '<script src="/stats.js" async></script>\n</body>')
 left = [u for u in re.findall(r'https://[^\s"\')]+', h) if 'nomadjackalope.io' not in u]; print('outside addresses left:', left)
 (out / 'index.html').write_text(h); print('built', out / 'index.html', len(h))

@@ -35,6 +35,13 @@ New pictures are only needed when the village or a room changes. The village tak
 - `pause()`, `unpause()` and `quit()` are in `src/08_main.js`, the menu itself in `src/00_shell.html`. Pausing stops the clock and all sound.
 - `HOME` in `src/01_core.js` says where "Exit the game" goes. Empty means the title screen, which is right for the artifact. `tools/build_site.py` sets it to `/#krampusnacht`, the game's stop on the front page.
 
+## Leaderboard
+
+- `src/07b_board.js` is the screen, `_api/` the server that keeps the times. `SCORES` in `src/01_core.js` is the server's address: `tools/build_site.py` fills it in, and the artifact has none, so it shows no board.
+- `begin()` fetches a ticket when a night starts. After a win, "Add your time" sends it back with the time and the initials.
+- If the server does not answer when the page opens, every button that leads to the board stays hidden.
+- Test: `npx wrangler dev --port 8787` in `_api/`, then `python3 test/board.py 0` (then `1` for a phone, `2` for a phone on its side).
+
 ## Music
 
 Real carols, all long out of copyright, arranged in `audio/score.py` and played by recorded instruments. An AI music model was tried first and did not play the actual tunes.
