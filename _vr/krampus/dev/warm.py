@@ -1,0 +1,19 @@
+"""Does anything get compiled or sent to the chip while a night is played? python warm.py"""
+from lab import *
+class L2(Lab): pass
+JS=r"""async()=>{ VR.hold=true; const rd=VR.renderer, gl=VR.gl, out={}; const t0=performance.now(); let sent=0, pix=0, big=[]; const cnt=(f,w)=>{ const o=gl[f].bind(gl); gl[f]=(...a)=>{ sent++; const im=a[a.length-1]; const W=im&&im.width||a[3]||0,H=im&&im.height||a[4]||0; if(window.LOG&&W*H>40000) big.push([f,W,H,window.PH]); if(typeof W==='number'&&typeof H==='number') pix+=W*H; return o(...a); }; }; cnt('texImage2D'); cnt('texSubImage2D');
+ let links=0; const l0=gl.linkProgram.bind(gl); gl.linkProgram=p=>{ links++; return l0(p); };
+ await VR.pack('kn'); const g=VR.games.kn; out.loadMs=Math.round(performance.now()-t0); out.progAfterLoad=rd.info.programs.length; out.linksAfterLoad=links; out.sentMpx=Math.round(pix/1e5)/10; out.mode=g.G.mode; out.tex=rd.info.memory.textures; out.geo=rd.info.memory.geometries; window.A=g; window.ev=g.test.eval;
+ const rows=[]; const orig=rd.renderBufferDirect; rd.renderBufferDirect=function(cam,s,geo,mat,obj,grp){ const n=rd.info.programs.length; orig.call(rd,cam,s,geo,mat,obj,grp); if(rd.info.programs.length>n) rows.push([window.PH,(obj.isInstancedMesh?'inst':obj.isSkinnedMesh?'skin':obj.isPoints?'points':'plain'),mat.name||mat.type,obj.name||obj.type,mat.isMeshDepthMaterial?'depth':'',rd.getRenderTarget()?'offscreen':'eye'].join(' ')); };
+ window.LOG=1; window.PH='doors'; VR.choose('kn'); for(let i=0;i<34;i++) VR.tick(.1); out.modeAfterOpen=VR.mode+' '+g.G.mode; out.progAtStart=rd.info.programs.length; const G=g.G,K=g.K,near=ev('near'),reachable=ev('reachable'); let n=0,p1=0;
+ while(G.mode==='play'&&n<30*260){ n++; let tx=0,tz=0; const foe=near(3.4)[0], i={mx:0,mz:0,act:0,act2:0,actHeld:0,pick:0,ray:null}; if(G.room){ const k=G.room.kids.filter(k=>k.st!=='gone'&&k.st!=='grab').sort((a,b)=>Math.hypot(a.x-K.x,a.z-K.z)-Math.hypot(b.x-K.x,b.z-K.z))[0]; if(k){tx=k.x;tz=k.z;}else{tx=0;tz=8;if(Math.abs(K.x)>1&&K.z>3.6)tz=3.8;} const q=reachable(); if(foe&&Math.random()<.9)i.act=1; else if(q&&!K.atk)i.act2=1; } else { let b=1e9; for(const h of g.village.houses)if(!h.cleared){const d=Math.hypot(h.at[0]-K.x,h.at[1]-K.z);if(d<b){b=d;tx=h.at[0];tz=h.at[1];}} if(foe&&Math.hypot(foe.x-K.x,foe.z-K.z)<2.8&&Math.random()<.9)i.act=1; }
+  const dx=tx-K.x,dz=tz-K.z,d=Math.hypot(dx,dz)||1; i.mx=dx/d;i.mz=dz/d; if((n/40|0)%7===6){const a=Math.atan2(dx,dz)+1.4;i.mx=Math.sin(a);i.mz=Math.cos(a);} g.input(i); window.PH=(G.room?'room'+G.room.idx:'village')+' t'+Math.round(G.t); if(n%12===0){ VR.mode='bot'; VR.tick(1e-4); VR.mode='play'; } g.step(1/30); }
+ window.PH='end'; for(let i=0;i<120;i++) g.step(1/30); VR.mode='bot'; VR.tick(1e-4); out.progEnd=rd.info.programs.length; out.kids=G.kids; out.t=Math.round(G.t); out.mode2=G.mode; out.rows=rows; out.big=big.slice(0,20); out.nBig=big.length; out.links=links; out.faults=G.faults||0; return JSON.stringify(out,null,1); }"""
+if __name__=='__main__':
+    pw=sync_playwright().start(); b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS); pg=b.new_context(viewport={'width':300,'height':200}).new_page(); pg.set_default_timeout(900000); logs=[]
+    pg.on('console', lambda m: logs.append(m.type+': '+m.text[:900]) if m.type in('error','warning') and not any(k in m.text for k in('GPU stall','deprecated with','ReadPixels','AudioContext')) else None); pg.on('pageerror', lambda e: logs.append('PAGEERROR '+str(e)[:1500]))
+    pg.goto('http://127.0.0.1:8432/vr/index.html?hold=1&warm=1&room=0&q='+(sys.argv[1] if len(sys.argv)>1 else 'mid')); pg.wait_for_function('window.VR && VR.ready',timeout=90000)
+    try: print(pg.evaluate(JS))
+    except Exception as e: print('SCRIPT ERROR',str(e)[:1500])
+    for l in dict.fromkeys(logs): print('  ',l[:900])
+    b.close(); pw.stop()

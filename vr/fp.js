@@ -1605,7 +1605,7 @@ async function boot() {
    Runs inside the game's own function, after its sources, so every name of the game is in reach. */
 VR.look.fp = { glsl: `
 uniform vec3 uTint_; uniform float uExp_, uFade_, uTripV_, uFlyV_;
-vec3 vrGrade(vec3 c){ c *= uTint_ * uExp_; float m = max(c.r, max(c.g, c.b)); c *= mix(1., 1.15 / max(m, .001), smoothstep(1., 3.2, m) * .82); c = clamp((c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14), 0., 1.); float l = dot(c, vec3(.299, .587, .114)); c = max(mix(vec3(l), c, mix(1.06, mix(1.08, .98, uFlyV_), uTripV_)), 0.); c = mix(c, c * vec3(1.05, 1.01, .93), smoothstep(.4, .95, l) * .5); c = pow(max(c, 0.), vec3(1. / 2.2)); return mix(c, vec3(.98, .93, .85), uFade_); }`,
+vec3 vrGrade(vec3 c){ c *= uTint_ * uExp_; float m = max(c.r, max(c.g, c.b)); c *= mix(1., 1.15 / max(m, .001), smoothstep(1., 3.2, m) * .82); c = clamp((c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14), 0., 1.); float l = dot(c, vec3(.299, .587, .114)); c = max(mix(vec3(l), c, mix(1.06, mix(1.08, .98, uFlyV_), uTripV_)), 0.); c = mix(c, c * vec3(1.05, 1.01, .93), smoothstep(.4, .95, l) * .5); c = pow(max(c, 0.), vec3(1. / 2.2)); return mix(c, vec3(.045, .055, .13), uFade_); }`,
   uniforms: { uTint_: null, uExp_: null, uFade_: null, uTripV_: U.uTrip, uFlyV_: U.uFly } };
 /* the last pass of the flat game never runs here: only its numbers are used, by the grade above */
 Post.size = (w, h) => { Post.w = w; Post.h = h; }; Post.render = () => { };
@@ -1798,7 +1798,10 @@ return {
   async load(tell) {
     await boot(); if (!G.ok) throw new Error($('loadmsg').textContent || 'Fliegenpilz did not start');
     const f = Post.fin.uniforms, L = VR.look.fp.uniforms; L.uTint_ = f.uTint; L.uExp_ = f.uExp; L.uFade_ = f.uFade;
-    forest.scene.traverse(o => { const m = o.material; if (m && m.isShaderMaterial && /3\.4, 2\.6, 1\.2/.test(m.fragmentShader)) m.fragmentShader = m.fragmentShader.replace('vec3(3.4, 2.6, 1.2)', 'vec3(2.5, 1.55, .52)').replace('vec3(2.6, 1.05, .16)', 'vec3(1.9, .66, .09)'); });
+    forest.scene.traverse(o => { const m = o.material; if (m && m.isShaderMaterial && /3\.4, 2\.6, 1\.2/.test(m.fragmentShader)) m.fragmentShader = m.fragmentShader.replace('vec3(3.4, 2.6, 1.2)', 'vec3(2.5, 1.55, .52)').replace('vec3(2.6, 1.05, .16)', 'vec3(1.9, .66, .09)').replace('gl_FragColor = vec4(c * b * 1.1, 1.);', 'gl_FragColor = vec4(c * b * 1.1, b * .94);').replace('rb, tr * .5) * a * .5, 1.); return;', 'rb, tr * .5) * a * .5, 0.); return;'); });
+    /* a flame covers what is behind it, so it stays orange before white snow; its halo only adds */
+    forest.scene.traverse(o => { const m = o.material; if (m && m.isShaderMaterial && /b \* \.94/.test(m.fragmentShader)) { m.blending = T.CustomBlending; m.blendEquation = T.AddEquation; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.userData.vr = { add: true }; } });
+    for (const k of ['garland']) if (M[k]) M[k].userData.vr = Object.assign({}, M[k].userData.vr, { see: true });
     /* what sits on trees and roofs folds with them: candles, smoke, the beams over chimneys */
     const pops = [['vec4 c = viewMatrix * modelMatrix * vec4(aP.xyz, 1.);', 'vec3 w_ = aP.xyz; on *= vrPop(w_); vec4 c = viewMatrix * vec4(w_, 1.);'], ['vec3 p = aP.xyz + vec3(cos(a) * l * l * 2.9 + l * 1.6, l * 9.5, sin(a) * l * l * 2.9);', 'vec3 w_ = aP.xyz; float pk_ = vrPop(w_); vec3 p = w_ + vec3(cos(a) * l * l * 2.9 + l * 1.6, l * 9.5, sin(a) * l * l * 2.9) * pk_;'], ['vU = uv; vec4 c = viewMatrix * vec4(aP.xyz, 1.); float z = -c.z; vA = aP.w', 'vU = uv; vec3 w_ = aP.xyz; float pk_ = vrPop(w_); vec4 c = viewMatrix * vec4(w_, 1.); float z = -c.z; vA = pk_ * aP.w']]; let popN = 0;
     for (const s of [forest.scene, village.scene]) s.traverse(o => { const m = o.material; if (m && m.isShaderMaterial) for (const [a, b] of pops) if (m.vertexShader.includes(a)) { m.vertexShader = m.vertexShader.replace(a, b); popN++; } }); if (popN < 3) console.warn('VR: only', popN, 'of the folding shaders found');

@@ -1,7 +1,7 @@
 """Runs the page inside an emulated Quest 3 (IWER) and photographs both eyes.
-usage: emu.py OUT.png "js to run once the session has started" [query]
+usage: [W=640 H=340] emu.py OUT.png "js to run once the session has started" [query]
 In the page: dev = the emulated headset, F(n) waits for n headset frames, HEAD(x, y, z, tx, ty, tz) moves the head (metres, floor at 0), BTN(hand, name, v), STICK(hand, x, y), POINT(hand, tx, ty, tz) aims a hand at a point of the chest."""
-import sys, time, threading, functools, http.server, socketserver, pathlib, base64
+import os, sys, time, threading, functools, http.server, socketserver, pathlib, base64
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -18,7 +18,7 @@ window.POINT = (h, tx, ty, tz) => { const T = THREE, inv = xrToRig.clone().inver
 """
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required'])
-    pg = b.new_context(viewport={'width': 1400, 'height': 740}, device_scale_factor=1).new_page(); logs = []
+    pg = b.new_context(viewport={'width': int(os.environ.get('W', 1400)), 'height': int(os.environ.get('H', 740))}, device_scale_factor=1).new_page(); logs = []
     pg.on('console', lambda m: logs.append(m.type + ': ' + m.text[:900]) if m.type in ('error', 'warning') and 'GPU stall' not in m.text and 'deprecated with r150' not in m.text and '404' not in m.text else None); pg.on('pageerror', lambda e: logs.append('PAGEERROR ' + str(e)[:1200]))
     pg.add_init_script(SETUP); t = time.time(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/vr/index.html?{q}&shots=1'); pg.wait_for_function('window.VR && VR.ready', timeout=90000)
     try:

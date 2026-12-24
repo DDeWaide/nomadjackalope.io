@@ -101,8 +101,8 @@ def window():
     # linen curtains, tied back
     for s in (-1, 1):
         def f(u, v): # u across, v down
-            t = v; pinch = 1 - .62 * np.exp(-((t - .62) / .20) ** 2); wd = .30 * pinch; xx = cx + s * (w / 2 + .085 - wd * (u) - .0) ; fold = .020 * np.sin(u * 2 * np.pi * 4.5 + .4 * np.sin(t * 5)) * (.6 + .4 * pinch); return xx, y1 + .085 - t * (h + .16), ZF + .062 + fold + .010 * np.sin(t * 3)
-        c = surf(f, 26, 6, .52, h + .16, mat='linen', rt=FLAT, dens=1.1, gv=True)
+            t = v; pinch = 1 - .62 * np.exp(-((t - .62) / .20) ** 2); wd = .30 * pinch; xx = cx + s * (w / 2 + .085 - wd * (u) - .0) ; fold = .020 * np.sin(u * 2 * np.pi * 4.5 + .4 * np.sin(t * 5)) * (.6 + .4 * pinch); return xx, y1 + .085 - t * (h + .062), ZF + .066 + fold + .010 * np.sin(t * 3)
+        c = surf(f, 26, 6, .52, h + .062, mat='linen', rt=FLAT, dens=1.1, gv=True)
         for p in c:
             if p.N[:, 2].mean() < 0: p.N = -p.N
         o += fixwind(c)
@@ -137,7 +137,7 @@ def tile(s, r=2):
     def zf(a, b): d = np.clip(np.hypot(a, b) / .84, 0, 1); return -.030 * np.maximum(np.cos(d * np.pi / 2), 0) ** .8
     nx = -(zf(U + e, V) - zf(U - e, V)) / (2 * e * s / 2); ny = -(zf(U, V + e) - zf(U, V - e)) / (2 * e * s / 2); P = np.stack([U * (s / 2), V * (s / 2), z], -1); return [grid(P, nrm(np.stack([nx, ny, np.ones_like(nx)], -1)), (u + 1) * s / 2, (u + 1) * s / 2, mat='tile', rt=(0, 1., 3), dens=1.35)]
 def stove():
-    o = []; k = dict(mat='tile', rt=(0, 1., 3))
+    o = []; k = dict(mat='glaze', rt=(0, 1., 3))
     def block(w, d, y0, y1, nx, ny, nz, skip=()):
         q = []; sx = w / nx; sy = (y1 - y0) / ny; sz = d / nz
         def add(t, a, b): 
@@ -254,7 +254,7 @@ def glow():
     p.N = nrm(N); fixwind(g); rot(g, 'y', STOVE[2]); move(g, STOVE[0], 0, STOVE[1]); put(g, tag=1); x, y, z = LAMP; c = lathe(path([(.022, .0), (.031, .030), (.030, .060), (.020, .100), (.018, .165)]), 12, sharp=80, mat='glow'); move(c, x, y, z); put(c, tag=2); return w + g + c
 def fires():
     """flames in the room: place, kind (0 candle, 1 halo, 3 log fire), which light it follows (10 fire, 11 lamp), its own beat, size"""
-    o = []; y = FIRE[1]; o += [[stovept(-.085, y + .055, .36), 3, 10, .13, .85], [stovept(.0, y + .065, .33), 3, 10, .47, 1.15], [stovept(.085, y + .055, .37), 3, 10, .81, .75], [stovept(.03, y + .050, .41), 3, 10, .29, .55], [stovept(.0, y + .13, .47), 1, 10, .5, 4.2]]; x, y, z = SCONCE; o += [[[x, y + .062, z], 0, 10, .37, 1.15], [[x, y + .078, z], 1, 10, .37, 1.7]]; x, y, z = LANTERN; o += [[[x, y + .068, z], 0, 10, .71, 1.05], [[x, y + .084, z], 1, 10, .71, 1.4]]; o += [q for x in DCAND for q in ([[x, .998 + .192, ZF + .272], 0, 10, x + .5, 1.1], [[x, .998 + .208, ZF + .272], 1, 10, x + .5, 1.6])]; x, y, z = LAMP; o += [[[x, y + .012, z], 0, 11, .2, 1.5], [[x, y + .05, z], 1, 11, .2, 2.6]]; return o
+    o = []; y = FIRE[1]; o += [[stovept(-.075, y + .040, .34), 3, 10, .13, 1.15], [stovept(.010, y + .055, .31), 3, 10, .47, 1.55], [stovept(.080, y + .040, .35), 3, 10, .81, 1.05], [stovept(-.030, y + .035, .40), 3, 10, .29, .80], [stovept(.045, y + .035, .42), 3, 10, .63, .70], [stovept(.0, y + .13, .47), 1, 10, .5, 4.2]]; x, y, z = SCONCE; o += [[[x, y + .062, z], 0, 10, .37, 1.15], [[x, y + .078, z], 1, 10, .37, 1.7]]; x, y, z = LANTERN; o += [[[x, y + .068, z], 0, 10, .71, 1.05], [[x, y + .084, z], 1, 10, .71, 1.4]]; o += [q for x in DCAND for q in ([[x, .998 + .192, ZF + .272], 0, 10, x + .5, 1.1], [[x, .998 + .208, ZF + .272], 1, 10, x + .5, 1.6])]; o += [q for i, (x, y, z) in enumerate(treecandles()) for q in ([[round(x, 4), round(y + .051, 4), round(z, 4)], 0, 10, round(i * .37 % 1, 2), .72], [[round(x, 4), round(y + .062, 4), round(z, 4)], 1, 10, round(i * .37 % 1, 2), 1.15])]; x, y, z = LAMP; o += [[[x, y + .012, z], 0, 11, .2, 1.5], [[x, y + .05, z], 1, 11, .2, 2.6]]; return o
 def upbook(h, t, c, lean=0.):
     """a book standing on a shelf, its back to the room (facing -x)"""
     a = np.radians(np.linspace(-90, 90, 5)); o = [grid(np.array([[(-.055 - .010 * math.cos(q), y, t / 2 * math.sin(q)) for q in a] for y in (0, h)]), np.array([[(-math.cos(q), 0, math.sin(q) * .6) for q in a]] * 2), np.array([0, h]), (a - a[0]) * t * .6, mat='hide', rt=(0, .35, 3), col=c, dens=2.)]; o = fixwind(o); o += quad((-.055, h, -t / 2), (0, 0, t), (.13, 0, 0), mat='pages', rt=FLAT, dens=.8); o += quad((-.055, 0, t / 2), (.13, 0, 0), (0, h, 0), mat='hide', rt=(0, .3, 3), col=c, dens=.7); o += quad((.075, 0, -t / 2), (-.13, 0, 0), (0, h, 0), mat='hide', rt=(0, .3, 3), col=c, dens=.7)
@@ -292,16 +292,22 @@ def dresser():
     s = h + .018; b += move(jar(.060, .185, 'berry'), -.62, s, .22); b += move(jar(.054, .160, 'honey'), -.47, s, .25); q = book(.24, .042, .17, (.06, .016, .012)); rot(q, 'y', .2); b += move(q, .52, s, .24); q = book(.21, .034, .15, (.020, .028, .020)); rot(q, 'y', -.15); b += move(q, .52, s + .043, .24); m = lathe(path([(.050, 0), (.055, .010), (.012, .030), (.010, .085), (.030, .095), (.034, .110), (.022, .112), (.0, .100)]), 12, sharp=60, mat='brass', rt=BR, dens=1.8); 
     for x in DCAND: b += move(clone(m) + move(lathe(path([(.0105, 0), (.0105, .085), (.007, .090), (0, .088)]), 8, sharp=80, mat='wax', rt=(0, .3, 3), dens=1.6), 0, .100, 0), x + .02, s, .27)
     return move(b, -.02, 0, ZF + .002)
+TREE = (2.10, -1.62, .3)
+def treecandles():
+    """feet of the candles on the fir, in the room"""
+    o = []; H = 1.12; y0 = .30; c, s = math.cos(TREE[2]), math.sin(TREE[2])
+    for i, a in enumerate((118, 172, 92, 146, 196, 122, 160, 104, 138)): t = (i + .55) / 9.3; R = (.44 * (1 - t) ** .85 + .045) * .86; x, z = math.cos(math.radians(a)) * R, math.sin(math.radians(a)) * R; o.append((TREE[0] + x * c + z * s, y0 + .115 + (H - .20) * t - .13 * R * .55, TREE[1] - x * s + z * c))
+    return o
 def fir():
     """a small fir on a stool, with straw stars. Boughs are toothed strips, no cut-out pictures"""
     o = []; H = 1.12; y0 = .30; k = dict(mat='needle', rt=FLAT, dens=1.0); o += tube(np.array([(0, y0 - .02, 0), (.01, y0 + H * .5, 0), (0, y0 + H, 0)]), np.array([.022, .014, .004]), 6, mat='bark', rt=FLAT, dens=.8, cap=False); n = 12
     for i in range(n):
         t = i / (n - 1); y = y0 + .10 + (H - .16) * t; R = .44 * (1 - t) ** .85 + .045; m = max(5, int(round(11 - 5 * t))); off = rng.uniform(0, 6.28)
         for j in range(m):
-            a = off + j * 2 * math.pi / m + rng.uniform(-.12, .12); L = R * rng.uniform(.86, 1.08); d = np.array([math.cos(a), 0, math.sin(a)]); s = np.array([-d[2], 0, d[0]]); nt = max(4, int(L / .050)); P = []; F = []; U = []; N = []
+            a = off + j * 2 * math.pi / m + rng.uniform(-.12, .12); L = R * rng.uniform(.86, 1.08); d = np.array([math.cos(a), 0, math.sin(a)]); s = np.array([-d[2], 0, d[0]]); nt = max(5, int(L / .034)); P = []; F = []; U = []; N = []
             def pt(u, w, lift=0.): return np.array([0, y, 0]) + d * L * u + np.array([0, .05 * math.sin(u * 2.6) * L / .4 - .13 * L * u * u + lift, 0]) + s * w
             for q in range(nt):      # each tooth: a small roof of two triangles either side of the twig
-                u0, u1, u2 = q / nt, (q + 1.0) / nt, min(1.12, (q + 1.9) / nt); wd = L * .30 * (1 - (q / nt) ** 1.6 * .72) * rng.uniform(.85, 1.1)
+                u0, u1, u2 = q / nt, (q + 1.0) / nt, min(1.12, (q + 2.3) / nt); wd = L * .27 * (1 - (q / nt) ** 1.6 * .72) * rng.uniform(.85, 1.1)
                 for sg in (-1, 1):
                     b = len(P); P += [pt(u0, 0, .006), pt(u1, 0, .006), pt(u2, sg * wd, -.022)]; F.append([b, b + 1, b + 2] if sg < 0 else [b, b + 2, b + 1]); nn = nrm(np.array([0, 1., 0]) + s * sg * .45 + d * .25); N += [nn] * 3; U += [(u0 * L, .10), (u1 * L, .10), (u2 * L, .10 + sg * .09)]
             b = len(P); P += [pt(.86, -.018, .004), pt(.86, .018, .004), pt(1.10, 0, .010)]; F.append([b, b + 2, b + 1]); N += [nrm(np.array([0, 1., 0]) + d * .4)] * 3; U += [(L * .86, .06), (L * .86, .14), (L * 1.1, .10)]; o += [Patch(P, N, U, F, L * 1.14, .20, **k)]
@@ -318,7 +324,9 @@ def fir():
     q = straw(.070); rot(q, 'y', -.62); o += move(q, 0, y0 + H * 1.10, 0)
     st = lathe(path([(.115, 0), (.120, .01), (.140, .16), (.148, .165), (.150, .185), (.135, .186), (.130, .170)]), 14, sharp=60, mat='pine', rt=PINE, dens=1.3, col=(.8, .8, .8)); move(st, 0, .14, 0); o += st; o += fixwind(polyd(.134, .312)); o += move(box(.36, .030, .36, .008, 'x', mat='pine', rt=PINE, dens=1.1), 0, .125, 0)
     for a in range(4): q = np.array([(.13 * (1 if a in (0, 1) else -1), .115, .13 * (1 if a in (0, 2) else -1))]); e = q[0] * [1.25, 0, 1.25]; o += tube(np.array([q[0], e]), np.array([.018, .014]), 6, mat='pine', rt=PINE, dens=.8)
-    rot(o, 'y', .3); return move(o, 2.10, 0, -1.62)
+    rot(o, 'y', TREE[2]); move(o, TREE[0], 0, TREE[1]); cd = lathe(path([(.013, 0), (.0062, .004), (.0060, .048), (.0040, .051), (0, .050)]), 6, sharp=70, mat='wax', rt=(0, .3, 3), dens=1.4)
+    for x, y, z in treecandles(): o += move(shared(clone(cd), 'treecandle'), x, y, z)
+    return o
 def polyd(r, y): a = np.linspace(0, 2 * np.pi, 13)[:-1]; q = polygon(np.stack([r * np.cos(a), r * np.sin(a)], 1), 0, 1, mat='soot', rt=FLAT, dens=.6); axes(q, XR, (0, 0, -1), YR); return move(q, y=y)
 def side(pts, z0, z1, sg):
     """the narrow wall round a shaped board (sg 1) or round a hole in it (-1)"""

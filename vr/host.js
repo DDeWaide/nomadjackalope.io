@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'd71b6d57', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'b2033fe2', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -325,7 +325,7 @@ function railFP(h, env) {
   R.draw(JSON.stringify([h.wood, h.deer, h.gift, h.mush, h.stage, h.pips, h.day, h.goal, h.hint, h.lit, fly, h.fly && Math.round(h.fly * 60), icons()]), (g, W, H) => {
     const p = H * .06, ph = H - p * 2; if (!fly) { let x = p; ic.forEach((q, i) => { const w = W * .124, v = q[2], done = v.done; plaque(g, x, p, w, ph, ph * .16, k, { fill: done ? 'rgba(24,58,34,.95)' : undefined }); pic(g, im[i], x + ph * .07, p + ph * .12, ph * .76); words(g, String(v.n), x + ph * .84, p + ph * .42, F_(k, ph * .52, 1), done ? '#bff0b8' : k.ink); words(g, 'of ' + v.of + (v.plus ? '  +' + v.plus : ''), x + ph * .84, p + ph * .8, F_(k, ph * .23, 0), k.dim, { max: w - ph * .92 }); x += w + W * .008; }); }
     else { const w = W * .225; plaque(g, p, p, w, ph, ph * .16, k); pic(g, ch, p + ph * .1, p + ph * .1, ph * .8); words(g, String(h.lit), p + ph * 1.05, p + ph * .45, F_(k, ph * .62, 1), k.ink); words(g, 'of 40 chimneys', p + ph * 1.05, p + ph * .84, F_(k, ph * .2, 0), k.dim); }
-    const x0 = fly ? W * .245 : W * .532, w = fly ? W * .60 : W * .335; plaque(g, x0, p, w, ph, ph * .16, k); const sw = Math.min(w * .5, words(g, h.stage, x0 + ph * .16, p + ph * .27, F_(k, ph * .36, 1), k.gold, { max: w * .5 }));
+    const x0 = fly ? W * .245 : W * .532, w = fly ? W * .60 : W * .335; plaque(g, x0, p, w, ph, ph * .16, k); const sw = Math.min(w * (fly ? .5 : .45), words(g, h.stage, x0 + ph * .16, p + ph * .27, F_(k, ph * .36, 1), k.gold, { max: w * (fly ? .5 : .45) }));
     if (!fly) { const n = 12, s = w * .46 / n; for (let i = 0; i < n; i++) { const cx = x0 + w * .53 + i * s + s * .4, cy = p + ph * .27, r = s * .36; g.beginPath(); g.arc(cx, cy, r, 0, 7); if (i < h.pips) { const q = g.createRadialGradient(cx - r * .3, cy - r * .35, r * .1, cx, cy, r); q.addColorStop(0, '#fff5e2'); q.addColorStop(.28, '#ff5a40'); q.addColorStop(1, '#b0140c'); g.fillStyle = q; } else g.fillStyle = 'rgba(255,243,220,.12)'; g.fill(); g.lineWidth = 2; g.strokeStyle = i < h.pips ? '#2a1708' : 'rgba(255,243,220,.55)'; g.stroke(); } } else { const bx = x0 + Math.max(w * .42, sw + ph * .34), bw = x0 + w * .96 - bx, by = p + ph * .27; g.fillStyle = 'rgba(255,243,220,.16)'; g.beginPath(); g.roundRect(bx, by - 7, bw, 14, 7); g.fill(); g.fillStyle = k.gold; g.beginPath(); g.roundRect(bx, by - 7, Math.max(14, bw * h.fly), 14, 7); g.fill(); g.beginPath(); g.arc(bx + bw, by, 17, 0, 7); g.fillStyle = '#fff4cf'; g.fill(); }
     para(g, h.hint || h.goal || '', x0 + ph * .16, p + ph * .70, w - ph * .32, ph * .31, k, h.hint ? k.gold : k.ink); const xd = W * .876; plaque(g, xd, p, W - xd - p, ph, ph * .16, k); words(g, String(h.day), xd + (W - xd - p) / 2, p + ph * .4, F_(k, ph * .6, 1), k.gold, { al: 'center' }); words(g, 'December', xd + (W - xd - p) / 2, p + ph * .8, F_(k, ph * .25, 0), k.ink, { al: 'center' }); });
 }
@@ -406,12 +406,15 @@ const Room = (() => {
     float row(vec3 r, float sx, float last, float sh){ if (last < 0.) return 0.; vec3 a = vec3(sx, .441, -.40) - vP; float rz = r.z, ar = dot(r, a), t = (ar * rz - a.z) / max(1. - rz * rz, .02) / .20; a.z += clamp(floor(t + .5), 0., last) * .20; float d2 = dot(a, a), c = dot(a, r) * inversesqrt(d2); return exp2((c - 1.) * sh) / (.25 + 6. * d2); }
     void main(){
       vec3 alb = texture2D(tAlb, vUv).rgb, L; ${LIGHT2}
-      vec3 det = texture2D(tDet, vD * (vM.z < .5 && vM.z > .2 ? 7. : 4.3)).rgb; float metal = vM.x, gloss = vM.y, d = vM.z < .2 ? det.r : vM.z < .9 ? det.g : det.b; alb *= .52 + .96 * d;
+      vec3 det = texture2D(tDet, vD * (vM.z < .5 && vM.z > .2 ? 7. : 4.3)).rgb; float metal = vM.x, gloss = vM.y, d = vM.z < .2 ? det.r : vM.z < .9 ? det.g : det.b; alb = mix(vec3(dot(alb, vec3(.30, .59, .11))), alb, .86) * (.52 + .96 * d);
+      vec3 nt = texture2D(tNrm, vUv).rgb;
+      /* the light pictures are coarser than the carving: what the fine normals add to it is put back here, for the nearer row of candles and for the lamp */
+      { vec3 dn = uTurn[vPart] * (nt - texture2D(tNrm, vUv, 2.7).rgb) * 2., a = vec3((vP.x < 0. ? -.735 : .735) - vP.x, .46 - vP.y, .001 - vP.z * .35), b = vec3(-vP.x * .6, 1.56 - vP.y, 1.02 - vP.z); L.r *= clamp(1. + 1.25 * dot(dn, a) * inversesqrt(dot(a, a)), .15, 2.); L.g *= clamp(1. + 1.15 * dot(dn, b) * inversesqrt(dot(b, b)), .15, 2.); }
       vec3 irr = cCand * L.r + cWarm * L.g + cMoon * L.b + cIn * vI, col = alb * (irr + uAmb * (.30 + .70 * min(dot(L, vec3(7.)), 1.))) * (1. - .55 * metal);
-      if (vM.z > .9 && gloss < .02 && vG < 0.) { vec3 n = uTurn[vPart] * (texture2D(tNrm, vUv).rgb * 2. - 1.), v = normalize(vV); float q = 1. - clamp(dot(n, v), 0., 1.); col += irr * vec3(.085, .030, .026) * q * q * smoothstep(-.02, .33, vP.y); }
+      if (vM.z > .9 && gloss < .02 && vG < 0.) { vec3 n = uTurn[vPart] * (nt * 2. - 1.), v = normalize(vV); float q = 1. - clamp(dot(n, v), 0., 1.); col += irr * vec3(.085, .030, .026) * q * q * smoothstep(-.02, .33, vP.y); }
       #ifndef FLAT
       if (gloss > .02) {
-        vec3 n = texture2D(tNrm, vUv).rgb * 2. - 1.; n = normalize(uTurn[vPart] * n + (d - .5) * .10 * metal); vec3 v = normalize(vV); float nv = clamp(dot(n, v), 0., 1.); vec3 r = reflect(-v, n); float g = clamp(gloss + (d - .5) * .5, .05, .98), fr = 1. - nv; fr *= fr; fr *= fr * (1. - nv);
+        vec3 n = normalize(uTurn[vPart] * (nt * 2. - 1.) + (d - .5) * .10 * metal); vec3 v = normalize(vV); float nv = clamp(dot(n, v), 0., 1.); vec3 r = reflect(-v, n); float g = clamp(gloss + (d - .5) * .5, .05, .98), fr = 1. - nv; fr *= fr; fr *= fr * (1. - nv);
         vec3 F = mix(vec3(.035), alb * 1.25, metal) + fr * .30 * g * g; vec3 e = textureLod(tEnv, r, (1. - g) * 5.).rgb; e *= e; e = cLamp * e.r + cFire * e.g + cMoon * e.b;
         float sh = 6. + 460. * g * g * g, k = sh * .0042; float s = (row(r, -.735, uRow.x, sh) * uFl.x + row(r, .735, uRow.y, sh) * uFl.y) * k * min(1., L.r * 3.5 + .05);
         float occ = clamp(dot(irr, vec3(3.2)), 0., 1.); col += F * (e * 2.3 * occ * mix(.6, 1., g) + cCand * s * 2.6);
@@ -441,7 +444,7 @@ const Room = (() => {
     uniform sampler2D tAlb, tLit, tLit0, tDet; uniform samplerCube tEnv; uniform vec3 uLm, uLm0, uAmb; uniform float uOpen; uniform vec4 uFl; ${LIGHTS} ${KAL} ${TONE}
     varying vec2 vUv, vD; varying vec3 vP, vV, vN; varying vec4 vM;
     void main(){
-      vec3 alb = texture2D(tAlb, vUv).rgb, L; ${LIGHT2} vec3 det = texture2D(tDet, vD * vec2(1.15, 1.55)).rgb; float d = vM.z < .2 ? det.r : .5 + (det.b - .5) * .6; alb *= .58 + .84 * d;
+      vec3 alb = texture2D(tAlb, vUv).rgb, L; ${LIGHT2} vec3 det = texture2D(tDet, vD * vec2(1.15, 1.55)).rgb; float d = vM.z < .2 ? det.r : .5 + (det.b - .5) * .6; alb = mix(vec3(dot(alb, vec3(.30, .59, .11))), alb, .88) * (.58 + .84 * d);
       float fl = mix(uFl.x, uFl.w, smoothstep(-1.4, 1.4, vP.x)); vec3 lampc = cLamp * .5 + cCand * .5, irr = lampc * L.r + cFire * (fl * L.g) + cMoon * L.b, col = alb * (irr + uAmb * (.35 + .65 * min(dot(L, vec3(9.)), 1.))) * (1. - .5 * vM.x);
       if (vM.y > .55) { vec3 n = normalize(vN), v = normalize(vV), r = reflect(-v, n); float nv = clamp(dot(n, v), 0., 1.), fr = 1. - nv; fr *= fr; fr *= fr * (1. - nv); vec3 e = textureLod(tEnv, r, (1. - vM.y) * 6. + .6).rgb; e *= e; col += (mix(vec3(.05), alb * 1.3, vM.x) + fr * .5) * (cLamp * e.r + cFire * (fl * e.g) + cMoon * e.b) * 2.2 * clamp(dot(irr, vec3(4.)) + .15, 0., 1.); }
       if (uK > .003) col = kaleido(col, vP, min(dot(irr, vec3(.42)), .9)); else col += alb * uTint;
@@ -490,7 +493,7 @@ const Room = (() => {
   const SKY_F = `
     uniform sampler2D tLit, tDet; uniform vec3 uLm; ${LIGHTS} ${TONE} varying vec2 vUv, vL; varying vec3 vO, vV; float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float star(vec2 p, float s, float seed){ vec2 g = p / s, i = floor(g), f = fract(g) - .5; float h = h1(i + seed); if (h < .55) return 0.; vec2 o = f - vec2(fract(h * 57.) - .5, fract(h * 91.) - .5) * .62; float r = length(o) * s, a = atan(o.y, o.x), k = .0016 + .0030 * fract(h * 131.); a = abs(fract(a / 6.28318 * (h > .85 ? 8. : 5.) + h) - .5) * 2.; return smoothstep(k * (.38 + .62 * a * a * a), 0., r - .0006); }
-    void main(){ vec3 L = texture2D(tLit, vL).rgb; L *= L * uLm; vec3 irr = cCand * L.r + cWarm * L.g + cMoon * L.b; float n = texture2D(tDet, vUv * vec2(5., 5.)).b; vec3 a = mix(vec3(.0055, .0060, .0120), vec3(.0100, .0105, .0190), n); float s = star(vO.xy, .071, 3.) + star(vO.xy + 9., .043, 11.) * .7; vec3 c = a * (irr + .06) + vec3(.80, .52, .19) * min(s, 1.) * (irr * .75 + cWarm * .012 + .010); gl_FragColor = vec4(tone(c) + dither(), 1.); }`;
+    void main(){ vec3 L = texture2D(tLit, vL).rgb; L *= L * uLm; vec3 irr = cCand * L.r + cWarm * L.g + cMoon * L.b; float n = texture2D(tDet, vUv * vec2(5., 5.)).b; vec3 a = mix(vec3(.0026, .0031, .0072), vec3(.0050, .0058, .0118), n); float s = star(vO.xy, .071, 3.) + star(vO.xy + 9., .043, 11.) * .7; vec3 c = a * (irr + .06) + vec3(.80, .52, .19) * min(s, 1.) * (irr * .75 + cWarm * .012 + .010); gl_FragColor = vec4(tone(c) + dither(), 1.); }`;
 
   /* ---------- building ---------- */
   const mats = {}, meshes = {};
@@ -530,7 +533,7 @@ const Room = (() => {
   async function load(base = '/vr/room/', onProgress = () => { }) {
     const J = await (await fetch(base + 'room.json')).json(); let done = 0; const all = Object.keys(J.pics).length + 2, tick = x => { onProgress(++done / all); return x; }; const v = '?v=' + J.v, P = {};
     const binP = fetch(base + J.bin + v).then(r => { if (!r.ok) throw new Error('Room mesh missing'); return r.arrayBuffer(); }).then(tick);
-    await Promise.all(Object.entries(J.pics).map(([k, o]) => (o.cube ? cube(base + o.f + v) : pic(base + o.f + v, o)).then(t => { P[k] = tick(t); }))); const bin = await binP, near = (n, def) => { const d = J.mesh[n], L = J.light[n]; return new T.ShaderMaterial({ defines: def, uniforms: { ...KEYS(U), ...box(d), tAlb: { value: P[n + '_a'] }, tNrm: { value: P[n + '_n'] }, tLit: { value: P[n + '_l'] }, tLit0: { value: P[n + '_l0'] }, uLm: { value: V3(...L.lo) }, uLm0: { value: V3(...L.lc) }, uLi: { value: L.li || 0 } }, vertexShader: NEAR_V, fragmentShader: NEAR_F }); }, far = n => new T.ShaderMaterial({ uniforms: { ...KEYS(U), ...box(J.mesh[n]), tAlb: { value: P[n + '_a'] }, tLit: { value: P[n + '_l'] }, tLit0: { value: P[n + '_l0'] }, uLm: { value: V3(...J.light[n].lo) }, uLm0: { value: V3(...J.light[n].lc) } }, vertexShader: FAR_V, fragmentShader: FAR_F });
+    await Promise.all(Object.entries(J.pics).map(([k, o]) => (o.cube ? cube(base + o.f + v) : pic(base + o.f + v, o)).then(t => { P[k] = tick(t); }))); const bin = await binP, near = (n, def) => { const d = J.mesh[n], L = J.light[n]; return new T.ShaderMaterial({ defines: def, uniforms: { ...KEYS(U), ...box(d), tAlb: { value: P[n + '_a'] }, tNrm: { value: P[n + '_n'] }, tLit: { value: P[n + '_l'] }, tLit0: { value: P[n + '_l0'] }, uLm: { value: V3(...L.lo) }, uLm0: { value: V3(...L.lc) }, uLi: { value: L.li || 0 } }, vertexShader: NEAR_V, fragmentShader: NEAR_F, side: T.DoubleSide }); }, far = n => new T.ShaderMaterial({ uniforms: { ...KEYS(U), ...box(J.mesh[n]), tAlb: { value: P[n + '_a'] }, tLit: { value: P[n + '_l'] }, tLit0: { value: P[n + '_l0'] }, uLm: { value: V3(...J.light[n].lo) }, uLm0: { value: V3(...J.light[n].lc) } }, vertexShader: FAR_V, fragmentShader: FAR_F, side: n === 'props' ? T.DoubleSide : T.FrontSide });
     U.tEnv.value = P.env; U.tDet.value = P.det; U.tPan.value = P.pan; U.tWin.value = P.win; const blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true; U.tSnap.value = blank; Room.blank = blank;
     add('chest', geom(J, bin, J.mesh.chest), near('chest', { CHEST: 1 }), chest); add('table', geom(J, bin, J.mesh.table), near('table', {}), table); add('shell', geom(J, bin, J.mesh.shell), far('shell'), shell); add('props', geom(J, bin, J.mesh.props), far('props'), shell);
     add('glow', geom(J, bin, J.mesh.glow), new T.ShaderMaterial({ uniforms: { ...KEYS(U), ...box(J.mesh.glow), uWin: { value: new T.Vector4(...J.win) } }, vertexShader: GLOW_V, fragmentShader: GLOW_F }), shell);
@@ -553,7 +556,7 @@ const Room = (() => {
   function lean(e) { const t = .5 - Math.sin(Math.asin(clamp(1 - 2 * e, -1, 1)) / 3), q = sst(0, .28, t), k = framed && q < 1 ? 1 - .25 * q : 0; for (let i = 4; i < 6; i++) part[i].makeScale(k, k, k).setPosition(0, -.5 * q * q, 0); }
   function candles(n) { want.n = n === null || n === undefined ? null : clamp(Math.round(n), 0, NC); }
   /* how bright each light is in each mood: lamp, fire, moon */
-  const MOOD = { doors: [1, 1, 1], fp: [.52, .95, .85], kn: [.34, .92, 1.25] }, WARM = { cand: [1, .50, .185], lamp: [1, .585, .265], fire: [1, .335, .085], moon: [.20, .37, .86] };
+  const MOOD = { doors: [1, 1, 1], fp: [.52, .95, .85], kn: [.34, .92, 1.25] }, WARM = { cand: [1, .55, .23], lamp: [1, .635, .335], fire: [1, .335, .085], moon: [.20, .37, .86] };
   let cur = MOOD.doors, trip = 0, night = 0;
   function mood(dt) {
     const k = 1 - Math.exp(-dt * 1.6), n = want.n; now.lamp += (cur[0] - now.lamp) * k; now.fire += (cur[1] - now.fire) * k; now.moon += (cur[2] * (1 + .35 * night) - now.moon) * k; now.wax += ((n === null ? 0 : 1) - now.wax) * (1 - Math.exp(-dt * 5)); if (dt > 5) { now.wax = n === null ? 0 : 1; now.lamp = cur[0]; now.fire = cur[1]; now.moon = cur[2]; }
@@ -572,7 +575,7 @@ const Room = (() => {
     if (s.snap) { U.tSnap.value = s.snap.isTexture ? s.snap : s.snap.texture || Room.blank; U.uHasSnap.value = 1; } else U.uHasSnap.value = 0;
   }
   /* overall strength of each lamp. One place to make the room lighter or darker */
-  const EX = { cand: 3.2, lamp: 9.5, fire: 3.0, moon: 2.8, inner: 1.6, near: 1.15, nearFire: 1.4, amb: 2.8 };
+  const EX = { cand: 3.2, lamp: 5.6, fire: 3.0, moon: 2.8, inner: 1.6, near: .82, nearFire: 1.4, amb: 1.8 };
   return { shell, table, chest, load, setTable, open, sky, cards, wings, candles, frames, update, artMaterial, EX, MOOD, uniforms: U, meshes, blank: null };
 })();
 

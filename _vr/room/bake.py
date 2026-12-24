@@ -50,10 +50,11 @@ def image(n, R): im = bpy.data.images.new(n, R, R, alpha=True, float_buffer=True
 def lights(which, op=1.):
     """red, green, blue = three separate lamps in one go"""
     L = shell.LAMP; r, g, b = (1, 0, 0), (0, 1, 0), (0, 0, 1)
-    def lamp(c): S.light('POINT', (L[0], L[1] - H0 + .02, L[2]), 24, c, shadow_soft_size=.028)
+    def lamp(c):
+        S.light('POINT', (L[0], L[1] - H0 + .02, L[2]), 22, c, shadow_soft_size=.028); l = S.light('AREA', (-.35, 1.95 - H0, 2.15), 8.5, c, shape='RECTANGLE', size=2.2, size_y=.9); S.aim(l, (.10, -.42, -1))
     def fire(c, k=1.):
         A, X, Z = shell.STOVE[2], shell.STOVE[0], shell.STOVE[1]; f = np.array([math.sin(A), 0, math.cos(A)]); q = np.array([X, 0, Z]) + f * .40; S.light('POINT', (q[0], .53 - H0, q[2]), 7.5 * k, c, shadow_soft_size=.045); q = np.array([X, 0, Z]) + f * .30; S.light('POINT', (q[0], .50 - H0, q[2]), 5 * k, c, shadow_soft_size=.06)
-        x, y, z = shell.SCONCE; S.light('POINT', (x, y + .085 - H0, z), 4.2 * k, c, shadow_soft_size=.007); [S.light('POINT', (a, .998 + .215 - H0, shell.ZF + .272), 2.6 * k, c, shadow_soft_size=.007) for a in shell.DCAND]; x, y, z = shell.LANTERN; S.light('POINT', (x - .02, y + .11 - H0, z), 3.6 * k, c, shadow_soft_size=.012)
+        x, y, z = shell.SCONCE; S.light('POINT', (x, y + .085 - H0, z), 4.2 * k, c, shadow_soft_size=.007); [S.light('POINT', (a, .998 + .215 - H0, shell.ZF + .272), 2.6 * k, c, shadow_soft_size=.007) for a in shell.DCAND]; [S.light('POINT', (tx, ty + .072 - H0, tz), .75 * k, c, shadow_soft_size=.006) for tx, ty, tz in shell.treecandles()]; x, y, z = shell.LANTERN; S.light('POINT', (x - .02, y + .11 - H0, z), 3.6 * k, c, shadow_soft_size=.012)
     def moon(c):
         x0, y0, x1, y1 = shell.WIN; l = S.light('AREA', ((x0 + x1) / 2 + .5, (y0 + y1) / 2 - H0 + .5, shell.ZF - shell.WD - 1.5), 90, c, shape='RECTANGLE', size=2.6, size_y=2.0); S.aim(l, (-.30, -.30, 1)); l = S.light('SUN', (0, 0, 0), 1.1, c, angle=math.radians(1.3)); S.aim(l, (-1.72, -1.02, 2.25))
     def cand(c, k=1.):

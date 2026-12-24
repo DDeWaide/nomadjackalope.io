@@ -30,6 +30,7 @@ def fit(a, n):
     return a
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055)
 SIZES = {}
+SHINE = {'tile': (0, .64, 3), 'glaze': (0, .72, 3)}      # metal, gloss, kind of fine grain
 PEND = []
 def save(name, a, q=82, lossless=False):
     f = OUT + '.' + name + '.webp.tmp'; PEND.append((f, OUT + name + '.webp')); im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)); im.save(f, 'WEBP', quality=q, method=6, lossless=lossless, exact=True); SIZES[name] = os.path.getsize(f); print('  ', name, a.shape, round(SIZES[name] / 1024), 'KB', flush=True); return name + '.webp'
@@ -64,6 +65,8 @@ def main():
     if e is None: e = np.zeros((64, 384, 3), np.float32)
     pics['env'] = dict(f=save('env', np.sqrt(np.clip(e / 1.5, 0, 1)), 90), cube=1); wi = raw('x_win'); wi = np.zeros((64, 64, 3), np.float32) + .02 if wi is None else wi; pics['win'] = dict(f=save('win', np.sqrt(np.clip(wi, 0, 1)), 80), an=2)
     # ---------- meshes
+    for p in G['props']:      # how shiny a thing is can be changed here without a new bake
+        if p.mat in SHINE: p.rt = SHINE[p.mat]
     def g(ps, aux): return pack.gather(ps, aux)
     ch = [p for p in G['chest'] if p.mat != 'panel']; M = {'chest': g(ch, lambda p: p.part), 'table': None, 'shell': g(G['shell'], lambda p: 0), 'props': g(G['props'], lambda p: 0)}
     for p in G['table']: p.aux = p.leg_w

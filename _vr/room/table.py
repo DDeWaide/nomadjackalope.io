@@ -26,6 +26,8 @@ def top():
     for s in (-1, 1):      # the end boards run the other way
         q = board(Z0 + m, Z1 - m, 0, bb - m, .8, 3, col=tuple(rng.uniform(.85, 1.1) * np.ones(3))); move(q, y=-Y); axes(q, ZR, YR, (-1, 0, 0)) if s > 0 else axes(q, (0, 0, -1), YR, XR); a, b = bounds(q); move(q, (X1 - m - b[0]) if s > 0 else (X0 + m - a[0]), Y, (Z0 + m - a[2])); o += q
         o += [k for z in (-.66, -.36, -.07, .21, .48, .69) for k in shared(nails([(s * (1.48 - bb * .55), Y + .0004, z)], .0050, .18, 7, (0, 1, 0)), 'peg')]
+    # a dark board under the planks, so that no light shows through the joints
+    for a, b, p, q in ((X0 + .02, Z0 + .02, X1 - .02, fz0 + .01), (X0 + .02, fz1 - .01, X1 - .02, Z1 - .02), (X0 + .02, fz0, fx0 + .01, fz1), (fx1 - .01, fz0, X1 - .02, fz1)): o += quad((a, Y - .0060, q), (p - a, 0, 0), (0, 0, b - q), mat='soot', rt=(0, 0, 3), dens=.06)
     # the moulded edge
     P = path([(-.034, -.0500), (-.030, -.0460)], arc(-.0220, -.0400, .0065, -90, 0, 2), [(-.0150, -.0345)], arc(-.0125, -.0185, .0135, -80, 60, 6), arc(-.0118, -.0060, .0058, -10, 90, 3), [(-.0190, -.0014)]); xs = [X0 + (X1 - X0) * j / 3 for j in range(4)]; e = sweep(P, [(x, -Z1) for x in xs] + [(X1, 0)] + [(x, -Z0) for x in xs[::-1]] + [(X0, 0)], True, mat='oak', rt=OAK, dens=1.0); axes(e, XR, (0, 0, -1), YR); move(e, y=Y - .0002); o += e
     # apron with a scalloped lower edge
