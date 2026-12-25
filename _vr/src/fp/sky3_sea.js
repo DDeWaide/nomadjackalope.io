@@ -79,7 +79,7 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
      sloping board before it. uFi: x how far it has come up, y the hill it makes to hide the change of the scene */
   const BOX = `uniform mat4 vrRoom; uniform vec4 uFi; const float U1 = 28.;
     vec2 uvb(vec2 q){ return uv1(q * 2.6 + 40.); }
-    float rim(float x){ float n = textureLod(uNoise, vec2(x * .33 + .17, uTime * .0021), 0.).g, k = textureLod(uNoise, vec2(x * .9 + .6, uTime * .0017), 0.).b; return smoothstep(.36, .66, n) * .72 + (k - .5) * .34; }
+    float rim(float x){ float n = textureLod(uNoise, vec2(x * .33 + .17, uTime * .0021), 0.).g, k = textureLod(uNoise, vec2(x * .9 + .6, uTime * .0017), 0.).b; return smoothstep(.34, .62, n) * .92 + (k - .5) * .42; }
     /* metres over the chest's floor line, at x and z of the box */
     float lay(vec3 p, vec2 q){ float b = p.z, w = .655 - abs(p.x), y = mix(.205, .052, smoothstep(-.20, .47, b)) + (textureLod(uTile, uvb(q), 1.5).b - .36) * mix(.30, .08, smoothstep(-.1, .46, b)) + .020 * smoothstep(.10, 0., w);
       y = mix(-.12, y, uFi.x) + uFi.y * (.36 * (1. - smoothstep(.34, .655, abs(p.x))) * smoothstep(.47, .14, b) + .06 * smoothstep(.47, .2, b));
@@ -241,6 +241,7 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
     /* in the chest it flows in when the valley sinks away, rises over the sleigh for the change, and settles */
     { const t = Mn.t, v = U_.uFi.value; if (on) { v.x = sh ? 1 : sstep(.1, 2.4, t); v.y = sh ? 1 - sstep(.15, 2.1, t) : sstep(4.05, 5.0, t); } else { v.x = dive; v.y = 0; } }
     if (!sh) { w.z = 0; return; } U_.uLv.value = Mn.c.y + NB.level(); NB.where(VR.me.eye, U_.uE.value); if (U_.uE.value.length() > 90) U_.uE.value.set(0, 19.6); NB.where(p, _nq); U_.uSl.value.set(_nq.x, _nq.y, p.y - U_.uLv.value, 0); w.set(Math.atan2(_nq.x / vkOval.a, -(_nq.y - 31) / vkOval.b), Mn.t * 6.6, VR.im ? 1 : 0, 0);
+    if (VR.im) { vkGlit.material.uniforms.uK.value = Math.min(vkGlit.material.uniforms.uK.value, .30); vkAWk.m.material.uniforms.uK.value = .9; }   /* the lines in the cloud are seen, not a band of dashes over them */
   }
   const _nq = new T.Vector2(); { const d0 = draw; draw = dt => { d0(dt); if (NB.ready) seaStep(dt); }; }
   NB.heap = heap; NB.field = field; NB.tile = tile; NB.seaMake = seaMake; NB.KIT = KIT; NB.kitU = kitU;

@@ -2028,7 +2028,7 @@ const vkOn = d => vkRound(vkOn.s + d); vkOn.s = 0;
 const vkAir = { go: 0, k: 0, o: V(), r: V(1, 0, 0), f: V(0, 0, 1), jingle: 1 }, vkC0 = {}, vkM4 = new T.Matrix4();
 const vkQuad = (n, make) => { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [k, size, f] of make) { const a = new Float32Array(n * size); for (let i = 0; i < n; i++) a.set(f(i), i * size); g.setAttribute(k, new T.InstancedBufferAttribute(a, size)); } g.instanceCount = n; return g; };
 const vkFree = (g, m, order) => { const o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = order; o.userData.vkR = -1; o.userData.halo = 1; return o; };
-let vkStreaks = null, vkBanks = null, vkPerch = null, vkGlit = null, vkBeams = null; const vkHoops = [], vkNext = [null, null, null], vkFar = [0, 0, 0];
+let vkStreaks = null, vkBanks = null, vkGlit = null, vkBeams = null; const vkHoops = [], vkNext = [null, null, null], vkFar = [0, 0, 0];
 
 /* flakes and small stars that stand still in the air and are drawn long by his speed */
 function vkMakeStreaks() {
@@ -2053,8 +2053,6 @@ function vkMakeBanks() {
     for (let i = 0; i < side; i++) { const s = (k + R()) * segL(), c = course.at(s), l = R(19, 46) * (i % 2 ? -1 : 1), r = R(6, 11), x = c.x + c.rx * l, z = c.z + c.rz * l, g = vilH(x, z); L.push([x, g + r * .45 + R(1, 9), z, r, g, R(), .5, 0]); } }
   L.sort((a, b) => (b[7] > 0) - (a[7] > 0)); const hill = L.filter(l => l[7] > 0).length;
   vkBanks = vkFree(vkQuad(L.length, [['aP', 4, i => L[i].slice(0, 4)], ['aQ', 4, i => L[i].slice(4, 8)]]), vkPuffMat(10), 9); vkBanks.visible = false; vkBanks.userData.all = L.length; vkBanks.userData.hill = hill; village.scene.add(vkBanks);
-  /* and one small cloud to stand on, from which the end is seen */
-  const Q = [[0, -.55, 0, .95], [.9, -.62, -.3, .8], [-.85, -.6, -.42, .85], [.3, -.66, -1.05, .9], [-.5, -.7, -1.3, .8], [.6, -.6, .75, .8], [-.6, -.62, .7, .8], [1.5, -.8, -.9, .8], [-1.5, -.8, -.8, .8]]; vkPerch = vkFree(vkQuad(Q.length, [['aP', 4, i => Q[i]], ['aQ', 4, () => [-99, R(), .9, 0]]]), vkPuffMat(.7), 10); vkPerch.material.uniforms.uFade.value = 1; vkPerch.visible = false; village.scene.add(vkPerch);
 }
 
 /* two bands of glitter that the runners leave in the air */
@@ -2698,7 +2696,6 @@ vkMakeBanks = () => {
     /* thin wisps all along the way: what makes the air pass him by */
     if (hi) for (let i = 0; i < 9; i++) { const s = (k + (i + R()) / 9) * segL(), c = course.at(s), l = R(3.4, 9) * (i % 2 ? -1 : 1), r = R(1.3, 2.6); L.push([c.x + c.rx * l, c.y + R(-2.6, 2.4), c.z + c.rz * l, r, -99, R(), .20, .01]); } }
   L.sort((a, b) => (b[7] > 0) - (a[7] > 0)); const hill = L.filter(l => l[7] > 0).length; vkBanks = vkASorted(L, 6.5); vkBanks.visible = false; vkBanks.userData.all = L.length; vkBanks.userData.hill = hill; village.scene.add(vkBanks);
-  const Q = [[0, -.55, 0, .95], [.9, -.62, -.3, .8], [-.85, -.6, -.42, .85], [.3, -.66, -1.05, .9], [-.5, -.7, -1.3, .8], [.6, -.6, .75, .8], [-.6, -.62, .7, .8], [1.5, -.8, -.9, .8], [-1.5, -.8, -.8, .8], [2.3, -.95, -.3, 1], [-2.4, -.95, -.2, 1], [.9, -.95, -2.1, 1.05], [-1.2, -1, -2.2, 1.05], [0, -.9, 1.9, 1]]; vkPerch = vkFree(vkQuad(Q.length, [['aP', 4, i => Q[i]], ['aQ', 4, () => [-99, R(), .9, 0]]]), vkAPuff(.7), 10); vkPerch.material.uniforms.uFade.value = 1; vkPerch.visible = false; village.scene.add(vkPerch);
 };
 
 /* --- snow in the air at three depths: far flakes, flakes that draw a line, and a few faint threads close by. With uSw it winds round his way --- */
@@ -2886,7 +2883,7 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
      sloping board before it. uFi: x how far it has come up, y the hill it makes to hide the change of the scene */
   const BOX = `uniform mat4 vrRoom; uniform vec4 uFi; const float U1 = 28.;
     vec2 uvb(vec2 q){ return uv1(q * 2.6 + 40.); }
-    float rim(float x){ float n = textureLod(uNoise, vec2(x * .33 + .17, uTime * .0021), 0.).g, k = textureLod(uNoise, vec2(x * .9 + .6, uTime * .0017), 0.).b; return smoothstep(.36, .66, n) * .72 + (k - .5) * .34; }
+    float rim(float x){ float n = textureLod(uNoise, vec2(x * .33 + .17, uTime * .0021), 0.).g, k = textureLod(uNoise, vec2(x * .9 + .6, uTime * .0017), 0.).b; return smoothstep(.34, .62, n) * .92 + (k - .5) * .42; }
     /* metres over the chest's floor line, at x and z of the box */
     float lay(vec3 p, vec2 q){ float b = p.z, w = .655 - abs(p.x), y = mix(.205, .052, smoothstep(-.20, .47, b)) + (textureLod(uTile, uvb(q), 1.5).b - .36) * mix(.30, .08, smoothstep(-.1, .46, b)) + .020 * smoothstep(.10, 0., w);
       y = mix(-.12, y, uFi.x) + uFi.y * (.36 * (1. - smoothstep(.34, .655, abs(p.x))) * smoothstep(.47, .14, b) + .06 * smoothstep(.47, .2, b));
@@ -3048,6 +3045,7 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
     /* in the chest it flows in when the valley sinks away, rises over the sleigh for the change, and settles */
     { const t = Mn.t, v = U_.uFi.value; if (on) { v.x = sh ? 1 : sstep(.1, 2.4, t); v.y = sh ? 1 - sstep(.15, 2.1, t) : sstep(4.05, 5.0, t); } else { v.x = dive; v.y = 0; } }
     if (!sh) { w.z = 0; return; } U_.uLv.value = Mn.c.y + NB.level(); NB.where(VR.me.eye, U_.uE.value); if (U_.uE.value.length() > 90) U_.uE.value.set(0, 19.6); NB.where(p, _nq); U_.uSl.value.set(_nq.x, _nq.y, p.y - U_.uLv.value, 0); w.set(Math.atan2(_nq.x / vkOval.a, -(_nq.y - 31) / vkOval.b), Mn.t * 6.6, VR.im ? 1 : 0, 0);
+    if (VR.im) { vkGlit.material.uniforms.uK.value = Math.min(vkGlit.material.uniforms.uK.value, .30); vkAWk.m.material.uniforms.uK.value = .9; }   /* the lines in the cloud are seen, not a band of dashes over them */
   }
   const _nq = new T.Vector2(); { const d0 = draw; draw = dt => { d0(dt); if (NB.ready) seaStep(dt); }; }
   NB.heap = heap; NB.field = field; NB.tile = tile; NB.seaMake = seaMake; NB.KIT = KIT; NB.kitU = kitU;

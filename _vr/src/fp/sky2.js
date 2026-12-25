@@ -117,7 +117,6 @@ vkMakeBanks = () => {
     /* thin wisps all along the way: what makes the air pass him by */
     if (hi) for (let i = 0; i < 9; i++) { const s = (k + (i + R()) / 9) * segL(), c = course.at(s), l = R(3.4, 9) * (i % 2 ? -1 : 1), r = R(1.3, 2.6); L.push([c.x + c.rx * l, c.y + R(-2.6, 2.4), c.z + c.rz * l, r, -99, R(), .20, .01]); } }
   L.sort((a, b) => (b[7] > 0) - (a[7] > 0)); const hill = L.filter(l => l[7] > 0).length; vkBanks = vkASorted(L, 6.5); vkBanks.visible = false; vkBanks.userData.all = L.length; vkBanks.userData.hill = hill; village.scene.add(vkBanks);
-  const Q = [[0, -.55, 0, .95], [.9, -.62, -.3, .8], [-.85, -.6, -.42, .85], [.3, -.66, -1.05, .9], [-.5, -.7, -1.3, .8], [.6, -.6, .75, .8], [-.6, -.62, .7, .8], [1.5, -.8, -.9, .8], [-1.5, -.8, -.8, .8], [2.3, -.95, -.3, 1], [-2.4, -.95, -.2, 1], [.9, -.95, -2.1, 1.05], [-1.2, -1, -2.2, 1.05], [0, -.9, 1.9, 1]]; vkPerch = vkFree(vkQuad(Q.length, [['aP', 4, i => Q[i]], ['aQ', 4, () => [-99, R(), .9, 0]]]), vkAPuff(.7), 10); vkPerch.material.uniforms.uFade.value = 1; vkPerch.visible = false; village.scene.add(vkPerch);
 };
 
 /* --- snow in the air at three depths: far flakes, flakes that draw a line, and a few faint threads close by. With uSw it winds round his way --- */
