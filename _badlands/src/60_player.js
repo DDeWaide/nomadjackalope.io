@@ -62,7 +62,7 @@ BL.playerStep = (dt, xrHead) => {
   /* the feet follow the ground, a little ahead of it so a bank is met rising, and never let the eyes under it */
   const eyeH = head.p.y * S; let g;
   if (me.size === 'giant' || S > 6) { g = W.ground(me.x, me.z, 0); for (let i = 0; i < 8; i++) g = Math.max(g, W.ground(me.x + Math.cos(i * .785) * eyeH * 1.5, me.z + Math.sin(i * .785) * eyeH * 1.5, 0) - eyeH * .5); }
-  else g = Math.max(W.ground(me.x, me.z, 1), W.ground(me.x + me.vx * .12, me.z + me.vz * .12, 1), W.ground(me.x + me.vx * .25, me.z + me.vz * .25, 1));
+  else g = Math.max(W.ground(me.x, me.z, 1), W.ground(me.x + me.vx * .05, me.z + me.vz * .05, 1), W.ground(me.x + me.vx * .1, me.z + me.vz * .1, 1));
   if (BL.jumped || dt <= 0) { me.y = g; BL.jumped = false; } else me.y += (g - me.y) * (1 - Math.exp(-dt * (g > me.y ? 14 : 5) * (S > 6 ? .25 : 1)));
   me.y = Math.max(me.y, W.ground(me.x, me.z, 2) + Math.min(.11, .4 * sz.eye) - eyeH);
   /* the room is set into the world so that the head stands over that spot */

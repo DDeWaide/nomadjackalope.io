@@ -57,6 +57,6 @@ BL.initThings = async () => {
     const bison = up => { const hy = up ? 1.22 : .60, hz = up ? -1.30 : -1.26, p = [b(1, 0, 1.05, .25, .42, .50, .95, top, lo, 201, .1), b(1, 0, 1.40, -.45, .40, .54, .56, top, lo, 202, .12), b(0, 0, 1.0, 1.05, .36, .42, .42, top, lo, 203, .1), b(0, 0, (1.15 + hy) / 2, -.98, .30, .40, .40, hd, lo, 204, .12), b(1, 0, hy, hz, .24, .29, .35, hd, lo, 205, .1), b(0, 0, hy - .26, hz + .04, .10, .17, .14, lo, lo, 206, .2), b(0, 0, .82, 1.50, .03, .30, .03, lo, lo, 207, .1)];
       for (const s of [-1, 1]) p.push(b(0, s * .29, hy + .16, hz + .08, .05, .08, .05, hn, hn, 208, .05), b(0, s * .345, hy + .27, hz + .08, .03, .075, .03, hn, hn, 209, .05), b(0, s * .2, .40, -.42, .085, .42, .10, lo, lo, 210, .08), b(0, s * .2, .40, .95, .085, .42, .11, lo, lo, 211, .08)); return shape(p); };
     const pick = (salt, lone) => (x, z, h) => { const s = site(x, z); if (!s || s.g < .8 || s.sl > 5 || s.w > .2 || s.trail < 12) return 0; const d = herd(x, z); return h < (d < 1 ? .2 * (1 - d * .7) : lone) ? .86 + .3 * fract(h * 23.7) : 0; };
-    put(bison(false), { cell: 17, salt: 131, max: 500, range: BL.tier.treeRange, reach: 200, batch: 6000, redo: 30, grain: .6, rag: .35, pick: pick(131, .0007) });
-    put(bison(true), { cell: 23, salt: 133, max: 300, range: BL.tier.treeRange, reach: 200, batch: 6000, redo: 30, grain: .6, rag: .35, pick: pick(133, .0006) }); }
+    put(bison(false), { rad: 1.9, cell: 17, salt: 131, max: 500, range: BL.tier.treeRange, reach: 200, batch: 6000, redo: 30, grain: .6, rag: .35, pick: pick(131, .0007) });
+    put(bison(true), { rad: 1.9, cell: 23, salt: 133, max: 300, range: BL.tier.treeRange, reach: 200, batch: 6000, redo: 30, grain: .6, rag: .35, pick: pick(133, .0006) }); }
 };

@@ -104,6 +104,12 @@ float groundH(vec2 p, float d, out float h0){ float e = edgeIn(p); h0 = rawH(p, 
   if (geo > 0.){ vec2 n = nt.rg * 2.00787 - 1.00787, g0 = -n / sqrt(max(1. - dot(n, n), .04)); float rough = smoothstep(.36, .70, length(g0)) * (1. - sod) * (1. - bed) * smoothstep(4., 14., trail) * geo;
     if (rough > 0.){ float tq = h0 / LAY + (nz - .5) * .7, fq = fract(tq); vec2 fl = flutes(p, g0); h += rough * (LAY * LEDGE * (smoothstep(.3, .7, fq) - fq) + FL1 * (fl.x - .7) + FL2 * (fl.y - .7) * (1. - smoothstep(26., 48., d))); } }
   float det = 1. - smoothstep(18., 45., d); if (det > 0.) h += det * ((vnoise(p * 2.3) - .5) * .09 + (vnoise(p * 7.1) - .5) * .035) * (1. - .7 * cov.r * e); return h; }`;
+  /* near you, the shadows of plants and things are first drawn from straight above into a small map (40_plants.js). The ground, the grass
+     and the plants themselves all read it, so a blade of grass in a juniper's shadow is in shadow too */
+  GLSL.mask = `
+uniform sampler2D tMask; uniform vec4 uMask;
+float plantShade(vec2 p){ vec2 d = vec2(p.x - uMask.x, uMask.y - p.y) / uMask.z; float m = max(abs(d.x), abs(d.y)); if (m >= 1. || uMask.w < .5) return 0.; return textureLod(tMask, d * .5 + .5, 0.).r * (1. - smoothstep(.86, .98, m)); }
+float maskEdge(vec2 p){ vec2 d = vec2(p.x - uMask.x, uMask.y - p.y) / uMask.z; return uMask.w < .5 ? 1. : smoothstep(.86, .98, max(abs(d.x), abs(d.y))); }`;
   /* light, haze and the way every picture leaves the shader */
   GLSL.light = `
 uniform vec3 uSun, uSunCol, uSkyCol, uGndCol, uHaze, uGlow, uCamP; uniform float uSunEl, uHazeK, uExpo, uLogFC; uniform sampler2D tHorizon; uniform vec4 uHzA, uHzB;

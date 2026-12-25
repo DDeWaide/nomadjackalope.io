@@ -55,12 +55,14 @@ let lastT = 0, keptAt = 0; const hp = new V3(), hq = new Q4();
 BL.loop = (t, xf) => { const dt = Math.min(Math.max((t - lastT) / 1000, 0), .1); lastT = t; if (!BL.ready || BL.hold) return; try { BL.tick(dt, xf); } catch (e) { BL.fault('frame', e); BL.mend(); } };
 /* Three.js asks for the next frame after this one has come back, so an error in here would stop the headset for good. It is noted and the next frame has another try. */
 BL.fault = (where, e) => { const s = where + ': ' + String(e && e.message || e).trim().slice(0, 300); if (BL.faults.includes(s)) return; BL.faults.push(s); console.error(where, e); BL.pageLog && BL.pageLog(); };
-BL.mend = () => { BL.renderer.xr.enabled = true; chip.q = null; };
+BL.mend = () => { BL.renderer.xr.enabled = true; chip.q = null; BL.mask.on = BL.faults.length < 3 && BL.mask.on; };
 BL.tick = (dt, xf = null) => {
-  const r = BL.renderer; BL.t0 = performance.now(); BL.frameN++; BL.now += dt; r.info.reset(); let xh = null;
+  const r = BL.renderer; BL.t0 = performance.now(); BL.frameN++; BL.now += dt; r.info.reset(); let xh = null; const eyeRT = r.getRenderTarget();
   if (xf) { const pose = xf.getViewerPose(r.xr.getReferenceSpace()); if (pose) { BL.heads++; BL.sharpen(pose); _m.fromArray(pose.transform.matrix).decompose(hp, hq, _s); if (!BL.seated()) BL.recentre(hp, hq); xh = { p: hp, q: hq }; } }
   BL.input(); BL.commands(dt); BL.playerStep(dt, xh); BL.skyStep(dt); U.uCamP.value.copy(eyeP);
   BL.groundStep(eyeP); BL.plantStep(eyeP); if (BL.thingStep) BL.thingStep(dt); BL.signStep(dt);
+  /* the small map of plant shadows is drawn before the eyes, never between them */
+  BL.maskStep(r, eyeP, eyeRT);
   BL.eyes(); BL.chipOn(); r.render(BL.scene, cam); BL.chipOff(); BL.drawn.calls = r.info.render.calls; BL.drawn.tris = r.info.render.triangles;
   BL.stats(dt, xf); inp.hit = {}; if (BL.now - keptAt > 5) { keptAt = BL.now; BL.keep(); }
 };
@@ -79,6 +81,8 @@ BL.tick = (dt, xf = null) => {
     if (q.get('t')) sky.hours = +q.get('t'); else if (at) { sky.hours = at.hours; sky.doy = at.doy; sky.paused = !!at.paused; } if (q.get('day')) sky.doy = +q.get('day'); if (q.get('rate')) sky.rate = +q.get('rate'); if (q.get('cloud')) sky.cloud = +q.get('cloud');
     if (q.get('at')) { const a = q.get('at').split(',').map(Number); BL.goTo(a[0], a[1], a[2] || 0); } else if (at && at.v === 1) { BL.goTo(at.x, at.z, at.yaw); me.walked = at.walked || 0; } else { const i = (+q.get('place') || 1) - 1, p = W.places[i] || W.places[0]; me.place = i; BL.goTo(p.x, p.z, p.yaw); }
     if (q.get('yaw')) me.yaw = +q.get('yaw') * DEG; if (q.get('pitch')) flat.pitch = +q.get('pitch') * DEG;
+    try { const o = JSON.parse(localStorage.getItem('bl:shed') || 'null'); if (o && o.tier === BL.tier.id && o.n > 0 && !q.get('fresh')) { meter.shed = Math.min(3, o.n | 0); BL.shed(meter.shed); } } catch (e) { } if (q.get('shed')) { meter.shed = +q.get('shed'); BL.shed(meter.shed); }
+    BL.mask.on = BL.tier.id !== 'low' && q.get('mask') !== '0';
     BL.bindLook(cv); BL.playerStep(0, null); BL.skyStep(0); U.uCamP.value.copy(eyeP); BL.groundStep(eyeP); BL.plantStep(eyeP, true);
     say('Warming up'); await BL.breath(); BL.eyes(); r_compile();
   } catch (e) { console.error(e); BL.dead = 'The map could not be opened: ' + (e && e.message || e); BL.pageStep && BL.pageStep(); return; }

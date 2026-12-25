@@ -11,7 +11,7 @@ function strataTex() {
 
 const groundFrag = () => `precision highp float;
 varying vec3 vP; varying float vH0, vLogZ; uniform sampler2D tNormal, tCover, tMarks, tStrata; uniform vec4 uHole, uInner; uniform float uLift, uBias, uSeason, uGrassR, uTreeR;
-uniform vec3 uClay, uGrassDry, uGrassGreen, uThatch, uSoil, uSilt, uMud, uTrail, uLitter, uWood, uCap, uBand;` + GLSL.noise + GLSL.where + GLSL.rough + GLSL.trail + GLSL.light + `
+uniform vec3 uClay, uGrassDry, uGrassGreen, uThatch, uSoil, uSilt, uMud, uTrail, uLitter, uWood, uCap, uBand;` + GLSL.noise + GLSL.where + GLSL.rough + GLSL.trail + GLSL.light + GLSL.mask + `
 float dsm(float a, float b, float x){ float t = clamp((x - a) / (b - a), 0., 1.); return 6. * t * (1. - t) / (b - a); }
 float crack(vec2 p){ vec2 i = floor(p), f = fract(p); float d1 = 9., d2 = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(float(x), float(y)); float d = length(g + vec2(hash12(i + g), hash12(i + g + 37.7)) - f); if (d < d1){ d2 = d1; d1 = d; } else if (d < d2) d2 = d; } return d2 - d1; }
 void main(){
@@ -50,11 +50,11 @@ void main(){
   float nf = 1. - smoothstep(6., 15., dist);
   if (nf > 0.){ float dry = (1. - gw) * (1. - tr), clay = dry * (1. - bed * .5);
     alb *= mix(1., .62, (1. - smoothstep(.02, .075, crack(p * mix(9., 5., bed) + nz * 3.))) * nf * clay);
-    vec2 u = p * 37.; float b1 = vnoise(u), bx = vnoise(u + vec2(.4, 0.)), bz = vnoise(u + vec2(0., .4)), m2 = vnoise(p * 3.1); n = normalize(n + vec3(b1 - bx, 0., b1 - bz) * .8 * nf * (dry * .8 + .2)); alb *= (1. + (b1 - .5) * .14 * nf) * (1. + (m2 - .5) * .16 * nf);
+    vec2 u = mat2(.8, -.6, .6, .8) * p * 31., u2 = mat2(.6, .8, -.8, .6) * p * 53.; float b1 = vnoise(u) * .6 + vnoise(u2) * .4, bx = vnoise(u + vec2(.32, .24)) * .6 + vnoise(u2 + vec2(.3, -.4)) * .4, bz = vnoise(u + vec2(-.24, .32)) * .6 + vnoise(u2 + vec2(.4, .3)) * .4, m2 = vnoise(p * 3.1); n = normalize(n + vec3(b1 - bx, 0., b1 - bz) * .8 * nf * (dry * .8 + .2)); alb *= (1. + (b1 - .5) * .14 * nf) * (1. + (m2 - .5) * .16 * nf);
     vec2 ps = p * 15., pi = floor(ps); float ph = hash12(pi + 1.3); if (ph > .9){ vec2 pc = pi + .5 + (vec2(hash12(pi + 3.1), hash12(pi + 7.7)) - .5) * .5; float pr = .14 + .22 * hash12(pi + 11.3), pd = length((ps - pc) * vec2(1., .8 + .4 * hash12(pi + 2.2)));
-      alb = mix(alb, mix(vec3(.035, .032, .03), vec3(.5, .46, .40), step(.55, hash12(pi + 5.5))), (1. - smoothstep(pr * .75, pr, pd)) * nf * dry * smoothstep(.9, .93, ph)); }
+      alb = mix(alb, mix(vec3(.085, .075, .065), vec3(.5, .46, .40), step(.55, hash12(pi + 5.5))) * (.8 + .4 * hash12(pi + 8.8)), (1. - smoothstep(pr * .75, pr, pd)) * nf * dry * smoothstep(.9, .93, ph)); }
     float rip = sin(dot(p, vec2(5.1, 3.3)) + 2.5 * vnoise(p * .8)); n = normalize(n + vec3(.12, 0., .08) * rip * bed * nf * e); }
-  vec3 col = lightOn(alb, n, sunOver(p)); gl_FragColor = vec4(leave(col, vP), 1.); gl_FragDepth = log2(vLogZ) * uLogFC + uBias; }`;
+  vec3 col = lightOn(alb, n, sunOver(p) * (1. - plantShade(p))); gl_FragColor = vec4(leave(col, vP), 1.); gl_FragDepth = log2(vLogZ) * uLogFC + uBias; }`;
 
 const ringVert = () => `uniform float uCell, uN; uniform vec2 uOrigin; uniform vec3 uCamP; uniform float uLogFC; varying vec3 vP; varying float vH0, vLogZ;` + GLSL.ground + `
 void main(){ vec2 g = position.xz; float d = max(abs(g.x), abs(g.y)), k = clamp((d - (uN * .5 - 12.)) / 8., 0., 1.);

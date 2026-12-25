@@ -107,6 +107,12 @@ float groundH(vec2 p, float d, out float h0){ float e = edgeIn(p); h0 = rawH(p, 
   if (geo > 0.){ vec2 n = nt.rg * 2.00787 - 1.00787, g0 = -n / sqrt(max(1. - dot(n, n), .04)); float rough = smoothstep(.36, .70, length(g0)) * (1. - sod) * (1. - bed) * smoothstep(4., 14., trail) * geo;
     if (rough > 0.){ float tq = h0 / LAY + (nz - .5) * .7, fq = fract(tq); vec2 fl = flutes(p, g0); h += rough * (LAY * LEDGE * (smoothstep(.3, .7, fq) - fq) + FL1 * (fl.x - .7) + FL2 * (fl.y - .7) * (1. - smoothstep(26., 48., d))); } }
   float det = 1. - smoothstep(18., 45., d); if (det > 0.) h += det * ((vnoise(p * 2.3) - .5) * .09 + (vnoise(p * 7.1) - .5) * .035) * (1. - .7 * cov.r * e); return h; }`;
+  /* near you, the shadows of plants and things are first drawn from straight above into a small map (40_plants.js). The ground, the grass
+     and the plants themselves all read it, so a blade of grass in a juniper's shadow is in shadow too */
+  GLSL.mask = `
+uniform sampler2D tMask; uniform vec4 uMask;
+float plantShade(vec2 p){ vec2 d = vec2(p.x - uMask.x, uMask.y - p.y) / uMask.z; float m = max(abs(d.x), abs(d.y)); if (m >= 1. || uMask.w < .5) return 0.; return textureLod(tMask, d * .5 + .5, 0.).r * (1. - smoothstep(.86, .98, m)); }
+float maskEdge(vec2 p){ vec2 d = vec2(p.x - uMask.x, uMask.y - p.y) / uMask.z; return uMask.w < .5 ? 1. : smoothstep(.86, .98, max(abs(d.x), abs(d.y))); }`;
   /* light, haze and the way every picture leaves the shader */
   GLSL.light = `
 uniform vec3 uSun, uSunCol, uSkyCol, uGndCol, uHaze, uGlow, uCamP; uniform float uSunEl, uHazeK, uExpo, uLogFC; uniform sampler2D tHorizon; uniform vec4 uHzA, uHzB;
@@ -202,7 +208,7 @@ function strataTex() {
 
 const groundFrag = () => `precision highp float;
 varying vec3 vP; varying float vH0, vLogZ; uniform sampler2D tNormal, tCover, tMarks, tStrata; uniform vec4 uHole, uInner; uniform float uLift, uBias, uSeason, uGrassR, uTreeR;
-uniform vec3 uClay, uGrassDry, uGrassGreen, uThatch, uSoil, uSilt, uMud, uTrail, uLitter, uWood, uCap, uBand;` + GLSL.noise + GLSL.where + GLSL.rough + GLSL.trail + GLSL.light + `
+uniform vec3 uClay, uGrassDry, uGrassGreen, uThatch, uSoil, uSilt, uMud, uTrail, uLitter, uWood, uCap, uBand;` + GLSL.noise + GLSL.where + GLSL.rough + GLSL.trail + GLSL.light + GLSL.mask + `
 float dsm(float a, float b, float x){ float t = clamp((x - a) / (b - a), 0., 1.); return 6. * t * (1. - t) / (b - a); }
 float crack(vec2 p){ vec2 i = floor(p), f = fract(p); float d1 = 9., d2 = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(float(x), float(y)); float d = length(g + vec2(hash12(i + g), hash12(i + g + 37.7)) - f); if (d < d1){ d2 = d1; d1 = d; } else if (d < d2) d2 = d; } return d2 - d1; }
 void main(){
@@ -241,11 +247,11 @@ void main(){
   float nf = 1. - smoothstep(6., 15., dist);
   if (nf > 0.){ float dry = (1. - gw) * (1. - tr), clay = dry * (1. - bed * .5);
     alb *= mix(1., .62, (1. - smoothstep(.02, .075, crack(p * mix(9., 5., bed) + nz * 3.))) * nf * clay);
-    vec2 u = p * 37.; float b1 = vnoise(u), bx = vnoise(u + vec2(.4, 0.)), bz = vnoise(u + vec2(0., .4)), m2 = vnoise(p * 3.1); n = normalize(n + vec3(b1 - bx, 0., b1 - bz) * .8 * nf * (dry * .8 + .2)); alb *= (1. + (b1 - .5) * .14 * nf) * (1. + (m2 - .5) * .16 * nf);
+    vec2 u = mat2(.8, -.6, .6, .8) * p * 31., u2 = mat2(.6, .8, -.8, .6) * p * 53.; float b1 = vnoise(u) * .6 + vnoise(u2) * .4, bx = vnoise(u + vec2(.32, .24)) * .6 + vnoise(u2 + vec2(.3, -.4)) * .4, bz = vnoise(u + vec2(-.24, .32)) * .6 + vnoise(u2 + vec2(.4, .3)) * .4, m2 = vnoise(p * 3.1); n = normalize(n + vec3(b1 - bx, 0., b1 - bz) * .8 * nf * (dry * .8 + .2)); alb *= (1. + (b1 - .5) * .14 * nf) * (1. + (m2 - .5) * .16 * nf);
     vec2 ps = p * 15., pi = floor(ps); float ph = hash12(pi + 1.3); if (ph > .9){ vec2 pc = pi + .5 + (vec2(hash12(pi + 3.1), hash12(pi + 7.7)) - .5) * .5; float pr = .14 + .22 * hash12(pi + 11.3), pd = length((ps - pc) * vec2(1., .8 + .4 * hash12(pi + 2.2)));
-      alb = mix(alb, mix(vec3(.035, .032, .03), vec3(.5, .46, .40), step(.55, hash12(pi + 5.5))), (1. - smoothstep(pr * .75, pr, pd)) * nf * dry * smoothstep(.9, .93, ph)); }
+      alb = mix(alb, mix(vec3(.085, .075, .065), vec3(.5, .46, .40), step(.55, hash12(pi + 5.5))) * (.8 + .4 * hash12(pi + 8.8)), (1. - smoothstep(pr * .75, pr, pd)) * nf * dry * smoothstep(.9, .93, ph)); }
     float rip = sin(dot(p, vec2(5.1, 3.3)) + 2.5 * vnoise(p * .8)); n = normalize(n + vec3(.12, 0., .08) * rip * bed * nf * e); }
-  vec3 col = lightOn(alb, n, sunOver(p)); gl_FragColor = vec4(leave(col, vP), 1.); gl_FragDepth = log2(vLogZ) * uLogFC + uBias; }`;
+  vec3 col = lightOn(alb, n, sunOver(p) * (1. - plantShade(p))); gl_FragColor = vec4(leave(col, vP), 1.); gl_FragDepth = log2(vLogZ) * uLogFC + uBias; }`;
 
 const ringVert = () => `uniform float uCell, uN; uniform vec2 uOrigin; uniform vec3 uCamP; uniform float uLogFC; varying vec3 vP; varying float vH0, vLogZ;` + GLSL.ground + `
 void main(){ vec2 g = position.xz; float d = max(abs(g.x), abs(g.y)), k = clamp((d - (uN * .5 - 12.)) / 8., 0., 1.);
@@ -290,6 +296,9 @@ BL.groundStep = cam => {
 
 /* ---------- What grows: junipers, sagebrush, grass. Each is one shape drawn many times, and each throws a real shadow that grows long at low sun ---------- */
 const plants = BL.plants = { sets: [], tris: 0 };
+/* the small map of plant shadows round you, drawn from straight above each frame: R metres to each side */
+const mask = BL.mask = { R: 26, size: 1024, on: true, scene: new THREE.Scene(), cam: new THREE.Camera(), rt: new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }) };
+mask.rt.texture.colorSpace = THREE.NoColorSpace; U.tMask = { value: mask.rt.texture }; U.uMask = { value: new THREE.Vector4(0, 0, mask.R, 0) };
 const hash2i = (i, j, s) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 362437) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 
 /* a ball of 20 faces, or 80 when split once, with shared corners */
@@ -316,11 +325,12 @@ function trunk(h, r0, r1, c) { const P = [], N = [], C = [], F = [], n = 6; for 
   for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.push([i, n + i, j], [j, n + i, n + j]); } return { P, N, C, F }; }
 
 /* every plant stands on the ground as the ground is drawn that far from the eye. uCut: shown only between these two distances */
-const plantHead = () => `attribute vec4 aI; attribute vec3 color; uniform float uRange; uniform vec2 uCut; varying vec3 vC, vN, vP; varying float vLit, vLogZ, vA;` + GLSL.ground + GLSL.light + `
+const plantHead = () => `attribute vec4 aI; attribute vec3 color; uniform float uRange, uKeep, uRad; uniform vec2 uCut; varying vec3 vC, vN, vP; varying float vLit, vLogZ, vA;` + GLSL.ground + GLSL.light + GLSL.mask + `
 mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
-vec3 place(){ float d = distance(aI.xy, uCamP.xz), k = aI.z * step(uCut.x, d) * (1. - step(uCut.y, d)) * (1. - smoothstep(.88, 1., d / uRange)); vec3 q = position * k; q.xz = rot(aI.w * 6.2832) * q.xz; float h0; return vec3(aI.x + q.x, groundH(aI.xy, d, h0) + q.y, aI.y + q.z); }`;
+bool kept(){ return fract(aI.w * 91.7) <= uKeep; }                           /* when the machine cannot keep up, a share of the plants is left out, evenly */
+vec3 place(){ float d = distance(aI.xy, uCamP.xz), k = aI.z * step(uCut.x, d) * (1. - step(uCut.y, d)) * (1. - smoothstep(.88, 1., d / uRange)); if (k <= 0. || !kept()) return vec3(aI.x, -9000., aI.y); vec3 q = position * k; q.xz = rot(aI.w * 6.2832) * q.xz; float h0; return vec3(aI.x + q.x, groundH(aI.xy, d, h0) + q.y, aI.y + q.z); }`;
 const plantVert = () => plantHead() + `
-void main(){ vP = place(); vec3 n = normal; n.xz = rot(aI.w * 6.2832) * n.xz; vN = n; vC = color * (.8 + .4 * fract(aI.w * 7.31)); vLit = sunOver(aI.xy); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); vLogZ = 1. + gl_Position.w; }`;
+void main(){ vP = place(); vec3 n = normal; n.xz = rot(aI.w * 6.2832) * n.xz; vN = n; vC = color * (.8 + .4 * fract(aI.w * 7.31)); vLit = sunOver(aI.xy) * (1. - plantShade(aI.xy + normalize(uSun.xz + vec2(1e-4)) * uRad * aI.z)); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); vLogZ = 1. + gl_Position.w; }`;
 /* leaves: a darker and a lighter grain, and a ragged outline where the surface turns away from the eye */
 const plantFrag = () => `precision highp float; varying vec3 vC, vN, vP; varying float vLit, vLogZ; uniform float uRag, uGrain, uGloss;` + GLSL.noise + GLSL.where + GLSL.light + `
 void main(){ vec3 n = normalize(vN), v = normalize(vP - uCamP); float f = vnoise(vP.xz * 5.3 + vP.y * 3.7), f2 = vnoise(vP.xz * 15. + vP.y * 11.);
@@ -329,32 +339,43 @@ void main(){ vec3 n = normalize(vN), v = normalize(vP - uCamP); float f = vnoise
   vec3 col = lightOn(alb, n, vLit) + alb * uSunCol * vLit * .18 * uGrain * pow(max(dot(v, uSun), 0.), 3.) + uSunCol * vLit * uGloss * .5 * pow(max(dot(reflect(v, n), uSun), 0.), 48.); gl_FragColor = vec4(leave(col, vP), 1.); gl_FragDepth = log2(vLogZ) * uLogFC; }`;
 /* the shadow: every point of the shape slides along the light until it meets the ground. Each spot of ground is darkened once, however many shadows cross there */
 const shadeVert = () => plantHead() + `
-uniform float uReach;
-void main(){ vec3 P = place(); float h0, t = 0., far = distance(aI.xy, uCamP.xz); vec3 Q = P;
-  if (uSun.y < .012 || far > uReach){ gl_Position = vec4(2., 2., 2., 1.); vA = 0.; vLogZ = 1.; return; }
+uniform float uReach, uInMask;
+void main(){ float h0, t = 0., far = distance(aI.xy, uCamP.xz);
+  if (uSun.y < .012 || far > uReach || !kept()){ gl_Position = vec4(2., 2., 2., 1.); vA = 0.; vLogZ = 1.; return; }
+  vec3 P = place(), Q = P;
   for (int i = 0; i < 3; i++){ Q = P - uSun * t; t += (Q.y - groundH(Q.xz, distance(Q.xz, uCamP.xz), h0)) / uSun.y; }
   float lim = 26. * aI.z + 6.; t = clamp(t, 0., lim); Q = P - uSun * t; Q.y = groundH(Q.xz, distance(Q.xz, uCamP.xz), h0) + .012;
-  vA = (1. - smoothstep(.55, 1., t / lim)) * sunOver(Q.xz) * smoothstep(.012, .05, uSun.y) * (1. - smoothstep(.8, 1., far / uReach)); vP = Q; gl_Position = projectionMatrix * viewMatrix * vec4(Q, 1.); vLogZ = 1. + gl_Position.w; }`;
+  vA = (1. - smoothstep(.55, 1., t / lim)) * sunOver(Q.xz) * smoothstep(.012, .05, uSun.y) * (1. - smoothstep(.8, 1., far / uReach)) * mix(1., maskEdge(Q.xz), uInMask); vP = Q; gl_Position = projectionMatrix * viewMatrix * vec4(Q, 1.); vLogZ = 1. + gl_Position.w; }`;
 const shadeFrag = `precision highp float; varying float vA, vLogZ; uniform vec3 uShade; uniform float uLogFC; void main(){ if (vA < .02) discard; gl_FragColor = vec4(1. - vA * uShade, 1.); gl_FragDepth = log2(vLogZ * .9990) * uLogFC; }`;
+/* the same shadow drawn from straight above into the small map: where several cross, the darkest counts */
+const maskVert = () => plantHead() + `
+uniform float uReach;
+void main(){ float h0, t = 0., far = distance(aI.xy, uCamP.xz), lim = 26. * aI.z + 6.;
+  if (uSun.y < .012 || far > min(uReach, uMask.z * 1.5 + lim) || !kept()){ gl_Position = vec4(2., 2., 2., 1.); vA = 0.; return; }
+  vec3 P = place(), Q = P; for (int i = 0; i < 3; i++){ Q = P - uSun * t; t += (Q.y - groundH(Q.xz, distance(Q.xz, uCamP.xz), h0)) / uSun.y; }
+  t = clamp(t, 0., lim); Q = P - uSun * t; vA = (1. - smoothstep(.55, 1., t / lim)) * smoothstep(.012, .05, uSun.y) * (1. - smoothstep(.8, 1., far / uReach));
+  gl_Position = vec4((Q.x - uMask.x) / uMask.z, (uMask.y - Q.z) / uMask.z, 0., 1.); }`;
+const maskFrag = `precision highp float; varying float vA; void main(){ gl_FragColor = vec4(vA, 0., 0., 1.); }`;
 /* grass: a tuft of blades, each bent its own way and swaying; some green, some last year's straw */
-const grassVert = () => `attribute vec4 aI; attribute vec3 color; uniform float uRange, uSeason, uT; uniform vec3 uGrassDry, uGrassGreen; varying vec3 vC, vP; varying float vLit, vLogZ;` + GLSL.ground + GLSL.light + `
-void main(){ float h0, d = distance(aI.xy, uCamP.xz), a = aI.w * 6.2832 + color.b * 6.2832, k = aI.z * (.55 + .9 * color.g) * (1. - smoothstep(.7, 1., d / uRange)) * smoothstep(.16, .5, d), t = position.y, c = cos(a), s = sin(a);
+const grassVert = () => `attribute vec4 aI; attribute vec3 color; uniform float uRange, uKeep, uSeason, uT; uniform vec3 uGrassDry, uGrassGreen; varying vec3 vC, vP; varying float vLit, vLogZ;` + GLSL.ground + GLSL.light + GLSL.mask + `
+void main(){ if (fract(aI.w * 91.7) > uKeep){ gl_Position = vec4(2., 2., 2., 1.); vLogZ = 1.; return; } float h0, d = distance(aI.xy, uCamP.xz), a = aI.w * 6.2832 + color.b * 6.2832, k = aI.z * (.55 + .9 * color.g) * (1. - smoothstep(.7, 1., d / uRange)) * smoothstep(.16, .5, d), t = position.y, c = cos(a), s = sin(a);
   vec3 q = vec3(position.x * .011 * (1. - .7 * t) * (.6 + aI.z), t * k, .025 + color.r * t * t * .36 * k); q.xz = mat2(c, -s, s, c) * q.xz;
   float sway = sin(uT * 1.6 + aI.x * .9 + aI.y * .7 + color.g * 6.) * .5 + sin(uT * 2.7 + aI.x * 2.1 + color.b * 9.) * .25; q.x += sway * .06 * t * t * k; q.z += sway * .035 * t * t * k;
   vP = vec3(aI.x + q.x, groundH(aI.xy, d, h0) - .015 + q.y, aI.y + q.z); float straw = step(.62 - .3 * (1. - uSeason), fract(color.g * 7.7 + aI.w * 3.1));
   vec3 tip = mix(mix(uGrassDry, uGrassGreen, uSeason) * 1.25, uGrassDry * 1.35, straw), root = mix(uGrassGreen * .45, uGrassDry * .5, straw);
-  vC = mix(root, tip, t) * (.8 + .4 * fract(aI.w * 13.7)); vLit = sunOver(aI.xy); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); vLogZ = 1. + gl_Position.w; }`;
+  vC = mix(root, tip, t) * (.8 + .4 * fract(aI.w * 13.7)); vLit = sunOver(aI.xy) * (1. - plantShade(aI.xy)); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); vLogZ = 1. + gl_Position.w; }`;
 const grassFrag = () => `precision highp float; varying vec3 vC, vP; varying float vLit, vLogZ;` + GLSL.where + GLSL.light + `
 void main(){ vec3 v = normalize(vP - uCamP); vec3 col = vC * (uSunCol * vLit * (.34 + .3 * uSun.y + .7 * pow(max(dot(v, uSun), 0.), 3.)) + uSkyCol * .8 + uGndCol * .3); gl_FragColor = vec4(leave(col, vP), 1.); gl_FragDepth = log2(vLogZ) * uLogFC; }`;
 
 function scatter(o) {
   const arr = new Float32Array(o.max * 4), attr = new THREE.InstancedBufferAttribute(arr, 4); attr.setUsage(THREE.DynamicDrawUsage); o.geo.setAttribute('aI', attr); o.geo.instanceCount = 0;
-  const own = { uRange: { value: o.range }, uReach: { value: o.reach || o.range }, uCut: { value: new THREE.Vector2(o.cut ? o.cut[0] : 0, o.cut ? o.cut[1] : 1e9) }, uRag: { value: o.rag || 0 }, uGrain: { value: o.grain === undefined ? 1 : o.grain }, uGloss: { value: o.gloss || 0 } };
+  const own = { uRange: { value: o.range }, uReach: { value: o.reach || o.range }, uCut: { value: new THREE.Vector2(o.cut ? o.cut[0] : 0, o.cut ? o.cut[1] : 1e9) }, uKeep: { value: 1 }, uRad: { value: o.rad || .5 }, uInMask: { value: o.shadeOnly ? 0 : 1 }, uRag: { value: o.rag || 0 }, uGrain: { value: o.grain === undefined ? 1 : o.grain }, uGloss: { value: o.gloss || 0 } };
   if (!o.shadeOnly) { const m = new THREE.Mesh(o.geo, new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, own), vertexShader: o.grass ? grassVert() : plantVert(), fragmentShader: o.grass ? grassFrag() : plantFrag(), side: o.grass ? THREE.DoubleSide : THREE.FrontSide })); m.frustumCulled = false; m.renderOrder = 40; BL.scene.add(m); o.m = m; }
-  const s = Object.assign(o, { arr, attr, at: new V3(1e9, 0, 0), back: new Float32Array(o.max * 4), job: null, count: 0 });
+  const s = Object.assign(o, { arr, attr, own, reach0: own.uReach.value, at: new V3(1e9, 0, 0), back: new Float32Array(o.max * 4), job: null, count: 0 });
   if (!o.grass && o.reach !== 0) { const sh = new THREE.Mesh(o.geo, new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, own), vertexShader: shadeVert(), fragmentShader: shadeFrag, side: THREE.FrontSide, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor,
       stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilRef: 0, stencilFuncMask: 0xff, stencilWriteMask: 0xff, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.IncrementStencilOp }));
-    sh.frustumCulled = false; sh.renderOrder = 30; BL.scene.add(sh); s.sh = sh; }
+    sh.frustumCulled = false; sh.renderOrder = 30; BL.scene.add(sh); s.sh = sh;
+    if (!o.shadeOnly) { const mm = new THREE.Mesh(o.geo, new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, own), vertexShader: maskVert(), fragmentShader: maskFrag, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor })); mm.frustumCulled = false; mask.scene.add(mm); } }
   if (!o.fixed) plants.sets.push(s); return s;
 }
 /* choose where things stand round a centre. It is the same choice every time for the same ground, and it is made a little each frame */
@@ -369,28 +390,33 @@ function* choose(s, cx, cz) {
 const cov = (x, z, ch) => bil4(W.cov, W.w, W.h, (x + W.hx) / W.cell - .5, (z + W.hz) / W.cell - .5, ch), inMap = (x, z) => Math.abs(x) < W.hx - 20 && Math.abs(z) < W.hz - 20;
 
 BL.initPlants = () => {
-  const T = BL.tier, jt = lin(64, 80, 52), jb = lin(22, 32, 22), tk = lin(96, 84, 70), st = lin(140, 150, 124), sb = lin(74, 82, 66), D = T.id === 'high' ? 1 : 0; U.uShade = { value: new V3(.5, .5, .5) };
+  const T = BL.tier, jt = lin(64, 80, 52), jb = lin(22, 32, 22), tk = lin(96, 84, 70), st = lin(128, 140, 112), sb = lin(58, 66, 52), D = T.id === 'high' ? 1 : 0; U.uShade = { value: new V3(.5, .5, .5) };
   /* a Rocky Mountain juniper: leaves down to the ground, a cone of rounded masses */
   const junNear = shape([trunk(.34, .06, .04, tk), blob(D, 0, .30, 0, .44, .30, .42, .22, jt, jb, 1), blob(D, .15, .50, .06, .33, .30, .31, .22, jt, jb, 2), blob(0, -.15, .46, -.10, .31, .28, .33, .22, jt, jb, 3), blob(0, .02, .52, .19, .27, .26, .25, .2, jt, jb, 4), blob(0, 0, .76, 0, .25, .26, .24, .2, jt, jb, 5), blob(0, .03, .95, -.02, .14, .17, .14, .18, jt, jb, 6)]);
   const junFar = shape([blob(0, 0, .52, 0, .42, .52, .40, .14, jt, jb, 7)]);
-  const sage = shape([blob(0, 0, .26, 0, .5, .3, .46, .25, st, sb, 8), blob(0, .3, .2, .1, .32, .22, .3, .25, st, sb, 9), blob(0, -.26, .22, -.14, .3, .24, .3, .25, st, sb, 10)]);
+  const sage = shape([blob(0, 0, .22, 0, .34, .26, .32, .3, st, sb, 8), blob(0, .3, .17, .12, .26, .2, .24, .3, st, sb, 9), blob(0, -.27, .18, -.12, .25, .21, .26, .3, st, sb, 10), blob(0, .05, .16, -.3, .22, .18, .2, .3, st, sb, 12), blob(0, -.1, .15, .28, .2, .17, .2, .3, st, sb, 13)]);
   /* a tuft: eight blades. In colour: red how far the blade leans, green its own chance, blue which way it faces */
   const blade = [], nB = T.id === 'low' ? 5 : 8; for (let b = 0; b < nB; b++) { const lean = .3 + .7 * hash12(b, 3), r = hash12(b, 9); for (const [x, y] of [[-1, 0], [1, 0], [-.8, .5], [.8, .5], [0, 1]]) blade.push({ P: [x, y, 0], C: [lean, r, b / nB + r * .1] }); }
   const gp = { P: blade.map(v => v.P), N: blade.map(() => [0, 1, 0]), C: blade.map(v => v.C), F: [] }; for (let b = 0; b < nB; b++) { const o = b * 5; gp.F.push([o, o + 1, o + 2], [o + 1, o + 3, o + 2], [o + 2, o + 3, o + 4]); }
   const jun = (x, z, h) => inMap(x, z) && h < cov(x, z, 2) * .95 ? 2.1 + 2.6 * fract(h * 97.3) : 0;
   scatter({ geo: junNear, max: 1200, range: 86, cell: 4.6, salt: 11, batch: 500, redo: 9, pick: jun, reach: 86, cut: [0, 70], rag: 1 });
-  scatter({ geo: junFar, max: T.trees, range: T.treeRange, inner: 36, cell: 4.6, salt: 11, batch: 4000, redo: 30, pick: jun, reach: T.treeShade, cut: [70, 1e9] });
-  scatter({ geo: sage, max: T.sage, range: 95, cell: 2.7, salt: 23, batch: 1500, redo: 9, reach: 70, rag: .7, pick: (x, z, h) => { if (!inMap(x, z)) return 0; const g = cov(x, z, 0), w = cov(x, z, 1), j = cov(x, z, 2), p = (.10 * g + .05 * (1 - g) + .5 * sstep(.04, .2, w) * (1 - sstep(.3, .5, w))) * (1 - j) * (1 - sstep(.45, .6, w)) * (.3 + 1.4 * vnoise(x * .021, z * .021)); return h < p ? .45 + .7 * fract(h * 53.1) : 0; } });
+  scatter({ geo: junFar, kind: 'far', max: T.trees, range: T.treeRange, inner: 36, cell: 4.6, salt: 11, batch: 4000, redo: 30, pick: jun, reach: T.treeShade, cut: [70, 1e9] });
+  scatter({ geo: sage, kind: 'sage', max: T.sage, range: 95, cell: 2.7, salt: 23, batch: 1500, redo: 9, reach: 70, rag: 1, pick: (x, z, h) => { if (!inMap(x, z)) return 0; const g = cov(x, z, 0), w = cov(x, z, 1), j = cov(x, z, 2), p = (.10 * g + .05 * (1 - g) + .5 * sstep(.04, .2, w) * (1 - sstep(.3, .5, w))) * (1 - j) * (1 - sstep(.45, .6, w)) * (.3 + 1.4 * vnoise(x * .021, z * .021)); return h < p ? .45 + .7 * fract(h * 53.1) : 0; } });
   scatter({ geo: shape([gp]), grass: true, max: T.grass, range: T.grassR, cell: .31, salt: 37, batch: 4000, redo: 1.1, pick: (x, z, h) => { if (!inMap(x, z) || W.trailAt(x, z) < .5) return 0; const g = cov(x, z, 0), w = cov(x, z, 1), nz = W.wob(x, z), p = sstep(.40, .50, g + (nz - .5) * .2) * (1 - sstep(.25, .5, w + (nz - .5) * .16) * sstep(.1, .34, bil4(W.mk, W.w, W.h, (x + W.hx) / W.cell - .5, (z + W.hz) / W.cell - .5, 2))) * (.5 + .55 * vnoise(x * .9, z * .9)); return h < p ? .24 + .34 * fract(h * 71.7) : 0; } });
   /* your own shadow: a hare's, with its ears and its antlers */
   { const k = lin(40, 40, 40), b = (cx, cy, cz, rx, ry, rz, i) => blob(0, cx, cy, cz, rx, ry, rz, 0, k, k, 20 + i), parts = [b(0, .13, .03, .075, .085, .17, 0), b(0, .12, .14, .085, .095, .10, 1), b(0, .235, -.15, .05, .055, .07, 2), b(0, .13, .26, .03, .03, .03, 3)];
-    for (const s of [-1, 1]) parts.push(b(s * .03, .36, -.12, .014, .09, .028, 4), b(s * .05, .335, -.165, .008, .07, .012, 5), b(s * .068, .365, -.2, .006, .034, .012, 6), b(s * .04, .39, -.145, .006, .03, .009, 7), b(s * .058, .405, -.172, .005, .028, .008, 8));
+    for (const s of [-1, 1]) parts.push(b(s * .034, .385, -.115, .016, .12, .03, 4), b(s * .06, .35, -.17, .009, .085, .013, 5), b(s * .088, .39, -.21, .007, .045, .013, 6), b(s * .046, .42, -.145, .007, .04, .01, 7), b(s * .074, .44, -.178, .006, .036, .009, 8));
     plants.self = scatter({ geo: shape(parts), max: 1, range: 1e6, reach: 1e6, shadeOnly: true, fixed: true }); }
   for (const s of plants.sets) plants.tris += s.geo.userData.tris * s.max;
 };
+/* drawing less, in three steps, for a machine that cannot keep up: thinner grass and brush, fewer far trees, shorter and then no plant shadows */
+BL.shed = n => { plants.shedN = n; for (const s of plants.sets) { const k = s.grass ? [1, .6, .35, .15][n] : s.kind === 'sage' ? [1, .7, .45, .3][n] : s.kind === 'far' ? [1, .8, .6, .45][n] : 1; s.own.uKeep.value = k; s.own.uReach.value = s.reach0 * [1, .6, .35, 0][n]; } };
 /* the nearest thing of one kind (by its salt) to where you stand: for looking at them in tests */
 BL.nearest = (salt, R = 1500) => { const s = plants.sets.find(s => s.salt === salt); if (!s) return null; const c = s.cell, cx = BL.me.x, cz = BL.me.z; let best = null, bd = 1e18;
   for (let j = Math.floor((cz - R) / c); j <= (cz + R) / c; j++) for (let i = Math.floor((cx - R) / c); i <= (cx + R) / c; i++) { const x = (i + hash2i(i, j, s.salt)) * c, z = (j + hash2i(i, j, s.salt + 1)) * c, d = (x - cx) * (x - cx) + (z - cz) * (z - cz); if (d < bd && s.pick(x, z, hash2i(i, j, s.salt + 2)) > 0) { bd = d; best = [x, z]; } } return best; };
+/* draws the small shadow map for this frame. It is centred on whole steps of its own grain, so it does not shimmer as you move */
+BL.maskStep = (r, cam, back) => { const on = mask.on && U.uSun.value.y > .012, g = 2 * mask.R / mask.size; U.uMask.value.set(Math.round(cam.x / g) * g, Math.round(cam.z / g) * g, mask.R, on ? 1 : 0); if (!on) return;
+  const xr = r.xr.enabled; r.xr.enabled = false; r.setRenderTarget(mask.rt); r.setClearColor(0x000000, 1); r.clear(); r.render(mask.scene, mask.cam); r.setRenderTarget(back); r.setClearColor(0x0b0a09, 1); r.xr.enabled = xr; };
 BL.plantStep = (cam, all) => {
   for (const s of plants.sets) {
     if (!s.job && Math.hypot(cam.x - s.at.x, cam.z - s.at.z) > s.redo) s.job = choose(s, cam.x, cam.z);
@@ -460,8 +486,8 @@ BL.initThings = async () => {
     const bison = up => { const hy = up ? 1.22 : .60, hz = up ? -1.30 : -1.26, p = [b(1, 0, 1.05, .25, .42, .50, .95, top, lo, 201, .1), b(1, 0, 1.40, -.45, .40, .54, .56, top, lo, 202, .12), b(0, 0, 1.0, 1.05, .36, .42, .42, top, lo, 203, .1), b(0, 0, (1.15 + hy) / 2, -.98, .30, .40, .40, hd, lo, 204, .12), b(1, 0, hy, hz, .24, .29, .35, hd, lo, 205, .1), b(0, 0, hy - .26, hz + .04, .10, .17, .14, lo, lo, 206, .2), b(0, 0, .82, 1.50, .03, .30, .03, lo, lo, 207, .1)];
       for (const s of [-1, 1]) p.push(b(0, s * .29, hy + .16, hz + .08, .05, .08, .05, hn, hn, 208, .05), b(0, s * .345, hy + .27, hz + .08, .03, .075, .03, hn, hn, 209, .05), b(0, s * .2, .40, -.42, .085, .42, .10, lo, lo, 210, .08), b(0, s * .2, .40, .95, .085, .42, .11, lo, lo, 211, .08)); return shape(p); };
     const pick = (salt, lone) => (x, z, h) => { const s = site(x, z); if (!s || s.g < .8 || s.sl > 5 || s.w > .2 || s.trail < 12) return 0; const d = herd(x, z); return h < (d < 1 ? .2 * (1 - d * .7) : lone) ? .86 + .3 * fract(h * 23.7) : 0; };
-    put(bison(false), { cell: 17, salt: 131, max: 500, range: BL.tier.treeRange, reach: 200, batch: 6000, redo: 30, grain: .6, rag: .35, pick: pick(131, .0007) });
-    put(bison(true), { cell: 23, salt: 133, max: 300, range: BL.tier.treeRange, reach: 200, batch: 6000, redo: 30, grain: .6, rag: .35, pick: pick(133, .0006) }); }
+    put(bison(false), { rad: 1.9, cell: 17, salt: 131, max: 500, range: BL.tier.treeRange, reach: 200, batch: 6000, redo: 30, grain: .6, rag: .35, pick: pick(131, .0007) });
+    put(bison(true), { rad: 1.9, cell: 23, salt: 133, max: 300, range: BL.tier.treeRange, reach: 200, batch: 6000, redo: 30, grain: .6, rag: .35, pick: pick(133, .0006) }); }
 };
 
 /* ---------- You, the jackalope: the head, the feet, and what the ground allows ---------- */
@@ -528,7 +554,7 @@ BL.playerStep = (dt, xrHead) => {
   /* the feet follow the ground, a little ahead of it so a bank is met rising, and never let the eyes under it */
   const eyeH = head.p.y * S; let g;
   if (me.size === 'giant' || S > 6) { g = W.ground(me.x, me.z, 0); for (let i = 0; i < 8; i++) g = Math.max(g, W.ground(me.x + Math.cos(i * .785) * eyeH * 1.5, me.z + Math.sin(i * .785) * eyeH * 1.5, 0) - eyeH * .5); }
-  else g = Math.max(W.ground(me.x, me.z, 1), W.ground(me.x + me.vx * .12, me.z + me.vz * .12, 1), W.ground(me.x + me.vx * .25, me.z + me.vz * .25, 1));
+  else g = Math.max(W.ground(me.x, me.z, 1), W.ground(me.x + me.vx * .05, me.z + me.vz * .05, 1), W.ground(me.x + me.vx * .1, me.z + me.vz * .1, 1));
   if (BL.jumped || dt <= 0) { me.y = g; BL.jumped = false; } else me.y += (g - me.y) * (1 - Math.exp(-dt * (g > me.y ? 14 : 5) * (S > 6 ? .25 : 1)));
   me.y = Math.max(me.y, W.ground(me.x, me.z, 2) + Math.min(.11, .4 * sz.eye) - eyeH);
   /* the room is set into the world so that the head stands over that spot */
@@ -573,7 +599,7 @@ BL.input = () => {
 
 /* ---------- What the machine really does: the numbers, one recorded minute, and the small sign that speaks ----------
    Left stick pressed (N on a keyboard): the numbers. Left trigger there (R): record one minute. The last recordings stand on the front page. */
-const meter = BL.meter = { on: false, ring: new Float32Array(240), i: 0, n: 0, cpu: 0, show: 0, rate: 72, rec: null, log: [], frames: 0, last: 0, win: [], mark: 0, wait: 6, bad: 0, good: 0, view: 1, flatR: 1 };
+const meter = BL.meter = { on: false, ring: new Float32Array(240), i: 0, n: 0, cpu: 0, show: 0, rate: 72, rec: null, log: [], frames: 0, last: 0, win: [], mark: 0, wait: 6, bad: 0, good: 0, view: 1, flatR: 1, shed: 0 };
 try { meter.log = JSON.parse(localStorage.getItem('bl:log') || '[]'); } catch (e) { }
 const pct = (a, p) => a.length ? a[Math.min(a.length - 1, a.length * p | 0)] : 0;
 function meterSum(list) { const a = Float32Array.from(list).sort(), s = a.reduce((x, y) => x + y, 0), step = 1000 / meter.rate; let miss = 0; for (const v of a) miss += Math.max(0, Math.round(v / step) - 1); return { fps: a.length ? 1000 * a.length / s : 0, p95: pct(a, .95), worst: a.length ? a[a.length - 1] : 0, miss: a.length ? 100 * miss / (a.length + miss) : 0 }; }
@@ -591,18 +617,20 @@ BL.stats = (dt, xf) => {
   if (meter.rec) { const r = meter.rec; r.g.push(gap); r.cpu += now - BL.t0; r.calls = Math.max(r.calls, inf.calls); r.tris = Math.max(r.tris, inf.triangles); if (now - r.t > 60000) BL.recordEnd(); }
   /* the governor looks at two seconds at a time */
   meter.win.push(gap); if (now - meter.mark < 2000) return; const q = meterSum(meter.win); meter.win = []; meter.mark = now; if (BL.q.get('fix')) return;
-  if (s) { if (meter.wait > 0) { meter.wait -= 2; return; } if (q.miss > 8) { meter.good = 0; if (++meter.bad >= 2 && meter.view < VIEWS.length) { meter.bad = 0; meter.wait = 4; meter.view++; } } else { meter.bad = 0; if (q.miss < 1 && ++meter.good >= 15 && meter.view > 1 && (!chip.ms || chip.ms < 600 / meter.rate)) { meter.good = 0; meter.wait = 6; meter.view--; } } }
-  else { const ms = 1000 / Math.max(1, q.fps), r0 = meter.flatR; if (ms > 26) meter.flatR = Math.max(.45, r0 * .85); else if (ms < 14 && r0 < 1) meter.flatR = Math.min(1, r0 * 1.1); if (meter.flatR !== r0) BL.size(); }
+  if (s) { if (meter.wait > 0) { meter.wait -= 2; return; } if (q.miss > 8) { meter.good = 0; if (++meter.bad >= 2) { meter.bad = 0; meter.wait = 4; if (meter.view < VIEWS.length) meter.view++; else if (meter.shed < 3) BL.setShed(meter.shed + 1); } } else { meter.bad = 0; if (q.miss < 1 && ++meter.good >= 15 && meter.view > 1 && (!chip.ms || chip.ms < 600 / meter.rate)) { meter.good = 0; meter.wait = 6; meter.view--; } } }
+  else { const ms = 1000 / Math.max(1, q.fps), r0 = meter.flatR; if (ms > 26) { if (r0 > .46) meter.flatR = Math.max(.45, r0 * .85); else if (ms > 40 && meter.shed < 3 && !document.hidden) BL.setShed(meter.shed + 1); } else if (ms < 14 && r0 < 1) meter.flatR = Math.min(1, r0 * 1.1); if (meter.flatR !== r0) BL.size(); }
 };
+/* how much is left out is kept for the next visit on the same machine */
+BL.setShed = n => { meter.shed = n; BL.shed(n); try { localStorage.setItem('bl:shed', JSON.stringify({ tier: BL.tier.id, n })); } catch (e) { } if (n) BL.say('This machine is working hard: drawing fewer plants', 4); };
 BL.record = () => { meter.rec = { t: performance.now(), g: [], gpu: [], cpu: 0, calls: 0, tris: 0 }; BL.say('Recording one minute', 3); };
 BL.recordEnd = () => { const r = meter.rec, q = meterSum(r.g); meter.rec = null; const L = BL.renderer.xr.getBaseLayer && BL.renderer.xr.getBaseLayer(), dbg = BL.gl.getExtension('WEBGL_debug_renderer_info');
-  const o = { build: BL.stamp, when: new Date().toISOString().slice(0, 16), where: BL.xr ? 'headset' : 'screen', way: BL.way, rate: meter.rate, fps: +q.fps.toFixed(1), p95: +q.p95.toFixed(1), worst: +q.worst.toFixed(1), missed: +q.miss.toFixed(2), cpu: +(r.cpu / Math.max(1, r.g.length)).toFixed(2), calls: r.calls, tris: r.tris, tier: BL.tier.id, view: VIEWS[meter.view - 1], size: me.size,
+  const o = { build: BL.stamp, when: new Date().toISOString().slice(0, 16), where: BL.xr ? 'headset' : 'screen', way: BL.way, rate: meter.rate, fps: +q.fps.toFixed(1), p95: +q.p95.toFixed(1), worst: +q.worst.toFixed(1), missed: +q.miss.toFixed(2), cpu: +(r.cpu / Math.max(1, r.g.length)).toFixed(2), calls: r.calls, tris: r.tris, tier: BL.tier.id, view: VIEWS[meter.view - 1], shed: meter.shed, size: me.size,
     gpu: r.gpu.length ? +(r.gpu.reduce((x, y) => x + y, 0) / r.gpu.length).toFixed(1) : null, gpu95: r.gpu.length ? +pct(Float32Array.from(r.gpu).sort(), .95).toFixed(1) : null, eye: L ? (L.framebufferWidth || L.textureWidth || 0) + 'x' + (L.framebufferHeight || L.textureHeight || 0) : BL.renderer.domElement.width + 'x' + BL.renderer.domElement.height,
     card: dbg ? String(BL.gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)).slice(0, 80) : '', ua: navigator.userAgent.replace(/^.*?\((.*?)\).*?(OculusBrowser\/[\d.]+)?.*$/, '$1 $2').slice(0, 90) };
   meter.log.unshift(o); meter.log.length = Math.min(meter.log.length, 6); try { localStorage.setItem('bl:log', JSON.stringify(meter.log)); } catch (e) { } BL.pageLog && BL.pageLog(); BL.buzz(.6, 120); BL.say(`One minute: ${o.fps} of ${o.rate} a second, ${o.missed} % missed`, 6); };
 BL.numbers = () => { const inf = { calls: BL.drawn.calls, triangles: BL.drawn.tris }, q = meterSum(Array.from(meter.ring.subarray(0, meter.n))), rec = meter.rec, last = meter.log[0];
   return [`${q.fps.toFixed(0)} of ${meter.rate} frames a second`, `Missed ${q.miss.toFixed(1)} %, slowest ${q.worst.toFixed(1)} ms`, `Processor ${meter.cpu.toFixed(1)} ms, graphics chip ${chip.ms ? chip.ms.toFixed(1) + ' ms' : 'not told'}`, `${inf.calls} draw calls, ${Math.round(inf.triangles / 1000)} k triangles`,
-    `Quality ${BL.tier.id}` + (BL.xr ? `, picture ${Math.round((VIEWS[meter.view - 1] || 1) * 100)} %, ${BL.way} way` : `, picture ${Math.round(meter.flatR * 100)} %`), `${BL.clock()}, sun ${sky.sunEl.toFixed(0)}\u00b0, ${Math.round((me.y + W.base) * 3.28084)} ft` + (me.onTrail ? ', on the trail' : ''),
+    `Quality ${BL.tier.id}` + (meter.shed ? `, plants thinned ${meter.shed} of 3` : '') + (BL.xr ? `, picture ${Math.round((VIEWS[meter.view - 1] || 1) * 100)} %, ${BL.way} way` : `, picture ${Math.round(meter.flatR * 100)} %`), `${BL.clock()}, sun ${sky.sunEl.toFixed(0)}\u00b0, ${Math.round((me.y + W.base) * 3.28084)} ft` + (me.onTrail ? ', on the trail' : ''),
     rec ? `Recording: ${Math.max(0, 60 - (performance.now() - rec.t) / 1000 | 0)}` : last ? `Last minute: ${last.fps} a second, ${last.missed} % missed` : BL.xr ? 'Left trigger: record one minute' : 'R: record one minute', 'build ' + BL.stamp]; };
 
 /* ---------- the sign: one line that fades, or the numbers. In a headset it hangs before the chest; on a screen it is part of the page ---------- */
@@ -610,14 +638,16 @@ const sign = { text: '', until: -1, drawn: '', at: 0, a: 0, cv: document.createE
 sign.tex = new THREE.CanvasTexture(sign.cv); sign.tex.colorSpace = THREE.NoColorSpace; sign.tex.minFilter = THREE.LinearFilter; sign.tex.generateMipmaps = false;
 sign.mesh = new THREE.Mesh(new THREE.PlaneGeometry(.84, .42), new THREE.MeshBasicMaterial({ map: sign.tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 })); sign.mesh.renderOrder = 1990; sign.mesh.frustumCulled = false; sign.mesh.visible = false; rig.add(sign.mesh);
 BL.say = (text, secs = 2.5) => { sign.text = text; sign.until = BL.now + secs; };
-function signDraw(lines) { const g = sign.g, Wd = 1024, Hd = 512, many = lines.length > 1, fs = many ? 38 : 50, lh = fs * 1.42, bh = lines.length * lh + 44; g.clearRect(0, 0, Wd, Hd); g.font = `${fs}px Georgia, "Times New Roman", serif`; g.textBaseline = 'middle';
+/* a long line is folded, so its letters stay large enough to read in a headset */
+const fold = (t, n = 40) => { const out = []; let l = ''; for (const w of t.split(' ')) { if (l && (l + ' ' + w).length > n) { out.push(l); l = w; } else l = l ? l + ' ' + w : w; } if (l) out.push(l); return out; };
+function signDraw(lines, list) { const g = sign.g, Wd = 1024, Hd = 512, many = !!list, fs = many ? 38 : 50, lh = fs * 1.42, bh = lines.length * lh + 44; g.clearRect(0, 0, Wd, Hd); g.font = `${fs}px Georgia, "Times New Roman", serif`; g.textBaseline = 'middle';
   let bw = 0; for (const l of lines) bw = Math.max(bw, g.measureText(l).width); bw = Math.min(Wd - 16, bw + 72); const x0 = (Wd - bw) / 2, y0 = (Hd - bh) / 2;
   g.fillStyle = 'rgba(24,19,14,.82)'; g.beginPath(); g.roundRect ? g.roundRect(x0, y0, bw, bh, 26) : g.rect(x0, y0, bw, bh); g.fill(); g.strokeStyle = 'rgba(214,190,140,.55)'; g.lineWidth = 3; g.stroke();
-  lines.forEach((l, i) => { g.fillStyle = i === 0 ? '#f6ead0' : '#dccba6'; g.textAlign = many ? 'left' : 'center'; g.fillText(l, many ? x0 + 36 : Wd / 2, y0 + 22 + lh * (i + .5), bw - 60); }); sign.tex.needsUpdate = true; }
+  lines.forEach((l, i) => { g.fillStyle = i === 0 || !many ? '#f6ead0' : '#dccba6'; g.textAlign = many ? 'left' : 'center'; g.fillText(l, many ? x0 + 36 : Wd / 2, y0 + 22 + lh * (i + .5), bw - 60); }); sign.tex.needsUpdate = true; }
 BL.signStep = dt => {
   const on = meter.on || BL.now < sign.until, key = !on ? '' : meter.on ? 'n' + Math.floor(BL.now * 2) : sign.text; sign.a += ((on ? 1 : 0) - sign.a) * (dt > 0 ? 1 - Math.exp(-dt * 8) : 1);
-  const lines = !on ? null : meter.on ? BL.numbers() : [sign.text];
-  if (BL.xr) { const m = sign.mesh, S = me.S; m.visible = sign.a > .02; m.material.opacity = sign.a; if (m.visible) { if (lines && key !== sign.drawn && BL.now - sign.at > .1) { signDraw(lines); sign.drawn = key; sign.at = BL.now; }
+  const lines = !on ? null : meter.on ? BL.numbers() : fold(sign.text);
+  if (BL.xr) { const m = sign.mesh, S = me.S; m.visible = sign.a > .02; m.material.opacity = sign.a; if (m.visible) { if (lines && key !== sign.drawn && BL.now - sign.at > .1) { signDraw(lines, meter.on); sign.drawn = key; sign.at = BL.now; }
       const yw = head.body, c = Math.cos(yw), s = Math.sin(yw), x = meter.on ? .46 : 0, y = meter.on ? -.16 : -.2, z = meter.on ? -1.05 : -1.25; m.position.set((head.p.x + x * c + z * s) * S, (head.p.y + y) * S, (head.p.z - x * s + z * c) * S); m.rotation.set(-.12, yw, 0, 'YXZ'); m.scale.setScalar(S); } }
   else { sign.mesh.visible = false; if (BL.hud && key !== sign.shown) { sign.shown = key; BL.hud(lines); } }
 };
@@ -641,15 +671,15 @@ BL.signStep = dt => {
   BL.hud = lines => { hud.textContent = lines ? lines.join('\n') : ''; hud.hidden = !lines; };
   BL.pageStep = () => { lock(); if (BL.dead) { note.textContent = BL.dead; vr.hidden = look.hidden = true; return; } if (bad) { note.textContent = bad; return; }
     note.textContent = !BL.ready ? (BL.loading || 'Reading the map') + ' ...' : can ? 'The land is ready. Put the headset on, then press Enter VR.' : can === false ? 'The land is ready. No headset was found: link one to this PC and load the page again, or look around on this screen.' : 'The land is ready.'; };
-  BL.pageLog = () => { const e = $$('log'), l = meter.log.slice(0, 3); e.hidden = !l.length && !BL.faults.length; e.textContent = BL.faults.slice(0, 3).map(s => 'Error in ' + s + ', build ' + BL.stamp).concat(l.map(o => `${o.when} ${o.where}: ${o.fps} of ${o.rate} fps, ${o.missed} % missed, slowest ${o.worst} ms, processor ${o.cpu} ms, chip ${o.gpu ? o.gpu + ' to ' + o.gpu95 + ' ms' : 'not told'}, ${o.calls} calls, ${Math.round(o.tris / 1000)}k triangles, ${o.tier}, picture ${Math.round((o.view || 1) * 100)} %, eye ${o.eye}, ${o.way || 'screen'}, ${o.card}, build ${o.build}`)).join('  |  '); }; BL.pageLog();
+  BL.pageLog = () => { const e = $$('log'), l = meter.log.slice(0, 3); e.hidden = !l.length && !BL.faults.length; e.textContent = BL.faults.slice(0, 3).map(s => 'Error in ' + s + ', build ' + BL.stamp).concat(l.map(o => `${o.when} ${o.where}: ${o.fps} of ${o.rate} fps, ${o.missed} % missed, slowest ${o.worst} ms, processor ${o.cpu} ms, chip ${o.gpu ? o.gpu + ' to ' + o.gpu95 + ' ms' : 'not told'}, ${o.calls} calls, ${Math.round(o.tris / 1000)}k triangles, ${o.tier}${o.shed ? ', plants thinned ' + o.shed + ' of 3' : ''}, picture ${Math.round((o.view || 1) * 100)} %, eye ${o.eye}, ${o.way || 'screen'}, ${o.card}, build ${o.build}`)).join('  |  '); }; BL.pageLog();
   /* a PC's own screen while the headset is on */
   $$('leave').onclick = () => { if (BL.xr) BL.xr.end().catch(() => { }); }; let at = 0, n0 = 0;
   const away = () => { if (!BL.xr) { at = 0; return; } const now = performance.now(), n = BL.heads, wait = now - BL.since; $$('how').textContent = BL.faults.length ? 'Something went wrong. Error in ' + BL.faults[0] : n ? 'It gets ' + (at && now > at ? Math.round((n - n0) * 1000 / (now - at)) + ' pictures a second.' : 'its pictures.') : wait < 8000 ? 'Waiting for the headset to look.' : 'The headset has not asked for a picture yet. Put it on. If it says that the page is not responding, press Leave VR and start again.'; at = now; n0 = n; };
-  setInterval(away, 1000); BL.page = ev => { document.body.classList.toggle('in', ev === 'entered'); if (ev === 'entered') { at = 0; away(); } BL.pageStep(); };
+  setInterval(away, 1000); BL.page = ev => { document.body.classList.toggle('in', ev === 'entered'); if (ev === 'entered') { at = 0; away(); BL.say('The left stick moves you where you look. The right stick turns you, and turns the clock', 10); } BL.pageStep(); };
   ask().then(v => { can = v; BL.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; BL.pageStep(); })); setInterval(BL.pageStep, 500); }
 
 /* ---------- The engine: one renderer, the headset, the loop, the start ---------- */
-BL.stamp = 'be2c6a08'; BL.far = 30000; BL.drawn = { calls: 0, tris: 0 }; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
+BL.stamp = 'a6596ad3'; BL.far = 30000; BL.drawn = { calls: 0, tris: 0 }; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
 /* What each machine is asked to carry. ?q=low|mid|high forces one, ?scale= sets the sharpness in a headset */
 BL.pickTier = () => {
   const ua = navigator.userAgent, quest = /Quest|OculusBrowser|Pico|Wolvic/i.test(ua), phone = /Android|iPhone|iPad/i.test(ua) && !quest, id = BL.q.get('q') || (quest ? 'mid' : phone ? 'low' : 'high');
@@ -705,12 +735,14 @@ let lastT = 0, keptAt = 0; const hp = new V3(), hq = new Q4();
 BL.loop = (t, xf) => { const dt = Math.min(Math.max((t - lastT) / 1000, 0), .1); lastT = t; if (!BL.ready || BL.hold) return; try { BL.tick(dt, xf); } catch (e) { BL.fault('frame', e); BL.mend(); } };
 /* Three.js asks for the next frame after this one has come back, so an error in here would stop the headset for good. It is noted and the next frame has another try. */
 BL.fault = (where, e) => { const s = where + ': ' + String(e && e.message || e).trim().slice(0, 300); if (BL.faults.includes(s)) return; BL.faults.push(s); console.error(where, e); BL.pageLog && BL.pageLog(); };
-BL.mend = () => { BL.renderer.xr.enabled = true; chip.q = null; };
+BL.mend = () => { BL.renderer.xr.enabled = true; chip.q = null; BL.mask.on = BL.faults.length < 3 && BL.mask.on; };
 BL.tick = (dt, xf = null) => {
-  const r = BL.renderer; BL.t0 = performance.now(); BL.frameN++; BL.now += dt; r.info.reset(); let xh = null;
+  const r = BL.renderer; BL.t0 = performance.now(); BL.frameN++; BL.now += dt; r.info.reset(); let xh = null; const eyeRT = r.getRenderTarget();
   if (xf) { const pose = xf.getViewerPose(r.xr.getReferenceSpace()); if (pose) { BL.heads++; BL.sharpen(pose); _m.fromArray(pose.transform.matrix).decompose(hp, hq, _s); if (!BL.seated()) BL.recentre(hp, hq); xh = { p: hp, q: hq }; } }
   BL.input(); BL.commands(dt); BL.playerStep(dt, xh); BL.skyStep(dt); U.uCamP.value.copy(eyeP);
   BL.groundStep(eyeP); BL.plantStep(eyeP); if (BL.thingStep) BL.thingStep(dt); BL.signStep(dt);
+  /* the small map of plant shadows is drawn before the eyes, never between them */
+  BL.maskStep(r, eyeP, eyeRT);
   BL.eyes(); BL.chipOn(); r.render(BL.scene, cam); BL.chipOff(); BL.drawn.calls = r.info.render.calls; BL.drawn.tris = r.info.render.triangles;
   BL.stats(dt, xf); inp.hit = {}; if (BL.now - keptAt > 5) { keptAt = BL.now; BL.keep(); }
 };
@@ -729,6 +761,8 @@ BL.tick = (dt, xf = null) => {
     if (q.get('t')) sky.hours = +q.get('t'); else if (at) { sky.hours = at.hours; sky.doy = at.doy; sky.paused = !!at.paused; } if (q.get('day')) sky.doy = +q.get('day'); if (q.get('rate')) sky.rate = +q.get('rate'); if (q.get('cloud')) sky.cloud = +q.get('cloud');
     if (q.get('at')) { const a = q.get('at').split(',').map(Number); BL.goTo(a[0], a[1], a[2] || 0); } else if (at && at.v === 1) { BL.goTo(at.x, at.z, at.yaw); me.walked = at.walked || 0; } else { const i = (+q.get('place') || 1) - 1, p = W.places[i] || W.places[0]; me.place = i; BL.goTo(p.x, p.z, p.yaw); }
     if (q.get('yaw')) me.yaw = +q.get('yaw') * DEG; if (q.get('pitch')) flat.pitch = +q.get('pitch') * DEG;
+    try { const o = JSON.parse(localStorage.getItem('bl:shed') || 'null'); if (o && o.tier === BL.tier.id && o.n > 0 && !q.get('fresh')) { meter.shed = Math.min(3, o.n | 0); BL.shed(meter.shed); } } catch (e) { } if (q.get('shed')) { meter.shed = +q.get('shed'); BL.shed(meter.shed); }
+    BL.mask.on = BL.tier.id !== 'low' && q.get('mask') !== '0';
     BL.bindLook(cv); BL.playerStep(0, null); BL.skyStep(0); U.uCamP.value.copy(eyeP); BL.groundStep(eyeP); BL.plantStep(eyeP, true);
     say('Warming up'); await BL.breath(); BL.eyes(); r_compile();
   } catch (e) { console.error(e); BL.dead = 'The map could not be opened: ' + (e && e.message || e); BL.pageStep && BL.pageStep(); return; }

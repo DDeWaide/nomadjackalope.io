@@ -41,11 +41,12 @@ Comments in `src/` are `/* */` only: a `//` in the middle of a long line silentl
 ## The page
 
 - `10_world` data and the height function, `20_sky` sun, moon, clock and light, `30_ground` the ground, `40_plants` junipers, sage, grass and every shadow, `50_things` skulls, bones, shells, agates, fossils, bison, `60_player` you and the controls, `70_stats` the numbers and the sign, `80_page` the page round the canvas, `90_main` the renderer, the headset and the loop.
-- **Light**: the sun and moon stand where they stand at that place on that day (Mountain time). The land's own shadow comes from the baked horizon. Plants, things and you throw shadows by sliding every point of their shape along the light to the ground; each spot of ground is darkened once.
+- **Light**: the sun and moon stand where they stand at that place on that day (Mountain time). The land's own shadow comes from the baked horizon. Plants, things and you throw shadows by sliding every point of their shape along the light to the ground. Within 26 m of you those shadows are first drawn from straight above into a small map that the ground, the grass and the plants all read, so a blade of grass in a juniper's shadow is in shadow too. Farther off they darken the ground directly, each spot once.
+- **A slow machine** first gets a smaller picture for each eye, then fewer plants in three steps (`BL.shed`). What it settled on is kept for the next visit.
 - **Depth** is logarithmic and written by every material, so a blade of grass at 5 cm and a wall at 15 km are in one picture.
 - **Headset**: the same way in as the Christmas games (`../_vr/`): the classic layer on a PC, the projection layer in a headset's own browser. The eyes are moved from the room into the world each frame, scaled so the eyes are 0.30 m above the ground.
 
-Address line: `?t=18.5` hour, `?day=140` day of the year, `?place=1..8`, `?at=x,z,yaw`, `?size=hare|person|giant`, `?q=low|mid|high`, `?scale=` sharpness in a headset, `?way=classic|layer`, `?rate=` game seconds to the second (30), `?fresh=1` forget where you were, `?hold=1&shots=1` for the tests, `?fix=1` never shrink the picture, `?ghost=1` walk anywhere.
+Address line: `?t=18.5` hour, `?day=140` day of the year, `?place=1..8`, `?at=x,z,yaw`, `?size=hare|person|giant`, `?q=low|mid|high`, `?scale=` sharpness in a headset, `?way=classic|layer`, `?rate=` game seconds to the second (30), `?fresh=1` forget where you were, `?hold=1&shots=1` for the tests, `?fix=1` never shrink the picture, `?shed=0..3` leave plants out, `?mask=0` no shadow map, `?ghost=1` walk anywhere.
 
 ## Music
 

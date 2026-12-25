@@ -17,6 +17,7 @@ Damon's go-ahead that day: build it and push the branch. His pictures are inspir
 - The numbers (left stick pressed, or N) and a one-minute recording (left trigger there, or R), which also lands on the front page.
 - Background music from recorded instruments. M or the right stick pressed turns it off and on.
 - Where you were, the hour and your size are kept in the browser for the next visit.
+- A machine that misses frames gets a smaller picture, then fewer plants; the numbers plate says so.
 
 ### Checked, and how
 
@@ -39,7 +40,7 @@ Damon's go-ahead that day: build it and push the branch. His pictures are inspir
 
 ### Known rough edges
 
-- Grass in the shadow of a juniper stays lit: plants do not shade each other.
+- Beyond 26 m plants do not shade each other, and your own shadow does not darken the grass it falls on.
 - From inside a juniper you see through it.
 - Washes follow the 8 m squares of the map in places.
 - Far walls are smooth in outline: ledges and gullies are real shape within about 100 m and light and shade beyond.
