@@ -41,7 +41,7 @@
     }
     if (q) return spot(q.x, q.y, q.z, q.ref, 1, q.who, q.up); return spot(HEAD.x, HEAD.y - .5, HEAD.z, 2, 1, HEAD, -.5);
   };
-  { const f0 = Snd.play; Snd.play = function (k, o) { if (!on()) return f0.call(this, k, o); const c = cur, p = curP; cur = where(k, o); curP = null; try { return f0.call(this, k, o); } finally { cur = c; curP = p; } }; }
+  { const f0 = Snd.play; Snd.play = function (k, o) { if (!on()) return f0.call(this, k, o); const c = cur, p = curP; cur = c === ROUND ? ROUND : where(k, o); curP = null; try { return f0.call(this, k, o); } finally { cur = c; curP = p; } }; }
   /* one recording: to its place instead of the bus. The small bells of the flight are called without a word before them */
   { const f0 = Snd.clip; Snd.clip = function (bank, k, o = {}) {
     if (!on() || bank !== 'sfx') return f0.call(this, bank, k, o); let P = curP; if (!P) { const w = cur || (/^(bell|ding)/.test(k) && !wood() ? team() : where('', o)); if (w === ROUND) P = E.magic; else { w.o.hold = .4; P = E.take(w.x, w.y, w.z, w.o); } if (cur) curP = P; }
@@ -98,6 +98,7 @@
       for (const r of E.rush) { const k = !w || G.mode === 'launch' ? 1 : 0; r.s.set(k * .42); r.n.set(k * .55, 520 + 500 * Math.min(1.3, fly.w)); r.lo.set(k * .62, 90 + 60 * fly.w); r.f.set(k * 2.4); }
     }
   };
+  { const f0 = Snd.build; Snd.build = function () { A.cap(this, () => f0.call(this)); }; }
   /* ---------- made while the title says "packing" ---------- */
-  { const L = vkFirst.land, f0 = L && L.load; if (f0) L.load = async function () { const r = await f0.apply(this, arguments); if (A.on) await VR.tone.make(VR.tier.id === 'high' ? ['noise', 'hush', 'leaves', 'brook', 'kettle', 'tick', 'creak', 'gallop'] : ['noise', 'tick']); return r; }; }
+  { const L = vkFirst.land, f0 = L && L.load; if (f0) L.load = async function () { const r = await f0.apply(this, arguments); if (A.on) await VR.tone.make(VR.tier.id === 'high' ? ['noise', 'hush', 'leaves', 'brook', 'kettle', 'tick', 'creak', 'gallop', 'ring'] : ['noise', 'tick']); return r; }; }
 }

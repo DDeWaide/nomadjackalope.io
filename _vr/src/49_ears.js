@@ -64,7 +64,7 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
   class Ears {
     constructor(S, id) {
       const c = S.ctx, g = (v, to) => { const n = c.createGain(); n.gain.value = v; if (to) n.connect(to); return n; };
-      this.snd = S; this.c = c; this.id = id; this.rich = VR.tier.id === 'high'; this.model = this.rich ? 'HRTF' : 'equalpower'; this.open = this.first = false; this.eye = new V3(); this.u = 1; this.hidden = null; this.slowT = 0; this.air = VR.airOf(id); this.bus = null; this.W = null;
+      this.snd = S; this.c = c; this.id = id; this.rich = VR.tier.id === 'high'; this.model = this.rich ? 'HRTF' : 'equalpower'; this.open = this.first = false; this.eye = new V3(); this.u = 1; this.hidden = null; this.slowT = 0; this.air = VR.airOf(id); this.bus = this.W = this.lampP = null;
       this.out = g(1, S.out);      /* what stands at a place */
       this.head = g(1, S.out);     /* what sounds inside his own head */
       this.round = g(1, S.out);    /* what is all round him */
@@ -113,6 +113,14 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
       const L = k * (1 - .55 * dull), D = 1 - .5 * dull; W[0].V.set(L * (.10 + .62 * a * a + .10 * high), (190 + 620 * a) * D); W[1].V.set(L * (.08 + .50 * b * b + .08 * high), (170 + 480 * b) * D); W[2].V.set(L * (1 - dull) * (.05 + .40 * h) * (.35 + .65 * high), 520 + 780 * h, .8 + .8 * h); this.flute.set(L * (1 - dull) * Math.max(0, h - .45) * .55 * (.3 + .7 * high), 470 + 420 * h + 60 * Math.sin(t * .7), 14);
     }
 
+    /* --- god mode: the lantern in his free hand (14_lamp.js). Its ring creaks once in every hard swing, and the flame flutters in the draught --- */
+    lantern(dt, t) {
+      if (typeof lamp === 'undefined' || this.first || !this.rich || !(dt > .001)) return; const L = lamp, on = L.k > .5; let P = this.lampP; if (!P) { if (!on) return; const p = VR.u.vrLamp.value; P = this.lampP = this.fix(p.x, p.y, p.z, { ref: .8 }); this.flame = this.voice(P, 'bandpass', { take: 1, rate: .85, hz: 420, q: .8 }); this.swung = { x: L.d.x, y: L.d.y, z: L.d.z, w: 0, up: 0, t: 0, f: 0 }; }
+      const p = VR.u.vrLamp.value, q = this.swung; P.x = p.x; P.y = p.y; P.z = p.z; const w = on ? Math.min(14, Math.hypot(L.d.x - q.x, L.d.y - q.y, L.d.z - q.z) / dt) : 0; q.x = L.d.x; q.y = L.d.y; q.z = L.d.z; q.w += (w - q.w) * (1 - Math.exp(-dt * 26));
+      if (q.w < 1.1) q.up = 0; else if (q.w > 2.4 && !q.up && t > q.t) { q.up = 1; q.t = t + .2; const k = Math.min(1, (q.w - 2.4) / 5); this.tone('ring', ears.dice(4) | 0, P, .018 + .05 * k, ears.dice(.88, 1.1)); }
+      if (t > q.f) { q.f = t + .035; this.flame.set(on ? (.020 + .10 * Math.min(1, q.w / 6)) * (.45 + 1.1 * slow(t * 8.5, 31)) : 0, 330 + 420 * slow(t * 5, 32), 0, .035); }
+    }
+
     /* --- once a frame --- */
     listen(p, turn) {
       const L = this.c.listener; if (turn) { qy.setFromAxisAngle(UPY, seen.yaw); qh.copy(qy).multiply(headR.q); } else qh.copy(headR.q); fwd.set(0, 0, -1).applyQuaternion(qh); upv.set(0, 1, 0).applyQuaternion(qh); if (!isFinite(p.x + p.y + p.z + fwd.x)) return;
@@ -120,20 +128,28 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
     }
     step(dt) {
       const t = this.c.currentTime, L = this.list, F = this.fixed, G = ears.game[this.id] || NONE; this.u = VR.S || 1; this.eye.copy(VR.u.vrHead.value); if (this.open) this.listen(this.eye, true); else if (!VR.xr) this.listen(eyeRig.copy(headR.p), false);
-      if (this.open && G.step) G.step(this, dt, t); let one = 1; for (let i = 0; i < L.length; i++) { const P = L[i]; if (P.until > t) P.set(t, false); else if (!P.fresh && one && P.until < t - .08) { P.renew(); one = 0; } } for (let i = 0; i < F.length; i++) F[i].set(t, false);
+      if (this.open) { if (G.step) G.step(this, dt, t); this.lantern(dt, t); } let one = 1; for (let i = 0; i < L.length; i++) { const P = L[i]; if (P.until > t) P.set(t, false); else if (!P.fresh && one && P.until < t - .08) { P.renew(); one = 0; } } for (let i = 0; i < F.length; i++) F[i].set(t, false);
       if (!this.open || t < this.slowT) return; this.slowT = t + .11; for (let i = 0; i < this.runs.length; i++) if (this.runs[i].step) this.runs[i].step(t);
       if (this.live) for (let i = 0; i < this.later.length; i++) { const J = this.later[i]; if (t >= J.t) { const w = J.f(this); J.t = t + (w > 0 ? w : ears.dice(J.lo, J.hi)); } } if (G.slow) G.slow(this, t);
     }
 
     /* --- in and out of the open views --- */
     wire(open) {
-      const S = this.snd, c = this.c, t = c.currentTime, G = ears.game[this.id] || NONE, box = S.vrBox || S.out; if (open) { this.open = true; this.first = VR.persp === 'first'; this.u = VR.S || 1; this.eye.copy(VR.u.vrHead.value); this.listen(this.eye, true); this.bus = this.gain(0, S.out); this.bus.gain.setValueAtTime(0, t); this.bus.gain.linearRampToValueAtTime(1, t + .8); if (S.echo) this.bus.connect(S.echo); }
+      const S = this.snd, c = this.c, t = c.currentTime, G = ears.game[this.id] || NONE, box = S.vrBox || S.out; if (open) { this.open = true; this.first = VR.persp === 'first'; this.u = VR.S || 1; this.eye.copy(VR.u.vrHead.value); this.listen(this.eye, true); this.bus = this.gain(0, S.out); this.bus.gain.setValueAtTime(0, t); this.bus.gain.linearRampToValueAtTime(1, t + .8); }
       /* the game's three busses: what has no place of its own, the voice, and what runs all the time */
       const B = this.B = open ? { fx: this.head, vox: this.head, bed: this.gain(0) } : this.B; if (open && G.open) G.open(this, B); for (const k of ['fx', 'vox', 'bed']) if (S[k]) { try { S[k].disconnect(open ? box : B[k].g || B[k]); } catch (e) { } S[k].connect(open ? B[k].g || B[k] : box); }
       const m = S.duck || S.song; try { m.disconnect(open ? S.out : this.tune); } catch (e) { } m.connect(open ? this.tune : S.out); if (open) return;
-      this.open = this.first = false; if (G.close) G.close(this); const R = this.runs, F = this.fixed, bus = this.bus; this.runs = []; this.fixed = []; this.later = []; this.W = this.flute = this.bus = null; this.air.wind = this.air.inside = 0; for (const P of this.list) P.until = 0; if (bus) { bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(0, t, .04); } setTimeout(() => { for (const V of R) V.stop(); for (const P of F) P.pan.disconnect(); if (bus) bus.disconnect(); }, 350);
+      this.open = this.first = false; if (G.close) G.close(this); const R = this.runs, F = this.fixed, bus = this.bus; this.runs = []; this.fixed = []; this.later = []; this.W = this.flute = this.bus = this.lampP = null; this.air.wind = this.air.inside = 0; for (const P of this.list) P.until = 0; if (bus) { bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(0, t, .04); } setTimeout(() => { for (const V of R) V.stop(); for (const P of F) P.pan.disconnect(); if (bus) bus.disconnect(); }, 350);
     }
   }
+
+  /* The games' own limiter lets the first thousandths of a blow through, higher than a loudspeaker can go. So the very last node bends such
+     peaks over instead of having them cut off: up to .7 nothing is changed, and nothing gets above .89. S.build() ends in ctx.destination,
+     and for that moment this node answers to the name */
+  ears.cap = (S, build) => {
+    const c = S.ctx; if (!ears.on || !c) return build(); const n = 2049, y = new Float32Array(n), w = c.createWaveShaper(), g = c.createGain(); for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * 2, a = Math.abs(x); y[i] = Math.sign(x) * (a < .7 ? a : .7 + .19 * Math.tanh((a - .7) / .19)); } w.curve = y; g.gain.value = .5; g.connect(w); w.connect(c.destination);
+    try { Object.defineProperty(c, 'destination', { configurable: true, get: () => g }); } catch (e) { } try { build(); } finally { delete c.destination; }
+  };
 
   ears.of = () => { const g = VR.cur, S = g && g.Snd; if (!ears.on || !S || !S.ctx || !S.out || !S.fx || !VR.stage) return null; let E = S.vkEars; if (!E || E.c !== S.ctx) E = S.vkEars = new Ears(S, g.id); return E; };
   VR.soundAt = (x, y, z, o) => { const E = ears.of(), P = E && E.take(x, y, z, o); return P ? P.g : null; };

@@ -1,8 +1,8 @@
 """Hears the VR page: plays a scene and writes down exactly what reaches the two ears, sample for sample, as fast as the machine can.
 usage: ears.py OUTDIR "js, or a .js file" [query]
 The game's sound engine gets an offline recorder in place of the loudspeaker; the recorder stops before every picture, the page takes one step, and it goes on.
-In the page: await REC(name, seconds, f, { dt, box }) records while f(t, i) is called before every step (box: as in a headset beside the chest);
-P(k, x, y, z) sounds a test tone at a place. Every recording is written as OUTDIR/name.wav, with its loudness, its peak and both ears in decibels, and OUTDIR/name.png if PIC=1."""
+In the page: await PLAY('kn', 'first') starts a game in a view, T(n, dt) steps it, E('...') runs code inside it, and await REC(name, seconds, f, { dt, box }) records
+while f(t, i) is called before every step (box: as in a headset beside the chest). Every recording is written as OUTDIR/name.wav, with its loudness, its peak and both ears in decibels, and OUTDIR/name.png if PIC=1."""
 import os, sys, time, threading, functools, http.server, socketserver, pathlib, base64, json
 import numpy as np
 from playwright.sync_api import sync_playwright
