@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '06afb7fe', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '98f49d4b', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -83,15 +83,27 @@ const VR_GROW = `
 /* flakes, leaves and sparks: none so close to the face that both eyes have to chase it */
 const VR_NEAR = `  { float n_ = smoothstep(.30, .62, distance(vrP, (vrBox * vec4(cameraPosition, 1.)).xyz)); gl_PointSize *= n_; if (n_ < .05) gl_Position = vec4(2., 2., 2., 1.); }
 `;
-const VR_VERT = (cut, hw, grow, dots) => `
+/* One walk for both eyes (12_pair.js) has one camera, and it stands between them. But what shines, what turns to the eye and what is seen through a
+   window looks different to each eye, and that is half of what makes it real. So in every shader that asks where the camera is, it is his left eye
+   in the left half of the picture and his right eye in the right half. A shader that sees to it by itself (it knows vrEyeL) is left alone. */
+const VR_EYEV = `uniform highp vec4 vrEyeL, vrEyeR;
+highp float vrEyeX(){ return vrEyeL.w > .5 ? (VR_COPY == 1 ? vrEyeR.z : vrEyeL.z) : 0.; }
+highp vec3 vrCam_(){ return cameraPosition - vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * vrEyeX(); }
+#define cameraPosition vrCam_()
+`, VR_EYEF = `uniform highp vec2 vrHalf; uniform highp vec3 vrOff;
+highp vec3 vrCam_(){ return cameraPosition + (gl_FragCoord.x > vrHalf.x ? vrOff : -vrOff); }
+#define cameraPosition vrCam_()
+`;
+const VR_VERT = (cut, hw, grow, dots, mark, two, lit) => `
+${two ? '#undef cameraPosition' : ''}
 ${hw ? `out highp float gl_ClipDistance[${VR.pairs ? 6 : 5}];` : ''}
-${VR.pairs ? 'uniform highp vec4 vrEyeL, vrEyeR;' + (dots || !hw ? ' varying highp float vrEye_;' : '') : ''}
+${VR.pairs ? (two ? '' : 'uniform highp vec4 vrEyeL, vrEyeR;') + (mark ? ' varying highp float vrEye_;' : '') : ''}
 void main(){ vr_main_();
 ${cut ? `  { highp vec4 c_ = gl_Position; highp vec3 v_ = vec3((c_.x + projectionMatrix[2][0] * c_.w) / projectionMatrix[0][0], (c_.y + projectionMatrix[2][1] * c_.w) / projectionMatrix[1][1], -c_.w);
     vrW = v_ * mat3(viewMatrix) + cameraPosition; vrP = (vrBox * vec4(vrW, 1.)).xyz; }
   ${grow ? VR_GROW : ''}
 ${dots ? VR_NEAR : ''}  ${hw ? 'gl_ClipDistance[0] = vrWin.x - vrP.x; gl_ClipDistance[1] = vrWin.x + vrP.x; gl_ClipDistance[2] = vrWin.y - vrP.z; gl_ClipDistance[3] = vrWin.y + vrP.z; gl_ClipDistance[4] = vrP.y - vrWin.z;' : ''}` : `${hw ? 'for (int i_ = 0; i_ < 5; i_++) gl_ClipDistance[i_] = 1.;' : ''}`}
-${VR.pairs ? VR_DUO(dots || !hw, hw) : ''}}`;
+${VR.pairs ? VR_DUO(mark, hw, lit) : ''}}`;
 /* the giant's lantern (14_lamp.js). What a thing is made of is not known here any more, only how it looks in the dark: its hue is taken from
    that, and the darker it is the more the lantern brings out. Which way it faces is read from its neighbours */
 const VR_LAMP = o => o.cut && !o.add && VR.tier && VR.tier.id === 'high';
@@ -99,14 +111,14 @@ const VR_LAMPED = `  if (vrLampC.w > 0.) { vec3 l_ = vrLamp.xyz - vrW, n_ = norm
     gl_FragColor.rgb += mix(q_ / (m_ + .012), vec3(1.), .30) * vrLampC.rgb * sqrt(max(m_, 0.) + .0012) * max(1. - m_, 0.) * vrLampC.w * clamp(dot(n_, l_) / d_ * .66 + .34, 0., 1.) * 6. * smoothstep(5.4, .8, r_) / (1. + 1.1 * r_ * r_); }`;
 /* what comes very near the giant's eyes gives way, on a PC */
 const VR_CLOSE = o => o.cut && o.near !== false && VR.tier && VR.tier.id === 'high';
-const VR_FRAG = (o, look, hw, dots) => `
-${VR.pairs && (dots || !hw) ? 'uniform highp vec2 vrHalf; varying highp float vrEye_;' : ''}
+const VR_FRAG = (o, look, hw, mark, two) => `
+${VR.pairs && mark ? (two ? '' : 'uniform highp vec2 vrHalf;') + ' varying highp float vrEye_;' : ''}
 ${o.cut ? 'uniform vec4 vrWin; uniform float vrDim, vrNear, vrNearLo, vrGrain; uniform vec4 vrHaze; varying highp vec3 vrP; varying highp vec3 vrW;' : ''}
 ${o.see ? 'uniform vec3 vrHead; uniform vec4 vrHero;' : ''}
 ${VR_LAMP(o) ? 'uniform vec4 vrLamp, vrLampC;' : ''}
 ${o.grade ? look.glsl : ''}
 void main(){
-${VR.pairs && (dots || !hw) ? '  if (vrHalf.y > .5 && (gl_FragCoord.x > vrHalf.x) != (vrEye_ > .5)) discard;   /* a flake at the inner edge of one eye must not reach into the other */' : ''}
+${VR.pairs && mark ? '  if (vrHalf.y > .5 && (gl_FragCoord.x > vrHalf.x) != (vrEye_ > .5)) discard;   /* a flake at the inner edge of one eye must not reach into the other */' : ''}
 ${o.cut && !hw ? '  if (abs(vrP.x) > vrWin.x || abs(vrP.z) > vrWin.y || vrP.y < vrWin.z) discard;' : ''}
 ${o.see ? `  if (vrHero.w > 0.) { vec3 a_ = vrHero.xyz - vrHead, b_ = vrW - vrHead; float t_ = dot(a_, b_) / dot(a_, a_); if (t_ < .985 && t_ > .1 && vrW.y > vrHero.y - .65) { float r_ = length(b_ - a_ * t_) / (vrHero.w * (.35 + .65 * t_)); if (r_ < 1.) { float k_ = smoothstep(.62, 1., r_) * smoothstep(.985, .97, t_) + smoothstep(.97, .985, t_); if (k_ < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .001) discard; } } }` : ''}
 ${VR_CLOSE(o) ? `  float close_ = 1.; if (vrNear > 0.) { float d_ = distance(vrW, cameraPosition) / (vrNear * mix(vrNearLo, 1., smoothstep(2.6, 4.4, vrW.y))); ${o.add || o.fade ? 'close_ = smoothstep(.62, 1., d_); if (close_ < .004) discard;' /* light, smoke and glass fade; as a pattern of holes they would look like a sieve */ : 'if (d_ < 1. && smoothstep(.62, 1., d_) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + vrGrain) + .001) discard;'} }\n` : ''}  vr_main_();
@@ -127,12 +139,18 @@ VR.patch = (s, m) => {
   const o = VR.optOf(m), look = VR.look[VR.lookId] || VR.look.host, hw = !!VR.clipHW;
   if (m.blending === THREE.AdditiveBlending) o.add = true; if (m.transparent && m.blending !== THREE.AdditiveBlending) o.fade = true; if (o.fade && (m.blending === THREE.CustomBlending || m.premultipliedAlpha)) o.prem = true;
   if (!vrMain.test(s.vertexShader) || !vrMain.test(s.fragmentShader)) { console.warn('VR: no main in', m.type, m.name); return; }
+  /* does it see to the two eyes by itself? If not, and if it asks where the camera is, it gets the answer for each eye */
+  const knows = /\bvrEye[LR]\b/.test(s.vertexShader + s.fragmentShader) || Object.keys(s.uniforms).some(k => k !== 'vrEyeL' && s.uniforms[k] === VR.u.vrEyeL), two = VR.pairs && !knows;
   Object.assign(s.uniforms, VR.u, o.grade ? look.uniforms : {}); if (VR.shadeHW && m.lights !== false && !m.isRawShaderMaterial) s.fragmentShader = '#define VR_SHADE\n' + s.fragmentShader;
   if (o.front) VR.frontPatch(s, m);
   /* Three.js tells only the first half of a shader that the thing has bones. A villager's second half wants to know it too: his wounds and the snow on his hat hang on it */
   if (s.skinning && m.isShaderMaterial && s.fragmentShader.includes('#ifdef USE_SKINNING')) s.fragmentShader = '#define USE_SKINNING\n' + s.fragmentShader;
-  const dots = /gl_PointSize/.test(s.vertexShader) || !!m.isPointsMaterial; s.vertexShader = (o.cut ? VR_DECL : '') + s.vertexShader.replace(vrMain, 'void vr_main_(){') + VR_VERT(o.cut, hw, o.cut && o.grow, dots);
-  if (o.cut || o.grade || o.see || (VR.pairs && (dots || !hw))) s.fragmentShader = s.fragmentShader.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw, dots);
+  const dots = /gl_PointSize/.test(s.vertexShader) || !!m.isPointsMaterial, mark = dots || !hw || (!VR.firstCorner && /\bflat\s+(varying|out)\b/.test(s.vertexShader)), ahead = (txt, raw, add) => txt.startsWith(raw) ? raw + add + txt.slice(raw.length) : add + txt;
+  let v = s.vertexShader.replace(vrMain, 'void vr_main_(){'), f = s.fragmentShader; const lit = two && v.includes('vViewPosition = - mvPosition.xyz;');
+  if (two) v = ahead(v.replace('vec3 eyeHere(){ vec3 t = modelViewMatrix[3].xyz;', 'vec3 eyeHere(){ vec3 t = modelViewMatrix[3].xyz; t.x += vrEyeX();'), VR_RAWV, VR_EYEV);
+  s.vertexShader = (o.cut ? VR_DECL : '') + v + VR_VERT(o.cut, hw, o.cut && o.grow, dots, mark, two, lit);
+  if (o.cut || o.grade || o.see || (VR.pairs && mark)) f = f.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw, mark, two);
+  s.fragmentShader = two && (mark || f.includes('cameraPosition')) ? ahead(f, VR_RAWF, VR_EYEF) : f;
   VR.blockPatch(s);
   if (VR.lab) s.fragmentShader = VR.lab(s.fragmentShader, m);   /* for measuring: _vr/test/cost.js, TRY() */
 };
@@ -539,10 +557,13 @@ VR.warm = scene => { VR.eyes = true; try { VR.renderer.compile(scene, vrCam); } 
 const duo = { on: false, now: false, shaders: new WeakSet(), programs: new WeakSet(), cam: new THREE.PerspectiveCamera(), list: [], was: null, m: new M4(), odd: 0 };
 duo.cam.matrixAutoUpdate = false; duo.cam.viewport = new THREE.Vector4(); duo.list.push(duo.cam);
 VR.u.vrEyeL = { value: new THREE.Vector4(1, 0, 0, 0) };      /* for each eye: how wide it sees, how far off its middle, how far it stands from between the eyes; the last number says whether there are two */
-VR.u.vrEyeR = { value: new THREE.Vector4(1, 0, 0, 0) }; VR.u.vrHalf = { value: new THREE.Vector2() };
+VR.u.vrEyeR = { value: new THREE.Vector4(1, 0, 0, 0) }; VR.u.vrHalf = { value: new THREE.Vector2() }; VR.u.vrOff = { value: new THREE.Vector3() };   /* from between the eyes to the right one, in the world */
 VR.pairs = false;
 VR.startPairs = gl => {
   if (VR.own || VR.q.get('pair') === '0' || (VR.tier.id !== 'high' && !VR.q.get('pair'))) return; VR.pairs = true;
+  /* Windows gives a value that is flat over a triangle to its first corner, OpenGL to its last. Chrome bridges that with a step in between which loses the
+     clip planes: whatever had a flat value (the chest, the table, the candles, his gloves) hung over into the other eye. So the first corner it is */
+  { const X = gl.getExtension('WEBGL_provoking_vertex'); VR.firstCorner = !!X; if (X) X.provokingVertexWEBGL(X.FIRST_VERTEX_CONVENTION_WEBGL); }
   const G = {}; for (const k of ['shaderSource', 'attachShader', 'useProgram', 'drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'vertexAttribDivisor']) G[k] = gl[k].bind(gl);
   /* a crowd counts in pairs now: numbers 0 and 1 are both the first of it */
   gl.shaderSource = (s, src) => { if (src.includes('VR_COPY')) { duo.shaders.add(s); src = src.replace(/gl_InstanceID/g, '(gl_InstanceID >> 1)').replace(/VR_COPY/g, '(gl_InstanceID & 1)'); } G.shaderSource(s, src); };
@@ -556,9 +577,9 @@ VR.startPairs = gl => {
   gl.vertexAttribDivisor = (l, d) => G.vertexAttribDivisor(l, duo.now ? d * 2 : d);
 };
 /* the last step of every vertex shader. projectionMatrix belongs to the camera between the eyes; what lies on the far plane (a sky) has no two sides */
-const VR_DUO = (mark, hw) => `  { highp vec4 c_ = gl_Position; bool b_ = VR_COPY == 1; ${mark ? 'vrEye_ = b_ ? 1. : 0.; ' : ''}${hw ? 'gl_ClipDistance[5] = 1.;' : ''}
+const VR_DUO = (mark, hw, lit) => `  { highp vec4 c_ = gl_Position; bool b_ = VR_COPY == 1; ${mark ? 'vrEye_ = b_ ? 1. : 0.; ' : ''}${hw ? 'gl_ClipDistance[5] = 1.;' : ''}
     if (vrEyeL.w > .5) { highp vec4 e_ = b_ ? vrEyeR : vrEyeL; highp float x_ = (c_.x + projectionMatrix[2][0] * c_.w) / projectionMatrix[0][0] + (c_.z < c_.w * .9999999 ? e_.z : 0.);
-      c_.x = (e_.x * x_ - e_.y * c_.w + (b_ ? c_.w : -c_.w)) * .5; gl_Position = c_; ${hw ? 'gl_ClipDistance[5] = b_ ? c_.x : -c_.x;' : ''} }
+      c_.x = (e_.x * x_ - e_.y * c_.w + (b_ ? c_.w : -c_.w)) * .5; gl_Position = c_; ${hw ? 'gl_ClipDistance[5] = b_ ? c_.x : -c_.x;' : ''}${lit ? ' vViewPosition.x -= e_.z;' : ''} }
     else if (b_) gl_Position = vec4(2., 2., 2., 1.); }
 `;
 /* the camera that stands for both: between the eyes, looking their way. Nothing, if these two cannot be drawn in one walk */
@@ -567,11 +588,11 @@ VR.duoFrom = (l, r) => {
   if (!u || !v || v.x !== u.x + u.z || u.z !== v.z || u.y !== v.y || u.w !== v.w || Math.abs(a[5] - b[5]) > 1e-4 * a[5] || Math.abs(a[9] - b[9]) > 1e-4 || Math.abs(e[0] - 1) > 2e-6 || Math.abs(e[5] - 1) > 2e-6 || !(d > 0) || Math.abs(e[13]) > .01 * d || Math.abs(e[14]) > .01 * d) return null;
   const c = duo.cam, h = d / 2, p = c.projectionMatrix.copy(l.projectionMatrix).elements; p[0] = Math.min(a[0], b[0]); p[8] = 0; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
   c.matrixWorld.copy(l.matrixWorld).multiply(duo.m.makeTranslation(h, 0, 0)); c.matrixWorldInverse.copy(c.matrixWorld).invert(); c.near = l.near; c.far = l.far; c.layers.mask = l.layers.mask | r.layers.mask; c.viewport.set(u.x, u.y, u.z * 2, u.w);
-  VR.u.vrEyeL.value.set(a[0], a[8], h, 1); VR.u.vrEyeR.value.set(b[0], b[8], -h, 1); VR.u.vrHalf.value.set(u.x + u.z, 1); return c;
+  VR.u.vrEyeL.value.set(a[0], a[8], h, 1); VR.u.vrEyeR.value.set(b[0], b[8], -h, 1); VR.u.vrHalf.value.set(u.x + u.z, 1); VR.u.vrOff.value.setFromMatrixColumn(c.matrixWorld, 0).normalize().multiplyScalar(h); return c;
 };
 /* around the one render() call of a picture. A: Three.js's own pair of eye cameras, already where they belong */
 VR.duoIn = A => { const c = A.cameras.length === 2 ? VR.duoFrom(A.cameras[0], A.cameras[1]) : null; if (!c) return false; duo.was = A; A.vrEyes = A.cameras; A.cameras = duo.list; duo.on = true; VR.duoClip(true); return true; };
-VR.duoOut = () => { if (!duo.on) return; duo.on = false; VR.duoClip(false); if (duo.was) { duo.was.cameras = duo.was.vrEyes; duo.was = null; } VR.u.vrEyeL.value.w = VR.u.vrEyeR.value.w = 0; VR.u.vrHalf.value.y = 0; };
+VR.duoOut = () => { if (!duo.on) return; duo.on = false; VR.duoClip(false); if (duo.was) { duo.was.cameras = duo.was.vrEyes; duo.was = null; } VR.u.vrEyeL.value.w = VR.u.vrEyeR.value.w = 0; VR.u.vrHalf.value.y = 0; VR.u.vrOff.value.set(0, 0, 0); };
 VR.duoClip = on => { if (!VR.clipHW) return; const gl = VR.gl; on ? gl.enable(VR.clipHW.CLIP_DISTANCE0_WEBGL + 5) : gl.disable(VR.clipHW.CLIP_DISTANCE0_WEBGL + 5); };
 
 /* ---------- Three ways to be there: beside the chest, as a giant over the world, or in it with the hero's own eyes ----------
