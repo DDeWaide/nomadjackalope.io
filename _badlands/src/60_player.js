@@ -27,11 +27,19 @@ BL.goPlace = i => { const P = W.places, n = P.length; me.place = ((i % n) + n) %
 BL.recentre = (p, q) => { const y = yawOf(q); seat.yaw = y; seat.o.set(p.x, 0, p.z); _q.setFromAxisAngle(UPY, y); _m.compose(seat.o, _q, _s.set(1, 1, 1)); xrToRig.copy(_m).invert(); head.H = clamp(p.y > .5 ? p.y : 1.6, 1.0, 2.0); seat.ready = true; head.last.set(0, p.y, 0); head.body = 0; me.S = SIZES[me.size].eye / head.H; };
 BL.unseat = () => { seat.ready = false; }; BL.seated = () => seat.ready;
 
+/* what stands about you: trunks, the feet of toadstools and the larger animals are walked round, and a block of stone is hopped onto */
+const solid = { t: 0, x: 1e9, z: 0, posts: [], blocks: [] }, BLOCK = [[.50, .34, .42, 3.4], [.56, .20, .46, 4.2], [.42, .44, .38, 2.6], [.64, .15, .50, 4]], BODY = { bison: [.80, .50, 0], calf: [.36, .22, 1], ram: [.40, .24, 0], prong: [.40, .20, 0], lion: [.42, .18, 1], coyote: [.26, .13, 1], porcupine: [.12, .14, 1], badger: [.18, .12, 1] }; BL.solid = solid;
+const solidStep = dt => { solid.t -= dt; if (me.size === 'giant' || (solid.t > 0 && Math.hypot(me.x - solid.x, me.z - solid.z) < 1.5)) return; solid.t = .6; solid.x = me.x; solid.z = me.z; solid.posts.length = solid.blocks.length = 0; const each = (s, R, f) => { if (s) s.kinds.forEach((k, i) => { const a = k.ac.array, n = (k.live || 0) * 4; for (let o = 0; o < n; o += 4) { const dx = a[o] - me.x, dz = a[o + 1] - me.z; if (dx * dx + dz * dz < R * R) f(a[o], a[o + 1], a[o + 2], a[o + 3], i); } }); };
+  each(plants.trunks, 7, (x, z, s) => solid.posts.push([x, z, .034 * s + .05])); each(plants.stools, 8, (x, z, s) => solid.posts.push([x, z, .30 * s])); each(plants.blocks, 9, (x, z, s, r, i) => { const b = BLOCK[i], a = r * 6.2831853; solid.blocks.push({ x, z, y: W.ground(x, z, 2) - .10 * s, c: Math.cos(a), s: Math.sin(a), X: b[0] * s, Y: b[1] * s, Z: b[2] * s, p: b[3] }); }); };
+/* how high the stone under a spot stands */
+W.over = (x, z) => { let h = -1e9; for (const b of solid.blocks) { const dx = x - b.x, dz = z - b.z, t = Math.pow(Math.abs(b.c * dx - b.s * dz) / b.X, b.p) + Math.pow(Math.abs(b.s * dx + b.c * dz) / b.Z, b.p); if (t < 1) h = Math.max(h, b.y + b.Y * Math.pow(1 - t, 1 / b.p)); } return h; };
+const roundAbout = (o, x0, z0) => { const out = (cx, cz, r) => { const dx = o.x - cx, dz = o.z - cz, d = Math.hypot(dx, dz); if (d < r) { const k = Math.min(r - d, .035 + Math.max(0, Math.hypot(x0 - cx, z0 - cz) - d)) / (d + 1e-4); o.x += dx * k; o.z += dz * k; } }; for (const p of solid.posts) out(p[0], p[1], p[2]); const tall = me.size !== 'hare' || inp.stand; for (const a of beasts.all) { const b = BODY[a.kind]; if (!b || a.show < .5 || !(b[2] || tall)) continue; const dx = o.x - a.x, dz = o.z - a.z; if (dx * dx + dz * dz > 5 || Math.abs(a.y - me.y) > 2.5) continue; const s = a.size || 1, ux = -Math.sin(a.yaw), uz = -Math.cos(a.yaw), t = clamp(dx * ux + dz * uz, -b[0] * s, b[0] * s); out(a.x + ux * t, a.z + uz * t, b[1] * s); } };
+
 /* one small step. Nothing stops a jackalope, but the steeper the ground, the slower it goes: on a wall it is a scramble, hand over hand. A trail always goes easily */
 function tryStep(dx, dz) {
   const l = Math.hypot(dx, dz); let k = 1; if (l < 1e-7) return true;
   if (me.size !== 'giant' && !BL.ghost) { const o = W.spot(me.x, me.z, 1, _o); me.onTrail = o.trail < W.trailWide; const g = (W.ground(me.x + dx / l * .8, me.z + dz / l * .8, 1) - o.h) / .8, a = Math.atan(g) / DEG; me.steep = a; if (!me.onTrail) k = a > 15 ? Math.max(.045, Math.exp((15 - a) / 19)) : a < -25 ? Math.max(.22, Math.exp((a + 25) / 34)) : 1; if (a > 42 && !me.onTrail) { me.scramble = (me.scramble || 0) + l * k * g; if ((me.dug = (me.dug || 0) + l * k * g) > .35) { me.dug = 0; BL.buzz && BL.buzz(.22, 26); BL.scuff && BL.scuff(.9); } } else if (a < 20) me.scramble = Math.max(0, (me.scramble || 0) - l * .3); }
-  let nx = clamp(me.x + dx * k, -W.hx + EDGE, W.hx - EDGE), nz = clamp(me.z + dz * k, -W.hz + EDGE, W.hz - EDGE); if (W.pushed && me.size !== 'giant' && !BL.ghost) { const o = W.pushed(nx, nz, _g); nx = o.x; nz = o.z; } me.slow = k; me.walked += Math.hypot(nx - me.x, nz - me.z); me.x = nx; me.z = nz; return true;
+  let nx = clamp(me.x + dx * k, -W.hx + EDGE, W.hx - EDGE), nz = clamp(me.z + dz * k, -W.hz + EDGE, W.hz - EDGE); if (W.pushed && me.size !== 'giant' && !BL.ghost) { const o = W.pushed(nx, nz, _g); roundAbout(o, me.x, me.z); nx = o.x; nz = o.z; } me.slow = k; me.walked += Math.hypot(nx - me.x, nz - me.z); me.x = nx; me.z = nz; return true;
 }
 
 BL.tryStep = tryStep;
@@ -53,15 +61,15 @@ BL.playerStep = (dt, xrHead) => {
   const yt = me.yaw + head.yaw, fx = -Math.sin(yt), fz = -Math.cos(yt), rx = Math.cos(yt), rz = -Math.sin(yt), mag = Math.min(1, Math.hypot(inp.mx, inp.mz));
   const v = mag < .01 ? 0 : inp.run ? sz.v[2] : inp.slow || mag < .6 ? mix(0, sz.v[0], Math.min(1, mag / .6)) : mix(sz.v[0], sz.v[1], (mag - .6) / .4);
   const k = dt > 0 ? 1 - Math.exp(-dt * 9) : 1, tx = mag < .01 ? 0 : (rx * inp.mx + fx * -inp.mz) / mag * v, tz = mag < .01 ? 0 : (rz * inp.mx + fz * -inp.mz) / mag * v; me.vx += (tx - me.vx) * k; me.vz += (tz - me.vz) * k;
-  const dx = me.vx * dt, dz = me.vz * dt, dist = Math.hypot(dx, dz); me.blocked -= dt;
+  solidStep(dt); const dx = me.vx * dt, dz = me.vz * dt, dist = Math.hypot(dx, dz); me.blocked -= dt;
   if (dist > 1e-5) { const n = me.size === 'giant' ? 1 : Math.max(1, Math.ceil(dist / .25)); for (let i = 0; i < n; i++) if (!tryStep(dx / n, dz / n)) { me.vx *= .2; me.vz *= .2; break; } }
   me.speed = Math.hypot(me.vx, me.vz);
   /* the feet follow the ground, a little ahead of it so a bank is met rising, and never let the eyes under it */
   const eyeH = head.p.y * S; let g;
   if (me.size === 'giant' || S > 6) { g = W.ground(me.x, me.z, 0); for (let i = 0; i < 8; i++) g = Math.max(g, W.ground(me.x + Math.cos(i * .785) * eyeH * 1.5, me.z + Math.sin(i * .785) * eyeH * 1.5, 0) - eyeH * .5); }
-  else g = Math.max(W.ground(me.x, me.z, 1), W.ground(me.x + me.vx * .05, me.z + me.vz * .05, 1), W.ground(me.x + me.vx * .1, me.z + me.vz * .1, 1));
-  if (BL.jumped || dt <= 0) { me.y = g; BL.jumped = false; } else me.y += (g - me.y) * (1 - Math.exp(-dt * (g > me.y ? 14 : 5) * (S > 6 ? .25 : 1)));
-  me.y = Math.max(me.y, W.ground(me.x, me.z, 2) + Math.min(.11, .4 * sz.eye) - eyeH);
+  else g = Math.max(W.ground(me.x, me.z, 1), W.ground(me.x + me.vx * .05, me.z + me.vz * .05, 1), W.ground(me.x + me.vx * .1, me.z + me.vz * .1, 1), W.over(me.x, me.z), W.over(me.x + me.vx * .08, me.z + me.vz * .08), W.over(me.x + me.vx * .17, me.z + me.vz * .17));
+  if (BL.jumped || dt <= 0) { me.y = g; BL.jumped = false; } else me.y += (g - me.y) * (1 - Math.exp(-dt * (g > me.y ? 14 : 8) * (S > 6 ? .25 : 1)));
+  me.y = Math.max(me.y, Math.max(W.ground(me.x, me.z, 2), me.size === 'giant' ? -1e9 : W.over(me.x, me.z)) + Math.min(.11, .4 * sz.eye) - eyeH);
   /* the room is set into the world so that the head stands over that spot */
   { const c = Math.cos(me.yaw), s = Math.sin(me.yaw), hx = head.p.x * S, hz = head.p.z * S; BL.orgStep(); rig.position.set(me.x - (hx * c + hz * s) - BL.org.x, me.y + me.up, me.z - (-hx * s + hz * c) - BL.org.z); rig.quaternion.setFromAxisAngle(UPY, me.yaw); rig.updateMatrix(); rig.matrixWorld.copy(rig.matrix); rig.matrixWorldNeedsUpdate = true; }
   eyeP.set(me.x, me.y + me.up + eyeH, me.z);
