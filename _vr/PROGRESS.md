@@ -97,6 +97,7 @@ Checked: thirteen scenes drawn both ways and compared point by point (`test/pair
 | What stands too close to the giant's eyes fades with a grain that changes in every picture, so it looks like a veil and not like dots | `10_patch.js`, `vrGrain` |
 | The recorder notes what was new when a picture hung for a tenth of a second (shaders, pictures, things, memory). Two such hangs of 0.3 s in his second session are not explained yet | `50_stats.js`, `stops` |
 | The test players run on a real card in the page itself: all of them in half a minute instead of an hour | `test/bots_page.js`, `TRY()` in `test/cost.js` |
+| **Krampusnacht, a won night ends on the mountain: the long walk home.** The hour before sunrise, high above the village. In first person he stands on a ledge, the open sack beside him, and the children look out of it, five at a time, at the best view of their lives; touched, they giggle and duck. In god mode and in the chest a small Krampus drags the sack up the bends, a lantern on his staff, rests twice, and sits down beside it when the sun is there. The alpenglow comes down from the peaks, the stars go out one by one, a robin wakes. Dawn and being driven off end as before | `kn/zz_home*.js`, `53_aside.js`, `VIEWS.md` |
 
 Tried, measured and taken out again: keeping the shadows of what stands still from one picture to the next (the whole shadow pass is only 0.3 ms); twins of heavy shapes with fewer triangles, made in a worker (3 % at best; commit `HEAD~` of "slim twins taken out again").
 
@@ -135,6 +136,7 @@ Tried, measured and taken out again: keeping the shadows of what stands still fr
 | If frames are missed for a few seconds, quality steps down by itself: a smaller picture where the browser can do that live, sharper in the middle only, slower shadows, fewer flakes. The step is remembered for the next visit | Smooth is worth more than sharp | `50_stats.js` |
 | Large painted pictures are packed on the graphics chip as they arrive (ASTC on the headset, BC7 on a PC), a quarter of the memory. A test picture decides whether the chip does it right | Less memory, so the browser is less likely to close the page, and less to fetch for every pixel | `?pack=0`, `11_squeeze.js` |
 | Bare hands work too: right pinch is the trigger, left pinch the grip, no stick | It costs nothing | `14_input.js` |
+| After a won night in Krampusnacht the plate with the numbers waits 27 seconds and hangs to the left of the view. Any button brings it at once, "Stay a while" sends it away for 45 seconds. The win is counted at the same moment as before | The view is the reward | `PLATE` in `kn/zz_home3_play.js`, `53_aside.js` |
 
 ## Measured (software rendering; whole frame means both eyes, shadows and room)
 
