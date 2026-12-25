@@ -70,10 +70,15 @@ if (VkWee.on) {
   else if (wee && part == 8) { /* first over the lip, then down */ float tw = max(0., aP.z - .56) / .44; p.y += ke.x * .0075 - gape * .048 * (1. - .78 * ke.x) - ke.x * .040 * tw * tw; p.z += ke.x * (.090 * aP.z - .010 * tw * tw); p.x *= 1. + .30 * ke.x * aP.z; p.x += ke.x * tw * sin(uTime * 13.) * .005; }
   vO = part == 2 ? vO : position; vR = normal;`);
     s = put(s, 'glow = 0., snow = 1.; vec2 h = vec2(0.);', `glow = 0., snow = 1.; vec2 h = vec2(0.); vec4 kd_ = vec4(0.), ke_ = vec4(0.), kf_ = vec4(0.);
-#ifdef USE_SKINNING
-  kd_ = dt_(7); if (kd_.w < -.5) { ke_ = dt_(8); kf_ = dt_(9); } else kd_ = vec4(0.);
-#endif
+  kd_ = wt_(7); if (kd_.w < -.5) { ke_ = wt_(8); kf_ = wt_(9); } else kd_ = vec4(0.);
   bool wee = kd_.w < -.5;`);
+    /* three.js tells only the first half of a shader that a figure has bones, so the second half gets its own way to the numbers. Grown-ups never have -1 there */
+    s = put(s, 'float gau_(vec2 d, float s) {', `
+#ifndef USE_SKINNING
+uniform highp sampler2D boneTexture;
+#endif
+vec4 wt_(int i) { int z = textureSize(boneTexture, 0).x, j = 52 + i; return texelFetch(boneTexture, ivec2(j % z, j / z), 0); }
+float gau_(vec2 d, float s) {`);
     s = put(s, 'float d = acos(clamp(dot(q, L), -1., 1.)), sd', 'float d = acos(clamp(dot(q, L), -1., 1.)) * (wee ? .82 : 1.), sd');
     s = put(s, 'if (b == 2.) { vec2 ck', `if (b == 2. && wee) { /* red cheeks, a red tip of the nose, freckles for some */ float f = step(.03, vO.z), bl = gau_(vec2(abs(vO.x) - .082, vO.y - .098), .034) * f; C = mix(C, C * vec3(1.06, .54, .46) + vec3(.02, 0., 0.), bl * (.50 + .20 * fn)); C = mix(C, C * vec3(1.06, .62, .54), gau_(vec2(vO.x, vO.y - .112), .016) * step(.158, vO.z) * .55);
         vec2 fq = vO.xy * 92. + vec2(0., vO.x * 14.), fi = floor(fq); vec2 fh = fract(sin(vec2(dot(fi, vec2(12.99, 78.23)), dot(fi, vec2(39.35, 11.13)))) * 43758.5); float fz = smoothstep(.30, .12, length(fract(fq) - .3 - fh * .4)) * step(.40, fract(fh.x * 7. + fh.y * 3.)) * f * smoothstep(.105, .075, abs(vO.x)) * smoothstep(.036, .012, abs(vO.y - .118 + abs(vO.x) * .12)); C = mix(C, C * vec3(.50, .30, .18), fz * kf_.z * near); }
