@@ -1,6 +1,6 @@
 """Lets the flat games' own test players play inside the VR page, with the chest drawn every few seconds of the game.
-usage: bots.py fp | rash | fly | kn | wreck     Passing: fp ends in "launch" with 56 wood, 8 deer, 12 mushrooms, 12 presents; rash catches none; fly lights 40 and ends in "end"; kn takes 17 children; wreck leaves nothing standing and every child where it was"""
-import sys, re, time, threading, functools, http.server, socketserver, pathlib, json
+usage: [VIEW=chest|god|first] bots.py fp | rash | fly | kn | wreck     Passing: fp ends in "launch" with 56 wood, 8 deer, 12 mushrooms, 12 presents; rash catches none; fly lights 40 and ends in "end"; kn takes 17 children; wreck leaves nothing standing and every child where it was"""
+import sys, os, re, time, threading, functools, http.server, socketserver, pathlib, json
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[2]; what = sys.argv[1]; q = sys.argv[2] if len(sys.argv) > 2 else 'q=low&hold=1'
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -18,7 +18,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio']); pg = b.new_context(viewport={'width': 300, 'height': 200}).new_page(); pg.set_default_timeout(1500000); logs = []
     pg.on('console', lambda m: logs.append(m.type + ': ' + m.text[:600]) if m.type in ('error', 'warning') and not re.search('GPU stall|deprecated with|404|ReadPixels', m.text) else None); pg.on('pageerror', lambda e: logs.append('PAGEERROR ' + str(e)[:900]))
     t = time.time(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/vr/index.html?{q}'); pg.wait_for_function('window.VR && VR.ready', timeout=60000)
-    r = pg.evaluate("""async ([what, B, hook, js]) => { VR.hold = true; const id = /kn|wreck/.test(what) ? 'kn' : 'fp'; await VR.pack(id); VR.choose(id); for (let i = 0; i < 30; i++) VR.tick(.1); const g = VR.cur, E = g.test.eval, S = n => { for (let i = 0; i < n; i++) g.step(.033); }, HOOK = n => hook.replace('%d', n); let looks = 0, most = 0, tri = 0, bad = [];
+    r = pg.evaluate("""async ([what, B, hook, js, view]) => { VR.hold = true; const id = /kn|wreck/.test(what) ? 'kn' : 'fp'; await VR.pack(id); VR.choose(id); for (let i = 0; i < 30; i++) VR.tick(.1); if (view !== 'chest') { VR.setPersp(view, true); for (let i = 0; i < 3; i++) VR.tick(.1); } const g = VR.cur, E = g.test.eval, S = n => { for (let i = 0; i < n; i++) g.step(.033); }, HOOK = n => hook.replace('%d', n); let looks = 0, most = 0, tri = 0, bad = [];
       g.env.args.window.__look = () => { try { VR.mode = 'bot'; VR.tick(.001); const h = g.hud(); looks++; most = Math.max(most, VR.renderer.info.render.calls + (VR.renderer.info.render.calls - (VR.shadowInfo || { calls: 0 }).calls)); tri = Math.max(tri, VR.renderer.info.render.triangles); if (![VR.S, seen.x, seen.y, seen.z].every(isFinite)) bad.push('NaN view'); } catch (e) { if (bad.length < 5) bad.push(String(e && e.stack || e).slice(0, 400)); } };
-      const out = new Function('E', 'B', 'HOOK', 'S', 'g', js)(E, B, HOOK, S, g); return { out, looks, callsBothEyes: most, trisOneEye: tri, bad }; }""", [what, src, HOOK, JS])
+      const out = new Function('E', 'B', 'HOOK', 'S', 'g', js)(E, B, HOOK, S, g); return { out, looks, callsBothEyes: most, trisOneEye: tri, bad, view: VR.persp, faults: VR.faults }; }""", [what, src, HOOK, JS, os.environ.get('VIEW', 'chest')])
     print(json.dumps(r, indent=None)[:4000]); print('%.0f s' % (time.time() - t)); [print('  ', l) for l in logs[:10]]; b.close()
