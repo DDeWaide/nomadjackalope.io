@@ -78,9 +78,9 @@ VR.glovePaint = F => {
       } else if (kind == 2) {
         float y = vS.x; slope += (X * gs.x + Y * gs.y + Z * gs.z) * .5; alb = mix(vec3(.030, .0095, .0120), vec3(.054, .018, .019), bl) * (.70 + .6 * gh); ro = .92; f0 = .02; sheen = .16; alpha = smoothstep(-178., -92., y); alpha *= alpha; ao *= smoothstep(-29.8, -33., y) * .55 + .45;
       } else if (kind == 3) {
-        float y = vS.x, t = vS.y, m = y > -43.5 ? 1. : 0., q = m > .5 ? abs(y + 39.2) : (y + 46.2) * .8, x = t * 92. + q * 2.6, h = .5 + .5 * cos(x); slope += Y * sin(x) * (m > .5 ? sign(y + 39.2) : 1.) * .42 + normalize(cross(n, Y)) * sin(x) * -.42; alb = mix(vec3(.17, .085, .020), vec3(.66, .42, .13), h) * (.8 + .3 * bl); alb *= m > .5 ? 1. - .55 * smoothstep(.35, .05, q) : 1.; f0 = .42; tint = vec3(1., .74, .36); ro = .40 - .08 * h; ao *= .55 + .45 * h;
+        float y = vS.x, t = vS.y, m = y > -43.5 ? 1. : 0., q = m > .5 ? abs(y + 39.2) : (y + 46.2) * .8, x = t * 92. + q * 2.6, h = .5 + .5 * cos(x); slope += Y * sin(x) * (m > .5 ? sign(y + 39.2) : 1.) * .42 + normalize(cross(n, Y)) * sin(x) * -.42; alb = mix(vec3(.19, .080, .014), vec3(.78, .43, .085), h) * (.8 + .3 * bl); alb *= m > .5 ? 1. - .55 * smoothstep(.35, .05, q) : 1.; f0 = .42; tint = vec3(1.05, .66, .22); ro = .40 - .08 * h; ao *= .55 + .45 * h;
       } else if (kind == 7) { alb = vec3(.004, .002, .003); ro = 1.; f0 = 0.; ao = 0.;
-      } else { float q = vS.x; alb = mix(vec3(.50, .30, .095), vec3(.62, .40, .14), bl) * (1. - .5 * smoothstep(2.6, 3.3, q) * smoothstep(4., 3.5, q)); f0 = .55; tint = vec3(1., .78, .42); ro = .25 + .25 * bl; }
+      } else { float q = vS.x; alb = mix(vec3(.62, .33, .070), vec3(.74, .42, .095), bl) * (1. - .5 * smoothstep(2.6, 3.3, q) * smoothstep(4., 3.5, q)); f0 = .55; tint = vec3(1.05, .69, .25); ro = .25 + .25 * bl; }
       n = normalize(n - (slope - n * dot(slope, n)));
       float nv = max(dot(n, v), 0.), up = dot(n, uUp), sp, sky = vH.x * .65 + .35; vec3 dif = vec3(0.), spe = vec3(0.), l; float wrap = kind == 2 ? .35 : kind == 1 ? .28 : .12;
       if (uL.w > .003) { l = uL.xyz - vP; float d = length(l); l /= d; float I = uL.w / (1. + d * d * 13.); dif += lamp(n, v, l, ro, f0, wrap, sp) * uWarm * I * vO.y; spe += uWarm * sp * I * vO.y * (kind == 0 ? .6 : 1.); dif += uWarm * I * .10 * ao * (.6 + .4 * dot(n, l)); }
