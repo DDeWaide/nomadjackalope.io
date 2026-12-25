@@ -38,8 +38,8 @@ void main() { vec3 N = normalize(vN), to = cameraPosition - vP; float far = leng
   /* every picture: where the game's own marks are. on: these instead of those */
   S_.show = on => {
     if (typeof vkStars === 'undefined' || !vkStars) return; vkStars.visible = !on; if (!on || !S_.m) return; const M = vkStars.instanceMatrix.array, n = Math.min(8, vkStars.count), H = village.houses; let k = 0;
-    for (let i = 0; i < n; i++) { const o = i * 16, x = M[o + 12], z = M[o + 14]; let h = null; for (const q of H) if (Math.abs(q.star[0] - x) < .05 && Math.abs(q.star[2] - z) < .05) { h = q; break; } if (!h) continue; const yaw = Math.atan2(M[o + 8], M[o + 10]), d = Math.atan2(Math.sin(yaw - h.r), Math.cos(yaw - h.r)); S_.a.setXYZW(k, x, h.star[1], z, h.r + d * .45); S_.b.setXYZW(k++, h.r, H.indexOf(h) * .137, 0, 0); }
-    S_.n = k; S_.m.visible = k > 0; S_.m.geometry.instanceCount = k; S_.a.needsUpdate = S_.b.needsUpdate = true;
+    for (let i = 0; i < n; i++) { const o = i * 16, x = M[o + 12], z = M[o + 14]; let h = null; for (const q of H) if (Math.abs(q.star[0] - x) < .05 && Math.abs(q.star[2] - z) < .05) { h = q; break; } if (!h) continue; const yaw = Math.atan2(M[o + 8], M[o + 10]), d = Math.atan2(Math.sin(yaw - h.r), Math.cos(yaw - h.r)); S_.a.setXYZW(k, x, h.star[1], z, h.r + d * .45); const e = H.indexOf(h) * .137; if (S_.b.array[k * 4 + 1] !== e || S_.b.array[k * 4] !== h.r) { S_.b.setXYZW(k, h.r, e, 0, 0); S_.b.needsUpdate = true; } k++; }
+    S_.n = k; S_.m.visible = k > 0; S_.m.geometry.instanceCount = k; S_.a.needsUpdate = true;
   };
   /* a soft light in the air round each of them, among the fires' own */
   { const a0 = ambient; ambient = dt => { const e0 = fire.end; fire.end = function () { if (X.on && S_.n) for (let i = 0; i < S_.n; i++) this.halo(S_.a.array[i * 4], S_.a.array[i * 4 + 1], S_.a.array[i * 4 + 2], 1.5, .42); e0.call(this); }; try { a0(dt); } finally { delete fire.end; } }; }
