@@ -31,7 +31,7 @@ BL.unseat = () => { seat.ready = false; }; BL.seated = () => seat.ready;
 function tryStep(dx, dz) {
   const l = Math.hypot(dx, dz); let k = 1; if (l < 1e-7) return true;
   if (me.size !== 'giant' && !BL.ghost) { const o = W.spot(me.x, me.z, 1, _o); me.onTrail = o.trail < W.trailWide; const g = (W.ground(me.x + dx / l * .8, me.z + dz / l * .8, 1) - o.h) / .8, a = Math.atan(g) / DEG; me.steep = a; if (!me.onTrail) k = a > 15 ? Math.max(.045, Math.exp((15 - a) / 19)) : a < -25 ? Math.max(.22, Math.exp((a + 25) / 34)) : 1; if (a > 42 && !me.onTrail) { me.scramble = (me.scramble || 0) + l * k * g; if ((me.dug = (me.dug || 0) + l * k * g) > .35) { me.dug = 0; BL.buzz && BL.buzz(.22, 26); BL.scuff && BL.scuff(.9); } } else if (a < 20) me.scramble = Math.max(0, (me.scramble || 0) - l * .3); }
-  const nx = clamp(me.x + dx * k, -W.hx + EDGE, W.hx - EDGE), nz = clamp(me.z + dz * k, -W.hz + EDGE, W.hz - EDGE); me.slow = k; me.walked += Math.hypot(nx - me.x, nz - me.z); me.x = nx; me.z = nz; return true;
+  let nx = clamp(me.x + dx * k, -W.hx + EDGE, W.hx - EDGE), nz = clamp(me.z + dz * k, -W.hz + EDGE, W.hz - EDGE); if (W.pushed && me.size !== 'giant' && !BL.ghost) { const o = W.pushed(nx, nz, _g); nx = o.x; nz = o.z; } me.slow = k; me.walked += Math.hypot(nx - me.x, nz - me.z); me.x = nx; me.z = nz; return true;
 }
 
 BL.tryStep = tryStep;

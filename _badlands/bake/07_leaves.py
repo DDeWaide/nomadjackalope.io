@@ -15,21 +15,22 @@ def limb(S, r, x, y, z, a, L, w0, w1, c0, c1, bend, step=7., notch=.0, zs=0.):
         S.append((x, y, z, x1, y1, z1, w0 + (w1 - w0) * t0, w0 + (w1 - w0) * t1, *c, len(S) + 1, s * (1 - notch), s * (1 + notch))); out.append((x, y, z, a, t0)); x, y, z = x1, y1, z1; a += da + r.normal(0, bend * .12)
     return out
 def juniper(seed):
-    """a stem, side shoots left and right, cords of scale leaves on each: dense at the heart, loose at the rim"""
-    r = np.random.default_rng(seed); S = []; col = lambda *c: np.array(c, float) / 255; wood = col(104, 82, 62); old = col(52, 64, 40); mid = col(92, 106, 64); tip = col(152, 157, 94)
-    main = limb(S, r, N / 2, N * .985, 0, np.pi / 2 + r.normal(0, .06), N * .80, 11, 4, wood, old, .22, 14); m = len(main)
+    """a crooked stem and a few side shoots of every length, cords of scale leaves on each, with the sky between them"""
+    r = np.random.default_rng(seed); S = []; col = lambda *c: np.array(c, float) / 255; wood = col(104, 82, 62); old = col(50, 62, 40); mid = col(92, 106, 64); tip = col(156, 160, 96)
+    main = limb(S, r, N / 2, N * .985, 0, np.pi / 2 + r.normal(0, .10), N * .78, 10, 4, wood, old, .55, 14); m = len(main); lean = r.uniform(-.25, .25)
     for i, (x, y, z, a, t) in enumerate(main):
-        if i < 2: continue
+        if i < 4 or r.random() < .60: continue
         for side in (-1, 1):
-            for rep in range(1 + int(r.random() < .45)):
-                if r.random() < .22: continue
-                L = N * (.10 + .30 * np.sin(np.pi * min(1, t * .92 + .10)) ** .8) * r.uniform(.65, 1.15); b = limb(S, r, x, y, z + r.uniform(-14, 22), a + side * r.uniform(.45, 1.0), L, 6.0, 3.4, old * .8, mid, .5, 9)
-                for j, (x2, y2, z2, a2, t2) in enumerate(b):
-                    for s2 in (-1, 1):
-                        if r.random() < .30: continue
-                        L2 = N * r.uniform(.035, .085) * (1.15 - .5 * t2); k = r.uniform(0, 1); e = limb(S, r, x2, y2, z2 + r.uniform(-9, 16), a2 + s2 * r.uniform(.4, .95), L2, 5.2, 3.6, old * (1 - k * .3) + mid * k * .3, mid * (1 - k) + tip * k, .35, 7, .10, .1)
-                        if r.random() < .55: x3, y3, z3, a3, _ = e[len(e) // 2]; limb(S, r, x3, y3, z3 + 5, a3 - s2 * r.uniform(.5, .9), L2 * .55, 4.6, 3.4, mid, tip * .9 + mid * .1, .3, 7, .10, .1)
-                x2, y2, z2, a2, _ = b[-1]; limb(S, r, x2, y2, z2 + 6, a2, N * .05, 4.8, 3.2, mid, tip, .2, 7, .1, .15)
+            if r.random() < .26: continue
+            L = N * (.10 + .33 * np.sin(np.pi * min(1, t * .86 + .12)) ** .8) * r.uniform(.30, 1.22) * (1 + side * lean); b = limb(S, r, x, y, z + r.uniform(-14, 22), a + side * r.uniform(.40, 1.05), L, 5.6, 3.4, old * .8, mid, .7, 9)
+            for j, (x2, y2, z2, a2, t2) in enumerate(b):
+                for s2 in (-1, 1):
+                    if r.random() < .56: continue
+                    L2 = N * r.uniform(.035, .098) * (1.15 - .45 * t2); k = r.uniform(0, 1); e = limb(S, r, x2, y2, z2 + r.uniform(-9, 16), a2 + s2 * r.uniform(.35, .85), L2, 5.6, 3.8, old * (1 - k * .3) + mid * k * .3, mid * (1 - k) + tip * k, .4, 7, .10, .1)
+                    if r.random() < .62: x3, y3, z3, a3, _ = e[len(e) // 2]; limb(S, r, x3, y3, z3 + 5, a3 - s2 * r.uniform(.45, .9), L2 * .60, 5.0, 3.6, mid, tip * .9 + mid * .1, .3, 7, .10, .1)
+            x2, y2, z2, a2, _ = b[-1]; limb(S, r, x2, y2, z2 + 6, a2, N * .06, 5.0, 3.4, mid, tip, .2, 7, .1, .15)
+    x2, y2, z2, a2, _ = main[-1]
+    for q in range(7): limb(S, r, x2, y2 + q * 9, z2 + 6, a2 + r.normal(0, .5), N * r.uniform(.05, .10), 5.0, 3.4, mid, tip, .3, 7, .1, .15)
     return S
 def dead(seed):
     r = np.random.default_rng(seed); S = []; g = np.array([150, 142, 132]) / 255; main = limb(S, r, N / 2, N * .985, 0, np.pi / 2, N * .85, 12, 4, g * .8, g, .5, 16)

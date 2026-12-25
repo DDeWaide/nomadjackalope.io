@@ -141,7 +141,7 @@ BL.skyStep = dt => {
   /* and it follows what it sees: a bright sky before you makes the land dark, and in the shadow of a hill it opens again */
   if (dt <= 0 || BL.frameN % 9 === 0) sky.litTo = sunSeen() ? 1 : 0; sky.lit = dt <= 0 ? sky.litTo : sky.lit + (sky.litTo - sky.lit) * (1 - Math.exp(-dt * 1.1));
   { let hs = 0, hw = 0; const f = BL.view ? BL.view.f : null; for (const r of ROUND) { const c = f ? Math.max(0, r.d.x * f.x + r.d.y * f.y + r.d.z * f.z) : 1, w = .06 + c * c; hs += w * LUM(r.c); hw += w; } hs /= hw;
-    const L = U.uSunCol.value, y = .32 * (LUM([L.x, L.y, L.z]) * Math.max(U.uSun.value.y, .30) * mix(.25, 1, sky.lit) + sky.skyE) + .22 * hs + .00055, want = .40 / Math.pow(y, .86) * mix(1, .62, sstep(-3, -12, s.el)); sky.expo = dt <= 0 || !sky.expo ? want : sky.expo * Math.pow(want / sky.expo, 1 - Math.exp(-dt * (sky.rush > 0 ? 9 : 2.5))); U.uExpo.value = sky.expo; }
+    const L = U.uSunCol.value, y = .32 * (LUM([L.x, L.y, L.z]) * Math.max(U.uSun.value.y, .30) * mix(.07, 1, sky.lit) + sky.skyE * mix(.52, 1, sky.lit)) + .22 * hs * mix(.34, 1, sky.lit) + .00055, want = .40 / Math.pow(y, .86) * mix(1, .62, sstep(-3, -12, s.el)); sky.expo = dt <= 0 || !sky.expo ? want : sky.expo * Math.pow(want / sky.expo, 1 - Math.exp(-dt * (sky.rush > 0 ? 9 : 2.5))); U.uExpo.value = sky.expo; }
   if (skyU) { skyU.uDiscs.value.set(1 - .97 * over, .16 * (.35 + .65 * lit) * (1 - .97 * over) / Math.max(.02, U.uExpo.value * .022), .0022 * lit * (1 - over) * sstep(-3, 6, m.el) * night, 0); }
   sky.flash = Math.max(0, sky.flash - dt * 5 * (sky.flash > .3 ? 1.6 : 1)); U.uFlash.value = sky.flash * sky.flash * .5 / Math.max(.05, U.uExpo.value);
   /* the turning of the stars: true sidereal time for this place */

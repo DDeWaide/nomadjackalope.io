@@ -36,5 +36,7 @@ p = tr[-1]; add('The top of the green trail', p[0], p[1], yaw(*(tr[-6] - p)))
 add('The table, where the lights come', w['stage'][0], w['stage'][1], 38.0)
 # 8 the open prairie, far from any wall, looking back at the plateau
 far = ndi.distance_transform_edt(slope < 22) * C; x, z = best(grass - np.abs(np.hypot(XX - mk[0], ZZ - mk[1]) - 3200) / 2000, (far > 500) & (slope < 4) & (np.abs(XX) < Wn * C / 2 - 900) & (np.abs(ZZ) < Hn * C / 2 - 900) & (ZZ > mk[1])); add('The open prairie', x, z, yaw(mk[0] - x, mk[1] - z))
+# 9 before a crest with teeth on it (11_spires.py), picked by looking for the spot that sees the most of them
+add('The pinnacles', -2391., -168., -151.)
 w['places'] = places; (OUT / 'world.json').write_text(json.dumps(w, indent=1))
 for i, p in enumerate(places): j, k = cell(p['x'], p['z']); print(i + 1, p, 'height %.0f ft, slope %.0f deg, grass %.2f, juniper %.2f' % (h[j, k] * 3.28084, slope[j, k], grass[j, k], jun[j, k]))
