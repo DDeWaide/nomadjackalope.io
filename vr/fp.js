@@ -1988,10 +1988,10 @@ const vkFirst = { early: [] };
    In first person nothing in his view rolls or pitches. The sleigh leans round him, by eight degrees at the most. */
 vkFirst.by = vkFirst.by || {};
 const vkRiding = () => VR.persp === 'first', VK_LEAN = .14, vkUpY = V(0, 1, 0), vkZ1 = V(0, 0, 1), vkLim = (x, a) => clamp(x, -a, a), vkSoft = (v, a, b) => Math.sign(v) * clamp((Math.abs(v) - a) / (b - a)), vkEase = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const vkTierN = (h, m, l) => VR.tier.id === 'high' ? h : VR.tier.id === 'mid' ? m : l, VK_HILL = .55;
+const vkTierN = (h, m, l) => VR.tier.id === 'high' ? h : VR.tier.id === 'mid' ? m : l, vkHill = () => vkRiding() ? .55 : VR.im ? .7 : .6;
 
 /* --- the game's own path, tamed for someone who sits in it: lower hills of air, no barrel roll --- */
-{ const at0 = sleighAt; sleighAt = (d, o) => { const q = at0(d, o); if (vkRiding()) { q.roll = vkLim(F.roll, VK_LEAN); q.pitch = vkLim(q.pitch, VK_LEAN); q.rot += F.v * .028 - vkLim(F.v * .012, .09); q.y -= hump(F.s + d) * (1 - VK_HILL) + F.alt * .6; } return q; }; }
+{ const at0 = sleighAt; sleighAt = (d, o) => { const q = at0(d, o); q.y -= hump(F.s + d) * (1 - vkHill()); if (vkRiding()) { q.roll = vkLim(F.roll, VK_LEAN); q.pitch = vkLim(q.pitch, VK_LEAN); q.rot += F.v * .028 - vkLim(F.v * .012, .09); q.y -= F.alt * .6; } return q; }; }
 { const h0 = hopY; hopY = t => vkRiding() && t < 2.34 ? h0(t) * .45 : h0(t); }
 { const l0 = stepLaunch; stepLaunch = dt => { l0(dt); if (vkRiding() && G.mode === 'launch') sleigh.root.rotation.x = vkLim(sleigh.root.rotation.x, VK_LEAN); }; }
 
@@ -2022,8 +2022,8 @@ function vkMakeStreaks() {
   const n = vkTierN(260, 130, 70), m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: smallU({ uO: { value: vkAir.o }, uR: { value: vkAir.r }, uF: { value: vkAir.f }, uGo: { value: 0 }, uK: { value: 0 } }),
     vertexShader: SMALL_GLSL + `attribute vec4 aS; uniform vec3 uO, uR, uF; uniform float uGo, uK; varying vec2 vU; varying vec3 vC; varying float vA;
       void main(){ vU = position.xy; float z = mod(aS.z * 72. - uGo * (1.12 + aS.w * .4), 72.) - 24., len = mix(.4, 1.9, aS.w * aS.w) * uK; vec2 q = (aS.xy - vec2(.5, .42)) * vec2(46., 24.); q *= max(1., 3.1 / max(length(q), .05));
-        vec3 P = uO + uR * q.x + vec3(0., q.y, 0.) + uF * (z + (position.y - .5) * len), e = P - cameraPosition; float d = length(e); vec3 s = normalize(cross(uF, e)); P += s * position.x * (.006 + .0011 * d);
-        vC = mix(vec3(.72, .84, 1.), pal(aS.x * 2. + aS.y + uTime * .05) * 1.15, .62 * uTrip * step(.35, aS.w)); vA = uK * smoothstep(48., 26., z) * smoothstep(-24., -12., z) * smoothstep(1.6, 5., d) * mix(.30, .75, aS.w); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }`,
+        vec3 P = uO + uR * q.x + vec3(0., q.y, 0.) + uF * (z + (position.y - .5) * len), e = P - cameraPosition; float d = length(e); vec3 s = normalize(cross(uF, e)); P += s * position.x * (.007 + .0014 * d);
+        vC = mix(vec3(.72, .84, 1.), pal(aS.x * 2. + aS.y + uTime * .05) * 1.15, .62 * uTrip * step(.35, aS.w)); vA = uK * smoothstep(48., 26., z) * smoothstep(-24., -12., z) * smoothstep(1.6, 5., d) * mix(.45, 1.05, aS.w); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }`,
     fragmentShader: 'varying vec2 vU; varying vec3 vC; varying float vA; void main(){ float a = 1. - abs(vU.x); a *= a * smoothstep(0., .5, vU.y) * smoothstep(1., .82, vU.y); gl_FragColor = vec4(vC * a * vA, 1.); }' });
   vkStreaks = vkFree(vkQuad(n, [['aS', 4, () => [R(), R(), R(), R()]]]), m, 12); village.scene.add(vkStreaks);
 }
@@ -2034,7 +2034,7 @@ const vkPuffMat = near => new T.ShaderMaterial({ transparent: true, depthWrite: 
     void main(){ vU = vec2(position.x, position.y * 2. - 1.); vS = aQ.y; vec3 c = aP.xyz + uAt; c.y -= aQ.w * (1. - uHill); c.x += sin(uTime * .05 + aQ.y * 40.) * .5; vec3 e = c - cameraPosition; float d = length(e); vec3 f = e / d, r = normalize(cross(f, vec3(0., 1., 0.))), u = cross(r, f); vec3 P = c + (r * vU.x * 1.5 + u * vU.y * .82) * aP.w; vG = P.y - aQ.x; vA = aQ.z * smoothstep(uNr * .25, uNr, d - aP.w * .35) * smoothstep(150., 90., d); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); if (vA < .01) gl_Position = vec4(2., 2., 2., 1.); }`,
   fragmentShader: SMALL_GLSL + `uniform sampler2D uNoise; uniform float uFade; varying vec2 vU; varying float vA, vS, vG;
     void main(){ vec2 q = vU * .16 + vS * vec2(7.1, 3.7); float n = texture2D(uNoise, q + uTime * .0014).g * .62 + texture2D(uNoise, q * 2.7 - uTime * .002).b * .38, r = length(vU * vec2(1., 1.12)); float a = smoothstep(1.02, .34, r + (n - .46) * 1.25); a *= a * smoothstep(1., .82, r) * smoothstep(.1, 3.2, vG);
-      float top = smoothstep(-.75, .8, vU.y + (n - .5) * 1.9); vec3 c = mix(vec3(.050, .068, .20), vec3(.44, .53, .92), top * top); c += vec3(.55, .60, .80) * smoothstep(.62, 1., top) * smoothstep(.45, .75, n) * .55; vec3 p = pal(vS * 3. + vU.y * .16 + uTime * .02); c = mix(c, c * (.55 + 1.25 * p), .55 * uTrip); gl_FragColor = vec4(c, a * vA * uFade); }` });
+      float top = smoothstep(-.75, .8, vU.y + (n - .5) * 1.9); vec3 c = mix(vec3(.17, .21, .46), vec3(.62, .70, 1.06), top * top); c += vec3(.50, .54, .66) * smoothstep(.55, 1., top) * smoothstep(.42, .72, n) * .6; vec3 p = pal(vS * 3. + vU.y * .16 + uTime * .02); c = mix(c, c * (.55 + 1.25 * p), .55 * uTrip); gl_FragColor = vec4(c, a * vA * uFade); }` });
 function vkMakeBanks() {
   const L = [], per = vkTierN(12, 7, 4), side = vkTierN(6, 3, 2); for (let k = 0; k < SEG; k++) { const s0 = (k + .885) * segL(); for (let i = 0; i < per; i++) { const s = s0 + mix(-12, 12, (i + R(.1, .9)) / per), c = course.at(s), l = R(-8, 8), r = R(3.2, 5.6), x = c.x + c.rx * l, z = c.z + c.rz * l, h = hump(s); L.push([x, c.y + h - r * .72 - R(1.6, 3) - Math.abs(l) * .16, z, r, vilH(x, z), R(), .74, h]); }
     for (let i = 0; i < side; i++) { const s = (k + R()) * segL(), c = course.at(s), l = R(19, 46) * (i % 2 ? -1 : 1), r = R(6, 11), x = c.x + c.rx * l, z = c.z + c.rz * l, g = vilH(x, z); L.push([x, g + r * .45 + R(1, 9), z, r, g, R(), .5, 0]); } }
@@ -2064,7 +2064,7 @@ function vkMakeHoops() {
 }
 function vkPlaceHoops() {
   const on = vkRiding() && G.mode === 'fly' && !F.done, N = vkNext, D = vkFar; N[0] = N[1] = N[2] = null; D[0] = D[1] = D[2] = 1e9; if (on) for (const h of village.all) { if (h.lit || h.aimed) continue; const x = alongTo(h, F.s + 8); if (x < -TUNE.hitAlong || x > 85) continue; for (let i = 0; i < 3; i++) if (x < D[i]) { for (let j = 2; j > i; j--) { D[j] = D[j - 1]; N[j] = N[j - 1]; } D[i] = x; N[i] = h; break; } }
-  const hot = on ? chimneyIn(aimAt()) : null; for (let i = 0; i < 3; i++) { const h = N[i], m = vkHoops[i], u = m.material.uniforms; m.visible = !!h; if (!h) continue; const s = h.s - 8, p = course.at(s, vkC0); m.position.set(p.x + p.rx * h.lat, p.y + hump(s) * VK_HILL + Math.sin(s * .1) * .5 + 1.5, p.z + p.rz * h.lat); m.rotation.y = Math.atan2(p.tx, p.tz); u.uHot.value = h === hot ? 1 : 0; u.uA.value = [1, .6, .36][i] * vkEase(85, 55, D[i]) * (F.alt > 4 ? 0 : 1); }
+  const hot = on ? chimneyIn(aimAt()) : null; for (let i = 0; i < 3; i++) { const h = N[i], m = vkHoops[i], u = m.material.uniforms; m.visible = !!h; if (!h) continue; const s = h.s - 8, p = course.at(s, vkC0); m.position.set(p.x + p.rx * h.lat, p.y + hump(s) * vkHill() + Math.sin(s * .1) * .5 + 1.5, p.z + p.rz * h.lat); m.rotation.y = Math.atan2(p.tx, p.tz); u.uHot.value = h === hot ? 1 : 0; u.uA.value = [1, .6, .36][i] * vkEase(85, 55, D[i]) * (F.alt > 4 ? 0 : 1); }
 }
 
 /* ---------- what is made once, before the scenes are sorted and frozen ---------- */
@@ -2073,7 +2073,7 @@ function vkFlyLoad() {
   for (const m of [M.deer, M.antler]) m.userData.vr = Object.assign({}, m.userData.vr, { grow: false }); { const t = VR.twin(M.gold); t.userData = { vr: { grow: false } }; DEER.mesh.tack.material = t; }
   /* moonlight along their backs */
   { const m = M.deer, f0 = m.onBeforeCompile, k0 = m.__key || (() => ''); m.onBeforeCompile = function (s, r) { f0.call(this, s, r); const a = s.fragmentShader; s.fragmentShader = a.replace('float l_ = dot(outgoingLight', 'outgoingLight += vec3(.50, .64, 1.15) * pow(1. - abs(dot(n_, vd_)), 2.1) * clamp(n_.y * .7 + .5, 0., 1.) * uFly * .85;\n  float l_ = dot(outgoingLight'); if (a === s.fragmentShader) console.warn('VR: no moonlight on the reindeer'); }; m.__key = m.customProgramCacheKey = () => 'vkdeer' + k0.call(m); }
-  village.scene.traverse(o => { const m = o.material; if (m && m.uniforms && m.uniforms.uFar && m.vertexShader.includes('smoothstep(1.5, 5., z)')) { m.vertexShader = 'uniform float uNr;\n' + m.vertexShader.replace('smoothstep(1.5, 5., z)', 'smoothstep(uNr * .3, uNr, z)'); m.uniforms.uNr = { value: 5 }; vkBeams = o; } }); if (!vkBeams) console.warn('VR: no beams over the chimneys found');
+  village.scene.traverse(o => { const m = o.material; if (m && m.uniforms && m.uniforms.uFar && m.vertexShader.includes('smoothstep(1.5, 5., z)')) { m.vertexShader = 'uniform float uNr, uBm;\n' + m.vertexShader.replace('smoothstep(1.5, 5., z)', 'smoothstep(uNr * .3, uNr, z) * uBm'); m.uniforms.uNr = { value: 5 }; m.uniforms.uBm = { value: 1 }; vkBeams = o; } }); if (!vkBeams) console.warn('VR: no beams over the chimneys found');
   vkMakeStreaks(); vkMakeBanks(); vkMakeGlitter(); vkMakeHoops();
   /* one of each thing he will hold stands hidden in both worlds, so that their shaders are ready before he needs them */
   for (const sc of [forest.scene, village.scene]) { const k = new T.Group(); k.visible = false; k.add(vkArm(1), present(0), vkMakeRope()); k.traverse(o => { o.userData.vkR = -1; }); sc.add(k); }
@@ -2088,10 +2088,10 @@ function vkSeaAt(o) {
 { const d0 = draw; draw = dt => { d0(dt); if (!vkStreaks) return; const on = scene === village.scene && (G.mode === 'fly' || G.mode === 'moon' || G.mode === 'end'); vkStreaks.visible = vkBanks.visible = vkGlit.visible = on; if (on) vkFlyDraw(dt); }; }
 function vkFlyDraw(dt) {
   const A = vkAir, own = vkRiding(), fly = G.mode === 'fly', sh = !fly && Mn.sh, v = fly ? speed() : sh ? 6.6 : speed() * 1.25, p = sleigh.root.position, rot = sleigh.root.rotation.y; A.go = (A.go + v * dt) % 7200; A.k = damp(A.k, sh ? .35 : clamp(v / 14 + .1, 0, 1.15), 2, dt); if (fly) { const c = course.at(F.s, vkC0); A.f.set(c.tx, 0, c.tz).normalize(); } else A.f.set(Math.sin(rot), 0, Math.cos(rot)); A.r.set(-A.f.z, 0, A.f.x); A.o.copy(p); if (fly) A.o.addScaledVector(A.r, -F.lat * .8);
-  vkStreaks.visible = !sh && !(G.gentle && own); vkStreaks.material.uniforms.uGo.value = A.go; vkStreaks.material.uniforms.uK.value = A.k; vkBanks.visible = !sh; { const u = vkBanks.material.uniforms; u.uFade.value = damp(u.uFade.value, VR.im ? .9 : .6, 4, dt); u.uHill.value = own ? VK_HILL : 1; }
+  vkStreaks.visible = !sh && !(G.gentle && own); vkStreaks.material.uniforms.uGo.value = A.go; vkStreaks.material.uniforms.uK.value = A.k; vkBanks.visible = !sh; { const u = vkBanks.material.uniforms; u.uFade.value = damp(u.uFade.value, VR.im ? .9 : .6, 4, dt); u.uHill.value = vkHill(); }
   { const u = vkGlit.material.uniforms; u.uK.value = damp(u.uK.value, 1, 1.5, dt); u.uGo.value = A.go * .5; } vkDrawGlitter();
   A.jingle -= dt; if (A.jingle < 0 && Snd.ctx && VR.mode === 'play') { A.jingle = MR(1.1, 1.9); const w = own ? .15 : .08; Snd.any('bell', { v: w }); Snd.any('bell', { v: w * .6, delay: MR(.10, .17) }); }
-  if (vkBeams) { vkBeams.material.uniforms.uNr.value = own ? 17 : 5; vkBeams.material.depthTest = own; } if (own && fly) village.aim.visible = false; vkPlaceHoops();
+  if (vkBeams) { vkBeams.material.uniforms.uNr.value = own ? 17 : 5; vkBeams.material.uniforms.uBm.value = own ? .5 : VR.im ? .7 : 1; vkBeams.material.depthTest = own; } if (own && fly) village.aim.visible = false; vkPlaceHoops();
 }
 
 /* ---------- on the bench ---------- */
@@ -2158,8 +2158,9 @@ function vkHands(H, dt) {
   /* the reins, with this frame's hands */
   const m = sleigh.root.matrixWorld; for (let k = 0; k < 2; k++) { const p = Z.ropes[k], q = k ? 1 : -1, d = G.team && G.team[k]; p.visible = !!d && H[k].on; if (!p.visible) continue; const pull = clamp(q * Z.steer); vkPA.copy(H[k].p); vkPB.set(-q * .34, 1.70, 1.5).applyMatrix4(m); vkPC.set(q * .1, .22, .55).applyMatrix4(d.n.body.matrixWorld); const near = clamp(1 - vkPA.distanceTo(vkPB) / 1.75); vkRope(p, vkPA, vkPB, vkPC, mix(.05 + near * .5 + (vkHand[k].on ? .1 : 0), .01, pull), mix(.15 + .03 * Math.sin(U.uTime.value * 6 + k), .03, pull)); }
 }
-/* as a giant: the sleigh flies an arm's length before his chest, close enough to look into, with the valley under it */
-{ const g0 = vkFirst.god; vkFirst.god = (o, dt) => { g0 && g0(o, dt); const p = sleigh.root.position; if (G.mode === 'fly') { const c = course.at(F.s - 3.5, vkC0); o.s = 10.5; o.x = c.x + c.rx * F.lat * .3; o.z = c.z + c.rz * F.lat * .3; o.y = Math.max(0, F.alt * .75) - .4; } else if ((G.mode === 'moon' || G.mode === 'end') && Mn.c && Mn.sh) { const f = Math.hypot(Mn.dir.x, Mn.dir.z) || 1; o.s = 8; o.x = Mn.c.x + Mn.dir.x / f * 23; o.z = Mn.c.z + Mn.dir.z / f * 23; o.y = Mn.c.y - 4.6; } else if (G.mode === 'moon') { o.s = 10.5; o.x = p.x - Math.sin(Mn.rot) * 3.5; o.z = p.z - Math.cos(Mn.rot) * 3.5; o.y = p.y - 11; } }; }
+/* as a giant: the sleigh flies an arm's length before his chest, close enough to look into, with the valley under it.
+   His eyes are 2.05 m behind the point that is set here, and 1.5 m above it */
+{ const g0 = vkFirst.god; vkFirst.god = (o, dt) => { g0 && g0(o, dt); const p = sleigh.root.position; if (G.mode === 'fly') { const c = course.at(F.s + 12.5, vkC0); o.s = 10.5; o.x = c.x + c.rx * F.lat * .3; o.z = c.z + c.rz * F.lat * .3; o.y = Math.max(0, F.alt * .75) - .4; } else if (G.mode === 'moon' || G.mode === 'end') { if (Mn.sh) { const f = Math.hypot(Mn.dir.x, Mn.dir.z) || 1; o.s = 8; o.x = Mn.c.x + Mn.dir.x / f * 36; o.z = Mn.c.z + Mn.dir.z / f * 36; o.y = Mn.c.y - 4.6; } else { o.s = 10.5; o.x = p.x + Math.sin(Mn.rot) * 12.5; o.z = p.z + Math.cos(Mn.rot) * 12.5; o.y = p.y - 11; } } }; }
 
 return {
   id: 'fp', title: 'Fliegenpilz',
