@@ -3007,6 +3007,9 @@ void main(){ highp float x = vQ_.x, y = vQ_.y; float n = texture2D(uNoise, vec2(
    stretched toward the eye and stood in the room as a grey slab. Such corners sink under the floor instead, on every headset */
 { const i0 = Stage.init; Stage.init = function () { i0.call(this); const m = this.mat, a = '|| p.y > 4.2)) { gl_Position = vec4(0., 0., -9., 1.); return; }'; if (m.vertexShader.includes(a)) m.vertexShader = m.vertexShader.replace(a, '|| p.y > 4.2)) p.y = -.7;'); else console.warn('VR: the rule for snow under a roof has changed'); }; }
 
+/* The giant's lantern (14_lamp.js) burns all night and fades as the morning comes */
+vkFirst.lamp = () => G.room ? .8 : clamp(1 - Post.fin.uniforms.uDawn.value * 1.4);
+
 /* ---------- The village from inside, for a headset on its own (tiers mid and low) ----------
    In the two open views all of the village is in sight. The tiles that let the chest leave out what its window does not show are then
    only more draws, so they are joined into a dozen large pieces, and what lies behind the player is left out. The firs outside get
