@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'f33110f0', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '055b5ed0', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -865,7 +865,7 @@ VR.gloveShape = () => {
   const P = [], N = [], AF = [], AW = [], AX = [], AS = [], I = [];
   /* kinds: 0 leather, 1 linen, 2 coat, 3 braid, 4 brass, 5 a seam that stands out, 6 the strap */
   const put = (p, n, kind, s, w) => { const k = w || skin(p[0], p[1], p[2]); P.push(...p); N.push(...n); AF.push(k.a, k.b, k.k, k.w0); AW.push(...k.w); AX.push(...k.x); const q = s || k.s; AS.push(q[0], q[1], q[2], kind); return P.length / 3 - 1; };
-  const h = 3.2, lo = [-90, -34, -48], nx = 49, ny = 81, nz = 25, val = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k), at = new Int32Array(nx * ny * nz).fill(-1);
+  const h = 3.4, lo = [-90, -34, -48], nx = 47, ny = 77, nz = 24, val = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k), at = new Int32Array(nx * ny * nz).fill(-1);
   for (let k = 0; k < nz; k += 4) for (let j = 0; j < ny; j += 4) for (let i = 0; i < nx; i += 4) { /* far from the skin one look is enough for a whole block */
     const m = D(lo[0] + (i + 1.5) * h, lo[1] + (j + 1.5) * h, lo[2] + (k + 1.5) * h), far = Math.abs(m) > 13; for (let c = k; c < Math.min(nz, k + 4); c++) for (let b = j; b < Math.min(ny, j + 4); b++) for (let a = i; a < Math.min(nx, i + 4); a++) val[id(a, b, c)] = far ? m : D(lo[0] + a * h, lo[1] + b * h, lo[2] + c * h); }
   const ED = []; for (let a = 0; a < 8; a++) for (const b of [1, 2, 4]) if (!(a & b)) ED.push([a, a | b]);
@@ -1117,9 +1117,9 @@ VR.glovePaint = F => {
       } else if (kind == 2) {
         float y = vS.x; slope += (X * gs.x + Y * gs.y + Z * gs.z) * .5; alb = mix(vec3(.030, .0095, .0120), vec3(.054, .018, .019), bl) * (.70 + .6 * gh); ro = .92; f0 = .02; sheen = .16; alpha = smoothstep(-178., -92., y); alpha *= alpha; ao *= smoothstep(-29.8, -33., y) * .55 + .45;
       } else if (kind == 3) {
-        float y = vS.x, t = vS.y, m = y > -43.5 ? 1. : 0., q = m > .5 ? abs(y + 39.2) : (y + 46.2) * .8, x = t * 92. + q * 2.6, h = .5 + .5 * cos(x); slope += Y * sin(x) * (m > .5 ? sign(y + 39.2) : 1.) * .42 + normalize(cross(n, Y)) * sin(x) * -.42; alb = mix(vec3(.17, .085, .020), vec3(.66, .42, .13), h) * (.8 + .3 * bl); alb *= m > .5 ? 1. - .55 * smoothstep(.35, .05, q) : 1.; f0 = .42; tint = vec3(1., .74, .36); ro = .40 - .08 * h; ao *= .55 + .45 * h;
+        float y = vS.x, t = vS.y, m = y > -43.5 ? 1. : 0., q = m > .5 ? abs(y + 39.2) : (y + 46.2) * .8, x = t * 92. + q * 2.6, h = .5 + .5 * cos(x); slope += Y * sin(x) * (m > .5 ? sign(y + 39.2) : 1.) * .42 + normalize(cross(n, Y)) * sin(x) * -.42; alb = mix(vec3(.19, .080, .014), vec3(.78, .43, .085), h) * (.8 + .3 * bl); alb *= m > .5 ? 1. - .55 * smoothstep(.35, .05, q) : 1.; f0 = .42; tint = vec3(1.05, .66, .22); ro = .40 - .08 * h; ao *= .55 + .45 * h;
       } else if (kind == 7) { alb = vec3(.004, .002, .003); ro = 1.; f0 = 0.; ao = 0.;
-      } else { float q = vS.x; alb = mix(vec3(.50, .30, .095), vec3(.62, .40, .14), bl) * (1. - .5 * smoothstep(2.6, 3.3, q) * smoothstep(4., 3.5, q)); f0 = .55; tint = vec3(1., .78, .42); ro = .25 + .25 * bl; }
+      } else { float q = vS.x; alb = mix(vec3(.62, .33, .070), vec3(.74, .42, .095), bl) * (1. - .5 * smoothstep(2.6, 3.3, q) * smoothstep(4., 3.5, q)); f0 = .55; tint = vec3(1.05, .69, .25); ro = .25 + .25 * bl; }
       n = normalize(n - (slope - n * dot(slope, n)));
       float nv = max(dot(n, v), 0.), up = dot(n, uUp), sp, sky = vH.x * .65 + .35; vec3 dif = vec3(0.), spe = vec3(0.), l; float wrap = kind == 2 ? .35 : kind == 1 ? .28 : .12;
       if (uL.w > .003) { l = uL.xyz - vP; float d = length(l); l /= d; float I = uL.w / (1. + d * d * 13.); dif += lamp(n, v, l, ro, f0, wrap, sp) * uWarm * I * vO.y; spe += uWarm * sp * I * vO.y * (kind == 0 ? .6 : 1.); dif += uWarm * I * .10 * ao * (.6 + .4 * dot(n, l)); }
