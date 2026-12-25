@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '7fb877d6', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'e39f390b', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -1478,9 +1478,9 @@ VR.firs = (() => {
     V_.forEach((v, j) => { A.forEach(a => { const p = at(v, a), z = Math.sin(a), edge = !j || j === rows, vq = edge ? (j ? v1 - ev : v0 + ev) : v, b = at(Math.max(v - ev, v0), a), c = at(Math.min(v + ev, v1), a), d = at(vq, a - ea), g = at(vq, a + ea), ux = c[0] - b[0], uy = c[1] - b[1], uz = c[2] - b[2], wx = g[0] - d[0], wy = g[1] - d[1], wz = g[2] - d[2]; let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz);
       if (edge || l < 1e-9) { const e = j ? .8 : -.8, c1 = Math.cos(o.a), s1 = Math.sin(o.a); nx = nx / (l || 1) * .6 + c1 * e; ny = ny / (l || 1) * .6 + .15; nz = nz / (l || 1) * .6 + s1 * e; l = Math.hypot(nx, ny, nz); } nx /= l; ny /= l; nz /= l;
       /* the grain lies over it like a cloth: seen from above, and what goes down is folded out to the side, at the ends to the front. So nothing smears */
-      const c0 = Math.cos(a), gs = c0 / (Math.abs(c0) + .2) * p[12] * p[11] * 1.1, gt = (1 - p[12]) * (j * 2 > rows ? 1 : -1) * p[11];
+      const c0 = Math.cos(a), sg_ = c0 < 0 ? -1 : 1, gx = z < 0 ? sg_ * (2 * p[7] - Math.abs(p[10])) : p[10] /* under the lip it goes on outwards */, gs = (z < 0 ? sg_ * .83 : c0 / (Math.abs(c0) + .2)) * p[12] * p[11] * 1.1, gt = (1 - p[12]) * (j * 2 > rows ? 1 : -1) * p[11];
       /* it is lit by the sky from above; under its lip and in the folds it is blue */
-      const k = tone * mix(.74, 1, ss(.05, .42, v)) * mix(.80, 1, ss(.55, .97, p[8])), t = z > 0 ? ss(0, .55, z) : 0, w = z < 0 ? ss(0, .80, -z) * mix(.25, 1, p[12]) : 0, C = [0, 1, 2].map(e => mix(mix(RIM[e], SKY[e], t), LOW[e], w) * k); H.v(p[0], p[1], p[2], nx, ny, nz, C[0], C[1], C[2], p[3], p[4], p[5], cl(v), p[9] + gt, p[10] + gs); }); });
+      const k = tone * mix(.74, 1, ss(.05, .42, v)) * mix(.80, 1, ss(.55, .97, p[8])), t = z > 0 ? ss(0, .55, z) : 0, w = z < 0 ? ss(0, .80, -z) * mix(.25, 1, p[12]) : 0, C = [0, 1, 2].map(e => mix(mix(RIM[e], SKY[e], t), LOW[e], w) * k); H.v(p[0], p[1], p[2], nx, ny, nz, C[0], C[1], C[2], p[3], p[4], p[5], cl(v), p[9] + gt, gx + gs); }); });
     for (let j = 0; j < rows; j++) for (let i = 0; i < ring; i++) { const a = base + j * ring + i, b = base + j * ring + (i + 1) % ring, c = a + ring, d = b + ring; H.t(a, c, b); H.t(b, c, d); }
   }
   /* a bough from afar: a folded leaf of needles, and on it a petal of snow with a ridge; fine: the snow has a crown as well. 4 or 6 triangles */
