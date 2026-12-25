@@ -115,3 +115,6 @@ void main(){ highp float x = vQ_.x, y = vQ_.y; float n = texture2D(uNoise, vec2(
 })();
 /* built when the game is packed, asked once a frame where the adapter asks what is in view: that happens also while the game rests */
 { const p0 = vkPrepare; vkPrepare = async tell => { await p0(tell); await vkShells.build(rooms); }; const c0 = VkWorld.cull; VkWorld.cull = function (o) { c0.call(this, o); vkShells.tick(); }; }
+/* The painted set takes the snow off its front edge under a roof, corner by corner, and only above a hand's breadth: a triangle that kept one corner
+   stretched toward the eye and stood in the room as a grey slab. Such corners sink under the floor instead, on every headset */
+{ const i0 = Stage.init; Stage.init = function () { i0.call(this); const m = this.mat, a = '|| p.y > 4.2)) { gl_Position = vec4(0., 0., -9., 1.); return; }'; if (m.vertexShader.includes(a)) m.vertexShader = m.vertexShader.replace(a, '|| p.y > 4.2)) p.y = -.7;'); else console.warn('VR: the rule for snow under a roof has changed'); }; }
