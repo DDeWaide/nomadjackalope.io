@@ -32,7 +32,7 @@
     await VR.breath();
     /* the two candles closest to each ball: it mirrors them */
     for (const b of B) { const [a, , , , low] = b, y = a[1] - low; let d1 = 4, d2 = 4, f1 = null, f2 = null; for (const f of F_) { const X = f[0][0] - a[0], Z = f[0][2] - a[2]; let d = X * X + Z * Z; if (d > 4) continue; d += (f[0][1] + .04 - y) ** 2; if (d < d1) { d2 = d1; f2 = f1; d1 = d; f1 = f; } else if (d < d2) { d2 = d; f2 = f; } } for (const f of [f1, f2]) b.push(f ? [f[0][0] - a[0], f[0][1] + .04 - y, f[0][2] - a[2]] : [0, 0, 0]); }
-    await VR.breath();
+    TR.balls = new Float32Array(B.flatMap(([a, r, t, , low]) => [a[0], a[1] - low, a[2], r, t])); await VR.breath();
     /* the three meshes */
     const g = H.geo(), all = TR.src = H.I.slice(0, H.m), CAP = Math.min(all.length, 72000 * 3), idx = TR.idx = new T.BufferAttribute(new Uint32Array(CAP), 1); idx.setUsage(T.DynamicDrawUsage); g.setIndex(idx); g.boundingSphere = new T.Sphere(V(), 1e4); TR.parts = H.parts; TR.stats = { corners: H.n, tris: H.m / 3, parts: H.parts.length, balls: B.length, flames: F_.length }; idx.array.set(all.subarray(0, 900)); g.setDrawRange(0, 900); await VR.breath();
     const quads = (list, L) => { const q = new T.InstancedBufferGeometry(), pl = new T.PlaneGeometry(1, 1); q.index = pl.index; q.setAttribute('position', pl.attributes.position); for (const [k, n, f] of L) { const A = new Float32Array(list.length * n); list.forEach((o, i) => A.set(f(o), i * n)); q.setAttribute(k, new T.InstancedBufferAttribute(A, n)); } q.instanceCount = list.length; q.boundingSphere = new T.Sphere(V(), 1e4); return q; };
@@ -45,21 +45,23 @@
     if (F0) { const G2 = F0.geometry, P = G2.attributes.aP, Q = G2.attributes.aS, n = G2.instanceCount, L = [...Array(n).keys()].sort((a, b) => (Q.getZ(a) < 0 ? 0 : 1) - (Q.getZ(b) < 0 ? 0 : 1) || a - b), p = P.array.slice(), q = Q.array.slice(); let keep = 0; L.forEach((i, k) => { for (let c = 0; c < 4; c++) P.array[k * 4 + c] = p[i * 4 + c]; for (let c = 0; c < 3; c++) Q.array[k * 3 + c] = q[i * 3 + c]; if (q[i * 3 + 2] < 0) keep++; }); P.needsUpdate = Q.needsUpdate = true; TR.fl0 = { m: F0, g: G2, n, keep }; TR.halo = forest.scene.children.filter(o => o !== F0 && o.geometry === G2); } else console.warn('VR: the old flames were not found');
     /* the lumps of snow that woods3_snow.js laid along the old garlands: last in their list, so that they can be left out */
     { const m = vkF3.snow; if (m) { const G2 = m.geometry, A = G2.attributes.aH, I = G2.index.array, a = [], b = []; for (let i = 0; i < I.length; i += 3) (A.getW(I[i]) > 0 ? b : a).push(I[i], I[i + 1], I[i + 2]); if (b.length) { const J = new I.constructor(I.length); J.set(a); J.set(b, a.length); G2.setIndex(new T.BufferAttribute(J, 1)); TR.snow0 = { g: G2, n: a.length }; } } }
+    /* lumps of snow on the tips of boughs stand where the candles do. The firs' shader takes snow away from the outermost part of a dressed bough (aB.w, 17_firs.js): on those trees the lumps count as outermost now, on all others nothing changes */
+    { const done = new Set(); for (const o of forest.scene.children) { const A = o.geometry && /fir/.test(o.name) && o.geometry.attributes.aB, D = A && o.geometry.attributes.aD; if (!A || !D || done.has(A)) continue; done.add(A); let k = 0; for (let i = 0; i < A.count; i++) if (D.getW(i) > .5 && Math.abs(A.getW(i) - .8) < 1e-5) { A.setW(i, .96); k++; } if (k) A.needsUpdate = true; } }
     TR.first = Math.min(...H.parts.map(p => p[3])); TR.made = true;
   }
   { const L = vkFirst.land, l0 = L.load; L.load = async function () { await l0.call(L); try { await hang(); } catch (e) { console.error('VR trimmings', e); } }; }
 
   /* --- which triangles: written anew when his eyes have moved a step or turned a little, or Christmas has. What lies behind him is left out --- */
-  const eye = V(1e9, 0, 0), way = V(); let xm = -1;
+  const eye = V(1e9, 0, 0), way = V(); let xm = -1, then = 0;
   const choose = (E, W) => {
     const x = U.uXmas.value; if (E.distanceToSquared(eye) < .3 && Math.abs(x - xm) < .025 && way.dot(W) > .966) return; eye.copy(E); way.copy(W); xm = x; const D = TR.idx.array, A = TR.src, L = TR.u.uTrL.value, M = .95; let n = 0;
-    for (const p of TR.parts) { if (p[3] > x + .03) continue; const X = p[0] - E.x, Y = p[1] - E.y, Z = p[2] - E.z, d = Math.sqrt(X * X + Y * Y + Z * Z), k = p[7]; if (d > 1.6 && X * W.x + Y * W.y + Z * W.z < d * .22 - .8) continue; /* 77 degrees and its own width */ let a = p[4], b = p[6]; if (k < 2) { if (d >= (k ? L.w : L.y) + M) a = p[5]; else if (d <= (k ? L.z : L.x) - M) b = p[5]; } if (n + b - a > D.length) continue; for (let i = a; i < b; i++) D[n++] = A[i]; }
+    for (const p of TR.parts) { if (p[3] > x + .03) continue; const X = p[0] - E.x, Y = p[1] - E.y, Z = p[2] - E.z, d = Math.sqrt(X * X + Y * Y + Z * Z), k = p[7]; if (d > 1.6 && X * W.x + Y * W.y + Z * W.z < d * .22 - .8) continue; /* 77 degrees and its own width */ let a = p[4], b = p[6]; if (k < 2) { if (d >= (k ? L.w : L.y) + M && d <= 17) a = p[5]; else if (d <= (k ? L.z : L.x) - M) b = p[5]; else if (d > 17) { a = p[5]; b = p[8]; } } if (n + b - a > D.length) continue; for (let i = a; i < b; i++) D[n++] = A[i]; }
     TR.idx.clearUpdateRanges(); TR.idx.addUpdateRange(0, n); TR.idx.needsUpdate = true; TR.solidM.geometry.setDrawRange(0, n); TR.now = n / 3;
   };
   const dress = im => {
     for (const m of TR.old) m.visible = !im; if (TR.fl0) { TR.fl0.g.instanceCount = im ? TR.fl0.keep : TR.fl0.n; TR.fl0.m.visible = !im || TR.fl0.keep > 0; for (const m of TR.halo) m.visible = !im; } if (TR.snow0) TR.snow0.g.setDrawRange(0, im ? TR.snow0.n : Infinity);
     const on = im && U.uXmas.value > TR.first; TR.solidM.visible = TR.glassM.visible = TR.flameM.visible = on; if (!on) return;
-    const E = VR.u.vrHead.value, a = VR.airOf('fp'), w = a.wind || 0; TR.u.uTrE.value.set(E.x, E.y, E.z, 0); TR.u.uTrW.value.set(-Math.sin(a.from) * w, -Math.cos(a.from) * w, w, 0); choose(E, VR.me.look);
+    const E = VR.u.vrHead.value, a = VR.airOf('fp'), w = a.wind || 0, L = TR.u.uTrL.value, near = VR.persp === 'god' ? 6.6 : 5.0; if (L.x !== near) { L.set(near, near * 1.2, near * .67, near * .83); xm = -1; } TR.u.uTrE.value.set(E.x, E.y, E.z, 0); TR.u.uTrW.value.set(-Math.sin(a.from) * w, -Math.cos(a.from) * w, w, 0); choose(E, VR.me.look); const t = U.uTime.value; TR.feel(clamp(t - then, 0, .1)); then = t;
   };
   { const c0 = vkCull; vkCull = function (o, sc) { if (TR.made && sc === forest.scene) dress(!!VR.im); c0(o, sc); }; }
   vkFirst.early.push(w => { if (w === 'wood' && TR.made) TR.solidM.visible = TR.glassM.visible = TR.flameM.visible = true; return []; });
