@@ -24,7 +24,8 @@ const keepDrop = () => { for (const [o, q] of keep.rec) if (q.still) o.castShado
 const keepMap = (i, w, h) => { let t = keep.rt[i]; if (t && t.width === w) return t; if (t) t.dispose(); const d = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.NearestFilter; return keep.rt[i] = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d }); };
 /* where the sun and its picture stand, as one short number after the other */
 const keepAt = l => { const a = l.matrixWorld.elements, b = l.target.matrixWorld.elements, p = l.shadow.camera.projectionMatrix.elements; return [a[12], a[13], a[14], b[12], b[13], b[14], p[0], p[5], p[10], p[14]]; };
-const keepNear = (a, b) => { for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-4) return false; return true; };
+/* the sun sinks very slowly through the weeks: a finger's breadth, seen from thirty steps, is not worth a new picture */
+const keepNear = (a, b) => { for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > (i < 6 ? .02 : 1e-4)) return false; return true; };
 const _kp = new M4();
 VR.keepDraw = (draw, lights, sc, c) => {
   const K = keep, r = VR.renderer, sm = r.shadowMap, l = lights[0], g = VR.cur, can = K.on && VR.eyes && VR.shadeHW && !VR.thin && sm.needsUpdate && lights.length === 1 && l.isDirectionalLight && l.shadow.map && g && g.keepShade && VR.tier.id === 'high' && VR.stage;
