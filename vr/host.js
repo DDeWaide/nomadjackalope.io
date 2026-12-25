@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '2bbb85f8', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'c409480c', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -661,7 +661,7 @@ const flatIn = { keys: {}, x: .5, y: .5, down: 0, click: 0, alt: 0, drag: null }
 let aimHand = 1; const ray0 = { o: new V3(), d: new V3() }, rayW = { o: new V3(), d: new V3() };
 
 /* the pointer: a birch wand with a brass tip, and a thread of light to what it touches */
-const wandMat = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color() } }, vertexShader: 'attribute vec3 color; varying vec3 vC, vN, vV; void main(){ vC = color; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying vec3 vC, vN, vV; void main(){ vec3 n = normalize(vN); float d = .34 + .5 * max(dot(n, normalize(vec3(.4, .8, .5))), 0.) + .25 * max(n.x, 0.); float s = pow(max(dot(reflect(-normalize(vV), n), normalize(vec3(.3, .75, .55))), 0.), 24.); gl_FragColor = vec4(vC * d + vec3(1., .82, .5) * s * step(.4, vC.r - vC.b) * .6, 1.); }' });
+const wandMat = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color() } }, vertexShader: 'attribute vec3 color; varying vec3 vC, vN, vV; void main(){ vC = color; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying vec3 vC, vN, vV; void main(){ vec3 n = normalize(vN); float d = .34 + .5 * max(dot(n, normalize(vec3(.4, .8, .5))), 0.) + .25 * max(n.x, 0.); float s = pow(max(dot(reflect(-normalize(vV), n), normalize(vec3(.3, .75, .55))), 0.), 24.); gl_FragColor = vec4(vC * d + vec3(1., .82, .5) * s * step(.5, vC.r) * .6, 1.); }' });
 wandMat.userData.vr = false;
 const beadMat = new THREE.MeshBasicMaterial({ color: 0xffdc96, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .9 }); beadMat.userData.vr = false;
 function makeWand() {
@@ -865,7 +865,7 @@ VR.gloveShape = () => {
   const P = [], N = [], AF = [], AW = [], AX = [], AS = [], I = [];
   /* kinds: 0 leather, 1 linen, 2 coat, 3 braid, 4 brass, 5 a seam that stands out, 6 the strap */
   const put = (p, n, kind, s, w) => { const k = w || skin(p[0], p[1], p[2]); P.push(...p); N.push(...n); AF.push(k.a, k.b, k.k, k.w0); AW.push(...k.w); AX.push(...k.x); const q = s || k.s; AS.push(q[0], q[1], q[2], kind); return P.length / 3 - 1; };
-  const h = 3.2, lo = [-90, -34, -48], nx = 49, ny = 81, nz = 25, val = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k), at = new Int32Array(nx * ny * nz).fill(-1);
+  const h = 3.4, lo = [-90, -34, -48], nx = 47, ny = 77, nz = 24, val = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k), at = new Int32Array(nx * ny * nz).fill(-1);
   for (let k = 0; k < nz; k += 4) for (let j = 0; j < ny; j += 4) for (let i = 0; i < nx; i += 4) { /* far from the skin one look is enough for a whole block */
     const m = D(lo[0] + (i + 1.5) * h, lo[1] + (j + 1.5) * h, lo[2] + (k + 1.5) * h), far = Math.abs(m) > 13; for (let c = k; c < Math.min(nz, k + 4); c++) for (let b = j; b < Math.min(ny, j + 4); b++) for (let a = i; a < Math.min(nx, i + 4); a++) val[id(a, b, c)] = far ? m : D(lo[0] + a * h, lo[1] + b * h, lo[2] + c * h); }
   const ED = []; for (let a = 0; a < 8; a++) for (const b of [1, 2, 4]) if (!(a & b)) ED.push([a, a | b]);
@@ -940,6 +940,8 @@ VR.gloveShape = () => {
     const S = VR.gloveShape(), paint = VR.glovePaint(S.F), geo = new T.BufferGeometry(), F32 = (a, n) => new T.Float32BufferAttribute(a, n); GL.S = S;
     geo.setAttribute('position', F32(S.P, 3)); geo.setAttribute('normal', F32(S.N, 3)); geo.setAttribute('aF', F32(S.AF, 4)); geo.setAttribute('aW', F32(S.AW, 3)); geo.setAttribute('aX', F32(S.AX, 3)); geo.setAttribute('aS', F32(S.AS, 4)); geo.setIndex(S.I); geo.boundingSphere = new T.Sphere(new V3(0, .02, -.02), .23);
     GL.J = S.F.map(f => f.p.map(p => new V3(...p).multiplyScalar(.001))); GL.A = S.F.map(f => f.ax.map(a => new V3(...a))); GL.R = S.F.map(f => [f.r[0], f.r[2], f.r[4], f.r[5]].map(r => r * .001)); S.P = S.N = S.AF = S.AW = S.AX = S.AS = S.I = null;
+    /* of stick and pointer only the brass shines, not the wood */
+    for (const m of [wandMat, stickMat]) m.fragmentShader = m.fragmentShader.replace('step(.5, vC.r)', 'step(.4, vC.r - vC.b)');
     for (const h of hands) { if (h.stick) knob(h.stick); if (h.wand) birch(h.wand); } GL.h = [0, 1].map(i => { const m = new T.Mesh(geo, paint()); m.name = 'glove'; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 64.2; m.userData.vkR = -1; rigS.add(m); return { i, side: i ? 1 : -1, m, u: m.material.uniforms, cur: new Float32Array(N), want: new Float32Array(N), fresh: true, inv: new M4(), wr: new V3(), fq: new Q4(), fp: new V3(), shut: 0, pull: 0, idle: 0, loose: 0 }; });
     GL.h.forEach((H, i) => { shaded(hands[i].stick, H, 'stick', 0); shaded(hands[i].wand, H, 'rod', -.0815); });
   };
@@ -1115,9 +1117,9 @@ VR.glovePaint = F => {
       } else if (kind == 2) {
         float y = vS.x; slope += (X * gs.x + Y * gs.y + Z * gs.z) * .5; alb = mix(vec3(.030, .0095, .0120), vec3(.054, .018, .019), bl) * (.70 + .6 * gh); ro = .92; f0 = .02; sheen = .16; alpha = smoothstep(-178., -92., y); alpha *= alpha; ao *= smoothstep(-29.8, -33., y) * .55 + .45;
       } else if (kind == 3) {
-        float y = vS.x, t = vS.y, m = y > -43.5 ? 1. : 0., q = m > .5 ? abs(y + 39.2) : (y + 46.2) * .8, x = t * 92. + q * 2.6, h = .5 + .5 * cos(x); slope += Y * sin(x) * (m > .5 ? sign(y + 39.2) : 1.) * .42 + normalize(cross(n, Y)) * sin(x) * -.42; alb = mix(vec3(.17, .085, .020), vec3(.66, .42, .13), h) * (.8 + .3 * bl); alb *= m > .5 ? 1. - .55 * smoothstep(.35, .05, q) : 1.; f0 = .42; tint = vec3(1., .74, .36); ro = .40 - .08 * h; ao *= .55 + .45 * h;
+        float y = vS.x, t = vS.y, m = y > -43.5 ? 1. : 0., q = m > .5 ? abs(y + 39.2) : (y + 46.2) * .8, x = t * 92. + q * 2.6, h = .5 + .5 * cos(x); slope += Y * sin(x) * (m > .5 ? sign(y + 39.2) : 1.) * .42 + normalize(cross(n, Y)) * sin(x) * -.42; alb = mix(vec3(.19, .080, .014), vec3(.78, .43, .085), h) * (.8 + .3 * bl); alb *= m > .5 ? 1. - .55 * smoothstep(.35, .05, q) : 1.; f0 = .42; tint = vec3(1.05, .66, .22); ro = .40 - .08 * h; ao *= .55 + .45 * h;
       } else if (kind == 7) { alb = vec3(.004, .002, .003); ro = 1.; f0 = 0.; ao = 0.;
-      } else { float q = vS.x; alb = mix(vec3(.50, .30, .095), vec3(.62, .40, .14), bl) * (1. - .5 * smoothstep(2.6, 3.3, q) * smoothstep(4., 3.5, q)); f0 = .55; tint = vec3(1., .78, .42); ro = .25 + .25 * bl; }
+      } else { float q = vS.x; alb = mix(vec3(.62, .33, .070), vec3(.74, .42, .095), bl) * (1. - .5 * smoothstep(2.6, 3.3, q) * smoothstep(4., 3.5, q)); f0 = .55; tint = vec3(1.05, .69, .25); ro = .25 + .25 * bl; }
       n = normalize(n - (slope - n * dot(slope, n)));
       float nv = max(dot(n, v), 0.), up = dot(n, uUp), sp, sky = vH.x * .65 + .35; vec3 dif = vec3(0.), spe = vec3(0.), l; float wrap = kind == 2 ? .35 : kind == 1 ? .28 : .12;
       if (uL.w > .003) { l = uL.xyz - vP; float d = length(l); l /= d; float I = uL.w / (1. + d * d * 13.); dif += lamp(n, v, l, ro, f0, wrap, sp) * uWarm * I * vO.y; spe += uWarm * sp * I * vO.y * (kind == 0 ? .6 : 1.); dif += uWarm * I * .10 * ao * (.6 + .4 * dot(n, l)); }
