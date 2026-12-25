@@ -101,7 +101,7 @@ VR.tick = (dt, xf = null) => {
   let small = false; if (r.xr.isPresenting) { const A = r.xr.getCamera(); small = !VR.blind && VR.sizeIn(eyeRT, A.cameras); for (const c of A.cameras) { c.matrix.premultiply(xrToRig); const e = c.matrix.elements; e[12] *= S; e[13] *= S; e[14] *= S; } if (VR.pairs && !VR.blind) { rig.updateWorldMatrix(true, false); r.xr.updateCamera(vrCam); r.xr.cameraAutoUpdate = !VR.duoIn(A); } }
   else { vrCam.fov = im ? 78 : flatHead.fov; vrCam.position.copy(headR.p).multiplyScalar(S); vrCam.quaternion.copy(headR.q); vrCam.updateProjectionMatrix(); }
   r.setClearColor(0x060403, VR.ar ? 0 : 1);
-  if (!VR.blind) { VR.chipOn(); VR.clipOn(!im); r.render(scene, vrCam); VR.clipOn(false); if (duo.on) { VR.duoOut(); r.xr.cameraAutoUpdate = true; } if (small) VR.sizeOut(eyeRT); VR.chipOff(); } VR.eyes = false;
+  if (!VR.blind) { VR.chipOn(); VR.imNow = !!im; VR.clipOn(true); r.render(scene, vrCam); VR.clipOn(false); if (duo.on) { VR.duoOut(); r.xr.cameraAutoUpdate = true; } if (small) VR.sizeOut(eyeRT); VR.chipOff(); } VR.eyes = false;
   VR.stats && VR.stats(dt, xf);
 };
 /* compile everything a scene holds ahead of time, so the first look does not stutter */

@@ -24,6 +24,7 @@
       { const n = Math.ceil(R.a.distanceTo(R.b) / .15); for (let i = 7; i < n - 3; i += 7) { const q = i / n, p = W.at(q); orange(p, .150, rnd(.052, .064), mix(R.t0, R.t1, q) + .055, code(p[0], p[2]), tie(p), rnd()); } }
       await VR.breath();
     }
+    for (const [x, r, t, m, s, c, j] of H.berries) B.push([x, r, t, m, 0, s, c, 5, j]);
     /* a tuft and a bow on every post that carries a garland */
     { const seen = new Map(); for (const R of TR.ropes) if (R.posts) for (const [p, t] of [[R.a, R.t0], [R.b, R.t1]]) { const k = Math.round(p.x * 50) + ',' + Math.round(p.z * 50); if (!seen.has(k) || seen.get(k)[1] > t) seen.set(k, [p, t]); } for (const [p, t] of seen.values()) { const P = [p.x, p.y, p.z], l = Math.hypot(p.x, p.z), o = [-p.x / l, 0, -p.z / l], sd = p.x * 77 | 0; H.set({ t, m: 0, s: rnd(), a: P, h: 0, j: [0, 0, p.y * .3] }); H.part(P, t, () => TR.knot(H, P, o, TR.dice(sd), 0), () => TR.knot(H, P, o, TR.dice(sd + 1), 1)); } }
     /* dressed trees: a candle on every second bough, on the others glass, and now and then a slice of orange */
@@ -32,7 +33,7 @@
     await VR.breath();
     /* the two candles closest to each ball: it mirrors them */
     for (const b of B) { const [a, , , , low] = b, y = a[1] - low; let d1 = 4, d2 = 4, f1 = null, f2 = null; for (const f of F_) { const X = f[0][0] - a[0], Z = f[0][2] - a[2]; let d = X * X + Z * Z; if (d > 4) continue; d += (f[0][1] + .04 - y) ** 2; if (d < d1) { d2 = d1; f2 = f1; d1 = d; f1 = f; } else if (d < d2) { d2 = d; f2 = f; } } for (const f of [f1, f2]) b.push(f ? [f[0][0] - a[0], f[0][1] + .04 - y, f[0][2] - a[2]] : [0, 0, 0]); }
-    TR.balls = new Float32Array(B.flatMap(([a, r, t, , low]) => [a[0], a[1] - low, a[2], r, t])); await VR.breath();
+    TR.balls = new Float32Array(B.filter(b => b[7] !== 5).flatMap(([a, r, t, , low]) => [a[0], a[1] - low, a[2], r, t])); await VR.breath();
     /* the three meshes */
     const g = H.geo(), all = TR.src = H.I.slice(0, H.m), CAP = Math.min(all.length, 72000 * 3), idx = TR.idx = new T.BufferAttribute(new Uint32Array(CAP), 1); idx.setUsage(T.DynamicDrawUsage); g.setIndex(idx); g.boundingSphere = new T.Sphere(V(), 1e4); TR.parts = H.parts; TR.stats = { corners: H.n, tris: H.m / 3, parts: H.parts.length, balls: B.length, flames: F_.length }; idx.array.set(all.subarray(0, 900)); g.setDrawRange(0, 900); await VR.breath();
     const quads = (list, L) => { const q = new T.InstancedBufferGeometry(), pl = new T.PlaneGeometry(1, 1); q.index = pl.index; q.setAttribute('position', pl.attributes.position); for (const [k, n, f] of L) { const A = new Float32Array(list.length * n); list.forEach((o, i) => A.set(f(o), i * n)); q.setAttribute(k, new T.InstancedBufferAttribute(A, n)); } q.instanceCount = list.length; q.boundingSphere = new T.Sphere(V(), 1e4); return q; };

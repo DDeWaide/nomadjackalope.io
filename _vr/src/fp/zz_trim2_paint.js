@@ -69,7 +69,7 @@ vec3 trEnv(vec3 p, vec3 r, float w){ w = max(w, .0008);
     m.name = 'trimmings'; m.alphaToCoverage = true; vkTrim.u.uTrB.value = VR.firs.sprig(); return m;
   };
 
-  /* --- glass balls. aP: where the thread is tied, and the radius. aQ: the Christmas it needs, the swag, how far below hangs its middle, its number. aR: colour and kind --- */
+  /* --- glass balls. aP: where the thread is tied, and the radius. aQ: the Christmas it needs, the swag, how far below hangs its middle, its number. aR: colour and kind. Berries are the smallest of them --- */
   vkTrim.glass = () => {
     const VAR = ' varying vec4 vBc, vBq; varying vec3 vBe, vBf, vBg; varying vec4 vBs;', m = painted(new T.MeshBasicMaterial(), { uniforms: { ...vkTrim.u, uNearF: U.uNearF }, rim: 0, hue: .45, tint: .10, sat: .34, vHead: 'attribute vec4 aP, aQ, aR; attribute vec3 aJ, aF, aG; uniform vec4 uTrEl, uTrEr;' + VAR + MOVE, vBody: 'vec3 objectNormal = vec3(0., 1., 0.);',
       vWorld: `{ float g_ = smoothstep(aQ.x, aQ.x + .08, uXmas); g_ *= 1. + .18 * sin(g_ * 3.1416); float r_ = aP.w * g_; vec3 c_ = trHang(aP.xyz - vec3(0., aQ.z * g_, 0.), aP.xyz, aQ.w) + trMove(aP.xyz, aJ, aQ.y), e_ = ${EYE}, D_ = c_ - e_; float d_ = max(length(D_), .001); vec3 f_ = D_ / d_, R_ = normalize(cross(f_, vec3(.0013, 1., .0017))), U_ = cross(R_, f_); float k_ = r_ * r_ / d_, h_ = r_ * sqrt(max(1. - k_ / d_, .02)) * 1.05;
@@ -85,7 +85,8 @@ vec3 trEnv(vec3 p, vec3 r, float w){ w = max(w, .0008);
         { /* the tree it hangs on stands behind it, and is seen all along its rim */ float w_ = dot(ref_.xz, vBs.yz), n_ = textureLod(uNoise, vec2(atan(ref_.z, ref_.x) * .9, ref_.y * 1.7 + vBs.x * 9.), max(log2(1.7 * 256. * rw_), 0.)).b; E_ = mix(E_, mix(vec3(.006, .014, .008), (uSunC * .5 + uHaze * .6), smoothstep(.46, .62, n_) * smoothstep(.15, .6, uSnow)) + uWarm * lf_ * lf_ * uLFOn * .06, smoothstep(.12, .55, w_)); }
         { /* the one who looks stands in the middle of it, dark */ vec3 v_ = ref_ + bD_; E_ *= mix(.40, 1., smoothstep(.05, .17, length(vec2(length(v_.xz), min(v_.y, 0.) * .35 + max(v_.y, 0.))))); }
         { /* the two candles next to it, where they really are */ vec3 fi2_ = mix(vec3(3.4, 1.65, .46), pal(vBs.x * 3. + uTime * .13) * 2.4 + .3, tr_ * .5) * smoothstep(vBs.w + .02, vBs.w + .12, uXmas); for (int i = 0; i < 2; i++) { vec3 L_ = i == 0 ? vBf : vBg; float l2_ = dot(L_, L_); if (l2_ < .001) continue; L_ = vBc.xyz + L_ - bP_; l2_ = length(L_); L_ /= l2_; vec3 q_ = ref_ - L_; float k_ = length(q_ * vec3(1., .55, 1.)) * l2_; E_ += fi2_ * (smoothstep(.030 + rw_ * l2_ * .5, .012, k_) * 1.6 + .10 * exp(-k_ * k_ * 220.)); li_ += fi2_ * .16 * max(dot(bN_, L_), 0.) / (1. + l2_ * l2_ * 9.); } }
-        outgoingLight = E_ * (co_ * 1.45 + fr_ * .75) + co_ * (.022 + li_ * .30 + uTrip * .10); outgoingLight = mix(outgoingLight, pc_ * (li_ + uTrip * .05) + E_ * .06 + sa_ * step(.95, textureLod(uNoise, vec2(an_ * 1.9, y_ * 2.7), 0.).r) * E_ * 1.5, pa_ * .90); }` });
+        outgoingLight = E_ * (co_ * 1.45 + fr_ * .75) + co_ * (.022 + li_ * .30 + uTrip * .10); outgoingLight = mix(outgoingLight, pc_ * (li_ + uTrip * .05) + E_ * .06 + sa_ * step(.95, textureLod(uNoise, vec2(an_ * 1.9, y_ * 2.7), 0.).r) * E_ * 1.5, pa_ * .90);
+        if (fi_ == 5) { /* a berry: lacquered, with a dry dark eye */ float ey_ = smoothstep(.90, .95, dot(bN_, normalize(vec3(cos(tu_), -.35, -sin(tu_))))); outgoingLight = mix(vBq.rgb, vec3(.035, .018, .012), ey_) * (li_ * 1.2 + .014 + uTrip * .05) + E_ * (.045 + .20 * pow(1. - nv_, 4.)); } }` });
     m.name = 'glass balls'; m.alphaToCoverage = true; return m;
   };
 
