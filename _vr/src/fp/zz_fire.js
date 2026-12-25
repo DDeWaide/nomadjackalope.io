@@ -1,11 +1,11 @@
 /* ---------- The camp fire of Fliegenpilz ----------
    The flames under the pot burn in the round (17_fire.js), in autumn as in the winter of the trip. The logs, the coals and the steam over
    the kettle are those of woods2_camp.js; its flat tongues, its glow and its sparks give way. In the trip the flames change colour from
-   the foot up, and stay flames. The light of the fire on the snow is turned down to what an eye can stand: it glows, it is not paper. */
+   the foot up, and stay flames. (Nearly all of their own orange goes then: mixed with the trip's blue and green it made them grey.) The light of the fire on the snow is turned down to what an eye can stand: it glows, it is not paper. */
 {
   const rich = () => !!(VR.tier && VR.tier.id === 'high'); let f = null;
   const HEAD = 'uniform float uTrip, uGent; vec3 fiPal(float t) { return .5 + .5 * cos(6.2832 * (t + vec3(0., .33, .67))); }',
-    HEAT = 'float tr_ = uTrip * uTrip * uGent; if (tr_ > .01) { float m_ = max(c.r, max(c.g, c.b)); vec3 r_ = fiPal(uTime * .07 + y * .75 + .05); r_ = r_ / max(r_.r, max(r_.g, r_.b)); c = mix(c, mix(r_, vec3(1., .96, .86), smoothstep(.75, 1.05, m_) * .55) * m_, tr_ * .72); }';
+    HEAT = 'float tr_ = uTrip * uTrip * uGent; if (tr_ > .01) { float m_ = max(c.r, max(c.g, c.b)); vec3 r_ = fiPal(uTime * .07 + y * .75 + .05); r_ = r_ / max(r_.r, max(r_.g, r_.b)); c = mix(c, mix(r_, vec3(1., .96, .86), smoothstep(.75, 1.05, m_) * .55) * m_, tr_ * .95); }';
   /* the candles on trees and in lanterns: the same drop as in the other game (kn/zz_wick.js), smaller when he is close, coloured by the trip and never white paper */
   const DROP = `vec2 p = vec2(vU.x * 2. - 1., vU.y); float t = uTime + vS.x * 31., le = (sin(t * 2.1) + .5 * sin(t * 5.3) + .4 * sin(t * 1.3 + vS.x * 9.)) * .07, S = 0., Y = 0.; vec2 q = vec2(p.x * .4, p.y - .06) / .86;
         if (abs(q.x) < .40) for (int i = 0; i < 8; i++) { float k = (float(i) + .5) / 8., r = .014 + .262 * sqrt(k) * pow(1. - k, .8), w = q.x - le * k * k, u = q.y - k, g = exp(-w * w / (r * r) - u * u / .0096) * mix(.6, 1., smoothstep(0., .22, k)) * mix(1., .62, smoothstep(.75, 1., k)); S += g; Y += g * k; }
