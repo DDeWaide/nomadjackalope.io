@@ -19,7 +19,7 @@ const flatHead = { x: 0, y: .64, z: .97, tx: 0, ty: .015, tz: .03, fov: 58, up: 
 VR.toWorld = new M4().makeScale(20, 20, 20); VR.S = 20; VR.frameN = 0; VR.now = 0; VR.xr = null; VR.ar = false; VR.cur = null; VR.mode = 'boot';
 
 VR.init = canvas => {
-  VR.tier = VR.pickTier(); VR.startShades();
+  VR.tier = VR.pickTier(); VR.startShades(); VR.startSlim();
   const r = VR.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: true, preserveDrawingBuffer: !!VR.q.get('shots') }); VR.gl = r.getContext();
   /* a shader that does not compile leaves a hole in the world without a word: it is noted with the other faults */
   r.debug.onShaderError = (gl, p, vs, fs) => { const of = (s, k) => { const l = (gl.getShaderInfoLog(s) || '').trim(); if (!l) return ''; const m = /ERROR: \d+:(\d+)/.exec(l), src = gl.getShaderSource(s).split('\n'); return k + ': ' + l.split('\n')[0] + (m ? ' in: ' + (src[m[1] - 1] || '').trim().slice(0, 160) : ''); }; VR.fault('shader', new Error(of(vs, 'vertex') || of(fs, 'fragment') || gl.getProgramInfoLog(p) || 'link')); };
