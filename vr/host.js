@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '216fd024', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '3cd7ca0a', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -574,7 +574,7 @@ const flatIn = { keys: {}, x: .5, y: .5, down: 0, click: 0, alt: 0, drag: null }
 let aimHand = 1; const ray0 = { o: new V3(), d: new V3() }, rayW = { o: new V3(), d: new V3() };
 
 /* the pointer: a birch wand with a brass tip, and a thread of light to what it touches */
-const wandMat = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color() } }, vertexShader: 'attribute vec3 color; varying vec3 vC, vN, vV; void main(){ vC = color; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying vec3 vC, vN, vV; void main(){ vec3 n = normalize(vN); float d = .34 + .5 * max(dot(n, normalize(vec3(.4, .8, .5))), 0.) + .25 * max(n.x, 0.); float s = pow(max(dot(reflect(-normalize(vV), n), normalize(vec3(.3, .75, .55))), 0.), 24.); gl_FragColor = vec4(vC * d + vec3(1., .82, .5) * s * step(.5, vC.r) * .6, 1.); }' });
+const wandMat = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color() } }, vertexShader: 'attribute vec3 color; varying vec3 vC, vN, vV; void main(){ vC = color; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying vec3 vC, vN, vV; void main(){ vec3 n = normalize(vN); float d = .34 + .5 * max(dot(n, normalize(vec3(.4, .8, .5))), 0.) + .25 * max(n.x, 0.); float s = pow(max(dot(reflect(-normalize(vV), n), normalize(vec3(.3, .75, .55))), 0.), 24.); gl_FragColor = vec4(vC * d + vec3(1., .82, .5) * s * step(.4, vC.r - vC.b) * .6, 1.); }' });
 wandMat.userData.vr = false;
 const beadMat = new THREE.MeshBasicMaterial({ color: 0xffdc96, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .9 }); beadMat.userData.vr = false;
 function makeWand() {
@@ -853,14 +853,23 @@ VR.gloveShape = () => {
     const S = VR.gloveShape(), paint = VR.glovePaint(S.F), geo = new T.BufferGeometry(), F32 = (a, n) => new T.Float32BufferAttribute(a, n); GL.S = S;
     geo.setAttribute('position', F32(S.P, 3)); geo.setAttribute('normal', F32(S.N, 3)); geo.setAttribute('aF', F32(S.AF, 4)); geo.setAttribute('aW', F32(S.AW, 3)); geo.setAttribute('aX', F32(S.AX, 3)); geo.setAttribute('aS', F32(S.AS, 4)); geo.setIndex(S.I); geo.boundingSphere = new T.Sphere(new V3(0, .02, -.02), .23);
     GL.J = S.F.map(f => f.p.map(p => new V3(...p).multiplyScalar(.001))); GL.A = S.F.map(f => f.ax.map(a => new V3(...a))); GL.R = S.F.map(f => [f.r[0], f.r[2], f.r[4], f.r[5]].map(r => r * .001)); S.P = S.N = S.AF = S.AW = S.AX = S.AS = S.I = null;
-    for (const h of hands) if (h.stick) knob(h.stick); GL.h = [0, 1].map(i => { const m = new T.Mesh(geo, paint()); m.name = 'glove'; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 64.2; m.userData.vkR = -1; rigS.add(m); return { i, side: i ? 1 : -1, m, u: m.material.uniforms, cur: new Float32Array(N), want: new Float32Array(N), fresh: true, inv: new M4(), wr: new V3(), fq: new Q4(), fp: new V3(), shut: 0, pull: 0, idle: 0, loose: 0 }; });
+    for (const h of hands) { if (h.stick) knob(h.stick); if (h.wand) birch(h.wand); } GL.h = [0, 1].map(i => { const m = new T.Mesh(geo, paint()); m.name = 'glove'; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 64.2; m.userData.vkR = -1; rigS.add(m); return { i, side: i ? 1 : -1, m, u: m.material.uniforms, cur: new Float32Array(N), want: new Float32Array(N), fresh: true, inv: new M4(), wr: new V3(), fq: new Q4(), fp: new V3(), shut: 0, pull: 0, idle: 0, loose: 0 }; });
   };
 
-  /* a hand holds the stick now, and its end looks him in the face: a turned brass knob closes it, smoother rings lie over the old ones */
-  const knob = m => {
-    const g = m.geometry, A = ['position', 'normal', 'color'].map(k => [...g.attributes[k].array]), I = [...g.index.array], c = new T.Color(), z0 = .121, add = (pts, hex, z) => { const k = new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), 26).rotateX(Math.PI / 2), b = A[0].length / 3, p = k.attributes.position, n = k.attributes.normal; c.set(hex).convertLinearToSRGB(); for (let i = 0; i < p.count; i++) { A[0].push(p.getX(i) + STICK.x(z) - STICK.x(0), p.getY(i) + STICK.y(z) - STICK.y(0), p.getZ(i) + z); A[1].push(n.getX(i), n.getY(i), n.getZ(i)); const d = i % pts.length === 3 ? .55 : 1; A[2].push(c.r * d, c.g * d, c.b * d); } for (const i of k.index.array) I.push(b + i); };
-    add([[.0108, -.0065], [.0128, -.0060], [.0131, -.0035], [.0120, -.0014], [.0126, .0006], [.0119, .0040], [.0098, .0072], [.0064, .0094], [.0030, .0103], [.0001, .0105]], 0xd2a04a, z0); add([[.0106, -.0042], [.0124, -.0036], [.0128, -.0012], [.0119, 0], [.0128, .0012], [.0124, .0036], [.0106, .0042]], 0xd2a04a, .012);
+  /* Hands hold stick and pointer now, and their ends look him in the face. Turned parts are added to a mesh: rings along z (radius, z), a
+     colour or a function that gives one */
+  const turned = (m, keep, parts) => {
+    const g = m.geometry, A = ['position', 'normal', 'color'].map(k => keep ? [...g.attributes[k].array] : []), I = keep ? [...g.index.array] : [], c = new T.Color();
+    for (const [pts, col, z, x = 0, y = 0, seg = 26] of parts) { const k = new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), seg).rotateX(Math.PI / 2), b = A[0].length / 3, p = k.attributes.position, n = k.attributes.normal, w = pts.length; for (let i = 0; i < p.count; i++) { A[0].push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z); A[1].push(n.getX(i), n.getY(i), n.getZ(i)); c.set(typeof col === 'function' ? col(i % w, Math.floor(i / w) % seg) : col).convertLinearToSRGB(); A[2].push(c.r, c.g, c.b); } for (const i of k.index.array) I.push(b + i); }
     const o = new T.BufferGeometry(); ['position', 'normal', 'color'].forEach((k, i) => o.setAttribute(k, new T.Float32BufferAttribute(A[i], 3))); o.setIndex(I); m.geometry.dispose(); m.geometry = o;
+  };
+  const BRASS = 0xd2a04a, DARK = 0x8a6426, RING = [[.0106, -.0042], [.0124, -.0036], [.0128, -.0012], [.0119, 0], [.0128, .0012], [.0124, .0036], [.0106, .0042]], h01 = (a, b) => { const s = Math.sin(a * 91.3 + b * 47.7) * 43758.5; return s - Math.floor(s); };
+  const knob = m => { const at = z => [z, STICK.x(z) - STICK.x(0), STICK.y(z) - STICK.y(0)]; turned(m, true, [[[[.0108, -.0065], [.0128, -.0060], [.0131, -.0035], [.0120, -.0014], [.0126, .0006], [.0119, .0040], [.0098, .0072], [.0064, .0094], [.0030, .0103], [.0001, .0105]], i => i === 3 ? DARK : BRASS, ...at(.121)], [RING, i => i === 3 ? DARK : BRASS, ...at(.012)]]); };
+  /* the pointer: a birch twig with its bark on, a turned handle of dark wood, brass at both ends of it and a small brass tip */
+  const birch = m => {
+    const n = 64, bark = [], S = 16; for (let i = 0; i <= n; i++) { const t = i / n; bark.push([.0041 + .0026 * t + .00035 * Math.sin(t * 23) + .0009 * Math.exp(-Math.pow((t - .37) * 34, 2)) + .0008 * Math.exp(-Math.pow((t - .71) * 40, 2)), -.130 + .200 * t]); }
+    const mark = (i, j) => { const r = Math.floor(i / 2), s = Math.floor(h01(r, 1) * S), l = h01(r, 2) > .52 ? 1 + Math.floor(h01(r, 3) * 5) : 0, q = Math.abs(i / n - .37) < .009 || Math.abs(i / n - .71) < .009; return q ? 0x86705a : i % 2 === 0 && ((j - s + S) % S) < l ? 0x4c3a2c : h01(i, j * 3) > .84 ? 0xc6a878 : h01(i, j) > .5 ? 0xe6d8bd : 0xdccbac; };
+    turned(m, false, [[bark, mark, 0, 0, 0, S], [[[.0072, .068], [.0092, .074], [.0099, .084], [.0096, .096], [.0084, .106], [.0089, .114], [.0098, .121], [.0090, .127]], i => i === 4 ? 0x3a1c0c : 0x62331a, 0], [[[.0062, .062], [.0084, .0630], [.0088, .0655], [.0080, .0670], [.0090, .0688], [.0088, .0710], [.0070, .0722]], i => i === 3 ? DARK : BRASS, 0], [[[.0084, .1235], [.0106, .1245], [.0109, .1265], [.0100, .1282], [.0104, .1300], [.0088, .1330], [.0055, .1352], [.0001, .1362]], i => i === 3 ? DARK : BRASS, 0], [[[.0001, -.1405], [.0030, -.1396], [.0052, -.1372], [.0060, -.1340], [.0054, -.1306], [.0044, -.1288], [.0056, -.1276], [.0055, -.1262], [.0040, -.1255]], i => i === 5 ? DARK : BRASS, 0]]);
   };
 
   const _g = new M4(), _p = [0, 1, 2, 3].map(() => new V3()), _q1 = new Q4(), _q2 = new Q4(), _q3 = new Q4(), _qs = new Q4(), _w = new V3(), _w2 = new V3(), _w3 = new V3(), _ax = new V3(), ZED = new V3(0, 0, 1), body = { yaw: 0, set: false };
