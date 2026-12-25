@@ -1566,7 +1566,7 @@ function vkDraw(real) { /* what the flat page's draw() did, without the last pas
 /* the red bauble: the next lit house, the way out, or a child who hides */
 const vkNext = V(); let vkHasNext = false;
 function vkGuide() {
-  vkHasNext = false; if (G.mode !== 'play') return; if (G.room) { const l = G.room.kids.filter(k => k.st !== 'gone' && k.st !== 'grab'); if (!l.length) { vkNext.set(0, .5, G.room.D / 2 + .9); vkHasNext = true; } else if (G.roomT > 5 && !reachable() && !K.atk) { const q = l.sort((a, b) => Math.hypot(a.x - K.x, a.z - K.z) - Math.hypot(b.x - K.x, b.z - K.z))[0]; if (q.st === 'hid') { vkNext.set(q.x, 1.15, q.z); vkHasNext = true; } } }
+  vkHasNext = false; if (G.mode !== 'play') return; if (G.room) { const l = G.room.kids.filter(k => k.st !== 'gone' && k.st !== 'grab'); if (!l.length) { vkNext.set(0, .5, G.room.D / 2 + .9); vkHasNext = true; } else if (G.roomT > 5 && !(vkFirst.on ? VkC.aim || VkC.st : reachable()) && !K.atk) { const q = l.sort((a, b) => Math.hypot(a.x - K.x, a.z - K.z) - Math.hypot(b.x - K.x, b.z - K.z))[0]; if (q.st === 'hid') { vkNext.set(q.x, 1.15, q.z); vkHasNext = true; } } }
   else { let b = 1e9; for (const h of village.houses) if (!h.cleared) { const d = Math.hypot(h.at[0] - K.x, h.at[1] - K.z); if (d < b) { b = d; vkNext.set(h.at[0], 1.4, h.at[1]); vkHasNext = true; } } }
 }
 const vkHud = { kids: 0, total: 17, hp: 100, t: 0, say: null, hint: '', mode: 'title', room: -1, next: null, act: 'Strike', act2: null, end: null, kills: 0 };
@@ -1574,6 +1574,101 @@ const VkSides = ['village', ...Array.from({ length: 8 }, (_, i) => 'room' + i)];
 const vkText = id => { const e = $(id); return e ? e.textContent : ''; };
 /* what the player's own eyes and hands need. Filled by the files in _vr/src/kn/, used by 13_view.js */
 const vkFirst = { early: [] };
+/* ---------- The chain on his left wrist ----------
+   Seen with his own eyes it is long. It hangs from the cuff with its weight, and it flies across a room, winds round a child like a
+   scarf and draws it softly through the air into the sack. The rules stay the game's own: one child at a time, nothing happens to it,
+   and bagged() counts it. Only the reach is new, and only in first person. */
+const VkC = { st: 0, t: 0, dur: 1, b: 0, kid: null, aim: null, want: 0, reach: 7.5, links: null, glow: null, at: V(), d: 0 };
+{
+  /* st: 0 hangs, 1 flies to a child, 2 winds round it, 3 draws it near, 4 into the sack, 5 settles, 6 flies past, 7 lies there and comes back */
+  let PIT = .071, HANG = 11, MAX = 150, WIND = 2.25, fresh = 1, bx = 0, bz = 0, np = 0, gk = 0; const A = VkC.at, S0 = V(), T0 = V(), P = V(), Q = V(), side = V(), X = V(), Y = V(), Z = V(), m4 = new T.Matrix4(), qa = new T.Quaternion(), qb = new T.Quaternion(), UP = V(0, 1, 0), sc = V(1, 1, 1), NP = 72, pts = new Float32Array(NP * 3), len = new Float32Array(NP);
+  let rope = [], old = [], lp = null; const ease = u => u * u * (3 - 2 * u), tier = () => VR.tier ? VR.tier.id : 'mid', yaw_ = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const buzz = (k, ms) => { if (VR.buzzHand) VR.buzzHand(0, k, ms); else if (VR.buzz) VR.buzz(k, ms); };
+
+  VkC.make = () => {
+    if (VkC.links) return; const id = tier(), k = { high: 1, mid: 1.35, low: 1.7 }[id] || 1.35, wire = .0095 * Math.min(k, 1.3), a = .0205 * k, h = .0235 * k, S = id === 'high' ? 20 : 12, N = id === 'high' ? 8 : 5; PIT = 2 * (a + h - wire) + .002; HANG = Math.max(6, Math.round(.78 / PIT)); MAX = Math.ceil((VkC.reach + .8 + 2.9) / PIT) + 4; rope = Array.from({ length: HANG + 1 }, () => V()); old = rope.map(() => V()); lp = new Float32Array(MAX * 3);
+    /* one link: a bar bent round, worn bright where it hangs in the next one */
+    const p = [], n = [], c = [], ix = []; for (let i = 0; i <= S; i++) { const t = i / S * TAU, ct = Math.cos(t), st = Math.abs(Math.sin(t)) < 1e-6 ? 0 : Math.sin(t), cx = ct * a, cy = st * a + Math.sign(st) * h, w = .78 + .5 * vnoise(i * .9, 3.1), worn = mix(1, 1.9, Math.pow(Math.abs(st), 7)); for (let j = 0; j <= N; j++) { const f = j / N * TAU, cf = Math.cos(f), sf = Math.sin(f), u = w * (cf < -.3 ? worn : 1); p.push(cx + ct * cf * wire, cy + st * cf * wire, sf * wire); n.push(ct * cf, st * cf, sf); c.push(.150 * u, .128 * u, .120 * u); if (i < S && j < N) { const q = i * (N + 1) + j, r = q + N + 1; ix.push(q, r, q + 1, r, r + 1, q + 1); } } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix); kinds(g, METAL); const m = VkC.links = new T.InstancedMesh(g, VkM.inst, MAX); m.frustumCulled = false; m.name = 'his chain'; scene.add(m);
+    /* the child he will get glows softly along its edges */
+    const mt = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uK: { value: 0 } }, vertexShader: `#include <skinning_pars_vertex>
+    varying vec3 vN, vE;
+    void main(){ mat4 m = modelMatrix;
+#ifdef USE_SKINNING
+      m = getBoneMatrix(skinIndex.x); m[0][3] = 0.;
+#endif
+      vN = normalize(mat3(m) * normal); vec4 w = m * vec4(position, 1.); w.xyz += vN * .008; vE = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: 'varying vec3 vN, vE; uniform float uK; void main(){ float r = 1. - abs(dot(normalize(vN), normalize(vE))); gl_FragColor = vec4(vec3(1., .62, .22) * (.10 + 1.25 * r * r) * uK, 1.); }' }); mt.userData.vr = { grade: false, grow: false, add: true }; mt.name = 'chosen'; VkC.mat = mt;
+  };
+  const dress = k => { const r = k && VkKids.get(k); if (!r) return false; let q = VkC.glow; if (!q) { q = VkC.glow = new T.SkinnedMesh(r[0].m.geometry, VkC.mat); q.bind(r[0].skel, new T.Matrix4()); q.bindMode = 'detached'; q.frustumCulled = false; q.boundingSphere = new T.Sphere(V(), 60); q.matrixAutoUpdate = false; q.renderOrder = 5; q.name = 'chosen'; scene.add(q); } q.geometry = r[0].m.geometry; q.skeleton = r[0].skel; return true; };
+  /* drawn once while the title still says packing */
+  VkC.early = w => { VkC.make(); if (w === 'in' && G.room && G.room.kids.length && dress(G.room.kids[0])) VkC.glow.visible = true; };
+  VkC.show = on => { if (VkC.links) VkC.links.visible = on; if (!on) { if (VkC.glow) VkC.glow.visible = false; if (VkC.kid && VkC.kid.st === 'grab') done(VkC.kid); VkC.st = VkC.b = VkC.want = 0; VkC.kid = VkC.aim = null; } fresh = 1; };
+  /* the game's own ending of a grab, at once: when a door or another view comes between */
+  const done = k => { k.st = 'gone'; k.root.removeFromParent(); bagged(k); };
+
+  /* --- who is it? What he looks at or points his left hand at, anywhere in the room --- */
+  VkC.look = H => {
+    const R_ = G.room; let b = null, bs = 1e9; if (R_ && G.mode === 'play' && !G.fade && (VkC.st === 0 || VkC.st === 5)) { const e = VR.me.eye, f = VR.me.look, h = H[0]; for (const k of R_.kids) { if (k.st === 'grab' || k.st === 'gone') continue; const d = Math.hypot(k.x - K.x, k.z - K.z); if (d > VkC.reach) continue; P.set(k.x, (k.y || 0) + .52 * k.size, k.z); Q.copy(P).sub(e).normalize(); let a = Math.acos(clamp(Q.dot(f), -1, 1)) * 1.1; if (h.on) { Q.copy(P).sub(h.ray.o).normalize(); a = Math.min(a, Math.acos(clamp(Q.dot(h.ray.d), -1, 1))); } if (a > (d < 2.8 ? 1.6 : .52)) continue; const s = a + d * .03 - (k === VkC.aim ? .10 : 0); if (s < bs) { bs = s; b = k; } } } if (b && b !== VkC.aim) buzz(.12, 12); VkC.aim = b; return b;
+  };
+
+  /* --- the throw --- */
+  VkC.throw = H => {
+    if (G.mode !== 'play' || G.fade) return; if (VkC.st && VkC.st !== 5 || K.atk && (K.atk.a.grab || VkMe.left > 0)) { VkC.want = 1.3; return; } VkC.want = 0; const k = VkC.aim || null, h = H[0]; VkC.kid = k; VkC.t = 0; S0.copy(A); if (VkMe.arm[0]) VkMe.arm[0].flick = 1; Snd.play('chain', { v: 1 }); Snd.play('swing', { v: .7 }); buzz(.55, 45);
+    if (k) { VkC.st = 1; VkC.d = Math.hypot(k.x - A.x, k.z - A.z); VkC.dur = .13 + VkC.d * .032; k.gape = Math.max(k.gape, .5); VkC.lift = k.st === 'hid' && !(k.spot && k.spot.lie) ? .55 : 0; return; }
+    /* nobody there: it goes where he points, falls, clatters and comes back */
+    const l = VR.me.flat; if (h.on) P.copy(h.ray.d); else P.copy(VR.me.look); if (P.y > .25) P.copy(VR.me.look); const fl = Math.hypot(P.x, P.z) || 1; let r = P.y < -.12 ? Math.min(5.6, (A.y - K.y) / -P.y * fl) : 5.6, ux = P.x / fl, uz = P.z / fl; if (ux * l.x + uz * l.z < 0) { ux = l.x; uz = l.z; } r = Math.max(1.6, r); for (let q = .8; q < r; q += .3) { const o = { x: K.x + ux * q, z: K.z + uz * q, hit: 0 }; collide(cols(), o, .08, 1); if (o.hit) { r = Math.max(1.2, q); break; } }
+    T0.set(K.x + ux * r, 0, K.z + uz * r); T0.y = G.floorAt(T0.x, T0.z) + .035; VkC.d = r; VkC.st = 6; VkC.dur = .16 + r * .03; VkC.lift = 0; if (!G.room) hint('The children are indoors. Look for a lit house with a star.');
+  };
+
+  /* --- time goes on with the game's own clock --- */
+  VkC.step = dt => {
+    const k = VkC.kid; if (VkC.want > 0 && (VkC.want -= dt) > 0 && !K.atk && (!VkC.st || VkC.st === 5)) { VkC.want = 0; VkC.throw(VR.hand3); return; } if (!VkC.st) return; VkC.t += dt; const over = VkC.t >= VkC.dur; if (k && k.st === 'grab' && (G.fade || G.room !== k.room)) { done(k); VkC.kid = null; VkC.st = 5; VkC.t = 0; return; }
+    if (VkC.st === 1) { if (k.st === 'gone' || k.st === 'grab' || G.room !== k.room) { VkC.kid = null; VkC.st = 5; VkC.t = 0; } else if (over) { VkC.st = 2; VkC.t = 0; VkC.dur = .19; k.from = V().copy(k.root.position); k.st = 'grab'; k.g = 0; k.squeal(.75); G.seen.grab = 1; Snd.play('chain', { v: 1 }); buzz(.9, 70); } }
+    else if (VkC.st === 2) { k.g = 0; if (over) { VkC.st = 3; VkC.t = 0; VkC.dur = .42 + VkC.d * .066; Snd.play('chain', { n: 2, v: .8 }); buzz(.35, VkC.dur * 900); } }
+    else if (VkC.st === 3) { k.g = .02; if (over) { VkC.st = 4; VkC.t = 0; VkC.dur = .42; } }
+    else if (VkC.st === 4) { if (k.st === 'gone') { VkC.kid = null; VkC.st = 5; VkC.t = 0; buzz(.8, 60); } else k.g = over ? .7 : .04; }
+    else if (VkC.st === 5) { if (VkC.b <= 0) { VkC.st = 0; VkC.t = 0; } }
+    else if (VkC.st === 6) { if (over) { VkC.st = 7; VkC.t = 0; VkC.dur = .62; Snd.play('chain', { v: 1 }); Snd.play(G.room ? 'knock' : 'step', { v: .45 }); buzz(.5, 50); Bits.burst(G.room ? 3 : 2, T0, UP, G.room ? 3 : 12, 1.7, .9, G.room ? .012 : .028, .5); } }
+    else if (VkC.st === 7) { if (over) { VkC.st = 5; VkC.t = 0; } }
+  };
+
+  /* --- the child on its way. It keeps its size until it is near, then it is as small as a kitten, and slips into the sack --- */
+  VkC.carry = (q, beside, hand) => {
+    if (q !== VkC.kid || VkC.st < 2 || VkC.st > 4) return false; const r = q.root, u = clamp(VkC.t / VkC.dur), t = U.uTime.value, l = VR.me.flat, face = Math.atan2(K.x - q.from.x, K.z - q.from.z); let z = q.size; Q.set(hand.x + l.x * .30, Math.min(hand.y - .50, VR.me.eye.y - .95), hand.z + l.z * .30);
+    if (VkC.st === 2) { r.position.copy(q.from); r.position.y += .05 * Math.sin(u * Math.PI); q.look = yaw_(face - q.rot); r.rotation.set(0, q.rot + q.look * ease(u), 0); }
+    else if (VkC.st === 3) { const e = Math.pow(ease(u), .85), up = VkC.lift ? Math.max(0, 1 - e) * VkC.lift * sstep(0, .22, u) : 0; r.position.lerpVectors(q.from, Q, e); r.position.y += up + (.22 + .05 * VkC.d) * Math.sin(Math.PI * Math.min(1, e * 1.04)); z *= mix(1, .5, sstep(.50, 1, e)); r.rotation.set(-.20 * Math.sin(Math.PI * u), q.rot + q.look + Math.sin(t * 2.6) * .10, Math.sin(t * 5.2) * .07); }
+    else { const e = ease(u), a = 1 - e; beside(P, -1.0, -1.15, .55); beside(X, -.55, -.90, -.62); r.position.set(Q.x * a * a + P.x * 2 * a * e + X.x * e * e, Q.y * a * a + P.y * 2 * a * e + X.y * e * e, Q.z * a * a + P.z * 2 * a * e + X.z * e * e); z *= mix(.5, .32, e); r.rotation.set(0, q.rot + q.look + e * 1.1, Math.sin(t * 5) * .06); }
+    r.scale.setScalar(z); q.b.position.y += (.42 - q.b.position.y) * .2; q.b.rotation.x *= .8; const w = Math.sin(t * 9.5); q.aL.rotation.set(0, 0, 2.15 + w * .30); q.aR.rotation.set(0, 0, -2.15 + w * .30); q.lL.rotation.x = Math.sin(t * 8) * .55; q.lR.rotation.x = -Math.sin(t * 8) * .55; q.head.rotation.x = -.14 + Math.sin(t * 6) * .08; return true;
+  };
+
+  /* --- where each link is --- */
+  const add = (x, y, z) => { const o = np * 3; pts[o] = x; pts[o + 1] = y; pts[o + 2] = z; len[np] = np ? len[np - 1] + Math.hypot(x - pts[o - 3], y - pts[o - 2], z - pts[o - 1]) : 0; np++; };
+  /* from the cuff to a place, thrown: up over an arc, a little round the side, with coils that open on the way. e: how much of the way is out */
+  const free = (x, y, z, e, arc, lat, coil, n) => { X.set(x - A.x, 0, z - A.z); const d = X.length() || 1; side.set(X.z / d, 0, -X.x / d); for (let i = 0; i < n; i++) { const s = i / (n - 1), q = s * e, h = arc * 4 * q * (1 - q), w = lat * Math.sin(Math.PI * q), c = coil * Math.sin(Math.PI * s), f = s * d * 3.1 - VkC.t * 21; add(mix(A.x, x, q) + side.x * (w + c * Math.cos(f)), mix(A.y, y, q) + h + c * Math.sin(f), mix(A.z, z, q) + side.z * (w + c * Math.cos(f))); } };
+  const wound = (k, w, tight) => { const c = k.root.position, z = k.root.scale.x, r0 = z * mix(.27, .218, tight), f0 = Math.atan2(A.z - c.z, A.x - c.x) + Math.PI / 2, n = Math.max(2, Math.round(40 * w)); for (let i = 1; i < n && np < NP; i++) { const u = i / 39 * WIND, f = f0 + u * TAU, r = r0 - z * .016 * u; add(c.x + Math.cos(f) * r, c.y + z * (.42 + .085 * u), c.z + Math.sin(f) * r); } };
+  const touch = k => { const c = k.root.position, z = k.root.scale.x, f = Math.atan2(A.z - c.z, A.x - c.x) + Math.PI / 2, r = z * .22; return P.set(c.x + Math.cos(f) * r, c.y + z * .42, c.z + Math.sin(f) * r); };
+
+  VkC.draw = (dt, arm, me) => {
+    const c = VkC.links, st = VkC.st, k = VkC.kid, h = Math.min(dt, .03); if (!c) return; if (arm.on) A.set(0, -.128, .060).applyMatrix4(arm.fore.matrixWorld); c.visible = arm.on || st > 0; if (!c.visible) { fresh = 1; return; }
+    /* what hangs from the cuff: weight and swing */
+    { const dx = me.x - bx, dz = me.z - bz; bx = me.x; bz = me.z; if (fresh || A.distanceTo(rope[0]) > 1.5) { fresh = 0; for (let i = 0; i <= HANG; i++) { rope[i].set(A.x, A.y - i * PIT, A.z); old[i].copy(rope[i]); } } const g = 9.8 * h * h; for (let i = 1; i <= HANG; i++) { const p = rope[i], o = old[i]; p.x += dx; p.z += dz; o.x += dx; o.z += dz; const x = p.x, y = p.y, z = p.z; p.x += (x - o.x) * .978; p.y += (y - o.y) * .978 - g; p.z += (z - o.z) * .978; o.set(x, y, z); } rope[0].copy(A); old[0].copy(A);
+      for (let q = 0; q < 8; q++) for (let i = 1; i <= HANG; i++) { const a = rope[i - 1], b = rope[i]; X.copy(b).sub(a); const l = X.length() || 1e-4, e = (l - PIT) / l; if (i === 1) b.addScaledVector(X, -e); else { a.addScaledVector(X, e * .5); b.addScaledVector(X, -e * .5); } } for (let i = 1; i <= HANG; i++) { const a = rope[i - 1], b = rope[i]; X.copy(b).sub(a); const l = X.length(); if (l > PIT) b.copy(a).addScaledVector(X, PIT / l); } }
+    /* what flies: a line through the air, and the links set along it from its end */
+    np = 0; const u = clamp(VkC.t / VkC.dur), d = VkC.d, arc = .08 + .055 * d + (VkC.lift || 0) * .9; if (st === 1) { touch(k); free(P.x, P.y, P.z, 1 - Math.pow(1 - u, 1.35), arc, -.07 * d, .17 * (1 - u) + .015, 30); } else if (st === 2) { touch(k); const v = 1 - u; free(P.x, P.y, P.z, 1, arc * v * v, -.07 * d * v, .015 + .05 * v * Math.sin(u * 9), 30); wound(k, u, u); }
+    else if (st === 3) { touch(k); free(P.x, P.y, P.z, 1, .02 * Math.sin(VkC.t * 55) * (1 - u), 0, .006, 30); wound(k, 1, 1); } else if (st === 4) { touch(k); const w = 1 - sstep(.0, .42, u); if (w > .02) { free(P.x, P.y, P.z, 1, -.10 * u, 0, .02 * u, 30); wound(k, w, w); } else free(P.x, P.y, P.z, 1 - sstep(.42, .8, u), -.25, 0, .02, 30); } else if (st === 5) { X.copy(rope[HANG]); free(X.x, X.y, X.z, 1, 0, 0, 0, 12); }
+    else if (st === 6) free(T0.x, T0.y, T0.z, 1 - Math.pow(1 - u, 1.3), .10 + .07 * d, -.05 * d, .17 * (1 - u) + .01, 30); else if (st === 7) { const e = ease(clamp((u - .2) / .8)), x = mix(T0.x, A.x, e), z = mix(T0.z, A.z, e); for (let i = 0; i < 30; i++) { const s = i / 29, qx = mix(A.x, x, s), qz = mix(A.z, z, s), f = Math.pow(1 - s, 3 + 2 * (1 - e)), y = mix(G.floorAt(qx, qz) + .035, A.y, f * (1 - e * .0)); add(qx + Math.sin(s * 9 + d) * .06 * s * (1 - e), mix(y, A.y - .5 * s, e * e * e), qz + Math.cos(s * 8 + d) * .06 * s * (1 - e)); } }
+    const fly = np > 1, L = fly ? len[np - 1] : 0; VkC.b = st >= 1 && st <= 3 || st === 6 || st === 7 && u < .8 || st === 4 && u < .5 ? Math.min(1, VkC.b + dt / .09) : Math.max(0, VkC.b - dt / .26); const b = fly ? ease(VkC.b) : 0; if (!fly) VkC.b = 0;
+    let n = Math.min(MAX, b > .02 ? Math.max(HANG, Math.floor(L / PIT)) : HANG), j = np - 1; for (let i = 0; i < n; i++) { const o = i * 3; let hx = A.x, hy = A.y, hz = A.z; if (i < HANG) { const p = rope[HANG - i], q = rope[HANG - i - 1]; hx = (p.x + q.x) / 2; hy = (p.y + q.y) / 2; hz = (p.z + q.z) / 2; } if (b > 0) { const s = Math.max(0, L - (i + .5) * PIT); while (j > 1 && len[j - 1] > s) j--; const f = clamp((s - len[j - 1]) / (len[j] - len[j - 1] || 1)), q = j * 3; hx = mix(hx, mix(pts[q - 3], pts[q], f), b); hy = mix(hy, mix(pts[q - 2], pts[q + 1], f), b); hz = mix(hz, mix(pts[q - 1], pts[q + 2], f), b); } lp[o] = hx; lp[o + 1] = hy; lp[o + 2] = hz; }
+    for (let i = 0; i < n; i++) { const o = i * 3, p = Math.max(0, i - 1) * 3, q = Math.min(n - 1, i + 1) * 3; Y.set(lp[p] - lp[q], lp[p + 1] - lp[q + 1], lp[p + 2] - lp[q + 2]); if (Y.lengthSq() < 1e-8) Y.set(0, 1, 0); Y.normalize(); X.set(.35, .12, 1); if (Math.abs(X.dot(Y)) > .97) X.set(1, 0, 0); Z.crossVectors(X, Y).normalize(); X.crossVectors(Y, Z); m4.makeBasis(X, Y, Z); qa.setFromRotationMatrix(m4); qb.setFromAxisAngle(UP, i % 2 * 1.5 + .2); qa.multiply(qb); const s = i ? 1 : 1.35; m4.compose(P.set(lp[o], lp[o + 1], lp[o + 2]), qa, sc.set(s, s, s)); c.setMatrixAt(i, m4); }
+    c.count = n; c.instanceMatrix.needsUpdate = true;
+    /* the glow on the chosen one */
+    { const a = VkC.aim || (st === 1 ? k : null), on = a && dress(a); gk += ((on ? 1 : 0) - gk) * (1 - Math.exp(-dt * 9)); const q = VkC.glow; if (q) { q.visible = !!on && gk > .03; VkC.mat.uniforms.uK.value = gk * (.62 + .22 * Math.sin(U.uTime.value * 4.2)); } if (!on) gk = 0; }
+  };
+  /* the game's clock carries the chain too */
+  { const step0 = step; step = real => { step0(real); if (VkMe.on && G.mode !== 'pause') VkC.step(Math.min(real, .05) * G.scale); }; }
+  { const hint0 = hint; hint = t => hint0(vkFirst.on ? t.replace(/^Get close to a child.*$/, 'Look at a child, or point your left hand, and squeeze the grip').replace(/^Squeeze the grip to put.*$/, 'Squeeze the grip: the chain flies across the room and fetches the child') : t); }
+}
+
 /* ---------- With his own eyes: the player is Krampus ----------
    His body is hidden from him but keeps its shadow, and below him go his own legs. His arms follow the player's hands: the birch in
    the right, a claw with the broken chain on the left. Every blow, grab and rule is the game's own; here is only where it aims. */
@@ -1607,7 +1702,7 @@ function vkArm(s) {
 }
 
 /* ---------- With his own eyes, part two: where the eyes stand, what the hands do ---------- */
-{ const p0 = V(), p1 = V(), p2 = V(), p3 = V(), dz = V(), dx = V(), dy = V(), qa = new T.Quaternion(), qb = new T.Quaternion(), m4 = new T.Matrix4(), one3 = V(1, 1, 1), me = VkMe, N_ = 13, GAP = .056, rope = { p: Array.from({ length: N_ }, () => V()), o: Array.from({ length: N_ }, () => V()), fresh: 1, bx: 0, bz: 0 }, handAt = [V(), V()];
+{ const p0 = V(), p1 = V(), p2 = V(), p3 = V(), dz = V(), dx = V(), dy = V(), qa = new T.Quaternion(), qb = new T.Quaternion(), m4 = new T.Matrix4(), one3 = V(1, 1, 1), me = VkMe, handAt = [V(), V()];
 /* what stands beside or before him, in the turn of his shoulders: right, up from the eyes, forward */
 const beside = (out, r, u, f) => { const c = Math.cos(me.body), s = Math.sin(me.body), e = VR.me.eye; return out.set(e.x + r * c - f * s, e.y + u, e.z - r * s - f * c); };
 const make = () => {
@@ -1617,38 +1712,40 @@ const make = () => {
   /* his own legs, seen from above */
   const legS = [], legF = [], mine = m => { for (let q = m; q; q = q.parent) if (q === kr.leg.L || q === kr.leg.R) return true; return m.parent === kr.hips; }; kr.root.traverse(m => { if (!m.isMesh || kr.ghosts.includes(m) || !mine(m)) return; if (m.isInstancedMesh) legF.push(m); else if (m.material === M.skin) legS.push(m); });
   const f = { shells: n, extra: [['aFur', 1], ['aFuv', 2]] }; me.rigs = [new VkRig(null, skin, M.skin, { name: 'his hands' }), new VkRig(null, fur, M.fur, { name: 'his arms', ...f }), new VkRig(null, gear, M.figure, { name: 'his gear' }), new VkRig(null, sack, M.sack, { name: 'his sack' }), new VkRig(null, legS, M.skin, { name: 'his legs', quiet: 1 }), new VkRig(null, legF, M.fur, { name: 'his legs fur', quiet: 1, ...f })];
-  const g = new THREE.TorusGeometry(.0245, .0078, 8, 18); g.scale(1, 1.42, 1); { const k = g.attributes.position.count, c = new Float32Array(k * 3); for (let i = 0; i < k; i++) { const v = .75 + .5 * vnoise(i * .7, 3); c.set([.36 * v, .27 * v, .21 * v], i * 3); } g.setAttribute('color', new T.BufferAttribute(c, 3)); kinds(g, METAL); } me.chain = new T.InstancedMesh(g, VkM.inst, N_ - 1); me.chain.frustumCulled = false; me.chain.name = 'his chain'; scene.add(me.chain);
+  VkC.make();
   me.trail = [new Trail(14, 4), new Trail(14, 2)]; me.trail[0].life = .13; me.trail[1].life = .16; me.trail[0].mat.uniforms.uC.value.set(1, .92, .85); me.trail[1].mat.uniforms.uC.value.set(.75, .66, .52); for (const t of me.trail) { t.mat.uniforms.uK.value = .55; t.m.visible = false; }
 };
 const wear = on => { /* on: seen by others; off: seen by himself */
-  if (kr && kr.vk) { for (const k of ['skin', 'fig', 'fur', 'sack', 'ghost']) kr.vk[k].m.visible = on; kr.chain.visible = on; } M.fur.uniforms.uShells.value = on || !me.n ? VkFur : me.n; if (me.rigs) for (const r of me.rigs) r.show(!on); if (me.chain) { me.chain.visible = !on; for (const t of me.trail) t.m.visible = false; } };
+  if (kr && kr.vk) { for (const k of ['skin', 'fig', 'fur', 'sack', 'ghost']) kr.vk[k].m.visible = on; kr.chain.visible = on; } M.fur.uniforms.uShells.value = on || !me.n ? VkFur : me.n; if (me.rigs) for (const r of me.rigs) r.show(!on); if (me.trail) { if (me.on !== !on || on) VkC.show(!on); for (const t of me.trail) t.m.visible = false; } };
 vkFirst.mouth = me.mouth; vkFirst.on = false;
 /* all of it is made and drawn once while the chest is being packed: it stands in the scene, so the warm-up finds it there */
-vkFirst.early.push(w => { if (w === 'out') { if (!me.root) { make(); wear(true); } if (!VkLand.root) VkLand.make(); } return []; });
+vkFirst.early.push(w => { if (w === 'out') { if (!me.root) { make(); wear(true); } if (!VkLand.root) VkLand.make(); } VkC.early(w); return []; });
 vkFirst.view = p => { if (p !== 'first' && vkFirst.on !== null) { vkFirst.on = me.on = false; if (kr) wear(true); } };
 
 /* a blow goes where he looks. Whoever stands behind him is not aimed at; what the blow then reaches is the game's affair */
 const strike = (sx, sz) => { const l = VR.me.flat, all = foes; K.rot = VR.me.yaw + Math.PI; foes = all.filter(f => { const x = f.x - K.x, z = f.z - K.z, d = Math.hypot(x, z); return d < 1.3 || (x * l.x + z * l.z) / d > .2; }); try { attack({ x: K.x + l.x * 2.2 + sx, z: K.z + l.z * 2.2 + sz }); } finally { foes = all; } me.next = 0; };
-const take = () => { /* the child nearest to the claw */ const R_ = G.room; if (!R_ || G.mode !== 'play') { grab(); return; } const h = handAt[me.by], l = VR.me.flat; let b = null, bs = 1e9; for (const k of R_.kids) { if (k.st === 'grab' || k.st === 'gone') continue; const x = k.x - K.x, z = k.z - K.z, d = Math.hypot(x, z); if (d >= 2.75) continue; const s = Math.hypot(k.x - h.x, k.z - h.z) + d * (1 - (x * l.x + z * l.z) / Math.max(d, .1)) * .7; if (s < bs) { bs = s; b = k; } } const all = R_.kids; if (b) R_.kids = [b]; try { grab(); } finally { R_.kids = all; } };
+const take = H => VkC.throw(H);
+/* a throw of the left hand: forward, and nobody with a pitchfork in the way */
+const cast = v => { const l = VR.me.look, s = v.length() || 1; if ((v.x * l.x + v.y * l.y + v.z * l.z) / s < .45) return false; for (const f of foes) if (f.standing) { const x = f.x - K.x, z = f.z - K.z, d = Math.hypot(x, z); if (d < 2.5 && (x * l.x + z * l.z) / d > .5) return false; } return true; };
 
 vkFirst.by = vkFirst.by || {};
 vkFirst.by.play = {
-  enter() { vkFirst.on = me.on = true; me.wait = 2; me.place = undefined; rope.fresh = 1; if (!me.root) make(); wear(false); },
-  leave() { vkFirst.on = me.on = false; wear(true); },
+  enter() { vkFirst.on = me.on = true; me.wait = 2; me.place = undefined; if (!me.root) make(); wear(false); VkC.show(true); },
+  leave() { VkC.show(false); vkFirst.on = me.on = false; wear(true); },
   input(i, H, dt) {
     vkS.goal = null; if (G.mode !== 'play') { In.x = In.z = In.atk = 0; me.next = 0; return; } In.x = i.mx; In.z = i.mz; In.atk = 0; let hold = i.act2, hit = i.act; for (const h of H) { if (h.grip) { me.by = h.i; hold = 1; } if (h.trig) hit = 1; }
     /* he faces where he looks; while he strikes, the one he strikes at pulls a little */
     const A = K.atk, front = VR.me.yaw + Math.PI, q = A && (A.kid && !A.done ? A.kid : A.foe && A.foe.st !== 'dead' && A.foe.st !== 'held' ? A.foe : null); K.rot = front; if (q) { const d = vkTurnTo(Math.atan2(q.x - K.x, q.z - K.z) - front); if (Math.abs(d) < 1.3 || A.kid) K.rot = front + d * .85; }
-    let go = 0, sx = 0, sz = 0; if (i.swing) { const h = i.swing.h, l = VR.me.flat, side = i.swing.v.x * -l.z + i.swing.v.z * l.x; go = 1; me.by = h; const k = clamp(side * .10, -.8, .8); sx = -l.z * k; sz = l.x * k; } else if (hit || ((i.actHeld || H[0].trigNow || H[1].trigNow) && !A)) { go = 1; const h = hit ? (H[0].trig && !H[1].trig ? 0 : 1) : me.held++ & 1; if (!A && me.arm[h]) me.arm[h].kick = 1; }
-    if (go) { if (!A) strike(sx, sz); else if (A.t > A.a.dur * .5) me.next = 1; } else if (me.next && !A) strike(0, 0); if (hold) take();
+    let go = 0, sx = 0, sz = 0; if (i.swing && i.swing.h === 0 && VkC.aim && cast(i.swing.v)) { i.swing = null; take(H); } if (i.swing) { const h = i.swing.h, l = VR.me.flat, side = i.swing.v.x * -l.z + i.swing.v.z * l.x; go = 1; me.by = h; const k = clamp(side * .10, -.8, .8); sx = -l.z * k; sz = l.x * k; } else if (hit || ((i.actHeld || H[0].trigNow || H[1].trigNow) && !A)) { go = 1; const h = hit ? (H[0].trig && !H[1].trig ? 0 : 1) : me.held++ & 1; if (!A && me.arm[h]) me.arm[h].kick = 1; }
+    if (go) { if (!A) strike(sx, sz); else if (A.t > A.a.dur * .5) me.next = 1; } else if (me.next && !A) strike(0, 0); if (hold) take(H);
   },
   pose(o, dt) {
     const hy = VR.me.yaw - me.was, now = G.room || null; let turn = 0; if (me.wait > 0) { if (--me.wait === 0) turn = 1; me.place = now; } else if (me.place !== now) { me.place = now; turn = 1; }
-    if (turn) { VR.turn = vkTurnTo(K.rot - Math.PI - hy); o.cut = 1; } if (turn || me.wait > 0) { me.x = K.x; me.y = K.y; me.z = K.z; me.body = vkTurnTo(K.rot - Math.PI); rope.fresh = 1; } me.was = VR.turn;
+    if (turn) { VR.turn = vkTurnTo(K.rot - Math.PI - hy); o.cut = 1; } if (turn || me.wait > 0) { me.x = K.x; me.y = K.y; me.z = K.z; me.body = vkTurnTo(K.rot - Math.PI); } me.was = VR.turn;
     const k = 1 - Math.exp(-dt * 24); me.x += (K.x - me.x) * k; me.z += (K.z - me.z) * k; me.y += (K.y - me.y) * (1 - Math.exp(-dt * 9)); o.x = me.x; o.y = me.y + me.eye; o.z = me.z; o.yaw = 0; o.s = 1; o.turn = 1; o.move = G.mode === 'play' && !G.fade ? Math.hypot(K.vx, K.vz) : 0;
     o.dim = G.fade ? (G.fade.t < .26 ? G.fade.t / .26 : clamp(1 - (G.fade.t - .3) / .26)) : 0; o.hurt = clamp(G.hurt || 0); if (!G.room && snowF[0]) snowF[0].material.uniforms.uC.value.set(o.x, 11, o.z); wear(false); for (const t of trails) t.m.visible = false;
     /* a child on its way, small as a kitten held by its collar: up to his hand, low past his left side, into the sack. Nothing happens to it */
-    if (G.room) for (const q of G.room.kids) if (q.st === 'grab' && q.from) { const u = clamp(q.g / .62), h = handAt[me.by], r = q.root, l = VR.me.flat, z = q.size * mix(mix(1, .46, sstep(0, .36, u)), .34, sstep(.45, .85, u)); p0.set(h.x + l.x * .14, h.y - .92 * q.size * .46, h.z + l.z * .14); if (u < .45) r.position.copy(q.from).lerp(p0, sstep(0, .45, u)); else { const e = sstep(.45, 1, u), a = 1 - e; beside(p1, -1.0, -1.15, .60); beside(p2, -.55, -.90, -.62); r.position.set(p0.x * a * a + p1.x * 2 * a * e + p2.x * e * e, p0.y * a * a + p1.y * 2 * a * e + p2.y * e * e, p0.z * a * a + p1.z * 2 * a * e + p2.z * e * e); } r.rotation.set(0, q.rot + u * 1.1, Math.sin(U.uTime.value * 14) * .08); r.scale.setScalar(z); }
+    if (G.room) for (const q of G.room.kids) if (q.st === 'grab' && q.from && !VkC.carry(q, beside, handAt[0])) { const u = clamp(q.g / .62), h = handAt[me.by], r = q.root, l = VR.me.flat, z = q.size * mix(mix(1, .46, sstep(0, .36, u)), .34, sstep(.45, .85, u)); p0.set(h.x + l.x * .14, h.y - .92 * q.size * .46, h.z + l.z * .14); if (u < .45) r.position.copy(q.from).lerp(p0, sstep(0, .45, u)); else { const e = sstep(.45, 1, u), a = 1 - e; beside(p1, -1.0, -1.15, .60); beside(p2, -.55, -.90, -.62); r.position.set(p0.x * a * a + p1.x * 2 * a * e + p2.x * e * e, p0.y * a * a + p1.y * 2 * a * e + p2.y * e * e, p0.z * a * a + p1.z * 2 * a * e + p2.z * e * e); } r.rotation.set(0, q.rot + u * 1.1, Math.sin(U.uTime.value * 14) * .08); r.scale.setScalar(z); }
   },
   hands(H, dt) {
     if (!me.root) make(); const E = VR.me.eye, d_ = vkTurnTo(VR.me.yaw - me.body); if (Math.abs(d_) > .45) me.body = vkTurnTo(me.body + (d_ - Math.sign(d_) * .45) * (1 - Math.exp(-dt * 7)));
@@ -1665,11 +1762,7 @@ vkFirst.by.play = {
     for (const r of me.rigs) for (let k = 0; k < r.meshes.length; k++) { const a = r.meshes[k].userData.arm; if (a !== undefined) r.gone[k] = me.arm[a].on ? 0 : 1; }
     /* the sack: its mouth on his left shoulder, the rest on his back. It grows as the game's own does */
     { const S = me.sack, z = (kr.sackS || .5), pop = Math.sin((kr.sackPop || 0) * Math.PI * 3) * (kr.sackPop || 0) * .16, w = z * .52, run = Math.min(1, Math.hypot(K.vx, K.vz) / 7); beside(S.position, -.38 - z * .05, -.33 + Math.sin(U.uTime.value * 11) * .012 * run, -.05); S.rotation.set(-1.02 + Math.sin(U.uTime.value * 11 + 1) * .03 * run, me.body, .10, 'YXZ'); S.scale.set(w * (1 + pop), w * (1 - pop), w * (1 + pop)); S.updateMatrixWorld(true); }
-    /* the chain at his left wrist */
-    { const A = me.arm[0], R_ = rope, c = me.chain; c.visible = A.on; if (A.on) { p0.set(0, -.130, .060).applyMatrix4(A.fore.matrixWorld); const bx = me.x - R_.bx, bz = me.z - R_.bz; R_.bx = me.x; R_.bz = me.z; if (R_.fresh || p0.distanceTo(R_.p[0]) > 1.5) { R_.fresh = 0; for (let i = 0; i < N_; i++) { R_.p[i].set(p0.x, p0.y - i * GAP, p0.z); R_.o[i].copy(R_.p[i]); } } const g = 9.8 * Math.min(dt, .03) ** 2; for (let i = 1; i < N_; i++) { const p = R_.p[i], o = R_.o[i]; p.x += bx; p.z += bz; o.x += bx; o.z += bz; p1.copy(p); p.x += (p.x - o.x) * .975; p.y += (p.y - o.y) * .975 - g; p.z += (p.z - o.z) * .975; o.copy(p1); } R_.p[0].copy(p0); R_.o[0].copy(p0);
-      for (let k = 0; k < 7; k++) for (let i = 1; i < N_; i++) { const a = R_.p[i - 1], b = R_.p[i]; p1.copy(b).sub(a); const l = p1.length() || 1e-4, e = (l - GAP) / l; if (i === 1) b.addScaledVector(p1, -e); else { a.addScaledVector(p1, e * .5); b.addScaledVector(p1, -e * .5); } }
-      for (let i = 1; i < N_; i++) { const a = R_.p[i - 1], b = R_.p[i]; p1.copy(b).sub(a); const l = p1.length(); if (l > GAP) b.copy(a).addScaledVector(p1, GAP / l); }
-      for (let i = 0; i < N_ - 1; i++) { const a = R_.p[i], b = R_.p[i + 1]; dy.copy(a).sub(b).normalize(); dx.set(1, 0, .2); dz.crossVectors(dx, dy).normalize(); dx.crossVectors(dy, dz); m4.makeBasis(dx, dy, dz); qa.setFromRotationMatrix(m4); qb.setFromAxisAngle(p2.set(0, 1, 0), i % 2 * 1.45 + .2); qa.multiply(qb); m4.compose(p1.copy(a).add(b).multiplyScalar(.5), qa, one3); c.setMatrixAt(i, m4); } c.instanceMatrix.needsUpdate = true; } }
+    VkC.look(H); VkC.draw(dt, me.arm[0], me);
   }
 };
 /* above it all: a house lies round his feet, the village before them */
@@ -1851,7 +1944,7 @@ return {
   start(fresh) { vkS.end = null; vkS.goal = null; if (!fresh && G.mode === 'pause') { pause(); return; } if (G.mode !== 'title') { $('end').hidden = $('pause').hidden = true; if (Snd.ctx) Snd.ctx.resume(); G.mode = 'title'; } begin0(); },
   step(dt) {
     if (!vkS.ready || G.mode === 'pause') return; const real = Math.min(dt, .1); vkWalk(real); if (In.atk && !K.atk && G.mode === 'play' && !vkS.goal) attack(null); const n = real > .036 ? Math.min(3, Math.ceil(real / .034)) : 1; for (let i = 0; i < n; i++) guard(() => step(real / n)); guard(() => vkDraw(real));
-    if (vkS.sayT > 0 && (vkS.sayT -= real) <= 0) vkS.say = null; if (vkS.hintT > 0 && (vkS.hintT -= real) <= 0) vkS.hint = ''; if (G.mode === 'play' && !G.seen.grab && vkS.hintT <= 0 && reachable()) hint('Squeeze the grip to put the child in the sack'); vkGuide();
+    if (vkS.sayT > 0 && (vkS.sayT -= real) <= 0) vkS.say = null; if (vkS.hintT > 0 && (vkS.hintT -= real) <= 0) vkS.hint = ''; if (G.mode === 'play' && !G.seen.grab && vkS.hintT <= 0 && (vkFirst.on ? VkC.aim : reachable())) hint('Squeeze the grip to put the child in the sack'); vkGuide();
   },
   /* every kind of thing that can ever be drawn stands there once, before play: a fight, thrown pieces, the fallen, the great tree on its way down */
   warm() {
@@ -1873,7 +1966,7 @@ return {
     if (i.act2) { vkS.goal = null; grab(); } In.atk = i.actHeld && (!i.ray || m >= .1) && !vkS.goal ? 1 : 0;
   },
   hud() {
-    const h = vkHud; h.kids = G.kids; h.total = KIDS_TOTAL; h.hp = G.hp; h.t = clamp(G.t / NIGHT); h.say = vkS.say; h.hint = vkS.hint; h.mode = G.mode; h.room = G.room ? G.room.idx : -1; h.next = vkHasNext ? vkNext : null; h.kills = G.kills; const k = G.mode === 'play' ? reachable() : null; h.act = 'Strike'; h.act2 = k && !K.atk ? 'Into the sack' : null; h.mob = G.mob || 0; h.dawn = G.dawn; h.hurt = G.hurt;
+    const h = vkHud; h.kids = G.kids; h.total = KIDS_TOTAL; h.hp = G.hp; h.t = clamp(G.t / NIGHT); h.say = vkS.say; h.hint = vkS.hint; h.mode = G.mode; h.room = G.room ? G.room.idx : -1; h.next = vkHasNext ? vkNext : null; h.kills = G.kills; const k = G.mode === 'play' ? vkFirst.on ? VkC.aim : reachable() : null; h.act = 'Strike'; h.act2 = k && !K.atk ? vkFirst.on ? 'Throw the chain' : 'Into the sack' : null; h.mob = G.mob || 0; h.dawn = G.dawn; h.hurt = G.hurt;
     h.end = G.mode === 'end' ? h.end || { kind: vkS.end, title: vkText('eTitle'), lines: [vkText('eText'), `${G.kids} of ${KIDS_TOTAL} children taken`, `${G.kills} villagers felled, ${G.smashed || 0} things smashed`], time: vkText('eTime') } : null; return h;
   },
   pause(on) { if ((G.mode === 'pause') !== on && (G.mode === 'play' || G.mode === 'pause')) pause(); }, sound(on) { if (on !== undefined && Snd.on !== on) sound(); return Snd.on; }, gentle(on) { if (on !== undefined) vkS.calm = !!on; return vkS.calm || CALM; }, quit() { quit(); if (Snd.ctx) Snd.ctx.suspend(); },
