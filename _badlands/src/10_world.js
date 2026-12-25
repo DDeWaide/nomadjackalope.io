@@ -25,10 +25,10 @@ BL.loadWorld = async (say) => {
   W.H = heights(hi, W.base, W.step); W.F = heights(fa, W.base, W.step); await BL.breath();
   say('what grows on it'); const [no, co, ma] = await Promise.all([pixels(D + 'normal.png' + V), pixels(D + 'cover.png' + V), pixels(D + 'marks.png' + V)]);
   W.cov = bytes(co); W.mk = bytes(ma); W.nrm = bytes(no); await BL.breath();
-  say('the long shadows'); const ho = await pixels(D + 'horizon.png' + V), hz = new Uint8Array(ho.width * ho.height); for (let i = 0; i < hz.length; i++) hz[i] = ho.data[i * 4];
+  say('the long shadows'); const [ho, tp] = await Promise.all([pixels(D + 'horizon.png' + V), pixels(D + 'trail.png' + V)]), hz = new Uint8Array(ho.width * ho.height), tr = W.tr = new Uint8Array(tp.width * tp.height); for (let i = 0; i < hz.length; i++) hz[i] = ho.data[i * 4]; for (let i = 0; i < tr.length; i++) tr[i] = tp.data[i * 4];
   W.tex = { tH: dataTex(W.H, W.w, W.h, THREE.RedFormat, THREE.FloatType), tF: dataTex(W.F, W.far_w, W.far_h, THREE.RedFormat, THREE.FloatType),
     tNormal: dataTex(W.nrm, W.w, W.h, THREE.RGBAFormat, THREE.UnsignedByteType, true, true), tCover: dataTex(W.cov, W.w, W.h, THREE.RGBAFormat, THREE.UnsignedByteType, true, true),
-    tMarks: dataTex(W.mk, W.w, W.h, THREE.RGBAFormat, THREE.UnsignedByteType, true, true), tHorizon: dataTex(hz, ho.width, ho.height, THREE.RedFormat, THREE.UnsignedByteType, true) };
+    tMarks: dataTex(W.mk, W.w, W.h, THREE.RGBAFormat, THREE.UnsignedByteType, true, true), tHorizon: dataTex(hz, ho.width, ho.height, THREE.RedFormat, THREE.UnsignedByteType, true), tTrail: dataTex(tr, tp.width, tp.height, THREE.RedFormat, THREE.UnsignedByteType, true, true) };
   await BL.breath();
 };
 
@@ -46,6 +46,9 @@ const ridge = s => { const v = Math.abs(s - Math.floor(s) - .5) * 2; return v * 
 function flutes(x, z, gx, gz, o) { let f = Math.atan2(gx, -gz + 1e-6) / DSTEP; f -= 8 * Math.floor(f / 8); const k = Math.floor(f); let w = f - k; w = w * w * (3 - 2 * w);
   const a0 = k * DSTEP, a1 = ((k + 1) % 8) * DSTEP, s0 = x * Math.cos(a0) + z * Math.sin(a0), s1 = x * Math.cos(a1) + z * Math.sin(a1), wa = warpA(x, z), wb = warpA(z * 1.9 + 31, x * 1.9 + 31) + .37;
   o.f1 = mix(ridge(s0 / 7.3 + wa), ridge(s1 / 7.3 + wa), w); o.f2 = mix(ridge(s0 / 2.7 + wb), ridge(s1 / 2.7 + wb), w); return o; }
+/* metres to the nearest marked trail (63.75 when there is none near), and how near counts as being on it */
+W.trailWide = 1.5;
+W.trailAt = (x, z) => { const B = W.trail_box, u = x - B.x0 - .5, v = z - B.z0 - .5; if (u < -.5 || v < -.5 || u > B.w - .5 || v > B.h - .5) return 63.75; const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, i0 = clamp(i, 0, B.w - 1), i1 = clamp(i + 1, 0, B.w - 1), j0 = clamp(j, 0, B.h - 1) * B.w, j1 = clamp(j + 1, 0, B.h - 1) * B.w, T = W.tr; return mix(mix(T[j0 + i0], T[j0 + i1], fu), mix(T[j1 + i0], T[j1 + i1], fu), fv) / 8; };
 /* everything known about one spot. o is filled and returned: h0 the measured height, h the ground as walked on, and the cover and marks.
    lod 0: the ground as the far land shows it. 1: with ledges and gullies, as the feet meet it. 2: with the small bumps too, as the eye sees it close by */
 const _spot = {}, _fl = {};
@@ -53,7 +56,7 @@ W.spot = (x, z, lod = 2, o = _spot) => {
   const e = clamp(Math.min(W.hx - Math.abs(x), W.hz - Math.abs(z)) / 256), hf = bil(W.F, W.far_w, W.far_h, (x + W.fx) / W.far_cell - .5, (z + W.fx) / W.far_cell - .5);
   const fx = (x + W.hx) / W.cell - .5, fz = (z + W.hz) / W.cell - .5; o.e = e; o.h0 = e <= 0 ? hf : mix(hf, bil(W.H, W.w, W.h, fx, fz), e);
   o.grass = bil4(W.cov, W.w, W.h, fx, fz, 0); o.wash = bil4(W.cov, W.w, W.h, fx, fz, 1); o.jun = bil4(W.cov, W.w, W.h, fx, fz, 2);
-  o.sd = (bil4(W.mk, W.w, W.h, fx, fz, 0) * 255 - 128) / 4; o.trail = bil4(W.mk, W.w, W.h, fx, fz, 1) * 63.75; o.size = bil4(W.mk, W.w, W.h, fx, fz, 2);
+  o.sd = (bil4(W.mk, W.w, W.h, fx, fz, 0) * 255 - 128) / 4; o.trail = W.trailAt(x, z); o.size = bil4(W.mk, W.w, W.h, fx, fz, 2);
   const nz = bil4(W.nrm, W.w, W.h, fx, fz, 2), bed = sstep(.30, .62, o.wash + (nz - .5) * .16), gap = 1 - sstep(10, 30, o.trail), wd = 1.5 + 28 * gap; o.bed = bed; o.gap = gap; o.nz = nz; o.sod = sstep(.40, .50, o.grass + (nz - .5) * .2);
   o.h = o.h0 + e * (-(.35 + 2 * o.size) * bed + W.lift * sstep(-wd, wd, o.sd) + .7 * o.sod); o.rough = 0;
   if (lod > 0 && e > 0) { const nx = bil4(W.nrm, W.w, W.h, fx, fz, 0) * 2.00787 - 1.00787, nzz = bil4(W.nrm, W.w, W.h, fx, fz, 1) * 2.00787 - 1.00787, ny = Math.sqrt(Math.max(1 - nx * nx - nzz * nzz, .04)), gx = -nx / ny, gz = -nzz / ny;
@@ -86,14 +89,17 @@ float warpA(vec2 p){ return .55 * sin(.047 * p.x + .029 * p.y) + .35 * sin(.083 
 vec2 flutes(vec2 p, vec2 g0){ float f = mod(atan(g0.x, -g0.y + 1e-6) / .39269908, 8.), k = floor(f), w = f - k; w = w * w * (3. - 2. * w); float a0 = k * .39269908, a1 = mod(k + 1., 8.) * .39269908;
   float s0 = dot(p, vec2(cos(a0), sin(a0))), s1 = dot(p, vec2(cos(a1), sin(a1))), wa = warpA(p), wb = warpA(p.yx * 1.9 + 31.) + .37;
   return vec2(mix(ridge(s0 / 7.3 + wa), ridge(s1 / 7.3 + wa), w), mix(ridge(s0 / 2.7 + wb), ridge(s1 / 2.7 + wb), w)); }`;
-  GLSL.ground = GLSL.noise + GLSL.where + GLSL.rough + `
+  { const B = W.trail_box; GLSL.trail = `
+uniform sampler2D tTrail;
+float trailD(vec2 p){ vec2 u = (p - vec2(${f(B.x0)}, ${f(B.z0)})) / vec2(${f(B.w)}, ${f(B.h)}); return u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1. ? 63.75 : textureLod(tTrail, u, 0.).r * 31.875; }`; }
+  GLSL.ground = GLSL.noise + GLSL.where + GLSL.rough + GLSL.trail + `
 uniform highp sampler2D tH; uniform highp sampler2D tF; uniform sampler2D tCover; uniform sampler2D tMarks; uniform sampler2D tNormal;
 float bil(highp sampler2D t, vec2 f, vec2 mx){ vec2 i = floor(f), u = f - i; ivec2 a = ivec2(clamp(i, vec2(0.), mx)), b = ivec2(clamp(i + 1., vec2(0.), mx));
   return mix(mix(texelFetch(t, a, 0).r, texelFetch(t, ivec2(b.x, a.y), 0).r, u.x), mix(texelFetch(t, ivec2(a.x, b.y), 0).r, texelFetch(t, b, 0).r, u.x), u.y); }
 float rawH(vec2 p, float e){ float hf = bil(tF, (p + ${f(W.fx)}) / ${f(W.far_cell)} - .5, vec2(${f(W.far_w - 1)}, ${f(W.far_h - 1)})); if (e <= 0.) return hf; return mix(hf, bil(tH, (p + HALF) / ${f(W.cell)} - .5, vec2(${f(W.w - 1)}, ${f(W.h - 1)})), e); }
 /* the ground as walked on, d metres from the eye: far off it keeps only what the far land shows. h0 comes back as the measured height */
 float groundH(vec2 p, float d, out float h0){ float e = edgeIn(p); h0 = rawH(p, e); vec2 uv = muv(p); vec3 cov = textureLod(tCover, uv, 0.).rgb, mk = textureLod(tMarks, uv, 0.).rgb, nt = textureLod(tNormal, uv, 0.).rgb;
-  float nz = nt.b, bed = smoothstep(.30, .62, cov.g + (nz - .5) * .16), trail = mk.g * 63.75, gap = 1. - smoothstep(10., 30., trail), wd = 1.5 + 28. * gap, sod = smoothstep(.40, .50, cov.r + (nz - .5) * .2);
+  float nz = nt.b, bed = smoothstep(.30, .62, cov.g + (nz - .5) * .16), trail = trailD(p), gap = 1. - smoothstep(10., 30., trail), wd = 1.5 + 28. * gap, sod = smoothstep(.40, .50, cov.r + (nz - .5) * .2);
   float h = h0 + e * (-(.35 + 2. * mk.b) * bed + ${f(W.lift)} * smoothstep(-wd, wd, (mk.r * 255. - 128.) * .25) + .7 * sod), geo = (1. - smoothstep(70., 130., d)) * e;
   if (geo > 0.){ vec2 n = nt.rg * 2.00787 - 1.00787, g0 = -n / sqrt(max(1. - dot(n, n), .04)); float rough = smoothstep(.36, .70, length(g0)) * (1. - sod) * (1. - bed) * smoothstep(4., 14., trail) * geo;
     if (rough > 0.){ float tq = h0 / LAY + (nz - .5) * .7, fq = fract(tq); vec2 fl = flutes(p, g0); h += rough * (LAY * LEDGE * (smoothstep(.3, .7, fq) - fq) + FL1 * (fl.x - .7) + FL2 * (fl.y - .7) * (1. - smoothstep(26., 48., d))); } }

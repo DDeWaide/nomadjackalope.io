@@ -11,7 +11,7 @@ function strataTex() {
 
 const groundFrag = () => `precision highp float;
 varying vec3 vP; varying float vH0, vLogZ; uniform sampler2D tNormal, tCover, tMarks, tStrata; uniform vec4 uHole, uInner; uniform float uLift, uBias, uSeason, uGrassR, uTreeR;
-uniform vec3 uClay, uGrassDry, uGrassGreen, uThatch, uSoil, uSilt, uMud, uTrail, uLitter, uWood, uCap, uBand;` + GLSL.noise + GLSL.where + GLSL.rough + GLSL.light + `
+uniform vec3 uClay, uGrassDry, uGrassGreen, uThatch, uSoil, uSilt, uMud, uTrail, uLitter, uWood, uCap, uBand;` + GLSL.noise + GLSL.where + GLSL.rough + GLSL.trail + GLSL.light + `
 float dsm(float a, float b, float x){ float t = clamp((x - a) / (b - a), 0., 1.); return 6. * t * (1. - t) / (b - a); }
 float crack(vec2 p){ vec2 i = floor(p), f = fract(p); float d1 = 9., d2 = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(float(x), float(y)); float d = length(g + vec2(hash12(i + g), hash12(i + g + 37.7)) - f); if (d < d1){ d2 = d1; d1 = d; } else if (d < d2) d2 = d; } return d2 - d1; }
 void main(){
@@ -22,7 +22,7 @@ void main(){
   if (e < 1.){ vec3 ng = normalize(cross(dFdx(vP), dFdy(vP))); if (ng.y < 0.) ng = -ng; n0 = normalize(mix(ng, n0, e)); }
   vec2 g0 = -n0.xz / n0.y;
   /* the same wash beds, rim and grass benches as the height function, here as slopes and colours */
-  float nz = nt.b, w = cov.g + (nz - .5) * .16, bed = smoothstep(.30, .62, w), D = .35 + 2. * mk.b, trail = mk.g * 63.75, gap = 1. - smoothstep(10., 30., trail), wd = 1.5 + 28. * gap, sd = (mk.r * 255. - 128.) * .25, gv = cov.r + (nz - .5) * .2, sod = smoothstep(.40, .50, gv);
+  float nz = nt.b, w = cov.g + (nz - .5) * .16, bed = smoothstep(.30, .62, w), D = .35 + 2. * mk.b, trail = trailD(p), gap = 1. - smoothstep(10., 30., trail), wd = 1.5 + 28. * gap, sd = (mk.r * 255. - 128.) * .25, gv = cov.r + (nz - .5) * .2, sod = smoothstep(.40, .50, gv);
   vec2 cE = texture2D(tCover, uv + px).rg, cW = texture2D(tCover, uv - px).rg, cS = texture2D(tCover, uv + pz).rg, cN = texture2D(tCover, uv - pz).rg;
   vec2 dWash = vec2(cE.g - cW.g, cS.g - cN.g) / 8., dGrass = vec2(cE.r - cW.r, cS.r - cN.r) / 8.;
   vec2 g = g0 + e * (-D * dsm(.30, .62, w) * dWash + .7 * dsm(.40, .50, gv) * dGrass + uLift * dsm(-wd, wd, sd) * g0 / max(length(g0), .03));
@@ -43,7 +43,7 @@ void main(){
   /* washes: only the big ones lie bare; their banks show soil, their beds silt and, in the middle of a creek, mud */
   float big = smoothstep(.10, .34, mk.b), bank = smoothstep(.16, .30, w) * (1. - bed); alb = mix(alb, uSoil, bank * .7 * e * big);
   vec3 silt = mix(uSilt, uMud, smoothstep(.72, .95, w) * smoothstep(.45, .8, mk.b)) * (.9 + .2 * vnoise(p * 1.3)); alb = mix(alb, silt, bed * e * mix(.2, 1., big));
-  float tr = (1. - smoothstep(.3, .75, trail + (vnoise(p * 1.9) - .5) * .3)) * e; alb = mix(alb, uTrail, tr * .8);
+  float tr = (1. - smoothstep(.16, .5, trail + (vnoise(p * 1.9) - .5) * .22)) * e * (1. - smoothstep(150., 420., dist)); alb = mix(alb, uTrail, tr * .85);
   alb = mix(alb, uLitter, cov.b * .55); alb = mix(alb, uWood, cov.b * .85 * smoothstep(uTreeR * .7, uTreeR, dist));
   float cap = e * (1. - smoothstep(.9, 2.2, abs(sd))) * (1. - gap); alb = mix(alb, uCap * (.85 + .3 * vnoise(vec2(p.x + p.y, vP.y * 6.) * .7)), cap * .85);
   /* close to the nose: cracked clay in plates a hand wide, its popcorn crust, a lag of dark and pale pebbles, ripples in the silt */
@@ -68,7 +68,7 @@ BL.initGround = async (scene, say) => {
   for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * n1 + i, b = a + 1, c = a + n1, d = c + 1; if ((i + j) & 1) { idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d; } else { idx[k++] = a; idx[k++] = c; idx[k++] = d; idx[k++] = a; idx[k++] = d; idx[k++] = b; } }
   G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setIndex(new THREE.BufferAttribute(idx, 1));
   Object.assign(U, { tStrata: { value: strataTex() }, uClay: { value: lin(200, 188, 164) }, uGrassDry: { value: lin(170, 152, 106) }, uGrassGreen: { value: lin(108, 120, 72) }, uThatch: { value: lin(126, 118, 82) }, uSoil: { value: lin(120, 98, 74) }, uSilt: { value: lin(192, 172, 142) }, uMud: { value: lin(150, 124, 96) },
-    uTrail: { value: lin(178, 162, 136) }, uLitter: { value: lin(70, 66, 50) }, uWood: { value: lin(44, 58, 42) }, uCap: { value: lin(222, 214, 196) }, uBand: { value: lin(160, 104, 82) }, uLift: { value: W.lift }, uGrassR: { value: T.grassR }, uTreeR: { value: T.treeRange } });
+    uTrail: { value: lin(164, 146, 118) }, uLitter: { value: lin(70, 66, 50) }, uWood: { value: lin(44, 58, 42) }, uCap: { value: lin(222, 214, 196) }, uBand: { value: lin(160, 104, 82) }, uLift: { value: W.lift }, uGrassR: { value: T.grassR }, uTreeR: { value: T.treeRange } });
   const frag = groundFrag(), mat = (vs, own) => new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, own), vertexShader: vs, fragmentShader: frag });
   const rv = ringVert();
   for (let L = 0; L < T.levels; L++) { const cell = .0625 * Math.pow(2, L), own = { uCell: { value: cell }, uN: { value: N }, uOrigin: { value: new THREE.Vector2() }, uHole: { value: new THREE.Vector4() }, uInner: { value: new THREE.Vector4() }, uBias: { value: L * 1.5e-6 } };

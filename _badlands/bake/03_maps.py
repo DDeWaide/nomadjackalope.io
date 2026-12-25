@@ -5,6 +5,7 @@ Writes into badlands/data:
   normal.png   which way the ground faces (red east, green south); blue is a slow random wobble that keeps edges from being ruled lines
   cover.png    red grass, green wash and creek bed (1 in the bed, 0 at the bank), blue juniper
   marks.png    red distance to the plateau's edge (128 on the edge, 4 to the metre, more on the plateau), green distance to the nearest trail (quarter metres), blue how big the nearest wash is
+  trail.png    distance to the nearest marked trail on a 1 m grid round the trails, eighths of a metre (the 8 m maps are too coarse for a path a foot wide)
   horizon.png  how high the land stands on the horizon in 16 directions, a 4 by 4 sheet at 16 m; grey = degrees * 4
   world.json   where everything lies, the trail, the mark, the rules of the ground"""
 import json, math, pathlib, sys
@@ -109,6 +110,15 @@ for k in range(16):
 sheet = np.vstack([np.hstack(sheets[4 * q:4 * q + 4]) for q in range(4)])
 Image.fromarray(np.clip(np.round(sheet * 4), 0, 255).astype(np.uint8)).save(OUT / 'horizon.png', optimize=False)
 
+# ---- the trails again, finely: metres to the nearest one on a 1 m grid round them
+tw = np.array([[e - (g['e0'] + Wn * C / 2), -(n - (g['n1'] - Hn * C / 2))] for e, n in list(r['trail']) + list(r['spine']) + [r['mark']]])      # x east, z south
+tb = dict(x0=float(np.floor(tw[:, 0].min()) - 64), z0=float(np.floor(tw[:, 1].min()) - 64)); tb['w'] = int(np.ceil(tw[:, 0].max()) + 64 - tb['x0']); tb['h'] = int(np.ceil(tw[:, 1].max()) + 64 - tb['z0'])
+td = np.full((tb['h'], tb['w']), 99.0); ZZ, XX = np.mgrid[0:tb['h'], 0:tb['w']].astype(np.float64); XX += tb['x0'] + .5; ZZ += tb['z0'] + .5
+for a, b in zip(tw[:-1], tw[1:]):
+    k0, k1 = int(max(0, min(a[0], b[0]) - tb['x0'] - 34)), int(min(tb['w'], max(a[0], b[0]) - tb['x0'] + 35)); j0, j1 = int(max(0, min(a[1], b[1]) - tb['z0'] - 34)), int(min(tb['h'], max(a[1], b[1]) - tb['z0'] + 35))
+    X, Z = XX[j0:j1, k0:k1], ZZ[j0:j1, k0:k1]; ab = b - a; t = np.clip(((X - a[0]) * ab[0] + (Z - a[1]) * ab[1]) / max(1e-9, ab @ ab), 0, 1); td[j0:j1, k0:k1] = np.minimum(td[j0:j1, k0:k1], np.hypot(X - a[0] - t * ab[0], Z - a[1] - t * ab[1]))
+Image.fromarray(np.clip(np.round(td * 8), 0, 255).astype(np.uint8)).save(OUT / 'trail.png', optimize=False)
+
 # ---- write
 pack16(h, OUT / 'height.png'); pack16(far, OUT / 'far.png')
 rgb(OUT / 'normal.png', nrm[..., 0] * 127 + 128, nrm[..., 2] * 127 + 128, wob * 255)
@@ -122,7 +132,7 @@ world = dict(cell=C, w=Wn, h=Hn, base=BASE, step=STEP, far_cell=g['far_cell'], f
              east=ec, north=nc, lat=round(lat, 4), lon=round(lon, 4), rim=round(RIM, 2), rim_ft=RIM_FT, climb=CLIMB, lift=LIFT,
              trail=[w(*p) for p in r['trail']], spine=[w(*p) for p in r['spine']], mark=w(*r['mark']), start=w(*r['trail'][0]),
              heights=dict(start=round(hat(r['trail'][0]), 1), trail_top=round(hat(r['trail'][-1]), 1), mark=round(hat(r['mark']), 1)),
-             plateau_km2=round(float(plateau.sum() * C * C / 1e6), 2), source=g['source'])
+             plateau_km2=round(float(plateau.sum() * C * C / 1e6), 2), trail_box=tb, source=g['source'])
 (OUT / 'world.json').write_text(json.dumps(world, indent=1))
 np.savez_compressed(DATA / 'maps.npz', slope=slope.astype(np.float32), plateau=plateau, sd=sd.astype(np.float32), d_trail=d_trail.astype(np.float32), grass=grass.astype(np.float32), wash=wash.astype(np.float32), juniper=juniper.astype(np.float32))
 sizes = {p.name: p.stat().st_size // 1024 for p in sorted(OUT.iterdir())}

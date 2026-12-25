@@ -20,7 +20,7 @@ shell.renderOrder = 2000; shell.frustumCulled = false; shell.visible = false; ri
 
 BL.setSize = (id, now) => { if (!SIZES[id]) return; me.size = id; if (now) me.S = SIZES[id].eye / head.H; try { localStorage.setItem('bl:size', id); } catch (e) { } };
 /* stand somewhere at once. yaw in degrees, 0 looks north, 90 west */
-BL.goTo = (x, z, yawDeg) => { me.x = clamp(x, -W.hx + EDGE, W.hx - EDGE); me.z = clamp(z, -W.hz + EDGE, W.hz - EDGE); me.vx = me.vz = 0; me.y = W.ground(me.x, me.z, 0); if (yawDeg !== undefined) { me.yaw = yawDeg * DEG - head.yaw; } BL.jumped = true; };
+BL.goTo = (x, z, yawDeg) => { me.x = clamp(x, -W.hx + EDGE, W.hx - EDGE); me.z = clamp(z, -W.hz + EDGE, W.hz - EDGE); me.vx = me.vz = 0; me.y = W.ground(me.x, me.z, 1); if (yawDeg !== undefined) { me.yaw = yawDeg * DEG - head.yaw; } BL.jumped = true; };
 BL.goPlace = i => { const P = W.places, n = P.length; me.place = ((i % n) + n) % n; const p = P[me.place]; me.veil = 1; BL.goTo(p.x, p.z, p.yaw); BL.say(p.name, 3.5); };
 
 /* the seat: where the head was, and which way it looked, when the headset was put on */
@@ -31,15 +31,16 @@ BL.unseat = () => { seat.ready = false; }; BL.seated = () => seat.ready;
 function tryStep(dx, dz) {
   let nx = clamp(me.x + dx, -W.hx + EDGE, W.hx - EDGE), nz = clamp(me.z + dz, -W.hz + EDGE, W.hz - EDGE);
   if (me.size === 'giant' || BL.ghost) { me.x = nx; me.z = nz; return true; }
-  const o = W.spot(nx, nz, 0, _o); me.onTrail = o.trail < 2.5;
+  const o = W.spot(nx, nz, 1, _o); me.onTrail = o.trail < W.trailWide;
   if (!me.onTrail) { const st = W.steep(nx, nz, _g); me.steep = st;
-    if (st > W.climb) { const h0 = W.ground(me.x, me.z, 0);
+    if (st > W.climb) { const h0 = W.ground(me.x, me.z, 1);
       if (o.h > h0 + .002) {                                         /* uphill: slide along the hillside instead, if that does not climb either */
         const gl = Math.hypot(_g.gx, _g.gz) || 1, tx = -_g.gz / gl, tz = _g.gx / gl, d = dx * tx + dz * tz; nx = clamp(me.x + tx * d, -W.hx + EDGE, W.hx - EDGE); nz = clamp(me.z + tz * d, -W.hz + EDGE, W.hz - EDGE);
-        if (Math.abs(d) < 1e-4 || (W.ground(nx, nz, 0) > h0 + .002 && W.steep(nx, nz) > W.climb)) { if (me.blocked <= 0) BL.buzz && BL.buzz(.25, 30); me.blocked = .3; return false; } } } }
+        if (Math.abs(d) < 1e-4 || (W.ground(nx, nz, 1) > h0 + .002 && W.steep(nx, nz) > W.climb)) { if (me.blocked <= 0) BL.buzz && BL.buzz(.25, 30); me.blocked = .3; return false; } } } }
   me.walked += Math.hypot(nx - me.x, nz - me.z); me.x = nx; me.z = nz; return true;
 }
 
+BL.tryStep = tryStep;
 BL.playerStep = (dt, xrHead) => {
   const sz = SIZES[me.size];
   /* the head */
@@ -61,9 +62,9 @@ BL.playerStep = (dt, xrHead) => {
   /* the feet follow the ground, a little ahead of it so a bank is met rising, and never let the eyes under it */
   const eyeH = head.p.y * S; let g;
   if (me.size === 'giant' || S > 6) { g = W.ground(me.x, me.z, 0); for (let i = 0; i < 8; i++) g = Math.max(g, W.ground(me.x + Math.cos(i * .785) * eyeH * 1.5, me.z + Math.sin(i * .785) * eyeH * 1.5, 0) - eyeH * .5); }
-  else g = Math.max(W.ground(me.x, me.z, 0), W.ground(me.x + me.vx * .12, me.z + me.vz * .12, 0), W.ground(me.x + me.vx * .25, me.z + me.vz * .25, 0));
+  else g = Math.max(W.ground(me.x, me.z, 1), W.ground(me.x + me.vx * .12, me.z + me.vz * .12, 1), W.ground(me.x + me.vx * .25, me.z + me.vz * .25, 1));
   if (BL.jumped || dt <= 0) { me.y = g; BL.jumped = false; } else me.y += (g - me.y) * (1 - Math.exp(-dt * (g > me.y ? 14 : 5) * (S > 6 ? .25 : 1)));
-  me.y = Math.max(me.y, W.ground(me.x, me.z, 1) + Math.min(.11, .4 * sz.eye) - eyeH);
+  me.y = Math.max(me.y, W.ground(me.x, me.z, 2) + Math.min(.11, .4 * sz.eye) - eyeH);
   /* the room is set into the world so that the head stands over that spot */
   { const c = Math.cos(me.yaw), s = Math.sin(me.yaw), hx = head.p.x * S, hz = head.p.z * S; rig.position.set(me.x - (hx * c + hz * s), me.y, me.z - (-hx * s + hz * c)); rig.quaternion.setFromAxisAngle(UPY, me.yaw); rig.updateMatrix(); rig.matrixWorld.copy(rig.matrix); rig.matrixWorldNeedsUpdate = true; }
   eyeP.set(me.x, me.y + eyeH, me.z);

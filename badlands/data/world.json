@@ -331,6 +331,12 @@
   "mark": 922.9
  },
  "plateau_km2": 0.76,
+ "trail_box": {
+  "x0": -2604.0,
+  "z0": -994.0,
+  "w": 624,
+  "h": 1929
+ },
  "source": "Terrain Tiles (Mapzen, hosted by AWS Open Data), zoom 14 and 11; in the United States built from USGS 3DEP elevation",
  "places": [
   {

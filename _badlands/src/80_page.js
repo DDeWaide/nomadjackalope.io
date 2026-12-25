@@ -1,10 +1,14 @@
 /* ---------- The page before the headset, and a PC's own screen while it is on ---------- */
-{ const $$ = i => document.getElementById(i), cv = $$('c'), vr = $$('vr'), look = $$('look'), note = $$('note'), hud = $$('hud'), mus = $$('mus'); let can = null, going = false, bad = '', tuneOn = true;
+{ const $$ = i => document.getElementById(i), cv = $$('c'), vr = $$('vr'), look = $$('look'), note = $$('note'), hud = $$('hud'), MUS = document.body.dataset; let can = null, going = false, bad = '', tuneOn = true, actx = null, vol = null, srcN = null, busy = false;
   try { tuneOn = localStorage.getItem('bl:music') !== '0'; } catch (e) { }
   const touch = 'ontouchstart' in window && !/Windows|Macintosh|X11/i.test(navigator.userAgent), lock = () => { vr.disabled = going || !BL.ready; look.disabled = !BL.ready; };
   /* the music starts with the first press of a button, as browsers ask, and M (or the right stick pressed) turns it off and on */
-  BL.tune = () => { if (!mus || !mus.dataset.src) return; if (!mus.getAttribute('src')) { mus.src = mus.dataset.src; mus.volume = .5; } if (tuneOn) mus.play().catch(() => { }); else mus.pause(); };
-  BL.music = () => { tuneOn = !tuneOn; try { localStorage.setItem('bl:music', tuneOn ? '1' : '0'); } catch (e) { } if (mus && mus.dataset.src) { BL.tune(); BL.say(tuneOn ? 'Music on' : 'Music off', 2.5); } else BL.say('This build has no music yet', 3); };
+  /* The piece is a round. The file holds half a second before it and after it, so the loop can be cut exactly and no gap is heard */
+  BL.tune = async () => { if (!MUS.music) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    if (!actx) { actx = new AC(); vol = actx.createGain(); vol.gain.value = 0; vol.connect(actx.destination); } if (actx.state === 'suspended') actx.resume().catch(() => { });
+    if (!srcN && !busy && tuneOn) { busy = true; try { const buf = await actx.decodeAudioData(await (await fetch(MUS.music)).arrayBuffer()), s = actx.createBufferSource(), lead = +MUS.lead; s.buffer = buf; s.loop = true; s.loopStart = lead; s.loopEnd = lead + (+MUS.loop); s.connect(vol); s.start(0, lead); srcN = s; } catch (e) { console.warn('music', e); } busy = false; }
+    vol.gain.setTargetAtTime(tuneOn ? .85 : 0, actx.currentTime, .5); };
+  BL.music = () => { tuneOn = !tuneOn; try { localStorage.setItem('bl:music', tuneOn ? '1' : '0'); } catch (e) { } if (MUS.music) { BL.tune(); BL.say(tuneOn ? 'Music on' : 'Music off', 2.5); } else BL.say('This build has no music yet', 3); };
   const go = async () => { bad = ''; going = true; lock(); BL.tune(); try { await BL.enter(); } catch (e) { bad = 'The headset did not start: ' + (e && e.message || e); console.error(e); } going = false; BL.pageStep(); };
   vr.onclick = go;
   look.onclick = () => { document.body.classList.add('look'); cv.focus(); if (!touch && cv.requestPointerLock) cv.requestPointerLock(); BL.tune(); };

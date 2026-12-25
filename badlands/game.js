@@ -28,10 +28,10 @@ BL.loadWorld = async (say) => {
   W.H = heights(hi, W.base, W.step); W.F = heights(fa, W.base, W.step); await BL.breath();
   say('what grows on it'); const [no, co, ma] = await Promise.all([pixels(D + 'normal.png' + V), pixels(D + 'cover.png' + V), pixels(D + 'marks.png' + V)]);
   W.cov = bytes(co); W.mk = bytes(ma); W.nrm = bytes(no); await BL.breath();
-  say('the long shadows'); const ho = await pixels(D + 'horizon.png' + V), hz = new Uint8Array(ho.width * ho.height); for (let i = 0; i < hz.length; i++) hz[i] = ho.data[i * 4];
+  say('the long shadows'); const [ho, tp] = await Promise.all([pixels(D + 'horizon.png' + V), pixels(D + 'trail.png' + V)]), hz = new Uint8Array(ho.width * ho.height), tr = W.tr = new Uint8Array(tp.width * tp.height); for (let i = 0; i < hz.length; i++) hz[i] = ho.data[i * 4]; for (let i = 0; i < tr.length; i++) tr[i] = tp.data[i * 4];
   W.tex = { tH: dataTex(W.H, W.w, W.h, THREE.RedFormat, THREE.FloatType), tF: dataTex(W.F, W.far_w, W.far_h, THREE.RedFormat, THREE.FloatType),
     tNormal: dataTex(W.nrm, W.w, W.h, THREE.RGBAFormat, THREE.UnsignedByteType, true, true), tCover: dataTex(W.cov, W.w, W.h, THREE.RGBAFormat, THREE.UnsignedByteType, true, true),
-    tMarks: dataTex(W.mk, W.w, W.h, THREE.RGBAFormat, THREE.UnsignedByteType, true, true), tHorizon: dataTex(hz, ho.width, ho.height, THREE.RedFormat, THREE.UnsignedByteType, true) };
+    tMarks: dataTex(W.mk, W.w, W.h, THREE.RGBAFormat, THREE.UnsignedByteType, true, true), tHorizon: dataTex(hz, ho.width, ho.height, THREE.RedFormat, THREE.UnsignedByteType, true), tTrail: dataTex(tr, tp.width, tp.height, THREE.RedFormat, THREE.UnsignedByteType, true, true) };
   await BL.breath();
 };
 
@@ -49,6 +49,9 @@ const ridge = s => { const v = Math.abs(s - Math.floor(s) - .5) * 2; return v * 
 function flutes(x, z, gx, gz, o) { let f = Math.atan2(gx, -gz + 1e-6) / DSTEP; f -= 8 * Math.floor(f / 8); const k = Math.floor(f); let w = f - k; w = w * w * (3 - 2 * w);
   const a0 = k * DSTEP, a1 = ((k + 1) % 8) * DSTEP, s0 = x * Math.cos(a0) + z * Math.sin(a0), s1 = x * Math.cos(a1) + z * Math.sin(a1), wa = warpA(x, z), wb = warpA(z * 1.9 + 31, x * 1.9 + 31) + .37;
   o.f1 = mix(ridge(s0 / 7.3 + wa), ridge(s1 / 7.3 + wa), w); o.f2 = mix(ridge(s0 / 2.7 + wb), ridge(s1 / 2.7 + wb), w); return o; }
+/* metres to the nearest marked trail (63.75 when there is none near), and how near counts as being on it */
+W.trailWide = 1.5;
+W.trailAt = (x, z) => { const B = W.trail_box, u = x - B.x0 - .5, v = z - B.z0 - .5; if (u < -.5 || v < -.5 || u > B.w - .5 || v > B.h - .5) return 63.75; const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, i0 = clamp(i, 0, B.w - 1), i1 = clamp(i + 1, 0, B.w - 1), j0 = clamp(j, 0, B.h - 1) * B.w, j1 = clamp(j + 1, 0, B.h - 1) * B.w, T = W.tr; return mix(mix(T[j0 + i0], T[j0 + i1], fu), mix(T[j1 + i0], T[j1 + i1], fu), fv) / 8; };
 /* everything known about one spot. o is filled and returned: h0 the measured height, h the ground as walked on, and the cover and marks.
    lod 0: the ground as the far land shows it. 1: with ledges and gullies, as the feet meet it. 2: with the small bumps too, as the eye sees it close by */
 const _spot = {}, _fl = {};
@@ -56,7 +59,7 @@ W.spot = (x, z, lod = 2, o = _spot) => {
   const e = clamp(Math.min(W.hx - Math.abs(x), W.hz - Math.abs(z)) / 256), hf = bil(W.F, W.far_w, W.far_h, (x + W.fx) / W.far_cell - .5, (z + W.fx) / W.far_cell - .5);
   const fx = (x + W.hx) / W.cell - .5, fz = (z + W.hz) / W.cell - .5; o.e = e; o.h0 = e <= 0 ? hf : mix(hf, bil(W.H, W.w, W.h, fx, fz), e);
   o.grass = bil4(W.cov, W.w, W.h, fx, fz, 0); o.wash = bil4(W.cov, W.w, W.h, fx, fz, 1); o.jun = bil4(W.cov, W.w, W.h, fx, fz, 2);
-  o.sd = (bil4(W.mk, W.w, W.h, fx, fz, 0) * 255 - 128) / 4; o.trail = bil4(W.mk, W.w, W.h, fx, fz, 1) * 63.75; o.size = bil4(W.mk, W.w, W.h, fx, fz, 2);
+  o.sd = (bil4(W.mk, W.w, W.h, fx, fz, 0) * 255 - 128) / 4; o.trail = W.trailAt(x, z); o.size = bil4(W.mk, W.w, W.h, fx, fz, 2);
   const nz = bil4(W.nrm, W.w, W.h, fx, fz, 2), bed = sstep(.30, .62, o.wash + (nz - .5) * .16), gap = 1 - sstep(10, 30, o.trail), wd = 1.5 + 28 * gap; o.bed = bed; o.gap = gap; o.nz = nz; o.sod = sstep(.40, .50, o.grass + (nz - .5) * .2);
   o.h = o.h0 + e * (-(.35 + 2 * o.size) * bed + W.lift * sstep(-wd, wd, o.sd) + .7 * o.sod); o.rough = 0;
   if (lod > 0 && e > 0) { const nx = bil4(W.nrm, W.w, W.h, fx, fz, 0) * 2.00787 - 1.00787, nzz = bil4(W.nrm, W.w, W.h, fx, fz, 1) * 2.00787 - 1.00787, ny = Math.sqrt(Math.max(1 - nx * nx - nzz * nzz, .04)), gx = -nx / ny, gz = -nzz / ny;
@@ -89,14 +92,17 @@ float warpA(vec2 p){ return .55 * sin(.047 * p.x + .029 * p.y) + .35 * sin(.083 
 vec2 flutes(vec2 p, vec2 g0){ float f = mod(atan(g0.x, -g0.y + 1e-6) / .39269908, 8.), k = floor(f), w = f - k; w = w * w * (3. - 2. * w); float a0 = k * .39269908, a1 = mod(k + 1., 8.) * .39269908;
   float s0 = dot(p, vec2(cos(a0), sin(a0))), s1 = dot(p, vec2(cos(a1), sin(a1))), wa = warpA(p), wb = warpA(p.yx * 1.9 + 31.) + .37;
   return vec2(mix(ridge(s0 / 7.3 + wa), ridge(s1 / 7.3 + wa), w), mix(ridge(s0 / 2.7 + wb), ridge(s1 / 2.7 + wb), w)); }`;
-  GLSL.ground = GLSL.noise + GLSL.where + GLSL.rough + `
+  { const B = W.trail_box; GLSL.trail = `
+uniform sampler2D tTrail;
+float trailD(vec2 p){ vec2 u = (p - vec2(${f(B.x0)}, ${f(B.z0)})) / vec2(${f(B.w)}, ${f(B.h)}); return u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1. ? 63.75 : textureLod(tTrail, u, 0.).r * 31.875; }`; }
+  GLSL.ground = GLSL.noise + GLSL.where + GLSL.rough + GLSL.trail + `
 uniform highp sampler2D tH; uniform highp sampler2D tF; uniform sampler2D tCover; uniform sampler2D tMarks; uniform sampler2D tNormal;
 float bil(highp sampler2D t, vec2 f, vec2 mx){ vec2 i = floor(f), u = f - i; ivec2 a = ivec2(clamp(i, vec2(0.), mx)), b = ivec2(clamp(i + 1., vec2(0.), mx));
   return mix(mix(texelFetch(t, a, 0).r, texelFetch(t, ivec2(b.x, a.y), 0).r, u.x), mix(texelFetch(t, ivec2(a.x, b.y), 0).r, texelFetch(t, b, 0).r, u.x), u.y); }
 float rawH(vec2 p, float e){ float hf = bil(tF, (p + ${f(W.fx)}) / ${f(W.far_cell)} - .5, vec2(${f(W.far_w - 1)}, ${f(W.far_h - 1)})); if (e <= 0.) return hf; return mix(hf, bil(tH, (p + HALF) / ${f(W.cell)} - .5, vec2(${f(W.w - 1)}, ${f(W.h - 1)})), e); }
 /* the ground as walked on, d metres from the eye: far off it keeps only what the far land shows. h0 comes back as the measured height */
 float groundH(vec2 p, float d, out float h0){ float e = edgeIn(p); h0 = rawH(p, e); vec2 uv = muv(p); vec3 cov = textureLod(tCover, uv, 0.).rgb, mk = textureLod(tMarks, uv, 0.).rgb, nt = textureLod(tNormal, uv, 0.).rgb;
-  float nz = nt.b, bed = smoothstep(.30, .62, cov.g + (nz - .5) * .16), trail = mk.g * 63.75, gap = 1. - smoothstep(10., 30., trail), wd = 1.5 + 28. * gap, sod = smoothstep(.40, .50, cov.r + (nz - .5) * .2);
+  float nz = nt.b, bed = smoothstep(.30, .62, cov.g + (nz - .5) * .16), trail = trailD(p), gap = 1. - smoothstep(10., 30., trail), wd = 1.5 + 28. * gap, sod = smoothstep(.40, .50, cov.r + (nz - .5) * .2);
   float h = h0 + e * (-(.35 + 2. * mk.b) * bed + ${f(W.lift)} * smoothstep(-wd, wd, (mk.r * 255. - 128.) * .25) + .7 * sod), geo = (1. - smoothstep(70., 130., d)) * e;
   if (geo > 0.){ vec2 n = nt.rg * 2.00787 - 1.00787, g0 = -n / sqrt(max(1. - dot(n, n), .04)); float rough = smoothstep(.36, .70, length(g0)) * (1. - sod) * (1. - bed) * smoothstep(4., 14., trail) * geo;
     if (rough > 0.){ float tq = h0 / LAY + (nz - .5) * .7, fq = fract(tq); vec2 fl = flutes(p, g0); h += rough * (LAY * LEDGE * (smoothstep(.3, .7, fq) - fq) + FL1 * (fl.x - .7) + FL2 * (fl.y - .7) * (1. - smoothstep(26., 48., d))); } }
@@ -196,7 +202,7 @@ function strataTex() {
 
 const groundFrag = () => `precision highp float;
 varying vec3 vP; varying float vH0, vLogZ; uniform sampler2D tNormal, tCover, tMarks, tStrata; uniform vec4 uHole, uInner; uniform float uLift, uBias, uSeason, uGrassR, uTreeR;
-uniform vec3 uClay, uGrassDry, uGrassGreen, uThatch, uSoil, uSilt, uMud, uTrail, uLitter, uWood, uCap, uBand;` + GLSL.noise + GLSL.where + GLSL.rough + GLSL.light + `
+uniform vec3 uClay, uGrassDry, uGrassGreen, uThatch, uSoil, uSilt, uMud, uTrail, uLitter, uWood, uCap, uBand;` + GLSL.noise + GLSL.where + GLSL.rough + GLSL.trail + GLSL.light + `
 float dsm(float a, float b, float x){ float t = clamp((x - a) / (b - a), 0., 1.); return 6. * t * (1. - t) / (b - a); }
 float crack(vec2 p){ vec2 i = floor(p), f = fract(p); float d1 = 9., d2 = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(float(x), float(y)); float d = length(g + vec2(hash12(i + g), hash12(i + g + 37.7)) - f); if (d < d1){ d2 = d1; d1 = d; } else if (d < d2) d2 = d; } return d2 - d1; }
 void main(){
@@ -207,7 +213,7 @@ void main(){
   if (e < 1.){ vec3 ng = normalize(cross(dFdx(vP), dFdy(vP))); if (ng.y < 0.) ng = -ng; n0 = normalize(mix(ng, n0, e)); }
   vec2 g0 = -n0.xz / n0.y;
   /* the same wash beds, rim and grass benches as the height function, here as slopes and colours */
-  float nz = nt.b, w = cov.g + (nz - .5) * .16, bed = smoothstep(.30, .62, w), D = .35 + 2. * mk.b, trail = mk.g * 63.75, gap = 1. - smoothstep(10., 30., trail), wd = 1.5 + 28. * gap, sd = (mk.r * 255. - 128.) * .25, gv = cov.r + (nz - .5) * .2, sod = smoothstep(.40, .50, gv);
+  float nz = nt.b, w = cov.g + (nz - .5) * .16, bed = smoothstep(.30, .62, w), D = .35 + 2. * mk.b, trail = trailD(p), gap = 1. - smoothstep(10., 30., trail), wd = 1.5 + 28. * gap, sd = (mk.r * 255. - 128.) * .25, gv = cov.r + (nz - .5) * .2, sod = smoothstep(.40, .50, gv);
   vec2 cE = texture2D(tCover, uv + px).rg, cW = texture2D(tCover, uv - px).rg, cS = texture2D(tCover, uv + pz).rg, cN = texture2D(tCover, uv - pz).rg;
   vec2 dWash = vec2(cE.g - cW.g, cS.g - cN.g) / 8., dGrass = vec2(cE.r - cW.r, cS.r - cN.r) / 8.;
   vec2 g = g0 + e * (-D * dsm(.30, .62, w) * dWash + .7 * dsm(.40, .50, gv) * dGrass + uLift * dsm(-wd, wd, sd) * g0 / max(length(g0), .03));
@@ -228,7 +234,7 @@ void main(){
   /* washes: only the big ones lie bare; their banks show soil, their beds silt and, in the middle of a creek, mud */
   float big = smoothstep(.10, .34, mk.b), bank = smoothstep(.16, .30, w) * (1. - bed); alb = mix(alb, uSoil, bank * .7 * e * big);
   vec3 silt = mix(uSilt, uMud, smoothstep(.72, .95, w) * smoothstep(.45, .8, mk.b)) * (.9 + .2 * vnoise(p * 1.3)); alb = mix(alb, silt, bed * e * mix(.2, 1., big));
-  float tr = (1. - smoothstep(.3, .75, trail + (vnoise(p * 1.9) - .5) * .3)) * e; alb = mix(alb, uTrail, tr * .8);
+  float tr = (1. - smoothstep(.16, .5, trail + (vnoise(p * 1.9) - .5) * .22)) * e * (1. - smoothstep(150., 420., dist)); alb = mix(alb, uTrail, tr * .85);
   alb = mix(alb, uLitter, cov.b * .55); alb = mix(alb, uWood, cov.b * .85 * smoothstep(uTreeR * .7, uTreeR, dist));
   float cap = e * (1. - smoothstep(.9, 2.2, abs(sd))) * (1. - gap); alb = mix(alb, uCap * (.85 + .3 * vnoise(vec2(p.x + p.y, vP.y * 6.) * .7)), cap * .85);
   /* close to the nose: cracked clay in plates a hand wide, its popcorn crust, a lag of dark and pale pebbles, ripples in the silt */
@@ -253,7 +259,7 @@ BL.initGround = async (scene, say) => {
   for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * n1 + i, b = a + 1, c = a + n1, d = c + 1; if ((i + j) & 1) { idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d; } else { idx[k++] = a; idx[k++] = c; idx[k++] = d; idx[k++] = a; idx[k++] = d; idx[k++] = b; } }
   G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setIndex(new THREE.BufferAttribute(idx, 1));
   Object.assign(U, { tStrata: { value: strataTex() }, uClay: { value: lin(200, 188, 164) }, uGrassDry: { value: lin(170, 152, 106) }, uGrassGreen: { value: lin(108, 120, 72) }, uThatch: { value: lin(126, 118, 82) }, uSoil: { value: lin(120, 98, 74) }, uSilt: { value: lin(192, 172, 142) }, uMud: { value: lin(150, 124, 96) },
-    uTrail: { value: lin(178, 162, 136) }, uLitter: { value: lin(70, 66, 50) }, uWood: { value: lin(44, 58, 42) }, uCap: { value: lin(222, 214, 196) }, uBand: { value: lin(160, 104, 82) }, uLift: { value: W.lift }, uGrassR: { value: T.grassR }, uTreeR: { value: T.treeRange } });
+    uTrail: { value: lin(164, 146, 118) }, uLitter: { value: lin(70, 66, 50) }, uWood: { value: lin(44, 58, 42) }, uCap: { value: lin(222, 214, 196) }, uBand: { value: lin(160, 104, 82) }, uLift: { value: W.lift }, uGrassR: { value: T.grassR }, uTreeR: { value: T.treeRange } });
   const frag = groundFrag(), mat = (vs, own) => new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, own), vertexShader: vs, fragmentShader: frag });
   const rv = ringVert();
   for (let L = 0; L < T.levels; L++) { const cell = .0625 * Math.pow(2, L), own = { uCell: { value: cell }, uN: { value: N }, uOrigin: { value: new THREE.Vector2() }, uHole: { value: new THREE.Vector4() }, uInner: { value: new THREE.Vector4() }, uBias: { value: L * 1.5e-6 } };
@@ -375,7 +381,7 @@ BL.initPlants = () => {
   scatter({ geo: junNear, max: 1200, range: 86, cell: 4.6, salt: 11, batch: 500, redo: 9, pick: jun, reach: 86, cut: [0, 70], rag: 1 });
   scatter({ geo: junFar, max: T.trees, range: T.treeRange, inner: 36, cell: 4.6, salt: 11, batch: 4000, redo: 30, pick: jun, reach: T.treeShade, cut: [70, 1e9] });
   scatter({ geo: sage, max: T.sage, range: 95, cell: 2.7, salt: 23, batch: 1500, redo: 9, reach: 70, rag: .7, pick: (x, z, h) => { if (!inMap(x, z)) return 0; const g = cov(x, z, 0), w = cov(x, z, 1), j = cov(x, z, 2), p = (.10 * g + .05 * (1 - g) + .5 * sstep(.04, .2, w) * (1 - sstep(.3, .5, w))) * (1 - j) * (1 - sstep(.45, .6, w)) * (.3 + 1.4 * vnoise(x * .021, z * .021)); return h < p ? .45 + .7 * fract(h * 53.1) : 0; } });
-  scatter({ geo: shape([gp]), grass: true, max: T.grass, range: T.grassR, cell: .31, salt: 37, batch: 4000, redo: 1.1, pick: (x, z, h) => { if (!inMap(x, z)) return 0; const g = cov(x, z, 0), w = cov(x, z, 1), nz = W.wob(x, z), p = sstep(.40, .50, g + (nz - .5) * .2) * (1 - sstep(.25, .5, w + (nz - .5) * .16) * sstep(.1, .34, bil4(W.mk, W.w, W.h, (x + W.hx) / W.cell - .5, (z + W.hz) / W.cell - .5, 2))) * (.5 + .55 * vnoise(x * .9, z * .9)); return h < p ? .24 + .34 * fract(h * 71.7) : 0; } });
+  scatter({ geo: shape([gp]), grass: true, max: T.grass, range: T.grassR, cell: .31, salt: 37, batch: 4000, redo: 1.1, pick: (x, z, h) => { if (!inMap(x, z) || W.trailAt(x, z) < .5) return 0; const g = cov(x, z, 0), w = cov(x, z, 1), nz = W.wob(x, z), p = sstep(.40, .50, g + (nz - .5) * .2) * (1 - sstep(.25, .5, w + (nz - .5) * .16) * sstep(.1, .34, bil4(W.mk, W.w, W.h, (x + W.hx) / W.cell - .5, (z + W.hz) / W.cell - .5, 2))) * (.5 + .55 * vnoise(x * .9, z * .9)); return h < p ? .24 + .34 * fract(h * 71.7) : 0; } });
   /* your own shadow: a hare's, with its ears and its antlers */
   { const k = lin(40, 40, 40), b = (cx, cy, cz, rx, ry, rz, i) => blob(0, cx, cy, cz, rx, ry, rz, 0, k, k, 20 + i), parts = [b(0, .13, .03, .075, .085, .17, 0), b(0, .12, .14, .085, .095, .10, 1), b(0, .235, -.15, .05, .055, .07, 2), b(0, .13, .26, .03, .03, .03, 3)];
     for (const s of [-1, 1]) parts.push(b(s * .03, .36, -.12, .014, .09, .028, 4), b(s * .05, .335, -.165, .008, .07, .012, 5), b(s * .068, .365, -.2, .006, .034, .012, 6), b(s * .04, .39, -.145, .006, .03, .009, 7), b(s * .058, .405, -.172, .005, .028, .008, 8));
@@ -480,7 +486,7 @@ shell.renderOrder = 2000; shell.frustumCulled = false; shell.visible = false; ri
 
 BL.setSize = (id, now) => { if (!SIZES[id]) return; me.size = id; if (now) me.S = SIZES[id].eye / head.H; try { localStorage.setItem('bl:size', id); } catch (e) { } };
 /* stand somewhere at once. yaw in degrees, 0 looks north, 90 west */
-BL.goTo = (x, z, yawDeg) => { me.x = clamp(x, -W.hx + EDGE, W.hx - EDGE); me.z = clamp(z, -W.hz + EDGE, W.hz - EDGE); me.vx = me.vz = 0; me.y = W.ground(me.x, me.z, 0); if (yawDeg !== undefined) { me.yaw = yawDeg * DEG - head.yaw; } BL.jumped = true; };
+BL.goTo = (x, z, yawDeg) => { me.x = clamp(x, -W.hx + EDGE, W.hx - EDGE); me.z = clamp(z, -W.hz + EDGE, W.hz - EDGE); me.vx = me.vz = 0; me.y = W.ground(me.x, me.z, 1); if (yawDeg !== undefined) { me.yaw = yawDeg * DEG - head.yaw; } BL.jumped = true; };
 BL.goPlace = i => { const P = W.places, n = P.length; me.place = ((i % n) + n) % n; const p = P[me.place]; me.veil = 1; BL.goTo(p.x, p.z, p.yaw); BL.say(p.name, 3.5); };
 
 /* the seat: where the head was, and which way it looked, when the headset was put on */
@@ -491,15 +497,16 @@ BL.unseat = () => { seat.ready = false; }; BL.seated = () => seat.ready;
 function tryStep(dx, dz) {
   let nx = clamp(me.x + dx, -W.hx + EDGE, W.hx - EDGE), nz = clamp(me.z + dz, -W.hz + EDGE, W.hz - EDGE);
   if (me.size === 'giant' || BL.ghost) { me.x = nx; me.z = nz; return true; }
-  const o = W.spot(nx, nz, 0, _o); me.onTrail = o.trail < 2.5;
+  const o = W.spot(nx, nz, 1, _o); me.onTrail = o.trail < W.trailWide;
   if (!me.onTrail) { const st = W.steep(nx, nz, _g); me.steep = st;
-    if (st > W.climb) { const h0 = W.ground(me.x, me.z, 0);
+    if (st > W.climb) { const h0 = W.ground(me.x, me.z, 1);
       if (o.h > h0 + .002) {                                         /* uphill: slide along the hillside instead, if that does not climb either */
         const gl = Math.hypot(_g.gx, _g.gz) || 1, tx = -_g.gz / gl, tz = _g.gx / gl, d = dx * tx + dz * tz; nx = clamp(me.x + tx * d, -W.hx + EDGE, W.hx - EDGE); nz = clamp(me.z + tz * d, -W.hz + EDGE, W.hz - EDGE);
-        if (Math.abs(d) < 1e-4 || (W.ground(nx, nz, 0) > h0 + .002 && W.steep(nx, nz) > W.climb)) { if (me.blocked <= 0) BL.buzz && BL.buzz(.25, 30); me.blocked = .3; return false; } } } }
+        if (Math.abs(d) < 1e-4 || (W.ground(nx, nz, 1) > h0 + .002 && W.steep(nx, nz) > W.climb)) { if (me.blocked <= 0) BL.buzz && BL.buzz(.25, 30); me.blocked = .3; return false; } } } }
   me.walked += Math.hypot(nx - me.x, nz - me.z); me.x = nx; me.z = nz; return true;
 }
 
+BL.tryStep = tryStep;
 BL.playerStep = (dt, xrHead) => {
   const sz = SIZES[me.size];
   /* the head */
@@ -521,9 +528,9 @@ BL.playerStep = (dt, xrHead) => {
   /* the feet follow the ground, a little ahead of it so a bank is met rising, and never let the eyes under it */
   const eyeH = head.p.y * S; let g;
   if (me.size === 'giant' || S > 6) { g = W.ground(me.x, me.z, 0); for (let i = 0; i < 8; i++) g = Math.max(g, W.ground(me.x + Math.cos(i * .785) * eyeH * 1.5, me.z + Math.sin(i * .785) * eyeH * 1.5, 0) - eyeH * .5); }
-  else g = Math.max(W.ground(me.x, me.z, 0), W.ground(me.x + me.vx * .12, me.z + me.vz * .12, 0), W.ground(me.x + me.vx * .25, me.z + me.vz * .25, 0));
+  else g = Math.max(W.ground(me.x, me.z, 1), W.ground(me.x + me.vx * .12, me.z + me.vz * .12, 1), W.ground(me.x + me.vx * .25, me.z + me.vz * .25, 1));
   if (BL.jumped || dt <= 0) { me.y = g; BL.jumped = false; } else me.y += (g - me.y) * (1 - Math.exp(-dt * (g > me.y ? 14 : 5) * (S > 6 ? .25 : 1)));
-  me.y = Math.max(me.y, W.ground(me.x, me.z, 1) + Math.min(.11, .4 * sz.eye) - eyeH);
+  me.y = Math.max(me.y, W.ground(me.x, me.z, 2) + Math.min(.11, .4 * sz.eye) - eyeH);
   /* the room is set into the world so that the head stands over that spot */
   { const c = Math.cos(me.yaw), s = Math.sin(me.yaw), hx = head.p.x * S, hz = head.p.z * S; rig.position.set(me.x - (hx * c + hz * s), me.y, me.z - (-hx * s + hz * c)); rig.quaternion.setFromAxisAngle(UPY, me.yaw); rig.updateMatrix(); rig.matrixWorld.copy(rig.matrix); rig.matrixWorldNeedsUpdate = true; }
   eyeP.set(me.x, me.y + eyeH, me.z);
@@ -593,7 +600,7 @@ BL.recordEnd = () => { const r = meter.rec, q = meterSum(r.g); meter.rec = null;
     gpu: r.gpu.length ? +(r.gpu.reduce((x, y) => x + y, 0) / r.gpu.length).toFixed(1) : null, gpu95: r.gpu.length ? +pct(Float32Array.from(r.gpu).sort(), .95).toFixed(1) : null, eye: L ? (L.framebufferWidth || L.textureWidth || 0) + 'x' + (L.framebufferHeight || L.textureHeight || 0) : BL.renderer.domElement.width + 'x' + BL.renderer.domElement.height,
     card: dbg ? String(BL.gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)).slice(0, 80) : '', ua: navigator.userAgent.replace(/^.*?\((.*?)\).*?(OculusBrowser\/[\d.]+)?.*$/, '$1 $2').slice(0, 90) };
   meter.log.unshift(o); meter.log.length = Math.min(meter.log.length, 6); try { localStorage.setItem('bl:log', JSON.stringify(meter.log)); } catch (e) { } BL.pageLog && BL.pageLog(); BL.buzz(.6, 120); BL.say(`One minute: ${o.fps} of ${o.rate} a second, ${o.missed} % missed`, 6); };
-BL.numbers = () => { const inf = BL.renderer.info.render, q = meterSum(Array.from(meter.ring.subarray(0, meter.n))), rec = meter.rec, last = meter.log[0];
+BL.numbers = () => { const inf = { calls: BL.drawn.calls, triangles: BL.drawn.tris }, q = meterSum(Array.from(meter.ring.subarray(0, meter.n))), rec = meter.rec, last = meter.log[0];
   return [`${q.fps.toFixed(0)} of ${meter.rate} frames a second`, `Missed ${q.miss.toFixed(1)} %, slowest ${q.worst.toFixed(1)} ms`, `Processor ${meter.cpu.toFixed(1)} ms, graphics chip ${chip.ms ? chip.ms.toFixed(1) + ' ms' : 'not told'}`, `${inf.calls} draw calls, ${Math.round(inf.triangles / 1000)} k triangles`,
     `Quality ${BL.tier.id}` + (BL.xr ? `, picture ${Math.round((VIEWS[meter.view - 1] || 1) * 100)} %, ${BL.way} way` : `, picture ${Math.round(meter.flatR * 100)} %`), `${BL.clock()}, sun ${sky.sunEl.toFixed(0)}\u00b0, ${Math.round((me.y + W.base) * 3.28084)} ft` + (me.onTrail ? ', on the trail' : ''),
     rec ? `Recording: ${Math.max(0, 60 - (performance.now() - rec.t) / 1000 | 0)}` : last ? `Last minute: ${last.fps} a second, ${last.missed} % missed` : BL.xr ? 'Left trigger: record one minute' : 'R: record one minute', 'build ' + BL.stamp]; };
@@ -616,12 +623,16 @@ BL.signStep = dt => {
 };
 
 /* ---------- The page before the headset, and a PC's own screen while it is on ---------- */
-{ const $$ = i => document.getElementById(i), cv = $$('c'), vr = $$('vr'), look = $$('look'), note = $$('note'), hud = $$('hud'), mus = $$('mus'); let can = null, going = false, bad = '', tuneOn = true;
+{ const $$ = i => document.getElementById(i), cv = $$('c'), vr = $$('vr'), look = $$('look'), note = $$('note'), hud = $$('hud'), MUS = document.body.dataset; let can = null, going = false, bad = '', tuneOn = true, actx = null, vol = null, srcN = null, busy = false;
   try { tuneOn = localStorage.getItem('bl:music') !== '0'; } catch (e) { }
   const touch = 'ontouchstart' in window && !/Windows|Macintosh|X11/i.test(navigator.userAgent), lock = () => { vr.disabled = going || !BL.ready; look.disabled = !BL.ready; };
   /* the music starts with the first press of a button, as browsers ask, and M (or the right stick pressed) turns it off and on */
-  BL.tune = () => { if (!mus || !mus.dataset.src) return; if (!mus.getAttribute('src')) { mus.src = mus.dataset.src; mus.volume = .5; } if (tuneOn) mus.play().catch(() => { }); else mus.pause(); };
-  BL.music = () => { tuneOn = !tuneOn; try { localStorage.setItem('bl:music', tuneOn ? '1' : '0'); } catch (e) { } if (mus && mus.dataset.src) { BL.tune(); BL.say(tuneOn ? 'Music on' : 'Music off', 2.5); } else BL.say('This build has no music yet', 3); };
+  /* The piece is a round. The file holds half a second before it and after it, so the loop can be cut exactly and no gap is heard */
+  BL.tune = async () => { if (!MUS.music) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    if (!actx) { actx = new AC(); vol = actx.createGain(); vol.gain.value = 0; vol.connect(actx.destination); } if (actx.state === 'suspended') actx.resume().catch(() => { });
+    if (!srcN && !busy && tuneOn) { busy = true; try { const buf = await actx.decodeAudioData(await (await fetch(MUS.music)).arrayBuffer()), s = actx.createBufferSource(), lead = +MUS.lead; s.buffer = buf; s.loop = true; s.loopStart = lead; s.loopEnd = lead + (+MUS.loop); s.connect(vol); s.start(0, lead); srcN = s; } catch (e) { console.warn('music', e); } busy = false; }
+    vol.gain.setTargetAtTime(tuneOn ? .85 : 0, actx.currentTime, .5); };
+  BL.music = () => { tuneOn = !tuneOn; try { localStorage.setItem('bl:music', tuneOn ? '1' : '0'); } catch (e) { } if (MUS.music) { BL.tune(); BL.say(tuneOn ? 'Music on' : 'Music off', 2.5); } else BL.say('This build has no music yet', 3); };
   const go = async () => { bad = ''; going = true; lock(); BL.tune(); try { await BL.enter(); } catch (e) { bad = 'The headset did not start: ' + (e && e.message || e); console.error(e); } going = false; BL.pageStep(); };
   vr.onclick = go;
   look.onclick = () => { document.body.classList.add('look'); cv.focus(); if (!touch && cv.requestPointerLock) cv.requestPointerLock(); BL.tune(); };
@@ -638,7 +649,7 @@ BL.signStep = dt => {
   ask().then(v => { can = v; BL.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; BL.pageStep(); })); setInterval(BL.pageStep, 500); }
 
 /* ---------- The engine: one renderer, the headset, the loop, the start ---------- */
-BL.stamp = '9523d41f'; BL.far = 30000; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
+BL.stamp = 'be2c6a08'; BL.far = 30000; BL.drawn = { calls: 0, tris: 0 }; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
 /* What each machine is asked to carry. ?q=low|mid|high forces one, ?scale= sets the sharpness in a headset */
 BL.pickTier = () => {
   const ua = navigator.userAgent, quest = /Quest|OculusBrowser|Pico|Wolvic/i.test(ua), phone = /Android|iPhone|iPad/i.test(ua) && !quest, id = BL.q.get('q') || (quest ? 'mid' : phone ? 'low' : 'high');
@@ -700,7 +711,7 @@ BL.tick = (dt, xf = null) => {
   if (xf) { const pose = xf.getViewerPose(r.xr.getReferenceSpace()); if (pose) { BL.heads++; BL.sharpen(pose); _m.fromArray(pose.transform.matrix).decompose(hp, hq, _s); if (!BL.seated()) BL.recentre(hp, hq); xh = { p: hp, q: hq }; } }
   BL.input(); BL.commands(dt); BL.playerStep(dt, xh); BL.skyStep(dt); U.uCamP.value.copy(eyeP);
   BL.groundStep(eyeP); BL.plantStep(eyeP); if (BL.thingStep) BL.thingStep(dt); BL.signStep(dt);
-  BL.eyes(); BL.chipOn(); r.render(BL.scene, cam); BL.chipOff();
+  BL.eyes(); BL.chipOn(); r.render(BL.scene, cam); BL.chipOff(); BL.drawn.calls = r.info.render.calls; BL.drawn.tris = r.info.render.triangles;
   BL.stats(dt, xf); inp.hit = {}; if (BL.now - keptAt > 5) { keptAt = BL.now; BL.keep(); }
 };
 
