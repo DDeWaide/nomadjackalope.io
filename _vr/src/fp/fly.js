@@ -32,7 +32,7 @@ const vkOn = d => vkRound(vkOn.s + d); vkOn.s = 0;
 const vkAir = { go: 0, k: 0, o: V(), r: V(1, 0, 0), f: V(0, 0, 1), jingle: 1 }, vkC0 = {}, vkM4 = new T.Matrix4();
 const vkQuad = (n, make) => { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [k, size, f] of make) { const a = new Float32Array(n * size); for (let i = 0; i < n; i++) a.set(f(i), i * size); g.setAttribute(k, new T.InstancedBufferAttribute(a, size)); } g.instanceCount = n; return g; };
 const vkFree = (g, m, order) => { const o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = order; o.userData.vkR = -1; o.userData.halo = 1; return o; };
-let vkStreaks = null, vkBanks = null, vkPerch = null, vkGlit = null, vkSeaW = null, vkBeams = null; const vkHoops = [], vkNext = [null, null, null], vkFar = [0, 0, 0];
+let vkStreaks = null, vkBanks = null, vkPerch = null, vkGlit = null, vkBeams = null; const vkHoops = [], vkNext = [null, null, null], vkFar = [0, 0, 0];
 
 /* flakes and small stars that stand still in the air and are drawn long by his speed */
 function vkMakeStreaks() {
@@ -93,16 +93,10 @@ function vkFlyLoad() {
   { const m = M.deer, f0 = m.onBeforeCompile, k0 = m.__key || (() => ''); m.onBeforeCompile = function (s, r) { f0.call(this, s, r); const a = s.fragmentShader; s.fragmentShader = a.replace('float l_ = dot(outgoingLight', 'outgoingLight += vec3(.50, .64, 1.15) * pow(1. - abs(dot(n_, vd_)), 2.1) * clamp(n_.y * .7 + .5, 0., 1.) * uFly * .85;\n  float l_ = dot(outgoingLight'); if (a === s.fragmentShader) console.warn('VR: no moonlight on the reindeer'); }; m.__key = m.customProgramCacheKey = () => 'vkdeer' + k0.call(m); }
   village.scene.traverse(o => { const m = o.material; if (m && m.uniforms && m.uniforms.uFar && m.vertexShader.includes('smoothstep(1.5, 5., z)')) { m.vertexShader = 'uniform float uNr, uBm;\n' + m.vertexShader.replace('smoothstep(1.5, 5., z)', 'smoothstep(uNr * .3, uNr, z) * uBm'); m.uniforms.uNr = { value: 5 }; m.uniforms.uBm = { value: 1 }; vkBeams = o; } }); if (!vkBeams) console.warn('VR: no beams over the chimneys found');
   vkMakeStreaks(); vkMakeBanks(); vkMakeGlitter(); vkMakeHoops();
-  vkSeaMake(); vkSeat.arms = [vkArm(-1), vkArm(1)]; vkSeat.ropes = [vkMakeRope(), vkMakeRope()];
+  vkSeat.arms = [vkArm(-1), vkArm(1)]; vkSeat.ropes = [vkMakeRope(), vkMakeRope()];
   /* one of each thing he will hold stands hidden in both worlds, so that their shaders are ready before he needs them */
   for (const sc of [forest.scene, village.scene]) { const k = new T.Group(); k.visible = false; k.add(vkArm(1), present(0), vkMakeRope()); k.traverse(o => { o.userData.vkR = -1; }); sc.add(k); }
 }
-/* the sea of cloud, for eyes that stand over it and not before a window: far wider, and thin at its edges */
-function vkSeaMake() { const a = vkSea.material, m = new T.ShaderMaterial({ transparent: true, uniforms: a.uniforms, vertexShader: a.vertexShader, fragmentShader: a.fragmentShader.replace('gl_FragColor = vec4(c, 1.);', 'gl_FragColor = vec4(c, smoothstep(.65, .42, abs(vR.x)) * smoothstep(.50, .34, abs(vR.z)));') }); vkSeaW = vkFree(vkSea.geometry, m, -5); vkSeaW.matrixAutoUpdate = false; vkSeaW.visible = false; village.scene.add(vkSeaW); }
-function vkSeaAt(o) {
-  const k = 170, s = sleigh.root.position, yaw = Mn.sh ? Math.atan2(-Mn.dir.x, -Mn.dir.z) : o.yaw, c = Math.cos(yaw), n = Math.sin(yaw), x = (Mn.sh ? Mn.c.x : s.x) - n * 48, z = (Mn.sh ? Mn.c.z : s.z) - c * 48; vkM4.makeRotationY(yaw); vkM4.scale(_v.set(k, k * .42, k)); vkM4.setPosition(x, Mn.sh ? Mn.c.y - 13 : s.y - 17, z); vkSeaW.matrix.copy(vkM4); vkSeaW.matrixWorldNeedsUpdate = true; if (!Mn.sh) vkSea.material.uniforms.uOff.value.set((x * c - z * n) / k, (x * n + z * c) / k);
-}
-
 /* once a frame in every view, after the game's step */
 { const d0 = draw; draw = dt => { d0(dt); if (!vkStreaks) return; const on = scene === village.scene && (G.mode === 'fly' || G.mode === 'moon' || G.mode === 'end'); vkStreaks.visible = vkBanks.visible = vkGlit.visible = on; if (on) vkFlyDraw(dt); }; }
 function vkFlyDraw(dt) {

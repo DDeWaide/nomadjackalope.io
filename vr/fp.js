@@ -1726,27 +1726,9 @@ function vkVillage() {
   x.globalCompositeOperation = 'source-over'; tex.needsUpdate = true;
   mat.onBeforeCompile = function (s, r) { f0.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('diffuseColor.rgb = s_;', 'diffuseColor.rgb = s_ * mix(vec3(1.), vec3(.30, .36, .52), m_.b);').replace('ht_ * 0.42)', 'ht_ * 0.20)').replace('ht_ * 0.12)', 'ht_ * 0.20)'); if (!s.fragmentShader.includes('ht_ * 0.20)')) console.warn('VR: village ground not found'); }; mat.customProgramCacheKey = () => 'vkground' + k0.call(mat);
 }
-/* --- the last ride: over a sea of cloud, across the moon --- */
-let vkSea = null;
-function vkClouds() {
-  const g = new T.PlaneGeometry(1.31, 1.01, 120, 92); g.rotateX(-Math.PI / 2);
-  const m = new T.ShaderMaterial({ uniforms: smallU({ uOff: { value: new T.Vector2() }, uRise: { value: 0 }, uHz: vkHaze }), vertexShader: `uniform float uTime, uRise; uniform vec2 uOff; uniform sampler2D uNoise; varying vec3 vR, vNr; varying float vH;
-    float nz(vec2 p){ return texture2D(uNoise, p).g; } float bil(vec2 p){ float q = min(abs(nz(p) * 2. - 1.) * 1.35, 1.); return q * (2. - q); }
-    float hg(vec2 p){ vec2 q = p + uOff; float b = smoothstep(.30, .64, nz(q * .62 + uTime * .0012)); float h = .070 * b + (.40 + .8 * b) * (.075 * bil(q * .95 + uTime * .0016) + .034 * bil(q * 2.1 - uTime * .0022) + .012 * bil(q * 4.7)); return -.040 + h * smoothstep(.50, .30, p.y) * mix(1., .55, smoothstep(-.2, -.5, p.y)); }
-    void main(){ vec3 p = position; float h = hg(p.xz), e = .019; vNr = normalize(vec3(h - hg(p.xz + vec2(e, 0.)), e, h - hg(p.xz + vec2(0., e)))); vH = h; p.y = mix(-.30, h, uRise); vR = p; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.); }`,
-    fragmentShader: `uniform float uTime, uTrip; uniform vec2 uOff; uniform vec3 uHz; uniform sampler2D uNoise; varying vec3 vR, vNr; varying float vH; vec3 pal(float t){ return .5 + .5 * cos(6.2832 * (t + vec3(0., .33, .67))); }
-    void main(){ vec2 q = vR.xz + uOff; float d1 = texture2D(uNoise, q * 2.3 - uTime * .002).g, d2 = texture2D(uNoise, q * 6.1 + uTime * .003).b; vec3 n = normalize(vNr + vec3((d1 - .5) * .7, 0., (d2 - .5) * .7)); float l = dot(n, normalize(vec3(-vR.x * .9, .42, -1.))), up = smoothstep(-.02, .17, vH), wd = exp(-vR.x * vR.x * 7.);
-      vec3 c = mix(vec3(.026, .038, .115), vec3(.150, .200, .44), smoothstep(-.6, .85, l) * (.45 + .55 * up)); c += vec3(.62, .60, .52) * pow(clamp(l * 1.05, 0., 1.), 2.4) * up * (.22 + .78 * wd); c += vec3(.95, .82, .5) * pow(clamp(l * 1.1, 0., 1.), 9.) * wd * .5;
-      c = mix(c, c * (.55 + 1.2 * pal(q.x * .35 + q.y * .2 + vH * 1.5 + uTime * .02)), .38 * uTrip);
-      /* the lit village glimmers through where the cloud is thin */
-      float th = smoothstep(.030, -.025, vH), v1 = texture2D(uNoise, q * .55 + .3).g, v2 = texture2D(uNoise, q * 2.7).b; c += vec3(1., .44, .12) * th * smoothstep(.46, .74, v1) * (.12 + .5 * smoothstep(.5, .85, v2)) * (.85 + .15 * sin(uTime * 1.7 + v1 * 40.));
-      c = mix(c, uHz * 1.25, smoothstep(-.18, -.50, vR.z) * .85); gl_FragColor = vec4(c, 1.); }` });
-  vkSea = new T.Mesh(g, m); vkSea.frustumCulled = false; vkSea.visible = false; vkSea.matrixAutoUpdate = false; village.scene.add(vkSea);
-}
-function vkRide(o) { /* what changes round him from the climb on */
-  const on = G.mode === 'moon' || (G.mode === 'end' && scene === village.scene), t = on ? (Mn.sh ? 9 : Mn.t) : 0, k = sstep(.4, 4.2, t), dive = G.mode === 'fly' && !VR.im ? sstep(2.6, 6.5, F.alt) : 0; vkSky.uniforms.uSink.value = k * .62; vkSea.visible = (on || dive > 0) && !VR.im; if (vkSeaW) vkSeaW.visible = on && !!VR.im; moonL.intensity = mix(1.15, Mn.sh ? 1.5 : 1.15, k); vHemi.intensity = mix(.85, Mn.sh ? .26 : .5, k); if (dive) { /* he comes down through the cloud */ const u = vkSea.material.uniforms, c = Math.cos(o.yaw), n = Math.sin(o.yaw); u.uRise.value = dive; u.uOff.value.set((o.x * c - o.z * n) / o.s, (o.x * n + o.z * c) / o.s); vkSea.matrix.copy(VR.toWorld); vkSea.matrixWorldNeedsUpdate = true; } if (!on) return;
-  vkSea.material.uniforms.uRise.value = sstep(.2, 3.6, t); if (VR.im) vkSeaAt(o); const u = vkSea.material.uniforms.uOff.value, s = o.s; if (Mn.sh) { u.x += .012 * .033; u.y -= .02 * .033; } else if (!VR.im) u.set(o.x / s * Math.cos(o.yaw) - o.z / s * Math.sin(o.yaw), o.x / s * Math.sin(o.yaw) + o.z / s * Math.cos(o.yaw)); vkSea.matrix.copy(VR.toWorld); vkSea.matrixWorldNeedsUpdate = true;
-  if (Mn.sh) Sky.u.uMoonS.value = VR.persp === 'first' ? .10 : .046;
+/* --- the last ride: up out of the valley and across the moon. The sea of cloud under it is in fp/sky3_sea.js --- */
+function vkRide() { /* what changes round him from the climb on */
+  const on = G.mode === 'moon' || (G.mode === 'end' && scene === village.scene), k = sstep(.4, 4.2, on ? (Mn.sh ? 9 : Mn.t) : 0); vkSky.uniforms.uSink.value = k * .62; moonL.intensity = mix(1.15, Mn.sh ? 1.5 : 1.15, k); vHemi.intensity = mix(.85, Mn.sh ? .26 : .5, k); if (on && Mn.sh) Sky.u.uMoonS.value = VR.persp === 'first' ? .10 : .046;
 }
 function vkOne(o, foot) { /* the same mesh as a crowd of one, so that it has a foot to grow from */
   const g = o.geometry; if (foot) g.translate(-foot.x, -foot.y, -foot.z); const m = new T.InstancedMesh(g, o.material, 1); m.setMatrixAt(0, foot ? new T.Matrix4().makeTranslation(foot.x, foot.y, foot.z) : new T.Matrix4()); m.frustumCulled = false; m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.name = o.name; m.visible = o.visible; m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); o.parent.add(m); o.removeFromParent(); return m; }
@@ -2046,7 +2028,7 @@ const vkOn = d => vkRound(vkOn.s + d); vkOn.s = 0;
 const vkAir = { go: 0, k: 0, o: V(), r: V(1, 0, 0), f: V(0, 0, 1), jingle: 1 }, vkC0 = {}, vkM4 = new T.Matrix4();
 const vkQuad = (n, make) => { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [k, size, f] of make) { const a = new Float32Array(n * size); for (let i = 0; i < n; i++) a.set(f(i), i * size); g.setAttribute(k, new T.InstancedBufferAttribute(a, size)); } g.instanceCount = n; return g; };
 const vkFree = (g, m, order) => { const o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = order; o.userData.vkR = -1; o.userData.halo = 1; return o; };
-let vkStreaks = null, vkBanks = null, vkPerch = null, vkGlit = null, vkSeaW = null, vkBeams = null; const vkHoops = [], vkNext = [null, null, null], vkFar = [0, 0, 0];
+let vkStreaks = null, vkBanks = null, vkPerch = null, vkGlit = null, vkBeams = null; const vkHoops = [], vkNext = [null, null, null], vkFar = [0, 0, 0];
 
 /* flakes and small stars that stand still in the air and are drawn long by his speed */
 function vkMakeStreaks() {
@@ -2107,16 +2089,10 @@ function vkFlyLoad() {
   { const m = M.deer, f0 = m.onBeforeCompile, k0 = m.__key || (() => ''); m.onBeforeCompile = function (s, r) { f0.call(this, s, r); const a = s.fragmentShader; s.fragmentShader = a.replace('float l_ = dot(outgoingLight', 'outgoingLight += vec3(.50, .64, 1.15) * pow(1. - abs(dot(n_, vd_)), 2.1) * clamp(n_.y * .7 + .5, 0., 1.) * uFly * .85;\n  float l_ = dot(outgoingLight'); if (a === s.fragmentShader) console.warn('VR: no moonlight on the reindeer'); }; m.__key = m.customProgramCacheKey = () => 'vkdeer' + k0.call(m); }
   village.scene.traverse(o => { const m = o.material; if (m && m.uniforms && m.uniforms.uFar && m.vertexShader.includes('smoothstep(1.5, 5., z)')) { m.vertexShader = 'uniform float uNr, uBm;\n' + m.vertexShader.replace('smoothstep(1.5, 5., z)', 'smoothstep(uNr * .3, uNr, z) * uBm'); m.uniforms.uNr = { value: 5 }; m.uniforms.uBm = { value: 1 }; vkBeams = o; } }); if (!vkBeams) console.warn('VR: no beams over the chimneys found');
   vkMakeStreaks(); vkMakeBanks(); vkMakeGlitter(); vkMakeHoops();
-  vkSeaMake(); vkSeat.arms = [vkArm(-1), vkArm(1)]; vkSeat.ropes = [vkMakeRope(), vkMakeRope()];
+  vkSeat.arms = [vkArm(-1), vkArm(1)]; vkSeat.ropes = [vkMakeRope(), vkMakeRope()];
   /* one of each thing he will hold stands hidden in both worlds, so that their shaders are ready before he needs them */
   for (const sc of [forest.scene, village.scene]) { const k = new T.Group(); k.visible = false; k.add(vkArm(1), present(0), vkMakeRope()); k.traverse(o => { o.userData.vkR = -1; }); sc.add(k); }
 }
-/* the sea of cloud, for eyes that stand over it and not before a window: far wider, and thin at its edges */
-function vkSeaMake() { const a = vkSea.material, m = new T.ShaderMaterial({ transparent: true, uniforms: a.uniforms, vertexShader: a.vertexShader, fragmentShader: a.fragmentShader.replace('gl_FragColor = vec4(c, 1.);', 'gl_FragColor = vec4(c, smoothstep(.65, .42, abs(vR.x)) * smoothstep(.50, .34, abs(vR.z)));') }); vkSeaW = vkFree(vkSea.geometry, m, -5); vkSeaW.matrixAutoUpdate = false; vkSeaW.visible = false; village.scene.add(vkSeaW); }
-function vkSeaAt(o) {
-  const k = 170, s = sleigh.root.position, yaw = Mn.sh ? Math.atan2(-Mn.dir.x, -Mn.dir.z) : o.yaw, c = Math.cos(yaw), n = Math.sin(yaw), x = (Mn.sh ? Mn.c.x : s.x) - n * 48, z = (Mn.sh ? Mn.c.z : s.z) - c * 48; vkM4.makeRotationY(yaw); vkM4.scale(_v.set(k, k * .42, k)); vkM4.setPosition(x, Mn.sh ? Mn.c.y - 13 : s.y - 17, z); vkSeaW.matrix.copy(vkM4); vkSeaW.matrixWorldNeedsUpdate = true; if (!Mn.sh) vkSea.material.uniforms.uOff.value.set((x * c - z * n) / k, (x * n + z * c) / k);
-}
-
 /* once a frame in every view, after the game's step */
 { const d0 = draw; draw = dt => { d0(dt); if (!vkStreaks) return; const on = scene === village.scene && (G.mode === 'fly' || G.mode === 'moon' || G.mode === 'end'); vkStreaks.visible = vkBanks.visible = vkGlit.visible = on; if (on) vkFlyDraw(dt); }; }
 function vkFlyDraw(dt) {
@@ -2700,9 +2676,9 @@ function vkACurtains() {
 
 /* --- cloud: every bank is a heap of soft balls. Each pixel is lit as a ball is, from the moon's side; thin edges let the light through --- */
 const vkAL = { value: V(0, 1, 0) };
-vkPuffMat; const vkAPuff = (near, far = 190, sea = '') => new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: vkAU({ uFade: { value: 0 }, uAt: { value: V() }, uNr: { value: near }, uFar: { value: far }, uHill: { value: 1 }, uL: vkAL, uHz: vkHaze, uC: { value: V() } }),
-  vertexShader: VK_A_HEAD + `uniform vec3 uC; ${sea}\n attribute vec4 aP; attribute vec4 aQ; uniform float uNr, uFar, uHill; uniform vec3 uAt, uL; varying vec2 vU; varying vec4 vA; varying vec3 vL; varying float vG, vF;
-    void main(){ vU = vec2(position.x, position.y * 2. - 1.) * 1.08; vec3 c = aP.xyz + uAt; ${sea ? 'if (aQ.w < -.5) c.y = uC.y + hg(c.xz) + aP.y;' : 'c.y -= aQ.w * (1. - uHill);'} c.x += sin(uTime * .05 + aQ.y * 40.) * .4; vec3 w_ = c; float in_ = vrPop(w_); vec3 e = c - cameraPosition; float d = length(e); ${sea ? 'if (aQ.w > -.5) in_ *= smoothstep(.96, .84, dot(normalize(e.xz), normalize(uL.xz + vec2(1e-5)))); /* no tower stands before the moon */' : ''} vec3 f = e / d, r = normalize(cross(f, vec3(0., 1., 0.))), u = cross(r, f); vec3 P = c + (r * vU.x * 1.22 + u * vU.y * .90) * aP.w; vG = P.y - aQ.x; vL = vec3(dot(uL, r), dot(uL, u), -dot(uL, f)); vF = smoothstep(40., 420., d) * .75;
+const vkAPuff = (near, far = 190) => new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: vkAU({ uFade: { value: 0 }, uAt: { value: V() }, uNr: { value: near }, uFar: { value: far }, uHill: { value: 1 }, uL: vkAL, uHz: vkHaze }),
+  vertexShader: VK_A_HEAD + `attribute vec4 aP; attribute vec4 aQ; uniform float uNr, uFar, uHill; uniform vec3 uAt, uL; varying vec2 vU; varying vec4 vA; varying vec3 vL; varying float vG, vF;
+    void main(){ vU = vec2(position.x, position.y * 2. - 1.) * 1.08; vec3 c = aP.xyz + uAt; c.y -= aQ.w * (1. - uHill); c.x += sin(uTime * .05 + aQ.y * 40.) * .4; vec3 w_ = c; float in_ = vrPop(w_); vec3 e = c - cameraPosition; float d = length(e); vec3 f = e / d, r = normalize(cross(f, vec3(0., 1., 0.))), u = cross(r, f); vec3 P = c + (r * vU.x * 1.22 + u * vU.y * .90) * aP.w; vG = P.y - aQ.x; vL = vec3(dot(uL, r), dot(uL, u), -dot(uL, f)); vF = smoothstep(40., 420., d) * .75;
       vA = vec4(aQ.z * in_ * smoothstep(uNr * .16, uNr, d - aP.w * .25) * smoothstep(uFar, uFar * .63, d), aQ.y, aP.w, smoothstep(uNr * 2., uNr * .4, d)); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); if (vA.x < .008) gl_Position = vec4(2., 2., 2., 1.); }`,
   fragmentShader: VK_A_HEAD + `uniform float uFade; varying vec2 vU; varying vec4 vA; varying vec3 vL; varying float vG, vF; uniform vec3 uHz;
     void main(){ float r2 = dot(vU, vU); if (r2 > 1.15) discard; vec2 q = vU * .115 * sqrt(vA.z * .28) + vA.y * vec2(7.1, 3.7); vec2 n = texture2D(uNoise, q + uTime * .0011).gb, m = texture2D(uNoise, q * 2.9 - uTime * .0016).gb; float e = (n.x - .5) * 1.35 + (m.y - .5) * .85, d = smoothstep(1., .26, sqrt(r2) + e * .74); d *= smoothstep(0., 2.6, vG) * smoothstep(1.12, .86, r2);
@@ -2710,8 +2686,8 @@ vkPuffMat; const vkAPuff = (near, far = 190, sea = '') => new T.ShaderMaterial({
       vec3 c = mix(vec3(.058, .078, .195), vec3(.36, .43, .70), smoothstep(.08, .92, l)) + vec3(.42, .48, .66) * (back * .60 + pow(l, 5.) * .40); c = mix(c, uHz * 1.05 + vec3(.05, .07, .13), vF); c += vec3(.02, .16, .12) * max(N.y, 0.) * uTrip * .55 + vec3(.34, .15, .04) * max(-N.y - .1, 0.) * smoothstep(9., 2., vG) * .5; c = mix(c, c * (.62 + 1.0 * pal(vA.y * 3. + vU.y * .16 + uTime * .02)), .30 * uTrip * uGent);
       c *= mix(1., .62, vA.w); gl_FragColor = vec4(c, clamp(d * vA.x, 0., mix(.94, .50, vA.w)) * uFade); }` });
 /* they cover each other, so the farthest goes first: the order is looked after a few times a second */
-function vkASorted(L, near, end, sea) {
-  const g = vkQuad(L.length, [['aP', 4, i => L[i].slice(0, 4)], ['aQ', 4, i => L[i].slice(4, 8)]]), m = vkFree(g, vkAPuff(near, end, sea), 9), P0 = Float32Array.from(g.attributes.aP.array), Q0 = Float32Array.from(g.attributes.aQ.array), n = L.length, id = Array.from({ length: n }, (_, i) => i), D = new Float32Array(n), far = (a, b) => D[b] - D[a]; let t = 0;
+function vkASorted(L, near) {
+  const g = vkQuad(L.length, [['aP', 4, i => L[i].slice(0, 4)], ['aQ', 4, i => L[i].slice(4, 8)]]), m = vkFree(g, vkAPuff(near), 9), P0 = Float32Array.from(g.attributes.aP.array), Q0 = Float32Array.from(g.attributes.aQ.array), n = L.length, id = Array.from({ length: n }, (_, i) => i), D = new Float32Array(n), far = (a, b) => D[b] - D[a]; let t = 0;
   m.order = (e, count) => { if (t-- > 0) return; t = 7; for (let i = 0; i < n; i++) D[i] = i < count ? Math.hypot(P0[i * 4] - e.x, P0[i * 4 + 1] - e.y, P0[i * 4 + 2] - e.z) : -1; id.sort(far); const P = g.attributes.aP, Q = g.attributes.aQ; for (let j = 0; j < n; j++) { const i = id[j] * 4, k = j * 4; for (let c = 0; c < 4; c++) { P.array[k + c] = P0[i + c]; Q.array[k + c] = Q0[i + c]; } } P.needsUpdate = Q.needsUpdate = true; g.instanceCount = count; }; return m;
 }
 vkMakeBanks = () => {
@@ -2789,39 +2765,6 @@ function vkAWake() {
 }
 { const d0 = vkDrawGlitter; vkDrawGlitter = () => { d0(); vkAWk.P.set(vkTr.P); vkAWk.part.value = Math.min(.4, vkTr.a.distanceTo(vkTr.last)); vkAWk.m.material.uniformsNeedUpdate = true; }; }
 
-/* ---------- the end: a sea of cloud to the horizon, under the great moon ----------
-   A wheel of rings round his place, fine near him and coarse far away. The moon stands before him, so the crests burn along their
-   edges and the troughs lie in blue shade; where the cloud is thin the lit village and the aurora glimmer through. */
-let vkASea = null, vkATow = null; const vkASeaU = { uRise: { value: 0 }, uC: { value: V() }, uL: vkAL, uMoon: null, uHz: vkHaze, uK: vkAK, uVa: { value: 1 } };
-function vkASeaMake() {
-  const hi = VR.tier.id === 'high', nr = vkAN(170, 60, 44), na = vkAN(270, 110, 80), r0 = vkAN(.5, 1.4, 2), gr = (() => { let a = 1.0001, b = 1.5; for (let i = 0; i < 40; i++) { const g = (a + b) / 2; (r0 * (Math.pow(g, nr) - 1) / (g - 1) > 1450) ? b = g : a = g; } return a; })(), P = new Float32Array((nr + 1) * (na + 1) * 3), ix = []; for (let i = 0, k = 0; i <= nr; i++) { const r = r0 * (Math.pow(gr, i) - 1) / (gr - 1); for (let j = 0; j <= na; j++, k += 3) { const a = (j + (i % 2) * .5) / na * TAU; P[k] = Math.cos(a) * r; P[k + 1] = 0; P[k + 2] = Math.sin(a) * r; if (i < nr && j < na) { const b = i * (na + 1) + j; ix.push(b, b + 1, b + na + 1, b + 1, b + na + 2, b + na + 1); } } }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(ix); vkASeaU.uMoon = Sky.u.uMoon;
-  const NZ = `float stp = 1.; float nz(vec2 p, float f){ return textureLod(uNoise, p * f, log2(max(stp * 210. * f, 1.))).g; } float bil(vec2 p, float f, float t){ float q = min(abs(nz(p + uTime * t / f, f) * 2. - 1.) * 1.4, 1.); return 1. - (1. - q) * (1. - q); }
-    float hg(vec2 p){ float r = length(p - uC.xz), far = smoothstep(500., 60., r), k = smoothstep(10., 85., r); stp = ${r0.toFixed(2)} + ${(gr - 1).toFixed(4)} * r; float b = smoothstep(.26, .68, nz(p, .00105)), q = .45 + .75 * b; float big = 6. * b + q * 7.5 * bil(p, .0043, .0007), mid = q * 6.5 * bil(p, .0118, -.0011) * (.35 + .65 * far);
-      float h = mix(4.6 + big * .32 + mid * .70, big + mid, k) + 3.2 * far * bil(p, .029, .0018); return h - 15.; }`;
-  vkASea = vkFree(g, new T.ShaderMaterial({ transparent: true, uniforms: vkAU(vkASeaU),
-    vertexShader: VK_A_HEAD + `uniform float uRise; uniform vec3 uC; varying vec3 vP, vNr; varying float vH, vO; ${NZ}
-      void main(){ vec2 p = position.xz + uC.xz; float r = length(position.xz), h = hg(p), e = max(.6, stp * .9); vO = (.46 + .54 * bil(p, .029, .0018)) * (.70 + .30 * bil(p, .0118, -.0011)); vNr = vec3(h - hg(p + vec2(e, 0.)), e, h - hg(p + vec2(0., e))); vH = h; vP = vec3(p.x, uC.y + mix(-46., h, uRise), p.y); vP.y -= r * r * .0000055; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
-    fragmentShader: VK_A_HEAD + `uniform vec3 uC, uL, uMoon, uHz; uniform float uK, uRise; varying vec3 vP, vNr; varying float vH, vO;
-      void main(){ vec3 e = vP - cameraPosition; float d = length(e); e /= d; float nf = smoothstep(260., 20., d); vec2 a = texture2D(uNoise, vP.xz * .031 + uTime * .0012).gb, b = texture2D(uNoise, vP.xz * .131 - uTime * .0022).gb; vec3 n = normalize(normalize(vNr) + vec3(a.x - .5, 0., a.y - .5) * .60 + vec3(b.x - .5, 0., b.y - .5) * .42 * nf);
-        vec3 mh = normalize(vec3(uMoon.x, .34, uMoon.z)); float l = clamp(dot(n, mh) * .55 + .42, 0., 1.); l = mix(l, smoothstep(0., 1., l), .6); float up = smoothstep(-13., 5., vH + (a.x - .5) * 7.), az = max(dot(normalize(vec3(e.x, 0., e.z)), normalize(vec3(uMoon.x, 0., uMoon.z))), 0.), wd = pow(az, 5.), rim = pow(1. - clamp(dot(n, -e), 0., 1.), 3.);
-        vec3 c = mix(vec3(.036, .052, .110), vec3(.225, .275, .46), l * (.25 + .75 * up)) * vO; c += vec3(.46, .47, .54) * pow(l, 2.6) * up * (.10 + .55 * wd) + vec3(.95, .86, .66) * rim * up * (.03 + .40 * wd) * smoothstep(.25, .8, l + .25);
-        /* light on the crests toward the moon, broken up like a path on water */
-        c += vec3(1., .88, .62) * pow(az, 60.) * pow(clamp(dot(n, normalize(mh - e)), 0., 1.), 14.) * up * .9;
-        c += (vec3(.02, .26, .17) * (.5 + .5 * sin(vP.x * .02 + vP.z * .013 + uTime * .06)) + vec3(.05, .07, .20) * (.5 - .5 * sin(vP.x * .017 - vP.z * .021 + uTime * .05))) * n.y * (.12 + .5 * up) * uK * .40 * vO;
-        /* and below, where it is thin, the lights of the valley */
-        float th = smoothstep(-4., -15., vH + (b.y - .5) * 5.), v1 = texture2D(uNoise, vP.xz * .0052 + .3).g; c += vec3(1., .46, .13) * th * smoothstep(.40, .66, v1) * (.10 + .75 * smoothstep(.52, .80, b.x)) * .9;
-        c = mix(c, uHz * 1.1 + vec3(.05, .06, .11) * (1. + 1.8 * wd), smoothstep(90., 1100., d) * .92); gl_FragColor = vec4(c, smoothstep(1500., 1050., d)); }` }), -5); vkASea.visible = false; village.scene.add(vkASea);
-  /* towers of cloud on the horizon, and three veils that drift before the moon */
-  if (!hi) return; const L = [], keep = seed; seed = 4242; for (let k = 0; k < 11; k++) { const a = k / 11 * TAU + R(-.2, .2), D = R(170, 330), w = R(.8, 1.5); if (Math.abs(Math.cos(a)) > .93) continue; for (let i = 0; i < 9; i++) { const u = R(-1, 1), y = Math.pow(R(), 1.3); L.push([Math.sin(a) * D + Math.cos(a) * u * 34 * w * (1 - y * .7), -9 + y * 46 * w, -Math.cos(a) * D + Math.sin(a) * u * 34 * w * (1 - y * .7), mix(19, 9, y) * w, -99, R(), .92, 0]); } }
-  for (let i = 0; i < 120; i++) { const a = R(TAU), D = 13 + 120 * Math.pow(R(), 1.6), r = R(2.2, 4.4) * (1 + D * .012); L.push([Math.sin(a) * D, -r * R(.25, .6), -Math.cos(a) * D, r, -999, R(), .60, -1]); } seed = keep; vkATow = vkASorted(L, 5, 900, NZ); vkATow.material.uniforms.uFade.value = 0; vkATow.visible = false; village.scene.add(vkATow);
-}
-function vkASeaStep(dt) {
-  const on = !!VR.im && scene === village.scene && (G.mode === 'moon' || G.mode === 'end'), sh = on && Mn.sh, U_ = vkASeaU; vkASea.visible = on; if (vkATow) vkATow.visible = on; if (!on) return; const e = VR.me.eye, s = sleigh.root.position; U_.uRise.value = Mn.sh ? 1 : sstep(.2, 3.6, Mn.t);
-  U_.uC.value.set(e.x, Mn.sh ? Mn.c.y - 6.2 : s.y - 13, e.z); vkASea.position.set(0, 0, 0); if (vkATow) { const u = vkATow.material.uniforms; u.uC.value.copy(U_.uC.value); u.uFade.value = damp(u.uFade.value, sh ? 1 : 0, 1.5, dt); u.uAt.value.set(e.x, U_.uC.value.y, e.z); vkA1.copy(e).sub(u.uAt.value); vkATow.order(vkA1, vkATow.geometry.attributes.aP.count); }
-}
-const vkA1 = V();
-
 /* ---------- the take-off: snow thrown up by the runners, and then the woods from above, tree by tree, to the edge of the night ---------- */
 let vkATop = null, vkAFlo = null, vkAPl = null; const vkAPlu = { uZ: { value: 0 }, uV: { value: 0 }, uOn: { value: 0 } };
 function vkATakeoff() {
@@ -2845,7 +2788,7 @@ function vkATakeStep(dt) {
 { const o0 = Bits.one; Bits.one = function (k, x, y, z, a, b, c, s, t, col) { return o0.call(this, k, x, y, z, a, b, c, k === 4 && vkRiding() ? s * .5 : s, t, col); }; }
 /* ---------- all of it is made with the rest of the flight, and looked after once a frame ---------- */
 { const l0 = vkFlyLoad; vkFlyLoad = () => {
-  l0(); const S = vkAStars(), C = vkACurtains(); vkASets.stars = S; vkASets.cloth = C; [forest.scene, village.scene].forEach((sc, i) => { S[i].userData.halo = 1; sc.add(S[i], C[i]); }); vkAFountain(); vkAWake(); vkASeaMake(); vkATakeoff(); if (vkSeaW) vkSeaW.removeFromParent();
+  l0(); const S = vkAStars(), C = vkACurtains(); vkASets.stars = S; vkASets.cloth = C; [forest.scene, village.scene].forEach((sc, i) => { S[i].userData.halo = 1; sc.add(S[i], C[i]); }); vkAFountain(); vkAWake(); vkATakeoff();
   village.scene.traverse(o => { const m = o.material; if (m && m.isShaderMaterial && m.vertexShader.includes('l * 9.5')) { const f = m.fragmentShader; m.fragmentShader = f.replace('mix(vec3(.5, .54, .66), col, .3 + .7 * uTrip * uGent), al)', 'mix(mix(vec3(1.05, .62, .30), vec3(.30, .34, .46), smoothstep(0., .22, vU.y)), col, .16 * uTrip * uGent), al * .62 * (.55 + .9 * texture2D(uNoise, vec2(vU.x * .35 + vS, vU.y * 1.1 - uTime * .05)).g))'); if (f === m.fragmentShader) console.warn('VR: the smoke was not found'); } });
   if (vkBeams) { const m = vkBeams.material; vkBeams.material = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: Object.assign({}, m.uniforms, { uFar: { value: 95 }, uThin: vkAThin }), vertexShader: VK_A_BEAM[0], fragmentShader: VK_A_BEAM[1] }); }
 }; }
@@ -2856,10 +2799,195 @@ function vkATakeStep(dt) {
   const L = vkAL.value; if (Mn.sh && (G.mode === 'moon' || G.mode === 'end')) L.set(Mn.dir.x * .8, .5, Mn.dir.z * .8).normalize(); else L.copy(Sky.u.uMoon.value).addScaledVector(vkUpY, .35).normalize();
   if (vkBanks && VR.persp === 'god') { const u = vkBanks.material.uniforms.uFade; u.value = Math.min(u.value, .40); }
   if (vkBanks && vkBanks.visible) vkBanks.order(e, VR.im ? vkBanks.userData.all : vkBanks.userData.hill); vkAWk.m.visible = vkGlit.visible; { const u = vkAWk.m.material.uniforms; u.uGo.value = vkAir.go; u.uK.value = vkGlit.material.uniforms.uK.value; }
-  vkASeaStep(dt); vkATakeStep(dt);
+  vkATakeStep(dt);
   /* the take-off: flakes that wind round his way, faster as he runs */
   { const w = vkASnow[0], f = G.mode === 'launch' && scene === forest.scene; w.visible = f && (VR.im || VR.tier.id === 'high'); if (f) { const u = w.material.uniforms, v = Lq.v || 0; u.uGo.value += v * dt; u.uO.value.copy(sleigh.root.position); u.uK.value = damp(u.uK.value, clamp(v / 9 + .15), 2, dt); u.uSw.value = sstep(.6, 3, Lq.t) * 1.0; } }
 }; }
+
+/* ---------- A sea of cloud by moonlight ----------
+   Three things make a hill of vapour look like vapour and not like a boulder. Light goes through it: so for every point the way of
+   the moonlight through the cloud was measured once, and lies in a picture beside its height. Its edges are not edges: where a crest
+   turns away from the eyes it thins out, and what lies behind shows through. And it has no bottom: hollows fill up with blue mist.
+   The tops are built the way they grow, bubble upon bubble upon bubble.
+   All of it is measured from the place of the last picture: q.x metres to the right of the moon, q.y metres toward it. */
+const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0 };
+{
+  const NB = vkNb, U_ = NB.u = { uTile: { value: null }, uC: { value: V() }, uR: { value: new T.Vector2(1, 0) }, uF: { value: new T.Vector2(0, -1) }, uE: { value: new T.Vector2() }, uDr: { value: new T.Vector4() }, uLv: { value: 0 }, uSl: { value: new T.Vector4(0, 24, 3, 0) }, uWk: { value: new T.Vector4(0, 0, 0, 0) }, uAp: { value: new T.Vector4(0, 24, 30, 170) }, uGl: { value: 1 }, uNr: { value: 8 } };
+
+  /* --- one tile of cloud tops, S by S. Red: how much moonlight comes through to this point (the moon stands toward the first row).
+         Green: how open it lies to the sky. Blue: its height, full scale is a ninth of the tile's width. Alpha: a finer grain of vapour --- */
+  const HI = .112; async function tile(S) {
+    const rest = () => VR.breath ? VR.breath() : 0, M_ = S - 1, H = new Float32Array(S * S), lat = {}, own = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, r = own(4711);
+    const nz = (u, v, f, k) => { const key = f * 100 + k; let L = lat[key]; if (!L) L = lat[key] = new Float32Array(f * f).map(own(k * 7919 + f)); u = (u - Math.floor(u)) * f; v = (v - Math.floor(v)) * f; const x = u | 0, y = v | 0, a = u - x, b = v - y, i = a * a * (3 - 2 * a), j = b * b * (3 - 2 * b), X = (x + 1) % f, Y = (y + 1) % f; return mix(mix(L[(y % f) * f + x % f], L[(y % f) * f + X], i), mix(L[Y * f + x % f], L[Y * f + X], i), j); };
+    const fb = (u, v, f, k) => nz(u, v, f, k) * .55 + nz(u, v, f * 2, k + 1) * .29 + nz(u, v, f * 4, k + 2) * .16;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) H[y * S + x] = .020 * fb(x / S, y / S, 4, 3);
+    /* a soft cap: middle, reach, where it sits, how high it stands, how softly it joins what is there */
+    const puff = (cx, cy, r, z, h, k) => { const rr = Math.ceil(r), r2 = r * r; for (let y = -rr; y <= rr; y++) { const Y = ((cy + y + S | 0) & M_) * S, w = Math.floor(Math.sqrt(Math.max(0, r2 - y * y))); for (let x = -w; x <= w; x++) { const d = 1 - (x * x + y * y) / r2; if (d <= 0) continue; const i = Y + ((cx + x + S | 0) & M_), a = H[i], b = z + h * (.45 * Math.sqrt(d) + .55 * d * (2 - d)), e = k - Math.abs(a - b); H[i] = (a > b ? a : b) + (e > 0 ? e * e / (4 * k) : 0); } } };
+    const at = (x, y) => H[((y + S | 0) & M_) * S + ((x + S | 0) & M_)], gap = (a, b) => { const d = Math.abs(a - b); return Math.min(d, S - d); }, heaps = []; await rest();
+    /* the cover: domes as close as eggs in a nest, wide ones and small ones, each growing out of what is there. Then bubbles on them, and bubbles on the bubbles */
+    let guard = 0; while (heaps.length < 420 && guard++ < 14000) { const k = guard / 14000, u = r(), v = r(), q = S * mix(.075, .018, Math.pow(k, .42)) * mix(.75, 1.25, r()); if (heaps.some(p => Math.hypot(gap(p[0], u * S), gap(p[1], v * S)) < (p[2] + q) * .72)) continue; heaps.push([u * S, v * S, q, fb(u, v, 3, 11)]); }
+    heaps.sort((a, b) => b[2] - a[2]); await rest(); for (const [x, y, q, m] of heaps) puff(x, y, q * 1.45, at(x, y) - q / S * .20, q / S * mix(.42, .74, r()) * (.45 + 1.1 * m), q / S * .30); await rest();
+    for (const [x, y, q, m] of heaps) { const n2 = Math.round((5 + r() * 7) * (.3 + 1.4 * m)); for (let i = 0; i < n2; i++) { const a = r() * TAU, d = q * Math.sqrt(r()) * 1.05, s = q * mix(.26, .56, r()), X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d; puff(X, Y, s, at(X, Y) - s / S * .34, s / S * mix(.50, .74, r()), s / S * .24);
+        if (s < 6 || m < .42) continue; const n3 = 4 + (r() * 6 | 0); for (let j = 0; j < n3; j++) { const b = r() * TAU, e = s * Math.sqrt(r()) * 1.02, w = s * mix(.24, .46, r()), X3 = X + Math.cos(b) * e, Y3 = Y + Math.sin(b) * e; if (w > 2) puff(X3, Y3, w, at(X3, Y3) - w / S * .36, w / S * .66, w / S * .22); } } }
+    await rest();
+    /* no bubble is a circle: the whole sheet is pulled about a little */
+    { const O = H.slice(), n = 128, W = [0, 1].map(k => { const A = new Float32Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) A[y * n + x] = ((nz(x / n, y / n, 9, 31 + k) - .5) * .020 + (nz(x / n, y / n, 29, 41 + k) - .5) * .010) * S; return A; }), q = n / S, look = (A, x, y) => { const X = x | 0, Y = y | 0, a = x - X, b = y - Y, x1 = (X + 1) % n, y1 = (Y + 1) % n; return (A[Y * n + X] * (1 - a) + A[Y * n + x1] * a) * (1 - b) + (A[y1 * n + X] * (1 - a) + A[y1 * n + x1] * a) * b; };
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x + look(W[0], x * q, y * q) + S, v = y + look(W[1], x * q, y * q) + S, X = u | 0, Y = v | 0, a = u - X, b = v - Y, x0 = X & M_, x1 = (X + 1) & M_, y0 = (Y & M_) * S, y1 = ((Y + 1) & M_) * S; H[y * S + x] = (O[y0 + x0] * (1 - a) + O[y0 + x1] * a) * (1 - b) + (O[y1 + x0] * (1 - a) + O[y1 + x1] * a) * b; } }
+    await rest();
+    /* a blur of any width at the same price */
+    const blur = (A, q) => { const B = new Float32Array(S * S), O = new Float32Array(S * S), w = 1 / (2 * q + 1), c = new Float32Array(S); for (let y = 0; y < S; y++) { const Y = y * S; let s = 0; for (let x = -q; x <= q; x++) s += A[Y + (x & M_)]; for (let x = 0; x < S; x++) { B[Y + x] = s * w; s += A[Y + ((x + q + 1) & M_)] - A[Y + ((x - q) & M_)]; } } for (let y = -q; y <= q; y++) { const Y = (y & M_) * S; for (let x = 0; x < S; x++) c[x] += B[Y + x]; } for (let y = 0; y < S; y++) { const Y = y * S, a = ((y + q + 1) & M_) * S, b = ((y - q) & M_) * S; for (let x = 0; x < S; x++) { O[Y + x] = c[x] * w; c[x] += B[a + x] - B[b + x]; } } return O; };
+    /* moonlight, from four heights of the great disc. s: the highest line of shade that falls here from the crests before it. The deeper below it, the darker, and shade spreads sideways as it goes */
+    const L0 = new Float32Array(S * S); let s = new Float32Array(S), z = new Float32Array(S); for (const [m, w] of [[.09, .30], [.20, .32], [.38, .24], [.66, .14]]) { const q = m / S, len = .0052 * (1 + 1.5 * m); s.fill(-9); for (let k = 0; k < S * 1.6; k++) { const Y = (k & M_) * S, on = k >= S * .6; for (let x = 0; x < S; x++) { const v = (s[(x - 1) & M_] + s[(x + 1) & M_]) * .22 + s[x] * .56 - q, h = H[Y + x]; z[x] = v > h ? v : h; if (on && k < S * 1.6) L0[Y + x] += w * Math.exp((h - z[x]) / len); } const t = s; s = z; z = t; } await rest(); }
+    const L1 = blur(L0, Math.round(S * .004)), L2 = blur(L0, Math.round(S * .024)), ra = Math.round(S * .005), rb = Math.round(S * .016), rc = Math.round(S * .045), b1 = blur(H, ra), b2 = blur(H, rb), b3 = blur(H, rc), hs = blur(blur(H, Math.round(S * .005)), Math.round(S * .004)), px = new Uint8Array(S * S * 4); await rest();
+    const c8 = v => v < 0 ? 0 : v > 1 ? 255 : v * 255 + .5 | 0; for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { const h = H[i], o = i * 4; px[o] = c8(.50 * L0[i] + .26 * L1[i] + .30 * L2[i]); px[o + 1] = c8(.55 + .26 * (h - b1[i]) / .005 + .30 * (h - b2[i]) / .016 + .34 * (h - b3[i]) / .045); px[o + 2] = c8(hs[i] / HI); px[o + 3] = c8(fb(x / S, y / S, 32, 21) * 1.5 - .25); }
+    const t = new T.DataTexture(px, S, S, T.RGBAFormat, T.UnsignedByteType); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.colorSpace = T.NoColorSpace; t.anisotropy = VR.tier.id === 'high' ? 8 : 2; t.needsUpdate = true; U_.uTile.value = t; return t;
+  }
+
+  const SPIRE = [38.5, 86, 79, .507];   /* the church: x and y on the sea, how far from him, and at what angle beside the moon */
+  /* --- what every shader of the sea shares --- */
+  const N1 = 330, N2 = 61;   /* how wide the tile lies, in metres: once for the great heaps, once for the small ones on them */
+  const KIT = SMALL_GLSL + `uniform sampler2D uTile, uNoise; uniform vec3 uC, uMoon, uHz; uniform vec2 uR, uF, uE; uniform vec4 uDr, uSl, uWk, uAp; uniform float uMoonS, uLv, uK, uGl, uFd, uNr;
+    vec2 toQ(vec2 w){ w -= uC.xz; return vec2(dot(w, uR), dot(w, uF)); }
+    vec2 uv1(vec2 q){ return mat2(.956, .292, -.292, .956) * vec2(q.x, -q.y) * ${(1 / N1).toFixed(6)} + uDr.xy; }
+    vec2 uv2(vec2 q){ return mat2(.970, -.242, .242, .970) * vec2(q.x, -q.y) * ${(1 / N2).toFixed(6)} + uDr.zw; }
+    /* how much of the great heaps stands here: low and thin where the sleigh flies, all of it far off */
+    float far1(vec2 q){ return smoothstep(uAp.z, uAp.w, length(q - uAp.xy)); }
+    /* the runners' two lines on their way round before the moon. x: metres beside the way, y: how much of a round ago, z: how deep they went */
+    vec3 wake(vec2 q){ vec2 ab = vec2(${vkOval.a.toFixed(2)}, ${vkOval.b.toFixed(2)}), w = (q - vec2(0., 31.)) / ab; float p = max(length(w), .05), s = (p - 1.) * p / length(w / ab), th = atan(w.x, -w.y), ag = fract((uWk.x - th) / 6.28319); return vec3(s, ag, uWk.z * step(ag * 62., uWk.y) * smoothstep(0., .012, ag) * exp(-ag * 3.4)); }
+    float rut(vec3 k){ float w = .20 + k.y * 1.3, a = abs(k.x), x = (a - .60) / w, y = (a - 1.25 - k.y) / (.42 + k.y); return k.z * (exp(-y * y) * .30 - exp(-x * x) * .62 * (.2 / w + .3)); }
+    /* blue night, and moonlight that comes through. l: how much of it, o: how open to the sky, m: how much of it is thrown his way */
+    vec3 vapour(float l, float o, vec2 m){ return mix(vec3(.007, .016, .046), vec3(.032, .066, .165), o) + vec3(.002, .022, .020) * uK * o + mix(vec3(.40, .55, .95), vec3(1.02, .94, .76), m.y) * l * l * l * m.x; }
+    /* the lamps of the village shine up through the cloud round the spire */
+    vec3 glow(vec2 q){ vec2 p = q - vec2(${SPIRE[0].toFixed(1)}, ${SPIRE[1].toFixed(1)}); float r = dot(p, p); if (r > 3600.) return vec3(0.); float n = texture2D(uNoise, q * .021 + .3).g; return vec3(1., .43, .115) * uGl * (exp(-r / 60.) * .30 + exp(-r / 700.) * .36 * smoothstep(.40, .66, n)); }
+    /* most of it goes on the way it came, so it is brightest toward the moon, and a path of it lies on the sea */
+    vec2 thrown(vec3 e){ float a = max(dot(e, normalize(vec3(uF.x, .16, uF.y))), 0.), p = dot(normalize(e.xz + 1e-5), uF), w = exp((p - 1.) * 34.) * smoothstep(-1., -.10, e.y); return vec2(.14 + .30 * a * a * a + .95 * pow(a, 16.) + .34 * w, min(a * a * .8 + w * .5, 1.)); }
+    vec3 veil(vec3 c, float d, vec3 e){ vec3 hz = uHz * .95 + vec3(.40, .38, .34) * pow(max(dot(e, normalize(vec3(uF.x, .16, uF.y))), 0.), 12.) * .7; return mix(c, hz, (1. - exp(-pow(d / 640., 1.35))) * .95); }
+  `;
+  const kitU = o => smallU({ ...U_, uMoon: Sky.u.uMoon, uMoonS: Sky.u.uMoonS, uHz: vkHaze, uK: vkAK, uFd: vkAFd, ...o });
+
+  /* --- the open sea: a wheel of rings round him, fine near his feet and coarse far away. The farthest ring is painted first, so that every
+         crest may be thin at its edge and what lies behind it is already there --- */
+  function wheel(nr, na, r0, end) { const top = ring(nr, na, r0, end, 0), low = ring(60, 72, 6, end, top.n), P = new Float32Array(top.P.length + low.P.length), ix = new Uint32Array(low.ix.length + top.ix.length); P.set(top.P); for (let k = 1; k < low.P.length; k += 3) low.P[k] *= -1; P.set(low.P, top.P.length); ix.set(low.ix); ix.set(top.ix, low.ix.length); const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(new T.BufferAttribute(ix, 1)); return g; }
+  function ring(nr, na, r0, end, from) {
+    const g_ = (() => { let a = 1.0001, b = 1.6; for (let i = 0; i < 44; i++) { const g = (a + b) / 2; r0 * (Math.pow(g, nr) - 1) / (g - 1) > end ? b = g : a = g; } return a; })(), P = new Float32Array((nr + 1) * (na + 1) * 3), ix = new Uint32Array(nr * na * 6); let n = 0;
+    for (let i = 0, k = 0; i <= nr; i++) { const r = r0 * (Math.pow(g_, i) - 1) / (g_ - 1), s = Math.max(r0 * Math.pow(g_, i), r * TAU / na); for (let j = 0; j <= na; j++, k += 3) { const a = (j + (i & 1) * .5) / na * TAU; P[k] = Math.sin(a) * r; P[k + 1] = s; P[k + 2] = Math.cos(a) * r; } }
+    for (let i = nr - 1; i >= 0; i--) for (let j = 0; j < na; j++) { const b = from + i * (na + 1) + j, c = b + na + 1; ix[n++] = b; ix[n++] = b + 1; ix[n++] = c; ix[n++] = b + 1; ix[n++] = c + 1; ix[n++] = c; }
+    return { P, ix, n: (nr + 1) * (na + 1) };
+  }
+  const H1 = (N1 * HI).toFixed(2), H2 = (N2 * HI).toFixed(2);
+  const HG = `
+    float hT(vec2 uv, float f, float sp){ return textureLod(uTile, uv, log2(max(sp * f, 1.))).b; }
+    float am(float e1){ return mix(.46, .80, e1); }
+    /* the height of the cloud over its own level. x: the great shapes, y: the small ones on them. sp: how far apart the corners stand here */
+    vec2 hg(vec2 q, float sp){ float e1 = far1(q), a = hT(uv1(q), ${(1024 / N1).toFixed(3)}, sp), b = hT(uv2(q), ${(1024 / N2).toFixed(3)}, sp), n = textureLod(uNoise, q * .0016 + .21, 0.).g; return vec2((n - .5) * mix(2., 14., e1) + (a - .34) * ${H1} * mix(.05, .62, e1), (b - .30) * ${H2} * am(e1)); }`;
+  function seaMake() {
+    const hi = VR.tier.id === 'high', m = new T.ShaderMaterial({ transparent: true, defines: { STEPS: hi ? 8 : 1 }, uniforms: kitU({}),
+      /* the wheel is a loose cover a hand's breadth over the cloud. What he sees begins under it */
+      vertexShader: KIT + HG + `varying vec3 vP; varying vec4 vQ; varying vec4 vM;
+        void main(){ vec2 q = position.xz + uE; float lo = step(position.y, 0.), sp = abs(position.y), e = max(sp, .8), r = length(position.xz), lift = lo > .5 ? -4. - .02 * r : .28 + .30 * sp, w1 = max(sp, .25); vec2 h = hg(q, sp), hx = hg(q + vec2(e, 0.), sp), hy = hg(q + vec2(0., e), sp);
+          /* over a steep flank the cover follows the highest point near by, so that it never cuts into the cloud */
+          h.y = max(max(h.y, max(hg(q + vec2(w1, 0.), sp).y, hg(q - vec2(w1, 0.), sp).y)), max(hg(q + vec2(0., w1), sp).y, hg(q - vec2(0., w1), sp).y));
+          vM = vec4(h.x, (hx.x - h.x) / e, (hy.x - h.x) / e, 0.); vQ = vec4(q, h.x + h.y * (1. - lo) + lift, position.y); vec2 w = uC.xz + uR * q.x + uF * q.y; vP = vec3(w.x, uLv + vQ.z - r * r * .0000060, w.y); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
+      fragmentShader: KIT + `varying vec3 vP; varying vec4 vQ; varying vec4 vM; float am(float e1){ return mix(.46, .80, e1); }
+        float G3(float s){ return s < 0. ? 0. : s < 1. ? s * s * s * .33333 : s - .66667; }
+        void main(){ vec3 e = vP - cameraPosition; float d = length(e); e /= d; vec2 q = vQ.xy, eq = vec2(dot(e.xz, uR), dot(e.xz, uF)), m = thrown(e), u0 = uv2(q), du = uv2(q + eq) - u0; float e1 = far1(q), A2 = am(e1) * ${H2}; if (vQ.w < 0.) { gl_FragColor = vec4(veil(vapour(.58, .45, m), d, e), 1.); return; }
+          vec4 a = texture2D(uTile, uv1(q)); float g = texture2D(uTile, u0 * 3.7 + uDr.yx * 2.).a - .5, lift = .28 + .30 * vQ.w; vec2 v = texture2D(uNoise, vec2(q.x * .016 + q.y * .006, q.y * .058) + uDr.zw * 3.).gb;
+          float th = (1. - e1) * (v.x * .7 + v.y * .5 - .60), la = mix(.86, a.r, .12 + .88 * e1) + th * .75, oa = mix(.60, a.g, .15 + .85 * e1) + th * .8, soft = 1.05 + .012 * d, H0 = vM.x + rut(wake(q)) + g * .55 * smoothstep(190., 90., d) - .30 * A2, sl = dot(vM.yz, eq);
+          /* a short way into it, along his look: the vapour thickens softly under its surface, and a thin crest is left again on its far side.
+             Between two looks into the picture the cloud is taken as a straight slope and summed up exactly, so that no steps show */
+          float dt = min((lift * 1.6 + soft * 1.05) / max(-e.y, .11), 6.5 + .045 * d) / float(STEPS), al = 0., lod = max(0., log2(d * ${(1024 / N2 * .0011).toFixed(5)}) + .4), t = -dt * .8 * texture2D(uNoise, q * exp2(floor(log2(1.4 / d)))).r, s0, s1; vec3 c = vec3(0.); vec4 b0 = textureLod(uTile, u0 + du * t, lod), b1; s0 = (H0 + sl * t + b0.b * A2 - vQ.z - e.y * t) / soft;
+          for (int i = 0; i < STEPS; i++) { t += dt; b1 = textureLod(uTile, u0 + du * t, lod); s1 = (H0 + sl * t + b1.b * A2 - vQ.z - e.y * t) / soft; float ds = s1 - s0, x1 = clamp(s1, 0., 1.), in_ = abs(ds) > .01 ? (G3(s1) - G3(s0)) / ds : x1 * x1, k = 1. - exp(-in_ * 2.6 * dt), w = mix(s0 < 0. && ds > 0. ? min(-s0 / ds, 1.) : 0., 1., .30); vec4 b = mix(b0, b1, w);
+            c += (1. - al) * k * vapour(la * b.r * (.60 + .40 * exp(-max(mix(s0, s1, w), 0.))), oa * .5 + b.g * .5, m); al += (1. - al) * k; s0 = s1; b0 = b1; }
+          /* and where it goes on down inside the loose cover it will meet the cloud a little farther on: nothing is left open there */
+          c = mix(vapour(la * (.35 + .5 * b1.r), .5 * oa + .5 * b1.g, m), c / max(al, .001), smoothstep(.0, .5, al)); al = mix(al, 1., smoothstep(-1., -.45, s1 * soft / lift)); c += glow(q) * (.45 + .8 * (1. - b0.g));
+          c = veil(c, d, e); al *= smoothstep(1500., 1050., d) * smoothstep(.14, .42, d / uNr); if (al < .015) discard; gl_FragColor = vec4(c, al); }` });
+    m.userData.vr = { cut: false }; m.name = 'cloud sea'; const o = NB.sea = vkFree(hi ? wheel(330, 460, .30, 1480) : wheel(vkAN(1, 74, 50), vkAN(1, 120, 84), 1.2, 1480), m, -5); o.visible = false; village.scene.add(o);
+  }
+  /* --- heaps: real shapes that stand out of the sea, the near ones low, the far ones like towers. Each is a clump of balls with balls
+         on them, seen from its middle, so that it needs only the half that he sees. How much moonlight comes through is worked out for
+         three places of the moon: behind it, to its left and to its right --- */
+  const own = k => () => { k = k + 0x6D2B79F5 | 0; let t = Math.imul(k ^ k >>> 15, 1 | k); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const A0 = -1.95, A1 = 1.95, E0 = -.30, E1 = Math.PI / 2;
+  function heap(no, nA, nE, tall) {
+    const r = own(no * 977 + 5), rr = (a, b) => a + (b - a) * r(), B = new Float32Array(nA * nE).fill(.05), dA = (A1 - A0) / (nA - 1), dE = (E1 - E0) / (nE - 1);
+    /* a ball at x y z (z: toward him), seen from the middle: the farthest point of it on every line */
+    const ball_ = (x, y, z, q, k) => { const l2 = x * x + y * y + z * z, l = Math.sqrt(l2), ar = l > q ? Math.asin(q / l) : 4, ec = l > 1e-4 ? Math.asin(y / l) : 0, ac = Math.atan2(x, z), j0 = Math.max(0, Math.floor((ec - ar - E0) / dE)), j1 = Math.min(nE - 1, Math.ceil((ec + ar - E0) / dE)); for (let j = j0; j <= j1; j++) { const e = E0 + j * dE, ce = Math.cos(e), se = Math.sin(e), w = ar > 1.2 || ce < .25 ? 9 : ar / Math.max(ce, .05) * 1.3; const i0 = Math.max(0, Math.floor((ac - w - A0) / dA)), i1 = Math.min(nA - 1, Math.ceil((ac + w - A0) / dA)); for (let i = i0; i <= i1; i++) { const a = A0 + i * dA, b = x * Math.sin(a) * ce + y * se + z * Math.cos(a) * ce, d = b * b - l2 + q * q; if (d <= 0) continue; const v = b + Math.sqrt(d), o = j * nA + i, u = B[o]; if (v <= 0) continue; const f = k - Math.abs(u - v); B[o] = (u > v ? u : v) + (f > 0 ? f * f / (4 * k) : 0); } } };
+    const n0 = 5 + (r() * 3 | 0); for (let i = 0; i < n0; i++) { const x = (i / (n0 - 1) * 2 - 1) * .72 + rr(-.1, .1); ball_(x, rr(.0, .14) + (1 - Math.abs(x)) * .16 * tall, rr(-.22, .22), rr(.27, .42) * (1.12 - .4 * Math.abs(x)), .09); } for (let i = 0; i < 2 + tall * 2; i++) { const u = r(); ball_(rr(-.42, .42) * (1 - u * .55), (.24 + .62 * u) * tall, rr(-.15, .12), rr(.21, .34) * (1.05 - .3 * u), .08); }
+    /* no gaps between lobe and lobe: from every far point the shape falls off gently to its neighbours */
+    for (let z = 0; z < 2; z++) { const cA = i => 1 - 1.15 * dA * Math.max(.3, Math.cos(E0 + i * dE)), cE = 1 - 1.15 * dE; for (let j = 0; j < nE; j++) { const f = cA(j), o = j * nA; for (let i = 1; i < nA; i++) B[o + i] = Math.max(B[o + i], B[o + i - 1] * f); for (let i = nA - 2; i >= 0; i--) B[o + i] = Math.max(B[o + i], B[o + i + 1] * f); } for (let i = 0; i < nA; i++) { for (let j = 1; j < nE; j++) B[j * nA + i] = Math.max(B[j * nA + i], B[(j - 1) * nA + i] * cE); for (let j = nE - 2; j >= 0; j--) B[j * nA + i] = Math.max(B[j * nA + i], B[(j + 1) * nA + i] * cE); } }
+    const on = (q, sink, k) => { const j = Math.min(nE - 1, r() * nE * .93 | 0), i = r() * nA | 0, e = E0 + j * dE, a = A0 + i * dA, d = B[j * nA + i] - q * sink; ball_(Math.sin(a) * Math.cos(e) * d, Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d, q, k); };
+    for (let i = 0; i < 46; i++) on(rr(.13, .25), .42, .04); for (let i = 0; i < 120; i++) on(rr(.06, .12), .38, .022); for (let i = 0; i < 300; i++) on(rr(.03, .062), .34, .012);
+    const n = nA * nE, P = new Float32Array(n * 3), C = new Uint8Array(n * 4), ix = []; for (let j = 0, k = 0; j < nE; j++) for (let i = 0; i < nA; i++, k++) { const e = E0 + j * dE, a = A0 + i * dA, d = B[k]; P[k * 3] = Math.sin(a) * Math.cos(e) * d; P[k * 3 + 1] = Math.sin(e) * d; P[k * 3 + 2] = Math.cos(a) * Math.cos(e) * d; }
+    for (let j = 0; j < nE - 1; j++) for (let i = 0; i < nA - 1; i++) { const a = j * nA + i, b = a + nA; ix.push(a, a + 1, b, b, a + 1, b + 1); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(ix); g.computeVertexNormals();
+    /* how open: against the mean of its neighbours. And the light: a walk toward the moon, counting how much cloud lies on the way */
+    const mean = (w) => { const O = new Float32Array(n); for (let j = 0; j < nE; j++) for (let i = 0; i < nA; i++) { let s = 0, c = 0; for (let y = -w; y <= w; y++) for (let x = -w; x <= w; x++) { const J = j + y, I = i + x; if (J < 0 || I < 0 || J >= nE || I >= nA) continue; s += B[J * nA + I]; c++; } O[j * nA + i] = s / c; } return O; }, m1 = mean(2), m2 = mean(5);
+    const rad = (x, y, z) => { const l = Math.hypot(x, y, z); if (y < -.12 * 1) return 0; let a = Math.abs(Math.atan2(x, z)); if (a > A1) a = Math.PI - a; a = x < 0 ? -a : a; const e = Math.asin(y / l), i = Math.min(nA - 1, Math.max(0, Math.round((a - A0) / dA))), j = Math.min(nE - 1, Math.max(0, Math.round((e - E0) / dE))); return B[j * nA + i] - l; }, Ls = [[0, .26, -.966], [-.93, .26, -.26], [.93, .26, -.26]], c8 = v => v < 0 ? 0 : v > 1 ? 255 : v * 255 + .5 | 0;
+    for (let k = 0; k < n; k++) { const x = P[k * 3], y = P[k * 3 + 1], z = P[k * 3 + 2]; for (let q = 0; q < 3; q++) { const L = Ls[q]; let th = 0, st = .035, t = .02; for (let s = 0; s < 11; s++) { t += st; const v = rad(x + L[0] * t, y + L[1] * t, z + L[2] * t); if (v > 0) th += st * Math.min(1, v * 14); st *= 1.17; } C[k * 4 + q] = c8(Math.exp(-th / .15)); } C[k * 4 + 3] = c8(.60 + (B[k] - m1[k]) * 5 + (B[k] - m2[k]) * 2.6); }
+    return { P, N: g.attributes.normal.array, C, ix, n };
+  }
+  /* where they stand: x and y on the sea, half their width, how tall, which shape. Before the moon they stay low */
+  function field() {
+    const r = own(88), rr = (a, b) => a + (b - a) * r(), L = [], ex = 0, ey = 17, put = (D0, D1, n, w0, w1, h) => { for (let i = 0, g = 0; i < n && g < 900; g++) { const a = (i + rr(-.45, .45)) / n * TAU, D = rr(D0, D1), x = ex + Math.sin(a) * D, y = ey + Math.cos(a) * D, w = rr(w0, w1) * (.7 + .6 * (D - D0) / (D1 - D0)), az = a > Math.PI ? a - TAU : a, front = Math.exp(-az * az / .24); if (D < 150 && Math.hypot(x - SPIRE[0], y - SPIRE[1]) < w + 9) { i++; continue; } if (Math.hypot(x / (vkOval.a + 5.5 + w), (y - 31) / (vkOval.b + 5.5 + w)) < 1) { i++; continue; } if (L.some(q => Math.hypot(q[0] - x, q[1] - y) < (q[2] + w) * .55)) continue; L.push([x, y, w, h * rr(.7, 1.25) * mix(1, .52, front) * (D < SPIRE[2] ? mix(1, .35, Math.exp(-Math.pow(az - SPIRE[3], 2) / .012)) : 1), L.length, D]); i++; } };
+    put(17, 33, 13, 2.4, 4.6, .62); put(34, 78, 26, 4.5, 10, .74); put(84, 190, 21, 12, 25, .95); put(210, 420, 22, 30, 58, 1.15); put(460, 800, 17, 60, 105, 1.3); return L.sort((a, b) => b[5] - a[5]);
+  }
+  async function heapsMake() {
+    const hi = VR.tier.id === 'high'; if (!hi) return; const F = field(), kinds = [], K_ = 7, rest = () => VR.breath ? VR.breath() : 0; for (let k = 0; k < K_ * 2; k++) { kinds.push(heap(k % K_, k < K_ ? 84 : 58, k < K_ ? 50 : 35, k % 2 ? 1.15 : .75)); await rest(); }
+    let nv = 0, ni = 0; const pickK = (f, i) => kinds[i % K_ + (f[5] > 200 ? K_ : 0)]; F.forEach((f, i) => { const h = pickK(f, i); nv += h.n; ni += h.ix.length; });
+    const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), W = new Float32Array(nv * 3), ix = new Uint32Array(ni); let v = 0, q = 0; const orders = new Map();
+    F.forEach((f, i) => { const h = pickK(f, i), [x, y, w, tall] = f, ex = 0, ey = 17, a = Math.atan2(x - ex, y - ey), s = Math.sin(a), c = Math.cos(a), fl = i % 3 === 1 ? -1 : 1, wb = Math.max(c, 0), wl = Math.max(s, 0), wr = Math.max(-s, 0), wf = Math.max(-c, 0), sum = wb + wl + wr + wf, Lx = -s * .966, Lz = -c * .966, H_ = w * tall / (h.tall || (h.tall = h.P.reduce((m, p, k) => k % 3 === 1 && p > m ? p : m, 0)));
+      for (let k = 0; k < h.n; k++) { const X = h.P[k * 3] * fl, Y = h.P[k * 3 + 1], Z = h.P[k * 3 + 2], nx = h.N[k * 3] * fl, ny = h.N[k * 3 + 1], nz = h.N[k * 3 + 2], o = (v + k) * 3, o4 = (v + k) * 4; P[o] = x + (X * c - Z * s) * w; P[o + 1] = Y * H_; P[o + 2] = y + (-X * s - Z * c) * w;
+        const n0 = nx * c - nz * s, n2 = -nx * s - nz * c; N[o4] = n0 * 127; N[o4 + 1] = ny * 127; N[o4 + 2] = n2 * 127; const T_ = (wb * h.C[k * 4] + wl * h.C[k * 4 + (fl > 0 ? 1 : 2)] + wr * h.C[k * 4 + (fl > 0 ? 2 : 1)] + wf * 255) / sum / 255, lam = Math.min(1, Math.max(0, .55 + .55 * (nx * Lx + ny * .26 + nz * Lz))); C[o4] = 255 * T_ * lam; C[o4 + 1] = h.C[k * 4 + 3]; W[o] = X * w; W[o + 1] = Y * H_; W[o + 2] = w; }
+      /* within a heap, too, the farthest corner is painted first */
+      const key = h; let od = orders.get(key); if (!od) { const m = h.ix.length / 3, z = new Float32Array(m), id = new Uint32Array(m); for (let k = 0; k < m; k++) { id[k] = k; z[k] = h.P[h.ix[k * 3] * 3 + 2] + h.P[h.ix[k * 3 + 1] * 3 + 2] + h.P[h.ix[k * 3 + 2] * 3 + 2]; } id.sort((a, b) => z[a] - z[b]); orders.set(key, od = id); }
+      for (const k of od) { const A = v + h.ix[k * 3], B = v + h.ix[k * 3 + 1], D = v + h.ix[k * 3 + 2]; ix[q++] = A; ix[q++] = fl > 0 ? D : B; ix[q++] = fl > 0 ? B : D; } v += h.n; });
+    await rest(); const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('aN', new T.BufferAttribute(N, 4, true)); g.setAttribute('aC', new T.BufferAttribute(C, 4, true)); g.setAttribute('aW', new T.BufferAttribute(W, 3)); g.setIndex(new T.BufferAttribute(ix, 1));
+    const m = new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, uniforms: kitU({}), vertexShader: KIT + HG + `attribute vec4 aN, aC; attribute vec3 aW; varying vec3 vP, vN, vW; varying vec4 vC;
+        void main(){ vec2 q = position.xz, h = hg(q, 2. + aW.z * .1); vec2 w = uC.xz + uR * q.x + uF * q.y; float r = length(q); vP = vec3(w.x, uLv + position.y - aW.z * .10 - r * r * .0000060, w.y); vN = vec3(uR.x * aN.x + uF.x * aN.z, aN.y, uR.y * aN.x + uF.y * aN.z); vW = aW; vC = vec4(aC.rg, position.y - aW.z * .10 - h.x - h.y, 0.); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
+      fragmentShader: KIT + `varying vec3 vP, vN, vW; varying vec4 vC;
+        void main(){ vec3 e = vP - cameraPosition; float d = length(e); e /= d; vec4 t = texture2D(uTile, vec2(vW.x, -vW.y * 1.2) / (vW.z * 3.4) + fract(vW.z * vec2(.37, .73)) + vec2(uTime * .0006, uTime * .0011)); float nv = dot(normalize(vN), -e), al = smoothstep(.0, .55, nv + (t.a - .5) * .62);
+          al *= smoothstep(0., 1. + vW.z * .16, vC.z + (t.a - .5) * vW.z * .10); if (al < .015) discard; float l = vC.x * mix(.66, 1.12, t.r), o = clamp(vC.y * .75 + t.g * .35, 0., 1.) * (.45 + .55 * smoothstep(-.1, .6, vC.z / vW.z + .2)); vec2 m = thrown(e); m.x += .16; vec3 c = vapour(clamp(.28 + .80 * l, 0., 1.), o, m) + mix(vec3(.10, .15, .30), vec3(.95, .88, .70), m.y) * smoothstep(.75, .1, nv) * l * m.x * .55; gl_FragColor = vec4(veil(c, d, e), al); }` });
+    m.userData.vr = { cut: false }; m.name = 'cloud heaps'; const o = NB.heaps = vkFree(g, m, -4); o.visible = false; village.scene.add(o); NB.count = [F.length, nv, ni / 3];
+  }
+  /* --- what stands out of the sea: the summits he flew between, and the spire of the village church with its lit clock and its star --- */
+  function islesMake(church) {
+    if (VR.tier.id !== 'high') return; const P = [], C = [], K_ = [], ix = [];
+    for (const [az, D, H_, R_, sd, n] of [[-.66, 600, 118, 230, 3, 84], [-1.02, 830, 150, 260, 11, 60], [.86, 700, 112, 240, 23, 74], [1.45, 640, 84, 200, 31, 48], [2.65, 560, 92, 210, 41, 54], [-2.2, 620, 104, 220, 57, 54]]) {
+      const cx = Math.sin(az) * D, cy = 17 + Math.cos(az) * D, b = P.length / 3, top = [[0, 0, 1, sd], [.34, .10, .72, sd + 2], [-.42, -.06, .62, sd + 5], [.62, -.1, .42, sd + 9]];
+      const h = (x, y) => { let v = -9; for (const [px, py, k, q] of top) { const X = x - px, Y = y - py, r = Math.hypot(X, Y), a = Math.atan2(Y, X) + q, rib = Math.pow(Math.abs(Math.sin(a * 1.5 + .6 * Math.sin(a * 2 + q))), .7); v = Math.max(v, k - r * mix(1.15, 2.1, rib) * (1 + .25 * r)); } const f = 1 - Math.abs(fbm(x * 3.1 + sd, y * 3.1 + sd * 1.7, 5) * 2.1 - 1), g = 1 - Math.abs(fbm(x * 9 + sd * 3, y * 9 + sd, 3) * 2.2 - 1); return v + (f - .55) * .34 * (.25 + Math.min(1, Math.hypot(x, y) * 1.6)) + (g - .5) * .085; };
+      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const u = (i / n * 2 - 1), v = (j / n * 2 - 1), x = u * (.6 + .4 * Math.abs(u)), y = v * (.6 + .4 * Math.abs(v)); P.push(cx + x * R_, h(x, y) * H_, cy + y * R_); C.push(1, 1, 1); K_.push(0); if (i < n && j < n) { const a = b + j * (n + 1) + i; ix.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); } } }
+    const g0 = new T.BufferGeometry(); g0.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g0.setIndex(ix.slice()); g0.computeVertexNormals(); const N = Array.from(g0.attributes.normal.array);
+    /* only what is above the cloud is taken along */
+    const turn = .62, c = Math.cos(turn), q = Math.sin(turn), low = 7.5, V0 = new Map(); for (const [g, kind] of church || []) { const A = g.attributes, I = g.index, m = I ? I.count : A.position.count; V0.clear(); const add = i => { let v = V0.get(i); if (v !== undefined) return v; v = P.length / 3; const x = A.position.getX(i), y = A.position.getY(i), z = A.position.getZ(i), nx = A.normal.getX(i), nz = A.normal.getZ(i); P.push(SPIRE[0] + x * c + z * q, y - 10.6, SPIRE[1] - x * q + z * c); N.push(nx * c + nz * q, A.normal.getY(i), -nx * q + nz * c); if (A.color) C.push(A.color.getX(i), A.color.getY(i), A.color.getZ(i)); else C.push(1, 1, 1); K_.push(kind); V0.set(i, v); return v; };
+      for (let i = 0; i < m; i += 3) { const a = I ? I.getX(i) : i, b = I ? I.getX(i + 1) : i + 1, d = I ? I.getX(i + 2) : i + 2; if (Math.max(A.position.getY(a), A.position.getY(b), A.position.getY(d)) < low || Math.abs(A.position.getZ(a)) > 4) continue; ix.push(add(a), add(b), add(d)); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aN', new T.Float32BufferAttribute(N, 3)); g.setAttribute('aC', new T.Float32BufferAttribute(C, 3)); g.setAttribute('aK', new T.Float32BufferAttribute(K_, 1)); g.setIndex(ix);
+    const m = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: kitU({}), vertexShader: KIT + HG + `attribute vec3 aN, aC; attribute float aK; varying vec3 vP, vN, vC; varying vec4 vK;
+        void main(){ vec2 q = position.xz, h = hg(q, aK > .5 ? 1.5 : 7.), w = uC.xz + uR * q.x + uF * q.y; vP = vec3(w.x, uLv + position.y - dot(q, q) * .0000060, w.y); vN = vec3(uR.x * aN.x + uF.x * aN.z, aN.y, uR.y * aN.x + uF.y * aN.z); vC = aC; vK = vec4(aK, position.y - h.x - h.y, q); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
+      fragmentShader: KIT + `varying vec3 vP, vN, vC; varying vec4 vK;
+        void main(){ vec3 e = vP - cameraPosition, n = normalize(vN); float d = length(e), hi_ = vK.x; e /= d; vec2 m = thrown(e); vec3 L = normalize(vec3(uF.x, .42, uF.y)), c; float l = clamp(dot(n, L) * .62 + .38, 0., 1.), foot;
+          if (hi_ < .5) { vec2 w = vec2(dot(vP.xz, uR), vP.y * 1.3); vec3 a = texture2D(uNoise, w * .011).rgb, b = texture2D(uNoise, vK.zw * .021).rgb; float st = n.y + (a.g - .5) * .55 + (b.b - .5) * .35, sn = smoothstep(.40, .56, st); vec3 ro = mix(vec3(.010, .015, .036), vec3(.090, .105, .165), l * (.5 + b.g)), sw = mix(vec3(.036, .058, .145), vec3(.42, .50, .72), l * l * (.75 + .5 * a.b)); c = mix(ro, sw, sn); c += mix(vec3(.16, .22, .40), vec3(.9, .82, .62), m.y) * pow(1. - abs(dot(n, e)), 3.) * m.x * l; foot = smoothstep(34., -3., vK.y + (a.g - .5) * 30.); }
+          else { c = hi_ < 1.5 ? vC * mix(vec3(.05, .08, .19), vec3(.34, .40, .58), l * l) : hi_ < 2.5 ? mix(vec3(.05, .085, .20), vec3(.60, .70, .95), l * l) : vC; if (hi_ < 2.5) c += vec3(1., .46, .13) * exp(-max(vK.y + 1., 0.) * .22) * .16 * uGl; foot = smoothstep(3.4, -.4, vK.y + (texture2D(uNoise, vec2(dot(vP.xz, uR), vP.y) * .06 + uTime * .004).g - .5) * 5.); }
+          vec3 hz = veil(c, d * .72, e); c = mix(hi_ > .5 ? c : hz, vapour(.62, .55, m) + vec3(1., .42, .11) * .10 * uGl * step(.5, hi_), foot); gl_FragColor = vec4(c, 1.); }` });
+    m.userData.vr = { cut: false }; m.name = 'isles'; const o = NB.isles = vkFree(g, m, -3); o.visible = false; village.scene.add(o); NB.count.push(P.length / 3, ix.length / 3);
+  }
+  NB.heapsMake = heapsMake; NB.islesMake = islesMake;
+  /* --- made with the rest of the valley, before the shaders are warmed up --- */
+  { const l0 = vkFirst.land.load; vkFirst.land.load = async () => {
+    await l0(); const hi = VR.tier.id === 'high', A = vkFirst.land.mat, kind = A ? new Map([[A.wall, 1], [A.snow, 2], [A.glow, 3]]) : null; await tile(hi ? 1024 : 512); seaMake(); await heapsMake(); islesMake(village.scene.children.filter(o => o.name === 'church' && kind.has(o.material)).map(o => [o.geometry, kind.get(o.material)])); NB.ready = 1;
+  }; }
+
+  /* --- once a frame --- */
+  const night = new T.Color(.031, .050, .112), D = [0, 0, 0, 0]; NB.level = () => VR.persp === 'first' ? 2.6 : 2; NB.where = (p, o) => { const x = p.x - Mn.c.x, z = p.z - Mn.c.z; return o.set(x * U_.uR.value.x + z * U_.uR.value.y, x * U_.uF.value.x + z * U_.uF.value.y); };
+  function seaStep(dt) {
+    const on = scene === village.scene && (G.mode === 'moon' || G.mode === 'end'), open = on && !!VR.im && !!Mn.sh; NB.sea.visible = open; if (NB.heaps) NB.heaps.visible = NB.isles.visible = open; if (!on) return;
+    U.uHaze.value.lerp(night, Mn.sh ? .92 : sstep(1.5, 5, Mn.t) * .92); if (!Mn.sh) return;
+    const f = Math.hypot(Mn.dir.x, Mn.dir.z) || 1, X = Mn.dir.x / f, Z = Mn.dir.z / f, p = sleigh.root.position, s = U_.uSl.value, w = U_.uWk.value; U_.uC.value.copy(Mn.c); U_.uF.value.set(X, Z); U_.uR.value.set(-Z, X); U_.uLv.value = Mn.c.y + NB.level(); NB.where(VR.me.eye, U_.uE.value); if (U_.uE.value.length() > 90) U_.uE.value.set(0, 19.6); U_.uNr.value = VR.S || 1;
+    D[0] += dt * .00042; D[1] += dt * .0011; D[2] += dt * .0034; D[3] += dt * .0078; U_.uDr.value.set(D[0] % 1, D[1] % 1, D[2] % 1, D[3] % 1);
+    NB.where(p, _nq); s.set(_nq.x, _nq.y, p.y - U_.uLv.value, 0); w.set(Math.atan2(_nq.x / vkOval.a, -(_nq.y - 31) / vkOval.b), Mn.t * 6.6, 1, 0);
+  }
+  const _nq = new T.Vector2(); { const d0 = draw; draw = dt => { d0(dt); if (NB.ready) seaStep(dt); }; }
+  NB.heap = heap; NB.field = field; NB.tile = tile; NB.seaMake = seaMake; NB.KIT = KIT; NB.kitU = kitU;
+}
 
 /* ---------- The sleigh, its team and all that is within reach of the bench, for a PC's graphics chip ----------
    The sleigh's pieces keep their names and their turn in being built, only what they are made of is new. Nothing here is a light:
@@ -3599,9 +3727,9 @@ return {
     /* what sits on trees and roofs folds with them: candles, smoke, the beams over chimneys */
     const pops = [['vec4 c = viewMatrix * modelMatrix * vec4(aP.xyz, 1.);', 'vec3 w_ = aP.xyz; on *= vrPop(w_); vec4 c = viewMatrix * vec4(w_, 1.);'], ['vec3 p = aP.xyz + vec3(cos(a) * l * l * 2.9 + l * 1.6, l * 9.5, sin(a) * l * l * 2.9);', 'vec3 w_ = aP.xyz; float pk_ = vrPop(w_); vec3 p = w_ + vec3(cos(a) * l * l * 2.9 + l * 1.6, l * 9.5, sin(a) * l * l * 2.9) * pk_;'], ['vU = uv; vec4 c = viewMatrix * vec4(aP.xyz, 1.); float z = -c.z; vA = aP.w', 'vU = uv; vec3 w_ = aP.xyz; float pk_ = vrPop(w_); vec4 c = viewMatrix * vec4(w_, 1.); float z = -c.z; vA = pk_ * aP.w']]; let popN = 0;
     for (const s of [forest.scene, village.scene]) s.traverse(o => { const m = o.material; if (m && m.isShaderMaterial) for (const [a, b] of pops) if (m.vertexShader.includes(a)) { m.vertexShader = m.vertexShader.replace(a, b); popN++; } }); if (popN < 3) console.warn('VR: only', popN, 'of the folding shaders found');
-    vkMakeSky(); vkVillage(); vkHalos(); vkClouds(); vkFlyLoad(); /* fp/fly.js */ await vkFirst.land.load(); /* fp/land2.js */ for (const s of [forest.scene, village.scene]) { const list = []; s.traverse(m => { if (m.isInstancedMesh) list.push(m); }); list.forEach(vkMirror); }
+    vkMakeSky(); vkVillage(); vkHalos(); vkFlyLoad(); /* fp/fly.js */ await vkFirst.land.load(); /* fp/land2.js */ for (const s of [forest.scene, village.scene]) { const list = []; s.traverse(m => { if (m.isInstancedMesh) list.push(m); }); list.forEach(vkMirror); }
     for (const r of [man.root, sleigh.root, sled]) vkFuse(r);
-    VR.sortKinds([forest.scene, village.scene]); { const tiles = new Set(vkTiles.map(t => t.m)); for (const s of [forest.scene, village.scene]) VR.still(s, o => tiles.has(o) || (o.isMesh && o.material.isShaderMaterial && !o.frustumCulled && !o.position.lengthSq() && o !== vkSea && !o.userData.halo)); }
+    VR.sortKinds([forest.scene, village.scene]); { const tiles = new Set(vkTiles.map(t => t.m)); for (const s of [forest.scene, village.scene]) VR.still(s, o => tiles.has(o) || (o.isMesh && o.material.isShaderMaterial && !o.frustumCulled && !o.position.lengthSq() && !o.userData.halo)); }
     for (const n of ['g_leaf', 'g_moss']) { VR.renderer.initTexture(TX[n]); VR.squeeze(TX[n]); } hero.visible = false; vkReady = 1; tell && tell(1);
   },
   first: vkFirst, get bits() { return Bits.all; }, G, K, F, In, U, TUNE, Snd, Lq, forest, village, course, get scn() { return scene; }, get saved() { return saved; },
@@ -3628,7 +3756,7 @@ return {
     } else if (G.mode === 'moon' || G.mode === 'end') { const f = Mn.sh ? V(Mn.dir.x, 0, Mn.dir.z).normalize() : V(Math.sin(Mn.rot), 0, Math.cos(Mn.rot)); if (Mn.sh) { o.s = 28; o.x = Mn.c.x + f.x * 32; o.z = Mn.c.z + f.z * 32; o.y = Mn.c.y - 8.4; o.yaw = Math.atan2(-f.x, -f.z); if (!Mn.vk) { Mn.vk = 1; o.snap = 1; } } else { Mn.vk = 0; const s = sleigh.root.position, k = sstep(0, 2.6, Mn.t), y = Math.atan2(-f.x, -f.z); let d = y - (vkYaw === null ? y : vkYaw); d = Math.atan2(Math.sin(d), Math.cos(d)); /* from the rail to the climb without a jump */ o.s = VR.im ? 46 : mix(30, 29, sstep(0, 4, Mn.t)); o.x = s.x + mix(vkLast.x, f.x * 6, k); o.z = s.z + mix(vkLast.z, f.z * 6, k); o.y = mix(vkLast.y, s.y - .41 * o.s, k); o.yaw = (vkYaw === null ? y : vkYaw) + d * a; } vkYaw = o.yaw; }
     else { const p = course.at(F.s - 6), x0 = p.x, z0 = p.z, q = course.at(F.s + 30); vkFwd.set(q.x - x0, 0, q.z - z0).normalize(); const y = Math.atan2(-vkFwd.x, -vkFwd.z); if (vkYaw === null) vkYaw = y; let d = y - vkYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); vkYaw += d * a; const c = course.at(F.s + mix(11.5, 4, sstep(1, 14, F.alt))); o.s = VR.im ? 46 : 30; if (F.t < .06) o.snap = 1; o.x = c.x + c.rx * F.lat * .25; o.z = c.z + c.rz * F.lat * .25; o.y = Math.max(0, F.alt - 3); o.yaw = vkYaw; const s = sleigh.root.position; vkLast.x = o.x - s.x; vkLast.z = o.z - s.z; vkLast.y = o.y; }
     o.look = scene === village.scene && (G.mode === 'moon' || G.mode === 'end') ? (Mn.sh ? 1 : sstep(1, 5, Mn.t)) : 0;
-    o.dim = 0; vkCull(o, scene); vkOutside(o, scene); if (scene !== forest.scene) { vkMoonAt(o); vkRide(o); } vkHaze.value.copy(U.uHaze.value); VR.u.vrHaze.value.set(U.uHaze.value.r, U.uHaze.value.g, U.uHaze.value.b, .9);
+    o.dim = 0; vkCull(o, scene); vkOutside(o, scene); if (scene !== forest.scene) { vkMoonAt(o); vkRide(); } vkHaze.value.copy(U.uHaze.value); VR.u.vrHaze.value.set(U.uHaze.value.r, U.uHaze.value.g, U.uHaze.value.b, .9);
     if (G.mode === 'play') VR.u.vrHero.value.set(K.x, K.y + 1, K.z, 2.1); else VR.u.vrHero.value.w = 0;
   },
   hud() {
