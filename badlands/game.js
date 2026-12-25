@@ -1677,7 +1677,7 @@ BL.signStep = dt => {
   ask().then(v => { can = v; BL.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; BL.pageStep(); })); setInterval(BL.pageStep, 500); }
 
 /* ---------- The engine: one renderer, the headset, the loop, the start ---------- */
-BL.stamp = 'fe564da8'; BL.far = 40000; BL.stages = BL.stages || []; BL.drawn = { calls: 0, tris: 0 }; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
+BL.stamp = '521b9f4c'; BL.far = 40000; BL.stages = BL.stages || []; BL.drawn = { calls: 0, tris: 0 }; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
 /* What each machine is asked to carry. ?q=low|mid|high forces one, ?scale= sets the sharpness in a headset */
 BL.pickTier = () => {
   const ua = navigator.userAgent, quest = /Quest|OculusBrowser|Pico|Wolvic/i.test(ua), phone = /Android|iPhone|iPad/i.test(ua) && !quest, id = BL.q.get('q') || (quest ? 'mid' : phone ? 'low' : 'high');
