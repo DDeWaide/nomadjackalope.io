@@ -90,7 +90,7 @@ VR.glovePaint = F => {
       /* what a dull surface mirrors of the sky, and the thin bright edge */
       float fr = pow(1. - nv, 5.), edge = pow(1. - nv, 3.2); vec3 rf = reflect(-v, n); spe += mix(uLow, uSky, smoothstep(-.5, .8, dot(rf, uUp))) * (f0 + (1. - f0) * fr * .5) * (1.15 - ro) * ao * sky * 1.2; spe += uSky * edge * (.10 + .20 * max(up, 0.)) * ao * uRim;
       vec3 col = alb * dif * (1. - f0) + spe * tint * mix(1., .55, groove); col += alb * uSky * sheen * edge * 6. * ao + alb * uWarm * sheen * edge * uL.w * 2.;
-      gl_FragColor = vec4(pow(col / (1. + col * .35), vec3(.4545)), alpha); }`;
+      gl_FragColor = vec4(pow(col / (1. + col * .35), vec3(.4545)) + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255., alpha); }`;
   const u = () => ({ uG: { value: grain }, uA: { value: new Float32Array(20) }, uT: { value: new THREE.Vector4(1, 0, 0, 0) }, uW: { value: new THREE.Vector4(1, 0, 0, 0) }, uC: { value: new Float32Array(NC * 8) }, uL: { value: new THREE.Vector4() }, uQ: { value: new Float32Array(8) }, uE: { value: new THREE.Vector3(0, 0, 1) }, uUp: { value: new THREE.Vector3(0, 0, 1) }, uMoon: { value: new THREE.Vector3(0, 0, 1) }, uSky: { value: new THREE.Color(.10, .14, .22) }, uLow: { value: new THREE.Color(.02, .02, .03) }, uWarm: { value: new THREE.Color(1, .56, .24) }, uAmb: { value: new THREE.Color(0, 0, 0) }, uMoonK: { value: 0 }, uRim: { value: 1 } });
   return () => { const m = new THREE.ShaderMaterial({ transparent: true, uniforms: u(), vertexShader, fragmentShader }); m.userData.vr = false; m.name = 'glove'; return m; };
 };
