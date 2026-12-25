@@ -1,7 +1,7 @@
 /* For a real PC: open /vr/?hold=1&warm=1&room=0, paste this into the console, then for example
    await VR.pack('fp'); VR.busy = false; await GO('fp'); VR.setPersp('god', true); LOOKAT(0, -.45); BL(20); await PACED(); await TIMES();
    PACED: one picture every 13.9 ms with a rest in between, both eyes, as a linked headset takes them. TIMES: what every single draw costs the card.
-   window.PAIR = false draws the eyes one after the other, window.SIZE = .85 uses the smaller picture. Not while somebody wears the headset. */
+   window.PAIR = false draws the eyes one after the other, window.FILL = false leaves the card idle between two pictures, window.SIZE = .85 uses the smaller picture. Not while somebody wears the headset. */
 /* Paste into the page (?hold=1&warm=1&room=0). Measures a frame the way a linked headset has to live with it: both eyes, 2064 x 2272 each,
    one frame every 13.9 ms with a rest in between. J = the page's own work, D = until the graphics process has taken every command,
    S = until the card has finished, G = the card's own clock. */
@@ -16,7 +16,9 @@ window.EY = (() => { const T = THREE, W = 2064, H = 2272, r = VR.renderer, R0 = 
 window.MED = a => { const s = a.slice().sort((x, y) => x - y); return [s[s.length >> 1], s[s.length * .9 | 0]].map(v => +v.toFixed(1)); };
 window.PACED = async (n = 80, beat = 1000 / 72) => { const gl = VR.gl, px = new Uint8Array(4), J = [], D = [], S = [], G = []; VR.timeFlat = false; EY(true); VR.tick(.014); let next = performance.now() + beat;
   const X = gl.getExtension('EXT_disjoint_timer_query_webgl2'), Q = [];
-  for (let i = 0; i < n; i++) { while (performance.now() < next - 5) await nap(1); while (performance.now() < next) { } next = Math.max(next + beat, performance.now() + 1); let q = null; if (X && i % 4 === 0) { q = gl.createQuery(); gl.beginQuery(X.TIME_ELAPSED_EXT, q); } const a = performance.now(); VR.tick(1 / 72); const b = performance.now(); if (q) { gl.endQuery(X.TIME_ELAPSED_EXT); Q.push(q); } gl.getError(); const c = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const d = performance.now(); if (i > 7) { J.push(b - a); D.push(c - a); S.push(d - a); } }
+  for (let i = 0; i < n; i++) { while (performance.now() < next - 5) await nap(1); while (performance.now() < next) { } next = Math.max(next + beat, performance.now() + 1); let q = null; if (X && i % 4 === 0) { q = gl.createQuery(); gl.beginQuery(X.TIME_ELAPSED_EXT, q); } const a = performance.now(); VR.tick(1 / 72); const b = performance.now(); if (q) { gl.endQuery(X.TIME_ELAPSED_EXT); Q.push(q); } gl.getError(); const c = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const d = performance.now(); if (i > 7) { J.push(b - a); D.push(c - a); S.push(d - a); }
+    /* a card with little to do runs slower, by a third and more, and changes its mind in the middle of a comparison. With a headset it is never idle: so it gets a second picture that nobody measures */
+    if (window.FILL !== false) { VR.tick(1e-5); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } }
   await nap(60); for (const q of Q.slice(2)) { if (gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) G.push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(q); } const inf = VR.renderer.info.render; EY(false); VR.tick(.001); return { J: MED(J), D: MED(D), S: MED(S), G: G.length ? MED(G) : 0, calls: inf.calls, k: Math.round(inf.triangles / 1000) }; };
 window.GO = async id => { if (VR.cur && VR.cur.id === id && VR.mode === 'play') return; if (VR.mode !== 'doors') { VR.setPersp('chest', true); BL(2); VR.toDoors(); for (let i = 0; i < 90 && VR.mode !== 'doors'; i++) { BL(1, .05); if (i % 20 === 0) await nap(1); } } VR.choose(id); BL(80, .05); };
 window.LOOKAT = (y, p) => { flatLook.yaw = y; flatLook.pitch = p; };
@@ -31,8 +33,8 @@ window.TRYM = async (name, who, re, to, n = 50) => { let hit = 0; const all = ne
 /* and with things left out: await WITHOUT('firs', o => /^firs/.test(o.name)) */
 window.BASE = async () => { const p = await PACED(50), q = await PACED(50); return 'base: done ' + p.S[0] + ' ' + q.S[0] + ', card ' + p.G[0] + ' ' + q.G[0]; };
 window.WITHOUT = async (name, fn) => { const L = []; VR.cur.scene().traverse(o => { if (o.isMesh || o.isPoints || o.isLine) { if (fn(o, LAB(o))) { L.push([o, o.layers.mask]); o.layers.set(31); } } }); BL(3); const s = await BASE(); for (const [o, m] of L) o.layers.mask = m; BL(3); return 'without ' + name + ' (' + L.length + '): ' + s.slice(6); };
-/* a painted point of one colour, to see what a shader's work costs: await TRYM('ground', who, ...ONE) */
-window.ONE = [/void main\(\)\{/, 'void main(){ gl_FragColor = vec4(.3, .35, .45, 1.); return;'];
+/* a painted point of one colour, to see what a shader's work costs: await TRYM('ground', who, ...FLAT) */
+window.FLAT = [/void main\(\)\{/, 'void main(){ gl_FragColor = vec4(.3, .35, .45, 1.); return;'];
 /* long lists outlast the tools that wait 45 seconds: RUN([() => BASE(), () => TRY(...)]), then look at RES until it ends in END */
 window.RES = []; window.RUN = list => { RES = []; (async () => { for (const f of list) { try { RES.push(await f()); } catch (e) { RES.push('BROKE ' + String(e).slice(0, 200)); } } RES.push('END'); })(); return 'started'; };
 /* where the page's own time goes, by function. The server has to allow it: Document-Policy: js-profiling. inc: with everything called from there, self: alone; milliseconds per picture */
