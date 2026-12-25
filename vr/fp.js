@@ -2860,7 +2860,7 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
     /* blue night, and moonlight that comes through. l: how much of it, o: how open to the sky, m: how much of it is thrown his way */
     vec3 vapour(float l, float o, vec2 m){ return mix(vec3(.007, .016, .046), vec3(.032, .066, .165), o) + vec3(.002, .022, .020) * uK * o + mix(vec3(.40, .55, .95), vec3(1.02, .94, .76), m.y) * l * l * l * m.x; }
     /* the lamps of the village shine up through the cloud round the spire, and the sleigh's own lanterns down on it */
-    vec3 glow(vec2 q){ vec2 p = q - vec2(${SPIRE[0].toFixed(1)}, ${SPIRE[1].toFixed(1)}); float r = dot(p, p); vec2 l = q - uSl.xy; vec3 la = vec3(1., .50, .17) * .42 * exp(-dot(l, l) / 11.) * exp(-max(uSl.z, 0.) * .30) * uWk.z; if (r > 3600.) return la; float n = texture2D(uNoise, q * .021 + .3).g; return la + vec3(1., .43, .115) * uGl * (exp(-r / 60.) * .30 + exp(-r / 700.) * .36 * smoothstep(.40, .66, n)); }
+    vec3 glow(vec2 q){ vec2 p = q - vec2(${SPIRE[0].toFixed(1)}, ${SPIRE[1].toFixed(1)}); float r = dot(p, p); vec2 l = q - uSl.xy; vec3 la = vec3(1., .48, .15) * .30 * exp(-dot(l, l) / 7.) * exp(-max(uSl.z, 0.) * .30) * uWk.z; if (r > 3600.) return la; float n = texture2D(uNoise, q * .021 + .3).g; return la + vec3(1., .43, .115) * uGl * (exp(-r / 60.) * .30 + exp(-r / 700.) * .36 * smoothstep(.40, .66, n)); }
     /* most of it goes on the way it came, so it is brightest toward the moon, and a path of it lies on the sea */
     vec2 thrown(vec3 e){ float a = max(dot(e, normalize(vec3(uF.x, .16, uF.y))), 0.), p = dot(normalize(e.xz + 1e-5), uF), w = exp((p - 1.) * 34.) * smoothstep(-1., -.10, e.y); return vec2(.14 + .30 * a * a * a + .95 * pow(a, 16.) + .34 * w, min(a * a * .8 + w * .5, 1.)); }
     vec3 veil(vec3 c, float d, vec3 e){ vec3 hz = uHz * .95 + vec3(.40, .38, .34) * pow(max(dot(e, normalize(vec3(uF.x, .16, uF.y))), 0.), 12.) * .7; return mix(c, hz, (1. - exp(-pow(d / 640., 1.35))) * .95); }
@@ -2889,16 +2889,16 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
     float rim(float x){ float n = textureLod(uNoise, vec2(x * .33 + .17, uTime * .0021), 0.).g, k = textureLod(uNoise, vec2(x * .9 + .6, uTime * .0017), 0.).b; return smoothstep(.36, .66, n) * .72 + (k - .5) * .34; }
     /* metres over the chest's floor line, at x and z of the box */
     float lay(vec3 p, vec2 q){ float b = p.z, w = .655 - abs(p.x), y = mix(.205, .052, smoothstep(-.20, .47, b)) + (textureLod(uTile, uvb(q), 1.5).b - .36) * mix(.30, .08, smoothstep(-.1, .46, b)) + .020 * smoothstep(.10, 0., w);
-      y = mix(-.12, y, uFi.x) + uFi.y * .50 * (1. - smoothstep(.15, .62, abs(p.x))) * smoothstep(.42, .12, b) + uFi.y * .05;
+      y = mix(-.12, y, uFi.x) + uFi.y * (.36 * (1. - smoothstep(.34, .655, abs(p.x))) * smoothstep(.47, .14, b) + .06 * smoothstep(.47, .2, b));
       if (b > .47) { float u = (b - .47) / .13, desk = min(.036, .035 - (b - .515) * .94); y = mix(y, desk + .020 * (1. - u) + .012, smoothstep(0., .42, u)); } return y; }
   `;
   function seaMat(box) {
     const hi = VR.tier.id === 'high'; return new T.ShaderMaterial({ transparent: true, defines: box ? { STEPS: hi ? 7 : 2, BOXED: 1 } : { STEPS: hi ? 8 : 1 }, uniforms: kitU(box ? { uFi: U_.uFi, vrRoom: VR.u.vrRoom, vrDim: VR.u.vrDim } : {}),
       /* the wheel is a loose cover a hand's breadth over the cloud. What he sees begins under it */
       vertexShader: KIT + HG + (box ? BOX : '') + `varying vec3 vP; varying vec4 vQ; varying vec4 vM; varying vec3 vB;
-        ` + (box ? `void main(){ vec3 b = position; vec2 q = toQ((vrRoom * vec4(b, 1.)).xz); float S = length(vrRoom[0].xyz), e = .012, h = lay(b, q), hx = lay(b + vec3(e, 0., 0.), toQ((vrRoom * vec4(b + vec3(e, 0., 0.), 1.)).xz)), hz = lay(b + vec3(0., 0., e), toQ((vrRoom * vec4(b + vec3(0., 0., e), 1.)).xz)); vec3 X = vrRoom[0].xyz, Z = vrRoom[2].xyz;
+        ` + (box ? `void main(){ vec3 b = position; vec2 q = toQ((vrRoom * vec4(b, 1.)).xz); float S = length(vrRoom[0].xyz), e = .012, h = lay(b, q), hx = lay(b + vec3(e, 0., 0.), toQ((vrRoom * vec4(b + vec3(e, 0., 0.), 1.)).xz)), hz = lay(b + vec3(0., 0., e), toQ((vrRoom * vec4(b + vec3(0., 0., e), 1.)).xz)); vec3 X = vrRoom[0].xyz, Z = vrRoom[2].xyz; vec2 q0 = q; q.y += h * S * .7;   /* on a steep front the picture is drawn along the slope, not down it */
           float a2 = ${H2} * .55 * smoothstep(.56, .30, b.z) * (1. - .6 * uFi.y), sm = max(hT(uv2(q), 17., .18), max(max(hT(uv2(q + .35), 17., .18), hT(uv2(q - .35), 17., .18)), max(hT(uv2(q + vec2(.35, -.35)), 17., .18), hT(uv2(q + vec2(-.35, .35)), 17., .18)))) - .30;
-          vec2 gr = (hx - h) / e * vec2(dot(X.xz, uR), dot(X.xz, uF)) / S + (hz - h) / e * vec2(dot(Z.xz, uR), dot(Z.xz, uF)) / S; vM = vec4(h * S, gr, a2); vB = b; vQ = vec4(q, h * S + sm * a2 + .34 * smoothstep(.60, .50, b.z), .3); vP = (vrRoom * vec4(b.x, vQ.z / S, b.z, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }` : `void main(){ vB = vec3(0.); vec2 q = position.xz + uE; float lo = step(position.y, 0.), sp = abs(position.y), e = max(sp, .8), r = length(position.xz), lift = lo > .5 ? -4. - .02 * r : .28 + .30 * sp, w1 = max(sp, .25); vec2 h = hg(q, sp), hx = hg(q + vec2(e, 0.), sp), hy = hg(q + vec2(0., e), sp);
+          vec2 gr = (hx - h) / e * vec2(dot(X.xz, uR), dot(X.xz, uF)) / S + (hz - h) / e * vec2(dot(Z.xz, uR), dot(Z.xz, uF)) / S; vM = vec4(h * S, gr, a2); vB = b; q = q0; vQ = vec4(q, h * S + sm * a2 + .34 * smoothstep(.60, .50, b.z), .3); vP = (vrRoom * vec4(b.x, vQ.z / S, b.z, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }` : `void main(){ vB = vec3(0.); vec2 q = position.xz + uE; float lo = step(position.y, 0.), sp = abs(position.y), e = max(sp, .8), r = length(position.xz), lift = lo > .5 ? -4. - .02 * r : .28 + .30 * sp, w1 = max(sp, .25); vec2 h = hg(q, sp), hx = hg(q + vec2(e, 0.), sp), hy = hg(q + vec2(0., e), sp);
           /* over a steep flank the cover follows the highest point near by, so that it never cuts into the cloud */
           h.y = max(max(h.y, max(hg(q + vec2(w1, 0.), sp).y, hg(q - vec2(w1, 0.), sp).y)), max(hg(q + vec2(0., w1), sp).y, hg(q - vec2(0., w1), sp).y));
           vM = vec4(h.x, (hx.x - h.x) / e, (hy.x - h.x) / e, 0.); vQ = vec4(q, h.x + h.y * (1. - lo) + lift, position.y); vec2 w = uC.xz + uR * q.x + uF * q.y; vP = vec3(w.x, uLv + vQ.z - r * r * .0000060, w.y); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`),
@@ -2906,12 +2906,12 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
         float G3(float s){ return s < 0. ? 0. : s < 1. ? s * s * s * .33333 : s - .66667; }
         void main(){ vec3 e = vP - cameraPosition; float d = length(e); e /= d; vec2 q = vQ.xy, eq = vec2(dot(e.xz, uR), dot(e.xz, uF)), m = thrown(e), u0 = uv2(q), du = uv2(q + eq) - u0;
           #ifdef BOXED
-          float e1 = .55, A2 = vM.w; vec4 a = texture2D(uTile, uvb(q));
+          u0 = uv2(q + vec2(0., vM.x * .7)); du = uv2(q + eq + vec2(0., dot(vM.yz, eq) * .7)) - uv2(q); float e1 = .55, A2 = vM.w; vec4 a = texture2D(uTile, uvb(q));
           #else
           float e1 = far1(q), A2 = am(e1) * ${H2}; if (vQ.w < 0.) { gl_FragColor = vec4(veil(vapour(.58, .45, m), d, e), 1.); return; } vec4 a = texture2D(uTile, uv1(q));
           #endif
            vec4 g4 = texture2D(uTile, u0 * 3.7 + uDr.yx * 2.); float g = g4.a - .5, nr = smoothstep(60., 14., d), lift = .28 + .30 * vQ.w; vec2 v = texture2D(uNoise, vec2(q.x * .016 + q.y * .006, q.y * .058) + uDr.zw * 3.).gb;
-          vec4 wk = wake(q); float rk = rut(wk) - wk.w * .62 * exp(-wk.x * wk.x / 6.), th = (1. - e1) * (v.x * .7 + v.y * .5 - .60), la = (mix(.86, a.r, .12 + .88 * e1) + th * .75) * mix(1., .70 + .42 * g4.r, nr), oa = mix(.60, a.g, .15 + .85 * e1) + th * .8 + (g4.g - .55) * .55 * nr, soft = 1.05 + .012 * d, H0 = vM.x + rk + g * .55 * smoothstep(190., 90., d) - .30 * A2, sl = dot(vM.yz, eq);
+          vec4 wk = wake(q); float rk = rut(wk) - wk.w * .62 * exp(-wk.x * wk.x / 6.), th = (1. - e1) * (v.x * .7 + v.y * .5 - .60), la = (mix(.86, a.r, .12 + .88 * e1) + th * .75) * mix(1., .84 + .22 * g4.r, nr), oa = mix(.60, a.g, .15 + .85 * e1) + th * .8 + (g4.g - .55) * .26 * nr, soft = 1.05 + .012 * d, H0 = vM.x + rk + g * .55 * smoothstep(190., 90., d) - .30 * A2, sl = dot(vM.yz, eq);
           /* a short way into it, along his look: the vapour thickens softly under its surface, and a thin crest is left again on its far side.
              Between two looks into the picture the cloud is taken as a straight slope and summed up exactly, so that no steps show */
           float way = min((lift * 1.6 + soft * 1.05) / max(-e.y, .11), 6.5 + .045 * d);
@@ -2926,14 +2926,14 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
           c = mix(vapour(la * (.35 + .5 * b1.r), .5 * oa + .5 * b1.g, m), c / max(al, .001), smoothstep(.0, .5, al)); al = mix(al, 1., smoothstep(-1., -.45, s1 * soft / lift)); c += glow(q) * (.45 + .8 * (1. - b0.g));
           
           #ifdef BOXED
-          float edge = .655 - abs(vB.x), sp_ = max(vB.z - .515, 0.) / .085; al *= smoothstep(0., .010, edge + (g + .1) * .010) * smoothstep(0., .22, rim(vB.x) - sp_ + g * .25) * smoothstep(.0, .12, uFi.x); c *= vrDim * (.62 + .38 * smoothstep(0., .10, edge)) * (1. - .30 * smoothstep(.40, .56, vB.z));
+          float edge = .655 - abs(vB.x), sp_ = max(vB.z - .515, 0.) / .085; al *= smoothstep(0., .010, edge + (g + .1) * .010) * smoothstep(0., .22, rim(vB.x) - sp_ + g * .25 + 2. * smoothstep(.512, .480, vB.z + g * .02)) * smoothstep(.0, .12, uFi.x); c *= vrDim * (.62 + .38 * smoothstep(0., .10, edge)) * (1. - .30 * smoothstep(.40, .56, vB.z));
           #else
           c = veil(c, d, e); al *= smoothstep(1500., 1050., d) * smoothstep(.14, .42, d / uNr);
           #endif
           if (al < .015) discard; gl_FragColor = vec4(c, al); }` });
   }
   function seaMake() {
-    const hi = VR.tier.id === 'high', m = seaMat(false); m.userData.vr = { cut: false }; m.name = 'cloud sea'; const o = NB.sea = vkFree(hi ? wheel(330, 460, .30, 1480) : wheel(vkAN(1, 74, 50), vkAN(1, 120, 84), 1.2, 1480), m, -5); o.visible = false; village.scene.add(o);
+    const hi = VR.tier.id === 'high', m = seaMat(false); m.userData.vr = { cut: false }; m.name = 'cloud sea'; const o = NB.sea = vkFree(hi ? wheel(290, 410, .32, 1480) : wheel(vkAN(1, 74, 50), vkAN(1, 120, 84), 1.2, 1480), m, -5); o.visible = false; village.scene.add(o);
     /* the sheet in the box, its back row first */
     const nx = vkAN(230, 90, 60), nz = vkAN(190, 76, 52), P = new Float32Array((nx + 1) * (nz + 1) * 3), ix = new Uint32Array(nx * nz * 6); let k = 0, n = 0; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { P[k++] = (i / nx - .5) * 1.310; P[k++] = 0; P[k++] = -.505 + j / nz * 1.105; } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; ix[n++] = a; ix[n++] = b; ix[n++] = a + 1; ix[n++] = a + 1; ix[n++] = b; ix[n++] = b + 1; }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(new T.BufferAttribute(ix, 1)); const b = seaMat(true); b.userData.vr = { cut: false }; b.name = 'cloud in the chest'; const q = NB.box = vkFree(g, b, -5); q.visible = false; village.scene.add(q);
@@ -2967,7 +2967,7 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
     put(17, 33, 13, 2.4, 4.6, .62); put(34, 78, 26, 4.5, 10, .74); put(84, 190, 21, 12, 25, .95); put(210, 420, 22, 30, 58, 1.15); put(460, 800, 17, 60, 105, 1.3); return L.sort((a, b) => b[5] - a[5]);
   }
   async function heapsMake() {
-    const hi = VR.tier.id === 'high'; if (!hi) return; const F = field(), kinds = [], K_ = 7, rest = () => VR.breath ? VR.breath() : 0; for (let k = 0; k < K_ * 2; k++) { kinds.push(heap(k % K_, k < K_ ? 84 : 58, k < K_ ? 50 : 35, k % 2 ? 1.15 : .75)); await rest(); }
+    const hi = VR.tier.id === 'high'; if (!hi) return; const F = field(), kinds = [], K_ = 7, rest = () => VR.breath ? VR.breath() : 0; for (let k = 0; k < K_ * 2; k++) { kinds.push(heap(k % K_, k < K_ ? 74 : 48, k < K_ ? 45 : 31, k % 2 ? 1.15 : .75)); await rest(); }
     let nv = 0, ni = 0; const pickK = (f, i) => kinds[i % K_ + (f[5] > 200 ? K_ : 0)]; F.forEach((f, i) => { const h = pickK(f, i); nv += h.n; ni += h.ix.length; });
     const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), W = new Float32Array(nv * 3), ix = new Uint32Array(ni); let v = 0, q = 0; const orders = new Map();
     F.forEach((f, i) => { const h = pickK(f, i), [x, y, w, tall] = f, ex = 0, ey = 17, a = Math.atan2(x - ex, y - ey), s = Math.sin(a), c = Math.cos(a), fl = i % 3 === 1 ? -1 : 1, wb = Math.max(c, 0), wl = Math.max(s, 0), wr = Math.max(-s, 0), wf = Math.max(-c, 0), sum = wb + wl + wr + wf, Lx = -s * .966, Lz = -c * .966, H_ = w * tall / (h.tall || (h.tall = h.P.reduce((m, p, k) => k % 3 === 1 && p > m ? p : m, 0)));
@@ -3014,12 +3014,12 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
       vertexShader: 'attribute float aS; uniform vec4 uMi; varying vec3 vD; varying float vA; void main(){ vD = position; vec2 k = aS < .5 ? uMi.xy : uMi.zw; vA = k.y; gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + position * k.x, 1.); if (k.y < .004) gl_Position = vec4(2., 2., 2., 1.); }',
       fragmentShader: KIT + `varying vec3 vD; varying float vA; uniform float uGo;
         void main(){ vec3 e = normalize(vD), w = normalize(vec3(uF.x, .40, uF.y)), X = normalize(cross(w, vec3(0., 1., 0.))), Y = cross(X, w); float f = dot(e, w), a = atan(dot(e, Y), dot(e, X)) / 6.28318, v = log((1.03 - f) / (1.03 + f)) * .5;
-          float n = textureLod(uNoise, vec2(a * 2., v * .30 - uGo), 0.).g * .62 + textureLod(uNoise, vec2(a * 5. + .3, v * .72 - uGo * 1.7), 0.).b * .38, k = smoothstep(.20, .80, n), al = clamp(vA * 1.55 - (1. - k) * .55 * (1. - vA * vA), 0., 1.); if (al < .006) discard;
+          float n = textureLod(uNoise, vec2(a * 3., v * .42 - uGo), 0.).g * .62 + textureLod(uNoise, vec2(a * 6. + .3, v * .95 - uGo * 1.6), 0.).b * .38, k = mix(.62, smoothstep(.20, .80, n), smoothstep(.0, .55, 1. - f) * smoothstep(-1., -.6, f)), al = clamp(vA * 1.55 - (1. - k) * .55 * (1. - vA * vA), 0., 1.); if (al < .006) discard;
           gl_FragColor = vec4(vapour(.52 + .34 * k, .55 + .45 * k, thrown(e)) * 1.12, al); }` });
     m.userData.vr = { cut: false }; m.name = 'mist'; const o = NB.mist = vkFree(g, m, 25); o.visible = false; village.scene.add(o);
   }
   function mistStep(dt, open) {
-    const M_ = U_.uMi.value, t = Mn.t, S = VR.S || 1; let r0 = 90, a0 = 0, r1 = 30, a1 = 0; if (open && !Mn.sh) { a0 = vkEase(1.4, 3.9, t); r0 = mix(120, 30, vkEase(1.4, 4.6, t)); a1 = vkEase(3.2, 4.75, t); r1 = mix(36, .34 * S, vkEase(3.2, 5, t)); } else if (open) { a1 = 1 - vkEase(.3, 2.1, t); r1 = mix(.34 * S, 34, vkEase(.15, 2, t)); a0 = 1 - vkEase(1.1, 3.3, t); r0 = mix(38, 260, vkEase(.4, 3.3, t)); }
+    const M_ = U_.uMi.value, t = Mn.t, S = VR.S || 1; let r0 = 90, a0 = 0, r1 = 30, a1 = 0; if (open && !Mn.sh) { a0 = vkEase(1.4, 3.9, t); r0 = mix(120, 30, vkEase(1.4, 4.6, t)); a1 = vkEase(3.2, 4.75, t); r1 = mix(36, .34 * S, vkEase(3.2, 5, t)); } else if (open) { a1 = 1 - vkEase(.25, 1.7, t); r1 = mix(.34 * S, 34, vkEase(.1, 1.6, t)); a0 = 1 - vkEase(.7, 2.7, t); r0 = mix(38, 260, vkEase(.3, 2.7, t)); }
     M_.set(r0, a0, r1, a1); U_.uGo.value = (U_.uGo.value + dt * (Mn.sh ? .10 + .30 * a1 : .42)) % 1000; NB.mist.visible = a0 > .004 || a1 > .004;
   }
 
