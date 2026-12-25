@@ -42,9 +42,9 @@ window.TAPE = async (g, off) => {
   else { while (!S.buf || !S.mus.calm || !S.mus.fight || !S.mus.indoors) await nap(60); for (const k of ['fire', 'wind', 'mob', 'm_calm', 'm_fight', 'm_indoors', 's_calm', 's_fight', 's_indoors']) delete S[k]; Object.assign(S, { ctx: off, last: {}, live: 0, tk: 0, mood: undefined }); for (const f of g.foes) f.hush = 0; S.build(); S.beds(); S.music(); await nap(10); }
 };
 window.REC = async (name, sec, f, o = {}) => {
-  const sr = 48000, dt = o.dt || 1 / 36, off = new OfflineAudioContext(2, Math.ceil(sr * sec), sr), g = VR.cur, go = OfflineAudioContext.prototype.resume.bind(off); await TAPE(g, off); VR.xr = o.box ? (VR.xr || { taped: 1 }) : VR.xr && VR.xr.taped ? null : VR.xr;
+  const sr = 48000, dt = o.dt || 1 / 36, off = new OfflineAudioContext(2, Math.ceil(sr * sec), sr), g = VR.cur, go = () => OfflineAudioContext.prototype.resume.call(off).catch(() => { }); await TAPE(g, off); VR.xr = o.box ? (VR.xr || { taped: 1 }) : VR.xr && VR.xr.taped ? null : VR.xr;
   let i = 0, ms = 0; const n = Math.floor(sec / dt) - 1, one = () => { const t0 = performance.now(); try { f && f(i * dt, i); VR.blind = true; VR.tick(dt); } catch (e) { VR.fault('tape', e); } ms += performance.now() - t0; i++; if (i < n) off.suspend(i * dt).then(one, e => { VR.fault('tape stopped', e); go(); }); if (i > 1) go(); };
-  let at = -1, idle = 0; const dog = setInterval(() => { if (off.currentTime !== at) { at = off.currentTime; idle = 0; } else if (++idle > 3) { console.log('tape', name, 'stood still at', at, 'step', i); idle = 0; go().catch(() => { }); } }, 1000);
+  let at = -1, idle = 0; const dog = setInterval(() => { if (off.currentTime !== at) { at = off.currentTime; idle = 0; } else if (++idle > 3) { console.log('tape', name, 'stood still at', at, 'step', i); idle = 0; go(); } }, 1000);
   const w0 = performance.now(); one(); const b = await off.startRendering(); clearInterval(dog); if (VR.xr && VR.xr.taped) VR.xr = null; TAPES[name] = b; WORK[name] = Math.round((performance.now() - w0 - ms) / sec) / 1000; return Math.round(ms / i * 10) / 10;
 };
 window.BYTES = (name, k) => { const a = new Uint8Array(TAPES[name].getChannelData(k).buffer), L = []; for (let i = 0; i < a.length; i += 32766) L.push(String.fromCharCode.apply(null, a.subarray(i, i + 32766))); return btoa(L.join('')); };
