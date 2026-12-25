@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '9253f3ea', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '5968286b', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -648,6 +648,133 @@ VR.uiStep = dt => {
   const bf = hangBauble(h && play && g.id === 'kn' ? h : null, dt); const A = h && play && h.points ? h.points : bf !== null && h ? [{ x: h.next.x, y: h.next.y, z: h.next.z, icon: 'kn-way', col: '#e23a26', bare: 1 }] : []; ui.arrows.forEach((p, i) => { const q = A[i]; let show = false; if (q) { inRig(q, vA); let m; if (VR.im) { const dx = vA.x - headR.p.x, dz = vA.z - headR.p.z, l = Math.hypot(dx, dz); m = l > (VR.persp === 'first' ? 5 : 2.6) ? 1.01 : 0; vA.set(dx / l * .62 + headR.p.x, 0, dz / l * .62 + headR.p.z); vB.set(dx, 0, dz); } else { m = Math.max(Math.abs(vA.x) / .57, Math.abs(vA.z) / .42); vB.set(vA.x, 0, vA.z); } if (m > 1) { show = true; const a = Math.atan2(vB.x, vB.z); p.draw(q.icon + icons(), (c, W, H) => { c.save(); c.translate(W / 2, H / 2); const im = q.sel ? VR.icon(g.env, q.sel, q.icon) : null; c.beginPath(); c.moveTo(0, H * .49); c.lineTo(W * .16, H * .25); c.lineTo(-W * .16, H * .25); c.closePath(); c.fillStyle = q.col; c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(20,9,3,.8)'; c.stroke(); c.restore(); p.im = im; }); p.mesh.position.set(vA.x / m, (VR.im ? h0.y - .62 : .035) + .012 * Math.sin(VR.now * 3 + i), vA.z / m); p.mesh.rotation.set(-Math.PI / 2, 0, 0); p.mesh.rotation.z = a; if (!p.ic) { p.ic = new Plate(.045, .045, 1400, { order: 59, over: true }); } if (p.im && !q.bare) p.ic.draw(q.icon + icons(), (c, W, H) => { c.beginPath(); c.arc(W / 2, H / 2, W * .47, 0, 7); c.fillStyle = 'rgba(30,18,8,.85)'; c.fill(); pic(c, p.im, W * .06, H * .06, W * .88); }); p.ic.mesh.position.copy(p.mesh.position); p.ic.mesh.position.y += .004; faceHead(p.ic.mesh); } } p.show(show, dt, 8); if (p.ic) p.ic.show(show && !(q && q.bare), dt, 8); });
   ui.menu.show(ui.menuOn, dt, 9); if (ui.menuOn) drawMenu();
 };
+
+/* ---------- Firs under snow, made of real shapes, for both games ----------
+   A bough is a bent spine with twigs on both sides, and every twig carries teeth of needles. What lies on it is a cushion of its own:
+   round on top, wider than it is thick, its rim a little above the twigs, dark and blue underneath. Nothing here is a card with
+   holes, so nothing is painted twice. Three kinds of corner lists come out of it, each made once:
+     needles  position, normal, aD (its dye: the square root of half the colour), uv, aC (where the corner goes when the twig is drawn thin), aB
+     snow     position, normal, aD, aC (where the corner lies before any snow has fallen), aB (the bough it belongs to)
+   aB: x how high the bough leaves the trunk, y its own number 0..1, z how much snow must have fallen before some of it stays, w how far out (0..1).
+   lod: 2 close by, 1 a few steps off, 0 far. PC only: nobody calls it on the lighter tiers. */
+VR.firs = (() => {
+  const TAU = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ss = (a, b, v) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); };
+  const dice = s => { s |= 0; const r = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; return (a = 1, b) => b === undefined ? r() * a : a + r() * (b - a); };
+  const h2 = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+  const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return mix(mix(h2(i, j), h2(i + 1, j), u), mix(h2(i, j + 1), h2(i + 1, j + 1), u), v); };
+
+  /* a heap of corners */
+  class Heap {
+    constructor() { this.P = []; this.N = []; this.C = []; this.A = []; this.B = []; this.U = []; this.I = []; this.n = 0; this.b = [0, 0, 0, 0]; }
+    v(x, y, z, nx, ny, nz, r, g, b, ax, ay, az, w, u = 0, v = 0) { this.P.push(x, y, z); this.N.push(nx, ny, nz); this.C.push(r, g, b); this.A.push(ax, ay, az); this.B.push(this.b[0], this.b[1], this.b[2], w); this.U.push(u, v); return this.n++; }
+    t(a, b, c) { this.I.push(a, b, c); }
+    geo(uv) { const g = new THREE.BufferGeometry(), f = (k, a, s, T_ = Float32Array, nm) => g.setAttribute(k, new THREE.BufferAttribute(new T_(a), s, nm)), n = this.n, C = new Uint8Array(n * 4), Q = new Int8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { C[i * 4 + k] = cl(Math.sqrt(Math.max(this.C[i * 3 + k], 0) / 2)) * 255; } C[i * 4 + 3] = 255; const x = this.N[i * 3], y = this.N[i * 3 + 1], z = this.N[i * 3 + 2], l = 127 / (Math.hypot(x, y, z) || 1); Q[i * 4] = x * l; Q[i * 4 + 1] = y * l; Q[i * 4 + 2] = z * l; }
+      f('position', this.P, 3); g.setAttribute('normal', new THREE.BufferAttribute(Q, 4, true)); g.setAttribute('aD', new THREE.BufferAttribute(C, 4, true)); f('aC', this.A, 3); f('aB', this.B, 4); if (uv) f('uv', this.U, 2); g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(this.I) : new Uint32Array(this.I), 1)); g.computeBoundingSphere(); return g; }
+    get tris() { return this.I.length / 3; }
+  }
+  /* the spine of a bough. o: y a L rise droop bend */
+  const spine = (o, v, out) => { const L = o.L, r = L * v * (1 - .04 * v * v), h = L * (o.rise * v - o.droop * v * v + o.droop * .16 * v * v * v * v), s = o.bend * L * v * v, c = Math.cos(o.a), n = Math.sin(o.a); out[0] = c * r - n * s; out[1] = o.y + h; out[2] = n * r + c * s; return out; };
+  /* how wide the spray is along its spine, 0..1 */
+  const wide = v => v < .40 ? mix(.30, 1, ss(-.05, .40, v)) : mix(1, .16, Math.pow((v - .40) / .60, 1.2));
+  const _p = [0, 0, 0], _q = [0, 0, 0];
+  /* place, forward, side and up at v */
+  const frame = (o, v, F) => { spine(o, v, _p); const e = .02; spine(o, v + e, _q); let x = _q[0] - _p[0], y = _q[1] - _p[1], z = _q[2] - _p[2]; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; let sx = -z, sz = x; const q = Math.hypot(sx, sz) || 1; sx /= q; sz /= q; F.p = [_p[0], _p[1], _p[2]]; F.t = [x, y, z]; F.s = [sx, 0, sz]; F.u = [-sz * y, sz * x - sx * z, sx * y]; return F; };
+
+  /* --- the needles of one bough --- */
+  const GREEN = [.036, .082, .042], YOUNG = [.135, .215, .068];
+  /* where its twigs leave the spine: in pairs, longer in the middle, each hanging a little */
+  function pairs(o, n) { const r = o.r, hw = o.hw * o.L, L = []; for (let i = 0; i < n; i++) { const v = .15 + .74 * (i + .5 + r(-.16, .16)) / n; L.push([-1, 1].map(e => { const an = mix(1.0, .66, v) + r(-.10, .10); return { e, v: v + r(-.012, .012), an, l: hw * wide(v) / Math.sin(an) * r(.84, 1.14), dn: r(.02, .14), hang: r(.10, .30) }; })); } return L; }
+  function needles(H, o, lod) {
+    const r = o.r, L = o.L, tone = r(.82, 1.18), warm = r(), k = o.k; H.b[0] = o.y; H.b[1] = o.id; H.b[2] = 0;
+    /* one twig: from a point along a direction, hanging a little. Its teeth stand left, right and below */
+    const twig = (p, d, s, u, l, w, m, hang, out0, young) => {
+      const at = (t, q) => { q[0] = p[0] + d[0] * l * t; q[1] = p[1] + d[1] * l * t - hang * l * t * t; q[2] = p[2] + d[2] * l * t; return q; }, A = [0, 0, 0], B = [0, 0, 0], E = [0, 0, 0], out = t => cl(out0 + t * .30);
+      const col = (t, e) => { const y = young * ss(.62, 1, t) * e, g = tone * k * mix(.62, 1.12, out(t)) * (e > .5 ? 1.22 : .74); return [mix(GREEN[0] * mix(.8, 1.35, warm), YOUNG[0], y) * g, mix(GREEN[1], YOUNG[1], y) * g, mix(GREEN[2], YOUNG[2], y) * g]; };
+      const uv0 = r(), uv1 = r(); let a = at(0, A).slice();
+      for (let j = 0; j < m; j++) { const t0 = j / m, t1 = (j + 1) / m, b = at(t1, B).slice(), ww = w * mix(1, .60, t0) * r(.86, 1.16), c0 = col(t0, 0), c1 = col(t1, 1); at(Math.min(1.06, t0 + (j === m - 1 ? 1.14 : 1.55) / m), E);
+        const up = [u[0] + d[0] * .15, u[1], u[2] + d[2] * .15], ax = [E[0], E[1], E[2]];
+        const i0 = H.v(a[0], a[1], a[2], up[0], up[1], up[2], ...c0, a[0], a[1], a[2], out(t0), uv0, uv1 + t0 * l), i1 = H.v(b[0], b[1], b[2], up[0], up[1], up[2], ...c0, b[0], b[1], b[2], out(t1), uv0, uv1 + t1 * l);
+        for (const e of [-1, 1]) { const x = ax[0] + s[0] * ww * e - u[0] * ww * .30, y = ax[1] + s[1] * ww * e - u[1] * ww * .30, z = ax[2] + s[2] * ww * e - u[2] * ww * .30, i2 = H.v(x, y, z, u[0] * .72 + s[0] * e * .7, u[1] * .72 + s[1] * e * .7, u[2] * .72 + s[2] * e * .7, ...c1, ax[0], ax[1], ax[2], out(t1), uv0 + ww * 2.4 * e, uv1 + t1 * l); e > 0 ? H.t(i1, i0, i2) : H.t(i0, i1, i2); }
+        if (lod.fringe) { const e = r(-.5, .5), h = ww * r(.75, 1.2), i2 = H.v(ax[0] + s[0] * h * e, ax[1] - h, ax[2] + s[2] * h * e, d[0] * .4 + s[0] * e, .15, d[2] * .4 + s[2] * e, c1[0] * .62, c1[1] * .62, c1[2] * .62, ax[0], ax[1], ax[2], out(t1), uv0 + .13, uv1 + t1 * l); H.t(i0, i1, i2); }
+        a = b; }
+    };
+    /* the spine itself */
+    { const m = lod.along; let pv = null; for (let j = 0; j <= m; j++) { const v = mix(.10, 1, j / m), G = frame(o, v, {}); if (pv && j > 1) { const d = [G.p[0] - pv.p[0], G.p[1] - pv.p[1], G.p[2] - pv.p[2]], l = Math.hypot(...d); twig(pv.p, d.map(q => q / l), pv.s, pv.u, l, lod.w * mix(.92, 1.05, v), j === m ? 2 : 1, 0, v, j === m ? 1 : 0); } pv = G; } }
+    for (const pr of o.pairs) for (const q of pr) { const G = frame(o, q.v, {}), c = Math.cos(q.an), s = Math.sin(q.an) * q.e; if (q.l < .03) continue; const d = [G.t[0] * c + G.s[0] * s, G.t[1] * c - q.dn, G.t[2] * c + G.s[2] * s], w = Math.hypot(...d); d[0] /= w; d[1] /= w; d[2] /= w; const sl = Math.hypot(d[0], d[2]) || 1; twig(G.p, d, [-d[2] / sl, 0, d[0] / sl], G.u, q.l, lod.w, Math.max(1, Math.round(q.l / lod.tooth)), q.hang, q.v * .72, r() < .8 ? r(.3, 1) : 0); }
+  }
+
+  /* the same bough for eyes a step or two away: on every twig two narrow strips, crossed, that carry a painted brush of needles (sprig()). They are
+     no wider than the needles are long, so hardly anything see-through is painted */
+  const SPRIG = .40, REACH = .043;
+  function brush(H, o) {
+    const r = o.r, L = o.L, tone = r(.82, 1.18), warm = r(), k = o.k; H.b[0] = o.y; H.b[1] = o.id; H.b[2] = 0;
+    const twig = (p, d, s, u, l, hang, out0, young, r0, w) => {
+      const m = l > .22 ? 3 : 2, at = t => [p[0] + d[0] * l * t, p[1] + d[1] * l * t - hang * l * t * t, p[2] + d[2] * l * t], vv = t => 1 - (1 - t) * Math.min(1, l / SPRIG), g = tone * k * r(.88, 1.12), dye = t => { const y = young * ss(.55, 1, t), e = g * mix(.62, 1.18, cl(out0 + t * .3)); return [mix(GREEN[0] * mix(.8, 1.35, warm), YOUNG[0], y) * e, mix(GREEN[1], YOUNG[1], y) * e, mix(GREEN[2], YOUNG[2], y) * e]; };
+      for (const [a, b, z] of [[s, u, 1], [u, s, .82]]) { let pv = null; for (let j = 0; j <= m; j++) { const t = j / m, q = at(j === m ? 1.02 : t), c = dye(t), W = w * z * (j === 0 ? .85 : 1), n = [-1, 0, 1].map(e => { const x = q[0] + a[0] * W * e - (e ? u[0] * W * .22 * (z === 1 ? 1 : 0) : 0), y = q[1] + a[1] * W * e - (e && z === 1 ? u[1] * W * .22 : 0), zz = q[2] + a[2] * W * e - (e && z === 1 ? u[2] * W * .22 : 0); return H.v(x, y, zz, u[0] * .7 + a[0] * e * .8 + b[0] * .1, u[1] * .7 + a[1] * e * .8, u[2] * .7 + a[2] * e * .8 + b[2] * .1, c[0] * (e ? 1.15 : .8), c[1] * (e ? 1.15 : .8), c[2] * (e ? 1.15 : .8), q[0], q[1], q[2], cl(out0 + t * .3), .5 + e * .5, vv(t)); }); if (pv) for (const i of [0, 1]) { H.t(pv[i + 1], pv[i], n[i]); H.t(pv[i + 1], n[i], n[i + 1]); } pv = n; } }
+      if (r0) { let pv = null; for (let j = 0; j <= 1; j++) { const q = at(j), R_ = mix(r0, r0 * .5, j), ro = []; for (let i = 0; i < 3; i++) { const a = i / 3 * TAU, c = Math.cos(a), n = Math.sin(a), nx = s[0] * c + u[0] * n, ny = s[1] * c + u[1] * n, nz = s[2] * c + u[2] * n; ro.push(H.v(q[0] + nx * R_, q[1] + ny * R_, q[2] + nz * R_, nx, ny, nz, .075, .045, .026, q[0], q[1], q[2], cl(out0 + j * .3), .5, .3)); } if (pv) for (let i = 0; i < 3; i++) { const e = (i + 1) % 3; H.t(pv[i], pv[e], ro[i]); H.t(pv[e], ro[e], ro[i]); } pv = ro; } }
+    };
+    { const m = 5; let pv = null; for (let j = 0; j <= m; j++) { const v = mix(.02, 1, j / m), G = frame(o, v, {}); if (pv) { const d = [G.p[0] - pv.p[0], G.p[1] - pv.p[1], G.p[2] - pv.p[2]], l = Math.hypot(...d); twig(pv.p, d.map(q => q / l), pv.s, pv.u, l, 0, v, j === m ? 1 : 0, mix(.014, .005, v) * (.4 + L * .4), j === 1 ? REACH * .5 : REACH); } pv = G; } }
+    for (const pr of o.pairs) for (const q of pr) { const G = frame(o, q.v, {}), c = Math.cos(q.an), s = Math.sin(q.an) * q.e; if (q.l < .03) continue; const d = [G.t[0] * c + G.s[0] * s, G.t[1] * c - q.dn, G.t[2] * c + G.s[2] * s], w = Math.hypot(...d); d[0] /= w; d[1] /= w; d[2] /= w; const sl = Math.hypot(d[0], d[2]) || 1, sd = [-d[2] / sl, 0, d[0] / sl]; twig(G.p, d, sd, G.u, q.l * 1.04, q.hang, q.v * .72, r() < .8 ? r(.3, 1) : 0, .0045, REACH * r(.9, 1.1));
+      /* small side shoots on the long ones, and some that hang */
+      if (q.l > .20) { const n = q.l > .42 ? 6 : 4; for (let i = 0; i < n; i++) { const t = .22 + .66 * (i + r(.2, .8)) / n, e = i % 2 ? 1 : -1, p = [G.p[0] + d[0] * q.l * t, G.p[1] + d[1] * q.l * t - q.hang * q.l * t * t, G.p[2] + d[2] * q.l * t], dw = r(.10, .55), d2 = [d[0] * .74 + sd[0] * e * .66, d[1] * .74 - dw, d[2] * .74 + sd[2] * e * .66], z = Math.hypot(...d2), z2 = Math.hypot(d2[0], d2[2]) || 1; twig(p, d2.map(c => c / z), [-d2[2] / z2, 0, d2[0] / z2], G.u, q.l * r(.24, .38) * (1.25 - t * .6), .2, q.v * .72 + t * .2, r() < .7 ? r(.4, 1) : 0, 0, REACH * .86); } } }
+  }
+
+  /* --- the cushion of one bough. q: how much lies on it, v0 v1: from where to where. It lies along the twigs: a ridge over each pair, a dip
+     between them, so its rim has fingers and the needles look out between them --- */
+  const SKY = [.86, .905, 1.0], RIM = [.60, .69, .93], LOW = [.17, .235, .47];
+  function cushion(H, o, lod, q, v0 = .08, v1 = 1.02) {
+    const r = o.r, L = o.L, I = lod.round, th0 = q * (.050 + .080 * L), sd = r(90), tone = r(.95, 1.04), base = H.n, R_ = []; H.b[0] = o.y; H.b[1] = o.id; H.b[2] = o.thr;
+    /* the rows: v, and for each side the reach sideways, the lean forward, how the twig hangs there, how thick it is at the rim */
+    const side = (p, k, g) => ({ w: p.l * Math.sin(p.an) * k, f: p.l * Math.cos(p.an) * k * g, dn: p.dn * p.l * k, h: p.hang * p.l * k * k }), P = o.pairs.filter(p => p[0].v > v0 - .02 && p[0].v < v1 - .04), dip = lod.dip;
+    R_.push({ v: v0, k: 0, s: [0, 1].map(() => ({ w: .02, f: 0, dn: 0, h: 0 })), t: .3, rim: 1 });
+    P.forEach((p, i) => { const a = i ? P[i - 1] : null, z = o.pairs.length > 1 ? i / Math.max(1, P.length - 1) : 1; if (a || lod.rim) { const m = a ? (a[0].v + p[0].v) / 2 : (v0 + p[0].v) / 2; R_.push({ v: m, k: 1, s: [0, 1].map(e => { const dp = dip * r(.86, 1.30), A = side(p[e], dp, .62); if (a) { const B = side(a[e], dp, .62); for (const c in A) A[c] = (A[c] + B[c]) / 2; } else for (const c in A) A[c] *= .8; return A; }), t: a ? .93 : .72, rim: .66 }); }
+      const b_ = lod.blunt * .74 / o.pairs.length * L, sd2 = [0, 1].map(e => side(p[e], (r() < .13 ? r(.35, .6) : r(.74, .90)), .92)), t2 = r(.92, 1.12) * mix(.92, 1.06, z), dv = b_ / L, arm = (o_, cut, rim) => R_.push({ v: p[0].v + o_ * dv, k: 1, s: sd2.map(q => { const w = Math.max(q.w - b_ * cut, q.w * .5); return { ...q, w, f: q.f * w / (q.w || 1) }; }), t: t2, rim }); if (dv) { arm(-1, lod.smooth ? .55 : .25, .94); if (lod.smooth) arm(-.05, 0, .98); arm(1, lod.smooth ? .75 : .45, .94); } else R_.push({ v: p[0].v, k: 1, s: sd2, t: t2, rim: 1 }); });
+    { const w = o.hw * L * .30, e = Math.min(1, v1); if (v1 > .9) { R_.push({ v: e - .075, k: 1, s: [0, 1].map(() => ({ w: w * r(.75, 1.05), f: w * .25, dn: w * .10, h: w * .10 })), t: .92, rim: .9 }); R_.push({ v: e - .005, k: 1, s: [0, 1].map(() => ({ w: w * .62, f: 0, dn: w * .06, h: 0 })), t: .66, rim: 1 }); } R_.push({ v: v1 + (v1 > .9 ? .022 : .02), k: 0, s: [0, 1].map(() => ({ w: .015, f: 0, dn: 0, h: 0 })), t: .3, rim: 1 }); }
+    let S = R_.map(R => { const G = frame(o, R.v, {}), T_ = th0 * R.t * (R.k ? mix(.74, 1.22, vn(R.v * 4.3 * (.6 + L * .4) + sd, sd * 1.7)) : .34), row = [];
+      for (let i = 0; i < I; i++) { const a = I & 1 ? i / I * TAU - TAU / 4 : (i + .5) / I * TAU, c = Math.cos(a), s = Math.sin(a), Q = R.s[c > 0 ? 1 : 0], t = Math.pow(Math.abs(c), .74), x = (c > 0 ? 1 : -1) * t * Q.w, up = s > 0, lump = .86 + .30 * vn(R.v * 9 + sd, c * 1.7 + 9), y = up ? T_ * (.22 + .78 * Math.pow(s, .70) * lump * mix(1, R.rim, t)) : T_ * (.22 - .30 * Math.pow(-s, .7)), sag = -Q.dn * t - Q.h * t * t + .012, fw = Q.f * t;
+        const cx = G.p[0] + G.t[0] * fw + G.s[0] * x, cy = G.p[1] + G.t[1] * fw + sag, cz = G.p[2] + G.t[2] * fw + G.s[2] * x; row.push([cx + G.u[0] * y, cy + G.u[1] * y, cz + G.u[2] * y, s, R.v, G.p[0] + (cx - G.p[0]) * .55, G.p[1] + (cy - G.p[1]) * .55 - .016, G.p[2] + (cz - G.p[2]) * .55, R.rim * (R.k ? 1 : .9)]); } return row; });
+    if (lod.smooth) { const Q = [S[0]]; for (let j = 0; j + 1 < S.length; j++) for (const f of j ? j + 2 < S.length ? [.25, .75] : [.3] : [.7]) Q.push(S[j].map((p, i) => p.map((v, c) => mix(v, S[j + 1][i][c], f)))); Q.push(S[S.length - 1]); S = Q; }
+    const J = S.length - 1, at = (j, i) => S[cl(j, 0, J)][(i + I) % I];
+    for (let j = 0; j <= J; j++) for (let i = 0; i < I; i++) { const p = at(j, i), a = at(j + 1, i), b = at(j - 1, i), c = at(j, i + 1), d = at(j, i - 1), ux = a[0] - b[0], uy = a[1] - b[1], uz = a[2] - b[2], wx = c[0] - d[0], wy = c[1] - d[1], wz = c[2] - d[2]; let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz); if (!j || j === J || l < 1e-9) { const e = j ? .8 : -.8, c1 = Math.cos(o.a), s1 = Math.sin(o.a); nx = nx / (l || 1) * .6 + c1 * e; ny = ny / (l || 1) * .6 + .15; nz = nz / (l || 1) * .6 + s1 * e; l = Math.hypot(nx, ny, nz); } nx /= l; ny /= l; nz /= l;
+      const s = p[3], k = tone * mix(.70, 1, ss(.05, .42, p[4])) * mix(.80, 1, p[8]), t = s > 0 ? ss(0, .60, s) : 0, w = s < 0 ? ss(0, .55, -s) : 0, C = [0, 1, 2].map(e => mix(mix(RIM[e], SKY[e], t), LOW[e], w) * k); H.v(p[0], p[1], p[2], nx, ny, nz, C[0], C[1], C[2], p[5], p[6], p[7], cl(p[4])); }
+    for (let j = 0; j < J; j++) for (let i = 0; i < I; i++) { const a = base + j * I + i, b = base + j * I + (i + 1) % I, c = a + I, d = b + I; if (j) H.t(a, c, b); if (j < J - 1) H.t(b, c, d); }
+  }
+  /* a small clump that stayed on a twig, or slid to its end */
+  function clump(H, o, x, y, z, s, seg = 5) { const r = o.r, base = H.n, M = seg > 5 ? 4 : 3, sd = r(50); H.b[0] = o.y; H.b[1] = o.id; H.b[2] = o.thr + .1; for (let j = 0; j <= M; j++) { const b = j / M * Math.PI, sy = Math.cos(b), sr = Math.sin(b); for (let i = 0; i < seg; i++) { const a = i / seg * TAU, k = .8 + .45 * vn(Math.cos(a) * 1.4 + sd, Math.sin(a) * 1.4 + j), X = Math.cos(a) * sr * k, Z = Math.sin(a) * sr * k, t = ss(-.35, .55, sy); H.v(x + X * s, y + (sy > 0 ? sy * .72 : sy * .34) * s, z + Z * s, X, sy * 1.1, Z, mix(LOW[0], SKY[0], t), mix(LOW[1], SKY[1], t), mix(LOW[2], SKY[2], t), x, y - s * .3, z, .8); } } for (let j = 0; j < M; j++) for (let i = 0; i < seg; i++) { const a = base + j * seg + i, b = base + j * seg + (i + 1) % seg, c = a + seg, d = b + seg; if (j) H.t(a, b, c); if (j < M - 1) H.t(b, d, c); } }
+
+  const LOD = [
+    { twigs: 2, along: 2, tooth: .34, w: .105, fringe: 0, round: 5, dip: .64, rim: 0, blunt: 0 },
+    { twigs: 5, along: 5, tooth: .080, w: .046, fringe: 1, round: 8, dip: .66, rim: 1, blunt: .30 },
+    { twigs: 5, round: 10, dip: .64, rim: 1, blunt: .34, smooth: 1 }];
+  /* A whole tree. s: h height, w half width at the foot over the height, low where the first boughs start, rows how many storeys, full how many
+     boughs in the lowest one, lod, seed, bare 0..1 how many boughs carry nothing, tips a list of [x y z f] that must have a bough each.
+     Gives { needles, snow, boughs }: two geometries and the list the boughs were made from */
+  function tree(s) {
+    const r = dice(s.seed || 1), h = s.h, lod = LOD[s.lod], N = new Heap(), W = new Heap(), list = [], rows = s.rows, low = s.low === undefined ? .13 : s.low, bare = s.bare === undefined ? .1 : s.bare; let az = r(TAU);
+    for (let t = 0; t < rows; t++) { const f = t / (rows - 1), n = Math.max(3, Math.round(mix(s.full, s.few || 4, Math.pow(f, .8)))), gap = h * .75 / rows; az += 2.4; for (let i = 0; i < n; i++) { const g = cl(f + r(-.38, .38) / rows, 0, 1), len = h * mix(s.w, .052, Math.pow(g, .86)); list.push({ f: g, y: h * mix(low + .07, .955, g), a: az + i / n * TAU + r(-.24, .24), L: len * r(.80, 1.10) * (g < .10 ? r(.82, 1) : 1), rise: mix(r(.02, .14), r(.45, .85), ss(.80, 1, g)), droop: mix(r(.46, .72), r(.16, .34), ss(.62, 1, g)), bend: r(-.13, .13), hw: mix(r(.30, .37), .42, ss(.7, 1, g)), k: mix(.74, 1.10, g) }); } }
+    /* boughs that hold something at their tips, first of all the ones the game counts on */
+    if (s.tips) for (const [x, y, z, f] of s.tips) { const L = Math.hypot(x, z) / .93, a = Math.atan2(z, x), y0 = h * mix(low + .07, .95, f), dr = (y0 - y) / (L * .9), i = list.findIndex(b => !b.tip && Math.abs(b.y - y0) < h * .06 && Math.abs(Math.atan2(Math.sin(b.a - a), Math.cos(b.a - a))) < .30), b = { f, y: y0, a, L, rise: .06, droop: dr + .06, bend: 0, hw: r(.30, .37), k: mix(.74, 1.10, f), tip: 1 }; if (i < 0) list.push(b); else list[i] = b; }
+    list.forEach((o, i) => { o.id = (i * .61803 + .137) % 1; if (!s.lod && !o.tip && i % 2) return; const q0 = dice((s.seed || 1) * 7919 + i * 104729); if (!s.lod) { o.hw *= 1.22; o.L *= 1.02; } o.thr = q0(.02, .34); const u = q0(), low_ = o.f < .06, qq = q0(.78, 1.30) * (s.load || 1) * (low_ ? .8 : 1), e0 = q0(.05, .13), e1 = q0(.98, 1.04), ec = q0(.40, .62), ed = q0(.34, .5); o.r = dice((s.seed || 1) * 31 + i * 611953); o.pairs = pairs(o, s.lod ? Math.round(mix(3, 5.4, cl((o.L - .35) / 1.1))) : lod.twigs); o.r = dice(i * 3 + 5); (s.lod === 2 ? brush : needles)(N, o, lod); o.r = dice(i * 7 + 11);
+      if (u < bare) { for (let c = 0; c < (s.lod ? 3 : 0); c++) { const v = q0(.35, .95), G = frame(o, v, {}), x = q0(-.6, .6) * o.hw * o.L * wide(v), k = q0(.022, .045) * (.6 + o.L * .4); clump(W, o, G.p[0] + G.s[0] * x, G.p[1] - Math.abs(x) * .3 + k * .5, G.p[2] + G.s[2] * x, k, s.lod > 1 ? 7 : 5); } return; }
+      if (u < bare + .13) { cushion(W, o, lod, qq * .95, e0, ec); if (s.lod) { const G = frame(o, .97, {}); clump(W, o, G.p[0], G.p[1] + .02, G.p[2], q0(.035, .06) * (.6 + o.L * .4), s.lod > 1 ? 7 : 5); } } else cushion(W, o, lod, qq * (u < bare + .22 ? 1.05 : 1), u < bare + .22 ? ed : e0, e1); });
+    /* the dark inside: ragged skirts of needles close to the trunk, so that nobody looks through */
+    { const m = s.lod ? 11 : 6, seg = s.lod ? 9 : 6; for (let t = 0; t < m; t++) { const f = (t + .3) / m, y = h * mix(low + .06, .93, f), R0 = h * mix(s.w, .05, Math.pow(f, .86)) * .38, dy = h * .8 / m * 1.35; N.b = [y, 0, 0, 0]; const top = N.v(0, y + dy * .62, 0, 0, 1, 0, .010, .022, .012, 0, y + dy * .62, 0, 0, 0, 0), ri = []; for (let i = 0; i < seg * 2; i++) { const a = i / seg / 2 * TAU + t, k = i % 2 ? r(.60, .78) : r(.95, 1.2), x = Math.cos(a) * R0 * k, z = Math.sin(a) * R0 * k; ri.push(N.v(x, y - dy * .38 * (i % 2 ? .4 : 1), z, Math.cos(a), .35, Math.sin(a), .017, .036, .019, x, y - dy * .38, z, .25, i * .21, R0 * 2)); } for (let i = 0; i < seg * 2; i++) N.t(top, ri[(i + 1) % (seg * 2)], ri[i]); } }
+    /* the leader: a spear of needles with a cap */
+    { const y0 = h * .90, y1 = h * 1.03, m = s.lod ? 7 : 4, o = { y: y0, a: 0, L: h * .05, id: .5, r, thr: .1, k: 1.1 }; N.b = [y0, .5, 0, 0]; let pa = null; for (let j = 0; j <= m; j++) { const t = j / m, y = mix(y0, y1, t), w = h * mix(.026, .010, t), c = [GREEN[0] * 1.5, GREEN[1] * 1.45, GREEN[2] * 1.3], b = N.v(0, y, 0, 0, 1, 0, ...c.map(q => q * .7), 0, y, 0, .4, 0, y); if (pa !== null) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + j * .7, x = Math.cos(a), z = Math.sin(a), e = N.v(x * w, y + w * .35, z * w, x, .5, z, ...c.map(q => q * 1.25), 0, y, 0, .8, .2 + i * .1, y); N.t(pa, b, e); } pa = b; }
+      clump(W, o, 0, y1 - h * .008, 0, h * .0115, s.lod ? 7 : 5); clump(W, o, h * .006, y0 + h * .055, 0, h * .0155, s.lod ? 7 : 5); }
+    return { needles: N.geo(true), snow: W.geo(false), boughs: list, tris: [N.tris, W.tris] };
+  }
+  /* a tile of needles, grey: what is seen between the teeth. It repeats without a seam */
+  let tile_ = null; const tile = () => { if (tile_) return tile_; const c = document.createElement('canvas'), w = 256; c.width = c.height = w; const g = c.getContext('2d'), r = dice(77); g.fillStyle = '#3c3c3c'; g.fillRect(0, 0, w, w); g.lineCap = 'round'; for (let i = 0; i < 2300; i++) { const f = i / 2300, x = r(w), y = r(w), a = Math.PI / 2 + r(-1.1, 1.1), l = r(12, 26), v = mix(40, 255, f * r(.55, 1)) | 0, X = Math.cos(a) * l, Y = Math.sin(a) * l; for (const ox of [-w, 0, w]) for (const oy of [-w, 0, w]) { if (x + ox < -30 || x + ox > w + 30 || y + oy < -30 || y + oy > w + 30) continue; g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 4.2; g.beginPath(); g.moveTo(x + ox + 1.4, y + oy + 1.4); g.lineTo(x + ox + X + 1.4, y + oy + Y + 1.4); g.stroke(); g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 2.3; g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + X, y + oy + Y); g.stroke(); } }
+    const t = tile_ = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t; };
+  /* the brush of needles that the strips carry: a twig from its middle to its tip, seen from the side. Grey, with holes */
+  let sprig_ = null; const sprig = () => { if (sprig_) return sprig_; const c = document.createElement('canvas'), w = 256, h = 1024; c.width = w; c.height = h; const g = c.getContext('2d'), r = dice(41), px = w / 2 / REACH; g.fillStyle = 'rgba(70,70,70,0)'; g.fillRect(0, 0, w, h);
+    const one = (y, e, a, l, b, v) => { const x0 = w / 2 + e * 2, dx = Math.sin(a) * e, dy = -Math.cos(a), bow = r(-.10, .18), X = x0 + dx * l, Y = y + dy * l * (1 + bow), mx = x0 + dx * l * .55, my = y + dy * l * .5; g.fillStyle = `rgb(${v | 0},${v | 0},${v | 0})`; g.beginPath(); g.moveTo(x0 - dy * b * .5, y + dx * b * .5); g.quadraticCurveTo(mx - dy * b * .62, my + dx * b * .62, X, Y); g.quadraticCurveTo(mx + dy * b * .62, my - dx * b * .62, x0 + dy * b * .5, y - dx * b * .5); g.fill(); };
+    const L = r => .036 * px * r; for (const [n, v0, v1, s] of [[190, 46, 92, 1.0], [170, 88, 168, .96], [120, 150, 250, .86]]) for (let i = 0; i < n; i++) { const y = h - 4 - (i + r()) / n * (h - 78), top = y < 150 ? (150 - y) / 80 : 0; one(y, i % 2 ? 1 : -1, r(.62, 1.12) * (1 - top * .45), L(s) * r(.84, 1.12) * (1 - top * .18), 7.6, r(v0, v1)); }
+    for (let i = 0; i < 26; i++) one(82 + r(-8, 14), i % 2 ? 1 : -1, r(.05, .62), L(1) * r(.62, .92), 7, r(120, 250)); g.strokeStyle = 'rgb(88,88,88)'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2, 90); g.stroke();
+    const t = sprig_ = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t; };
+  return { tile, sprig, tree, pairs, needles, brush, cushion, clump, Heap, LOD, frame, spine, wide, dice, vn, mix, cl, ss };
+})();
 
 /* ---------- 40. The room, the table and the showman's chest ----------
    Everything is modelled and lit in Blender (_vr/room) and baked. Three pictures belong to each part: its colour, its light
