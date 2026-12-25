@@ -24,6 +24,7 @@ function wake() { // also runs again if the phone takes the graphics chip away a
 }
 const Pics = {};                       // what has loaded, kept in case it must be sent to the graphics chip again
 async function start() {
+  Page.goggles();                      // the headset's buttons work without graphics too
   if (!window.WebGLRenderingContext || !wake()) { document.documentElement.classList.remove('walking'); return; }     // no graphics: the stops become a plain list
   Page.init(); size(); Page.s = still.matches ? Math.round(Page.raw()) : Page.pace(Page.raw()); Page.say();
   new ResizeObserver(size).observe(Page.stage); new ResizeObserver(size).observe(Page.words); if (document.fonts) document.fonts.ready.then(size); new IntersectionObserver(e => { shown = e[e.length - 1].isIntersecting; }).observe(Page.stage);

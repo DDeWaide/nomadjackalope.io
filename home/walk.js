@@ -368,7 +368,6 @@ const Page = {
     this.poke.addEventListener('click', () => { Cast.jump(); window.njStat && njStat('home/hop', 'Home: made him hop'); });
     addEventListener('keydown', e => { if (e.altKey || e.ctrlKey || e.metaKey || /input|textarea|select/i.test(e.target.tagName)) return; const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, i = this.raw(); if (d && i < STOPS - .4) { e.preventDefault(); this.go(clamp(Math.round(i) + d, 0, STOPS - 1)); } });
     document.addEventListener('click', e => { const a = e.target.closest('a[data-stat]'); if (a && window.njStat) njStat('home/' + a.dataset.stat, 'Home: ' + a.dataset.stat); });
-    this.goggles();
     if (location.hash && document.getElementById(location.hash.slice(1))) requestAnimationFrame(() => document.getElementById(location.hash.slice(1)).scrollIntoView());
     this.reading();
   },
@@ -376,7 +375,7 @@ const Page = {
   goggles() {
     const root = document.documentElement, on = () => root.classList.add('worn'); if (/OculusBrowser|\bQuest\b|Pico|Wolvic/i.test(navigator.userAgent)) on(); else if (navigator.xr && matchMedia('(hover: hover) and (pointer: fine)').matches) navigator.xr.isSessionSupported('immersive-vr').then(v => { if (v) on(); }, () => {});
     if (location.protocol === 'https:' && location.hostname !== 'nomadjackalope.io') $$('a[data-send]').forEach(a => { a.href = 'https://www.oculus.com/open_url/?url=' + encodeURIComponent(location.origin + a.dataset.send); });
-    const m = document.getElementById('vr'); if (m && !location.hash && /[?&]headset\b/.test(location.search)) requestAnimationFrame(() => m.scrollIntoView());
+    if (!location.hash && /[?&]headset\b/.test(location.search)) requestAnimationFrame(() => { const m = document.getElementById('vr'); if (m) m.scrollIntoView(); });
   },
   go(i) { const m = $$('.mark')[i]; if (m) scrollTo({ top: this.top + i * this.step, behavior: still.matches ? 'auto' : 'smooth' }); },
   raw() { return clamp((scrollY - this.top) / this.step, 0, STOPS - 1); },
@@ -424,6 +423,7 @@ function wake() { // also runs again if the phone takes the graphics chip away a
 }
 const Pics = {};                       // what has loaded, kept in case it must be sent to the graphics chip again
 async function start() {
+  Page.goggles();                      // the headset's buttons work without graphics too
   if (!window.WebGLRenderingContext || !wake()) { document.documentElement.classList.remove('walking'); return; }     // no graphics: the stops become a plain list
   Page.init(); size(); Page.s = still.matches ? Math.round(Page.raw()) : Page.pace(Page.raw()); Page.say();
   new ResizeObserver(size).observe(Page.stage); new ResizeObserver(size).observe(Page.words); if (document.fonts) document.fonts.ready.then(size); new IntersectionObserver(e => { shown = e[e.length - 1].isIntersecting; }).observe(Page.stage);
