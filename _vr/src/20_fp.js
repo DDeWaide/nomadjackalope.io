@@ -36,11 +36,11 @@ function vkMirror(src) {
   src.geometry.computeBoundingSphere(); src.userData.vk = m; src.layers.set(9); m.count = 0; src.parent.add(m); vkInst.push({ src, m, own, r: src.geometry.boundingSphere.radius + src.geometry.boundingSphere.center.length(), ver: -1, key: '' });
 }
 const vkUp = (A, n) => { A.clearUpdateRanges(); A.addUpdateRange(0, n * A.itemSize); A.needsUpdate = true; };
-const vkSpot = { x: 0, z: 0, yaw: 0 };
+const vkWood = { x: 0, z: 0, yaw: 0 };
 function vkCull(o, scene) { /* the window in world units, turned with it. The margin lets shadows fall in from outside */
   /* in first person all of the forest up to where the haze closes stays, and the lists are made anew only every three steps. A headset alone leaves out what lies behind him */
   const near = VR.persp === 'first' && scene === forest.scene, S = o.s, hx = near ? 52 : WIN.x * S * VR.wide, hz = near ? 52 : WIN.z * S * VR.wide, c = Math.cos(o.yaw), s = Math.sin(o.yaw), M = scene === forest.scene ? 5 : 7, back = near && VR.tier.id !== 'high' ? Math.round(VR.me.yaw / .2618) : null, bx = back === null ? 0 : -Math.sin(back * .2618), bz = back === null ? 0 : -Math.cos(back * .2618);
-  if (near) { vkSpot.x = Math.round(K.x / 3) * 3; vkSpot.z = Math.round(K.z / 3) * 3; vkSpot.yaw = 0; o = vkSpot; }
+  if (near) { vkWood.x = Math.round(K.x / 3) * 3; vkWood.z = Math.round(K.z / 3) * 3; vkWood.yaw = 0; o = vkWood; }
   for (const t of vkTiles) if (t.scene === scene) { const b = t.b, cx = (b.min.x + b.max.x) / 2 - o.x, cz = (b.min.z + b.max.z) / 2 - o.z, ex = (b.max.x - b.min.x) / 2, ez = (b.max.z - b.min.z) / 2, lx = cx * c - cz * s, lz = cx * s + cz * c, rx = ex * Math.abs(c) + ez * Math.abs(s), rz = ex * Math.abs(s) + ez * Math.abs(c); t.m.visible = Math.abs(lx) < hx + rx + (t.m.castShadow ? M : 0) && Math.abs(lz) < hz + rz + (t.m.castShadow ? M : 0); }
   const key = [o.x, o.z, o.yaw * 20, S * VR.wide].map(v => Math.round(v * 2)).join() + (near ? 'f' + back : '');
   for (const t of vkInst) { const a = t.src; if (a.parent && a.parent !== t.m.parent) a.parent.add(t.m); let p = a.parent, on = a.visible; while (p && on && p !== scene) { on = p.visible; p = p.parent; } t.m.visible = on && p === scene; if (!t.m.visible) continue; let ver = a.instanceMatrix.version + (a.instanceColor ? a.instanceColor.version * 1e7 : 0) + a.count * 1e9; for (const q of t.own) ver += q[1].version * 1e4; if (t.key === key && t.ver === ver) continue; t.key = key; t.ver = ver;
