@@ -16,8 +16,9 @@ Built today on the branch `cryptids`:
 
 - `all24.py`: all 24 are greeted, taken and shown in the mirror without an error. This test found that bodies ran out of rows in the bone table after three changes, and that three creatures failed when greeting; both are fixed.
 - `emu.py`: in an emulated Quest 3 the zip code was typed with a fingertip, Mothman's hand was taken, the mirror and both eyes drew.
-- `two.py`: two visitors in one room see each other move and change, share the zip code, and a third is kept out.
-- Cost, both eyes together: about 160 to 180 draws and up to 700,000 triangles in the widest view.
+- `two.py`: two visitors in one room see each other move and change, share the zip code, and a third is kept out. The server ran on this machine only.
+- In Chrome on a PC with a graphics card, on the served test build: no errors; the widest view is 91 draws and 393,000 triangles for one eye, with 1.2 ms of work a picture. The zip code 25550 (Point Pleasant, West Virginia) had its photo and 85 houses in under a second.
+- A zip code whose middle is a wood or a field goes to the town of that name instead.
 
 ### Not known
 

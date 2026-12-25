@@ -16,6 +16,7 @@ Test builds: every push to the branch `cryptids` is served at https://cryptids-n
 | `audio/bank.py`, `audio/museum.py` | All sounds and the music, cut from recordings that were given to the public domain. `../cryptids/audio/credits.txt` says who recorded what |
 | `src/` | The page, joined in the order of the file names by `build.py`. The first lines of each file say what it is for |
 | `server/` | The rooms: one small Cloudflare Worker with one Durable Object per room. Not on the internet yet |
+| `street/` | The first tests for the streets: finding the photographed blocks, houses from cards, breaking them. Not part of the page yet |
 | `test/` | Checks and pictures without a headset (see below) |
 | `../cryptids/` | What is served. Built, never edited by hand |
 
