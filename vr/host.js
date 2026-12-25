@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '268bfae6', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '7181ee5c', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -996,7 +996,7 @@ VR.gloveShape = () => {
   /* the light where he stands */
   const light = { sky: new T.Color(), low: new T.Color(), amb: new T.Color(), warm: new T.Color(), moon: 0, rim: 1 }, mixC = (c, r, g, b, r2, g2, b2, k) => c.setRGB(r + (r2 - r) * k, g + (g2 - g) * k, b + (b2 - b) * k), flame = new V3(), sun = new V3(.40, .80, .50).normalize();
   const lights = god => {
-    const L = light, g = VR.cur; if (god) { /* night, from 0 to 1. In the forest and in the flight the winter is the night */ const n = g && g.id === 'fp' && g.G ? vrClamp(((g.G.winter || 0) - .3) * 1.6) : g && g.first && g.first.lamp ? vrClamp(g.first.lamp() * 1.1) : 1; mixC(L.sky, .58, .64, .74, .125, .170, .270, n); mixC(L.low, .20, .17, .13, .030, .036, .052, n); mixC(L.amb, .05, .045, .04, .012, .012, .016, n); L.warm.setRGB(1, .56, .24); L.moon = 1 - .25 * n; L.rim = .35 + .75 * n; }
+    const L = light, g = VR.cur; if (god) { /* night, from 0 to 1. In the forest and in the flight the winter is the night */ const n = g && g.id === 'fp' && g.G ? vrClamp(((g.G.winter || 0) - .3) * 1.6) : g && g.first && g.first.lamp ? vrClamp(g.first.lamp() * 1.1) : 1; if (g && g.id === 'fp') { /* the forest's golden autumn */ mixC(L.sky, .92, .66, .36, .145, .195, .305, n); mixC(L.low, .42, .20, .06, .042, .050, .072, n); } else { mixC(L.sky, .58, .62, .74, .145, .195, .305, n); mixC(L.low, .20, .17, .15, .042, .050, .072, n); } mixC(L.amb, .05, .04, .03, .012, .012, .016, n); L.warm.setRGB(1, .56, .24); L.moon = 1 - .25 * n; L.rim = .35 + .75 * n; }
     else { const U = Rm && Rm.uniforms, i = U && U.cIn ? U.cIn.value : null; L.sky.setRGB(.050, .046, .052); L.low.setRGB(.030, .020, .014); if (i) { L.low.r += i.x * .022; L.low.g += i.y * .022; L.low.b += i.z * .022; } L.amb.setRGB(.030, .020, .013); L.warm.setRGB(1, .58, .27); L.moon = 0; L.rim = 1.3; }
   };
   const lit = (H, god) => {
