@@ -27,7 +27,7 @@ Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2
 
 ## The second round of that evening
 
-He played all three views in the headset and loved them. What he said, and what was done:
+He played the first round in the headset, first person above all, and called it great. What he said, and what was done:
 
 | What he said | Cause | What was done |
 | --- | --- | --- |
