@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '03797e29', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '1f06c125', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -911,11 +911,12 @@ VR.dress = dt => {
    farther off gets a shape with a tenth of the corners, and what lies behind the player is left out. Tier high never comes here.
    The games' own parts are _vr/src/fp/light.js and _vr/src/kn/light.js. */
 VR.light = () => !!VR.tier && VR.tier.id !== 'high';
-/* fewer corners: all that lie in one cell of a grid and look the same way become one. cell: its size in the shape's own units */
-VR.fewer = (g, cell) => {
+/* fewer corners: all that lie in one cell of a grid and look the same way become one. cell: its size in the shape's own units.
+   apart: an attribute whose first number must be the same (the bone a corner hangs on) */
+VR.fewer = (g, cell, apart) => {
   const A = g.attributes, P = A.position, N = A.normal, I = g.index, n = P.count, names = Object.keys(A).filter(k => !A[k].isInstancedBufferAttribute), of = new Map(), to = new Uint32Array(n), sum = {}, num = []; for (const k of names) sum[k] = [];
   for (let i = 0; i < n; i++) {
-    const s = N ? (N.getX(i) > .35 ? 1 : N.getX(i) < -.35 ? 2 : 0) + 3 * (N.getY(i) > .35 ? 1 : N.getY(i) < -.35 ? 2 : 0) + 9 * (N.getZ(i) > .35 ? 1 : N.getZ(i) < -.35 ? 2 : 0) : 0, key = Math.floor(P.getX(i) / cell) + ',' + Math.floor(P.getY(i) / cell) + ',' + Math.floor(P.getZ(i) / cell) + ',' + (s % 2);
+    const s = N ? (N.getX(i) > .35 ? 1 : N.getX(i) < -.35 ? 2 : 0) + 3 * (N.getY(i) > .35 ? 1 : N.getY(i) < -.35 ? 2 : 0) + 9 * (N.getZ(i) > .35 ? 1 : N.getZ(i) < -.35 ? 2 : 0) : 0, key = Math.floor(P.getX(i) / cell) + ',' + Math.floor(P.getY(i) / cell) + ',' + Math.floor(P.getZ(i) / cell) + ',' + (s % 2) + (apart ? ',' + A[apart].getX(i) : '');
     let c = of.get(key); if (c === undefined) { of.set(key, c = num.length); num.push(0); for (const k of names) for (let q = 0; q < A[k].itemSize; q++) sum[k].push(0); } to[i] = c; num[c]++; for (const k of names) { const z = A[k].itemSize; for (let q = 0; q < z; q++) sum[k][c * z + q] += A[k].getComponent(i, q); }
   }
   const out = new THREE.BufferGeometry(), seen_ = new Set(), ix = []; for (const k of names) { const z = A[k].itemSize; out.setAttribute(k, new THREE.Float32BufferAttribute(sum[k].map((v, i) => v / num[i / z | 0]), z)); }
