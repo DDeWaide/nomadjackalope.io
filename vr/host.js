@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '1397f355', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'c70a0783', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -297,13 +297,13 @@ const flatHead = { x: 0, y: .64, z: .97, tx: 0, ty: .015, tz: .03, fov: 58, up: 
 VR.toWorld = new M4().makeScale(20, 20, 20); VR.S = 20; VR.frameN = 0; VR.now = 0; VR.xr = null; VR.ar = false; VR.cur = null; VR.mode = 'boot';
 
 VR.init = canvas => {
-  VR.tier = VR.pickTier(); VR.startShades();
+  VR.tier = VR.pickTier(); VR.startShades(); VR.startKeep();
   const r = VR.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: true, preserveDrawingBuffer: !!VR.q.get('shots') }); VR.gl = r.getContext();
   /* a shader that does not compile leaves a hole in the world without a word: it is noted with the other faults */
   r.debug.onShaderError = (gl, p, vs, fs) => { const of = (s, k) => { const l = (gl.getShaderInfoLog(s) || '').trim(); if (!l) return ''; const m = /ERROR: \d+:(\d+)/.exec(l), src = gl.getShaderSource(s).split('\n'); return k + ': ' + l.split('\n')[0] + (m ? ' in: ' + (src[m[1] - 1] || '').trim().slice(0, 160) : ''); }; VR.fault('shader', new Error(of(vs, 'vertex') || of(fs, 'fragment') || gl.getProgramInfoLog(p) || 'link')); };
   VR.clipHW = VR.testClip(VR.gl); VR.startPairs(VR.gl); r.resetState(); r.setClearColor(0x000000, 0);
   r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.autoUpdate = false; r.xr.enabled = true; r.xr.setReferenceSpaceType('local-floor'); r.xr.setFramebufferScaleFactor(VR.tier.scale); r.info.autoReset = false;
-  { const sm = r.shadowMap, draw = sm.render.bind(sm); sm.render = (l, sc, c) => { VR.shadeMaps(l); const a = r.info.render, c0 = a.calls, t0 = a.triangles; const two = duo.on; VR.clipOn(false); if (two) { VR.duoClip(false); duo.on = false; } if (!VR.thin) c.layers.enable(10); draw(l, sc, c); c.layers.disable(10); if (two) { VR.duoClip(true); duo.on = true; } VR.clipOn(VR.eyes); VR.shadowInfo = { calls: a.calls - c0, tris: a.triangles - t0 }; }; }
+  { const sm = r.shadowMap, draw = sm.render.bind(sm); sm.render = (l, sc, c) => { VR.shadeMaps(l); const a = r.info.render, c0 = a.calls, t0 = a.triangles; const two = duo.on; VR.clipOn(false); if (two) { VR.duoClip(false); duo.on = false; } if (!VR.thin) c.layers.enable(10); VR.keepDraw(draw, l, sc, c); c.layers.disable(10); if (two) { VR.duoClip(true); duo.on = true; } VR.clipOn(VR.eyes); VR.shadowInfo = { calls: a.calls - c0, tris: a.triangles - t0 }; }; }
   /* The card may start on the first things while the page is still sending the rest. On a PC that gives back a quarter of a picture's time
      (RTX 3090, both eyes: 9.0 ms became 6.7). A headset's own chip draws in tiles and must not be interrupted. ?kick=0 turns it off */
   { const n = VR.own ? 0 : VR.q.get('kick') === null ? 36 : +VR.q.get('kick'), draw = r.renderBufferDirect, gl = VR.gl; let k = 0; if (n) r.renderBufferDirect = function (a, b, c, d, e, f) { draw.call(r, a, b, c, d, e, f); if (++k >= n) { k = 0; gl.flush(); } }; }
@@ -384,6 +384,60 @@ VR.tick = (dt, xf = null) => {
 };
 /* compile everything a scene holds ahead of time, so the first look does not stutter */
 VR.warm = scene => { VR.eyes = true; try { VR.renderer.compile(scene, vrCam); } finally { VR.eyes = false; } };
+
+/* ---------- Shadows of what stands still are kept ----------
+   In the forest some two hundred things throw a shadow, 750,000 triangles, and nearly all of them stand where they stood in the last
+   picture. Drawing them again every time took a millisecond and a half of the thirteen there are. So this file keeps a shadow picture
+   of the still things. In each picture it is copied under the shadows of those that move, and only these are drawn.
+   Nobody has to say what is still: every caster is watched (its place, its crowd, seen or not), and whoever keeps quiet for a moment
+   joins. When something still changes, or the sun's picture moves on with the player, the kept picture is made anew beside the old one,
+   a third of it in each frame, so that no single frame has to pay for all of it. For a PC, and for games that ask for it
+   (keepShade). ?keep=0 turns it off. */
+const keep = VR.keep = { on: true, sc: null, light: null, rec: new Map(), rt: [null, null], snap: null, job: null, redo: false, at: 0, view: null, jobs: 0 };
+const KEEP_PARTS = 3; VR.startKeep = () => { keep.on = VR.q.get('keep') !== '0'; };
+const keepSees = (o, sc, c) => { if (!o.visible || !o.layers.test(c.layers)) return false; for (let p = o.parent; p; p = p.parent) { if (p === sc) return true; if (!p.visible) return false; } return false; };
+/* has this one changed since the last picture? */
+const keepSame = (q, o, sc, c) => {
+  const v = keepSees(o, sc, c), a = o.isInstancedMesh ? o.instanceMatrix.version : 0, n = o.isInstancedMesh ? o.count : 0, g = o.geometry, b = g.attributes.position.version, e = o.matrixWorld.elements, m = q.m; if (!v && !q.v) return true;
+  let same = v === q.v && a === q.a && n === q.n && g === q.g && b === q.b; if (same) for (let i = 0; i < 15; i++) if (e[i] !== m[i]) { same = false; break; }
+  if (!same) { q.v = v; q.a = a; q.n = n; q.g = g; q.b = b; for (let i = 0; i < 15; i++) m[i] = e[i]; } return same;
+};
+/* everybody who throws a shadow. The kept picture is drawn from stand-ins without children, so that nobody brings his arms and legs along */
+const keepGather = sc => {
+  const seenNow = new Set(); sc.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || Array.isArray(o.material)) return; const q = keep.rec.get(o); if (!q && !o.castShadow) return; seenNow.add(o); if (!q) keep.rec.set(o, { m: new Float64Array(15), v: false, a: -1, n: -1, g: null, b: 0, heat: 1, calm: 0, still: false, join: false, in: false, ghost: Object.create(o, { children: { value: [] }, castShadow: { value: true, writable: true } }) }); });
+  for (const [o, q] of keep.rec) if (!seenNow.has(o)) { if (q.still) { o.castShadow = true; keep.redo = true; } keep.rec.delete(o); }
+};
+const keepDrop = () => { for (const [o, q] of keep.rec) if (q.still) o.castShadow = true; keep.rec.clear(); keep.snap = keep.job = keep.view = null; keep.redo = false; keep.sc = keep.light = null; };
+const keepMap = (i, w, h) => { let t = keep.rt[i]; if (t && t.width === w) return t; if (t) t.dispose(); const d = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.NearestFilter; return keep.rt[i] = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d }); };
+/* where the sun and its picture stand, as one short number after the other */
+const keepAt = l => { const a = l.matrixWorld.elements, b = l.target.matrixWorld.elements, p = l.shadow.camera.projectionMatrix.elements; return [a[12], a[13], a[14], b[12], b[13], b[14], p[0], p[5], p[10], p[14]]; };
+const keepNear = (a, b) => { for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-4) return false; return true; };
+const _kp = new M4();
+VR.keepDraw = (draw, lights, sc, c) => {
+  const K = keep, r = VR.renderer, sm = r.shadowMap, l = lights[0], g = VR.cur, can = K.on && VR.eyes && VR.shadeHW && !VR.thin && sm.needsUpdate && lights.length === 1 && l.isDirectionalLight && l.shadow.map && g && g.keepShade && VR.tier.id === 'high' && VR.stage;
+  if (!can) { if (K.sc && !VR.thin && sm.needsUpdate) keepDrop(); draw(lights, sc, c); return; }
+  const s = l.shadow, main = s.map, n = VR.frameN; if (K.sc !== sc || K.light !== l) { keepDrop(); K.sc = sc; K.light = l; K.at = n + 20; keepGather(sc); } else if (n % 60 === 0) keepGather(sc);
+  if (!s.vrOwn) { s.vrOwn = 1; const um = s.updateMatrices; s.updateMatrices = function (q, i) { return um.call(this, keep.view && q === keep.light ? keep.view : q, i); }; }
+  /* who moved, who has come to rest */
+  let ready = 0; for (const [o, q] of K.rec) { const same = keepSame(q, o, sc, c); q.heat = q.heat * .96 + (same ? 0 : 1); if (q.still) { if (!same) { K.redo = true; if (q.heat > 2.7) { q.still = false; o.castShadow = true; } } } else if (!same) { q.calm = 0; q.join = false; } else if (++q.calm > 24 && q.heat < .4 && q.v && !q.join) ready++; }
+  if (ready && n >= K.at) { K.at = n + 72; K.redo = true; for (const q of K.rec.values()) if (!q.still && q.calm > 24 && q.heat < .4 && q.v) q.join = true; }
+  /* a new picture of the still ones? */
+  const here = keepAt(l);
+  if (!K.job && (K.redo || (K.snap && !keepNear(here, K.snap.at)))) {
+    K.redo = false; const L = []; for (const [o, q] of K.rec) if ((q.still || q.join) && q.v) L.push([o, q]);
+    if (!L.length) K.snap = null; else { const cost = e => { const G = e[0].geometry; return 8 + (G.index ? G.index.count : G.attributes.position.count) / 3 * (e[0].isInstancedMesh ? e[0].count : 1) / 2500; }; const parts = Array.from({ length: KEEP_PARTS }, () => ({ sum: 0, list: [] })); L.map(e => [cost(e), e]).sort((a, b) => b[0] - a[0]).forEach(([w, e]) => { const p = parts.reduce((a, b) => b.sum < a.sum ? b : a); p.sum += w; delete e[1].ghost.boundingSphere; p.list.push(e[1].ghost); }); K.job = { at: here, matrixWorld: l.matrixWorld.clone(), target: { matrixWorld: l.target.matrixWorld.clone() }, proj: s.camera.projectionMatrix.clone(), L, parts, i: 0 }; }
+  }
+  const clear0 = r.clear, P = s.camera.projectionMatrix; _kp.copy(P);
+  if (K.job) {
+    const J = K.job, first = !J.i; s.map = keepMap(1, main.width, main.height); K.view = J; P.copy(J.proj); if (!first) r.clear = () => { };
+    try { draw(lights, { visible: true, layers: sc.layers, children: J.parts[J.i].list }, c); } finally { r.clear = clear0; s.map = main; K.view = null; P.copy(_kp); }
+    if (++J.i >= J.parts.length) { K.rt.reverse(); K.snap = J; K.job = null; K.jobs++; for (const [o, q] of J.L) if (q.join || q.still) { q.join = false; q.still = true; o.castShadow = false; } }
+    sm.needsUpdate = true;
+  }
+  /* the kept picture below, and those that move on top of it, seen by the same sun */
+  if (K.snap) { const J = K.snap, gl = VR.gl; K.view = J; P.copy(J.proj); r.clear = () => { const f = t => r.properties.get(t).__webglFramebuffer; r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, f(K.rt[0])); gl.blitFramebuffer(0, 0, main.width, main.height, 0, 0, main.width, main.height, gl.DEPTH_BUFFER_BIT, gl.NEAREST); r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, f(main)); }; }
+  try { draw(lights, sc, c); } finally { r.clear = clear0; K.view = null; P.copy(_kp); }
+};
 
 /* ---------- Both eyes in one walk, on a PC ----------
    Three.js draws a picture for the headset by walking through everything twice, once for each eye, and the page's own time for that is
