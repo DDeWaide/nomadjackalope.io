@@ -18,19 +18,14 @@ const headR = { p: new V3(0, .62, .92), q: new Q4() };                          
 const flatHead = { x: 0, y: .64, z: .97, tx: 0, ty: .015, tz: .03, fov: 58, up: 1 };      /* without a headset */
 VR.toWorld = new M4().makeScale(20, 20, 20); VR.S = 20; VR.frameN = 0; VR.now = 0; VR.xr = null; VR.ar = false; VR.cur = null; VR.mode = 'boot';
 
-/* A shadow is looked up sixteen times for every painted point. Not where the light does not reach anyway: the side turned away, and what lies
-   outside the shadow's picture. Looked up without a mip level the card can really leave it out */
-VR.fewerShades = () => { const C = THREE.ShaderChunk, put = (k, a, b) => { if (C[k].includes(b)) return; if (!C[k].includes(a)) { console.warn('VR: chunk', k); return; } C[k] = C[k].replace(a, b); };
-  put('shadowmap_pars_fragment', 'unpackRGBAToDepth( texture2D( depths, uv ) )', 'unpackRGBAToDepth( textureLod( depths, uv, 0.0 ) )');
-  put('lights_fragment_begin', 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]', 'directLight.color *= ( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? getShadow( directionalShadowMap[ i ]'); };
 VR.init = canvas => {
-  VR.tier = VR.pickTier(); VR.fewerShades();
+  VR.tier = VR.pickTier(); VR.startShades();
   const r = VR.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: true, preserveDrawingBuffer: !!VR.q.get('shots') }); VR.gl = r.getContext();
   /* a shader that does not compile leaves a hole in the world without a word: it is noted with the other faults */
   r.debug.onShaderError = (gl, p, vs, fs) => { const of = (s, k) => { const l = (gl.getShaderInfoLog(s) || '').trim(); if (!l) return ''; const m = /ERROR: \d+:(\d+)/.exec(l), src = gl.getShaderSource(s).split('\n'); return k + ': ' + l.split('\n')[0] + (m ? ' in: ' + (src[m[1] - 1] || '').trim().slice(0, 160) : ''); }; VR.fault('shader', new Error(of(vs, 'vertex') || of(fs, 'fragment') || gl.getProgramInfoLog(p) || 'link')); };
   VR.clipHW = VR.testClip(VR.gl); VR.startPairs(VR.gl); r.resetState(); r.setClearColor(0x000000, 0);
   r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.autoUpdate = false; r.xr.enabled = true; r.xr.setReferenceSpaceType('local-floor'); r.xr.setFramebufferScaleFactor(VR.tier.scale); r.info.autoReset = false;
-  { const sm = r.shadowMap, draw = sm.render.bind(sm); sm.render = (l, sc, c) => { const a = r.info.render, c0 = a.calls, t0 = a.triangles; const two = duo.on; VR.clipOn(false); if (two) { VR.duoClip(false); duo.on = false; } if (!VR.thin) c.layers.enable(10); draw(l, sc, c); c.layers.disable(10); if (two) { VR.duoClip(true); duo.on = true; } VR.clipOn(VR.eyes); VR.shadowInfo = { calls: a.calls - c0, tris: a.triangles - t0 }; }; }
+  { const sm = r.shadowMap, draw = sm.render.bind(sm); sm.render = (l, sc, c) => { VR.shadeMaps(l); const a = r.info.render, c0 = a.calls, t0 = a.triangles; const two = duo.on; VR.clipOn(false); if (two) { VR.duoClip(false); duo.on = false; } if (!VR.thin) c.layers.enable(10); draw(l, sc, c); c.layers.disable(10); if (two) { VR.duoClip(true); duo.on = true; } VR.clipOn(VR.eyes); VR.shadowInfo = { calls: a.calls - c0, tris: a.triangles - t0 }; }; }
   /* The card may start on the first things while the page is still sending the rest. On a PC that gives back a quarter of a picture's time
      (RTX 3090, both eyes: 9.0 ms became 6.7). A headset's own chip draws in tiles and must not be interrupted. ?kick=0 turns it off */
   { const n = VR.own ? 0 : VR.q.get('kick') === null ? 36 : +VR.q.get('kick'), draw = r.renderBufferDirect, gl = VR.gl; let k = 0; if (n) r.renderBufferDirect = function (a, b, c, d, e, f) { draw.call(r, a, b, c, d, e, f); if (++k >= n) { k = 0; gl.flush(); } }; }

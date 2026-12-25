@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '9253f3ea', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '3a512a19', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -111,7 +111,7 @@ VR.patch = (s, m) => {
   const o = VR.optOf(m), look = VR.look[VR.lookId] || VR.look.host, hw = !!VR.clipHW;
   if (m.blending === THREE.AdditiveBlending) o.add = true; if (m.transparent && m.blending !== THREE.AdditiveBlending) o.fade = true;
   if (!vrMain.test(s.vertexShader) || !vrMain.test(s.fragmentShader)) { console.warn('VR: no main in', m.type, m.name); return; }
-  Object.assign(s.uniforms, VR.u, o.grade ? look.uniforms : {});
+  Object.assign(s.uniforms, VR.u, o.grade ? look.uniforms : {}); if (VR.shadeHW && m.lights !== false && !m.isRawShaderMaterial) s.fragmentShader = '#define VR_SHADE\n' + s.fragmentShader;
   const dots = /gl_PointSize/.test(s.vertexShader) || !!m.isPointsMaterial; s.vertexShader = (o.cut ? VR_DECL : '') + s.vertexShader.replace(vrMain, 'void vr_main_(){') + VR_VERT(o.cut, hw, o.cut && o.grow, dots);
   if (o.cut || o.grade || o.see || (VR.pairs && (dots || !hw))) s.fragmentShader = s.fragmentShader.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw, dots);
 };
@@ -146,6 +146,42 @@ VR.testClip = gl => {
   return ext;
 };
 VR.clipOn = on => { if (!VR.clipHW) return; const gl = VR.gl; for (let i = 0; i < 5; i++) on ? gl.enable(VR.clipHW.CLIP_DISTANCE0_WEBGL + i) : gl.disable(VR.clipHW.CLIP_DISTANCE0_WEBGL + i); };
+
+/* ---------- Shadows: the same soft edge with a quarter of the looks ----------
+   Three.js keeps a shadow's picture as colours and looks sixteen times for every painted point (3 by 3 dots, softly weighed).
+   Graphics chips can compare four dots in one look by themselves, if the picture is a depth picture. With the four looks set
+   between the dots, each by its own weight, the result is the same to the last digit. And no look at all where the light does
+   not reach anyway: on the side turned away from it, and outside the shadow's picture. ?shade=0 turns it off. */
+VR.u.vrShadow = { value: null }; VR.shadeHW = false;
+VR.startShades = () => {
+  const C = THREE.ShaderChunk, put = (k, a, b) => { if (C[k].includes(b)) return true; if (!C[k].includes(a)) { console.warn('VR: shader part changed:', k); return false; } C[k] = C[k].replace(a, b); return true; };
+  put('shadowmap_pars_fragment', 'unpackRGBAToDepth( texture2D( depths, uv ) )', 'unpackRGBAToDepth( textureLod( depths, uv, 0.0 ) )');
+  const old = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
+  const lit = 'directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0';
+  const ok = put('lights_fragment_begin', old, `\n#ifdef VR_SHADE\n\t\tdirectLight.color *= ( ${lit} ) ? vrShade( vDirectionalShadowCoord[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias ) : 1.0;\n#else\n\t\t${old.replace('directLight.visible && receiveShadow', lit)}\n#endif\n`);
+  if (!ok || VR.q.get('shade') === '0') return; VR.shadeHW = true;
+  C.shadowmap_pars_fragment += `
+#if defined( USE_SHADOWMAP ) && defined( VR_SHADE )
+uniform highp sampler2DShadow vrShadow;
+float vrShade( vec4 sc, vec2 size, float bias ) {
+  vec3 c = sc.xyz / sc.w; c.z += bias; if ( c.x < 0. || c.x > 1. || c.y < 0. || c.y > 1. || c.z > 1. ) return 1.;
+  vec2 q = c.xy * size + .5, m = floor( q ), f = q - m, wa = 2. - f, wb = 1. + f, a = ( m - 1.5 + 1. / wa ) / size, b = ( m + .5 + f / wb ) / size;
+  return ( wa.x * wa.y * textureLod( vrShadow, vec3( a, c.z ), 0. ) + wb.x * wa.y * textureLod( vrShadow, vec3( b.x, a.y, c.z ), 0. ) + wa.x * wb.y * textureLod( vrShadow, vec3( a.x, b.y, c.z ), 0. ) + wb.x * wb.y * textureLod( vrShadow, vec3( b, c.z ), 0. ) ) / 9.;
+}
+#endif
+`;
+};
+/* every sun gets its shadow picture from here, with a depth picture in it. Called before the shadows are drawn, and before anything that shows them */
+VR.shadeMaps = lights => {
+  if (!VR.shadeHW) return; let first = null;
+  for (const l of lights) {
+    if (!l.isDirectionalLight || !l.shadow) continue; const s = l.shadow, w = s.mapSize.x, h = s.mapSize.y;
+    if (s.map && !s.map.depthTexture) { s.map.dispose(); s.map = null; }
+    if (!s.map) { const d = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.LinearFilter; d.compareFunction = THREE.LessEqualCompare; s.map = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d }); s.map.texture.name = l.name + '.shadowMap'; s.camera.updateProjectionMatrix(); VR.renderer.shadowMap.needsUpdate = true; }
+    if (!first) first = s.map.depthTexture;
+  }
+  if (first) VR.u.vrShadow.value = first;
+};
 
 /* ---------- Pictures packed for the graphics chip ----------
    A picture is small on its way here and four bytes a pixel once it lies in the graphics memory. The headset's chip can also
@@ -252,19 +288,14 @@ const headR = { p: new V3(0, .62, .92), q: new Q4() };                          
 const flatHead = { x: 0, y: .64, z: .97, tx: 0, ty: .015, tz: .03, fov: 58, up: 1 };      /* without a headset */
 VR.toWorld = new M4().makeScale(20, 20, 20); VR.S = 20; VR.frameN = 0; VR.now = 0; VR.xr = null; VR.ar = false; VR.cur = null; VR.mode = 'boot';
 
-/* A shadow is looked up sixteen times for every painted point. Not where the light does not reach anyway: the side turned away, and what lies
-   outside the shadow's picture. Looked up without a mip level the card can really leave it out */
-VR.fewerShades = () => { const C = THREE.ShaderChunk, put = (k, a, b) => { if (C[k].includes(b)) return; if (!C[k].includes(a)) { console.warn('VR: chunk', k); return; } C[k] = C[k].replace(a, b); };
-  put('shadowmap_pars_fragment', 'unpackRGBAToDepth( texture2D( depths, uv ) )', 'unpackRGBAToDepth( textureLod( depths, uv, 0.0 ) )');
-  put('lights_fragment_begin', 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]', 'directLight.color *= ( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? getShadow( directionalShadowMap[ i ]'); };
 VR.init = canvas => {
-  VR.tier = VR.pickTier(); VR.fewerShades();
+  VR.tier = VR.pickTier(); VR.startShades();
   const r = VR.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: true, preserveDrawingBuffer: !!VR.q.get('shots') }); VR.gl = r.getContext();
   /* a shader that does not compile leaves a hole in the world without a word: it is noted with the other faults */
   r.debug.onShaderError = (gl, p, vs, fs) => { const of = (s, k) => { const l = (gl.getShaderInfoLog(s) || '').trim(); if (!l) return ''; const m = /ERROR: \d+:(\d+)/.exec(l), src = gl.getShaderSource(s).split('\n'); return k + ': ' + l.split('\n')[0] + (m ? ' in: ' + (src[m[1] - 1] || '').trim().slice(0, 160) : ''); }; VR.fault('shader', new Error(of(vs, 'vertex') || of(fs, 'fragment') || gl.getProgramInfoLog(p) || 'link')); };
   VR.clipHW = VR.testClip(VR.gl); VR.startPairs(VR.gl); r.resetState(); r.setClearColor(0x000000, 0);
   r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.autoUpdate = false; r.xr.enabled = true; r.xr.setReferenceSpaceType('local-floor'); r.xr.setFramebufferScaleFactor(VR.tier.scale); r.info.autoReset = false;
-  { const sm = r.shadowMap, draw = sm.render.bind(sm); sm.render = (l, sc, c) => { const a = r.info.render, c0 = a.calls, t0 = a.triangles; const two = duo.on; VR.clipOn(false); if (two) { VR.duoClip(false); duo.on = false; } if (!VR.thin) c.layers.enable(10); draw(l, sc, c); c.layers.disable(10); if (two) { VR.duoClip(true); duo.on = true; } VR.clipOn(VR.eyes); VR.shadowInfo = { calls: a.calls - c0, tris: a.triangles - t0 }; }; }
+  { const sm = r.shadowMap, draw = sm.render.bind(sm); sm.render = (l, sc, c) => { VR.shadeMaps(l); const a = r.info.render, c0 = a.calls, t0 = a.triangles; const two = duo.on; VR.clipOn(false); if (two) { VR.duoClip(false); duo.on = false; } if (!VR.thin) c.layers.enable(10); draw(l, sc, c); c.layers.disable(10); if (two) { VR.duoClip(true); duo.on = true; } VR.clipOn(VR.eyes); VR.shadowInfo = { calls: a.calls - c0, tris: a.triangles - t0 }; }; }
   /* The card may start on the first things while the page is still sending the rest. On a PC that gives back a quarter of a picture's time
      (RTX 3090, both eyes: 9.0 ms became 6.7). A headset's own chip draws in tiles and must not be interrupted. ?kick=0 turns it off */
   { const n = VR.own ? 0 : VR.q.get('kick') === null ? 36 : +VR.q.get('kick'), draw = r.renderBufferDirect, gl = VR.gl; let k = 0; if (n) r.renderBufferDirect = function (a, b, c, d, e, f) { draw.call(r, a, b, c, d, e, f); if (++k >= n) { k = 0; gl.flush(); } }; }
