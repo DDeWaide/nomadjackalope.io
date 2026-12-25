@@ -2808,14 +2808,17 @@ function vkATakeStep(dt) {
    turns away from the eyes it thins out, and what lies behind shows through. And it has no bottom: hollows fill up with blue mist.
    The tops are built the way they grow, bubble upon bubble upon bubble.
    All of it is measured from the place of the last picture: q.x metres to the right of the moon, q.y metres toward it. */
-const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0 };
+const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, mist: null };
 {
-  const NB = vkNb, U_ = NB.u = { uTile: { value: null }, uC: { value: V() }, uR: { value: new T.Vector2(1, 0) }, uF: { value: new T.Vector2(0, -1) }, uE: { value: new T.Vector2() }, uDr: { value: new T.Vector4() }, uLv: { value: 0 }, uSl: { value: new T.Vector4(0, 24, 3, 0) }, uWk: { value: new T.Vector4(0, 0, 0, 0) }, uAp: { value: new T.Vector4(0, 24, 30, 170) }, uGl: { value: 1 }, uNr: { value: 8 }, uFi: { value: new T.Vector4(0, 0, 0, 0) }, uMi: { value: new T.Vector4(90, 0, 30, 0) }, uGo: { value: 0 } };
+  const NB = vkNb, U_ = NB.u = { uTile: { value: null }, uC: { value: V() }, uR: { value: new T.Vector2(1, 0) }, uF: { value: new T.Vector2(0, -1) }, uE: { value: new T.Vector2() }, uDr: { value: new T.Vector4() }, uLv: { value: 0 }, uSl: { value: new T.Vector4(0, 24, 3, 0) }, uWk: { value: new T.Vector4(0, 0, 0, 0) }, uAp: { value: new T.Vector4(0, 24, 30, 170) }, uNr: { value: 8 }, uFi: { value: new T.Vector4(0, 0, 0, 0) }, uSp: { value: V() }, uMi: { value: new T.Vector4(90, 0, 30, 0) }, uGo: { value: 0 } };
+
+  /* a row of chance numbers of its own, the same every evening */
+  const own = k => () => { k = k + 0x6D2B79F5 | 0; let t = Math.imul(k ^ k >>> 15, 1 | k); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
   /* --- one tile of cloud tops, S by S. Red: how much moonlight comes through to this point (the moon stands toward the first row).
          Green: how open it lies to the sky. Blue: its height, full scale is a ninth of the tile's width. Alpha: a finer grain of vapour --- */
   const HI = .112; async function tile(S) {
-    const rest = () => VR.breath ? VR.breath() : 0, M_ = S - 1, H = new Float32Array(S * S), lat = {}, own = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, r = own(4711);
+    const rest = VR.breath, M_ = S - 1, H = new Float32Array(S * S), lat = {}, r = own(4711);
     const nz = (u, v, f, k) => { const key = f * 100 + k; let L = lat[key]; if (!L) L = lat[key] = new Float32Array(f * f).map(own(k * 7919 + f)); u = (u - Math.floor(u)) * f; v = (v - Math.floor(v)) * f; const x = u | 0, y = v | 0, a = u - x, b = v - y, i = a * a * (3 - 2 * a), j = b * b * (3 - 2 * b), X = (x + 1) % f, Y = (y + 1) % f; return mix(mix(L[(y % f) * f + x % f], L[(y % f) * f + X], i), mix(L[Y * f + x % f], L[Y * f + X], i), j); };
     const fb = (u, v, f, k) => nz(u, v, f, k) * .55 + nz(u, v, f * 2, k + 1) * .29 + nz(u, v, f * 4, k + 2) * .16;
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) H[y * S + x] = .020 * fb(x / S, y / S, 4, 3);
@@ -2844,7 +2847,7 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
   const SPIRE = [38.5, 86, 79, .507];   /* the church: x and y on the sea, how far from him, and at what angle beside the moon */
   /* --- what every shader of the sea shares --- */
   const N1 = 330, N2 = 61;   /* how wide the tile lies, in metres: once for the great heaps, once for the small ones on them */
-  const KIT = SMALL_GLSL + `uniform sampler2D uTile, uNoise; uniform vec3 uC, uMoon, uHz; uniform vec2 uR, uF, uE; uniform vec4 uDr, uSl, uWk, uAp; uniform float uMoonS, uLv, uK, uGl, uFd, uNr;
+  const KIT = SMALL_GLSL + `uniform sampler2D uTile, uNoise; uniform vec3 uC, uMoon, uHz, uSp; uniform vec2 uR, uF, uE; uniform vec4 uDr, uSl, uWk, uAp; uniform float uMoonS, uLv, uK, uFd, uNr;
     vec2 toQ(vec2 w){ w -= uC.xz; return vec2(dot(w, uR), dot(w, uF)); }
     vec2 uv1(vec2 q){ return mat2(.956, .292, -.292, .956) * vec2(q.x, -q.y) * ${(1 / N1).toFixed(6)} + uDr.xy; }
     vec2 uv2(vec2 q){ return mat2(.970, -.242, .242, .970) * vec2(q.x, -q.y) * ${(1 / N2).toFixed(6)} + uDr.zw; }
@@ -2857,7 +2860,7 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
     /* blue night, and moonlight that comes through. l: how much of it, o: how open to the sky, m: how much of it is thrown his way */
     vec3 vapour(float l, float o, vec2 m){ return mix(vec3(.007, .016, .046), vec3(.032, .066, .165), o) + vec3(.002, .022, .020) * uK * o + mix(vec3(.40, .55, .95), vec3(1.02, .94, .76), m.y) * l * l * l * m.x; }
     /* the lamps of the village shine up through the cloud round the spire, and the sleigh's own lanterns down on it */
-    vec3 glow(vec2 q){ vec2 p = q - vec2(${SPIRE[0].toFixed(1)}, ${SPIRE[1].toFixed(1)}); float r = dot(p, p); vec2 l = q - uSl.xy; vec3 la = vec3(1., .48, .15) * .30 * exp(-dot(l, l) / 7.) * exp(-max(uSl.z, 0.) * .30) * uWk.z; if (r > 3600.) return la; float n = texture2D(uNoise, q * .021 + .3).g; return la + vec3(1., .43, .115) * uGl * (exp(-r / 60.) * .30 + exp(-r / 700.) * .36 * smoothstep(.40, .66, n)); }
+    vec3 glow(vec2 q){ vec2 p = q - uSp.xy; float r = dot(p, p) / (uSp.z * uSp.z); vec2 l = q - uSl.xy; vec3 la = vec3(1., .48, .15) * .30 * exp(-dot(l, l) / 7.) * exp(-max(uSl.z, 0.) * .30) * uWk.z; if (r > 3600.) return la; float n = texture2D(uNoise, q * .021 / uSp.z + .3).g; return la + vec3(1., .43, .115) * (exp(-r / 60.) * .30 + exp(-r / 700.) * .36 * smoothstep(.40, .66, n)); }
     /* most of it goes on the way it came, so it is brightest toward the moon, and a path of it lies on the sea */
     vec2 thrown(vec3 e){ float a = max(dot(e, normalize(vec3(uF.x, .16, uF.y))), 0.), p = dot(normalize(e.xz + 1e-5), uF), w = exp((p - 1.) * 34.) * smoothstep(-1., -.10, e.y); return vec2(.14 + .30 * a * a * a + .95 * pow(a, 16.) + .34 * w, min(a * a * .8 + w * .5, 1.)); }
     vec3 veil(vec3 c, float d, vec3 e){ vec3 hz = uHz * .95 + vec3(.40, .38, .34) * pow(max(dot(e, normalize(vec3(uF.x, .16, uF.y))), 0.), 12.) * .7; return mix(c, hz, (1. - exp(-pow(d / 640., 1.35))) * .95); }
@@ -2908,7 +2911,7 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
           float e1 = far1(q), A2 = am(e1) * ${H2}; if (vQ.w < 0.) { gl_FragColor = vec4(veil(vapour(.58, .45, m), d, e), 1.); return; } vec4 a = texture2D(uTile, uv1(q));
           #endif
            vec4 g4 = texture2D(uTile, u0 * 3.7 + uDr.yx * 2.); float g = g4.a - .5, nr = smoothstep(60., 14., d), lift = .28 + .30 * vQ.w; vec2 v = texture2D(uNoise, vec2(q.x * .016 + q.y * .006, q.y * .058) + uDr.zw * 3.).gb;
-          vec4 wk = wake(q); float rk = rut(wk) - wk.w * .62 * exp(-wk.x * wk.x / 6.), th = (1. - e1) * (v.x * .7 + v.y * .5 - .60), la = (mix(.86, a.r, .12 + .88 * e1) + th * .75) * mix(1., .84 + .22 * g4.r, nr), oa = mix(.60, a.g, .15 + .85 * e1) + th * .8 + (g4.g - .55) * .26 * nr, soft = 1.05 + .012 * d, H0 = vM.x + rk + g * .55 * smoothstep(190., 90., d) - .30 * A2, sl = dot(vM.yz, eq);
+          vec4 wk = wake(q); float rk = rut(wk) - wk.w * .62 * exp(-wk.x * wk.x / 6.), fi = texture2D(uNoise, vec2(q.x * .045 + q.y * .02 + v.x * .12, q.y * .21) + uDr.wz * 4.).b, th = (1. - e1) * (v.x * .7 + v.y * .5 - .60 + (fi - .5) * .55 * nr + clamp(rk, -.7, .4) * 1.15), la = (mix(.86, a.r, .12 + .88 * e1) + th * .75) * mix(1., .84 + .22 * g4.r, nr), oa = mix(.60, a.g, .15 + .85 * e1) + th * .8 + (g4.g - .55) * .26 * nr, soft = 1.05 + .012 * d, H0 = vM.x + rk + g * .55 * smoothstep(190., 90., d) - .30 * A2, sl = dot(vM.yz, eq);
           /* a short way into it, along his look: the vapour thickens softly under its surface, and a thin crest is left again on its far side.
              Between two looks into the picture the cloud is taken as a straight slope and summed up exactly, so that no steps show */
           float way = min((lift * 1.6 + soft * 1.05) / max(-e.y, .11), 6.5 + .045 * d);
@@ -2916,7 +2919,7 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
           /* the walls end it: near them there is less of it before the wood */
           vec3 r3 = vec3(dot(e, vrRoom[0].xyz), 0., dot(e, vrRoom[2].xyz)) / dot(vrRoom[0].xyz, vrRoom[0].xyz); float wall = min((.655 - vB.x * sign(r3.x)) / max(abs(r3.x), 1e-5), (.505 + vB.z) / max(-r3.z, 1e-5)); way = min(way, max(wall, .02));
           #endif
-          int n = d > 240. ? (STEPS + 1) / 2 : STEPS; float dt = way / float(n), al = 0., lod = max(1.9 * smoothstep(46., 12., d), log2(d * ${(1024 / N2 * .0011).toFixed(5)}) + .4), t = -dt * texture2D(uTile, q * exp2(floor(log2(1.6 / d)))).a, s0, s1; vec3 c = vec3(0.); vec4 b0 = textureLod(uTile, u0 + du * t, lod), b1; s0 = (H0 + sl * t + b0.b * A2 - vQ.z - e.y * t) / soft;
+          int n = d > 240. ? (STEPS + 1) / 2 : STEPS; float dt = way / float(n), al = 0., lod = max(1.35 * smoothstep(46., 12., d), log2(d * ${(1024 / N2 * .0011).toFixed(5)}) + .4), t = -dt * texture2D(uTile, q * exp2(floor(log2(1.6 / d)))).a, s0, s1; vec3 c = vec3(0.); vec4 b0 = textureLod(uTile, u0 + du * t, lod), b1; s0 = (H0 + sl * t + b0.b * A2 - vQ.z - e.y * t) / soft;
           for (int i = 0; i < n; i++) { t += dt; b1 = textureLod(uTile, u0 + du * t, lod); s1 = (H0 + sl * t + b1.b * A2 - vQ.z - e.y * t) / soft; float ds = s1 - s0, x1 = clamp(s1, 0., 1.), in_ = abs(ds) > .01 ? (G3(s1) - G3(s0)) / ds : x1 * x1, k = 1. - exp(-in_ * 2.6 * dt), w = mix(s0 < 0. && ds > 0. ? min(-s0 / ds, 1.) : 0., 1., .30); vec4 b = mix(b0, b1, w);
             c += (1. - al) * k * vapour(la * b.r * (.60 + .40 * exp(-max(mix(s0, s1, w), 0.))), oa * .5 + b.g * .5, m); al += (1. - al) * k; s0 = s1; b0 = b1; if (al > .985) break; }
           /* and where it goes on down inside the loose cover it will meet the cloud a little farther on: nothing is left open there */
@@ -2938,7 +2941,6 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
   /* --- heaps: real shapes that stand out of the sea, the near ones low, the far ones like towers. Each is a clump of balls with balls
          on them, seen from its middle, so that it needs only the half that he sees. How much moonlight comes through is worked out for
          three places of the moon: behind it, to its left and to its right --- */
-  const own = k => () => { k = k + 0x6D2B79F5 | 0; let t = Math.imul(k ^ k >>> 15, 1 | k); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const A0 = -1.95, A1 = 1.95, E0 = -.30, E1 = Math.PI / 2;
   function heap(no, nA, nE, tall) {
     const r = own(no * 977 + 5), rr = (a, b) => a + (b - a) * r(), B = new Float32Array(nA * nE).fill(.05), dA = (A1 - A0) / (nA - 1), dE = (E1 - E0) / (nE - 1);
@@ -2964,7 +2966,7 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
     put(17, 33, 13, 2.4, 4.6, .62); put(34, 78, 26, 4.5, 10, .74); put(84, 190, 21, 12, 25, .95); put(210, 420, 22, 30, 58, 1.15); put(460, 800, 17, 60, 105, 1.3); return L.sort((a, b) => b[5] - a[5]);
   }
   async function heapsMake() {
-    const hi = VR.tier.id === 'high'; if (!hi) return; const F = field(), kinds = [], K_ = 7, rest = () => VR.breath ? VR.breath() : 0; for (let k = 0; k < K_ * 2; k++) { kinds.push(heap(k % K_, k < K_ ? 74 : 48, k < K_ ? 45 : 31, k % 2 ? 1.15 : .75)); await rest(); }
+    const hi = VR.tier.id === 'high'; if (!hi) return; const F = field(), kinds = [], K_ = 7, rest = VR.breath; for (let k = 0; k < K_ * 2; k++) { kinds.push(heap(k % K_, k < K_ ? 74 : 48, k < K_ ? 45 : 31, k % 2 ? 1.15 : .75)); await rest(); }
     let nv = 0, ni = 0; const pickK = (f, i) => kinds[i % K_ + (f[5] > 200 ? K_ : 0)]; F.forEach((f, i) => { const h = pickK(f, i); nv += h.n; ni += h.ix.length; });
     const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), W = new Float32Array(nv * 3), ix = new Uint32Array(ni); let v = 0, q = 0; const orders = new Map();
     F.forEach((f, i) => { const h = pickK(f, i), [x, y, w, tall] = f, ex = 0, ey = 17, a = Math.atan2(x - ex, y - ey), s = Math.sin(a), c = Math.cos(a), fl = i % 3 === 1 ? -1 : 1, wb = Math.max(c, 0), wl = Math.max(s, 0), wr = Math.max(-s, 0), wf = Math.max(-c, 0), sum = wb + wl + wr + wf, Lx = -s * .966, Lz = -c * .966, H_ = w * tall / (h.tall || (h.tall = h.P.reduce((m, p, k) => k % 3 === 1 && p > m ? p : m, 0)));
@@ -2993,16 +2995,15 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
     const turn = .62, c = Math.cos(turn), q = Math.sin(turn), low = 4.5, V0 = new Map(); for (const [g, kind] of church || []) { const A = g.attributes, I = g.index, m = I ? I.count : A.position.count; V0.clear(); const add = i => { let v = V0.get(i); if (v !== undefined) return v; v = P.length / 3; const x = A.position.getX(i), y = A.position.getY(i), z = A.position.getZ(i), nx = A.normal.getX(i), nz = A.normal.getZ(i); P.push(SPIRE[0] + x * c + z * q, y - 7.4, SPIRE[1] - x * q + z * c); N.push(nx * c + nz * q, A.normal.getY(i), -nx * q + nz * c); if (A.color) C.push(A.color.getX(i), A.color.getY(i), A.color.getZ(i)); else C.push(1, 1, 1); K_.push(kind); V0.set(i, v); return v; };
       for (let i = 0; i < m; i += 3) { const a = I ? I.getX(i) : i, b = I ? I.getX(i + 1) : i + 1, d = I ? I.getX(i + 2) : i + 2; if (Math.max(A.position.getY(a), A.position.getY(b), A.position.getY(d)) < low || Math.abs(A.position.getZ(a)) > 4) continue; ix.push(add(a), add(b), add(d)); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aN', new T.Float32BufferAttribute(N, 3)); g.setAttribute('aC', new T.Float32BufferAttribute(C, 3)); g.setAttribute('aK', new T.Float32BufferAttribute(K_, 1)); g.setIndex(ix);
-    const m = new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, uniforms: kitU({}), vertexShader: KIT + HG + `attribute vec3 aN, aC; attribute float aK; varying vec3 vP, vN, vC; varying vec4 vK;
-        void main(){ vec2 q = position.xz, h = hg(q, aK > .5 ? 1.5 : 7.), w = uC.xz + uR * q.x + uF * q.y; vP = vec3(w.x, uLv + position.y - dot(q, q) * .0000060, w.y); vN = vec3(uR.x * aN.x + uF.x * aN.z, aN.y, uR.y * aN.x + uF.y * aN.z); vC = aC; vK = vec4(aK, position.y - h.x - h.y, q); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
-      fragmentShader: KIT + `varying vec3 vP, vN, vC; varying vec4 vK;
+    const m = new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, uniforms: kitU({ vrDim: VR.u.vrDim }), vertexShader: KIT + HG + `attribute vec3 aN, aC; attribute float aK; varying vec3 vP, vN, vC; varying vec4 vK;
+        void main(){ vec2 q = position.xz, h; float y = position.y; if (uSp.z < .9) { q = (q - vec2(${SPIRE[0].toFixed(1)}, ${SPIRE[1].toFixed(1)})) * uSp.z + uSp.xy; y *= uSp.z; h = vec2(0.); } else h = hg(q, aK > .5 ? 1.5 : 7.); vec2 w = uC.xz + uR * q.x + uF * q.y; vP = vec3(w.x, uLv + y - dot(q, q) * .0000060, w.y); vN = vec3(uR.x * aN.x + uF.x * aN.z, aN.y, uR.y * aN.x + uF.y * aN.z); vC = aC; vK = vec4(aK, y / uSp.z - h.x - h.y, q); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); if (uSp.z < .9 && aK < .5) gl_Position = vec4(2., 2., 2., 1.); }`,
+      fragmentShader: KIT + `uniform float vrDim; varying vec3 vP, vN, vC; varying vec4 vK;
         void main(){ vec3 e = vP - cameraPosition, n = normalize(vN); float d = length(e), hi_ = vK.x; e /= d; vec2 m = thrown(e); vec3 L = normalize(vec3(uF.x, .42, uF.y)), c; float l = clamp(dot(n, L) * .62 + .38, 0., 1.), foot;
           if (hi_ < .5) { vec2 w = vec2(dot(vP.xz, uR), vP.y * 1.3); vec3 a = texture2D(uNoise, w * .011).rgb, b = texture2D(uNoise, vK.zw * .021).rgb; float st = n.y + (a.g - .5) * .55 + (b.b - .5) * .35, sn = smoothstep(.40, .56, st); vec3 ro = mix(vec3(.010, .015, .036), vec3(.090, .105, .165), l * (.5 + b.g)), sw = mix(vec3(.036, .058, .145), vec3(.42, .50, .72), l * l * (.75 + .5 * a.b)); c = mix(ro, sw, sn); c += mix(vec3(.16, .22, .40), vec3(.9, .82, .62), m.y) * pow(1. - abs(dot(n, e)), 3.) * m.x * l; foot = smoothstep(30., 0., vK.y + (a.g - .5) * 26.); }
-          else { c = hi_ < 1.5 ? vC * mix(vec3(.05, .08, .19), vec3(.34, .40, .58), l * l) : hi_ < 2.5 ? mix(vec3(.05, .085, .20), vec3(.60, .70, .95), l * l) : vC; if (hi_ < 2.5) c += vec3(1., .46, .13) * exp(-max(vK.y + 1., 0.) * .42) * .13 * uGl + mix(vec3(.10, .15, .30), vec3(.95, .88, .70), m.y) * pow(1. - abs(dot(n, e)), 2.) * m.x * .5; foot = smoothstep(2.6, .3, vK.y + (texture2D(uNoise, vec2(dot(vP.xz, uR), vP.y) * .06 + uTime * .004).g - .5) * 4.); }
-          if (foot > .97) discard; gl_FragColor = vec4(hi_ > .5 ? c : veil(c, d * .72, e), 1. - foot); }` });
+          else { c = hi_ < 1.5 ? vC * mix(vec3(.05, .08, .19), vec3(.34, .40, .58), l * l) : hi_ < 2.5 ? mix(vec3(.05, .085, .20), vec3(.60, .70, .95), l * l) : vC; if (hi_ < 2.5) c += vec3(1., .46, .13) * exp(-max(vK.y + 1., 0.) * .42) * .13 + mix(vec3(.10, .15, .30), vec3(.95, .88, .70), m.y) * pow(1. - abs(dot(n, e)), 2.) * m.x * .5; foot = smoothstep(2.6, .3, vK.y + (texture2D(uNoise, vec2(dot(vP.xz, uR), vP.y) * .06 + uTime * .004).g - .5) * 4.); }
+          if (foot > .97) discard; gl_FragColor = vec4((hi_ > .5 ? c : veil(c, d * .72, e)) * vrDim, 1. - foot); }` });
     m.userData.vr = { cut: false }; m.name = 'isles'; const o = NB.isles = vkFree(g, m, -4.5); o.visible = false; village.scene.add(o); NB.count.push(P.length / 3, ix.length / 3);
   }
-  NB.heapsMake = heapsMake; NB.islesMake = islesMake;
   /* --- the way up: he climbs through a bank of it. Two shells of mist round his eyes: the far one swallows the valley first, the near one
          comes in through the reindeer and the sleigh until all is white and blue, and there the scene changes --- */
   function mistMake() {
@@ -3037,18 +3038,18 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, lite: 0
   /* --- once a frame --- */
   const night = new T.Color(.031, .050, .112), D = [0, 0, 0, 0]; NB.level = () => VR.persp === 'first' ? 2.6 : 2; NB.where = (p, o) => { const x = p.x - Mn.c.x, z = p.z - Mn.c.z; return o.set(x * U_.uR.value.x + z * U_.uR.value.y, x * U_.uF.value.x + z * U_.uF.value.y); };
   let hold = null; function seaStep(dt) {
-    const vil = scene === village.scene, on = vil && (G.mode === 'moon' || G.mode === 'end'), sh = on && !!Mn.sh, open = sh && !!VR.im, dive = vil && G.mode === 'fly' && !VR.im ? sstep(2.6, 6.5, F.alt) : 0; NB.sea.visible = open; if (NB.heaps) NB.heaps.visible = NB.isles.visible = open; if (NB.mist) mistStep(dt, on && !!VR.im); NB.box.visible = !VR.im && (on || dive > 0); if (!on && !dive) { hold = null; return; }
+    const vil = scene === village.scene, on = vil && (G.mode === 'moon' || G.mode === 'end'), sh = on && !!Mn.sh, open = sh && !!VR.im, dive = vil && G.mode === 'fly' && !VR.im ? sstep(2.6, 6.5, F.alt) : 0; NB.sea.visible = open; if (NB.heaps) { NB.heaps.visible = open; NB.isles.visible = sh; } if (NB.mist) mistStep(dt, on && !!VR.im); NB.box.visible = !VR.im && (on || dive > 0); if (!on && !dive) { hold = null; return; }
     if (on) U.uHaze.value.lerp(night, sh ? .92 : sstep(1.5, 5, Mn.t) * .92);
     /* which way the moon stands, and from where the sea is measured */
     let X, Z; if (on) { const f = Math.hypot(Mn.dir.x, Mn.dir.z) || 1; X = Mn.dir.x / f; Z = Mn.dir.z / f; hold = null; } else { hold = hold || [-Math.sin(vkYaw || 0), -Math.cos(vkYaw || 0)]; [X, Z] = hold; } const p = sleigh.root.position, w = U_.uWk.value; if (sh) U_.uC.value.copy(Mn.c); else U_.uC.value.set(0, 0, 0); U_.uF.value.set(X, Z); U_.uR.value.set(-Z, X); U_.uNr.value = VR.S || 1;
     D[0] += dt * .00042; D[1] += dt * (sh && !VR.im ? .0040 : .0011); D[2] += dt * .0034; D[3] += dt * .0078; U_.uDr.value.set(D[0] % 1, D[1] % 1, D[2] % 1, D[3] % 1);
     /* in the chest it flows in when the valley sinks away, rises over the sleigh for the change, and settles */
     { const t = Mn.t, v = U_.uFi.value; if (on) { v.x = sh ? 1 : sstep(.1, 2.4, t); v.y = sh ? 1 - sstep(.15, 2.1, t) : sstep(4.05, 5.0, t); } else { v.x = dive; v.y = 0; } }
-    if (!sh) { w.z = 0; return; } U_.uLv.value = Mn.c.y + NB.level(); NB.where(VR.me.eye, U_.uE.value); if (U_.uE.value.length() > 90) U_.uE.value.set(0, 19.6); NB.where(p, _nq); U_.uSl.value.set(_nq.x, _nq.y, p.y - U_.uLv.value, 0); w.set(Math.atan2(_nq.x / vkOval.a, -(_nq.y - 31) / vkOval.b), Mn.t * 6.6, VR.im ? 1 : 0, 0);
-    if (VR.im) { vkGlit.material.uniforms.uK.value = Math.min(vkGlit.material.uniforms.uK.value, .30); vkAWk.m.material.uniforms.uK.value = .9; }   /* the lines in the cloud are seen, not a band of dashes over them */
+    if (VR.im) U_.uSp.value.set(SPIRE[0], SPIRE[1], 1); else U_.uSp.value.set(12.4, sh ? 40.6 : 1e4, .43); if (!sh) { w.z = 0; return; } U_.uLv.value = Mn.c.y + (VR.im ? NB.level() : -3.3); NB.where(VR.me.eye, U_.uE.value); if (U_.uE.value.length() > 90) U_.uE.value.set(0, 19.6); NB.where(p, _nq); U_.uSl.value.set(_nq.x, _nq.y, p.y - U_.uLv.value, 0); w.set(Math.atan2(_nq.x / vkOval.a, -(_nq.y - 31) / vkOval.b), Mn.t * 6.6, VR.im ? 1 : 0, 0);
+    if (VR.im) { vkGlit.material.uniforms.uK.value = Math.min(vkGlit.material.uniforms.uK.value, .10); vkAWk.m.material.uniforms.uK.value = .9; }   /* the lines in the cloud are seen, not a band of dashes over them */
   }
   const _nq = new T.Vector2(); { const d0 = draw; draw = dt => { d0(dt); if (NB.ready) seaStep(dt); }; }
-  NB.heap = heap; NB.field = field; NB.tile = tile; NB.seaMake = seaMake; NB.KIT = KIT; NB.kitU = kitU;
+  Object.assign(NB, { tile, seaMake, heapsMake, islesMake });   /* for the small test page */
 }
 
 /* ---------- The sleigh, its team and all that is within reach of the bench, for a PC's graphics chip ----------
