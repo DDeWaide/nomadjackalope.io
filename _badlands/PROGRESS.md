@@ -12,7 +12,10 @@ Damon ran through the first build on his PC, partly with the headset: "a really 
 - **The year**: late May, July, October, Christmas. Snow, frozen pools, falling flakes, your own track in it.
 - **Animals**: bison with calves, coyotes, a mountain lion, porcupines, badgers, prairie dogs in towns, bighorn sheep, pronghorn, other jackalopes, a black-footed ferret, eagle, vultures, meadowlarks, bluebirds, magpies, swallows, burrowing owls, bats, butterflies, grasshoppers, flies on the herd, a rattlesnake. Eyes shine in the dark.
 - **Encounters**: the lights on the table with their visitors (about four minutes, at any hour). They come to anyone who has been up on the table for half a minute, so the green trail leads to them; once seen, they come again only to the middle of it. Then a camp with a fire and someone singing; bulls fighting in late July; a coyote that has never seen a hare with antlers; the gathering on the table in a night storm; a dust devil; the creek when it runs after a storm; falling stars; northern lights; something on Christmas Eve; a badger digging while a coyote waits; bison rolling in the dust; a lion's tracks in soft ground; stones on clay stems after rain, one of them an agate. That is all 22 of the plan.
-- **You**: a shadow with ears and antlers. You can climb anything, slowly where it is steep. Trunks, toadstools and the larger animals are walked round, and blocks of stone are hopped onto. The field book holds 52 things. In the headset a few hints are given in the first two minutes.
+- **You**: a shadow with ears and antlers. You can climb anything, slowly where it is steep. Trunks, toadstools and the larger animals are walked round, and blocks of stone are hopped onto. The field book holds 56 things. In the headset a few hints are given in the first two minutes.
+- **What nobody points out** (Christmas morning): the studio's jackalope, 150 m tall, trodden into the grass of the table and only to be read from high up; a foil hat on a post where the green trail tops out (Doomscroller's); twelve red mushrooms in a ring beside the green trail in the fall (Fliegenpilz), which call something if you stand among them at night; and the old bull of the table, who is taken up after you and set down again at sunrise.
+- **From Damon's first look on Christmas morning**: the magpies floated over the bison; now they stand in the wool, hop along the back, and fly up when it runs or rolls. The coyote's jump is a pounce: a crouch, an arc, nose first.
+- **On the front page**: a stop called "In a headset", with a bison who already wears one. Its buttons send the page to a Meta Quest, or open the games when a headset is there. The same button is on this page and on `/vr/`.
 - **Sound**: wind, rain, thunder, crickets, birds, flies, bison, coyotes, fire, your own steps. All recorded.
 - **Speed**: see below.
 
@@ -32,7 +35,8 @@ Damon ran through the first build on his PC, partly with the headset: "a really 
 
 ### Not checked
 
-- Nobody has worn the headset with any build after 8887470b. Whether it now keeps 72 pictures a second, and how the new things look and feel there, is not known.
+- Damon has seen the lights and the Christmas mode, and liked both. No numbers from the headset have come back since build 8887470b, so whether it now keeps 72 pictures a second is not known.
+- The "Send to my Meta Quest" links follow Meta's documentation. Nobody has tried them yet.
 - Speed in a Quest's own browser: not measured.
 - Nobody has listened to the sounds in the game.
 

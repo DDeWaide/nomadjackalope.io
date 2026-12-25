@@ -45,8 +45,8 @@ Comments in `src/` are `/* */` only: a `//` in the middle of a long line silentl
 - **Light**: sun, moon, 8,400 stars and the Milky Way stand where they stand over that place at that hour of that day. The colour of the sky comes from the air itself. Three kinds of shadow: the land's, the clouds', and that of everything that stands or walks, in four sheets round you.
 - **The year**: four parts of it can be chosen on the front page, K goes on to the next, and with the right grip held (Shift on a keyboard) the clock turns days. Snow lies on what is level enough to hold it.
 - **Animals**: 27 bones each, one way of walking for all four-footed ones, hair grown on the chip in thin skins. What is far off stands still.
-- **What happens** is in `52_life` (herds, towns, coyotes, the lion), `53_birds`, `55_lights` (the encounter), `56_weather`, `57_places` (the camp, the rattlesnake, the gathering in the storm), `58_small` and `59_events` (the rut, a dust devil, the creek when it runs, the ferret, falling stars, northern lights, Christmas Eve, badger and coyote, stones on clay stems after rain).
-- **The field book** (`65_log`): 52 things to come across. It is kept for one visit.
+- **What happens** is in `52_life` (herds, towns, coyotes, the lion), `53_birds`, `55_lights` (the encounter), `56_weather`, `57_places` (the camp, the rattlesnake, the gathering in the storm), `58_small` and `59_events` (the rut, a dust devil, the creek when it runs, the ferret, falling stars, northern lights, Christmas Eve, badger and coyote, stones on clay stems after rain). `61_secrets` holds what nobody points out: the foil hat, the ring of mushrooms, and the great hare, which `bake/10_hare.py` treads into the trail map. The bull who is taken along is in `55_lights`.
+- **The field book** (`65_log`): 56 things to come across. It is kept for one visit.
 
 ### Speed
 
