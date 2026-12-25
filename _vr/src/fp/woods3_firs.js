@@ -25,8 +25,8 @@ const vkF3 = { made: false, src: [], X: null, big: null, shade: null };
     make('snow', T.FrontSide, { rim: .16, tint: .2, vHead, fHead, vBody: body(0), fColor: SIFT + GRAIN, fNormal: LUMPS });
     /* a few steps off, far, farthest: needles and snow in one. The inner side of a cushion is never seen */
     make('mid', T.DoubleSide, { rim: .12, vHead, fHead: fHead + ' uniform sampler2D uFirT;', vBody: body(1), fColor: `${SIFT} if (vSn > .5) { if (!gl_FrontFacing) discard; ${GRAIN} } else ${teeth('texture2D(uFirT, vNu * 1.7).r')}`, fNormal: `normal = normalize(vNormal); if (vSn > .5) ${LUMPS}` });
-    for (const l of [2, 3]) make(['', '', 'far', 'last'][l], T.DoubleSide, { rim: .12, vHead, fHead, vBody: body(l), fColor: `${SIFT} { ${FIR.STAR('vWP', 'vWN', 'texture2D(uNoise, vWP.xz * .55 + vWP.y * .43).g')} diffuseColor.rgb = mix(gr_, wh_, sn_); snow_ = (gl_FrontFacing ? 1. - sn_ : 0.) * smoothstep(.02, .30, uSnow) * .16 * smoothstep(.25, .9, vOu); }`,
-      fNormal: 'normal = normalize(vNormal); if (gl_FrontFacing) normal = normalize(normal + normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))) * .60);' });
+    for (const l of [2, 3]) make(['', '', 'far', 'last'][l], T.DoubleSide, { rim: .12, vHead, fHead: fHead + ' uniform sampler2D uFirT;', vBody: body(l), fColor: `${SIFT} { ${FIR.STAR('vWP', 'vWN', 'texture2D(uNoise, vWP.xz * .55 + vWP.y * .43).g', l === 2 ? 'texture2D(uFirT, vNu * 1.5).r' : '.42')} diffuseColor.rgb = mix(gr_, wh_, sn_); snow_ = (gl_FrontFacing ? 1. - sn_ : 0.) * smoothstep(.02, .30, uSnow) * .16 * smoothstep(.25, .9, vOu); }`,
+      fNormal: 'normal = normalize(vNormal); if (gl_FrontFacing) normal = normalize(normal + normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))) * .42);' });
     for (const k in M_) M_[k].alphaToCoverage = k === 'sprigs'; return M_;
   }
 
