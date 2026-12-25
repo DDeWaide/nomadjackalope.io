@@ -60,16 +60,19 @@ An early build made the headset say "this page isn't responding". On tier `mid` 
 
 | Tier `mid`, no chip, at full speed / slowed down five times | Before | Now |
 | --- | --- | --- |
-| Longest stretch in which the page does not answer | 0.9 s / 5.3 s | 0.1 s / 0.8 s |
-| Such stretches over 0.15 s | 13 / 54 | 0 / 31 |
-| He may go in after | 15 s / 48 s, both boxes | 3.5 s / 18 s, the first box |
-| Both boxes are packed after | 15 s / 48 s | 9.9 s / 41 s |
-| Numbers the page keeps (arrays) | 93 MB | 57 MB |
-| Pictures and shapes on the chip | 462 MB | 443 MB |
+| Longest stretch without an answer while the boxes are packed | 0.56 s / 4.2 s | 0.13 s / 0.70 s |
+| Longest one when a box is opened | 0.20 s / 0.85 s | 0.06 s / 0.40 s |
+| Stretches over 0.15 s, all together | 10 / 53 | 0 / 26 |
+| He may go in after | 12 s / 52 s, both boxes | 3.7 s / 18 s, the first box |
+| Both boxes are packed after | 12 s / 52 s | 10 s / 37 s |
+| Numbers the page keeps (arrays) | 92 MB | 57 MB |
+| With a chip made of software, first visit, full speed: he may go in after | 35 s | 11 s |
+| The same: stretches over 0.15 s, the longest | 48, 3.0 s | 6, 2.5 s |
+| The same: pictures and shapes on the chip | 462 MB | 442 MB |
 
-The longest one left is the moment a night in Krampusnacht begins (the sound is built, the village set back); while the boxes are packed none is longer than 0.1 s / 0.4 s, before it was 0.9 s / 5.3 s.
+The longest one left is the first tenth of a second, in which the page's own script starts and nothing is to be seen yet. Before and now were measured in turns, under the same load.
 
-These come from a test machine, not from a headset. The first four lines count only the page's own work, with a chip put in its place that does nothing; slowed down five times is a guess at a Quest 3. The last two lines were counted with a chip made of software. How long a headset's own chip takes over the shaders at the first visit, nobody knows yet: they are sent all together and waited for beside the page, or one by one where the browser cannot tell when they are done. `FAKE=1 python3 _vr/test/alone.py OUT.json 'q=mid' 5` measures it again.
+All of it comes from a test machine, not from a headset. The first six lines count only the page's own work, with a chip put in its place that does nothing; slowed down five times is a guess at a Quest 3. The last three were counted with a chip made of software, which draws a hundred times slower than a headset's and is what the page still has to wait for there. How long a headset's own chip takes over the 190 shaders at the first visit, nobody knows yet: they are sent all together and waited for beside the page, or one by one where the browser cannot tell when they are done; after that the browser keeps them. `FAKE=1 python3 _vr/test/alone.py OUT.json 'q=mid' 5` measures it again.
 
 - **The box he wants comes first.** With that one packed he may go in; the page asks *Which box shall be opened first?* and remembers it. The other one is packed while he looks at the page or stands before the doors. While he plays its packing waits, because its helpings are longer than the 3 ms a picture that would go unseen.
 - What the evening's work added for a PC (animals, firs under snow, the houses' yards, clouds, children who peep, fire with depth, gloves, snowballs) is not even made on a headset of its own.
