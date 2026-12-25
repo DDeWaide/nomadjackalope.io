@@ -112,7 +112,8 @@ VR.patch = (s, m) => {
 /* A shader's name must be the same before and after the patch, or Three.js compiles it twice. So the name a game gives its
    material is caught here, and the patch's own part always stands in front of it. */
 { const P = THREE.Material.prototype;
-  const keyOf = function () { const m = this, base = m.__key ? m.__key.call(m) : (m.__obc || m.onBeforeCompile).toString(); return VR.eyes || m.__vr ? 'vr|' + (VR.lab ? VR.lab.id : '') + (m.__vr || VR.lookId) + JSON.stringify(VR.optOf(m)) + m.blending + (m.transparent ? 't' : '') + base : base; };
+  /* what is neither cut nor graded is the same in every world: a plate made for the parlour must not be compiled again in the forest */
+  const keyOf = function () { const m = this, o = VR.optOf(m), base = m.__key ? m.__key.call(m) : (m.__obc || m.onBeforeCompile).toString(); return VR.eyes || m.__vr ? 'vr|' + (VR.lab ? VR.lab.id : '') + (o.cut || o.grade || o.see ? m.__vr || VR.lookId : 'any') + JSON.stringify(o) + m.blending + (m.transparent ? 't' : '') + base : base; };
   Object.defineProperty(P, 'customProgramCacheKey', { configurable: true, get() { return keyOf; }, set(f) { this.__key = f; } });
   P.onBuild = function () { if (!VR.eyes || this.isMeshDepthMaterial || this.isMeshDistanceMaterial || this.__vr) return; const f = this.onBeforeCompile; this.__vr = VR.lookId; this.__obc = f; this.onBeforeCompile = function (s, r) { f.call(this, s, r); VR.patch(s, this); }; };
 }

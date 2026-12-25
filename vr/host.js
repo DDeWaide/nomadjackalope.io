@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'd997b9c5', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '95ec7be6', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -159,7 +159,8 @@ VR.patch = (s, m) => {
 /* A shader's name must be the same before and after the patch, or Three.js compiles it twice. So the name a game gives its
    material is caught here, and the patch's own part always stands in front of it. */
 { const P = THREE.Material.prototype;
-  const keyOf = function () { const m = this, base = m.__key ? m.__key.call(m) : (m.__obc || m.onBeforeCompile).toString(); return VR.eyes || m.__vr ? 'vr|' + (VR.lab ? VR.lab.id : '') + (m.__vr || VR.lookId) + JSON.stringify(VR.optOf(m)) + m.blending + (m.transparent ? 't' : '') + base : base; };
+  /* what is neither cut nor graded is the same in every world: a plate made for the parlour must not be compiled again in the forest */
+  const keyOf = function () { const m = this, o = VR.optOf(m), base = m.__key ? m.__key.call(m) : (m.__obc || m.onBeforeCompile).toString(); return VR.eyes || m.__vr ? 'vr|' + (VR.lab ? VR.lab.id : '') + (o.cut || o.grade || o.see ? m.__vr || VR.lookId : 'any') + JSON.stringify(o) + m.blending + (m.transparent ? 't' : '') + base : base; };
   Object.defineProperty(P, 'customProgramCacheKey', { configurable: true, get() { return keyOf; }, set(f) { this.__key = f; } });
   P.onBuild = function () { if (!VR.eyes || this.isMeshDepthMaterial || this.isMeshDistanceMaterial || this.__vr) return; const f = this.onBeforeCompile; this.__vr = VR.lookId; this.__obc = f; this.onBeforeCompile = function (s, r) { f.call(this, s, r); VR.patch(s, this); }; };
 }
@@ -2177,7 +2178,7 @@ VR.recast = g => {
    one, and stays there for a while. So the eyes are drawn into a picture of their own, and how large that is follows the clock, a
    little every half second. The last step brings it to the headset's size and gives back some of the edge. ?size=0 turns it off,
    ?size=.8 holds it there. A headset's own browser does the same by itself (requestViewportScale, 50_stats.js). */
-const sized = { on: false, k: 1, fix: 0, rt: null, sc: null, cam: null, q: null, limit: .62, mark: 0, n: 0, miss: 0, calm: 0, low: 1, w: 0, h: 0 };
+const sized = { on: false, k: 1, fix: 0, rt: null, sc: null, cam: null, q: null, limit: .60, wall: 1, wallT: 0, mark: 0, n: 0, miss: 0, calm: 0, low: 1, w: 0, h: 0 };
 VR.sizeStart = () => { const q = VR.q.get('size'); sized.on = !VR.own && q !== '0' && VR.tier.id === 'high' || !!(q && +q); sized.fix = q && +q > 0 && +q <= 1 ? +q : 0; if (sized.fix) sized.k = sized.fix; sized.n = sized.miss = sized.calm = 0; sized.mark = performance.now(); sized.low = 1; return sized.on; };
 VR.sizeEnd = () => { if (sized.rt) { sized.rt.dispose(); sized.rt = null; } };
 const sizeMake = (w, h) => {
@@ -2195,10 +2196,13 @@ const sizeMake = (w, h) => {
 VR.sizeIn = (to, cams) => { if (!sized.on || !to || !cams.length || !cams[0].viewport) return false; if (!sized.rt || sized.w !== to.width || sized.h !== to.height) sizeMake(to.width, to.height); const k = sized.k; for (const c of cams) { const v = c.viewport; v.set(Math.round(v.x * k), Math.round(v.y * k), Math.round(v.z * k), Math.round(v.w * k)); } sized.sw = 0; for (const c of cams) sized.sw = Math.max(sized.sw, c.viewport.x + c.viewport.z); sized.sh = cams[0].viewport.w; VR.renderer.setRenderTarget(sized.rt); return true; };
 /* and after them: on to the headset's own picture */
 VR.sizeOut = to => { const r = VR.renderer, u = sized.q.material.uniforms, xr = r.xr.enabled, clear = r.autoClear, eyes = VR.eyes, sm = r.shadowMap.needsUpdate; u.uS.value.set(sized.sw / sized.w, sized.sh / sized.h, 1 / sized.w, 1 / sized.h); u.uK.value = .16 * vrStep(.98, .72, sized.k); VR.eyes = false; r.xr.enabled = false; r.autoClear = false; r.shadowMap.needsUpdate = false; r.setRenderTarget(to); r.render(sized.sc, sized.cam); r.shadowMap.needsUpdate = sm; r.autoClear = clear; r.xr.enabled = xr; VR.eyes = eyes; };
-/* how large the next pictures are. js and gpu: what the page and the card take now, in milliseconds */
+/* how large the next pictures are. js and gpu: what the page and the card take now, in milliseconds. js already holds what else there is on a picture's way (50_stats.js, chip.off).
+   Pictures missed although there seemed to be time mean that the limit was too high: it goes down a step. But that can have been another program on the same card, too. (On December 25 it
+   was a test in another tab, and the whole evening stayed at 61 % because the limit never came back.) So after ten calm seconds it rises again a step, for two minutes to just below
+   where it went wrong, then further. A hang, where something new was made, says nothing about the size at all. */
 VR.sizePace = (gap, now, js, gpu, rate) => {
-  const z = sized, beat = 1000 / rate; if (!z.on || z.fix) return; z.n++; z.miss += Math.max(0, Math.round(gap / beat) - 1); if (now - z.mark < 500) return; const miss = z.miss / Math.max(1, z.n + z.miss), room = z.limit * beat; z.mark = now; z.n = z.miss = 0; let t = 1;
-  if (gpu) t = z.k * Math.sqrt(Math.max(.1, ((room - js) / gpu - .35) / .65)); if (miss > .12) { z.calm = 0; t = Math.min(t, z.k * .93); if (gpu && js + gpu < room) z.limit = Math.max(.46, z.limit - .015); } else z.calm++;
+  const z = sized, beat = 1000 / rate; if (!z.on || z.fix) return; if (gap > 90) { z.mark = now; z.n = z.miss = 0; return; } z.n++; z.miss += Math.max(0, Math.round(gap / beat) - 1); if (now - z.mark < 500) return; const miss = z.miss / Math.max(1, z.n + z.miss), room = z.limit * beat; z.mark = now; z.n = z.miss = 0; let t = 1;
+  if (gpu) t = z.k * Math.sqrt(Math.max(.1, ((room - js) / gpu - .35) / .65)); if (miss > .12) { z.calm = 0; t = Math.min(t, z.k * .93); if (gpu && js + gpu < room) { z.wall = z.limit; z.wallT = now; z.limit = Math.max(.46, z.limit - .015); } } else if (++z.calm > 26) { z.calm = 6; const top = now - z.wallT > 120000 ? .62 : Math.min(.62, z.wall - .015); if (z.limit < top) z.limit = Math.min(top, z.limit + .015); }
   if (t < z.k * .985) z.k = Math.max(.6, t, z.k * .86); else if (z.calm > 5 && t > z.k * 1.01) z.k = Math.min(1, t, z.k * 1.025); z.low = Math.min(z.low, z.k);
 };
 
@@ -2300,7 +2304,7 @@ VR.warmGame = async (g, tell) => {
   const r = VR.renderer, rt = new THREE.WebGLRenderTarget(64, 64, { samples: 4 }), cam = new THREE.PerspectiveCamera(60, 1, 1, 4000); cam.layers.set(11); cam.position.set(0, 40, 60); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
   const steps = g.warm ? g.warm() : [{}], was = new Map(), say = (n, f) => tell && tell((n + f) / steps.length); let n = 0;
   for (const st of steps) {
-    st.go && st.go(); await VR.breath(); const sc = g.scene(), L = [], O = [], more = st.extra ? await st.extra() : []; if (!n && g.sky && Rm && Rm.sky[1]) { const q = new THREE.Mesh(Rm.sky[1].geometry, VR.raw(g.sky())); more.push(q); } const home = more.map(o => o.parent); more.forEach(o => sc.add(o));
+    st.go && st.go(); await VR.breath(); const sc = g.scene(), L = [], O = [], more = st.extra ? await st.extra() : []; if (!n && g.sky && Rm && Rm.sky[1]) { const q = new THREE.Mesh(Rm.sky[1].geometry, VR.raw(g.sky())); more.push(q); } if (!n && wing[0]) more.push(new THREE.Mesh(wing[0].mesh.geometry, wing[0].mat)); /* the plates hang in every world too */ const home = more.map(o => o.parent); more.forEach(o => sc.add(o));
     if (!st.last) sc.traverse(o => { if (o.isLight) { L.push(o); return; } if (!(o.isMesh || o.isPoints || o.isLine) || !o.material) return; const mk = o.userData.vkL === undefined ? o.layers.mask : o.userData.vkL; if (!(mk & 1025)) return; let p = o; while (p && p !== rigS) p = p.parent; if (p) return; const k = was.get(o); if (k && k.has(sc)) return; if (!k) was.set(o, new Set([sc])); else k.add(sc); O.push(o); });
     await VR.brew(g.id, sc, O, L, cam, rt, f => say(n, f * .7));
     for (let i = 0, size = 3; i < O.length;) {
@@ -2525,14 +2529,14 @@ VR.flakes = 1;
 const pct = (a, p) => a.length ? a[Math.min(a.length - 1, a.length * p | 0)] : 0;
 function meterSum(list) { const a = Float32Array.from(list).sort(), s = a.reduce((x, y) => x + y, 0), step = 1000 / meter.rate; let miss = 0; for (const v of a) miss += Math.max(0, Math.round(v / step) - 1); return { fps: a.length ? 1000 * a.length / s : 0, p95: pct(a, .95), worst: a.length ? a[a.length - 1] : 0, miss: a.length ? 100 * miss / (a.length + miss) : 0 }; }
 /* the graphics chip's own clock, where the browser lets a page read it: every seventh frame is timed */
-const chip = { ext: undefined, q: null, wait: [], ms: 0 };
+const chip = { ext: undefined, q: null, wait: [], ms: 0, off: 0 }; /* off: how much longer the whole way of a picture is than the page's and the card's time together, or shorter */
 VR.chipOn = () => { if (chip.ext === undefined) chip.ext = VR.gl.getExtension('EXT_disjoint_timer_query_webgl2') || null; if (!chip.ext || !(VR.xr || VR.timeFlat) || VR.frameN % 7 || chip.wait.length > 3) return; chip.q = VR.gl.createQuery(); VR.gl.beginQuery(chip.ext.TIME_ELAPSED_EXT, chip.q); };
 VR.chipOff = () => { if (!chip.q) return; VR.gl.endQuery(chip.ext.TIME_ELAPSED_EXT); chip.wait.push(chip.q); chip.q = null; };
 const chipRead = () => { const gl = VR.gl; while (chip.wait.length && gl.getQueryParameter(chip.wait[0], gl.QUERY_RESULT_AVAILABLE)) { const q = chip.wait.shift(), bad = gl.getParameter(chip.ext.GPU_DISJOINT_EXT), ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); if (bad || !(ms > .2 && ms < 100)) continue; chip.ms += (ms - chip.ms) * (chip.ms ? .15 : 1); if (diary.at) { const d = diary.at; d.chip += ms; d.chips++; d.chipMax = Math.max(d.chipMax, ms); } if (meter.rec) meter.rec.gpu.push(ms); } };
 /* When is a picture really finished? The next one can only begin once this one has been handed over, so what counts is not the card's
    own time but the whole way: page, browser, card. Every fortieth picture is watched until the card says done. */
 const eye1 = { ch: null, s: null, t: 0, d: null };
-const watch = () => { if (VR.own || eye1.s || !diary.at || VR.frameN % 40) return; const gl = VR.gl; if (!eye1.ch) { eye1.ch = new MessageChannel(); eye1.ch.port1.onmessage = () => { const s = eye1.s; if (!s) return; const ms = performance.now() - eye1.t; if (gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED || ms > 80) { gl.deleteSync(s); eye1.s = null; const d = eye1.d; d.fin += ms; d.fins++; d.finMax = Math.max(d.finMax, ms); } else eye1.ch.port2.postMessage(0); }; } eye1.s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); eye1.t = VR.t0; eye1.d = diary.at; eye1.ch.port2.postMessage(0); };
+const watch = () => { if (VR.own || eye1.s || !diary.at || VR.frameN % 40) return; const gl = VR.gl; if (!eye1.ch) { eye1.ch = new MessageChannel(); eye1.ch.port1.onmessage = () => { const s = eye1.s; if (!s) return; const ms = performance.now() - eye1.t; if (gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED || ms > 80) { gl.deleteSync(s); eye1.s = null; const d = eye1.d; d.fin += ms; d.fins++; d.finMax = Math.max(d.finMax, ms); if (ms < 60) { const off = Math.max(-3, Math.min(4, ms - meter.cpu - chip.ms)); chip.off += (off - chip.off) * .2; } } else eye1.ch.port2.postMessage(0); }; } eye1.s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); eye1.t = VR.t0; eye1.d = diary.at; eye1.ch.port2.postMessage(0); };
 VR.stats = (dt, xf) => {
   chipRead();
   const now = performance.now(), gap = meter.last ? now - meter.last : 0; meter.last = now; meter.cpu += ((now - (VR.t0 || now)) - meter.cpu) * .05; if (!xf || gap <= 0 || gap > 1000) return; const s = VR.xr; if (s && s.frameRate) meter.rate = s.frameRate; else if (VR.beatHz) meter.rate = VR.beatHz;
@@ -2541,14 +2545,16 @@ VR.stats = (dt, xf) => {
   if (meter.rec) { const r = meter.rec; r.g.push(gap); r.cpu += now - VR.t0; r.calls = Math.max(r.calls, inf.calls); r.tris = Math.max(r.tris, inf.triangles); if (now - r.t > 60000) VR.recordEnd(); }
   /* the governor looks at two seconds of play at a time, never at a loading hitch */
   if (VR.mode !== 'play') { meter.win.length = 0; meter.mark = now; } else meter.win.push(gap);
-  if (sized.on) { if (VR.mode === 'play') VR.sizePace(gap, now, meter.cpu, chip.ms, meter.rate); meter.win.length = 0; meter.mark = now; }
+  if (sized.on) { if (VR.mode === 'play') VR.sizePace(gap, now, meter.cpu + chip.off, chip.ms, meter.rate); meter.win.length = 0; meter.mark = now; }
   if (now - meter.mark > 2000) { const q = meterSum(meter.win); meter.win = []; meter.mark = now; if (meter.wait > 0) meter.wait -= 2; else if (q.miss > 7 && !(chip.ms && chip.ms < 520 / meter.rate)) { const far = q.miss > 22; meter.good = 0; meter.bad += far ? 2 : 1; if (meter.bad >= 2 && VR.level < 3 && !VR.q.get('hold')) { meter.bad = 0; meter.wait = 4; VR.setLevel(Math.min(3, VR.level + (far ? 2 : 1))); } } else { meter.bad = 0; if (q.miss < 1) meter.good += 2; if (meter.good >= 40 && VR.level > 0 && !meter.once && (!chip.ms || chip.ms < 720 / meter.rate)) { meter.once = 1; meter.good = 0; meter.wait = 6; VR.setLevel(VR.level - 1); } } }
 };
 /* What each part of the evening cost: one line for every game, place and view, kept for the next visit (vr:diary, the last three evenings) */
 const diary = { at: null, key: '', all: {}, t: 0 };
 /* A picture that hangs for a tenth of a second is written down with what was new right after it: shaders, pictures, things, and what the page's memory did */
 const stops = [], before = { js: 0, p: 0, t: 0, g: 0, h: 0 };
-const noteStop = (gap, js) => { const i = VR.renderer.info, b = before, p = i.programs.length, t = i.memory.textures, g = i.memory.geometries, h = performance.memory ? performance.memory.usedJSHeapSize / 1e6 : 0; if (gap > 90 && b.p && stops.length < 16) stops.push([Math.round((performance.now() - VR.since) / 1000) + ' s', diary.key, Math.round(gap) + ' ms', 'page ' + b.js.toFixed(0), 'shaders ' + (p - b.p), 'pictures ' + (t - b.t), 'things ' + (g - b.g), 'memory ' + (h - b.h).toFixed(0)].join(', ')); b.js = js; b.p = p; b.t = t; b.g = g; b.h = h; };
+/* whose shaders these are */
+const whose = L => { const out = new Set(); for (const root of [rigS, VR.cur && VR.cur.scene()]) root && root.traverse(o => { for (const m of [].concat(o.material || [])) { const c = VR.renderer.properties.get(m), q = c && c.programs; if (q) for (const e of q.values()) if (L.includes(e)) out.add((o.name || (o.parent && o.parent.name) || 'thing') + '/' + (m.name || m.type)); } }); return '(' + [...out].slice(0, 4).join(' ').slice(0, 120) + ')'; };
+const noteStop = (gap, js) => { const i = VR.renderer.info, b = before, p = i.programs.length, t = i.memory.textures, g = i.memory.geometries, h = performance.memory ? performance.memory.usedJSHeapSize / 1e6 : 0; if (gap > 90 && b.p && stops.length < 16) stops.push([Math.round((performance.now() - VR.since) / 1000) + ' s', diary.key, Math.round(gap) + ' ms', 'page ' + b.js.toFixed(0) + ' ' + js.toFixed(0), 'shaders ' + (p - b.p) + (p > b.p ? ' ' + whose(i.programs.slice(b.p)) : ''), 'pictures ' + (t - b.t), 'things ' + (g - b.g), 'memory ' + (h - b.h).toFixed(0)].join(', ')); b.js = js; b.p = p; b.t = t; b.g = g; b.h = h; };
 VR.note = (gap, js) => {
   const g = VR.cur, key = g.id + ' ' + g.G.mode + (g.G.room ? ' room' : '') + ' ' + VR.persp; if (key !== diary.key || !diary.at) { diary.key = key; diary.at = diary.all[key] = diary.all[key] || { n: 0, ms: 0, miss: 0, worst: 0, js: 0, jsMax: 0, chip: 0, chips: 0, chipMax: 0, calls: 0, tris: 0, level: 0, beats: [0, 0, 0], fin: 0, fins: 0, finMax: 0, lead: 0, leads: 0 }; diary.skip = 20; } noteStop(gap, js); if (diary.skip > 0) { diary.skip--; return; }
   const d = diary.at, step = 1000 / meter.rate, inf = VR.renderer.info.render; d.n++; d.ms += gap; { const b = Math.max(1, Math.round(gap / step)); d.miss += b - 1; d.beats[Math.min(b, 3) - 1]++; } d.worst = Math.max(d.worst, gap); d.js += js; d.jsMax = Math.max(d.jsMax, js); d.calls = Math.max(d.calls, inf.calls); d.tris = Math.max(d.tris, inf.triangles); d.level = Math.max(d.level, VR.level); if (sized.on) { d.k = (d.k || 0) + sized.k; d.ks = (d.ks || 0) + 1; d.kMin = Math.min(d.kMin || 1, sized.k); } if (performance.now() - diary.t > 15000) { diary.t = performance.now(); VR.keepDiary(); }
@@ -2571,7 +2577,7 @@ VR.statsDraw = dt => {
 /* ---------- The miniature seen from straight above, small: what the kaleidoscope on the walls is made of ---------- */
 let snapRT = null, snapCam = null, snapOK = 0;
 VR.offscreen = () => {
-  const g = VR.cur, h = VR.hudNow; VR.snapT = snapOK ? snapRT.texture : null; if (!g || !VR.stage || !h || !(h.k > .04) || VR.ar || VR.tier.id === 'low') return; if (snapOK && (VR.level > 0 || VR.frameN - snapOK < 24)) return;
+  const g = VR.cur, h = VR.hudNow; VR.snapT = snapOK ? snapRT.texture : null; if (!g || !VR.stage || !h || !(h.k > .04) || VR.ar || VR.im || VR.tier.id === 'low') return; /* nobody sees the walls from inside the little world. There this second look at everything cost a doubled picture three times a second, all through the trip */ if (snapOK && (VR.level > 0 || VR.frameN - snapOK < 24)) return;
   if (!snapRT) { snapRT = new THREE.WebGLRenderTarget(256, 256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); snapRT.texture.colorSpace = THREE.LinearSRGBColorSpace; snapCam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 100); snapCam.rotation.x = -Math.PI / 2; }
   const r = VR.renderer, S = VR.S, sc = g.scene(); if (rig.parent !== sc) return; if (snapCam.parent !== rig) rig.add(snapCam); snapCam.left = snapCam.bottom = -.46 * S; snapCam.right = snapCam.top = .46 * S; snapCam.near = .02 * S; snapCam.far = 1.1 * S; snapCam.position.set(0, .8 * S, 0); snapCam.updateProjectionMatrix(); rigS.visible = false; const id = VR.lookId; VR.lookId = g.id; VR.eyes = true; r.shadowMap.needsUpdate = false; const c0 = r.info.render.calls;
   r.setRenderTarget(snapRT); r.setClearColor(0x000000, 1); r.clear(); r.render(sc, snapCam); r.setRenderTarget(null); VR.eyes = false; VR.lookId = id; rigS.visible = true; snapOK = VR.frameN; VR.snapT = snapRT.texture; VR.snapCalls = r.info.render.calls - c0;

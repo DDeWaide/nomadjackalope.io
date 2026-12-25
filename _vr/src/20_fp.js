@@ -213,7 +213,7 @@ return {
   step(dt) { step(dt); draw(dt); if (VR.frameN % 600 === 0) save(); U.uBend.value.set(0, 0); U.uSeen.value.z = 0; const eh = VR.eyeH || 1700; for (const s of [flakes, leaves, flakesF]) { s.material.uniforms.uPx.value = eh; s.geometry.setDrawRange(0, s.geometry.attributes.position.count * VR.flakes | 0); } vkSky.uniforms.uVil.value = scene === forest.scene ? 0 : 1; if (scene !== forest.scene) vkHalo(); shafts.material.uniforms.uK.value *= .55; const st = Math.min(4, G.mush / 3 | 0); if (st > vkStage) vkZoom = 3.4; vkStage = st; vkZoom = Math.max(0, vkZoom - dt); },
   /* every world and every state, seen once before play */
   warm() { const o = { x: 0, y: 0, z: 0, yaw: 0, s: 20 }; return [
-    { extra: async () => [...VR.plain(forest.scene), ...await vkFirst.early.flatMap(f => f('wood') || [])] },
+    { go: () => { /* the stamp for his footprints: made at his first step it stopped everything for half a second */ Stamps.add(1e4, 1e4, .1, .1, 0, 0, 0); Stamps.flush(); }, extra: async () => [...VR.plain(forest.scene), ...await vkFirst.early.flatMap(f => f('wood') || [])] },
     { go: () => { G.team = DEER.list.slice(0, 8); F.s = 20; G.mode = 'fly'; scene = village.scene; DEER.to(scene); Bits.to(scene); scene.add(sleigh.root, Ropes.mesh); if (man.root.parent !== sleigh.root) sleigh.root.add(man.root); this.view(o); }, extra: async () => [...VR.plain(village.scene), ...[0, 1, 2, 3, 4].map(k => present(k)), ...await vkFirst.early.flatMap(f => f('sky') || [])] },
     { last: 1, go: () => { G.mode = 'title'; reset(); G.mode = 'title'; vkYaw = null; } }]; },
   scene: () => scene, sun: () => scene === forest.scene ? sun : moonL, sky: () => vkSky,
