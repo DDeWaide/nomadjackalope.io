@@ -185,6 +185,8 @@
   function vw_play() { return VR.persp === 'first' && G.mode === 'play'; }
 
   vkFirst.by = vkFirst.by || {}; vkFirst.by.play = { enter, leave: leaveMan, pose, hands, input };
+  /* what you3_move.js needs to put his whole body where these hands are */
+  vkFirst.own = { S, lap, get arms() { return arms; }, get beard() { return beard; }, get axe() { return axeG; } };
   /* made and drawn once while the title still says packing, so that the first step into the wood does not stall */
   vkFirst.early = vkFirst.early || []; vkFirst.early.push(w => { if (w !== 'wood') return []; if (!arms) make(); boles.forEach(b => { b.m.count = 1; }); return [...arms.flatMap(a => a.all), axeG, beard, ...woods, ...boles.map(b => b.m)]; });
 }
