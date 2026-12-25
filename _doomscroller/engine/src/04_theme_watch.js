@@ -20,14 +20,15 @@
     if (HIM.on) { HIM.x = p.x * S - cam; HIM.y = p.y * S; }
     return HIM.on;
   }
-  // Him as a camera sees him: one small dark shape in three sizes, made once a frame when a screen needs it.
+  // Him as a camera sees him: one small dark shape in three sizes, made twenty times a second while a screen needs it.
   const CELL = [[12, 24, 0.215], [41, 34, 0.29], [84, 52, 0.43]];                                   // middle, width, how much smaller
   let TINY = null, TG = null, tinyAt = -1;
   const TO = { flip: false, sx: 1, sy: 1, frame: undefined };
   function tiny(t) {
     if (!TINY) { TINY = makeCanvas(110, 34); TG = TINY.getContext('2d'); }
-    if (tinyAt === t) return TINY;
-    tinyAt = t;
+    const f = Math.floor(t * 20);
+    if (tinyAt === f) return TINY;
+    tinyAt = f;
     const s = G.scene, h = heroPose(s.st, s.A);
     TG.globalCompositeOperation = 'source-over'; TG.clearRect(0, 0, 110, 34); TG.imageSmoothingEnabled = true;
     TO.flip = s.st.p.face < 0; TO.frame = h.frame;
@@ -56,9 +57,9 @@
   let SHAFT = null;
   function shaft() {
     if (SHAFT) return SHAFT;
-    const w = 176, h = 138, c = makeCanvas(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data;
+    const w = 160, h = 116, c = makeCanvas(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const half = 33 + y * 0.4, e = clamp((half - Math.abs(x + 0.5 - w / 2)) / (7 + y * 0.16), 0, 1), f = e * Math.pow(1 - y / h, 1.5) * 7, b = Math.floor(f), up = (f - b) * 16 > LDITHER[(x & 3) + ((y & 3) << 2)] ? 1 : 0, i = (y * w + x) * 4;
+      const half = 33 + y * 0.4, e = clamp((half - Math.abs(x + 0.5 - w / 2)) / (7 + y * 0.16), 0, 1), f = e * Math.pow(1 - y / h, 1.35) * 7, b = Math.floor(f), up = (f - b) * 16 > LDITHER[(x & 3) + ((y & 3) << 2)] ? 1 : 0, i = (y * w + x) * 4;
       d[i] = 255; d[i + 1] = 96; d[i + 2] = 176; d[i + 3] = Math.round((b + up) / 7 * 255);
     }
     g.putImageData(im, 0, 0);
@@ -110,7 +111,7 @@
       if (a < 0.1 && !REDUCED) { const l = a < 0.05 ? 1 : q[3] >> 1; g.globalAlpha = a < 0.05 ? 0.9 : 0.45; R(g, x, q[1] + ((q[3] - l) >> 1), q[2], l, '#e6d9ff'); g.globalAlpha = 1; continue; }       // a line, then a picture
       const back = clamp(d / 52, 0.5, 1);                                               // right behind him they stay dim
       g.globalAlpha = 0.95 * back; feed(g, 'feed', x, q[1], q[2], q[3], t, i); g.globalAlpha = 1;
-      glow(g, x + q[2] / 2, q[1] + q[3] / 2, 20, '#8f6bff', 0.22 * back);
+      if (d > 24) glow(g, x + q[2] / 2, q[1] + q[3] / 2, 18, '#8f6bff', 0.24 * back);
     }
   }
   // What shows in the openings of the props: they are cut out of the sheet, so this lies behind them and he can stand in front.
@@ -179,7 +180,7 @@
       for (let i = 0; i < n; i += 2) {
         const x = TUBE[i];
         if (!tubeOn(TUBE[i + 1], t)) { R(ctx, x - 32, 67, 64, 7, '#2b1626'); R(ctx, x - 30, 69, 60, 2, '#4d2440'); continue; }
-        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.17; ctx.drawImage(shaft(), x - 88, 73);
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.17; ctx.drawImage(shaft(), x - 80, 73);
         ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
         glow(ctx, x, 70, 48, '#ff4fa0', 0.3);
       }

@@ -72,7 +72,7 @@ function brdRow(x, y, n) {
   return r;
 }
 function brdTo(r, i, code, wait, turns) {
-  if (r.to[i] === code && (r.f[i] >= 0 || !turns)) return;
+  if (r.to[i] === code && (r.f[i] >= 0 || !turns || REDUCED)) return;
   r.to[i] = code; r.left[i] = REDUCED ? 0 : turns;
   if (r.f[i] < 0) { r.f[i] = 0; r.busy++; }
   if (r.f[i] === 0) r.t[i] = -wait;
@@ -135,7 +135,7 @@ function brdPage(sc, K, b, page) {
     const a = (b.sd > 0 ? '<' : '>').repeat(10);
     brdLow(K, a, a, 2);
   } else if (page === 'calm') {
-    const L = String(brdSays(sc, 'phase')[b.ph - 1] || '').split('|'), top = L.length > 2 ? 1 : (L.length > 1 ? 2 : 2);
+    const L = String(brdSays(sc, 'phase')[b.ph - 1] || '').split('|'), top = L.length > 2 ? 1 : 2;
     for (let r = 0; r < 5; r++) brdLine(K.rows[r], brdMid(L[r - top] || '', BRD_N), 2, hash01(r + 5) * 0.15, 0.012, 7);
     brdLow(K, '', '', 0);
   } else if (page === 'end') brdLast(sc, K);
@@ -190,21 +190,21 @@ function brdClock(g, ox, oy, K, b, t) {
 // ---- its state of mind, once a frame -----------------------------------------------------------
 function brdView(sc) {
   if (sc.K) return sc.K;
-  const K = sc.K = { rows: [], low: [], page: 'off', dig: ['1', '1', '5', '1'].map((c) => ({ a: c, b: c, t: 9 })), clack: 0, k: 0, rat: [], ratT: 0, hole: 0, jam: 0, hit: 0, red: 0, dim: 0, warm: 0, spark: 0, still: [], words: [], count: 0, date: 0, head: null, headDate: -1, quiet: false, tick: 0 };
+  const K = sc.K = { rows: [], low: [], page: 'off', dig: ['1', '1', '5', '1'].map((c) => ({ a: c, b: c, t: 9 })), clack: 0, k: 0, rat: [], hole: 0, jam: 0, hit: 0, red: 0, dim: 0, warm: 0, spark: 0, still: [], words: [], count: 0, date: 0, head: null, headDate: -1, quiet: false, tick: 0 };
   for (let r = 0; r < 5; r++) K.rows.push(brdRow(BRD_X0, BRD_Y0 + r * BRD_PY, BRD_N));
   for (let i = 0; i < 2; i++) K.low.push(brdRow(BRD_X0 + i * 20 * BRD_PX, BRD_SY, 10));
   if (hasSheet(heroArt())) { Assets.flat(heroArt(), BRD_HO.sil); rimSheet(heroArt(), BRD_EDGE, 0); }          // his shadow is cut out now, under the fade, so nothing stutters later
   return K;
 }
 function brdUpdate(sc, dt) {
-  const st = sc.st, b = st.boss, K = brdView(sc), ph = b.ph || 0, down = b.state === 'down', hits = b.maxHp - b.hp, k6 = Math.min(1, dt * 6);
+  const st = sc.st, b = st.boss, K = brdView(sc), ph = b.ph || 0, down = b.state === 'down', hits = b.maxHp - b.hp;
   let page = (b.state === 'planes' ? 'planes' : 'table') + hits;
   if (b.state === 'intro' && b.t < 0.5) page = 'off';
   else if (b.state === 'talk') page = 'talk';
   else if (b.state === 'names') page = 'names';
   else if (b.state === 'calm' && b.t < 2.7) page = 'calm';
   else if (down) page = b.t < BRD_END.wave ? K.page : 'end';
-  if (page !== K.page) { const was = K.page; brdPage(sc, K, b, page); if (page.indexOf('table') === 0 && (was === 'off' || was === 'names' || was === 'calm')) brdCalm(sc, K); }
+  if (page !== K.page) { const was = K.page; brdPage(sc, K, b, page); if (page.indexOf('table') === 0 && b.state !== 'dizzy' && (was === 'off' || was === 'names' || was === 'calm')) brdCalm(sc, K); }
   brdSetClock(K, down && b.t > BRD_END.next ? brdTime(hits + 1) : brdTime(hits));
   for (let i = 0; i < 4; i++) K.dig[i].t += dt;
   let fell = 0;
@@ -214,7 +214,7 @@ function brdUpdate(sc, dt) {
   // the clatter: a click now and then for one flap, a rattle for a whole row
   const loose = b.state === 'rain' && b.t < b.wind, stuck = b.state === 'dizzy';
   if ((K.clack -= dt) <= 0 && (fell || loose || stuck)) { K.clack = stuck ? 0.09 : (loose ? 0.075 : 0.045); descSfx(['flap', 'type'], { vol: down ? 0.3 : clamp(0.14 + fell * 0.02 + (loose ? 0.25 : 0) + (stuck ? 0.2 : 0), 0, 0.55), rate: (stuck ? 1.5 : 0.85) + hash01(++K.k) * 0.4 }); }
-  if (ph === 2 && !down && Math.floor(b.t) !== K.tick) { K.tick = Math.floor(b.t); descSfx(['flap', 'type'], { vol: 0.55, rate: 0.55 }); }          // the last minutes can be heard
+  if (ph === 2 && !down && Math.floor(G.t) !== K.tick) { K.tick = Math.floor(G.t); descSfx(['flap', 'type'], { vol: 0.55, rate: 0.55 }); }          // the last minutes can be heard
   K.hit = Math.max(0, K.hit - dt);
   K.jam += ((b.state === 'dizzy' ? 1 : 0) - K.jam) * Math.min(1, dt * 14);
   K.red += ((!down && (ph === 2 || b.state === 'calm') ? 1 : 0) - K.red) * Math.min(1, dt * 4);
@@ -260,7 +260,7 @@ function brdOn(sc, e) {
     case 'bossdown':                                              // midnight
       sfx('bosshit'); descSfx(['slam', 'quake'], { vol: 0.8 }); hitStop(0.3); sc.slowmo(0.3, 0.5); kick(9, 0.5); flash('#ffffff', 0.7, 0.25); Post.glitch(0.7, 0.3); stopSong(true);
       fx('ring', 240, 172, { r: 130 }); fx('spark', 240, 176, { n: 18, pow: 1.5 }); K.hit = 0.3; sc.cap = sc.next = sc.msg = null; sc.due = 0.42; brdCalm(sc, K);
-      for (let i = 0; i < 15; i++) { const h = hash01(i * 3 + 1), h2 = hash01(i * 3 + 2), a = -Math.PI * (0.06 + 0.88 * i / 14); K.still.push({ x: 240 + Math.cos(a) * 30, y: 188 + Math.sin(a) * 8, vx: Math.cos(a) * (190 + h * 270), vy: Math.sin(a) * (70 + h2 * 160), a: h * 6, n: 48 + (i % 10) }); }
+      for (let i = 0; i < 14; i++) { const h = hash01(i * 3 + 1), h2 = hash01(i * 3 + 2), a = -Math.PI * (0.05 + 0.9 * i / 13); K.still.push({ x: 240 + Math.cos(a) * 30, y: 188 + Math.sin(a) * 8, vx: Math.cos(a) * (190 + h * 270), vy: Math.sin(a) * (70 + h2 * 160), a: h * 6, n: 48 + (i % 10) }); }
       return true;
     case 'bonk': sfx('bump'); squash(sc.A, 1.2, 0.8, 0.16); fx('gold', x, y, { n: 7 }); return true;
     case 'phase':
@@ -277,7 +277,7 @@ function brdOn(sc, e) {
       if (q > 0) { brdTable(sc, K, b.maxHp - b.hp, 0, 0); brdCalm(sc, K); }
       K.hole = 0; K.rat = b.z.slice();
       [K.rows[4]].concat(K.low).forEach((r) => brdOver(r, K.rat).forEach((i, j) => brdTo(r, i, 86 + 128 * 2, 0.02 * (j % 6), 1)));
-      if (b.hole) { const at = Math.round((b.hole * S - BRD_X0) / BRD_PX) - 2; [72, 69, 82, 69].forEach((c, i) => brdTo(K.rows[4], at + i, c + 128 * 4, 0.02 * i, 1)); }          // HERE, it says, where nothing comes down
+      if (b.hole) { const at = clamp(Math.round((b.hole * S - BRD_X0) / BRD_PX) - 2, 0, 26); [72, 69, 82, 69].forEach((c, i) => brdTo(K.rows[4], at + i, c + 128 * 4, 0.02 * i, 1)); }          // HERE, it says, where nothing comes down
       descSfx(['metal_creak'], { vol: 0.5, rate: 1.7 }); descSfx(['vent_warn'], { vol: 0.35 }); return true;
     }
     case 'shed':
@@ -317,7 +317,7 @@ function brdBack(g, ox, oy, t) {
   const sc = G.scene, b = sc && sc.st && sc.st.boss;
   if (!b) return;
   const K = brdView(sc), loose = b.state === 'rain' && b.t < b.wind;
-  if (K.warm > 0) brdDawn(g, ox, oy, K);
+  if (K.warm > 0) brdDawn(g, ox, oy, K, b, t);
   if (K.dim > 0.02) { g.globalAlpha = 0.62 * K.dim; R(g, 0, 0, W, H, '#04030a'); g.globalAlpha = 1; }
   R(g, 40 + ox, 22 + oy, 400, 150, '#08070a');
   R(g, 43 + ox, 42 + oy, 394, 1, '#2b2833'); R(g, 43 + ox, 145 + oy, 394, 2, '#24212b'); R(g, 43 + ox, 145 + oy, 394, 1, '#3a3643');
@@ -340,7 +340,8 @@ function brdBack(g, ox, oy, t) {
   if (K.red > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = K.red * (REDUCED ? 0.05 : 0.03 + 0.06 * Math.max(0, Math.sin(t * 5.2))); R(g, 0, 0, W, H, '#ff2030'); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
 }
 // Morning, but only behind the glass: a warm sky cut to the panes, a low sun, and one plane that leaves.
-let BRD_SKY = null;
+let BRD_SKY = null, BRD_GO = null;
+const BRD_JET = ['.......................###', '....................######', '.................########.', '..............########....', '#..........########.......', '##......#########.........', '.##..##########...........', '..##########.##...........', '...#####...###............', '....##....###.............', '.........###..............', '........##................'];
 function brdSky() {
   if (BRD_SKY) return BRD_SKY;
   const c = BRD_SKY = makeCanvas(W, 256), q = c.getContext('2d'), near = Assets.img('arena_gatehall_near');
@@ -349,23 +350,37 @@ function brdSky() {
   if (near) { q.globalCompositeOperation = 'destination-out'; q.drawImage(near, 0, 0); q.globalCompositeOperation = 'source-over'; } else q.clearRect(34, 16, 412, 162);
   return c;
 }
-function brdDawn(g, ox, oy, K) {
+function brdDawn(g, ox, oy, K, b, t) {
   g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.78 * K.warm; g.drawImage(brdSky(), ox, oy); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  const k = (b.t - BRD_END.light - 0.7) / 3.6, near = Assets.img('arena_gatehall_near');
+  if (k <= 0 || k >= 1 || !near) return;
+  const x = Math.round(34 + 176 * k * (0.45 + 0.55 * k)), y = Math.round(222 - 52 * Math.pow(k, 1.7)), w = 30, h = 16;
+  if (!BRD_GO) BRD_GO = makeCanvas(w, h);
+  const q = BRD_GO.getContext('2d');                              // cut to the glass: it passes behind the posts, the parked planes and the board
+  q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w, h);
+  BRD_JET.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') R(q, 2 + i, 2 + j, 1, 1, '#3a2a34'); });
+  if (REDUCED || mod(t, 0.9) < 0.12) R(q, 2, 5, 2, 2, '#ffffff'); if (REDUCED || mod(t + 0.4, 1.1) < 0.2) R(q, 10, 13, 2, 1, '#ff3a3a');
+  q.globalCompositeOperation = 'destination-out'; q.drawImage(near, x, y, w, h, 0, 0, w, h);
+  g.drawImage(BRD_GO, x + ox, y + oy);
 }
 
 // On the world layer: the row that has come out, and what hangs in the air at midnight.
 function brdDraw(g, st, def, B, cam, t, sc) {
   const b = st.boss, K = brdView(sc);
   if (b.lo > 0) {
-    const r = K.low[b.li], k = b.state === 'ledge' && b.t < BRD_OUT + 0.4 ? 1 - Math.pow(1 - b.lo, 2) + Math.sin(clamp((b.t - BRD_OUT - 0.16) / 0.2, 0, 1) * Math.PI) * 0.05 : b.lo, end = BRD_WAVE + (brdWaves(b.ph) - 1) * [0.95, 0.72, 0.5][b.ph] + 1.35;
-    const sh = b.state === 'ledge' && b.t > end && !REDUCED ? Math.round(Math.sin(t * 80) * 1.4) : 0, x = r.x - cam + sh, y = Math.round(lerp(BRD_SY, BRD_LEDGE_Y * S + 1, k));
+    const r = K.low[b.li], k = b.state === 'ledge' && b.t < BRD_OUT + 0.4 ? 1 - Math.pow(1 - b.lo, 2) + Math.sin(clamp((b.t - BRD_OUT - 0.16) / 0.2, 0, 1) * Math.PI) * 0.05 : b.lo;
+    const sh = b.state === 'ledge' && b.t > brdShakeAt(b.ph) && !REDUCED ? Math.round(Math.sin(t * 80) * 1.4) : 0, x = r.x - cam + sh, y = Math.round(lerp(BRD_SY, BRD_LEDGE_Y * S + 1, k));
     for (let i = 0; i < 2; i++) { const ax = x + 14 + i * 98; R(g, ax, 168, 4, Math.max(0, y - 166), '#1a1820'); R(g, ax, 168, 1, Math.max(0, y - 166), '#6a6474'); R(g, ax - 1, y - 6, 6, 6, '#3a3643'); }
     R(g, x - 3, y - 1, 136, 23, '#0a090d'); g.drawImage(r.c, x, y + 1);
     R(g, x - 3, y - 1, 136, 2, '#e6e9f2'); R(g, x - 3, y + 1, 136, 1, '#6a6474'); R(g, x - 3, y + 21, 136, 1, '#24212b');
     if (b.on) g.drawImage(footShade(30), Math.round(st.p.x * S - cam) - 15, y);
   }
   if (b.state === 'names' && b.t < BRD_RUN && b.t > 0.25) brdShade(g, b.sd > 0 ? 466 : 14, -b.sd, false, t, 0);          // the first of them is already there
-  for (let i = 0; i < K.still.length; i++) { const q = K.still[i]; brdBit(g, Math.round(q.x - cam), Math.round(q.y), q.a, q.n + 128, 1); }
+  for (let i = 0; i < K.still.length; i++) {
+    const q = K.still[i], x = Math.round(q.x - cam), w = 7 + (i * 5) % 7;
+    if (q.y < 256) brdBit(g, x, Math.round(q.y), q.a, q.n + 128, 1);
+    else { R(g, x - 1, 253 - i % 2, w + 2, 4 + i % 2, '#050408'); R(g, x, 254 - i % 2, w, 1 + i % 2, i % 3 ? '#a49daf' : '#d8cdb9'); }          // it lies where it fell
+  }
 }
 // A loose flap: face, edge, back, edge. The back is pale, so it flickers as it falls. code: the letter on it.
 function brdBit(g, x, y, a, code, big) {
@@ -452,7 +467,7 @@ function brdGlow(g, st, cam, sc) {
   }
   for (let i = 0; i < st.ents.length; i++) {                      // a boarding pass shows its route first, like the map in the seat pocket
     const e = st.ents[i];
-    if (e.k === undefined) continue;
+    if (e.k === undefined || b.state === 'down') continue;
     const a = clamp(e.k * 4, 0, 1), low = Math.round((e.x0 + e.d * 34 * BRD_ARC) * S);
     for (let q = 0.1; q < BRD_ARC; q += 0.055) { if (q < e.k - BRD_FOLD + 0.16) continue; const y = brdSwoop(e, q), hot = y > 95; g.globalAlpha = a * (hot ? 1 : 0.6); R(g, Math.round((e.x0 + e.d * 68 * q) * S) - 1, Math.round(y * S) - 13, hot ? 3 : 2, hot ? 3 : 2, hot ? '#ff6a5a' : '#f3ead2'); }
     if (e.lo > 110 && e.k < BRD_FOLD + 1.3) { g.globalAlpha = a * (blink ? 1 : 0.5); for (let q = -40; q < 40; q += 9) R(g, low + q, 256, 6, 2, '#ff6a5a'); R(g, low - 41, 247, 2, 11, '#ff6a5a'); R(g, low + 39, 247, 2, 11, '#ff6a5a'); glow(g, low, 252, 42, '#ff4a3a', 0.22 * a); }

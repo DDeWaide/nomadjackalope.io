@@ -13,18 +13,16 @@ const BRD_LEDGE = [55, 185], BRD_LEDGE_Y = 96, BRD_LEDGE_W = 65;  // the two sho
 const BRD_MOVES = [['talk', 'rain', 'ledge', 'planes', 'rain', 'talk', 'ledge'], ['planes', 'ledge', 'talk', 'planes', 'rain', 'talk', 'ledge', 'rain'], ['names', 'planes', 'rain', 'ledge', 'names', 'planes', 'talk', 'rain']];
 const BRD_JAM = [2.4, 2.1, 1.9];                                  // how long the clock stays jammed, in each third of the fight
 const BRD_RATTLE = [0.95, 0.85, 0.8], BRD_FALL = 0.41;            // flaps: they rattle first; so long do they fall
-const BRD_OUT = 0.9, BRD_WAVE = 1.6, BRD_SHAKE = 0.6;             // a ledge: rattles, is out, the floor starts; so long does it shake before it snaps back
+const BRD_OUT = 0.9, BRD_WAVE = 1.6, BRD_SHAKE = 0.6;             // a ledge comes out, the floor starts to turn; so long does the ledge shake before it snaps back
+const BRD_WGAP = [0.95, 0.72, 0.5];                               // the time between two waves of the floor, in each third
 const BRD_RUN = 1.2, BRD_GAP = 0.86;                              // his shadows: the first one starts, and the time between two
 // After the last hit, in seconds: everything stops, one long wave of flaps, the second line, the light, and life goes on.
 const BRD_END = { stop: 0.5, wave: 2.4, second: 4.55, light: 4.6, next: 8.1, over: 9.3 };
 
 CHUNKS.arena_board = ['...............', '...............', '...............', '...............', '...............', '...............',
   '...............', '..P............', '###############', '###############'];
-(function () {                                                    // while the hall borrows another room's picture, that room must keep its own floor plan
-  const d = Object.getOwnPropertyDescriptor(THEMES, 'gatehall'), T = THEMES.gatehall || {};
-  if (!d || d.get) Object.defineProperty(THEMES, 'gatehall', { configurable: true, enumerable: true, writable: true, value: Object.assign(Object.create(T), { chunk: 'arena_board' }) });
-  else T.chunk = 'arena_board';
-})();
+if (!THEMES.gatehall) THEMES.gatehall = {};
+THEMES.gatehall.chunk = 'arena_board';
 
 function brdNext(b, s) { b.state = s; b.t = 0; b.n = 0; }
 function brdJam(st, b) { brdNext(b, 'dizzy'); emit(st, 'dizzy', BRD_X, BRD_Y - 11); }
@@ -45,6 +43,7 @@ function brdZones(b, p, ph, k) {
 }
 function brdVolleys(ph) { return ph === 0 ? 2 : 3; }
 function brdWaves(ph) { return 2 + ph; }
+function brdShakeAt(ph) { return BRD_WAVE + (brdWaves(ph) - 1) * BRD_WGAP[ph] + 1.35; }          // the last wave has gone by
 
 function stepBoard(lv, st, inp, dt, def) {
   const b = st.boss, p = st.p;
@@ -100,7 +99,7 @@ function stepBoard(lv, st, inp, dt, def) {
       if (b.n < brdVolleys(ph)) { b.t = 0; b.z = brdZones(b, p, ph, b.n); emit(st, 'rattle', BRD_X, BRD_LOW, b.n); }
       else if (b.t > b.wind + 0.9) brdJam(st, b);
     }
-  } else if (b.state === 'ledge') brdLedgeMove(st, b, p, t0, dt, ph, f);
+  } else if (b.state === 'ledge') brdLedgeMove(st, b, t0, dt, ph);
   else if (b.state === 'planes') {
     const n = ph === 0 ? 2 : 3;
     if (b.n < n && b.t > 0.85 + b.n * 0.5) {
@@ -128,11 +127,11 @@ function brdStart(st, b, p, m, ph) {
 
 // A short row slides out beside him. Then the floor turns over like a row of flaps, from the far wall, two to four times: up there he
 // is out of its way. It shakes, it snaps back, and the bang is what jams the clock.
-function brdLedgeMove(st, b, p, t0, dt, ph, f) {
-  const n = brdWaves(ph), gap = [0.95, 0.72, 0.5][ph], v = 150, end = BRD_WAVE + (n - 1) * gap + 1.35, snap = end + BRD_SHAKE;
+function brdLedgeMove(st, b, t0, dt, ph) {
+  const n = brdWaves(ph), v = 150, end = brdShakeAt(ph), snap = end + BRD_SHAKE;
   if (t0 <= BRD_OUT && b.t > BRD_OUT) emit(st, 'out', BRD_LEDGE[b.li], BRD_LEDGE_Y, b.li);
   if (b.t > BRD_OUT && b.t < snap) b.lo = Math.min(1, b.lo + dt / 0.16);
-  if (b.n < n && b.t > BRD_WAVE + b.n * gap) {
+  if (b.n < n && b.t > BRD_WAVE + b.n * BRD_WGAP[ph]) {
     st.shots.push({ type: 'wave', x: b.li ? -4 : 244, y: 128, vx: b.li ? v : -v, vy: 0, life: 1.7, w: 10, h: 9, look: 'floorflap' });
     b.n++; emit(st, 'turn', b.li ? 8 : 232, 128, b.n);
   }
@@ -181,6 +180,8 @@ function stepBoardDown(st, b, p, t0, dt) {
   if (at(E.light)) emit(st, 'light', BRD_X, 70);
   if (at(E.next)) emit(st, 'next', BRD_X, BRD_Y);
   if (b.t > 0.35) p.face = p.x < BRD_X ? 1 : -1;                  // he cannot look away
+  const k = b.t < E.stop ? 1 - b.t / E.stop : (b.t < E.wave ? 0 : 1);          // boarding passes stop in the air as well, and fly on when the board moves
+  for (let i = 0; i < st.ents.length; i++) { const e = st.ents[i]; if (e.k !== undefined) brdFly(st, e, dt * k); }
 }
 
 BOSS_LOOKS.board = { x: BRD_X, y: BRD_Y, w: BRD_W, h: BRD_H, step: stepBoard, hint: 'WAIT UNTIL IT JAMS.', downFor: BRD_END.over, assets: [] };

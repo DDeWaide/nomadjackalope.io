@@ -13,6 +13,7 @@ import argparse
 import base64
 import io
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -34,6 +35,7 @@ ap.add_argument("--every", type=int, default=15)
 A = ap.parse_args()
 OUT = pathlib.Path(A.out)
 OUT.mkdir(parents=True, exist_ok=True)
+os.environ["DS_BUILD"] = str(pathlib.Path(A.new).resolve() / "index.html")
 fails = []
 
 START = """([ep, i]) => { const D = window.__ds, G = D.G; localStorage.clear(); D.useEpisode(D.EPISODES.find((e) => e.number === ep)); G.hero = D.EPISODE.heroes[0]; G.run = D.newRun(); G.t = 50; D.FX.seq = 0;

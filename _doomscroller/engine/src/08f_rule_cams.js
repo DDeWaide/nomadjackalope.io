@@ -130,9 +130,9 @@ RULES.cams = {
 };
 
 // ---- the light --------------------------------------------------------------------------
-// Each lens on the screen gets a small field of 184 x 104 light pixels (2 screen px each), filled anew every frame from
+// Each lens on the screen gets a small field of 184 x 110 light pixels (2 screen px each), filled anew every frame from
 // CF_N rays: once as light that falls on things, once as haze in the air. The dither stays put while the beam turns.
-const CF_W = 184, CF_H = 104, CF_N = 72, CF_HOT = 6, CF_AIR = 12, CF_LIT = 8;
+const CF_W = 184, CF_H = 110, CF_N = 72, CF_HOT = 6, CF_AIR = 12, CF_LIT = 8;
 const CF_FAR = CAM_END - CAM_FOC + 8, CF_NEAR = CAM_TIP - CAM_FOC;       // along the beam, from the point it opens from
 const CF = { slots: [], air: null, lit: null, noise: null, n: 0 };
 const CAM_CALM = ['#5a2408', '#a24a10', '#e0801e', '#ffb347', '#ffd98a', '#fff4d6'], CAM_ALARM = ['#4a0412', '#940f24', '#e0263a', '#ff5560', '#ff9a98', '#ffe6e0'];
@@ -158,12 +158,12 @@ function camTables() {
 function camSlot(k) {
   if (CF.slots[k]) return CF.slots[k];
   const mk = () => { const c = makeCanvas(CF_W, CF_H), g = c.getContext('2d', { willReadFrequently: true }), im = g.createImageData(CF_W, CF_H); return { c: c, g: g, im: im, px: new Uint32Array(im.data.buffer) }; };
-  return CF.slots[k] = { air: mk(), lit: mk(), D: new Float32Array(CF_N), H: new Float32Array(CF_N), F: new Float32Array(CF_N), i: 0, a: 0, hot: 0, pow: 0, x: 0, y: 0, spots: [] };
+  return CF.slots[k] = { air: mk(), lit: mk(), D: new Float32Array(CF_N), H: new Float32Array(CF_N), F: new Float32Array(CF_N), i: 0, a: 0, hot: 0, pow: 0, x: 0, y: 0, gy: 0, spots: [] };
 }
 // Where each ray ends: D on ground or a ledge (F = its height, 0 = in the air), H on somebody who stands in the light. All along the beam.
 function camCast(lv, st, c, a, q) {
   const sx = Math.sin(a), sy = Math.cos(a), x = c.x + sx * CAM_FOC, y = c.y + sy * CAM_FOC, p = st.p;
-  q.a = a; q.x = x; q.y = y;
+  q.a = a; q.x = x; q.y = y; q.gy = c.y;
   for (let i = 0; i < CF_N; i++) {
     const v = ((i + 0.5) / CF_N * 2 - 1) * CAM_TAN, m = Math.sqrt(1 + v * v), dx = (sx + v * sy) / m, dy = (sy - v * sx) / m, r = camRay(lv, st, x, y, dx, dy, CF_FAR * m), yy = y + dy * r;
     q.D[i] = r / m; q.F[i] = r < CF_FAR * m && Math.abs(yy - Math.round(yy / TILE) * TILE) < 0.05 ? Math.round(yy) : 0; q.H[i] = 1e9;
@@ -191,6 +191,7 @@ function camPaint(q, t) {
   const h = Math.round(q.hot * (CF_HOT - 1)), ah = h * (CF_AIR + 1), lh = h * (CF_LIT + 1), n1 = Math.floor(t * 7), n2 = Math.floor(t * 4), wx = Math.floor(q.x) & 63, pow = q.pow;
   A.fill(0); L.fill(0);
   for (let y = Math.max(0, Math.floor(fy + sy * CF_NEAR) - 4); y < CF_H; y++) {
+    const deep = q.gy + y - 130, pit = deep > 0 ? Math.max(0, 1 - deep / 28) : 1;       // a pit swallows it
     const dy = y + 0.5 - fy, x0 = Math.max(0, Math.floor(fx + dy * tl) - 1), x1 = Math.min(CF_W - 1, Math.ceil(fx + dy * tr) + 1);
     for (let x = x0; x <= x1; x++) {
       const dx = x + 0.5 - fx, l = dx * sx + dy * sy;
@@ -200,12 +201,12 @@ function camPaint(q, t) {
       const i = ((v + 1) * 0.5 * CF_N) | 0, d = q.D[i], o = y * CF_W + x, th = LDITHER[(x & 3) + ((y & 3) << 2)] / 16;
       if (l > d + 3) continue;
       const edge = Math.min(1, (1 - u) * wide * 0.7), end = Math.min(1, (CF_FAR - l) / 24), dark = l > q.H[i] + 5;
-      let f = edge * (0.4 + 0.6 * end) * (l > q.H[i] + 9 ? 0.1 : (dark ? 0.5 : 1)) * (l > d ? 0.8 : 1) * pow * CF_LIT * 0.96, b = Math.floor(f);
+      let f = edge * (0.4 + 0.6 * end) * (l > q.H[i] + 9 ? 0.1 : (dark ? 0.5 : 1)) * (l > d ? 0.8 : 1) * pit * pow * CF_LIT * 0.96, b = Math.floor(f);
       if (f - b > th) b++;
       L[o] = CF.lit[lh + Math.min(CF_LIT, b)];
       if (l > d) continue;
       const z = N[((x + wx + n1) & 63) | (((y - n2) & 63) << 6)] * 0.55 + N[((x + wx - n2) & 63) | (((y + n1 + 23) & 63) << 6)] * 0.45, near = d - l;
-      f = (0.27 + 0.82 * Math.exp((CF_NEAR - l) / 18) + (near < 10 && d < CF_FAR ? (1 - near / 10) * 0.16 : 0)) * (0.5 + 0.5 * (1 - u * u)) * (0.45 + z * 1.1) * edge * (0.25 + 0.75 * end) * (dark ? 0.22 : 1) * pow * CF_AIR; b = Math.floor(f);
+      f = (0.27 + 0.82 * Math.exp((CF_NEAR - l) / 18) + (near < 10 && d < CF_FAR ? (1 - near / 10) * 0.16 : 0)) * (0.5 + 0.5 * (1 - u * u)) * (0.45 + z * 1.1) * (0.74 + 0.52 * N[1088 + ((v * 19 + 40 + n2 * 0.25) & 63)]) * edge * (0.25 + 0.75 * end) * (dark ? 0.22 : 1) * pit * pow * CF_AIR; b = Math.floor(f);
       if (f - b > th) b++;
       A[o] = CF.air[ah + Math.min(CF_AIR, b)];
     }
@@ -325,8 +326,8 @@ function camCorners(g, x0, y0, x1, y1, n, col, a) {          // the four corners
 // Caught on tape: the place as it was a moment ago, dim, and him in the middle of it, bright. Grey-green, with a number and a red dot.
 function camStill(scene, i) {
   if (!G.buf) return null;
-  const w = 92, h = 74, st = scene.st, p = st.p, A = scene.A, c = makeCanvas(w, h), g = c.getContext('2d'), wx = Math.round(p.x * S), x = clamp(wx - scene.camX - w / 2, 0, W - w), y = clamp(Math.round(p.y * S + scene.vy - 66), 0, H - h);
-  g.imageSmoothingEnabled = false; g.drawImage(G.buf, x, y, w, h, 0, 0, w, h);
+  const w = 92, h = 74, st = scene.st, p = st.p, A = scene.A, c = CAM_TURNS.still || (CAM_TURNS.still = makeCanvas(w, h)), g = c.getContext('2d'), wx = Math.round(p.x * S), x = clamp(wx - scene.camX - w / 2, 0, W - w), y = clamp(Math.round(p.y * S + scene.vy - 66), 0, H - h);
+  g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.drawImage(G.buf, x, y, w, h, 0, 0, w, h);
   g.globalAlpha = 0.42; R(g, 0, 0, w, h, '#020806'); g.globalAlpha = 1;
   const was = [A.hit, A.pose, A.poseT, A.poseF];            // as he was before it hurt
   A.hit = 9; A.pose = A.idle > 0 ? 'idle' : 'run'; A.poseT = 0; A.poseF = A.idle > 0 ? 0 : Math.floor(A.stride) % 8;
@@ -393,7 +394,7 @@ RULES.cams.view = {
       descSfx(['lamp', 'lockA'], { vol: 0.5, pan: pan }); return true;
     }
     if (k === 'camzap') { V.slap[i] = 0; descSfx(['zap', 'vent_arc'], { pan: pan }); fx('spark', lx, ly, { n: 16, pow: 1.3 }); fx('shard', lx, ly, { n: 8, col: ['#ffd98a', '#ffffff', '#8b98ad'] }); fx('ring', lx, ly, { r: 40, col: '#ff8b96' }); kick(3, 0.15); return true; }
-    if (k === 'missed') { Pops.pop(x, y - 66, 'MISSED ME.', '#ffd98a', 1); return true; }
+    if (k === 'missed') { descSfx(['combo'], { vol: 0.7, rate: 0.9 }); Pops.pop(x, y - 66, 'MISSED ME.', '#ffd98a', 1); return true; }
     if (k === 'seen') {
       descSfx(['seen', 'alarm'], { vol: 1 }); V.still = camStill(scene, i); V.stillT = 0; V.eye = 1;
       Post.glitch(0.6, 0.3); scene.shout('SEEN.', RED, 0.9); return true;
@@ -439,7 +440,7 @@ RULES.cams.view = {
   glow(g, lv, st, cam, t, scene) {
     const V = camView(scene), q = st.x, p = st.p;
     for (let n = 0; n < CF.n; n++) {
-      const s = CF.slots[n], c = lv.cams[s.i], x = Math.round(c.x * S / 2 - cam / 2) * 2, y = c.y * S, hot = s.hot, sx = Math.sin(s.a), sy = Math.cos(s.a), c0 = camMix('#ff9a2e', '#ff2f45', hot), c1 = camMix('#ffd98a', '#ff9a98', hot);
+      const s = CF.slots[n], c = lv.cams[s.i], x = Math.round(c.x * S - cam), y = c.y * S, hot = s.hot, sx = Math.sin(s.a), sy = Math.cos(s.a), c0 = camMix('#ff9a2e', '#ff2f45', hot), c1 = camMix('#ffd98a', '#ff9a98', hot);
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1; g.drawImage(s.air.c, x - CF_W, y, CF_W * 2, CF_H * 2);
       for (let k = 0; k < s.spots.length; k++) {             // where it meets the floor
         const u = s.spots[k], x0 = Math.round(u[0] * S - cam), w = Math.round((u[1] - u[0]) * S), fy = u[2] * S, a = s.pow * u[3];
@@ -447,13 +448,13 @@ RULES.cams.view = {
         g.globalAlpha = 0.5 * a; g.drawImage(lightSprite(34, c0), x0 - 16, fy - 11, w + 32, 24);
         g.globalAlpha = 0.75 * a; R(g, x0 + 1, fy - 1, w - 2, 2, c0); g.globalAlpha = 0.8 * a; R(g, x0 + Math.round(w * 0.16), fy - 1, Math.round(w * 0.68), 1, c1); g.globalAlpha = 0.9 * a; R(g, x0 + Math.round(w * 0.32), fy, Math.round(w * 0.36), 1, '#fff6e0');
       }
-      for (let k = 0; k < 26; k++) {                         // dust: it is always there, only the light shows it
-        const h = hash01(k * 7 + c.no * 131), h2 = hash01(k * 5 + c.no * 77 + 9), mx = mod(h * 190 + (REDUCED ? 0 : t * (2 + h2 * 5)), 190) - 95, my = 14 + mod(h2 * 92 + (REDUCED ? 0 : t * (1 + h * 4)), 92);
+      for (let k = 0; k < 40; k++) {                         // dust: it is always there, only the light shows it
+        const h = hash01(k * 7 + c.no * 131), h2 = hash01(k * 5 + c.no * 77 + 9), mx = mod(h * 190 + (REDUCED ? 0 : t * (2 + h2 * 5)), 190) - 95, my = 14 + mod(h2 * 84 + (REDUCED ? 0 : t * (1 + h * 4)), 84);
         const dx = mx - sx * CAM_FOC, dy = my - sy * CAM_FOC, l = dx * sx + dy * sy, v = (dx * sy - dy * sx) / (l * CAM_TAN);
         if (l < CF_NEAR || v <= -0.94 || v >= 0.94) continue;
         const j = ((v + 1) * 0.5 * CF_N) | 0;
         if (l > s.D[j] || l > s.H[j]) continue;
-        g.globalAlpha = s.pow * (0.35 + 0.6 * Math.abs(Math.sin(t * (0.8 + h * 1.6) + k * 2))) * (1 - l / 130); R(g, Math.round(x + mx * S), Math.round(y + my * S), h > 0.7 ? 2 : 1, h > 0.7 ? 2 : 1, c1);
+        g.globalAlpha = s.pow * (0.4 + 0.6 * Math.abs(Math.sin(t * (0.8 + h * 1.6) + k * 2))) * (1.05 - l / 150); R(g, Math.round(x + mx * S), Math.round(y + my * S), h > 0.7 ? 2 : 1, h > 0.7 ? 2 : 1, c1);
       }
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       const gx = x + sx * 30, gy = y + sy * 30, big = 1 + 0.5 * hot;
@@ -470,7 +471,7 @@ RULES.cams.view = {
     if (V.lock >= 0 && q.bl[V.lock] <= 0 && q.red <= 0) {                  // in reach: a throw from here will find it
       const c = lv.cams[V.lock], a = camAngle(c, st.t), x = c.x * S - cam + Math.sin(a) * 16, y = c.y * S + Math.cos(a) * 16, k = Math.min(1, V.lockT * 7), m = 26 + (1 - ease(k)) * 16 + (REDUCED ? 0 : Math.sin(t * 5));
       camCorners(g, x - m, y - m, x + m, y + m, 6, PAPER, 0.75 * k);
-      if (!q.n && V.lockT > 0.3 && lv.cams[V.lock].no < 4) keycap(g, 'B', x + m + 6, y - 8 + (REDUCED ? 0 : Math.round(Math.sin(t * 5) * 1.5)));
+      if (!q.n && V.lockT > 0.3 && lv.cams[V.lock].no < 4) keycap(g, 'B', Math.round(x + m + 24 > W ? x - m - 22 : x + m + 6), Math.round(y) - 8 + (REDUCED ? 0 : Math.round(Math.sin(t * 5) * 1.5)));
     }
     const e = Math.max(q.seen, q.red > 0.7 ? 1 : 0);
     if (e > 0.02 && p.dead <= 0) {                           // and what it looks like from up there

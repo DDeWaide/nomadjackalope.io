@@ -7,7 +7,8 @@
 // Invented: his theory that something was in one of the freezers, aisle nine,
 // the carts, the peas, the freezer with a temper and Mom's lasagna.
 // What holds it together: cold keeps things, and somebody is ending the keeping.
-// Everybody says later. So did he, in 2019.
+// Everybody says later. So did he, in 2019. That year is real: it closes the list of
+// what is real, plain and without a wink.
 // ---------------------------------------------------------------------------
 const EP007 = {
   number: 7,
@@ -23,10 +24,11 @@ const EP007 = {
     { name: 'Al Jazeera (Oct 13)', url: 'https://www.aljazeera.com/economy/2026/10/13/french-fridge-fright-why-supermarkets-have-become-target-for-hackers' },
     { name: 'OCCRP', url: 'https://www.occrp.org/en/news/hackers-turn-french-supermarket-refrigerators-into-furnaces' },      // also cold open
     { name: 'IBTimes UK', url: 'https://www.ibtimes.co.uk/french-supermarket-cyberattack-delayed-refrigeration-alarms-1825372' },      // also cold open
-    { name: 'BleepingComputer (Nov 9)', url: 'https://bleepingcomputer.com/news/security/france-blames-iranian-hackers-for-supermarket-attacks-that-sparked-fires' },
-    { name: 'NPR (via KUNC)', url: 'https://www.kunc.org/npr-news/2026-11-09/iran-denies-it-was-behind-cyber-fridge-attacks-targeting-france' },
+    { name: 'BleepingComputer (Nov 9)', url: 'https://www.bleepingcomputer.com/news/security/france-blames-iranian-hackers-for-supermarket-attacks-that-sparked-fires/' },
+    { name: 'NPR (Nov 9)', url: 'https://www.npr.org/2026/11/09/g-s1-152724/france-iran-cyber-sabotage-fridge-attacks' },
     { name: 'AP (Nov 4)', url: 'https://www.news4jax.com/news/world/2026/11/04/cyberattack-hits-french-blood-bank-site-but-no-blood-products-are-compromised/' },
-    { name: 'BleepingComputer (Oct 12)', url: 'https://bleepingcomputer.com/news/security/cyberattack-shuts-down-refrigerators-at-french-supermarkets' },      // cold open
+    { name: 'BleepingComputer (Oct 12)', url: 'https://www.bleepingcomputer.com/news/security/cyberattack-shuts-down-refrigerators-at-french-supermarkets/' },      // cold open
+    { name: 'TechCrunch (2019)', url: 'https://techcrunch.com/2019/02/08/industrial-refrigerators-defrost-flaw/' },      // the last line of what is real
   ],
 
   facts: [
@@ -51,8 +53,8 @@ const EP007 = {
   snap: 'CHECK YOUR FREEZER.',
 
   crawl: [
-    'It is a period of soft peas. In France, hackers have warmed the freezers of about 700 shops, some to 122 degrees.',
-    'Cold keeps things. Nothing else does. Now somebody is making it let go.',
+    'It is a period of soft peas. Hackers have warmed the freezers of about 700 French shops, some to 122 degrees.',
+    'Cold keeps things. Nothing else does. Somebody is making it let go.',
     'One man in a bathrobe is not buying it. Nobody thaws 700 shops for the peas. Something was in one of them....',
   ],
 
@@ -68,8 +70,8 @@ const EP007 = {
       mode: 'platform', name: 'AISLE NINE', theme: 'market', rules: ['thaw'], music: 'muzak', amb: 'market',
       line: 'THE SIGNS STOP AT EIGHT. KEEP WALKING.',
       facts: [0, 1, 2],
-      chunks: ['start', 'flat_a', 'puddles', 'steps', 'checkpoint', 'ice_bridge', 'cart_lane', 'shelf_climb', 'puddles', 'checkpoint',
-        'ice_bridge', 'yarn_room', 'meltdown', 'tower', 'exit'],
+      chunks: ['start', 'flat_a', 'puddles', 'steps', 'checkpoint', 'ice_bridge', 'cart_lane', 'shelf_climb', 'puddles_b', 'checkpoint',
+        'ice_bridge_b', 'yarn_room', 'meltdown', 'tower', 'exit'],
       slots: { a: 'cart', b: 'germ', c: 'guard', d: 'drone', h: 'peas' },
       thoughts: [
         { on: 'start', text: 'THEY LEAVE THE MUSIC ON FOR THE PEAS.', face: 'neutral' },
@@ -99,8 +101,8 @@ const EP007 = {
           { text: 'One maker says most of its hacked units were outdated.', real: true },
           { text: 'Ask who profits. Canned food profits.', real: false, goods: 'fish', why: 'Nobody has accused canned food.' },
           { text: 'The cold did not vanish. Somebody has it.', real: false, why: 'Cold does not leave. Heat comes in.' },
-          { text: 'It was in the last one they opened. It always is.', real: false, goods: 'box', why: 'About 700 shops were hit. It was not a search.' },
-          { text: 'One man did all 700 in one night. On foot.', real: false, why: 'It was done from afar, over the internet.' },
+          { text: 'It was in the last one they opened. It always is.', real: false, goods: 'box', why: 'About 700 sites were hit. France calls it sabotage.' },
+          { text: 'One man did all 700 in one night. Ask any child.', real: false, why: 'It was done from afar, and France blames a whole unit.' },
           { text: '50 degrees is not hot. It is April in Ohio.', real: false, why: 'It was 50 Celsius. That is 122 Fahrenheit.' },
           { text: 'The peas went to live on a farm.', real: false, goods: 'peas', why: 'The spoiled food was thrown away.' },
           { text: 'My own freezer is dripping. That makes 701.', real: false, why: 'Not hacked. Go and check the lid.' },
@@ -124,26 +126,26 @@ const EP007 = {
 
   ending: [
     { who: 'HIM', text: 'A LASAGNA. IT WORE FOIL BEFORE I DID.', face: 'neutral' },
-    { who: 'HIM', text: '700 SHOPS. IT WAS IN MY FREEZER.', face: 'eureka' },
+    { who: 'HIM', text: 'THEY THAWED 700. IT WAS IN MINE.', face: 'eureka' },
     { who: 'MOM', text: 'HONEY? DID YOU LEAVE THE FREEZER OPEN?', face: 'mom_firm' },
-    { who: 'HIM', text: 'SEVEN YEARS, MOM. WHO IS BEHIND THIS?', face: 'suspicious' },
+    { who: 'HIM', text: 'SEVEN YEARS, MOM. WHO KEPT THIS FROM ME?', face: 'suspicious' },
     { who: 'MOM', text: 'I KEPT IT FOR YOU. YOU SAID LATER.', face: 'mom' },
     { who: 'HIM', text: '...I MEANT TO.', face: 'tired' },
   ],
 
   reality: {
     real: [
-      'Hackers hit about 700 French shops and other retail sites in one night.',
+      'Hackers hit about 700 French retail sites in one night. At least 15 fires.',
       'Some fridges and freezers climbed as high as 50 C, which is 122 F.',
-      'The attack started at least 15 fires, by the official French count.',
       "France blames a unit of Iran's Guards for October. Iran denies it.",
+      'In 2019 researchers found that strangers could defrost store freezers online.',      // the year on the lasagna; it stays last
     ],
     fake: [
       'That anything was hiding in one of the freezers.',
       'Aisle nine, the jumping peas, the carts out shopping.',
       'The lasagna. Check your freezer anyway.',
     ],
-    open: 'Who was behind the November attacks, and how the hackers got into each shop.',
+    open: 'Who was behind the November attacks, and exactly how the hackers got into each shop.',
   },
 
   notes: {

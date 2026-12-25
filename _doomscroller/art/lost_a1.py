@@ -185,8 +185,8 @@ CENTRES = {"bank": (616, 340), "pair": (1546, 337), "shutter": (2401, 326), "chi
 
 def mid_pieces():
     P = pieces(raw("mid"))
-    mitte = lambda b: ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
-    return {n: min(P, key=lambda q: np.hypot(mitte(q[0])[0] - c[0], mitte(q[0])[1] - c[1]))[1] for n, c in CENTRES.items()}
+    middle = lambda b: ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
+    return {n: min(P, key=lambda q: np.hypot(middle(q[0])[0] - c[0], middle(q[0])[1] - c[1]))[1] for n, c in CENTRES.items()}
 
 
 def colder(im, k=1.0):
@@ -290,6 +290,11 @@ def mid():
     floor[..., 3] = (floor[..., 3] > 0.25 + b * 0.5).astype(np.float32)
     foot = dst[BASE - 9:BASE]                                            # and where fog hid the foot of a cabinet the floor begins a little higher
     foot[..., :3] = np.where(under[..., None], floor[0][None, :, :3] * 0.85, foot[..., :3])
+    for x0, x1 in ((0, 288), (1560, 1702)):                              # no hard black line between the fog and the water
+        k = np.linspace(0.3, 1.0, 7)[:, None, None]
+        near = dst[BASE - 7:BASE, x0:x1]
+        lit = ndi.uniform_filter1d(floor[0, x0:x1, :3], 9, axis=0)[None] * k * 0.8
+        near[..., :3] = np.maximum(near[..., :3], lit)
     out = blank(MW, 320)
     out[BASE:] = floor
     paste(out, dst, 0, 0)
@@ -480,10 +485,10 @@ def tiles():
     fill[:28, :, :3] = one[..., :3] * np.interp(np.arange(28), [0, 13, 14, 27], [0.62, 0.6, 0.55, 0.32])[:, None, None] * np.array([0.86, 1.0, 1.08], np.float32)
     for y, im, k in ((44, two, 0.27), (74, np.roll(one, 131, 1), 0.15)):
         fill[y:y + 14, :, :3] = np.maximum(fill[y:y + 14, :, :3] * 0.6, im[:14, :, :3] * k * np.array([0.8, 1.0, 1.1], np.float32))
-    for x in (0, 85, 171):                                               # joints in the concrete
+    for x in (38, 121, 209):                                             # joints in the concrete
         fill[29:43, x, :3] *= 0.5
-        fill[29:43, (x + 1) % 256, :3] *= 1.35
-        fill[59:73, (x + 40) % 256, :3] *= 0.5
+        fill[29:43, x + 1, :3] *= 1.35
+        fill[59:73, x - 24, :3] *= 0.5
     # what lies on the wet floor: crumbs of ice, a blank price tag, a film of water that catches light
     over = blank(256, 16)
     for x, art in ((14, ["wc", "ct"]), (41, [".w.", "wct"]), (77, ["pppp", "qqqq"]), (118, ["wc"]), (133, [".wc", "wct"]), (170, ["w"]), (196, ["cw.", "tcw"]), (229, ["wct"]), (247, ["w"])):
@@ -583,7 +588,7 @@ def rack(Q):
 
 def props():
     got, Q = things(), mid_pieces()
-    calm = {"cooler": 0.74, "mop": 0.82, "wet": 0.8, "baskets": 0.9, "display": 0.84, "pallet": 0.86, "box": 0.9, "ladder": 0.8, "crates": 0.92, "rocket": 0.9, "kiosk": 0.92}
+    calm = {"cooler": 0.74, "mop": 0.82, "wet": 0.78, "baskets": 1.12, "display": 0.84, "pallet": 0.86, "box": 0.9, "ladder": 0.8, "crates": 0.92, "rocket": 0.9, "kiosk": 0.92}
     items = []
     for n, _, h, sink in PROPS:
         im = got[n]
@@ -635,7 +640,7 @@ def fg():
     def curtain(x0, n):
         x = x0
         for i in range(n):
-            w, h = int(r.integers(8, 12)), int(r.integers(33, 59))
+            w, h = int(r.integers(8, 12)), int(r.integers(11, 29))
             for y in range(h):
                 sway = int(round(np.sin(y * 0.07 + i) * 1.2))
                 for j in range(w):
@@ -669,7 +674,11 @@ def fg():
         im = tins(Q) if n == "tins" else got[n]
         s = shape(flip(im) if fl else im, h, 0.42)
         L = s[..., :3].mean(-1, keepdims=True)
-        s[..., :3] = hexrgb("#040a0e") + np.clip(L - 0.05, 0, 0.12) * hexrgb("#4f7f92")      # almost only an outline
+        s = hard_alpha(s, 0.5)
+        s[..., :3] = hexrgb("#040a0e") + np.clip(L - 0.05, 0, 0.12) * hexrgb("#5f93a8")      # almost only an outline,
+        edge = (s[..., 3] > 0.5) & ~np.pad(s[..., 3] > 0.5, ((1, 0), (0, 0)))[:-1]            # with the light of the freezers on its upper edge
+        s[edge, :3] = hexrgb("#1c3f4c")
+        s[np.pad(edge, ((1, 0), (0, 0)))[:-1] & ~edge, :3] = hexrgb("#0c1f28")
         paste(dst, s, x, 320 - up)
     dst[60:270] = 0
     im = finish(dst, 10, 0, 0.08, thr=0.5)

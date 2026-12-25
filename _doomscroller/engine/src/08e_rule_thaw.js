@@ -187,6 +187,10 @@ function thawTex() {
     }
     X.cracks.push(c);
   }
+  X.lens = thawPix(150, 110, THAW_ICE, (x, y) => {           // frost in a corner of the picture tube, feathering inwards
+    const d = Math.hypot(x / 150, y / 110) + (thawNoise(x / 9 + y / 14, y / 7, 1e6) - 0.5) * 0.36 + (thawNoise((x - y) / 3.2, (x + y) / 22, 1e6) - 0.5) * 0.4;
+    return d > 0.62 || (0.62 - d) * 5 < LDITHER[(x & 3) + ((y & 3) << 2)] / 16 ? -1 : clamp(6.9 - d * 6, 3, 6.6);
+  });
   X.rime = thawPix(256, 14, ['#6fb7d4', '#b9e8f4', '#ffffff'], (x, y) => {                // frost on the floor around it
     const m = thawNoise(x / 12.8, 7, 20) * 0.7 + thawNoise(x / 4, 11, 64) * 0.3, top = 4 - Math.round(m * 3.4), v = y - 4, deep = 1.5 + m * 9;
     if (y < top) return -1;
@@ -195,7 +199,7 @@ function thawTex() {
   // water that falls from a burst pipe, 64 px of it over and over; and the same water standing still
   X.flow = thawPix(26, 64, THAW_WET, (x, y) => {
     const u = Math.abs(x - 12.5), a = thawNoise(y / 32, x * 0.9, 2), b = thawNoise(y / 8, x * 1.6 + 20, 8), e = 7 + 4 * thawNoise(y / 8, 77, 8);
-    return u > e ? -1 : clamp(2.6 + 5 * a * a + 2.6 * (b - 0.4) + (u > e - 1.4 ? 1.2 : 0), 2.4, 7);
+    return u > e ? -1 : clamp(3.2 + 5 * a * a + 2.8 * (b - 0.4) + (u > e - 1.4 ? 1.1 : 0), 3, 7);
   }, (x) => 236 - Math.abs(x - 12.5) * 8);
   X.pillar = [0, 1].map((k) => {                            // a bundle of long icicles, grown together
     const r = rng(k * 9 + 3), L = [];
@@ -247,7 +251,7 @@ function thawPiece(q) {
 
 // ---- the stage: what there is to draw in this level --------------------------------------------------------------------
 function thawBuild(sc) {
-  const lv = sc.lv, V = sc.thaw = { runs: [], rime: [], zap: 0, last: 9 }, at = (x, y) => (x < 0 || x >= lv.w || y < 0 || y >= lv.h ? T_SOLID : lv.tiles[y * lv.w + x]);
+  const lv = sc.lv, m = lv.chunks.indexOf('meltdown'), V = sc.thaw = { runs: [], rime: [], zap: 0, last: 9, lens: 0, breath: 1, step: 0, siren: 0, red: m < 0 ? null : [lv.starts[m] * TPX, (lv.starts[m + 1] || lv.w) * TPX] }, at = (x, y) => (x < 0 || x >= lv.w || y < 0 || y >= lv.h ? T_SOLID : lv.tiles[y * lv.w + x]);
   thawTex();
   for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w;) {
     const t = at(x, y), a = x;
@@ -264,6 +268,8 @@ function thawBuild(sc) {
     q.ice = thawPiece(q);
     V.runs.push(q);
   }
+  V.top = new Int16Array(lv.w);                            // how high the frost runs in each column, 0 where there is nothing to run on
+  for (let x = 0; x < lv.w; x++) { let y = GROUND_ROW; const firm = (t) => t === T_SOLID || t === T_PUDDLE || t === T_ICE; if (firm(at(x, y))) { while (y > 1 && firm(at(x, y - 1))) y--; V.top[x] = y * TPX; } }
   for (let y = 1; y <= GROUND_ROW; y++) for (let x = 0; x < lv.w;) {            // rime creeps over every top inside a zone
     const z = lv.zone[x], a = x, ok = (i) => i < lv.w && lv.zone[i] === z && z >= 0 && (at(i, y) === T_SOLID || at(i, y) === T_ONEWAY) && at(i, y - 1) !== T_SOLID;
     if (!ok(x)) { x++; continue; }
@@ -318,7 +324,7 @@ function thawDrip(g, q, x, t) {
 }
 // A pipe has burst under the ceiling. Its water falls behind him, and frost climbs up it as far as the pipe.
 function thawFall(g, q, X, cam, t) {
-  const T = THAW_TEX, x = Math.round(q.fall - cam), left = X.fr[q.z], y0 = THAW_PIPE + 6, base = q.y + 4;
+  const T = THAW_TEX, x = Math.round(q.fall - cam), left = X.fr[q.z], y0 = THAW_PIPE + 6, base = q.y + 4, H0 = Math.min(THAW_FALL, base + 2 - y0), cut = THAW_FALL - H0;
   if (!onScreen(x, 60)) return;
   const k = left > 0 ? clamp((thawReach(X, q.z) - Math.abs(q.fall - X.fx[q.z] * S)) / 260, 0, 1) : 0, fresh = left > 0 ? 1 : clamp((-left - 0.35) / 0.4, 0, 1), P = T.pillar[q.ph < 0.5 ? 0 : 1];
   if (k < 1 && fresh > 0) {                                    // running water; after a thaw it comes down from the pipe again
@@ -326,9 +332,9 @@ function thawFall(g, q, X, cam, t) {
     for (let y = y0 - 64 + o; y < end; y += 64) { const a = Math.max(0, y0 - y), h = Math.min(64, end - y) - a; if (h > 0) g.drawImage(T.flow, 0, a, 26, h, x - 13, y + a, 26, h); }
   }
   if (k > 0) {                                                 // frozen, from the floor up
-    const h = Math.round(THAW_FALL * k), sh = left < 0.6 && !REDUCED ? (Math.floor(t * 26) % 3) - 1 : 0;
+    const h = Math.round(H0 * k), sh = left < 0.6 && !REDUCED ? (Math.floor(t * 26) % 3) - 1 : 0;
     g.drawImage(P, 0, THAW_FALL - h, 56, h, x - 28 + sh, base - h + 2, 56, h);
-  } else if (left > -0.55 && left <= 0) for (let i = 0, d = -left; i < THAW_FALL; i += 14) {            // it comes down in pieces
+  } else if (left > -0.55 && left <= 0) for (let i = cut, d = -left; i < THAW_FALL; i += 14) {            // it comes down in pieces
     const v = hash01(i + q.x), dy = Math.round(60 * d * v + 900 * d * d * (0.7 + v * 0.5)), y = base + 2 - THAW_FALL + i + dy;
     if (y < base) { g.globalAlpha = 1 - d; g.drawImage(P, 0, i, 56, 14, x - 28 + Math.round((v - 0.5) * 60 * d), y, 56, 14); }
   }
@@ -388,6 +394,7 @@ function thawIceRun(g, q, X, cam, t) {
   if (go > 0) {
     g.globalAlpha = 0.95; thawLoop(g, tex.cracks[Math.min(2, Math.floor(go * 3))], q.x, 0, q.air ? 14 : 30, x, q.y, q.w);
     g.globalAlpha = go * 0.75; thawLoop(g, tex.surf, q.x, (Math.floor(t * 9) % 8) * 9, 9, x, q.y - 2, q.w);                  // meltwater on top of it
+    if (q.air) for (let i = 9; i < q.w; i += 17) { const c = mod(t * 1.9 + hash01(i + q.x), 1); g.globalAlpha = 0.9 * (1 - c); R(g, x + i + (i % 5), Math.round(q.y + 26 + c * c * 90), 1, 5, '#dffcf8'); }       // and it runs off the icicles
     g.globalAlpha = 1;
   }
 }
@@ -440,19 +447,23 @@ function thawThermo(g, lv, X, k, cam, t) {
 
 // ---- light, and what shines by itself ------------------------------------------------------------------------------------------
 function thawLights(lv, X, cam, t, sc) {
+  if (!sc.thaw) return;
   thawSeen(sc, cam, (q) => {
     const x = q.x - cam, left = X.fr[q.z], p = q.p;
     if (p) for (let i = Math.max(p[0], cam - 40) + 24; i < Math.min(p[1], cam + W + 40); i += 64) Light.point(i - cam, q.y + 4, 92, '#a9e4ff', left > THAW_LAST ? 0.5 : 0.2 + 0.3 * left / THAW_LAST);
-    if (q.fall) for (let i = 0; i < 3; i++) Light.point(q.fall - cam, 84 + i * 66, 74, p && !thawWet(q, q.fall) ? '#8fd0ee' : '#8fe6ee', p ? 0.32 : 0.5);
+    if (q.fall) for (let i = 0; i < 3; i++) Light.point(q.fall - cam, 84 + i * 66, 74, p && !thawWet(q, q.fall) ? '#8fd0ee' : '#a8f0f6', p ? 0.32 : 0.62);
     if (q.all) return;
     for (let i = 30; i < q.w; i += 84) if (thawWet(q, q.x + i)) Light.point(x + i, q.y + 12, 66, '#2fa6b8', q.air ? 0.35 : 0.4);
     for (let i = 0; i < q.ends.length; i++) { const e = q.ends[i], s = thawWet(q, e.x) ? thawSpark(e, t) : 0, px = e.x + e.d * 18 - cam; if (s) { Light.point(px, q.y + 6, 150, '#7fe9ff', s); Light.point(px, q.y - 2, 60, '#ffc27a', s * 0.8); } }
   });
+  thawBeacons(sc.thaw, cam, (x, a) => { const c = Math.cos(a), p = sc.thaw.siren; Light.point(x, 70, 170, '#ff3b3b', p * (0.35 + 0.5 * Math.max(0, Math.sin(a)))); Light.cone(x, 60, c > 0 ? 0.32 : Math.PI - 0.32, 330, 0.34, '#ff4a4a', 1.5 * p * Math.abs(c)); });
   for (let k = 0; k < lv.thermo.length; k++) {
     const T = lv.thermo[k], x = T.x * S - cam, y = T.y * S - 34, on = thawLeft(lv, X, k) > 0;
     if (onScreen(x, 140)) { Light.point(x, y, on ? 130 : 84, on ? '#9fe8ff' : '#ff8a55', 0.8); Light.point(x, T.floor * S - 8, 66, on ? '#9fe8ff' : '#ff9a6a', 0.4); }
   }
 }
+// The last stretch has beacons under the ceiling. Seen from the side: the beam turns left, into his face, right, away.
+function thawBeacons(V, cam, fn) { if (V.siren > 0) for (let x = V.red[0] + 250; x < V.red[1]; x += 430) if (x - cam > -330 && x - cam < W + 330) fn(Math.round(x - cam), (REDUCED ? 0.8 : G.t * 4.2) + x); }
 // Lightning from the bare copper: under water it is wide and blue, above it thin and white.
 function thawBolt(g, x0, y0, x1, y1, seed, col) {
   let px = x0, py = y0;
@@ -465,20 +476,20 @@ function thawBolt(g, x0, y0, x1, y1, seed, col) {
 // drifts in slices and reaches deep, on ice it is a dull shine near the surface.
 let THAW_MIR = null;
 function thawMirror(g, sc, cam, t) {
-  let c = null;
+  let at = -1;
   thawSeen(sc, cam, (q) => {
-    if (q.y !== GROUND_Y || (q.air && !q.p)) return;
-    if (!c) {
-      c = THAW_MIR || (THAW_MIR = makeCanvas(W, 96));
-      const m = c.getContext('2d');
-      m.imageSmoothingEnabled = false; m.globalCompositeOperation = 'copy'; m.setTransform(1, 0, 0, -1, 0, 96); m.drawImage(G.buf, 0, GROUND_Y + Math.round(sc.vy) + shakeY() - 98, W, 96, 0, 0, W, 96); m.setTransform(1, 0, 0, 1, 0, 0);
-    }
+    if (q.air && (!q.p || q.y !== GROUND_Y)) return;
     const a = Math.max(0, q.x - cam), b = Math.min(W, q.x + q.w - cam), deep = q.air ? 9 : (q.p ? 15 : 26), p = q.p ? 0.34 : 0.75;
     if (b - a < 4) return;
+    if (q.y !== at) {
+      const c = THAW_MIR || (THAW_MIR = makeCanvas(W, 96)), m = c.getContext('2d');
+      at = q.y; m.imageSmoothingEnabled = false; m.globalCompositeOperation = 'copy';
+      m.setTransform(1, 0, 0, -1, 0, 96); m.drawImage(G.buf, 0, at + Math.round(sc.vy) + shakeY() - 98, W, 96, 0, 0, W, 96); m.setTransform(1, 0, 0, 1, 0, 0);
+    }
     g.globalCompositeOperation = 'lighter';
     for (let d = 0; d < deep; d += 2) {
       const dx = q.p || REDUCED ? 0 : Math.round(Math.sin(t * 2.1 + d * 0.55) * (0.7 + d * 0.09) + Math.sin(t * 1.3 - d * 0.9) * 0.6), l = Math.max(a, a + dx), r = Math.min(b, b + dx);
-      g.globalAlpha = p * (1 - d / (deep + 5)); g.drawImage(c, l - dx, Math.round(d * 3.5), r - l, 7, l, q.y + 3 + d, r - l, 2);
+      g.globalAlpha = p * (1 - d / (deep + 5)); g.drawImage(THAW_MIR, l - dx, Math.round(d * 3.5), r - l, 7, l, q.y + 3 + d, r - l, 2);
     }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   });
@@ -503,23 +514,25 @@ function thawGlowIce(g, q, left, cam, t) {
     if (px + cam > q.p[1] || c > 0.16) continue;
     R(g, px - r, py, r * 2 + 1, 1, '#ffffff'); R(g, px, py - r, 1, r * 2 + 1, '#ffffff'); if (r > 2) glow(g, px, py, 9, '#cfefff', 0.6);
   }
-  if (left < 1.05) { g.globalAlpha = 0.75; R(g, q.p[0] - cam, q.y, q.p[1] - q.p[0], 1, REDUCED || ((t * 11) | 0) % 2 ? '#ffb347' : '#ffffff'); g.globalAlpha = 1; }
+  if (left < THAW_LAST && (REDUCED || ((t * (left < 0.7 ? 14 : 7)) | 0) % 2)) { g.globalAlpha = 0.95; R(g, q.p[0] - cam, q.y, q.p[1] - q.p[0], 2, left < 0.7 ? '#ff5a4a' : '#ffb347'); g.globalAlpha = 1; }
 }
 // The front: blades of ice shoot up where it passes and sink back. k = 1: only the light that runs over ice which got its time back.
-function thawWave(g, x0, x1, from, age, cam, k) {
+function thawTop(V, x) { return V.top[clamp(Math.floor(x / TPX), 0, V.top.length - 1)]; }
+function thawWave(g, V, x0, x1, from, age, cam, k) {
   for (let d = -1; d < 2; d += 2) {
-    const D = age * THAW_V, px = from + d * D;
-    if (px > x0 - 8 && px < x1 + 8) { glow(g, px - cam, 250, k ? 24 : 30, '#7fe6ff', k ? 0.45 : 0.6); glow(g, px - cam, 254, k ? 9 : 13, '#ffffff', k ? 0.4 : 0.95); }
+    const D = age * THAW_V, px = from + d * D, y0 = thawTop(V, px);
+    if (px > x0 - 8 && px < x1 + 8 && y0) { glow(g, px - cam, y0 - 6, k ? 24 : 30, '#7fe6ff', k ? 0.45 : 0.6); glow(g, px - cam, y0 - 2, k ? 9 : 13, '#ffffff', k ? 0.4 : 0.95); }
     if (!k) for (let i = Math.floor(D / 7), n = 0; i > 0 && n < 28; i--, n++) {
-      const X = from + d * i * 7, a = (D - i * 7) / THAW_V, h = hash01(Math.round(X) + 3), l = Math.round((7 + h * h * 24) * (a < 0.03 ? a / 0.03 : Math.max(0, 1 - (a - 0.03) / 0.14)));
-      if (X < x0 || X > x1 || l < 2 || X < cam - 20 || X > cam + W + 20) continue;
-      for (let j = 0; j < l; j += 2) { const w = Math.max(1, Math.round(5 * (1 - j / l))); R(g, Math.round(X - cam + d * j * 0.4 - w / 2), 254 - j, w, 2, j > l * 0.55 ? '#ffffff' : (h > 0.5 ? '#9fe8fb' : '#5fc4e4')); }
+      const X = from + d * i * 7, y = thawTop(V, X), a = (D - i * 7) / THAW_V, h = hash01(Math.round(X) + 3), l = Math.round((7 + h * h * 24) * (a < 0.03 ? a / 0.03 : Math.max(0, 1 - (a - 0.03) / 0.14)));
+      if (!y || X < x0 || X > x1 || l < 2 || X < cam - 20 || X > cam + W + 20) continue;
+      for (let j = 0; j < l; j += 2) { const w = Math.max(1, Math.round(5 * (1 - j / l))); R(g, Math.round(X - cam + d * j * 0.4 - w / 2), y - 2 - j, w, 2, j > l * 0.55 ? '#ffffff' : (h > 0.5 ? '#9fe8fb' : '#5fc4e4')); }
     }
   }
 }
 function thawGlow(g, lv, st, cam, t, sc) {
   const X = st.x, V = sc.thaw, p = st.p;
   if (!V) return;
+  thawBeacons(V, cam, (x, a) => { const c = Math.cos(a), b = Math.max(0, Math.sin(a)); lightBeam(g, x, 58, c > 0 ? 0.32 : Math.PI - 0.32, 300, 0.24, '#ff3a3a', 0.3 * V.siren * Math.abs(c)); glow(g, x, 58, 16 + b * 30, '#ff3a3a', V.siren * (0.4 + 0.5 * b)); });
   thawMirror(g, sc, cam, t);
   thawSeen(sc, cam, (q) => { if (!q.all) thawGlowWater(g, q, cam, t); if (q.p) thawGlowIce(g, q, X.fr[q.z], cam, t); });
   for (let z = 0; z < lv.zones.length; z++) {
@@ -531,16 +544,16 @@ function thawGlow(g, lv, st, cam, t, sc) {
       g.globalAlpha = Math.min(1, (k - 0.45) * 2) * Math.min(1, X.fr[z]); R(g, Math.round(wx - cam), Math.round(250 - mod(h2 * 150 - t * (7 + h * 9), 150)), h2 > 0.7 ? 2 : 1, h2 > 0.7 ? 2 : 1, '#e9fbff');
     }
     g.globalAlpha = 1;
-    if (X.ft[z] < 1.2) thawWave(g, x0, x1, X.fx[z] * S, X.ft[z], cam, 0); else if (X.rt[z] < 1) thawWave(g, x0, x1, X.rx[z] * S, X.rt[z], cam, 1);
+    if (X.ft[z] < 1.2) thawWave(g, V, x0, x1, X.fx[z] * S, X.ft[z], cam, 0); else if (X.rt[z] < 1) thawWave(g, V, x0, x1, X.rx[z] * S, X.rt[z], cam, 1);
   }
   for (let k = 0; k < lv.thermo.length; k++) {
     const T = lv.thermo[k], x = Math.round(T.x * S - cam), left = thawLeft(lv, X, k), on = left > 0, y = T.y * S;
     if (!onScreen(x, 40)) continue;
     glow(g, x, y - 35, 26, on ? '#7fe6ff' : '#ff5a3a', on ? 0.42 : 0.32 + (REDUCED ? 0 : 0.08 * Math.sin(t * 6)));
-    if (X.tk[k] < 0.3) glow(g, x, y - 35, 54, '#bff2ff', 0.8 * (1 - X.tk[k] / 0.3));
+    if (X.tk[k] < 0.3) glow(g, x, y - 35, 50, '#8fe4ff', 0.6 * (1 - X.tk[k] / 0.3));
     if (left > -0.45 && left < 9) {                                      // the six seconds, for everybody to see
       const s = String(Math.max(0, Math.ceil(left))), fr = left > 0 ? left - Math.floor(left) : 0, late = left < THAW_LAST, col = late ? (REDUCED || ((t * 10) | 0) % 2 ? '#ffb347' : '#ff5a4a') : '#c8f6ff';
-      hudZoom(g, x, y - 70, fr > 0.86 ? 1 + (fr - 0.86) * 3 : 1, (a, b) => { thawSeg(g, s, Math.round(a) - 9, Math.round(b) - 12, 18, 27, 4, '#04141c'); thawSeg(g, s, Math.round(a) - 8, Math.round(b) - 13, 16, 27, 4, col); });
+      hudZoom(g, x, y - 70, fr > 0.86 ? 1 + (fr - 0.86) * 3 : 1, (a, b) => { a = Math.round(a) - (s === '1' ? 14 : 8); thawSeg(g, s, a - 1, Math.round(b) - 12, 18, 27, 4, '#04141c'); thawSeg(g, s, a, Math.round(b) - 13, 16, 27, 4, col); });
       glow(g, x, y - 70, 30, late ? '#ff8a3a' : '#6fe0ff', 0.4);
     }
   }
@@ -580,6 +593,7 @@ function thawOn(sc, e) {
   if (!V) return false;
   if (k === 'freeze') {
     descSfx(['thermo', 'lockA'], { pan: pan });
+    if (d.wet) V.lens = 1;
     fx('ring', x, y - 30, { r: 44, col: '#c8f4ff' }); fx('star', x, y - 30, { n: 10, col: ['#ffffff', '#9fe8ff', '#c8f4ff'], pow: 1.3 });
     descSfx(['freeze', 'glass'], d.wet ? { pan: pan } : { vol: 0.35, rate: 1.25, pan: pan });
     if (d.wet) { hitStop(0.05); kick(3.2, 0.2); flash('#c8f0ff', 0.2, 0.16); fx('snow', x, y - 24, { n: 14, pow: 1.5 }); }
@@ -604,10 +618,17 @@ function thawOn(sc, e) {
 function thawUpdate(sc, dt) {
   const V = sc.thaw, X = sc.st.x, lv = sc.lv, p = sc.st.p, cam = sc.camX;
   if (!V) return false;
-  V.zap = Math.max(0, V.zap - dt);
+  V.zap = Math.max(0, V.zap - dt); V.lens = Math.max(0, V.lens - dt / 1.1);
+  const px = p.x * S, py = p.y * S, tx = Math.floor(p.x / TILE), z = lv.zone[tx], left = z >= 0 ? X.fr[z] : 9, u = thawUnder(lv, p.x, p.y), alive = p.dead <= 0 && !sc.st.done;
+  const red = V.red && px > V.red[0] - 60 && px < V.red[1];
+  if (red && V.siren < 1 && !V.rang) sfx('alarm', { vol: 0.2 }); else if (V.siren >= 1) V.rang = true;                    // it only howls as he comes in
+  if (V.red) V.siren = clamp(V.siren + (red ? dt * 0.4 : -dt), 0, 1);
+  if (alive && left > 0 && left < 9 && (V.breath -= dt) <= 0) { V.breath = 1.3; for (let i = 0; i < 3; i++) fx('smoke', px + p.face * (13 + i * 3), py - 40, { n: 1, col: ['#c9e6f2', '#a4c9dc'], pow: 0.35, dir: p.face }); }
+  if (alive && p.ground && u && Math.abs(p.vx) > 40 && (V.step += Math.abs(p.vx) * dt) > 13) { V.step = 0; fx('shard', px - p.face * 6, py, { n: 2, pow: 0.42, dir: -p.face, col: ['#ffffff', '#c9f1f9'] }); }          // chips fly
+  if (alive && left <= 0 && tileAt(lv, tx, Math.floor((p.y - 3) / TILE)) === T_PUDDLE && (V.step += dt * 60) > 9) { V.step = 0; fx('splash', px, Math.floor((p.y - 3) / TILE) * TPX + 4, { n: 5, pow: 1.4 }); }
   for (let z = 0; z < lv.zones.length; z++) if (X.ft[z] < 1.2 && X.fr[z] > 0) for (let d = -1; d < 2; d += 2) {          // frost flies up where the front runs
-    const px = X.fx[z] * S + d * X.ft[z] * THAW_V;
-    if (px > lv.zones[z].x0 * TPX && px < lv.zones[z].x1 * TPX && px > cam - 10 && px < cam + W + 10) { fx('snow', px, 252, { n: 3, pow: 1.25, dir: d }); fx('star', px, 244, { n: 1, col: ['#ffffff', '#bff0ff'] }); }
+    const wx = X.fx[z] * S + d * X.ft[z] * THAW_V, y = thawTop(V, wx);
+    if (y && wx > lv.zones[z].x0 * TPX && wx < lv.zones[z].x1 * TPX && wx > cam - 10 && wx < cam + W + 10) { fx('snow', wx, y - 4, { n: 3, pow: 1.25, dir: d }); fx('star', wx, y - 12, { n: 1, col: ['#ffffff', '#bff0ff'] }); }
   }
   thawSeen(sc, cam, (q) => {                                             // sparks: heard when he is near
     for (let i = 0; i < q.ends.length; i++) {
@@ -617,11 +638,11 @@ function thawUpdate(sc, dt) {
     }
   });
   // the last three seconds rise from under his feet
-  const tx = Math.floor(p.x / TILE), z = lv.zone[tx], left = z >= 0 ? X.fr[z] : 9, n = left > 0 && left <= 3 ? Math.ceil(left) : 9;
-  if (n < V.last && p.dead <= 0) for (let y = Math.max(0, Math.floor((p.y + 2) / TILE)); y < lv.h; y++) {
-    const u = lv.tiles[y * lv.w + tx];
-    if (u === T_PUDDLE || u === T_ICE) { Pops.pop(p.x * S, p.y * S - 46, String(n), n > 2 ? '#c8f6ff' : (n > 1 ? AMBER : RED), 1); descSfx(['tick'], { vol: 0.6, rate: 1.5 - n * 0.12 }); break; }
-    if (u !== T_EMPTY) break;
+  const n = left > 0 && left <= 3 ? Math.ceil(left) : 9;
+  if (n < V.last && alive) for (let y = Math.max(0, Math.floor((p.y + 2) / TILE)); y < lv.h; y++) {
+    const q = lv.tiles[y * lv.w + tx];
+    if (q === T_PUDDLE || q === T_ICE) { Pops.pop(px, py - 60, String(n), n > 2 ? '#c8f6ff' : (n > 1 ? AMBER : RED), 1); sfx('tick', { vol: 0.6, rate: 1.5 - n * 0.12 }); break; }
+    if (q !== T_EMPTY) break;
   }
   V.last = n;
   return false;
@@ -635,6 +656,7 @@ RULES.thaw.view = {
       if (!q.air) R(g, q.x - cam, q.y, q.w, 34, '#05080c');
       if (q.fall) thawFall(g, q, st.x, cam, t);
     });
+    if (sc.thaw) thawBeacons(sc.thaw, cam, (x) => { R(g, x - 1, -20, 2, 72, '#0a0e13'); R(g, x - 7, 51, 14, 4, '#26323b'); R(g, x - 7, 51, 14, 1, '#5c6d78'); R(g, x - 5, 55, 10, 8, '#7d1424'); R(g, x - 4, 55, 8, 6, '#ff3b4e'); R(g, x - 3, 56, 2, 3, '#ffb3ba'); });
   },
   tiles(g, lv, st, cam, t, sc) {
     const X = st.x, V = sc.thaw;
@@ -645,4 +667,10 @@ RULES.thaw.view = {
     for (let k = 0; k < lv.thermo.length; k++) if (onScreen(lv.thermo[k].x * S - cam, 40)) thawThermo(g, lv, X, k, cam, t);
   },
   light(g, lv, st, cam, t, sc) { thawLights(lv, st.x, cam, t, sc); },
+  hud(g, lv, st, cam, t, sc) {                                           // for a second the picture tube itself frosts over at the corners
+    const V = sc.thaw, L = THAW_TEX && THAW_TEX.lens;
+    if (!V || V.lens <= 0 || REDUCED) return;
+    for (let i = 0; i < 4; i++) { g.save(); g.globalAlpha = (i & 2 ? 0.7 : 0.3) * Math.min(1, V.lens * 1.5); g.translate(i & 1 ? W : 0, i & 2 ? H : 0); g.scale(i & 1 ? -1 : 1, i & 2 ? -1 : 1); g.drawImage(L, 0, 0); g.restore(); }
+    g.globalAlpha = 1;
+  },
 };

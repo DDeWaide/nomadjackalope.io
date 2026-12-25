@@ -95,6 +95,11 @@ def _drops(sec, rate, seed):
 
 
 def drip():
+    # one drop, into the water it came from. The room is large, cold and empty
+    return [fade(room(mix([(plip(hz(n), 40), 0, 0), (plip(hz(n) * 1.62, 70), -13, 0.052), (splinter(3400, 0.0008), -20, 0)]), 1.5, 0.30, 0.35, 3, tail=0.32), 0.0004, 0.2) for n in ("A5", "F5", "D5")]
+
+
+def thaw():
     # the last second and a half of the ice: it ticks, it drips, it will not hold
     cracks = [(_ice(s, 0.05), g, at) for s, g, at in ((-4, -4, 0.0), (1, -13, 0.09), (-7, -7, 0.36), (3, -12, 0.60), (-3, -5, 0.80), (2, -11, 0.98), (-8, -3, 1.13), (0, -8, 1.24), (-5, -4, 1.33))]
     return [fade(room(mix(cracks + [(_drops(1.35, lambda k: 5 + 17 * k, 7), -6, 0.10)]), 0.8, 0.14, 0.4, tail=0.1), 0.0004, 0.1)]
@@ -112,7 +117,7 @@ def melt():
 def zap():
     # the cable in the puddle: a spark that strikes again at every half wave, and the water boils round it
     out = []
-    for s, seed in ((0, 3), (-2, 8)):
+    for s, seed in ((0, 3), (-2, 8), (1.6, 14)):
         r, t = np.random.default_rng(seed), tt(0.46)
         y = np.zeros(len(t))
         for i in range(int(0.44 * 110)):                                    # 110 a second: an A
@@ -200,7 +205,7 @@ def icicle():
         m, i = int(r.uniform(0.015, 0.045) * SR), r.integers(0, len(chips) - 2200)
         return semis(norm(fade(chips[i:i + m], 0.0004, 0.01), -3), r.uniform(-7, 3)), r.uniform(-8, 0) - 12 * k
     out = []
-    for s, seed in ((1.5, 3), (-0.7, 4)):
+    for s, seed in ((1.5, 3), (-0.7, 4), (3.2, 6)):
         run = scatter(0.5, lambda k: 55 * np.exp(-2.2 * k), piece, seed)
         out.append(mix([(semis(g, s), 0, 0), (semis(g[:int(0.4 * SR)], s - 6), -7, 0.010), (semis(bit("step_concrete", 2.4515, 2.55, 0.0004, 0.05, -1), s - 4), -5, 0), (boom(0.2, 150, 70, 15), -12, 0), (norm(run, -1), -13, 0.06)]))
     return out
@@ -280,21 +285,20 @@ def pen_jump():
     return out
 
 
-def asleep():
-    """He is in bed after all. Two breaths, in through the nose with a flutter in it, out like a tyre with a slow leak. It also opens
-    the sheet, as the quietest clip there is: it starts with a pause, so the click that shows a decoder's padding stays the loudest
-    thing in the first 0.4 s."""
-    y = np.zeros(int(4.6 * SR))
-    for at, k in ((0.12, 1.0), (2.42, 0.86)):
-        q = tt(0.95)
-        e = np.sin(np.pi * np.clip(q / 0.95, 0, 1)) ** 1.4
-        nose = eq(noise(0.95, int(k * 100)), "bp", 1250, 0.9) + 0.7 * eq(noise(0.95, int(k * 100) + 1), "bp", 420, 1.6)
-        flutter = 1 + 0.75 * np.sin(phase(31 + 9 * q)) * np.sin(np.pi * np.clip((q - 0.3) / 0.6, 0, 1))
-        drop_in(y, nose * e * flutter, at, 0.62 * k)
-        q = tt(1.05)
-        e = np.minimum(1, q / 0.10) * np.exp(-np.maximum(0, q - 0.12) * 3.2) * np.clip((1.05 - q) / 0.2, 0, 1)
-        drop_in(y, (eq(noise(1.05, int(k * 100) + 2), "bp", 760, 0.8) + 0.35 * eq(noise(1.05, int(k * 100) + 3), "bp", 2300, 1.0)) * e, at + 1.12, k)
-    return [lp(y, 2400, 2)]
+def breath():
+    """He is in bed after all, and breathes. Meant to be played at 0.42 for in and 0.33 for out, so here everything is that much
+    faster and higher."""
+    k, sec = 1 / 0.375, 1.75
+    t = tt(sec) / sec
+    y = eq(noise(sec, 41), "bp", 640, 1.0) + 0.55 * eq(noise(sec, 42), "bp", 1700, 1.3) + 0.25 * eq(noise(sec, 43), "bp", 300, 1.2)
+    y = lp(y, 3000) * np.sin(np.pi * t ** 0.8) ** 1.6 * (1 + 0.35 * np.sin(phase(np.full(len(t), 23.0))) * np.sin(np.pi * t) ** 4)
+    return [fade(speed(y, k), 0.004, 0.02)]
+
+
+def leader():
+    """Not a sound. The sheet opens with its quietest clip, and this one is nothing for a moment: so the click before it stays the
+    loudest thing in the first 0.4 s. The engine looks for it there, to learn how much silence a decoder has put in front."""
+    return [np.concatenate([np.zeros(int(0.11 * SR)), 0.1 * np.hanning(int(0.01 * SR))])]
 
 
 # ---- the airport (9) -------------------------------------------------------------------------------------
@@ -363,11 +367,11 @@ def flap_all():
 
 
 R = {
-    "freeze": (freeze, dict(loud=-18, j=.02, dip=[.8, .6])), "drip": (drip, dict(loud=-20, j=.02)), "melt": (melt, dict(loud=-19, j=.02)), "zap": (zap, dict(loud=-17, j=.04)), "thermo": (thermo, dict(loud=-17, j=.02)),
-    "beep": (beep, dict(loud=-20, j=0, key=1, ui=1)), "void": (void, dict(loud=-18, j=.01, ui=1)),
+    "freeze": (freeze, dict(loud=-18, j=.02, dip=[.8, .6])), "thaw": (thaw, dict(loud=-20, j=.02)), "melt": (melt, dict(loud=-19, j=.02)), "zap": (zap, dict(loud=-17, j=.04)), "thermo": (thermo, dict(loud=-17, j=.02)),
+    "drip": (drip, dict(loud=-22, j=.02)), "beep": (beep, dict(loud=-20, j=0, key=1, ui=1)), "void": (void, dict(loud=-18, j=.01, ui=1)),
     "lid": (lid, dict(loud=-14, j=.02, dip=[.6, .3])), "lid_up": (lid_up, dict(loud=-19, j=.02)), "letgo": (letgo, dict(loud=-24, j=.06)), "icicle": (icicle, dict(loud=-17, j=.04)),
     "servo_cam": (servo_cam, dict(loud=-28, loop=1, once=.55)), "tape": (tape, dict(loud=-18, j=.03)), "peel": (peel, dict(loud=-22, j=.03)), "seen": (seen, dict(loud=-16.5, j=0, dip=[.6, .5])),
-    "pen": (pen, dict(loud=-32, loop=1, ui=1)), "pen_jump": (pen_jump, dict(loud=-19, j=.04, ui=1)), "asleep": (asleep, dict(loud=-38, loop=1, whole=1, hold=.6)),
-    "chime": (chime, dict(loud=-17, j=0, key=1, dip=[.75, 1.0])), "crowd": (crowd, dict(loud=-23, loop=1, once=3.0)), "radar": (radar, dict(loud=-24, j=0, ui=1)),
-    "flap": (flap, dict(loud=-23, j=.05, gap=.02)), "flap_all": (flap_all, dict(loud=-17, j=.01, dip=[.7, 1.0])),
+    "pen": (pen, dict(loud=-32, loop=1, ui=1)), "pen_jump": (pen_jump, dict(loud=-19, j=.04, ui=1)), "breath": (breath, dict(loud=-20, j=.03)),
+    "chime": (chime, dict(loud=-17, j=0, key=1, dip=[.75, 1.0])), "crowd": (crowd, dict(loud=-24, loop=1, once=3.0)), "radar": (radar, dict(loud=-24, j=0, ui=1)),
+    "flap": (flap, dict(loud=-23, j=.05, gap=.02)), "flap_all": (flap_all, dict(loud=-17, j=.01, dip=[.7, 1.0])), "leader": (leader, dict(loud=-90, j=0)),
 }

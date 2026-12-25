@@ -105,6 +105,7 @@
     if (Q[0] && (Q[0].lie || Q[0].jolt)) bad.push('the first answer should be true and calm');
     if (real.filter((q) => q.jolt).length < 1) bad.push('his knee (jolt) never hits the table during a true answer');
     for (let k = 0; k < 2; k++) { const t = (c.thoughts || [])[k], s = t && (t.text || t); if (!s) bad.push('thought ' + k + ' is missing'); else { max('thought ' + k, s, 66); if (d.wrapTxt(s, 'body', 398).length > 2) bad.push('thought ' + k + ' needs more than two lines: ' + s); } }
+    if (c.says && c.says.early && d.txtW(c.says.early, 'body') > 380) bad.push('says.early is too wide to float over the paper: ' + c.says.early);
     // every word on the glass and on the strip, each with the box it must stay in: drawn by the scene itself, read from the text log
     d.HOOKS.polyTexts(def).forEach((t) => {
       const b = t.box, out = t.x0 < b[0] - 1 || t.y0 < b[1] - 1 || t.x1 > b[0] + b[2] + 1 || t.y1 > b[1] + b[3] + 1;

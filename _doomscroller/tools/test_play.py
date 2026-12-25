@@ -13,6 +13,7 @@ Ends with FAILS: n.
 import argparse
 import concurrent.futures as cf
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -32,6 +33,7 @@ ap.add_argument("--no-live", action="store_true")
 ap.add_argument("--no-sim", action="store_true")
 A = ap.parse_args()
 fails = []
+os.environ["DS_BUILD"] = str(pathlib.Path(A.root).resolve() / "index.html")          # simulate what is in the build
 LIMIT = 6.5                                            # ms a frame may cost in Chrome without a graphics card
 
 

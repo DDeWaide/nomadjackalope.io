@@ -7,6 +7,7 @@
 const TW_TURN = 3.4, TW_OTHERS = 40, TW_FULL = 85;                    // seconds a turn of the radar; planes nobody asked about; seconds until the sky is full
 const TW_CALM = 0.6, TW_DOWN = 3.1, TW_REST = 5.2;                    // the end, in seconds: the line forms, the first one touches down, the card may come
 const TW_TUNE = [0.841, 1, 0.944, 1.26];                               // D F E A: his four notes, off the F the radar is tuned to
+const TW_TOP = { src: [0, 0, W, 178] };                                // the part of the painting with glass in it
 const TW_TAU = Math.PI * 2, TW_AT = { b: 0, r: 0, u: 0 }, TW_XY = { x: 0, y: 0, v: 0 };
 const TW_RAMP = ['#000000', '#03140a', '#062813', '#0b4020', '#125c30', '#1c8245', '#31ad60', '#5cd986', '#a4ffb4', '#f2fff2'];      // the phosphor, dark to hot
 // Where things stand in the painting. A name in the picture's own rects wins.
@@ -14,7 +15,7 @@ const TW_ROOM = {
   // the glass, as outlines; an outline inside another is a hole. And the two brackets the display hangs from
   panes: [[[0, 8], [18, 8], [28, 46], [0, 46]], [[37, 8], [441, 8], [403, 175], [130, 175], [130, 46], [46, 46]], [[462, 8], [480, 8], [480, 178], [420, 178]], [[136, 18], [356, 18], [356, 139], [136, 139]]],
   posts: [[[156, 8], [171, 8], [171, 18], [156, 18]], [[315, 8], [330, 8], [330, 18], [315, 18]]],
-  sky: [358, 34, 122, 48], horizon: 83, sill: 176, free: [356, 480, 60], span: 33,          // where the far lights hang; where a near plane may (left, right, height) and half its span
+  sky: [358, 34, 122, 48], horizon: 83, sill: 176, free: [356, 436, 60], span: 33,          // where the far lights hang; where a near plane may (left, right, height) and half its span
   glide: [360, 12, 407, 87], roll: 480, breath: [402, 90],               // the way down, the end of the runway, his mouth in the glass
   lamp: [37, 199], mug: [377, 250], count: [203, 140, 86, 19],
   slips: [[31, 232, 38, 12], [29, 245, 38, 11], [27, 258, 38, 10], [23, 277, 39, 10], [20, 289, 40, 12], [80, 232, 39, 12], [80, 245, 39, 11], [79, 258, 39, 10], [77, 277, 40, 10]],
@@ -50,7 +51,7 @@ function twWhere(sc, k) {
   return o;
 }
 function twJoin(tw, k) { return ease(clamp(tw.line * 2 - tw.slot[k] * 0.022, 0, 1)); }
-function twGone(sc, k) { const s = sc.st.stations[k]; return s ? s.state === 'cut' : sc.tw.fleet[k].at > sc.tw.crowd; }            // cut: there never was a plane
+function twGone(sc, k) { const s = sc.st.stations[k]; return s ? s.state === 'cut' : sc.tw.fleet[k].at > sc.tw.most; }            // cut: there never was a plane
 
 // ---- the radar -------------------------------------------------------------------------
 // The tube is made pixel by pixel: the sweep's afterglow, rings that light up as it passes, and clutter that is thrown anew at every pass.
@@ -65,13 +66,12 @@ function twTube(w, h) {
     if (d > R0 - 7 && Math.abs(mod(deg + 15, 30) - 15) * arc < 0.6) v = 0.5; else if (d > R0 - 4 && Math.abs(mod(deg + 5, 10) - 5) * arc < 0.55) v = 0.32;
     at.push(y * w + x); ang.push(Math.floor(a * 1024) & 1023); grid.push(v); seed.push(hash2(x >> 1, y * 3 + 1) & 1023); dth.push(LDITHER[(x & 3) + ((y & 3) << 2)] / 16);
   }
-  const cu = (c) => { const q = hexRgb(c); return (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; }, im = sigCtx(w, h).createImageData(w, h), t = { w: w, h: h, R: R0, n: at.length, im: im, px: new Uint32Array(im.data.buffer),
+  const cu = (c) => { const q = hexRgb(c); return (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; }, im = makeCanvas(w, h).getContext('2d').createImageData(w, h), t = { w: w, h: h, R: R0, n: at.length, im: im, px: new Uint32Array(im.data.buffer),
     at: Int32Array.from(at), ang: Uint16Array.from(ang), grid: Float32Array.from(grid), seed: Uint16Array.from(seed), dth: Float32Array.from(dth), ramp: Uint32Array.from(TW_RAMP.map(cu)), red: Uint32Array.from(['#2a040a', '#6a0e1c', '#b81c32', '#ff4a5c'].map(cu)),
     tail: new Float32Array(1024), lit: new Float32Array(1024), dust: new Float32Array(1024), noise: Float32Array.from({ length: 1024 }, (q, i) => hash01(i * 7 + 3)) };
   for (let i = 0; i < 1024; i++) { const u = i / 1024; t.tail[i] = i < 5 ? 0.86 : 0.56 * Math.exp(-u * 12) + 0.12 * Math.exp(-u * 3.6); t.lit[i] = 0.6 + 0.95 * Math.exp(-u * 4); t.dust[i] = 0.62 * Math.exp(-u * 3); }
   return t;
 }
-function sigCtx(w, h) { return makeCanvas(w, h).getContext('2d'); }
 function twSweep(sc) {
   const tw = sc.tw, T = tw.tube, base = Math.floor(tw.turn), W0 = Math.floor((tw.turn - base) * 1024), J = sc.st.jam, dens = tw.fuzz * 0.075, bad = 1 - J * 0.16, px = T.px, on = tw.power;
   for (let i = 0; i < T.n; i++) {
@@ -105,8 +105,8 @@ function twScope(g, sc) {
       if (live) { tw.hx[k] = x; tw.hy[k] = y; }
     }
   }
-  maAdd(g, 1, () => g.drawImage(sc.scope, q[0], q[1]));
   if (!dark) {
+    maAdd(g, 1, () => g.drawImage(sc.scope, q[0], q[1]));
     const a = (sc.nx - 0.25) * TW_TAU, hot = st.lock >= 0, ca = Math.cos(a), sa = Math.sin(a);
     for (let d = 5; d < T.R - 2; d += 3) R(g, Math.round(X + ca * d), Math.round(Y + sa * d), 1, 1, hot ? '#ffffff' : '#ff4a5c');        // the needle again, as a bearing
     R(g, Math.round(X + ca * (T.R - 2)) - 1, Math.round(Y + sa * (T.R - 2)) - 1, 3, 3, hot ? '#ffffff' : RED);
@@ -222,6 +222,13 @@ function twLights(g, sc) {
     const x = Math.round(z.x), y = Math.round(z.y), v = Math.min(1, z.v * (mine ? 1.4 : 0.9)), beat = mod(t / p.per + p.ph, 1), pop = !REDUCED && (beat < 0.06 || (beat > 0.12 && beat < 0.17));
     if (mine) twDot(g, x, y, v > 0.75 ? 5 : 4, done ? '#7dffa0' : '#ffe2a8', 0.35 + 0.65 * v); else if (v > 0.4) twDot(g, x, y, 3, '#ffdf9e', v); else { g.globalAlpha = 0.3 + v; R(g, x, y, 1, 1, '#cdb98e'); g.globalAlpha = 1; }
     if (mine) R(g, x, y, 1, 1, '#ffffff');
+    const j = tw.line > 0.9 ? tw.slot[k] - tw.queue : 9;
+    if (j < 1.4 && j > -1.6) {                                         // the one that is landing: its lamps, and the streak they draw on the wet ground
+      const u = tw.slot[k] ? 0.55 : 1, a = Math.min(1, (1.4 - j) * 1.6) * Math.min(1, (j + 1.6) * 0.9) * u, G0 = tw.at.glide[3] + 2;
+      twDot(g, x, y, u < 1 ? 5 : 8, '#eaf4ff', a);
+      for (let i = 0; i < 9; i++) { g.globalAlpha = 0.5 * a * (1 - i / 9) * (0.6 + 0.4 * hash01(i * 7 + Math.floor(t * 8))); R(g, x - (i % 3 === 1 ? 1 : 0), G0 + i * 2, i % 2 ? 1 : 2, 1, '#cfe2ff'); }
+      g.globalAlpha = 1;
+    }
     if (pop && !done) twDot(g, x, y, mine ? 6 : 4, '#ffffff', mine ? 0.9 : 0.6); else if (beat > 0.5 && beat < 0.62) twDot(g, x, y + (mine ? 2 : 1), 2, '#ff3b3b', 0.9);
   }
 }
@@ -261,13 +268,18 @@ function twLamps(g, o) {
     g.globalAlpha = p; R(g, X - (n >> 1), Y - (n >> 1), n, n, '#ffffff'); g.globalAlpha = 1;
   };
   glow(g, x, y + r, 20 + s * 1.5, '#4a72b4', 0.16 * a * p);
+  if (a > 0.3) for (let i = 0; i < 26; i++) {                          // and once more, upside down, on the wet apron
+    const h = hash01(i * 13 + Math.floor(t * 6 + i)), w = Math.round((2 + h * 7) * a);
+    g.globalAlpha = 0.34 * (a - 0.3) * p * (1 - i / 26); R(g, Math.round(x + (h - 0.5) * (4 + i * 0.5)) - (w >> 1), 88 + i * 2, w, 1, '#a9c6ff');
+  }
+  g.globalAlpha = 1;
   if (s < 7) { lamp(0, 0, 0.8); return; }
   const w = s * 0.3;
   lamp(-w, r * 0.7, 1); lamp(w, r * 0.7, 1); if (a > 0.45) lamp(0, r * 1.7, 0.55);
   const tx = Math.round(s), ty = Math.round(y + r * 0.35 - s * 0.1);
   g.globalAlpha = p; R(g, Math.round(x) - tx, ty - Math.round(tx * o.tilt), 2, 2, '#6dff9a'); R(g, Math.round(x) + tx - 1, ty + Math.round(tx * o.tilt), 2, 2, '#ff4a4a'); g.globalAlpha = 1;
-  glow(g, x - tx, ty, 6, '#4dff8a', 0.6 * p); glow(g, x + tx, ty, 6, '#ff3b3b', 0.6 * p);
-  if (!REDUCED && (beat < 0.05 || (beat > 0.1 && beat < 0.15))) { glow(g, x - tx, ty, 12, '#ffffff', 0.8 * p); glow(g, x + tx, ty, 12, '#ffffff', 0.8 * p); }
+  twDot(g, x - tx, ty, 5, '#4dff8a', 0.9 * p); twDot(g, x + tx, ty, 5, '#ff3b3b', 0.9 * p);
+  if (!REDUCED && (beat < 0.05 || (beat > 0.1 && beat < 0.15))) { twDot(g, x - tx, ty, 9, '#ffffff', 0.9 * p); twDot(g, x + tx, ty, 9, '#ffffff', 0.9 * p); }
 }
 
 // His own voice has no plane. What comes nearer is him: his face in the black glass, lit by his own lamp.
@@ -313,16 +325,16 @@ function twStripArt(sc, k) {                                           // the pa
 function twStrips(g, sc) {
   const tw = sc.tw, st = sc.st, L = tw.at.slips;
   for (let k = 0; k < 9 && k < L.length; k++) {
-    const q = L[k], c = tw.slip[k] || (tw.slip[k] = twStripArt(sc, k)), s = st.stations[k], T0 = tw.slipT[k], hot = st.lock === k && s.state === 'open', n = 13, w = Math.ceil(q[2] / n);
+    const q = L[k], c = tw.slip[k] || (tw.slip[k] = twStripArt(sc, k)), s = st.stations[k], T0 = tw.slipT[k], hot = st.lock === k && s.state === 'open', n = 8, w = Math.ceil(q[2] / n);
     if (s.state === 'cut') { R(g, q[0] - 1, q[1], q[2] + 2, q[3], '#120d09'); R(g, q[0], q[1] + q[3] - 2, q[2], 1, '#3a2a18'); continue; }                // torn out: the empty slot
     const up = hot ? 2 : 0, wind = REDUCED ? 0 : 0.5 + 2.2 * tw.gust + (hot ? 1.2 : 0);
     for (let i = 0; i < n; i++) {
-      const lift = Math.max(0, Math.sin(G.t * (2.1 + (k % 3) * 0.5) + k * 1.9 - i * 0.25)) * wind * (i / (n - 1)) * (s.state === 'logged' ? 0.25 : 1), y = Math.round(q[1] - up - lift), sw = Math.min(w, q[2] - i * w);
+      const lift = Math.max(0, Math.sin(G.t * (2.1 + (k % 3) * 0.5) + k * 1.9 - i * 0.4)) * wind * (i / (n - 1)) * (s.state === 'logged' ? 0.25 : 1), y = Math.round(q[1] - up - lift), sw = Math.min(w, q[2] - i * w);
       if (sw <= 0) break;
       if (lift + up > 0.6) R(g, q[0] + i * w, q[1] + q[3] - Math.round(lift + up), sw, Math.round(lift + up), '#0d0a08');
       g.drawImage(c, i * w, 0, sw, q[3], q[0] + i * w, y, sw, q[3]);
       if (lift > 1.2) { g.globalAlpha = 0.35; R(g, q[0] + i * w, y, sw, 1, '#ffffff'); g.globalAlpha = 1; }
-      if (hot) { g.globalCompositeOperation = 'lighter'; R(g, q[0] + i * w, y, sw, q[3], '#33281a'); g.globalCompositeOperation = 'source-over'; }
+      if (hot) { g.globalCompositeOperation = 'lighter'; R(g, q[0] + i * w, y, sw, q[3], '#241b10'); g.globalCompositeOperation = 'source-over'; }
     }
     if (s.state === 'logged') {                                        // his tick, in green
       const x = q[0] + q[2] - 9, y = q[1] + (q[3] >> 1), u = clamp(T0 / 0.18, 0, 1);
@@ -362,7 +374,7 @@ function twCounter(g, sc) {
     if (p === 3) { R(g, x, y0 + h - 7, 2, 3, PAPER); R(g, x, y0 + h - 4, 1, 2, PAPER); x += 4; }
   }
   txt(g, 'UP', x + 2, y0 + ((h - 10) >> 1), 'ui', AMBER);
-  glow(g, x0 + q[2] / 2, y0 + h / 2, 56, AMBER, 0.08 + 0.26 * hot);
+  if (sc.black > 0) { g.globalAlpha = 0.72; R(g, x0 - 1, y0, q[2] + 2, h, '#05060b'); g.globalAlpha = 1; } else glow(g, x0 + q[2] / 2, y0 + h / 2, 56, AMBER, 0.08 + 0.26 * hot);
 }
 
 // ---- the end -------------------------------------------------------------------------------
@@ -388,9 +400,9 @@ function twBreath(g, sc, fogged) {                                             /
 
 // Everything beyond the glass, drawn again after the light: no lamp in here reaches out there.
 function twOutside(g, sc) {
-  const tw = sc.tw, near = (fn) => { for (let k = 0; k < 9; k++) { const s = sc.st.stations[k]; if (tw.near[k] > 0.04 && s.state !== 'cut') { const o = twNearAt(sc, k); o.k = s.real ? (s.state === 'logged' && tw.slipT[k] < 0.5 && ((tw.slipT[k] * 8) | 0) % 2 ? 0.2 : 1) : 1 - 0.9 * tw.him; fn(g, o); } } };          // logged: it flashes its lamps twice
+  const tw = sc.tw, near = (fn) => { for (let k = 0; k < 9; k++) { const s = sc.st.stations[k]; if (tw.near[k] > 0.04 && s.state !== 'cut') { const o = twNearAt(sc, k); o.k = s.real ? (s.state === 'logged' && !REDUCED && tw.slipT[k] < 0.5 && ((tw.slipT[k] * 8) | 0) % 2 ? 0.2 : 1) : 1 - 0.9 * tw.him; fn(g, o); } } };          // logged: it flashes its lamps twice
   g.save(); twGlass(g, tw);
-  drawImg(g, sc.art, 0, 0);
+  drawImg(g, sc.art, 0, 0, TW_TOP);
   twField(g, sc); near(twHull);
   twBreath(g, sc, 0);
   twFieldLights(g, sc); twRunway(g, sc); twLights(g, sc); near(twLamps);
@@ -416,7 +428,7 @@ const TOWER = {
     for (let k = 9; k < n; k++) slot[k] = q++;                         // the accounted ones first, then everybody else
     const base = sc.cfg.up || (said ? parseInt(said[0].replace(/,/g, ''), 10) : 3100);
     sc.tw = { at: at, fleet: fleet, slot: slot, turn: 0.1, crowd: 0, most: 0, line: 0, queue: -3, near: new Float32Array(9), nose: { x: 0, y: 0, s: 0, a: 0, k: 1, tilt: 0 }, ex: new Float32Array(n * 4), ey: new Float32Array(n * 4), seen: new Uint8Array(n), hx: new Float32Array(9), hy: new Float32Array(9),
-      tube: twTube(sc.S[2], sc.S[3]), fuzz: 1, power: 1, base: base, shown: base, bump: 9, him: 0, who: -1, shock: 0, pop: null, gust: 0, slip: [], slipT: new Float32Array(9).fill(9), fall: [], over: 9, down: 0, rest: 0 };
+      tube: twTube(sc.S[2], sc.S[3]), fuzz: 1, power: 1, base: base, shown: base, bump: 9, him: 0, who: -1, shock: 0, pop: null, gust: 0, slip: [], slipT: new Float32Array(9).fill(9), fall: [], over: 9, down: 0, rest: 0, warm: 0 };
   },
   event(sc, name, k) {
     const tw = sc.tw, st = sc.st, s = typeof k === 'number' && name !== 'fact' ? st.stations[k] : null, p = s && tw.fleet[k];
@@ -431,6 +443,7 @@ const TOWER = {
   step(sc, dt) {
     const tw = sc.tw, st = sc.st, L = tw.fleet, turn = dt / TW_TURN, R0 = tw.tube.R;
     tw.turn += turn; tw.bump += dt;
+    if (sc.intro && tw.warm < 5) { const n = tw.warm++; if (n < 4) twFace(['suspicious', 'alarmed', 'tired', 'tired'][n], n === 3 ? 1.8 : 0); else maBeam(190, H, '#9fbfff'); }      // made ahead while he reads his note, one a frame
     tw.crowd += ((st.done ? 0.2 : clamp(Math.max(st.t / TW_FULL, st.jam), 0, 1)) - tw.crowd) * Math.min(1, dt * 1.6); tw.most = Math.max(tw.most, tw.crowd);
     tw.power += ((sc.black > 0 ? 0 : 1) - tw.power) * Math.min(1, dt * 7);
     let S0 = 0;                                                        // how close the needle is to anything: the clutter clears as it comes

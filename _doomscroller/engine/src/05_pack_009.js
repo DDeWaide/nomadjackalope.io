@@ -21,15 +21,15 @@ const EP009 = {
   link: { name: 'Reuters (CS Monitor)', url: 'https://www.csmonitor.com/Business/2026/1113/faa-nationwide-ground-stop-airlines' },
   sources: [
     { name: 'Reuters (CS Monitor)', url: 'https://www.csmonitor.com/Business/2026/1113/faa-nationwide-ground-stop-airlines' },
-    { name: 'Science (1960)', url: 'https://ui.adsabs.harvard.edu/abs/1960Sci...132.1291V/abstract' },
-    { name: 'Time (1960)', url: 'https://time.com/archive/6647875/science-doomsday-in-2026-a-d' },
-    { name: 'Newsweek', url: 'https://newsweek.com/scientists-predicted-doomsday-for-november-13-2026-they-got-it-all-wrong-12704398' },
-    { name: 'The Conversation', url: 'https://www.thenewsminute.com/news/scientists-predicted-friday-13-november-2026-will-be-doomsday-should-you-be-worried' },      // what is real: the birth rate
+    { name: 'Science (1960)', url: 'https://www.science.org/doi/10.1126/science.132.3436.1291' },
+    { name: 'Time (1960)', url: 'https://time.com/archive/6647875/science-doomsday-in-2026-a-d/' },
+    { name: 'Newsweek', url: 'https://www.newsweek.com/scientists-predicted-doomsday-for-november-13-2026-they-got-it-all-wrong-12704398' },
+    { name: 'The Conversation (via The News Minute)', url: 'https://www.thenewsminute.com/news/scientists-predicted-friday-13-november-2026-will-be-doomsday-should-you-be-worried' },      // what is real: the birth rate
     { name: 'AeroTime (Nov 13)', url: 'https://www.aerotime.aero/articles/faa-nationwide-ground-stop-atc-communications-november-2026/amp' },
-    { name: 'AeroTime (Nov 16)', url: 'https://aerotime.aero/articles/faa-arkansas-router-upgrade-us-ground-stop' },
-    { name: 'Reuters (FOX 6)', url: 'https://www.fox6now.com/news/router-incompatibility-blamed-cause-nationwide-ground-stoppage' },
-    { name: 'Active History', url: 'https://goodmenproject.com/featured-content/dr-doom-and-the-housewife/' },
-    { name: 'NPR', url: 'https://www.opb.org/article/2026/12/02/faa-head-details-causes-behind-november-national-ground-stop/' },      // notes: who blames what
+    { name: 'AeroTime (Nov 16)', url: 'https://www.aerotime.aero/articles/faa-arkansas-router-upgrade-us-ground-stop' },
+    { name: 'FOX 6 News', url: 'https://www.fox6now.com/news/router-incompatibility-blamed-cause-nationwide-ground-stoppage' },
+    { name: 'Active History', url: 'https://activehistory.ca/blog/2026/11/10/dr-doom-and-the-housewife/' },
+    { name: 'NPR (OPB)', url: 'https://www.opb.org/article/2026/12/02/faa-head-details-causes-behind-november-national-ground-stop/' },      // notes: who blames what
     { name: 'CNBC (Dec 18)', url: 'https://www.cnbc.com/2026/12/18/us-making-significant-oversight-changes-after-aviation-telecom-outage.html' },      // notes: the newest state of things
   ],
 
@@ -55,15 +55,15 @@ const EP009 = {
   snap: 'RIGHT DAY. WRONG CROWD.',
 
   crawl: [
-    'It is a period of perfect timing. In 1960 a science journal named the day when, at this rate, there would be infinite people: Friday the 13th of November, 2026.',
+    'It is a period of perfect timing. In 1960 a science journal set a date for infinite people: Friday the 13th of November, 2026.',
     'Friday comes. At 3:54 p.m. US departures stop.',
     'One man in a bathrobe has canceled the dentist and packed a toothbrush. He does not like to be late....',
   ],
 
   select: 'WHO PACKED FOR THIS?',
   heroes: [
-    { id: 'researcher', name: 'THE RESEARCHER', tag: 'WORE THE GOOD BATHROBE.', perk: 'FAST THROW', hp: 4, speed: 1.0, tossCd: 0.18 },
-    { id: 'counter', name: 'HEAD COUNTER', tag: 'LAST COUNT: ONE. GOOD TURNOUT.', perk: 'MORE FOIL', hp: 6, speed: 0.93, tossCd: 0.3 },
+    { id: 'researcher', name: 'THE RESEARCHER', tag: 'SET THREE ALARMS. WAS ALREADY UP.', perk: 'FAST THROW', hp: 4, speed: 1.0, tossCd: 0.18 },
+    { id: 'counter', name: 'HEAD COUNTER', tag: 'COUNTS HEADS. HIS CAME UP TWICE.', perk: 'MORE FOIL', hp: 6, speed: 0.93, tossCd: 0.3 },
     { id: 'spotter', name: 'WINDOW SEAT', tag: 'WANTS TO SEE IT COMING.', perk: 'FAST FEET', hp: 3, speed: 1.12, tossCd: 0.28 },
   ],
 
@@ -77,10 +77,10 @@ const EP009 = {
       thoughts: [
         { on: 'start', text: 'INFINITE PEOPLE EXPECTED. SO FAR, ME.', face: 'smug' },
         { on: 'queue', text: 'NOBODY IN LINE. I JUMPED IT ANYWAY. SOMEBODY SAW.', face: 'suspicious' },
-        { on: 'seats', text: 'I KNEW I WAS BEING FOLLOWED. IT IS ME. DO NOT STOP TO WAVE.', face: 'alarmed' },
+        { on: 'seats', text: 'I KNEW I WAS BEING FOLLOWED. IT IS ME.', face: 'alarmed' },
         { on: 'carousel', text: 'I DOUBLE EVERY TEN SECONDS. PEOPLE TAKE NINE MONTHS.', face: 'suspicious' },
         { on: 'queue#2', text: 'NOW THERE IS A LINE. ALL ME. I WAS FIRST.', face: 'smug' },
-        { on: 'seats#2', text: 'IF I STOP, I CATCH UP WITH MYSELF. THAT IS WHY I SCROLL.', face: 'tired' },
+        { on: 'seats#2', text: 'IF I STOP, I CATCH UP WITH MYSELF. SO I SCROLL.', face: 'tired' },
         { on: 'gate_gap', text: 'EVERY GATE SAYS 13. THEY STOPPED PRETENDING.', face: 'suspicious' },
         { on: 'last_call', text: 'THEY COUNTED THE WRONG POPULATION. IT WAS THE MACHINES.', face: 'eureka' },
       ],
@@ -127,15 +127,16 @@ const EP009 = {
     says: { dests: ['ELSEWHERE', 'EL DORADO', 'THE MOON', 'IOWA', '1960', 'UPSTAIRS', 'THE DENTIST', 'INFINITY', 'DOOMSDAY'], gate: '13', late: 'DELAYED', board: 'BOARDING', run: 'LATE',
       mid: 'LOCAL TIME', right: 'NO REFUNDS', step: 'STAND HERE', off: 'GOODBYE', phase: ['PLEASE DO NOT|HELP|THE CLOCK.', 'THERE IS NO|LATER FLIGHT.'],
       today: 'FRI 13 NOV', then: 'SAT 14 NOV', end: ['SATURDAY 14 NOV', 'ON TIME'] },
-    thought: 'THE CLOCK JAMS. I HELP IT ALONG. WE ARE ON A SCHEDULE HERE.', thoughtFace: 'smug',
+    thought: 'THE CLOCK JAMS. I HELP IT ALONG.', thoughtFace: 'smug',
   },
 
   ending: [
     { who: 'HIM', text: 'SATURDAY. THAT IS NOT WHAT I BOOKED.', face: 'alarmed' },
     { who: 'HIM', text: 'I NEVER WANTED THE END. I WANTED A SCHEDULE.', face: 'tired' },
-    { who: 'MOM', text: 'SATURDAY IS BINS, HONEY. MONDAY IS THE DENTIST.', face: 'mom' },
-    { who: 'HIM', text: 'PLUS OR MINUS FIVE AND A HALF YEARS. I STAY PACKED.', face: 'smug' },
-    { who: 'MOM', text: 'THEN LEAVE THE TOOTHBRUSH OUT.', face: 'mom_firm' },
+    { who: 'MOM', text: 'SATURDAY IS BINS, HONEY.', face: 'mom' },
+    { who: 'HIM', text: '...WHAT TIME?', face: 'neutral' },
+    { who: 'MOM', text: 'SEVEN SHARP. MONDAY IS THE DENTIST.', face: 'mom_firm' },
+    { who: 'HIM', text: 'I WILL BE EARLY.', face: 'smug' },
   ],
 
   reality: {
@@ -154,7 +155,7 @@ const EP009 = {
   },
 
   notes: {
-    text: 'As of November 14, 2026: a 1960 paper in Science did name Friday, November 13, 2026, the day its formula for population growth hits infinity. That afternoon the FAA halted US departures for more than four hours; planes in the air could land, and did. Nobody was reported hurt. Update, December 24: a new router set it off. The FAA blames a bad installation, the contractor blames routers that clash, and oversight is being changed. We found no final report. The crowd, the tower and the board are invented.',
+    text: 'As of November 14, 2026: a 1960 paper in Science did name Friday, November 13, 2026, the day its population formula hits infinity. That afternoon the FAA halted US departures for more than four hours; planes in the air could land, and did. Nobody was reported hurt. Update, December 24: a new router set it off. The FAA blames a bad installation and a flawed fiber line; the contractor, routers that clash. Oversight is being changed. We found no final report. The crowd, the tower and the board are invented.',
   },
 
   ranks: [

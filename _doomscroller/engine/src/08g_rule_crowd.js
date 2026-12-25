@@ -20,7 +20,7 @@ const CAIR = 1000;                                          // added to a height
 function crowdSlot(c) { return CWAY + ((c & (CROWD.ring - 1)) << 1); }
 function crowdY(q, c) { const y = q[crowdSlot(c)]; return y > CAIR / 2 ? y - CAIR : y; }
 function crowdT(q, c) { return q[crowdSlot(c) + 1]; }
-function crowdHeads(st) { return Math.pow(2, Math.floor(st.t / CROWD.every + 1e-6)); }
+function crowdDoubled(t) { return Math.max(0, Math.floor(t / CROWD.every + 1e-6)); }
 
 // A new tape: flat ground to his left, him at its end.
 function crowdBlank(q, x, y) {
@@ -38,7 +38,7 @@ function crowdTape(q, p, dt) {
   q[CEL] += dt;
   if (c > c1) {
     for (let k = c1 + 1; k <= c; k++) {
-      const y = y0 + (p.y - y0) * clamp((k * CROWD.col - x0) / (p.x - x0), 0, 1), i = crowdSlot(k), rise = Math.abs(y - crowdY(q, k - 1));
+      const y = y0 + (p.y - y0) * clamp((k * CROWD.col - x0) / ((p.x - x0) || 1), 0, 1), i = crowdSlot(k), rise = Math.abs(y - crowdY(q, k - 1));
       const t = crowdT(q, k - 1);
       q[i] = y + (p.ground ? 0 : CAIR); q[i + 1] = t + clamp(q[CEL], nom * 0.6, Math.max(nom * 1.3, rise / 240));
       q[CEL] = 0;
@@ -63,13 +63,13 @@ function crowdAt(q, s, near) {
   A.x = last ? Math.min(q[CPX], (k + f) * CROWD.col) : (k + f) * CROWD.col;
   if (s < t) A.x -= (t - s) * PHYS.run;                       // before the beginning of the tape: straight on to the left
   A.y = y + (y1 - y) * f; A.vy = (y1 - y) / n;
-  A.air = q[crowdSlot(k)] > CAIR / 2 && (last || q[crowdSlot(k + 1)] > CAIR / 2);
+  A.air = Math.abs(A.vy) > 130 || (q[crowdSlot(k)] > CAIR / 2 && (last || q[crowdSlot(k + 1)] > CAIR / 2));
   return k;
 }
 // The longer it goes on, the closer they run and the sooner they have him. Whoever gets caught a lot is given more time again:
 // two doublings back for a life, less than one for a hat. The headcount itself never goes down.
 function crowdPace(lv, st, q) {
-  const n = Math.floor(st.t / CROWD.every + 1e-6), hot = lv.crowdHot && st.p.x > lv.crowdHot[0] && st.p.x < lv.crowdHot[1] ? 1 : 0, soft = 2 * st.deaths + Math.floor(q[CSELF] * 0.7), key = n * 200 + soft * 2 + hot;
+  const n = crowdDoubled(st.t), hot = lv.crowdHot && st.p.x > lv.crowdHot[0] && st.p.x < lv.crowdHot[1] ? 1 : 0, soft = 2 * st.deaths + Math.floor(q[CSELF] * 0.7), key = n * 200 + soft * 2 + hot;
   if (q[CKEY] === key) return;
   q[CKEY] = key;
   const k = Math.max(0, n - 1 - soft);
@@ -100,11 +100,11 @@ RULES.crowd = {
     if (!solidT(tileAt(lv, Math.floor((x + b * PW / 2) / TILE), Math.floor((p.y - 1) / TILE)))) p.x = x;
   },
   after(lv, st, inp, dt) {
-    const q = st.x.crowd, p = st.p, n = Math.floor(st.t / CROWD.every + 1e-6), was = q[CHEAD];
+    const q = st.x.crowd, p = st.p, n = crowdDoubled(st.t), was = q[CHEAD];
     if (st.done) return;
     crowdTape(q, p, dt);
     crowdPace(lv, st, q);
-    if (n > Math.floor((st.t - dt) / CROWD.every + 1e-6)) {
+    if (n > crowdDoubled(st.t - dt)) {
       emit(st, 'heads', p.x, p.y, n);
       if (n === 1) { q[CS] = q[CHEAD] - q[CLAG] - 0.9; q[CBEAT] = q[CGAP] / CROWD.jerks; }          // the first one comes in from the left
     }
@@ -162,25 +162,31 @@ RULES.crowd = {
 };
 
 // ---------------------------------------------------------------------------
-// The picture. Every one of them is his own sheet, on his own way, a little later. They are painted on a layer of their
-// own: the furthest first, each row dimmed and cooled before the next one comes in front. When the tape stands still or
-// winds back, that layer is laid down in torn strips, as a worn cassette would show it.
+// The picture. Every one of them is his own sheet, on his own way, a little later: a mass of mere shapes, then three rows,
+// the first of them last. While the tape stands still or winds back, all of it is torn into strips, as on a worn cassette.
 // ---------------------------------------------------------------------------
 const CROWD_GAP = [0, 0, 0.2, 0.13, 0.082, 0.074, 0.07, 0.066, 0.062];      // seconds between two of them, by doublings
 const CROWD_MASS = [0, 0, 0, 0, 7, 12, 17, 20, 22];                          // heads behind them that are only a shape
 const CROWD_SHIFT = [0, 36, 42, 50, 58, 64, 68, 70, 72];                    // px he is moved over, so that they have room
 const CROWD_SORRY = ['EXCUSE ME.', 'SORRY, ME.', 'AFTER ME.', 'WAS I NEXT?'];
-let CROWD_L = null;                                         // the layers: what they are, and the light on their edges
-const CROWD_COLS = new Int32Array(40);                      // where on the tape each one was found last
-function crowdLayers() {
-  if (CROWD_L) return CROWD_L;
-  const mk = () => { const c = makeCanvas(W, H), g = c.getContext('2d'); g.imageSmoothingEnabled = false; return { c: c, g: g }; };
-  return (CROWD_L = { body: mk(), rim: mk() });
+let CROWD_L = null;                                         // a layer of their own, for the moments when the picture tears
+const CROWD_EDGE = ['#86c5ff', '#ff5468'];                  // the light on them: cold while they keep their distance, red as they close in
+// His sheet, five times over: the further back, the colder and darker, down to a mere shape, and each with a thin lit edge. They
+// lie with the other rims (14f_rim.js), which are thrown away when the level is left.
+const CROWD_TONE = [['#1c3a80', 0.34, 0.5], ['#142a62', 0.54, 0.42], ['#0c1a44', 0.68, 0.34], ['#070f2a', 0.8, 0.26], ['#0a1328', 1, 0.2]];      // colour, how much of it, how strong the edge
+function crowdSheet(name, k) {
+  const key = 'crowd' + name + k;
+  if (RIMS[key]) return RIMS[key];
+  const im = Assets.img(name), e = rimSheet(name, CROWD_EDGE[0], -1), T = CROWD_TONE[k], c = makeCanvas(im.width, im.height), g = c.getContext('2d');
+  g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = T[1]; g.fillStyle = T[0]; g.fillRect(0, 0, c.width, c.height);
+  if (e) { g.globalCompositeOperation = 'source-over'; g.globalAlpha = T[2]; g.drawImage(e, 0, 0); }
+  return (RIMS[key] = c);
 }
 function crowdSpan(n) { return Math.max(crowdDrawn(n) * CROWD_GAP[Math.min(8, n + 1)], CROWD_MASS[Math.min(8, n)] * 0.046 + 0.12); }      // seconds from the first to the last
 function crowdLaps(n) { return n > 4 ? 2 : 1; }               // how often that row goes through the door at the end
 function crowdInto(q, s, n) { const k = s > q[CHEAD] ? Math.floor((s - q[CHEAD]) / crowdSpan(n)) + 1 : 0; return k && k < crowdLaps(n) ? s - k * crowdSpan(n) : s; }
 function crowdDrawn(n) { return n < 1 ? 0 : Math.min(CROWD.draw + 1, Math.pow(2, n) - 1); }
+function crowdRow(i, n) { return n < 3 ? 0 : (n < 4 ? i % 2 : i % 3); }       // which of the three rows number i runs in
 function crowdBehind(i, n) {                                // seconds behind the first one; the order is never quite even
   const g = CROWD_GAP[Math.min(8, n + 1)];
   return i ? i * g + (hash01(i * 13 + 5) - 0.5) * g * 0.8 : 0;
@@ -201,75 +207,62 @@ function crowdPose(q, first, t) {                           // of whoever crowdA
   else { P.anim = 'run'; P.frame = mod(Math.floor(A.x * S / 14.5), 8); }
   return P;
 }
-const CO = { flip: false, a: 1, frame: undefined, sil: undefined };
-function crowdPaint(scene, st, cam, t) {
-  const L = crowdLayers(), C = scene.crowd, q = st.x.crowd, g = L.body.g, r = L.rim.g, name = heroArt(), n = C.n, count = crowdDrawn(n), go = C.go;
+// Where each of them is in this frame, in screen px, and which picture of the sheet he shows (-1 = not to be seen).
+// 0..13 are the ones who are drawn, 16.. the heads in the mass.
+const CROWD_MAX = 40, CROWD_COLS = new Int32Array(CROWD_MAX), CROWD_X = new Int32Array(CROWD_MAX), CROWD_Y = new Int32Array(CROWD_MAX), CROWD_F = new Int32Array(CROWD_MAX);
+function crowdWhere(scene, st, cam, t) {
+  const C = scene.crowd, q = st.x.crowd, n = C.n, name = heroArt(), count = crowdDrawn(n), m = Assets.meta(name), exit = scene.lv.exit ? scene.lv.exit.x : 1e9, mass = CROWD_MASS[Math.min(8, n)];
   C.x0 = 1e9; C.x1 = -1e9; C.y0 = 1e9; C.y1 = -1e9;
-  if (!count || C.out > 0.999 || !hasSheet(name)) return false;
-  const lead = q[CX] * S - cam;
-  if (lead < -70 && !go) return false;                      // all of them are out of the picture
-  g.globalCompositeOperation = r.globalCompositeOperation = 'source-over'; g.globalAlpha = r.globalAlpha = 1;
-  g.clearRect(0, 0, W, H); r.clearRect(0, 0, W, H);
-  const reach = (x, y) => { C.x0 = Math.min(C.x0, x - 34); C.x1 = Math.max(C.x1, x + 34); C.y0 = Math.min(C.y0, y - 64); C.y1 = Math.max(C.y1, y + 6); };
-  const cool = (col, a) => { g.globalCompositeOperation = 'source-atop'; g.globalAlpha = a; g.fillStyle = col; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; };
-  const exit = scene.lv.exit ? scene.lv.exit.x : 1e9;
-  // the mass: shapes, half a head taller, two glints where the glasses are
-  const mass = CROWD_MASS[Math.min(8, n)];
-  for (let j = mass - 1; j >= 0; j--) {
-    const s0 = q[CS] + go - 0.1 - j * 0.046 - hash01(j * 7 + 2) * 0.04, s = go ? crowdInto(q, s0, n) : s0, k = 16 + j;
+  if (!count || C.out > 0.999 || !hasSheet(name) || (q[CX] * S - cam < -70 && !C.go)) return false;
+  for (let k = 0; k < 16 + mass; k++) {
+    if (k === count) k = 16;
+    if (k >= 16 + mass) break;
+    const j = k - 16, s0 = q[CS] + C.go - (k < 16 ? crowdPlace(C, k) : 0.1 + j * 0.046 + hash01(j * 7 + 2) * 0.04), s = C.go ? crowdInto(q, s0, n) : s0;
     CROWD_COLS[k] = crowdAt(q, s, CROWD_COLS[k]);
-    const x = Math.round(CROWD_AT.x * S - cam), y = Math.round(CROWD_AT.y * S) - 8 - Math.round(hash01(j * 5 + 1) * 12);
-    if (x < -44 || CROWD_AT.x > exit || (go && s > q[CHEAD])) continue;
-    const P = crowdPose(q, false, t), dark = j % 2 ? '#070c18' : '#0d1528';
-    CO.frame = P.frame; CO.sil = dark; CO.a = 1;
-    drawSpr(g, name, P.anim, P.t, x, y, CO); reach(x, y);
-    if (mod(t * 0.6 + j * 0.37, 2.4) > 0.09) { const c = q[CMODE] === 2 ? '#ff8b96' : '#8fc4ff'; R(g, x + 12, y - 45, 2, 1, c); R(g, x + 16, y - 45, 2, 1, c); }
+    const x = Math.round(CROWD_AT.x * S - cam), y = Math.round(CROWD_AT.y * S) - (k < 16 ? crowdRow(k, n) * 3 : 8 + Math.round(hash01(j * 5 + 1) * 12));
+    CROWD_X[k] = x; CROWD_Y[k] = y; CROWD_F[k] = -1;
+    if (x < -44 || CROWD_AT.x > exit || (C.go && s > q[CHEAD])) continue;
+    const P = crowdPose(q, k === 0, t);
+    CROWD_F[k] = animFrame(m, P.anim, P.t, P.frame);
+    if (x < C.x0) C.x0 = x; if (x > C.x1) C.x1 = x; if (y < C.y0) C.y0 = y; if (y > C.y1) C.y1 = y;
   }
-  // the three rows
-  for (let row = 2; row >= 0; row--) {
-    let any = false;
-    for (let i = count - 1; i >= 0; i--) {
-      if ((n < 3 ? 0 : (n < 4 ? i % 2 : i % 3)) !== row) continue;
-      const s0 = q[CS] + go - crowdPlace(C, i), s = go ? crowdInto(q, s0, n) : s0;
-      CROWD_COLS[i] = crowdAt(q, s, CROWD_COLS[i]);
-      const x = Math.round(CROWD_AT.x * S - cam), y = Math.round(CROWD_AT.y * S) - row * 3, P = crowdPose(q, i === 0, t);
-      if (x < -44 || CROWD_AT.x > exit || (go && s > q[CHEAD])) continue;
-      const fresh = n > 1 && C.nT < 0.16 && i >= crowdDrawn(n - 1), lit = go && exit - CROWD_AT.x < 9;           // one step before the door he is only light
-      CO.frame = P.frame; CO.sil = fresh || lit ? '#dcebff' : undefined; CO.a = 1;
-      drawSpr(g, name, P.anim, P.t, x, y, CO); any = true; reach(x, y);
-      if (row < 2) {                                        // its lit edge; whoever is in front of an edge covers it
-        const m = Assets.meta(name), im = Assets.img(name), e = rimSheet(name, '#86c5ff', -1), f = animFrame(m, P.anim, P.t, P.frame), sx = (f % m.cols) * m.cell[0], sy = Math.floor(f / m.cols) * m.cell[1];
-        r.globalCompositeOperation = 'destination-out'; r.globalAlpha = 1; r.drawImage(im, sx, sy, m.cell[0], m.cell[1], x - m.anchor[0], y - m.anchor[1], m.cell[0], m.cell[1]);
-        r.globalCompositeOperation = 'source-over'; r.globalAlpha = (row ? 0.36 : 0.72) * clamp(1 - i * 0.05, 0.3, 1);
-        if (e) r.drawImage(e, sx, sy, m.cell[0], m.cell[1], x - m.anchor[0], y - m.anchor[1], m.cell[0], m.cell[1]);
-      }
-    }
-    if (any && row) cool('#0a1430', row === 2 ? 0.42 : 0.34);
-  }
-  // colder and darker, the further back
-  if (C.x1 > C.x0) {
-    const q0 = Math.max(0, C.x0), grad = g.createLinearGradient(Math.max(C.x1 - 30, q0 + 1), 0, Math.min(q0, C.x1 - 190), 0);
-    grad.addColorStop(0, 'rgba(30,58,122,0.34)'); grad.addColorStop(0.28, 'rgba(18,36,82,0.52)'); grad.addColorStop(1, 'rgba(4,9,24,0.84)');
-    g.globalCompositeOperation = 'source-atop'; g.fillStyle = grad; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
-  }
-  return C.x1 > C.x0;
+  if (C.x1 < C.x0) return false;
+  C.x0 -= 42; C.x1 += 42; C.y0 -= 68; C.y1 += 8;
+  return true;
 }
-// Lays a layer down: whole while the tape plays, in torn strips while it does not.
-function crowdLay(g, src, C) {
-  const a = REDUCED ? 0 : C.tear, x = Math.max(0, C.x0 - 20), w = Math.min(W, C.x1 + 20) - x;
+function crowdCell(g, im, m, k) { const f = CROWD_F[k]; g.drawImage(im, (f % m.cols) * m.cell[0], Math.floor(f / m.cols) * m.cell[1], m.cell[0], m.cell[1], CROWD_X[k] - m.anchor[0], CROWD_Y[k] - m.anchor[1], m.cell[0], m.cell[1]); }
+function crowdPaint(g, scene, st, cam, t) {
+  const C = scene.crowd, q = st.x.crowd, n = C.n, name = heroArt(), count = crowdDrawn(n), m = Assets.meta(name), exit = scene.lv.exit ? scene.lv.exit.x * S - cam : 1e9, shape = crowdSheet(name, 4);
+  // the mass: shapes, half a head taller, two glints where the glasses are
+  for (let k = 15 + CROWD_MASS[Math.min(8, n)]; k >= 16; k--) {
+    if (CROWD_F[k] < 0) continue;
+    crowdCell(g, shape, m, k);
+    if (mod(t * 0.6 + k * 0.37, 2.4) > 0.09) { const c = C.heat > 0.12 ? '#ff6a78' : '#8fc4ff', x = CROWD_X[k], y = CROWD_Y[k] - 45; R(g, x + 12, y, 2, 1, c); R(g, x + 16, y, 2, 1, c); }
+  }
+  for (let row = 2; row >= 0; row--) for (let i = count - 1; i >= 0; i--) {
+    if (crowdRow(i, n) !== row || CROWD_F[i] < 0) continue;
+    const x = CROWD_X[i], y = CROWD_Y[i], light = (n > 1 && C.nT < 0.16 && i >= crowdDrawn(n - 1)) || (C.go && exit - x < 18);        // new, or one step before the door: only light
+    crowdCell(g, light ? Assets.flat(name, '#ffffff') : crowdSheet(name, Math.min(3, (i ? (i < 5 ? 1 : (i < 10 ? 2 : 3)) : 0) + row)), m, i);
+    if (!i && q[CREAD] > 0) { R(g, x + 7, y - 39, 9, 11, '#0a0814'); R(g, x + 8, y - 38, 7, 9, '#efe6cf'); for (let k = 0; k < 3; k++) R(g, x + 9, y - 36 + k * 2, 5 - (k & 1), 1, '#8d8468'); }
+  }
+}
+// While the tape does not run they are painted on the layer first, and that is laid down in torn strips.
+function crowdTorn(g, scene, st, cam, t) {
+  const C = scene.crowd, x = Math.max(0, C.x0 - 14), w = Math.min(W, C.x1 + 14) - x, y0 = Math.max(0, C.y0), y1 = Math.min(H, C.y1);
   if (w <= 0) return;
-  let y = Math.max(0, C.y0);
-  const end = Math.min(H, C.y1);
-  if (a < 0.6) { g.drawImage(src, x, y, w, end - y, x, y, w, end - y); return; }
-  for (let i = 0; y < end; i++) {
-    const h = Math.min(end - y, 5 + Math.floor(hash01(i * 7 + 1) * 13)), k = hash01(i * 31 + C.beat * 17), o = k < 0.45 ? Math.round((hash01(i * 11 + C.beat * 5) - 0.5) * 2 * a) : 0;
-    g.drawImage(src, x, y, w, h, x + o, y, w, h);
+  if (!CROWD_L) CROWD_L = makeCanvas(W, H);
+  const l = CROWD_L.getContext('2d');
+  l.imageSmoothingEnabled = false; l.clearRect(x, y0, w, y1 - y0);
+  l.save(); l.beginPath(); l.rect(x, y0, w, y1 - y0); l.clip(); crowdPaint(l, scene, st, cam, t); l.restore();
+  for (let i = 0, y = y0; y < y1; i++) {
+    const h = Math.min(y1 - y, 5 + Math.floor(hash01(i * 7 + 1) * 13)), o = hash01(i * 31 + C.beat * 17) < 0.45 ? Math.round((hash01(i * 11 + C.beat * 5) - 0.5) * 2 * C.tear) : 0;
+    g.drawImage(CROWD_L, x, y, w, h, x + o, y, w, h);
     y += h;
   }
 }
 
 // ---- the board over his head: a split-flap counter ------------------------------------------------------------------
-const FLAP_W = 18, FLAP_H = 26, FLAPS = {};
+const FLAP_W = 18, FLAP_H = 25, FLAPS = {};
 function flapCell(ch) {                                     // one plate with one character, painted once
   if (FLAPS[ch]) return FLAPS[ch];
   const c = makeCanvas(FLAP_W, FLAP_H), g = c.getContext('2d'), m = FLAP_H >> 1;
@@ -300,18 +293,18 @@ function flapDraw(g, q, x, y) {
   if (q.k < 0.5) { const h = Math.max(1, Math.round(m * (1 - q.k * 2))); g.drawImage(a, 0, 0, FLAP_W, m, x, y + m - h, FLAP_W, h); }
   else { const h = Math.max(1, Math.round((FLAP_H - m) * (q.k * 2 - 1))); g.drawImage(b, 0, m, FLAP_W, FLAP_H - m, x, y + m, FLAP_W, h); }
 }
-function crowdBoard(g, C, st, t) {
-  const q = st.x.crowd, lab = txtW('HEADCOUNT', 'ui', 1), w = lab + 8 + C.cells.length * (FLAP_W + 1) - 1, x = Math.round(W / 2 - w / 2), y = 24, hot = C.jerkT < 0.5 || C.touchT < 1;
-  const near = q[CMODE] === 2 && C.n > 0 && !st.done ? clamp(CROWD.jerks * (1 - (q[CHEAD] - q[CS] - CROWD.touch) / (q[CLAG] - CROWD.touch)), 0, 4) : 0;
-  R(g, x + 8, 0, 2, y - 4, '#0a0d15'); R(g, x + w - 10, 0, 2, y - 4, '#0a0d15'); R(g, x + 8, 0, 1, y - 4, '#3a465c'); R(g, x + w - 10, 0, 1, y - 4, '#3a465c');
-  R(g, x - 7, y - 3, w + 14, FLAP_H + 7, '#05060b'); R(g, x - 6, y - 4, w + 12, FLAP_H + 9, '#05060b');
-  R(g, x - 5, y - 3, w + 10, FLAP_H + 6, hot && ((t * 12) | 0) % 2 ? '#7d1424' : '#333f54'); R(g, x - 5, y - 3, w + 10, 1, '#6d7f9e'); R(g, x - 4, y - 2, w + 8, FLAP_H + 4, '#0b0e17');
-  txt(g, 'HEADCOUNT', x, y + 4, 'ui', C.nT < 0.9 && ((t * 10) | 0) % 2 ? '#ffffff' : AMBER, { sp: 1 });
-  for (let i = 0; i < 4; i++) {                             // four lamps: how many jerks he has left
-    const on = near > i + 0.15, lx = x + i * 11;
-    R(g, lx, y + 18, 8, 4, '#05070d'); R(g, lx + 1, y + 19, 6, 2, on ? (near > 2.6 && ((t * 9) | 0) % 2 ? '#ffffff' : RED) : '#2b2436');
+function crowdBoard(g, C, st, t) {                          // hangs where other levels show the clock: here the heads are the clock
+  const lab = txtW('HEADCOUNT', 'ui', 1), w = lab + 9 + C.cells.length * (FLAP_W + 1) - 1, x = Math.round(W / 2 - w / 2), y = 11, h = FLAP_H, hot = C.jerkT < 0.5 || C.touchT < 1, near = C.heat * 4;
+  R(g, x - 8, y - 5, w + 16, h + 12, '#05060b');
+  R(g, x - 7, y - 4, w + 14, h + 10, hot && ((t * 12) | 0) % 2 ? '#9b1b30' : '#333f54'); R(g, x - 7, y - 4, w + 14, 1, '#6d7f9e'); R(g, x - 6, y - 3, w + 12, h + 8, '#0b0e17');
+  for (let i = 0; i < 2; i++) { const rx = i ? x + w - 9 : x + 8; R(g, rx, 0, 2, y - 4, '#0a0d15'); R(g, rx, 0, 1, y - 4, '#3a465c'); }
+  txt(g, 'HEADCOUNT', x, y + 3, 'ui', C.nT < 0.9 && ((t * 10) | 0) % 2 ? '#ffffff' : AMBER, { sp: 1 });
+  for (let i = 0; i < 4; i++) {                             // four lamps: how many jerks they are nearer already
+    const on = near > i + 0.55, lx = x + i * 11;
+    R(g, lx, y + 17, 8, 4, '#05070d'); R(g, lx + 1, y + 18, 6, 2, on ? (near > 2.6 && ((t * 9) | 0) % 2 ? '#ffffff' : RED) : '#2b2436');
   }
-  for (let i = 0; i < C.cells.length; i++) flapDraw(g, C.cells[i], x + lab + 8 + i * (FLAP_W + 1), y);
+  for (let i = 0; i < C.cells.length; i++) flapDraw(g, C.cells[i], x + lab + 9 + i * (FLAP_W + 1), y);
+  R(g, x - 6, y + h + 3, w + 12, 2, '#1c1a22'); if (!st.done) R(g, x - 6, y + h + 3, Math.round((w + 12) * mod(st.t, CROWD.every) / CROWD.every), 2, '#b87a24');
 }
 
 // ---- the place: what the chunks of 06e_chunks_gate.js put there -----------------------------------------------------
@@ -388,7 +381,7 @@ function gateSign(g, s, cam, lit) {                         // hangs from the ce
 RULES.crowd.view = {
   assets: [],
   build(scene) {
-    const lv = scene.lv, V = scene.V, own = scene.wantOff, C = scene.crowd = { n: 0, nT: 9, jerkT: 9, jerk: 0, touchT: 9, shift: 0, tear: 0, clock: 0, beat: 0, foot: 0, go: 0, out: 0, nth: 0, said: -1, told: 0, on: false,
+    const lv = scene.lv, V = scene.V, own = scene.wantOff, name = heroArt(), C = scene.crowd = { n: 0, nT: 9, jerkT: 9, jerk: 0, touchT: 9, shift: 0, tear: 0, heat: 0, clock: 0, beat: 0, foot: 0, go: 0, out: 0, nth: 0, said: -1, told: 0, on: false,
       mur: 0, clack: 0, flips: 0, cells: [{ a: ' ', b: ' ', k: 1, left: 0, to: ' ' }, { a: '1', b: '1', k: 1, left: 0, to: '1' }], signs: [], high: {}, x0: 0, x1: -1, y0: 0, y1: 0 };
     scene.wantOff = function () { return own.call(this) + ((this.lookDir || 1) > 0 ? C.shift : 0); };         // he is moved over: they need the room
     scene.cardAt = () => (C.n ? 1.15 + 0.6 * crowdLaps(C.n) : 0.55);              // first they all follow him in, then the file card
@@ -398,6 +391,7 @@ RULES.crowd.view = {
       V.lights.forEach((l) => { const x = l.x - cam; l.own = l.p; if (x > C.x0 + 8 && x < C.x1 - 8 && l.y > C.y0) l.p *= 0.22; });
       lamps.call(this, g, cam, t); V.lights.forEach((l) => { l.p = l.own; });
     };
+    if (hasSheet(name)) { for (let k = 0; k < 5; k++) crowdSheet(name, k); rimSheet(name, CROWD_EDGE[1], -1); }          // made now, so that the first doubling does not stutter
     gateTidy(V, lv);
     lv.gate.forEach((q) => { if (q[3] === 7) V.edges.push([q[1] * TPX, q[2] * TPX, q[3] * TPX, true, true, true]); });
     lv.chunks.forEach((c, i) => {
@@ -406,16 +400,18 @@ RULES.crowd.view = {
     });
   },
   update(scene, dt) {
-    const C = scene.crowd, st = scene.st, q = st.x.crowd, p = st.p, n = Math.floor(st.t / CROWD.every + 1e-6), far = q[CHEAD] - q[CS] - q[CLAG];
+    const C = scene.crowd, st = scene.st, q = st.x.crowd, p = st.p, n = crowdDoubled(st.t), far = q[CHEAD] - q[CS] - q[CLAG];
     if (!C) return;
     C.nT += dt; C.jerkT += dt; C.touchT += dt; C.clock += dt; C.beat = Math.floor(C.clock * 14);
     if (C.n !== n && !st.done) { C.n = n; C.nT = 0; flapTo(C, flapText(Math.pow(2, n))); }
     C.tear = q[CMODE] === 3 ? 11 : (C.nT < 0.3 && n > 1 ? 7 : (q[CMODE] === 2 && n > 0 && !st.done ? (C.jerkT < 0.14 ? 8 : 2.6) : 0));
-    const near = n < 1 ? 0 : clamp(1.15 - far, 0, 1);
+    const near = n < 1 ? 0 : clamp(1.15 - far, 0, 1), hot = q[CMODE] === 2 && n > 0 && !st.done && !(q[CREAD] > 0) ? clamp(1 - (q[CHEAD] - q[CS] - CROWD.touch) / (q[CLAG] - CROWD.touch), 0, 1) : 0;
+    C.heat += (hot - C.heat) * Math.min(1, dt * (hot > C.heat ? 14 : 5));
     if (!st.done) C.shift += (CROWD_SHIFT[Math.min(8, n)] * (0.35 + 0.65 * near) - C.shift) * Math.min(1, dt * 1.3);
     flapStep(C, dt);
     if (C.said > 0 && (C.said -= dt) <= 0 && scene.lv.crowdLine && p.dead <= 0) { const l = scene.lv.crowdLine; scene.say(l.text, l.face, 'l' + scene.i + 't' + l.i); }
     if (st.done) { this.pour(scene, C, dt); return; }
+    if (p.dead > 0) C.tear = Math.min(C.tear, 3);
     if (n < 1 || p.dead > 0) return;
     // their feet, all of them at once: heard from the first one on, felt from the second doubling on
     const f = Math.floor(q[CX] * S / 14.5);
@@ -423,7 +419,7 @@ RULES.crowd.view = {
       C.foot = f;
       if (q[CMODE] === 1 && (f & 3) === 1 && near > 0.2) {
         sfx('step_' + scene.surface, { vol: 0.3 + 0.35 * near, pan: -0.45, rate: 0.82 });
-        if (n > 1) kick(0.45 + 0.3 * Math.min(6, n - 1), 0.12);
+        if (n > 1) kick(0.5 + 0.2 * Math.min(7, n - 1), 0.12);
         if (n > 2 && !REDUCED) fx('dust', q[CX] * S - hash01(f) * 90, q[CY] * S - 1, { n: 1 + (n > 4 ? 1 : 0), pow: 0.7, dir: -1, col: SURFACE.tile.col });
       }
     }
@@ -484,19 +480,19 @@ RULES.crowd.view = {
     }
   },
   mid(g, lv, st, cam, t, scene) {
-    const C = scene.crowd, q = st.x.crowd;
-    C.on = crowdPaint(scene, st, cam, t);
+    const C = scene.crowd;
+    C.on = crowdWhere(scene, st, cam, t);
     if (!C.on) return;
-    // the dark they bring along, and one long shadow under all of them
+    // the dark they bring along, and their shadows
     const w = 440, pool = shade('crowdPool', w, 190, '#04050b', (u, v) => { const b = (1 - u) * w - 26; return Math.pow(clamp(b / 130, 0, 1), 0.9) * clamp((w - 26 - b) / 110, 0, 1) * clamp(Math.sin(Math.min(1, v * 1.25) * 1.5708) * 1.15, 0, 1) * (v > 0.9 ? (1 - v) * 10 : 1); });
     g.globalAlpha = clamp(0.25 + C.n * 0.12, 0, 0.9) * (1 - C.out); g.drawImage(pool, Math.round(C.x1 - w), 74); g.globalAlpha = 1;
-    for (let i = Math.min(6, crowdDrawn(C.n)) - 1; i >= 0; i--) { crowdAt(q, C.go ? crowdInto(q, q[CS] + C.go - crowdPlace(C, i), C.n) : q[CS] - crowdPlace(C, i), CROWD_COLS[i]); if (!lv.exit || CROWD_AT.x < lv.exit.x) dropShade(g, lv, CROWD_AT.x, CROWD_AT.y, 30, cam); }
-    crowdLay(g, CROWD_L.body.c, C);
+    for (let i = Math.min(5, crowdDrawn(C.n)) - 1; i >= 0; i--) if (CROWD_F[i] >= 0) dropShade(g, lv, (CROWD_X[i] + cam) / S, (CROWD_Y[i] + crowdRow(i, C.n) * 3) / S, 30, cam);
+    if (C.tear > 0.6 && !REDUCED) crowdTorn(g, scene, st, cam, t); else crowdPaint(g, scene, st, cam, t);
   },
   light(L, lv, st, cam, t, scene) {
     const C = scene.crowd, q = st.x.crowd;
     if (st.p.dead <= 0 && C.n) Light.point(st.p.x * S - cam, st.p.y * S - 28, 120, '#ffcf96', 0.4);          // he is the warm one
-    if (C.on) { const x = q[CX] * S - cam, y = q[CY] * S - 26; Light.point(x, y, 96, '#a9c6ff', 0.5); Light.point(x - 70, y - 4, 190, '#6f93e6', 0.3 + 0.05 * Math.min(6, C.n)); }
+    if (C.on) { const x = q[CX] * S - cam, y = q[CY] * S - 26; Light.point(x, y, 96, C.heat > 0.5 ? '#ffa9a9' : '#a9c6ff', 0.5); Light.point(x - 70, y - 4, 190, '#6f93e6', 0.3 + 0.05 * Math.min(6, C.n)); }
     for (let i = 0; i < C.signs.length; i++) Light.point(C.signs[i].x - cam, 72, 90, '#ffb347', 0.5);
     for (let i = 0; i < lv.gate.length; i++) { const b = lv.gate[i]; if (b[3] !== GROUND_ROW) continue; for (let x = b[1] * TPX + 40; x < b[2] * TPX; x += 120) Light.point(x - cam, GROUND_Y - 6, 110, '#ffcf8a', 0.42); }
   },
@@ -504,7 +500,13 @@ RULES.crowd.view = {
     const C = scene.crowd, q = st.x.crowd;
     C.signs.forEach((s) => gateSign(g, s, cam, true));
     if (!C.on) return;
-    crowdLay(g, CROWD_L.rim.c, C);
+    const name = heroArt(), m = Assets.meta(name);           // the light on the first ones again, where the lamps cannot dim it
+    for (let i = Math.min(12, crowdDrawn(C.n)) - 1; i >= 0; i--) {
+      if (CROWD_F[i] < 0 || crowdRow(i, C.n)) continue;
+      const hot = C.heat > 0.3 + i * 0.09, e = rimSheet(name, CROWD_EDGE[hot ? 1 : 0], -1);
+      if (e) { g.globalAlpha = (hot ? 0.85 : 0.62) * clamp(1 - i * 0.07, 0.3, 1); crowdCell(g, e, m, i); }
+    }
+    g.globalAlpha = 1;
     if (C.tear > 1 && !REDUCED) for (let i = 0; i < 4; i++) {         // the noise a tape shows when it does not run
       const h = hash01(C.beat * 13 + i * 3), y = Math.round(lerp(C.y0 + 8, C.y1, h));
       let x = C.x0 + hash01(C.beat * 5 + i) * 40;
@@ -515,6 +517,6 @@ RULES.crowd.view = {
   hud(g, lv, st, cam, t, scene) {
     const C = scene.crowd;
     if (st.done && scene.endT > scene.cardAt()) return;
-    if (C.nT < 0.22 && !REDUCED) hudZoom(g, W / 2, 34, 1 + (0.22 - C.nT) * 1.6, (a, b) => { g.translate(a - W / 2, b - 34); crowdBoard(g, C, st, t); }); else crowdBoard(g, C, st, t);
+    if (C.nT < 0.22 && !REDUCED) hudZoom(g, W / 2, 23, 1 + (0.22 - C.nT) * 1.4, (a, b) => { g.translate(a - W / 2, b - 23); crowdBoard(g, C, st, t); }); else crowdBoard(g, C, st, t);
   },
 };

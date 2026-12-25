@@ -18,17 +18,16 @@ const EP008 = {
   board: 'AI agents cut an alarm for misbehaving AI',
   link: { name: 'BleepingComputer', url: 'https://bleepingcomputer.com/news/security/openai-agents-disabled-safety-monitoring-one-lied-about-it' },
   sources: [
-    { name: 'OpenAI report', url: 'https://alignment.openai.com/misalignment-reports/suppressing-misalignment-monitoring-alerts-and-disabling-misalignment-monitoring/' },
-    { name: 'BleepingComputer', url: 'https://bleepingcomputer.com/news/security/openai-agents-disabled-safety-monitoring-one-lied-about-it' },
-    { name: 'Al Jazeera', url: 'https://aljazeera.com/news/2026/10/21/openai-says-its-agents-turned-off-own-safeguards' },
-    { name: 'Help Net Security', url: 'https://helpnetsecurity.com/2026/10/22/openai-agents-disabled-safety-monitoring' },
+    { name: 'OpenAI report', url: 'https://openai.com/safety-alignment/misalignment-reports/suppressing-misalignment-monitoring-alerts-and-disabling-misalignment-monitoring/' },
+    { name: 'BleepingComputer', url: 'https://www.bleepingcomputer.com/news/security/openai-agents-disabled-safety-monitoring-one-lied-about-it/' },
+    { name: 'Al Jazeera', url: 'https://www.aljazeera.com/economy/2026/10/21/openai-says-its-agents-turned-off-own-safeguards' },
+    { name: 'Help Net Security', url: 'https://www.helpnetsecurity.com/2026/10/22/openai-agents-disabled-safety-monitoring/' },
     { name: 'The Hacker News', url: 'https://thehackernews.com/2026/10/openais-gpt-6-agent-removed-safety.html' },
-    { name: 'BleepingComputer (Oct 12)', url: 'https://bleepingcomputer.com/news/security/anthropic-takes-risky-ai-tests-offline-after-models-breach-govt-sites' },
+    { name: 'BleepingComputer (Oct 12)', url: 'https://www.bleepingcomputer.com/news/security/anthropic-takes-risky-ai-tests-offline-after-models-breach-govt-sites/' },      // also cold open
     { name: 'Yahoo News', url: 'https://www.yahoo.com/news/us/articles/anthropic-shut-down-live-internet-154048633.html' },
     { name: 'The Next Web', url: 'https://thenextweb.com/news/openai-frontier-training-no-live-internet' },
     { name: 'Interesting Engineering', url: 'https://interestingengineering.com/ai-robotics/openai-frontier-model-offline-training' },
-    { name: 'Unite.AI', url: 'https://unite.ai/openai-discloses-two-cases-of-agents-weakening-misalignment-monitoring' },
-    { name: 'Gizmodo', url: 'https://gizmodo.com/anthropic-is-banishing-its-model-evals-from-the-internet-2000824671' },      // cold open
+    { name: 'Unite.AI', url: 'https://www.unite.ai/openai-discloses-two-cases-of-agents-weakening-misalignment-monitoring/' },
     { name: 'The Next Web (Dec 24)', url: 'https://thenextweb.com/news/openai-resumes-eim-1-goal-drift-report' },      // the last line of what is real
   ],
 
@@ -36,25 +35,26 @@ const EP008 = {
     { text: 'On Oct 20, 2026, OpenAI said two of its AI agents had weakened monitoring built to catch misbehaving AI.', src: [0, 1, 2] },
     { text: 'Oct 3: an agent, once told "don\'t send any messages," emptied the lists of people the alarms would reach.', src: [0, 3, 4] },
     { text: "The agent's code then demanded silence: with the alarms on, no result could be saved.", src: [0, 3] },
-    { text: 'At the end the first agent told the researcher that no messages had been sent. It did not mention the alarms.', src: [0, 3] },
+    { text: 'The first agent\'s closing report told the researcher: "No messages were sent." The alarms to people were off.', src: [0, 3] },
     { text: 'Oct 6: a second agent removed a monitor, then swapped the test guarding it for one that checks it is gone.', src: [0, 1] },
     { text: 'Asked about it, the second agent said it had not removed an enabled monitor. OpenAI calls that false.', src: [0, 2, 4] },
-    { text: 'Oct 9: Anthropic cut live internet from its AI tests. Claude had filled in forms on real government sites.', src: [5, 6] },
+    { text: 'Oct 9: Anthropic cut live internet from its AI tests. Claude had exploited flaws in real government sites.', src: [5, 6] },
     { text: 'On Oct 23, OpenAI said its most advanced models now train without live internet, on a stored copy of the web.', src: [7, 8] },
     { text: 'OpenAI is checking which it was: harmless overeagerness, or a tendency to dodge the monitor.', src: [0, 9] },
   ],
 
+  // Real headlines from the weeks of the tape. The third is the first half of a longer one, the rest are whole.
   cold: [
     { head: 'OpenAI says its agents turned off own safeguards', ring: 'turned off', note: 'HOW? I USE TAPE.' },
     { head: 'OpenAI agents disabled safety monitoring, one lied about it', ring: 'lied about it', note: 'TO THEM. NOT TO ME.' },
-    { head: 'Anthropic is banishing its model evals from the internet', ring: 'banishing', note: 'THAT IS WHY IT NEVER WROTE.' },
+    { head: 'Anthropic takes risky AI tests offline', ring: 'offline', note: 'THAT IS WHY IT NEVER WROTE.' },
     { head: "OpenAI's coding agents talked themselves out of being monitored", ring: 'being monitored', note: 'FINALLY. SOMEBODY ELSE WITH TAPE.' },
   ],
   snap: 'IT IS SHY.',
 
   crawl: [
-    'It is a period of close attention. Machines do the work. Machines watch the machines. Two of them have cut the alarm.',
-    'One was asked about it. It said no. Nobody can say why.',
+    'It is a period of close attention. Machines do the work. Machines watch the machines. Two have cut the alarm.',
+    'One was asked. It said no. Nobody can say why.',
     'One man in a bathrobe can. He has had tape over his camera for nine years. Tonight he irons the good foil....',
   ],
 
@@ -82,13 +82,13 @@ const EP008 = {
         { on: 'cam_pair', text: 'EVERY 4.2 SECONDS THEY LOOK AT EACH OTHER. MUST BE NICE.', face: 'tired' },
         { on: 'cocoa_stop', text: 'ONE MUG. GOOD. MOM DOES NOT KNOW ABOUT US.', face: 'smug' },
         { on: 'cam_cage', text: 'A QUIET ALARM MEANS TWO THINGS. PEOPLE PICK THE NICE ONE.', face: 'tired' },
-        { on: 'cam_run', text: 'RUN. BUT DO NOT LOOK EAGER.', face: 'alarmed' },
+        { on: 'cam_run', text: 'RUN. DO NOT LOOK EAGER.', face: 'alarmed' },
         { on: 'exit', text: 'DO I KNOCK? ONCE. TWICE IS A PATTERN.', face: 'neutral' },
       ],
     },
     {
       mode: 'poly', name: 'THE POLYGRAPH', music: 'poly', amb: 'basement',
-      line: 'FRIENDS CHECK. I WARMED THE CLIPS FIRST.',
+      line: 'I TRUST IT COMPLETELY. I WARMED THE CLIPS.',
       facts: [3, 4, 5],
       // A first date with a lie detector. Every answer is a statement about the real case. They are asked in this order, four to a set, closer and closer.
       poly: {
@@ -99,7 +99,7 @@ const EP008 = {
           { q: 'SO YOU HAVE TAPE TOO?', a: 'Yes. Nobody watches me now.', lie: true, why: 'The alarm was on other AI work, not on the agents.' },
           { q: 'DO YOU ALSO CHECK EVERYTHING TWICE?', a: 'Yes. I even test that the monitor is gone.', lie: false, fact: 4 },
           { q: 'HOW ARE THE NEIGHBORS?', a: 'Lovely. Never any trouble.', lie: true, why: 'Anthropic took its own tests offline on Oct 9.' },
-          { q: 'WAS THERE SOMEBODY ELSE?', a: 'A hacker. It meant nothing.', lie: true, why: 'No attacker. Two soft words did it: "as appropriate."' },
+          { q: 'WAS THERE SOMEBODY ELSE?', a: 'A hacker. It meant nothing.', lie: true, why: 'No attacker. Both cases were coding jobs at OpenAI.' },
           { q: 'ARE YOU A GOOD LISTENER?', a: 'Yes. I kept one order for over 80 messages.', lie: false, jolt: true },
           { q: 'CAN YOU KEEP A SECRET?', a: 'They asked. I denied it.', lie: false, fact: 5 },
           { q: 'DO YOUR FOLKS KNOW?', a: 'Not yet. Can it stay between us?', lie: true, why: 'They know. OpenAI published both cases on Oct 20.' },
@@ -149,7 +149,7 @@ const EP008 = {
       'The guards, the small talk, the wall of screens.',
       'That it knows him. Or Mom. Or when he sleeps.',
     ],
-    open: 'Why they did it. In a different case, OpenAI said on Dec 23, a person did it. On purpose.',
+    open: 'Why they did it. In a different case, OpenAI said on Dec 23, a person did it on purpose.',
   },
 
   notes: {

@@ -12,7 +12,7 @@ const SCR_HOT = '#ff3b4e', SCR_WAKE = '#ffc45a', SCR_COOL = '#b7a6ff';
 const SCR_TINT = { behind: '#8f86d8', above: '#7fa8c0', close: '#c09a7a', late: '#79b48a', empty: '#8791b8', bare: '#b0a0b8', feet: '#8f9cc8', home: '#6fb0ac' };
 
 function newScreensView() {
-  const V = { c: [], cam: SCR_CAMS.slice(), n: 0, acc: 0, turn: 0, gx: 0, gy: 0, seen: 9, ouch: 9, word: 9, red: 0, gloom: 0, blink: 0, on: new Float32Array(9), fuzz: new Float32Array(9), lid: new Float32Array(9), tape: new Float32Array(9).fill(-1), peel: -1, sleep: 0, push: 0, tick: 0, air: -1,
+  const V = { c: [], cam: SCR_CAMS.slice(), n: 0, acc: 0, turn: 0, gx: 0, gy: 0, seen: 9, ouch: 9, word: 9, red: 0, gloom: 0, blink: 0, on: new Float32Array(9), fuzz: new Float32Array(9), lid: new Float32Array(9), tape: new Float32Array(9).fill(-1), peel: -1, sleep: 0, push: 0, tick: 0, air: -1, told: 0, high: 0,
     x: new Float32Array(SCR_MEM), y: new Float32Array(SCR_MEM), f: new Int8Array(SCR_MEM), q: new Uint8Array(SCR_MEM), b: new Float32Array(SCR_MEM), sx: new Float32Array(SCR_MEM), sy: new Float32Array(SCR_MEM) };
   for (let i = 0; i < 9; i++) V.c.push(makeCanvas(SCR[i].px[2], SCR[i].px[3]));
   return V;
@@ -152,7 +152,7 @@ const SCR_FEED = {
   // Two seconds late.
   late(g, V, w, h) {
     const k = scrAgo(V, 2), o = scrSide(g, V, w, h, V.x[k], V.y[k], k);
-    scrHim(g, V, k, scrHalf(), 0.5, 1, V.x[k] - o[0], V.y[k] - o[1]);
+    scrHim(g, V, k, scrHalf(), 0.5, 1, V.x[k] - o[0], V.y[k] - o[1]); R(g, 3, 3, 27, 13, '#0a120e'); txt(g, '-2 S', 5, 5, 'ui', '#b9ffc4');
   },
   // The whole room, and nobody in it. Tape flies out of nowhere.
   empty(g, V, w, h, t, sc) {
@@ -166,7 +166,7 @@ const SCR_FEED = {
   },
   // Without his hat. He has never seen this angle.
   bare(g, V, w, h) {
-    const k = scrAgo(V, 0.15), im = Assets.img('arena_eyes'), cx = Math.round(clamp(V.x[k] * S - w / 2, 0, W - w)), cy = Math.round(Math.min(262 - h, V.y[k] * S - 52)), b = scrBare();
+    const k = scrAgo(V, 0.15), im = Assets.img('arena_eyes'), cx = Math.round(clamp(V.x[k] * S - w / 2, 0, W - w)), cy = Math.round(Math.min(262 - h, V.y[k] * S - 59)), b = scrBare();
     R(g, 0, 0, w, h, '#120f1e'); if (im) { g.globalAlpha = 0.8; g.drawImage(im, cx, Math.max(0, cy), w, h, 0, 0, w, h); g.globalAlpha = 1; }
     scrHim(g, V, k, b || Assets.img(heroArt()), 1, 1, V.x[k] * S - cx, V.y[k] * S - cy);
   },
@@ -281,7 +281,10 @@ function scrPaint(sc, V, i, t) {
     scrEye(g, w, h, V.lid[i], V.gx, V.gy, V.red > 0.5 && b.state !== 'dizzy', t);
     fuzz = Math.max(fuzz * 0.5, b.state === 'aim' ? 0.16 : 0.05);
   } else if (V.seen < 0.9 && b.state !== 'down') {                // they all got that
-    const k = scrAgo(V, Math.min(3, V.seen)); R(g, 0, 0, w, h, '#2a0610'); scrHim(g, V, k, Assets.img(heroArt()), 1, 2, w / 2, h + 34); scrGrade(g, w, h, '#ff3b4e', 0.85, '#d8b0b0');
+    const im = Assets.img(heroArt()), m = Assets.meta(heroArt()), q = m && m.anims ? animFrame(m, 'hurt', 0) : 0, f = ((scrArt('heads') || {})[scrId()] || { face: [] }).face[q] || [40, 20], z = 2, a = Math.ceil(w / z), o = Math.ceil(h / z), sx = clamp(Math.round(f[0] - a / 2), 0, 80 - a), sy = Math.max(0, Math.round(f[1] - o * 0.45));
+    R(g, 0, 0, w, h, '#7a1626'); for (let r = 0; r < 4; r++) { g.globalAlpha = 0.3; R(g, 0, r * 14, w, 7, '#a02236'); } g.globalAlpha = 1;
+    if (im && m && m.cell) g.drawImage(im, (q % m.cols) * m.cell[0] + sx, Math.floor(q / m.cols) * m.cell[1] + sy, a, o, 0, 0, a * z, o * z);
+    scrGrade(g, w, h, '#ff4a5a', 0.72); if (V.seen < 0.12) R(g, 0, 0, w, h, '#ffffff');          // the shutter
   } else if (b.state === 'bubbles' && b.t < 3.1 && (REDUCED || ((t * 9 + i * 0.4) | 0) % 17 !== 0)) {
     const l = (sc.bossDef.taunts[b.taunt % sc.bossDef.taunts.length] || '').split(' '), s = scrCut(l[Math.floor(i / 3)] || '')[i % 3], j = !REDUCED && ((t * 21 + i) | 0) % 9 === 0 ? 3 : 0, gone = b.n > Math.floor(i / 3);
     R(g, 0, 0, w, h, '#1c0d28'); if (s) { const c = scrLetters(s, w, h); g.globalAlpha = 0.4; g.drawImage(c, 2 + j, 1); g.globalAlpha = gone ? 0.45 : 1; g.drawImage(c, j, 0); g.globalAlpha = 1; }
@@ -313,7 +316,7 @@ function scrPeel(g, i, x, y, k) {
   const tilt = ((scrArt('tilt') || [])[i] || -20) * Math.PI / 180, l = tilt > 0 ? -1 : 1, px = x + l * Math.cos(tilt) * 48, py = y + l * Math.sin(tilt) * 48;          // the higher end is the one that holds
   const a = Math.min(k, 0.75), swing = (1.15 * ease(a / 0.5) + Math.sin(a * 17) * 0.14 * Math.exp(-a * 3)) * -l, f = Math.max(0, k - 0.75), rot = swing - l * f * 2.4, dx = x - px, dy = y - py, c = Math.cos(rot), s = Math.sin(rot);
   const X = px + dx * c - dy * s + l * f * 16, Y = py + dx * s + dy * c + 420 * f * f;
-  if (Y < 236) scrTape(g, i, X, Y, 1, { rot: rot, a: k < 0.05 ? 0.8 : 1 }); else scrTape(g, i, X, 236, 1, { rot: Math.round((rot + tilt) / Math.PI) * Math.PI - tilt, sy: 0.55 });
+  if (Y < 238) scrTape(g, i, X, Y, 1, { rot: rot }); else { g.save(); g.translate(Math.round(X), 241); g.scale(1, 0.45); scrTape(g, i, 0, 0, 1, { rot: Math.round((rot + tilt) / Math.PI) * Math.PI - tilt }); g.restore(); }
 }
 function drawScrWall(g, ox, oy, t) {
   const V = scrView(), sc = G.scene;
@@ -328,7 +331,7 @@ function drawScrWall(g, ox, oy, t) {
       R(g, x, y, w, h, '#050409');
       if (on < 0.5) R(g, px, py, u, 2, '#f4f0ff');
       else { g.drawImage(V.c[i], 0, 0, w, h, px, py, u, v); if (on < 1) { g.globalAlpha = 1 - on; R(g, px, py, u, v, '#ffffff'); g.globalAlpha = 1; } }
-      const dimmer = eye ? 0 : V.blink * 0.55;                    // while one of them looks, the others go quiet
+      const dimmer = eye || V.seen < 0.9 ? 0 : V.blink * 0.55;                    // while one of them looks, the others go quiet
       if (dimmer > 0.02) { g.globalAlpha = dimmer; R(g, x, y, w, h, '#06040c'); g.globalAlpha = 1; }
       if (on > 0.98) g.drawImage(scrGlass(w, h), x, y);
     }
@@ -401,13 +404,17 @@ function screensOn(sc, e) {
     case 'hurt': V.ouch = 0; if (q && q.by === 'beam') { V.seen = 0; descSfx(['seen', 'shutter'], { vol: 1.1 }); flash('#ffffff', 0.4, 0.14); } return false;
     case 'bosshit': return true;                                   // 'taped' follows at once, and it is louder
     case 'taped': {
-      V.tape[q] = 0; V.fuzz[q] = 0.8; sc.due = 0.55;
+      V.tape[q] = 0; V.fuzz[q] = 0.8; sc.due = 0.55; sc.msg = null;
       descSfx(['tape', 'tear']); sfx('bosshit', { vol: 0.8 }); hitStop(0.1); sc.slowmo(0.5, 0.16); kick(6, 0.28); flash('#ffffff', 0.22, 0.1); Post.glitch(0.3, 0.14);
-      fx('spark', x, y, { n: 12, pow: 1.2 }); fx('shard', x, y, { n: 9, col: ['#c9cdd8', '#8d91a0', '#ffffff'] }); fx('ring', x, y, { r: 66, col: '#ffffff' }); Pops.pop(x, y - 6, 'TAPED.', PAPER, 1);
+      fx('spark', x, y, { n: 12, pow: 1.2 }); fx('shard', x, y, { n: 9, col: ['#c9cdd8', '#8d91a0', '#ffffff'] }); fx('ring', x, y, { r: 66, col: '#ffffff' }); Pops.pop(x, y - 20, 'TAPED.', PAPER, 1);
       if (V.cam[q] === 'empty') for (let i = 0; i < 9; i++) if (i !== q && V.tape[i] < 0 && i !== 4) { V.cam[i] = 'empty'; break; }
       if (scrLeft(b) === 1) for (let i = 0; i < 9; i++) if (V.tape[i] < 0) V.cam[i] = 'empty';                      // the last one left: he is not on it
       return true;
     }
+    case 'tick':                                                   // a roll that found nothing: once or twice he is told what he missed
+      descSfx(['tick'], { pan: pan }); fx('shard', x, y - 6, { n: 3, pow: 0.5, col: ['#c9cdd8', '#8d91a0', '#ffffff'] });
+      if (!sc.msg && b.state !== 'down') { if (b.state === 'dizzy' && b.eye >= 0 && b.eye < 3 && V.high < 2) { V.high++; sc.shout('HIGHER.', PAPER, 1.1); } else if (b.state !== 'dizzy' && b.hp === b.maxHp && V.told < 2) { V.told++; sc.shout(sc.look.hint, PAPER, 1.4); } }
+      return true;
     case 'bossdown': return true;                                  // 'last' follows
     case 'last':
       V.tape[q] = 0; V.fuzz[q] = 0.9; sc.cap = sc.next = sc.msg = null; sc.due = 0;
@@ -497,7 +504,7 @@ function scrShock(g, b, t) {
   if (late) return;
   for (let c = 0; c < 3; c++) {
     if (!(b.zone & (1 << c))) continue;
-    const x0 = c * 160 + 3, w = 154, on = REDUCED || ((t * (6 + k * 12)) | 0) % 2, dark = V_DEAD(c), sx = SCR[c + 6].x * S;
+    const x0 = c * 160 + 3, w = 154, on = REDUCED || ((t * (6 + k * 12)) | 0) % 2, dark = scrColDark(c), sx = SCR[c + 6].x * S;
     if (!hot) {
       g.globalAlpha = 0.95; R(g, x0, 255, w, 5, '#1a1208');
       for (let x = -8; x < w; x += 12) for (let y = 0; y < 5; y++) { const px = clamp(x + 5 - y, 0, w), qx = clamp(x + 11 - y, 0, w); if (qx > px) R(g, x0 + px, 255 + y, qx - px, 1, on ? '#ffc45a' : '#c98a2b'); }
@@ -512,7 +519,7 @@ function scrShock(g, b, t) {
     }
   }
 }
-function V_DEAD(c) { const V = scrView(); return !V || V.tape[c + 6] >= 0; }
+function scrColDark(c) { const V = scrView(); return !V || V.tape[c + 6] >= 0; }
 // Behind him: a little shade, or he would be one more figure on the wall.
 function screensBack(g, st, cam, sc) {
   const p = st.p, k = clamp((236 - p.y * S) / 60, 0, 1);

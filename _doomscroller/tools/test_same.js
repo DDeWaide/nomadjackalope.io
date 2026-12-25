@@ -1,7 +1,7 @@
 // Do two versions of the engine play the same levels exactly alike? Run it after touching the simulation.
 //
 //   git archive <commit> _doomscroller/engine _doomscroller/art/out | tar -x -C /tmp/old
-//   node test_same.js /tmp/old/_doomscroller [--eps 1,2,6] [--seeds 8] [--no-planner] [--new <another _doomscroller>]
+//   node test_same.js /tmp/old/_doomscroller (or a built index.html) [--eps 1,2,6] [--seeds 8] [--no-planner] [--new <another _doomscroller>]
 //
 // Both versions run side by side on the same keys and their whole state and every event are compared after every step:
 //   1. the keys the planner bot plays every platform level and every boss with, recorded on the old version (so every

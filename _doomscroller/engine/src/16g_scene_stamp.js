@@ -100,8 +100,8 @@ function stepStamp(def, st, inp, dt) {
 HOOKS.newStampState = newStampState; HOOKS.stepStamp = stepStamp; HOOKS.stampMult = stampMult;
 
 // ---- other looks (the first is 16n_checkout.js) ----------------------------------------
-// STAMP_LOOKS.name = { assets: [...], keys, says, pile, kos, prompts: [[key, x, y] x2], enter(sc), make(sc) -> true once everything it draws itself is there,
-//   on(sc, event) -> true if it has dealt with it, anim(sc, dt), draw(sc, ctx): the picture without the counters }
+// STAMP_LOOKS.name = { assets: [names], and its words: keys, says, pile, kos (see STAMP_DESK); enter(sc); make(sc) -> true once everything it draws
+//   itself is there; on(sc, event) -> true if it has dealt with it; anim(sc, dt); draw(sc, ctx): the picture, without the counters }
 const STAMP_LOOKS = {};
 function stampLook(def) { return STAMP_LOOKS[def.stamp.look] || null; }
 // ---- the desk ----------------------------------------------------------------------
@@ -447,7 +447,7 @@ StampScene.prototype.drawDesk = function (ctx) {
 };
 StampScene.prototype.drawOver = function (ctx) {                       // the words and counters, the same over every look
   const st = this.st, P = this.says;
-  if (st.phase === 'why') this.drawWhy(ctx); else if (this.cap) this.cap.draw(ctx);
+  if (st.phase === 'why' && !st.done) this.drawWhy(ctx); else if (this.cap) this.cap.draw(ctx);
   if (this.clean > 0 && st.done) txt(ctx, 'NOT ONE MISTAKE. +500', W / 2, 60, 'body', maBlink(8) ? '#ffffff' : GOLD, { align: 'c', outline: '#07060c' });
   drawHud(ctx, { hp: st.hp, maxHp: st.maxHp, score: ((G.run && G.run.score) || 0) + st.score, time: this.time, facts: maFactsFound(this.def), factsTotal: (this.def.facts || []).length, right: P.pile + ' ' + (st.wave + 1) + '/' + st.piles.length });
   if (this.cleared > 0) drawClear(ctx, this.cleared, [['FACTS', maFactsFound(this.def) + '/' + (this.def.facts || []).length], [P.kos, st.kos + '/' + this.cfg.docs.filter((d) => !d.real).length], ['BEST STREAK', st.best], ['MISTAKES', st.slips], ['TIME', fmtTime(this.time)]]);

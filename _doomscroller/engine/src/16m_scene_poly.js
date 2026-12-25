@@ -11,11 +11,11 @@
 // By set: letters a second he types, the pause before it answers, letters a second it says (it takes its time), seconds
 // of paper once it has finished, px a second the paper runs, and how far the pens jump.
 const POLY_SET = [
-  { ask: 30, think: 0.9, say: 15, left: 4.6, run: 44, jump: 2.4 },
-  { ask: 38, think: 0.7, say: 18, left: 3.5, run: 54, jump: 2.2 },
-  { ask: 46, think: 0.5, say: 22, left: 2.7, run: 66, jump: 2 },
+  { ask: 30, think: 0.9, say: 15, left: 4.4, run: 44, jump: 2.6 },
+  { ask: 38, think: 0.7, say: 18, left: 3.2, run: 54, jump: 2.4 },
+  { ask: 46, think: 0.5, say: 22, left: 2.4, run: 66, jump: 2.2 },
 ];
-const POLY_DEAF = 0.3, POLY_KNEE = 0.92;                            // it hears no key this soon after it begins; how long his knee lasts
+const POLY_DEAF = 0.3, POLY_KNEE = 0.92, POLY_TRIAL = [0, 2.5, 5, 7.6];      // it hears no key this soon after it begins; how long his knee lasts; the trial run: calm, a spike, his knee, and off
 
 // ---- the rules -------------------------------------------------------------------
 function newPolyState(def, hero, seed) {
@@ -39,7 +39,7 @@ function polyOut(st, a) {                                              // letter
 }
 function polySet(def, st, back) {                                     // a breath, then the next four questions
   const first = st.wave === 0 && !st.deaths;
-  st.phase = 'rest'; st.pt = 0; st.cur = -1; st.queue = st.sets[st.wave].slice(); st.card = back ? 'again' : (first ? 'rules' : 'set'); st.restT = back ? 1.6 : (first ? 7.6 : 2);
+  st.phase = 'rest'; st.pt = 0; st.cur = -1; st.queue = st.sets[st.wave].slice(); st.card = back ? 'again' : (first ? 'rules' : 'set'); st.restT = back ? 1.6 : (first ? POLY_TRIAL[3] : 2);
   st.mark = { score: st.score, trues: st.trues, kos: st.kos };
   emitY(st, 'set', st.wave);
 }
@@ -99,11 +99,11 @@ function stepPoly(def, st, inp, dt) {
   st.pt += dt;
   const key = inp.a ? 'a' : (inp.b ? 'b' : ''), d = st.cur >= 0 ? def.poly.rounds[st.cur] : null;
   if (st.phase === 'rest') {
-    if (st.card === 'rules') {                                         // the instrument is tried out first: calm, a spike, his knee
-      if (st.demo < 1 && st.pt > 2.5) { st.demo = 1; st.spikeT = st.t; emitY(st, 'spike', 1); }
-      if (st.demo < 2 && st.pt > 5) { st.demo = 2; st.joltT = st.t; emitY(st, 'jolt', 1); }
-    }
-    if (st.pt >= st.restT || (key && st.pt > 0.9)) polyNext(def, st);
+    if (st.card === 'rules') {                                         // the instrument is tried out first. A key goes on to the next shape, so nobody misses one by accident
+      if (key && st.pt > POLY_TRIAL[st.demo] + 0.5) st.pt = POLY_TRIAL[st.demo + 1] + 0.001;
+      if (st.demo < 2 && st.pt > POLY_TRIAL[st.demo + 1]) { st.demo++; if (st.demo === 1) st.spikeT = st.t; else st.joltT = st.t; emitY(st, st.demo === 1 ? 'spike' : 'jolt', 1); }
+      if (st.pt >= st.restT) polyNext(def, st);
+    } else if (st.pt >= st.restT || (key && st.pt > 0.9)) polyNext(def, st);
     return;
   }
   if (st.phase === 'ask') {
@@ -197,7 +197,7 @@ PolyPaper.prototype.run = function (px, pens, down) {
   for (let c = 0; c < 4; c++) {
     if (ink && this.down) for (let k = 1; k <= m; k++) {
       const p = lerp(this.y[c], pens[c], (k - 1) / m), q = lerp(this.y[c], pens[c], k / m), top = Math.round(Math.min(p, q)), low = Math.round(Math.max(p, q));
-      R(g, this.pen - m + k, top, low - top > 5 ? 2 : 1, low - top + 2, POLY_INK[c]);      // a pen that jumps presses harder
+      const h = low - top; R(g, this.pen - m + k - (h > 9 ? 1 : 0), top, h > 9 ? 3 : (h > 4 ? 2 : 1), h + 2, POLY_INK[c]);      // a pen that jumps presses harder
     }
     this.y[c] = pens[c];
   }
@@ -210,7 +210,7 @@ function PolyScene(i) { this.i = i; }
 PolyScene.prototype.enter = function () {
   this.setup(levelDef(this.i), G.hero);
   this.need = levelAssets(this.i); Assets.need(this.need); this.ok = false;
-  G.paused = false; Post.set({ bloom: 0.16, vignette: 0.5 });                    // print has to stay print
+  G.paused = false; Post.set({ bloom: 0.09, vignette: 0.5 });                    // print has to stay print
   playSong(this.def.music || 'poly'); ambience(this.def.amb || null);
 };
 PolyScene.prototype.setup = function (def, hero) {
@@ -220,7 +220,7 @@ PolyScene.prototype.setup = function (def, hero) {
   this.tip = M.tip || 340; this.hub = M.hub || [384, -9, 16, 18]; this.dials = M.dials || [[109, 256], [158, 256], [206, 256], [254, 256]]; this.rows = at.pens.slice(1).map((y) => y - at.chart[1]);
   this.paper = null; this.pens = this.rows.slice(); this.v = 0; this.feed = 0; this.marks = []; this.spun = 0;
   this.acc = 0; this.time = 0; this.endT = 0; this.cleared = 0; this.card = null; this.cap = null; this.pops = maPops(); this.pend = null;
-  this.word = null; this.dark = 0; this.tint = 0; this.tintCol = GREEN; this.lamp = 1; this.sway = 0; this.swayV = 0; this.talk = 0; this.eye = 0.6; this.slosh = 0; this.letters = 0; this.typed = 0; this.note = null; this.noteT = 0; this.spikeCol = 0; this.humpCol = 0; this.hit = { k: '', t: 9 };
+  this.word = null; this.said = null; this.dark = 0; this.tint = 0; this.tintCol = GREEN; this.lamp = 1; this.sway = 0; this.swayV = 0; this.talk = 0; this.eye = 0.6; this.slosh = 0; this.letters = 0; this.typed = 0; this.note = null; this.noteT = 0; this.spikeCol = 0; this.humpCol = 0; this.hit = { k: '', t: 9 };
   this.multT = 9; this.tickN = 0; this.clean = 0; this.jingled = false; this.wraps = {}; this.bg = null;
 };
 PolyScene.prototype.leave = function () { Sound.rate = 1; sfxStop('pen'); };
@@ -233,8 +233,8 @@ PolyScene.prototype.wrap = function (s, font, w) { const k = font + w + s; retur
 PolyScene.prototype.onEvent = function (e) {
   const st = this.st, P = this.paper, d = typeof e[1] === 'number' && e[0] !== 'fact' ? this.cfg.rounds[e[1]] : null;
   switch (e[0]) {
-    case 'set': Sound.rate = 1 + 0.04 * e[1]; P.next(); sfx(st.card === 'rules' ? 'crt_on' : 'select'); if (st.card !== 'rules') { this.feed = 280; sfx('roll', { rate: 1.3 }); } break;
-    case 'ask': this.typed = this.letters = 0; if (P.end < 1e9) { P.next(); this.feed = 60; } this.marks.push({ k: 'no', col: P.now() + 3, t: 0, s: String(st.seen) }); break;
+    case 'set': Sound.rate = 1 + 0.04 * e[1]; P.next(); sfx(st.card === 'rules' ? 'crt_on' : 'select'); if (st.card !== 'rules') this.feed = 280; break;
+    case 'ask': this.typed = this.letters = 0; this.said = d; if (P.end < 1e9) { P.next(); this.feed = 60; } this.marks.push({ k: 'no', col: P.now() + 3, t: 0, s: String(e[1] + 1) }); break;
     case 'think': if (e[1] === 1) this.think(0, 'suspicious'); break;
     case 'say': if (this.cap) this.cap.life = Math.min(this.cap.life, this.cap.t); sfx('lockA', { vol: 0.7 }); break;
     case 'spike': this.spikeCol = P.now(); sfx('pen_jump'); if (e[1]) this.marks.push({ k: 'word', col: this.spikeCol - 10, t: -0.9, s: 'LIE' }); break;
@@ -253,7 +253,7 @@ PolyScene.prototype.onEvent = function (e) {
 PolyScene.prototype.verdict = function (d, pts) {                       // he was right: the room goes dark and the word falls on the paper as light
   const st = this.st, lie = !!d.lie, m = polyMult(st), c = this.at.chart, x = c[0] + c[2] / 2, y = c[1] + 14;
   this.word = { s: lie ? 'LIE' : 'TRUE', t: 0 }; this.dark = 1; this.tintCol = lie ? '#ff3b4e' : '#8dff9e'; this.tint = 1; this.hit = { k: lie ? 'B' : 'A', t: 0 };
-  sfx('stamp', { rate: 1 + (m - 1) * 0.04 }); kick(4 + m, 0.18); hitStop(0.05); this.swayV += 1.6;
+  sfx('stamp', { rate: 1 + (m - 1) * 0.04 }); sfx('lamp', { vol: 0.8 }); kick(4 + m, 0.18); hitStop(0.05); this.swayV += 1.6;
   this.pops.pop(x, y, '+' + pts, GOLD); if (st.early) this.pops.pop(x, y - 22, this.says('early'), GREEN);
   if (m > 1) { sfx('combo', { rate: 0.9 + m * 0.1, vol: 0.7 }); this.multT = 0; }
   this.paper.next();
@@ -264,7 +264,7 @@ PolyScene.prototype.verdict = function (d, pts) {                       // he wa
 PolyScene.prototype.wrong = function (kind, d) {                        // he was not: the lamp shivers, and one line says why
   const st = this.st, kneed = kind === 'true' && st.bumped, k = kind === 'fooled' ? 'fooled' : (kind === 'late' ? 'late' : (kneed ? 'kneed' : 'doubted'));
   sfx('hurt'); sfx('glitch', { vol: 0.8 }); Post.glitch(0.85, 0.4); flash(RED, 0.4, 0.22); kick(7, 0.35); this.swayV += 2; this.lamp = 0.25; this.tintCol = '#ff3b4e'; this.tint = 0.8; this.hit = { k: st.call === 'a' ? 'A' : (st.call === 'b' ? 'B' : ''), t: 0 };
-  if (kind !== 'late') this.paper.next();
+  if (kind !== 'late') this.paper.next(); else { sfx('deflect', { vol: 0.7 }); this.pens.forEach((y) => fx('spark', this.tip, this.at.chart[1] + y, { n: 3, pow: 0.6 })); }      // four pens on bare metal
   if (kind === 'fooled') this.marks.push({ k: 'ring', col: this.spikeCol, t: -0.8 }); else if (kneed) this.marks.push({ k: 'ring', col: this.humpCol, t: -0.5, w: 42, s: 'ME' });
   this.note = this.lines({ bad: true, head: this.says(k), text: kind === 'fooled' ? d.why : this.says(k + 'Text'), wait: 0.12, strike: kind === 'fooled' ? 0.4 : 0 }); this.noteT = 0;
 };
@@ -298,22 +298,22 @@ PolyScene.prototype.update = function (dt) {
   if (st.done) {
     this.endT += dt;
     if (!this.jingled && this.endT > 0.6) { this.jingled = true; stopSong(); playSong('clear'); }
-    if (this.endT > 1.9) maClearStep(this, dt);
-    if (this.endT > 9 || (G.press.a && this.cleared > 1.2)) maFinish(this);
+    if (this.endT > 2.7) maClearStep(this, dt);
+    if (this.endT > 10 || (G.press.a && this.cleared > 1.2)) maFinish(this);
   }
 };
 PolyScene.prototype.hang = function () {                                // the first sheet: the painted one, which repeats every 40 px
   const c = this.at.chart, t = makeCanvas(240, c[3]), g = t.getContext('2d'), im = Assets.img('scene_poly');
   if (im) g.drawImage(im, c[0], c[1], 240, c[3], 0, 0, 240, c[3]);
   else { R(g, 0, 0, 240, c[3], '#b9ad90'); for (let x = 4; x < 240; x += 8) R(g, x, 0, 1, c[3], x % 40 === 20 ? '#8f866f' : '#a99e83'); this.rows.forEach((y) => R(g, 0, y, 240, 1, '#a87362')); }
-  g.globalCompositeOperation = 'lighter'; R(g, 0, 0, 240, c[3], '#26231b'); g.globalCompositeOperation = 'source-over';                         // a little whiter than painted: it lies right under the lamp
+  g.globalCompositeOperation = 'lighter'; R(g, 0, 0, 240, c[3], '#0c0b08'); g.globalCompositeOperation = 'source-over';                         // a little whiter than painted: it lies right under the lamp
   this.paper = new PolyPaper(t, c[2], c[3], this.tip - c[0]);
 };
 PolyScene.prototype.write = function (dt) {                             // one step of motor, pens and paper
   const st = this.st, P = this.paper, w = POLY_SET[st.wave], ph = st.phase, live = ph === 'say' || ph === 'wait', lie = st.cur >= 0 && !!this.cfg.rounds[st.cur].lie;
   const stop = st.done || (ph === 'act' && lie && st.t - st.spikeT > 0.7) || (ph === 'why' && st.pt > (st.why === 'fooled' ? 0.7 : 0.4));      // a lie is held under the light
   let v = this.v = live ? w.run : this.v + ((stop ? 0 : w.run) - this.v) * Math.min(1, dt * 14);
-  if (this.feed > 0) { v = 460; this.feed -= v * dt; }
+  if (this.feed > 0) { v = 460; this.feed -= v * dt; sfx('belt', { vol: 1.2, rate: 1.7 }); }
   if (ph === 'wait' && P.end === 1e9 && st.left * w.run < P.w - P.pen) P.end = P.now() + Math.round(st.left * w.run);                        // the sheet ends when his time does
   for (let c = 0; c < 4; c++) this.pens[c] = this.rows[c] - polyPen(st, c) * POLY_LANE;
   P.run(v * dt, this.pens, v < 400 && v > 4);
@@ -326,20 +326,25 @@ PolyScene.prototype.anim = function (dt) {
   this.dark = Math.max(0, this.dark - (this.word && this.word.t < 0.5 ? 0 : dt * 3.6)); this.tint = Math.max(0, this.tint - dt * (this.word ? 0 : 1.1));
   for (let i = 0; i < this.marks.length; i++) this.marks[i].t += dt;
   this.lamp += (1 - this.lamp) * k; this.slosh = Math.max(0, this.slosh - dt * 0.9); this.hit.t += dt; if (this.multT < 9) this.multT += dt; if (this.clean > 0) this.clean -= dt;
-  const show = this.note && (st.phase === 'act' || st.phase === 'why') && st.pt > this.note.wait;
+  const show = this.note && !st.done && (st.phase === 'act' || st.phase === 'why') && st.pt > this.note.wait;
   this.noteT = clamp(this.noteT + (show ? dt : -dt) / 0.16, 0, 1);
-  if (!show && this.noteT <= 0 && st.phase !== 'act' && st.phase !== 'why') this.note = null;
+  if (!show && this.noteT <= 0 && (st.done || (st.phase !== 'act' && st.phase !== 'why'))) this.note = null;
   if (d && st.phase === 'ask') {                                       // his keys
     const n = Math.floor(clamp((st.pt - 0.15) / Math.max(0.01, st.askT - 0.3), 0, 1) * d.q.length);
     if ((n >> 1) !== (this.typed >> 1)) sfx('type');
     this.typed = n;
   }
   const out = d ? polyOut(st, d.a) : 0;
-  if (out > this.letters && st.phase === 'say') { const ch = d.a[out - 1]; this.talk = ch === ' ' ? this.talk * 0.4 : (/[aeiouy]/i.test(ch) ? 1 : 0.65); if (out % 2) sfx('blipLow', { vol: 0.55, rate: 0.8 }); }
-  this.letters = out; this.talk = Math.max(0, this.talk - dt * 5);
-  const want = st.phase === 'act' && d && d.lie ? 0.06 : (st.phase === 'why' ? 1 : 0.42 + 0.1 * Math.sin(G.t * 1.7) + this.talk * 0.7);
+  if (st.phase === 'say') for (let i = this.letters; i < out; i++) {   // it speaks in syllables: one low note where a vowel begins
+    const on = /[aeiouy]/i, v = on.test(d.a[i]) && !(i && on.test(d.a[i - 1]));
+    if (v) { this.talk = 1; sfx('blipLow', { vol: 0.5, rate: 0.7 + 0.1 * hash01(i * 7 + st.cur) }); } else if (d.a[i] !== ' ') this.talk = Math.max(this.talk, 0.4);
+  }
+  this.letters = out; this.talk = Math.max(0, this.talk - dt * 4.2);
+  const e = this.endT, nod = st.done && ((e > 1.35 && e < 1.6) || (e > 1.85 && e < 2.1));                                                       // nothing left to ask. Its lamp nods twice, and rests
+  if (nod && this.eye < 0.3) sfx('blipLow', { vol: 0.45, rate: e < 1.7 ? 0.62 : 0.7 });
+  const want = st.done ? (nod ? 1.1 : 0.1) : (st.phase === 'act' && d && d.lie ? 0.06 : (st.phase === 'why' ? 1 : 0.42 + 0.1 * Math.sin(G.t * 1.7) + this.talk * 0.7));
   this.eye += (want - this.eye) * Math.min(1, dt * 12);
-  if (!st.done && this.v > 6) sfx('pen', { vol: 0.5 + 0.12 * st.wave, rate: 0.9 + this.v * 0.003 });
+  if (!st.done && this.v > 6) sfx('pen', { vol: 0.8 + 0.1 * st.wave, rate: 0.8 + this.v * 0.004 });
 };
 
 // ---- the picture -------------------------------------------------------------------
@@ -403,7 +408,7 @@ PolyScene.prototype.inkMarks = function () {                           // his ma
     if (m.t < 0) return true;
     const x = m.col - P.off, k = Math.min(1, m.t / 0.3), w = m.w || 24;
     if (x < -70) return false;
-    if (m.k === 'no') { for (let y = 0; y < P.h; y += 3) R(g, x, y, 1, 1, '#5a4a3a'); txt(g, m.s, x - 2, 2, 'ui', '#5a4a3a', { align: 'r' }); return false; }
+    if (m.k === 'no') { for (let y = 0; y < P.h; y += 3) R(g, x, y, 1, 1, '#5a4a3a'); txt(g, m.s, x + 3, P.h - 11, 'ui', '#6a5844'); return false; }
     if (!m.on) { m.on = true; sfx('scribble', { vol: 0.8 }); }
     if (m.k === 'word') txt(g, m.s, x, 34, 'hand', UI_MARK, { align: 'r', n: Math.ceil(m.s.length * k) });
     else { g.save(); g.translate(x - 2, 0); uiStroke(g, m.pts || (m.pts = uiRing(0, 15, w, 54, 3)), k, UI_MARK, 2); g.restore(); if (m.s && k >= 1) txt(g, m.s, x - 12, 34, 'hand', UI_MARK, { align: 'r' }); }
@@ -421,8 +426,8 @@ PolyScene.prototype.drawPens = function (g) {
   for (let k = 1; k < 5; k++) g.drawImage(this.room(), q[0], this.at.pens[k] + q[1], q[2], q[3], q[0], this.at.pens[k] + q[1], q[2], q[3]);      // their ends go under the brass
 };
 PolyScene.prototype.drawLight = function (g) {
-  const st = this.st, D = REDUCED ? this.dark * 0.6 : this.dark, k = 1 - D, sx = this.sway * 26, f = this.lamp * (REDUCED ? 1 : 0.975 + 0.025 * Math.sin(G.t * 13) * hash01(Math.floor(G.t * 8))), low = st.phase === 'wait' ? clamp((0.5 - st.left / st.limit) / 0.5, 0, 1) : 0, V = this.word, c = this.at.chart, cx = c[0] + c[2] / 2, cy = c[1] + c[3] / 2, q = this.at.grille;
-  Light.begin(mixHex(mixHex('#a2a5bb', '#54566e', low * 0.8), '#0b0a12', D));
+  const st = this.st, D = REDUCED ? this.dark * 0.8 : this.dark, k = 1 - D, sx = this.sway * 26, f = this.lamp * (REDUCED ? 1 : 0.975 + 0.025 * Math.sin(G.t * 13) * hash01(Math.floor(G.t * 8))), low = st.phase === 'wait' ? clamp((0.5 - st.left / st.limit) / 0.5, 0, 1) : 0, V = this.word, c = this.at.chart, cx = c[0] + c[2] / 2, cy = c[1] + c[3] / 2, q = this.at.grille;
+  Light.begin(mixHex(mixHex(['#a2a5bb', '#8f91aa', '#7c7e98'][st.wave], '#4b4d63', low * 0.8), '#0b0a12', D));                    // it gets later with every set
   Light.point(240 + sx * 0.5, 90, 280, '#ffeccb', 0.5 * f * k); Light.point(240 + sx, cy, 280, '#ffeccb', 0.7 * f * k * (1 - this.tint * 0.7)); Light.point(this.tip - 14 + sx * 0.6, cy, 110, '#fff4dc', 0.35 * f * k);
   if (this.tint > 0) Light.point(cx, cy + 10, 340, this.tintCol, 0.75 * this.tint * k);
   Light.point(q[0] + 24, q[1] + 20, 90, '#ffb060', 0.25 + 0.55 * this.eye);
@@ -448,26 +453,23 @@ PolyScene.prototype.drawVoice = function (g) {                         // the ot
 PolyScene.prototype.drawLamps = function (g) {
   const L = this.at.lamp, x = L[0] + (L[2] || 1) / 2, y = L[1] + (L[3] || 1) / 2, e = this.eye, k = (1 - this.dark) * this.lamp;
   g.save(); g.translate(shakeX(), shakeY());
-  g.globalAlpha = 0.25 + 0.75 * k; g.drawImage(this.room(), 180, 0, 120, 18, 180, 0, 120, 18); g.globalAlpha = 1;
+  g.save(); g.beginPath(); g.ellipse(240, 0, 57, 8, 0, 0, 6.2832); g.clip(); g.globalAlpha = 0.3 + 0.7 * k; g.drawImage(this.room(), 180, 0, 120, 18, 180, 0, 120, 18); g.restore();
   glow(g, 240, 3, 44, '#ffd98a', 0.75 * k); glow(g, 240, 3, 120, '#ffb95a', 0.34 * k);
   glow(g, x, y, 10 + 24 * e, '#ff8a2a', 0.2 + 0.8 * e); if (e > 0.3) R(g, x - 1, y - 1, 3, 3, e > 0.8 ? '#ffffff' : '#ffe2a8');
   g.restore();
 };
-// Thin type is struck twice, so it holds on a small screen.
-function polyPrint(g, b, lines, x, y, lh, col, n) {
-  let left = n === undefined ? 1e9 : n;
-  lines.forEach((l, i) => { if (left > 0) for (let k = 0; k < 2; k++) txt(g, l, x + k, y + i * lh, 'mono', col, { n: left }); if (UI_LOG.on) uiLogText(l, x, y + i * lh, txtW(l, 'mono') + 1, 'mono', b, null, g); left -= l.length; });
-}
 PolyScene.prototype.drawSign = function (g, b, lines, cx, y, font, col, lh, n) { let left = n === undefined ? 1e9 : n; lines.forEach((l, i) => { if (left > 0) uiTxt(g, b, l, cx, y + i * lh, font, col, { align: 'c', n: left }); left -= l.length; }); };
 PolyScene.prototype.drawGlass = function (g) {                         // the small screen: what he asks in green, and under it what the machine says, in calm letters
   const st = this.st, q = this.at.screen, x = q[0] + 11, w = q[2] - 22, b = [q[0] + 4, q[1] + 3, q[2] - 8, q[3] - 6], d = st.cur >= 0 ? this.cfg.rounds[st.cur] : null, k = 1 - this.dark * 0.8, cx = q[0] + q[2] / 2;
   g.save(); g.beginPath(); g.rect(q[0], q[1], q[2], q[3]); g.clip();
   if (!REDUCED) { g.globalAlpha = 0.05 * k; R(g, q[0], q[1] + mod(G.t * 26, q[3] + 30) - 15, q[2], 14, '#a9ffb6'); }
+  g.globalAlpha = 0.16 * k; for (let y = q[1] + 1; y < q[1] + q[3]; y += 3) R(g, q[0], y, q[2], 1, '#000000');
   g.globalAlpha = k;
   if (st.done) this.drawSign(g, b, this.says('end'), cx, q[1] + 18, 'head', '#a9ffb6', 25, Math.floor(this.endT * 30));
   else if (d) this.drawTalk(g, b, d, x, w, q[1]);
+  else if (st.phase === 'rest' && !st.card && this.said) { g.globalAlpha = 0.45 * k; this.drawTalk(g, b, this.said, x, w, q[1]); }      // still up while he owns up to his knee
   else if (st.card === 'rules') {
-    const s = st.pt < 2.4 ? 0 : (st.pt < 4.9 ? 1 : 2), T = this.says(['calm', 'spike', 'knee'][s]), t0 = st.pt - [0.3, 2.4, 4.9][s];
+    const s = st.demo, T = this.says(['calm', 'spike', 'knee'][s]), t0 = st.pt - POLY_TRIAL[s] - (s ? 0 : 0.3);
     if (t0 > 0) { this.drawSign(g, b, T, cx + (s < 2 ? 12 : 0), q[1] + 18, 'head', ['#a9ffb6', '#ff8b96', '#ffcf86'][s], 25, Math.floor(t0 * 44)); if (s < 2) keycap(g, s ? 'B' : 'A', q[0] + 30, q[1] + 32); }
   } else if (st.card) {
     const back = st.card === 'again', s = back ? this.says('again') : this.says(st.wave === st.sets.length - 1 ? 'last' : 'faster');
@@ -478,9 +480,9 @@ PolyScene.prototype.drawGlass = function (g) {                         // the sm
   glow(g, cx, q[1] + q[3] / 2, 170, st.card === 'again' && st.phase === 'rest' ? '#ff3b4e' : '#8dff9e', 0.07 * k);
 };
 PolyScene.prototype.drawTalk = function (g, b, d, x, w, y0) {
-  const st = this.st, Q = this.wrap(d.q, 'mono', w - 2), A = this.wrap(d.a, 'body', w), n = st.phase === 'ask' ? this.typed : 1e9, yq = y0 + (Q.length > 1 ? 6 : 13), ya = y0 + (A.length > 1 ? 43 : 50), out = polyOut(st, d.a);
-  polyPrint(g, b, Q, x, yq, 15, st.phase === 'ask' ? '#a9ffb6' : '#6fcf8c', n);
-  if (st.phase === 'ask' && ((G.t * 7) | 0) % 2) { let left = this.typed, i = 0; while (i < Q.length - 1 && left > Q[i].length) left -= Q[i++].length; R(g, x + Math.min(left, Q[i].length) * 8 + 2, yq + i * 15, 7, 13, '#a9ffb6'); }
+  const st = this.st, Q = this.wrap(d.q, 'body', w), A = this.wrap(d.a, 'body', w), yq = y0 + (Q.length > 1 ? 5 : 12), ya = y0 + (A.length > 1 ? 44 : 51), out = st.phase === 'rest' ? 99 : polyOut(st, d.a), ask = st.phase === 'ask';
+  uiPara(g, b, Q, x, yq, 'body', ask ? '#a9ffb6' : '#63c081', { lh: 17, n: ask ? this.typed : 1e9 });
+  if (ask && ((G.t * 7) | 0) % 2) { let left = this.typed, i = 0; while (i < Q.length - 1 && left > Q[i].length) left -= Q[i++].length; R(g, x + txtW(Q[i].slice(0, left), 'body') + 2, yq + i * 17 + 1, 7, 13, '#a9ffb6'); }
   if (st.again[st.cur] && (st.phase === 'ask' || st.phase === 'think')) uiTxt(g, b, 'ASKED AGAIN', x + w, y0 + 66, 'ui', AMBER, { align: 'r' });
   if (st.phase === 'think' && st.pt > 0.15) for (let k = 0; k < 3; k++) if (mod(st.pt * 3.2, 4) > k + 0.5) R(g, x + 1 + k * 9, y0 + 54, 4, 4, '#ffcf86');
   if (UI_LOG.on) uiPara(g, b, A, x, ya, 'body', '#ffe7bd', { lh: 18, n: out });
@@ -490,13 +492,13 @@ PolyScene.prototype.drawTalk = function (g, b, d, x, w, y0) {
   if (!N.struck) { N.struck = true; sfx('scribble'); }
   A.forEach((l, i) => {                                                // a lie does not stay up: his marker goes through it
     const lw = txtW(l, 'body') + 10, m = Math.round(lw * clamp((st.pt - N.strike - i * 0.16) / 0.18, 0, 1));
-    for (let u = 0; u < m; u++) { const y = ya + i * 18 + 7 + Math.round(Math.sin(u * 0.07 + i) * 1.4 - u * 0.008); R(g, x - 5 + u, y, 1, 4, '#ff3b4e'); R(g, x - 5 + u, y + 3, 1, 1, '#9c1424'); }
+    for (let u = 0; u < m; u++) { const y = ya + i * 18 + 7 + Math.round(Math.sin(u * 0.07 + i) * 1.4 - u * 0.008); R(g, x - 5 + u, y, 1, 3, u % 9 === 4 ? '#c4202f' : '#ff3b4e'); }
   });
 };
 PolyScene.prototype.drawNote = function (g) {                          // the verdict, on a strip torn off the roll: his marker first, then what is on record
   const q = this.note, st = this.st;
   if (!q || this.noteT <= 0) return;
-  const k = 1 - Math.pow(1 - this.noteT, 3), w = POLY_NOTE[1], h = q.h, x = POLY_NOTE[0], y = Math.round(lerp(H + 8, H - 7 - h, k)), b = [x + 8, y + 4, w - 16, h - 8], S0 = this.strips || (this.strips = {});
+  const k = 1 - Math.pow(1 - this.noteT, 3), w = POLY_NOTE[1], h = q.h, x = POLY_NOTE[0], y = Math.round(lerp(H + 8, H - 7 - h, k)), b = [x + 8, Math.max(y, H - 83) + 4, w - 16, h - 8], S0 = this.strips || (this.strips = {});
   if (!S0[h]) { const c = S0[h] = uiPaper(w, h, { base: '#d2c5a2', torn: 4, seed: 9 + h, grain: 0.7, age: 18 }), p = c.getContext('2d'); p.globalCompositeOperation = 'source-atop'; p.globalAlpha = 0.5; for (let u = 6; u < w; u += 8) R(p, u, 0, 1, h, u % 40 === 6 ? '#a59a7e' : '#c0b390'); p.globalAlpha = 1; }
   uiPut(g, S0[h], x + w / 2, y + h / 2, { sh: 6 });
   uiTxt(g, b, q.head, x + 19, y + 7, 'hand', UI_MARK, { n: Math.floor((st.pt - q.wait) * 60) + 2 });
@@ -513,13 +515,13 @@ PolyScene.prototype.draw = function (ctx) {
   Weather.draw(ctx, 'dust', 0, G.t);
   this.drawGlass(ctx); this.drawVoice(ctx); FX.draw(ctx, 0);
   if (this.multT < 1.1 && polyMult(st) > 1) { const k = this.multT < 0.12 ? 1.6 - this.multT * 5 : 1; hudZoom(ctx, 38, 84, k, (a, c) => txt(ctx, 'x' + polyMult(st), a, c, 'big', maBlink(12) ? '#ffffff' : GOLD, { align: 'c', outline: '#3a0a12' })); }
-  const step = st.phase === 'rest' && st.card === 'rules' ? (st.pt < 2.4 ? 'A' : (st.pt < 4.9 ? 'B' : '')) : '', on = live && !REDUCED ? Math.round(Math.abs(Math.sin(G.t * 4)) * 1.4) : 0, lit = (k) => step === k || (this.hit.k === k && this.hit.t < 0.3);
+  const step = st.phase === 'rest' && st.card === 'rules' ? ['A', 'B', ''][st.demo] : '', on = live && !REDUCED ? Math.round(Math.abs(Math.sin(G.t * 4)) * 1.4) : 0, lit = (k) => step === k || (this.hit.k === k && this.hit.t < 0.3);
   if (!st.done && this.noteT <= 0) { maPrompt(ctx, 'B', 'LIE', 31, 240 - on, lit('B')); maPrompt(ctx, 'A', 'TRUE', 446, 240 - on, lit('A')); }
   this.pops.draw(ctx, 0);
   ctx.restore();
   this.drawNote(ctx);
   if (this.cap && this.noteT <= 0) this.cap.draw(ctx);
-  if (this.clean > 0 && st.done) txt(ctx, 'NOT ONE MISTAKE. +500', W / 2, 180, 'body', maBlink(8) ? '#ffffff' : GOLD, { align: 'c', outline: '#07060c' });
+  if (this.clean > 0 && st.done) txt(ctx, 'NOT ONE MISTAKE. +500', W / 2, 294, 'body', maBlink(8) ? '#ffffff' : GOLD, { align: 'c', outline: '#07060c' });
   drawHud(ctx, { hp: st.hp, maxHp: st.maxHp, score: ((G.run && G.run.score) || 0) + st.score, facts: maFactsFound(this.def), factsTotal: (this.def.facts || []).length, right: st.seen ? 'Q ' + Math.min(all, st.kos + st.trues + (st.phase === 'act' || st.done ? 0 : 1)) + '/' + all : '' });
   this.drawLamps(ctx);
   if (this.cleared > 0) drawClear(ctx, this.cleared, [['FACTS', maFactsFound(this.def) + '/' + (this.def.facts || []).length], ['LIES CAUGHT', st.kos + '/' + this.cfg.rounds.filter((d) => d.lie).length], ['BEST STREAK', st.best], ['MISTAKES', st.slips], ['TIME', fmtTime(this.time)]]);
@@ -532,7 +534,7 @@ HOOKS.polyTexts = (def) => {
   sc.setup(def, { hp: 3 });
   const st = sc.st, show = (o) => { Object.assign(st, o); sc.drawGlass(g); }, strip = (head, text) => { sc.note = sc.lines({ head: sc.says(head), text: text, wait: 0 }); sc.noteT = 1; sc.drawNote(g); };
   UI_LOG.on = true; UI_LOG.list = []; sc.endT = 9;
-  [[1, 'rules', 0], [4, 'rules', 0], [7, 'rules', 0], [2, 'set', 1], [2, 'set', 2], [2, 'again', 1]].forEach((q) => show({ phase: 'rest', cur: -1, pt: q[0], card: q[1], wave: q[2] }));
+  [[9, 'rules', 0, 0], [9, 'rules', 0, 1], [9, 'rules', 0, 2], [2, 'set', 1, 2], [2, 'set', 2, 2], [2, 'again', 1, 2]].forEach((q) => show({ phase: 'rest', cur: -1, pt: q[0], card: q[1], wave: q[2], demo: q[3] }));
   def.poly.rounds.forEach((d, i) => { show({ phase: 'wait', cur: i, pt: 9, again: {} }); if (d.lie) { strip('caught', d.why); strip('fooled', d.why); } });
   ['doubted', 'kneed', 'late'].forEach((k) => strip(k, sc.says(k + 'Text')));
   show({ phase: 'think', cur: 0, again: { 0: 1 } }); show({ done: true });

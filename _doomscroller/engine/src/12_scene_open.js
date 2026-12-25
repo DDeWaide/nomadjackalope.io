@@ -236,9 +236,9 @@ const TapeScene = {
     uiCue(this, 'flap', 0.32, () => sfx('tick', { rate: 0.7 }));
     uiCue(this, 'push', 0.46, () => uiSfx('thump', { vol: 0.5, rate: 1.25 }));
     uiCue(this, 'motor', 0.57, () => sfx('servo', { vol: 0.9, rate: 0.8 }));
-    uiCue(this, 'shut', TAPE_IN, () => { uiSfx('lamp', { rate: 0.85 }); sfx('bolt', { vol: 0.3, rate: 1.2 }); kick(2, 0.12); });
+    uiCue(this, 'shut', TAPE_IN, () => { uiSfx('lamp', { vol: 0.75, rate: 0.85 }); sfx('bolt', { vol: 0.3, rate: 1.2 }); kick(2, 0.12); });
     uiCue(this, 'roll', TAPE_ON, () => { sfx('glitch', { vol: 0.5, rate: 0.8 }); Post.glitch(0.6, 0.4); Post.set({ bloom: 0.34, vignette: 0.5, sat: 0.75 }); });
-    if (this.t > TAPE_ON) sfx('static', { vol: 0.6, hold: 0.2 });
+    if (this.t > TAPE_ON) sfx('static', { vol: 1.6, hold: 0.2 });
     if ((G.press.a || G.press.b || G.press.start) && this.t > 0.2) { setScene('coldopen', ColdOpenScene); return; }
     if (this.t >= TAPE_END) setScene('ident', IdentScene);
   },

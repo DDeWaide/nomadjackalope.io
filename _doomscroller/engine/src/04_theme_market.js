@@ -8,7 +8,7 @@
 (function () {
   const FAR = 864, MID = 2610, FF = 0.12, MF = 0.42, NEAR = { img: 'bg_market_mid', f: MF };
   // on the middle layer, x and y in its own pixels
-  const DOORS = [[68, 13, 8.2, 0], [233, 21, 15.5, 1]];                        // freezer doors that give up for a while: left edge, seconds a round, when
+  const DOORS = [[68, 13, 8.2], [233, 21, 15.5]];                              // freezer doors that give up for a while: left edge, seconds a round, when
   const DEAD = [121, 124, 46, 104];                                             // the door that is out for good: its picture covers the others
   const TUBES = [[148, 37], [1933, 32]], LIT = [92, 22, 111, 19], STUTTER = [1232, 25];
   const PANES = [[13, 40], [69, 40], [179, 40], [234, 40], [1571, 37], [1620, 44]];      // lit glass, y 128 to 224: left edge, width
@@ -78,7 +78,7 @@
       { part: 'lamp', every: 29, light: { dx: 1, dy: -73, r: 80, col: '#ffb347', p: 0.95, flicker: 0.04 } },
       { part: 'chest', every: 35, light: { dx: 0, dy: -50, r: 60, col: '#58d2ec', p: 0.62, flicker: 0.02 } },
       { part: 'kiosk', every: 39, light: { dx: 0, dy: -92, r: 36, col: '#ffb347', p: 0.75, flicker: 0 } },
-      { part: 'wet', every: 30 }, { part: 'display', every: 33 }, { part: 'compressor', every: 38 }, { part: 'pallet', every: 37 }, { part: 'baskets', every: 34 }, { part: 'tins', every: 37 },
+      { part: 'wet', every: 39 }, { part: 'display', every: 33 }, { part: 'compressor', every: 38 }, { part: 'pallet', every: 37 }, { part: 'baskets', every: 34 }, { part: 'tins', every: 37 },
       { part: 'box', every: 36 }, { part: 'crates', every: 41 }, { part: 'ladder', every: 46 }, { part: 'mop', every: 47 }, { part: 'tube', every: 52 }, { part: 'rocket', every: 62 },
     ],
     back(ctx, cam, t) {

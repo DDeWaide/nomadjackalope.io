@@ -13,10 +13,11 @@ A level fails when its average or its worst stretch costs over 20 percent more t
 Usage: test_speed.py <build dir> [--eps 7,8,9] [--base 5.2,2.1 | --ref FILE] [--passes 2] [--save FILE]
        --base  the old levels to measure as well (default: all of them)
        --ref   take the old levels from a file written by --save instead of measuring them again
-Record and build must belong together: build right before you run this. Ends with FAILS: n.
+Ends with FAILS: n.
 """
 import argparse
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -36,6 +37,7 @@ ap.add_argument("--save", default="")
 A = ap.parse_args()
 OLD, PARTS, SPAN = (1, 2, 3, 4, 5, 6), 12, 24
 fails = []
+os.environ["DS_BUILD"] = str(pathlib.Path(A.root).resolve() / "index.html")          # recorded runs fit the build, not the working tree
 
 START = """([ep, i, keys]) => { const D = window.__ds, G = D.G; D.useEpisode(D.EPISODES.find((e) => e.number === ep)); G.hero = D.EPISODE.heroes[0]; G.run = D.newRun(); G.t = 50; D.FX.seq = 0;
   const s = D.makeLevelScene(i); D.setScene(s[0], s[1]); G.held.l = G.held.r = G.held.j = G.held.t = false; window.__rp = { n: 0, keys: keys, sc: G.scene, sim: false }; }"""
@@ -126,7 +128,7 @@ with sync_playwright() as pw:
         wall.sort()
         q = {"ep": ep, "level": i + 1, "mode": mode, "name": name, "cpu": sum(c) / len(c), "worst": c[-1], "where": max(cost, key=cost.get), "wall": wall[len(wall) // 2] if wall else 0}
         rows.append(q)
-        note = "" if mode not in ("platform", "boss") or end["done"] else "  (the recorded run did not get to the end: build and sources differ)"
+        note = "" if mode not in ("platform", "boss") or end["done"] else "  (the scene did not play the recorded run to its end)"
         print("  ep%d level %d %-8s %-22s cpu %4.1f ms a frame, worst stretch %4.1f (no. %d of %d)   at 1/4: %5.1f ms%s" % (ep, i + 1, mode, name, q["cpu"], q["worst"], q["where"] + 1, len(spots), q["wall"], note), flush=True)
         if g.real_errors():
             print("    console:", g.real_errors()[:2], flush=True)

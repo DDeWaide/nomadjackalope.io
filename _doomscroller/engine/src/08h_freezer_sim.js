@@ -8,7 +8,7 @@
 // turns its back and sulks. The picture is in 16j_boss_freezer.js. The state
 // holds plain numbers only, so bots may copy it.
 // ---------------------------------------------------------------------------
-const FRZ_X = [48, 192], FRZ_FLOOR = 128, FRZ_EDGE = 12;         // its two places; how close he can come to the walls
+const FRZ_X = [45, 195], FRZ_FLOOR = 128, FRZ_EDGE = 12;         // its two places; how close he can come to the walls
 const FRZ_W = 58, FRZ_H = 38, FRZ_GAPE = 52;                     // its size, and its height with the lid jammed open
 const FRZ_ROOF = 36;                                             // where the tips of the icicles hang
 const FRZ_FLY = 0.94, FRZ_ARC = 66;                              // the leap: seconds in the air and how high

@@ -21,6 +21,7 @@ Usage: test_episode.py <build dir> <screenshot dir> --ep N [--heroes 0,1,2] [--o
 import argparse
 import concurrent.futures
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -59,8 +60,12 @@ def ok(cond, msg):
         fails.append(msg)
 
 
+def run_node(script, *args):                               # the modules come out of the build that is tested, not out of the working tree
+    return subprocess.run(["node", str(HERE / script), *map(str, args)], capture_output=True, text=True, env=dict(os.environ, DS_BUILD=str(ROOT / "index.html")))
+
+
 def node(*args):
-    r = subprocess.run(["node", str(HERE / "ds_sim.js"), *map(str, args)], capture_output=True, text=True)
+    r = run_node("ds_sim.js", *args)
     if r.returncode or not r.stdout.strip():
         return {"done": False, "note": "simulation crashed: " + (r.stderr or r.stdout)[:500], "bad": [r.stderr[:500]]}
     return json.loads(r.stdout.strip().splitlines()[-1])
@@ -101,7 +106,7 @@ if 2 in PARTS:
             elif mode in ("platform", "boss"):
                 ok(r.get("deaths", 9) <= 1, "level %d is fair to %s%s: %s wipeouts, %s hits" % (si + 1, EP["heroes"][h], {"noB": " without B", "onlyright": " who never stops"}.get(play, ""), r.get("deaths"), r.get("hits")))
     if any(m in ("platform", "boss") for m in LEVELS):
-        r = subprocess.run(["node", str(HERE / "test_beginner.js"), "--eps", str(A.ep)], capture_output=True, text=True)
+        r = run_node("test_beginner.js", "--eps", A.ep)
         rows = [x for x in r.stdout.splitlines() if x.startswith((" %d  " % A.ep, "ep level", "hardest", "  -"))]
         ok(r.returncode == 0, "no level is harder for a hurried beginner than the hardest old one\n     " + "\n     ".join(x[:200] for x in rows) + (r.stderr[-300:] if r.returncode else ""))
 
@@ -248,7 +253,7 @@ def beginners(pw):
         if mode not in ("platform", "boss"):
             continue
         for h in HEROES:
-            r = subprocess.run(["node", str(HERE / "test_beginner.js"), "--keys", str(A.ep), str(si + 1), str(h)], capture_output=True, text=True)
+            r = run_node("test_beginner.js", "--keys", A.ep, si + 1, h)
             q = json.loads(r.stdout) if r.stdout.startswith("{") else {}
             if not q.get("keys"):
                 ok(False, "level %d: no beginner gets through with %s %s" % (si + 1, EP["heroes"][h], (r.stderr or r.stdout)[-200:]))

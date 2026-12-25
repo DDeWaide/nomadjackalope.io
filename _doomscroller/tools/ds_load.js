@@ -1,5 +1,7 @@
 // Loads the engine's modules into Node, without a browser: nothing is drawn or heard, everything else is the real game.
-//   const api = require('./ds_load.js')(root)            root: a _doomscroller folder, this one if left out
+//   const api = require('./ds_load.js')(root)            root: a _doomscroller folder, this one if left out, or a built index.html
+// With DS_BUILD=<built index.html> in the environment the modules come out of that page instead of this folder: the tests use
+// it, so that they simulate what they show on screen even while somebody is editing.
 // A module that somebody has just broken is replaced by the last copy that worked (tools/build.py --dev keeps them in
 // /tmp/ds_last_good), so many people can work at once; api.STALE names it, and ds_sim.js --check reports it as a fault.
 const fs = require('fs'), path = require('path');
@@ -25,9 +27,23 @@ function pictures(root) {                                           // sizes and
   return art;
 }
 
+// The modules and the picture list of a page that tools/build.py has written.
+function fromPage(file) {
+  const page = fs.readFileSync(file, 'utf8'), parts = page.split(/^\/\/ ==== (\S+\.js)(?: [^\n]*)? ====$/m), mods = [], texts = [];
+  let art = {};
+  for (let i = 1; i < parts.length; i += 2) {
+    if (parts[i] === '00_manifest.js') art = JSON.parse(/const MANIFEST = (.*);/.exec(parts[i + 1])[1]).art;
+    else if (parts[i] !== '17_main.js') { mods.push(parts[i]); texts.push(parts[i + 1]); }
+  }
+  if (!mods.length) throw new Error(file + ' is not a page of this game');
+  return { mods: mods, texts: texts, art: art };
+}
+
 module.exports = function load(root) {
-  root = root || path.join(__dirname, '..');
-  const src = path.join(root, 'engine', 'src'), stale = [];
+  root = root || process.env.DS_BUILD || path.join(__dirname, '..');
+  const stale = [];
+  if (/\.html$/.test(root)) { const q = fromPage(root); return start(q.mods, q.texts, q.art, stale); }
+  const src = path.join(root, 'engine', 'src');
   const mods = fs.readdirSync(src).filter((f) => f.endsWith('.js') && f !== '17_main.js').sort();
   const texts = mods.map((f) => {
     const text = fs.readFileSync(path.join(src, f), 'utf8');
@@ -39,7 +55,10 @@ module.exports = function load(root) {
       return fs.readFileSync(old, 'utf8');
     }
   });
-  const js = 'const MANIFEST = ' + JSON.stringify({ files: {}, art: pictures(root) }) + ';\n' + texts.join('\n') +
+  return start(mods, texts, pictures(root), stale);
+};
+function start(mods, texts, art, stale) {
+  const js = 'const MANIFEST = ' + JSON.stringify({ files: {}, art: art }) + ';\n' + texts.join('\n') +
     '\nreturn { get EPISODE() { return EPISODE; }, tick() {}, foundCount: () => 0, ' + NAMES.map((n) => n + ": typeof " + n + " === 'undefined' ? undefined : " + n).join(', ') + ' };';
   const win = { matchMedia: () => ({ matches: false }) }, store = { getItem: () => null, setItem() {}, removeItem() {} };
   const doc = { createElement: () => blank, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], createTextNode: () => blank, addEventListener() {} };
@@ -53,4 +72,4 @@ module.exports = function load(root) {
   api.STALE = stale;
   api.TEXTS = {}; mods.forEach((f, i) => { api.TEXTS[f] = texts[i]; });
   return api;
-};
+}

@@ -160,4 +160,4 @@ function stepScreensDown(st, b, p, t0, dt) {
   }
 }
 
-BOSS_LOOKS.screens = { x: 120, y: -200, w: 0, h: 0, step: stepScreens, hint: 'TAPE THE OPEN EYE.', downFor: SCR_END.over, assets: ['boss_screens', 'reveal_asleep'] };
+BOSS_LOOKS.screens = { x: 120, y: -200, w: 0, h: 0, step: stepScreens, hint: 'TAPE THE OPEN EYE.', downFor: SCR_END.over, assets: ['boss_screens', 'reveal_asleep', 'rule_cams'] };

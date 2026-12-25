@@ -12,7 +12,7 @@ WAVE_RAMP.walkin = ['#0d2038', '#2b5c88', '#66a9d6', '#b9e8ff', '#ffffff'];
 function newFreezerView() {
   return { o: 0, ov: 0, sy: 1, syv: 0, ti: 0, tiv: 0, jx: 0, f: 0, tw: 0, hot: 0, dir: -1, sc: 1,       // lid (0 shut, 1 up) and squash and tilt, each on a spring; the frame to show
     led: '', temp: -18, was: -18, ledT: 0, hum: 0, warm: 0, off: 0, shiver: 0, tick: 0, puff: 0, hush: 0, lift: 0, dish: 0, push: 0, side: -1, sing: 0,
-    frost: new Float32Array(60), wet: [0, 0], drip: 0, ice: 0 };
+    frost: new Float32Array(60), wet: [0, 0], drip: 0, laugh: 0 };
 }
 const FRZ_REST = newFreezerView();
 function frzTemp(b) { return -18 + 3 * (b.maxHp - b.hp); }
@@ -83,7 +83,7 @@ function frzLed(q, s, x, y, w, h, col) {
 // ---- its feelings, once a frame ----------------------------------------------------------
 function frzSpring(F, k, v, to, st, damp, dt) { F[v] += ((to - F[k]) * st - F[v] * damp) * dt; F[k] += F[v] * dt; }
 function frzUpdate(sc, dt) {
-  const st = sc.st, b = st.boss, F = sc.frz || (sc.frz = newFreezerView()), t = G.t, ph = b.ph || 0, down = b.state === 'down', still = REDUCED ? 0 : 1, tell = b.wait > 0 ? clamp(b.t / b.wait, 0, 1) : 1, land = sc.B.land;
+  const st = sc.st, b = st.boss, p = st.p, F = sc.frz || (sc.frz = newFreezerView()), t = G.t, ph = b.ph || 0, down = b.state === 'down', still = REDUCED ? 0 : 1, tell = b.wait > 0 ? clamp(b.t / b.wait, 0, 1) : 1, land = sc.B.land;
   let o = 0, sy = 1, ti = 0, sh = 0, warm = 0, hum = 0.5, pitch = 0.6 + ph * 0.06, led = frzNum(F.temp), blink = false, scale = 1, anim = '', ai = 0, soft = false;
   if (dt > 0.05) dt = 0.05;
   F.dir = b.dir || -1; F.ledT += dt;
@@ -95,7 +95,10 @@ function frzUpdate(sc, dt) {
       if (b.t > 1 && b.t < 1.75) o = 0.16 + 0.03 * Math.sin(t * 7);
       if (b.t > 2) { sh = 1.2; o = still && ((t * 15) | 0) % 2 ? 0.05 : 0; pitch = 0.75; }
       break;
-    case 'idle': anim = 'idle'; ai = Math.floor(t * 12) % 16; sy = 1 + 0.012 * Math.sin(t * 4.4); if (ph === 2) sh = 0.5; break;
+    case 'idle':
+      if (Math.abs(p.x - b.x) < 52) { o = 0.13 + 0.04 * Math.sin(t * 31) * still; sh = 0.8; hum = 0.8; pitch += 0.2; }          // too close: it shows its teeth
+      else { anim = 'idle'; ai = Math.floor(t * 12) % 16; sy = 1 + 0.012 * Math.sin(t * 4.4); if (ph === 2) sh = 0.5; }
+      break;
     case 'words':
       if (b.n === 0) { sh = 0.8; o = still ? (((t * 15) | 0) % 2 ? 0.08 : 0) : 0.05; hum = 0.35; frzTeeth(F, dt, 0.5 + 0.5 * tell); } else o = 0.06;
       break;
@@ -129,6 +132,10 @@ function frzUpdate(sc, dt) {
     default: break;
   }
   if (down) { frzEnd(sc, F, b, dt); return; }
+  if (F.laugh > 0) {                                             // it got him: the lid claps
+    F.laugh -= dt;
+    if (!b.air && b.state !== 'dizzy' && b.state !== 'hurt' && b.state !== 'sulk' && !(b.state === 'slam' && b.n === 0)) { anim = ''; o = still ? (Math.sin(F.laugh * 34) > 0 ? 0.3 : 0) : 0.12; frzTeeth(F, dt, 0.8); }
+  }
   // the number: it jumps about before it settles on the new one
   if (F.ledT < 0.55 && b.state !== 'intro') { const n = Math.floor(F.ledT * 22); led = F.ledT < 0.12 ? frzNum(F.was) : (n % 2 ? frzNum(F.was + Math.round((F.temp - F.was) * hash01(n + b.hp * 7))) : ''); if (F.ledT > 0.42) led = frzNum(F.temp); }
   if (blink && ((t * 8) | 0) % 2) led = '';
@@ -183,6 +190,7 @@ function frzEnd(sc, F, b, dt) {
     const q = clamp((t - E.lid) / (E.open - E.lid), 0, 1);
     F.lift = q * q * (3 - 2 * q); F.o = F.lift; F.led = '';
     frzLid(F, F.lift, true);
+    for (let i = 0; i < 3; i++) if (F.sing === 0 && t > E.clunk + 0.22 + i * 0.3 && F.hush === i) { F.hush = i + 1; if (i !== 1) descSfx(['drip'], { vol: 0.7, rate: 1 - i * 0.12, pan: 0.3 - i * 0.3 }); }          // it is so quiet that one can hear it drip
     if (t < E.lid && t > E.lid - 0.3 && still) F.jx = ((t * 24) | 0) % 2 ? 1 : 0;                                   // it trembles once
     F.warm = clamp(F.lift * 1.5, 0, 1);
     F.dish = clamp((t - E.dish) / (E.up - E.dish), 0, 1);
@@ -198,8 +206,9 @@ function frzEnd(sc, F, b, dt) {
 function frzOn(sc, e) {
   const F = sc.frz || (sc.frz = newFreezerView()), k = e[0], x = e[1] * S, y = e[2] * S, q = e[3], b = sc.st.boss, pan = clamp((x - 240) / 300, -0.7, 0.7);
   switch (k) {
+    case 'hurt': case 'die': F.laugh = k === 'die' ? 1 : 0.62; return false;
     case 'tell':
-      if (q === 'slam') descSfx(['lid', 'metal_creak'], { vol: 0.8, rate: 0.8, pan: pan });
+      if (q === 'slam') descSfx(['lid_up', 'metal_creak'], { vol: 0.9, rate: 0.85, pan: pan });
       else if (q === 'peas') descSfx(['whoosh'], { vol: 0.45, rate: 0.55, pan: pan });
       else if (q !== 'words') descSfx(['servo', 'vent_warn'], { vol: 0.8, rate: 0.7, pan: pan });
       return true;
@@ -210,10 +219,10 @@ function frzOn(sc, e) {
       if (b.state === 'cross') { kick(11, 0.5); hitStop(0.05); for (let i = 0; i < 5; i++) fx('snow', 40 + i * 100, 46, { n: 2 }); }
       return false;
     case 'slam':
-      F.o = 0; F.ov = 4; F.syv -= 4.5; descSfx(['lid', 'slam']); descSfx(['slam', 'quake'], { vol: 0.8 }); kick(10, 0.45); hitStop(0.055); fx('ring', x, y, { r: 84, col: '#d9f4ff' });
+      F.o = 0; F.ov = 4; F.syv -= 4.5; descSfx(['lid', 'slam']); descSfx(['quake'], { vol: 0.45, rate: 1.3 }); kick(10, 0.45); hitStop(0.055); fx('ring', x, y, { r: 84, col: '#d9f4ff' });
       for (let i = 0; i < 9; i++) fx('snow', 26 + i * 54, 44, { n: 2, pow: 0.8 });
       return true;
-    case 'letgo': sfx('tick', { rate: 1.5, vol: 0.8, pan: pan }); fx('snow', x, 46, { n: 3, pow: 0.6 }); return true;
+    case 'letgo': descSfx(['letgo', 'tick'], { pan: pan }); fx('snow', x, 46, { n: 3, pow: 0.6 }); return true;
     case 'shatter':
       descSfx(['icicle', 'glass'], { vol: q ? 1 : 0.75, pan: pan }); fx('shard', x, y - 4, { n: q ? 14 : 9, pow: q ? 1.3 : 1 }); fx('snow', x, y - 2, { n: 4 }); kick(q ? 4 : 2, 0.12);
       if (q) { F.syv -= 3; fx('ring', x, y, { r: 40, col: '#ffffff' }); } else { const c = clamp(Math.floor(x / 8), 1, 58); F.frost[c] = F.frost[c - 1] = F.frost[c + 1] = 1; }
@@ -221,14 +230,14 @@ function frzOn(sc, e) {
     case 'bubble': F.ov += 30; F.syv += 1.4; return false;
     case 'spit': F.ov += 44; F.syv -= 2.2; descSfx(['bubble', 'toss'], { rate: 0.7, vol: 1.2, pan: pan }); descSfx(['toss'], { rate: 0.8 }); fx('shard', x, y, { n: 6, dir: q, col: ['#b7ff8a', '#7ed957', '#eafff0'], pow: 0.9 }); frzPuff(sc, b, 4, 1.3); kick(2, 0.1); return true;
     case 'dizzy':
-      F.o = 0.3; F.ov = 14; descSfx(['jam', 'glitch'], { vol: 1.1 }); descSfx(['steam', 'vent_steam'], { vol: 0.9, pan: pan }); sc.shout('NOW.', GOLD, 0.9); kick(3, 0.18);
+      F.o = 0.3; F.ov = 14; descSfx(['jam', 'glitch'], { vol: 1.1 }); descSfx(['lid_up'], { vol: 0.8, rate: 1.2, pan: pan }); descSfx(['steam', 'vent_steam'], { vol: 0.8, pan: pan }); sc.shout('NOW.', GOLD, 0.9); kick(3, 0.18);
       fx('spark', x + 40, b.y * S - 70, { n: 16, pow: 1.3 }); fx('ring', x, b.y * S - 62, { r: 66, col: GOLD }); return true;
-    case 'shut': F.o = 0.3; F.ov = -9; descSfx(['lid', 'door'], { vol: 0.8, rate: 1.1, pan: pan }); kick(2, 0.1); return true;
+    case 'shut': F.o = 0.3; F.ov = -9; descSfx(['lid', 'door'], { vol: 0.65, rate: 1.12, pan: pan }); kick(2, 0.1); return true;
     case 'bosshit': F.syv -= 3.4; F.tiv += b.dir * -2.6; fx('shard', x + b.dir * 20, b.y * S - 60, { n: 14, pow: 1.4 }); descSfx(['melt', 'steam'], { vol: 0.7, pan: pan }); return false;
     case 'score':                                                // what counts here is degrees
       if (q === '500') { const n = -18 + 3 * (b.maxHp - b.hp); Pops.pop(x, b.y * S - 112, frzNum(n) + '\u00b0', frzHeat(n), 2); return true; }
       return q === '5000';
-    case 'sulk': descSfx(['lid', 'door'], { vol: 0.5, rate: 1.3, pan: pan }); return true;
+    case 'sulk': descSfx(['lid', 'door'], { vol: 0.4, rate: 1.35, pan: pan }); return true;
     case 'phase':
       descSfx(['power_up'], { rate: 0.8 + 0.15 * q, vol: 0.9 }); sfx('bossjump', { rate: 0.7 }); Post.glitch(0.5, 0.3); kick(6, 0.45); flash('#bfefff', 0.2, 0.35); fx('ring', x, y, { r: 100, col: '#bfefff' });
       if (Post.set) Post.set({ bloom: 0.36, sat: 1.04 + 0.03 * q, tint: q > 1 ? [1.05, 1, 0.95] : [1.02, 1, 0.98] }); return true;
@@ -236,8 +245,8 @@ function frzOn(sc, e) {
     case 'bossdown': Pops.pop(x, b.y * S - 112, '+50\u00b0', '#ff7038', 2); return false;
     case 'hush': descSfx(['power_down'], { vol: 1.1 }); if (typeof ambience === 'function') ambience(null); Post.set({ bloom: 0.42, vignette: 0.55, sat: 0.9 }); return true;
     case 'lastcard': sc.checkBossFacts(); return true;
-    case 'clunk': descSfx(['lid', 'slam'], { vol: 0.7, rate: 0.9 }); kick(3, 0.2); F.syv -= 3; fx('shard', x - b.dir * 44, 252, { n: 8 }); fx('dust', x, 254, { n: 6, col: ['#a9cfe6', '#6f93ad'] }); return true;
-    case 'lidup': descSfx(['metal_creak'], { rate: 0.7, vol: 0.7 }); Post.set({ bloom: 0.4, vignette: 0.45, sat: 1.05, tint: [1.05, 1, 0.94] }); return true;
+    case 'clunk': descSfx(['lid', 'slam'], { vol: 0.6, rate: 0.85 }); kick(3, 0.2); F.syv -= 3; fx('shard', x - b.dir * 44, 252, { n: 8 }); fx('dust', x, 254, { n: 6, col: ['#a9cfe6', '#6f93ad'] }); return true;
+    case 'lidup': descSfx(['lid_up', 'metal_creak'], { rate: 0.75, vol: 0.9 }); Post.set({ bloom: 0.26, vignette: 0.42, sat: 1.05, tint: [1.04, 1, 0.95] }); return true;
     case 'dish': descSfx(['whoosh'], { rate: 0.5, vol: 0.35 }); return true;
     case 'ding': descSfx(['ding'], { vol: 0.9 }); fx('star', x, y, { n: 10, col: ['#ffffff', '#ffe2a8', '#ffd35a'] }); return true;
     default: return false;
@@ -268,7 +277,7 @@ function frzDraw(g, st, def, B, cam, t, sc) {
   const b = st.boss, F = (sc && sc.frz) || FRZ_REST, x = Math.round(b.x * S - cam) + F.jx, y = Math.round(b.y * S), up = clamp((256 - y) / 150, 0, 1), sh = footShade(144 - 50 * up);
   if (b.state === 'cross' && (b.air || b.t < b.wait) && b.n < (b.ph === 2 ? 2 : 1)) { const k = b.air ? clamp(b.t / FRZ_FLY, 0, 1) : 0.25 * clamp(b.t / b.wait, 0, 1), s = footShade(60 + 84 * k), mx = Math.round(b.mark * S - cam); g.globalAlpha = 0.3 + 0.6 * k; g.drawImage(s, mx - (s.width >> 1), 255); g.globalAlpha = 1; }
   g.globalAlpha = 1 - 0.55 * up; g.drawImage(sh, x - (sh.width >> 1), 255); if (!up) g.drawImage(sh, x - (sh.width >> 1), 256); g.globalAlpha = 1;
-  frzBody(g, F, x, y, b.flash > 0.1);
+  frzBody(g, F, x, y, b.flash > 0.15);
   // what has just come out of it is still in front of its lid
   if (b.state === 'peas') for (let i = 0; i < st.ents.length; i++) { const e = st.ents[i]; if (e.life > 8.45 && e.air && hasSheet('en_' + e.type)) { g.save(); g.beginPath(); g.rect(0, 0, W, y + FRZ_SPIT); g.clip(); drawSpr(g, 'en_' + e.type, 'hop', 0, Math.round(e.x * S - cam), Math.round(e.y * S), { flip: e.dir < 0, frame: e.vy < 0 ? 0 : 1 }); g.restore(); } }
   if (!b.air) for (let i = 0; i < 2; i++) fogBank(g, x - 104 + i * 34 + Math.sin(t * 0.7 + i * 2) * 8, 241 + i * 4, 176, 22, F.warm > 0.4 ? '#ffdcae' : '#c4e6ff', 0.16 + 0.05 * Math.sin(t * 1.1 + i));
@@ -451,7 +460,7 @@ function frzLabel(g, x, y, w, h, t) {                            // screen px, m
   for (let i = 0; i < wide; i += 2) for (let k = 0; k < h; k += 2) {        // what is still frozen over
     const px = edge + i, on = px - x0 - u, n = hash01(i * 13 + k * 71);
     if (on < -4 || (on < 8 && n > (on + 5) / 13)) continue;
-    g.fillStyle = n > 0.66 ? '#ffffff' : (n > 0.3 ? '#dcecf8' : '#b9d2e6'); g.fillRect(px, Math.round(y - h / 2) + k, 2, 2);
+    g.fillStyle = on < 4 ? '#e9f4fc' : (n > 0.7 ? '#c3d8e8' : (n > 0.35 ? '#a3bdd1' : '#86a3ba')); g.fillRect(px, Math.round(y - h / 2) + k, 2, 2);
   }
 }
 // The picture moves in until there is only him and the box. The same framing as the first lines of the ending, so the cut is not seen.
@@ -503,6 +512,7 @@ function frzTableau(g, t) {
   frzZoom(g, sc.c, F, bx * S, 99);
 }
 const FRZ_FRONT = THEMES.walkin.frontFx;
+{ const enter = EndingScene.prototype.enter; EndingScene.prototype.enter = function () { enter.call(this); if (this.room && this.room.look === 'freezer') ambience('basement'); }; }          // it is his own cellar he hears, not a shop
 { const room = EndingScene.prototype.drawRoom; EndingScene.prototype.drawRoom = function (g) { if (this.room.look === 'freezer' && hasSheet(FRZ_S)) frzTableau(g, this.t); else room.call(this, g); }; }
 { const T = THEMES.walkin, was = T.frontFx; T.frontFx = function (g, cam, t) { if (was) was.call(T, g, cam, t); frzFront(g); }; }
 

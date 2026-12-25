@@ -210,7 +210,7 @@ SignalScene.prototype.update = function (dt) {
   if (st.done) {
     const V = this.view, rest = V ? V.rest(this) : 1.7;                  // a view may have something to show before the card comes
     this.endT += dt;
-    if (!this.jingled && (!V || this.endT > V.jingle)) { this.jingled = true; stopSong(); playSong('clear'); }
+    if (!this.jingled && this.endT > (V ? Math.min(V.jingle, rest) : 0)) { this.jingled = true; stopSong(); playSong('clear'); }
     if (this.endT > rest) maClearStep(this, dt);
     if (this.endT > rest + 6.3 || (G.press.a && this.cleared > 1.2)) maFinish(this);
   }

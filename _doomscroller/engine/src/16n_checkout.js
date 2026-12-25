@@ -304,6 +304,7 @@ function coOn(sc, e) {
     case 'wrong': sc.why = e[1]; sc.whyDoc = e[2]; c.offLeft = left;
       if (e[1] === 'mine') c.beam = { t: 0, i: e[2], m: 1, good: false }; else if (e[1] === 'real') { c.slip = { t: 0, i: e[2], m: 1, good: false, left: left }; sc.hand = { t: 0 }; descSfx(['void', 'shred']); } else { sc.sting(); sfx('melt', { vol: 0.8 }); }
       return true;
+    case 'done': c.off = c.on; c.on = -1; coGo(c, 0.5); return false;
     default: return false;
   }
 }
@@ -508,7 +509,9 @@ function coFlights(g, sc) {
   const c = sc.co, P = c.P, hw = STAMP_W / 2, hh = STAMP_H / 2;
   sc.fly.forEach((f) => {                                             // to the bags: the thing grows small, its label smaller still
     const k = ease(f.t / 0.3), L = coLabel(sc, f.i), up = Math.sin(k * Math.PI) * 34, x = lerp(P.cx, f.x1, k), y = lerp(P.cy - hh - CO_UP + CO_H / 2, f.y1, k) - up, s = lerp(1, 0.4, k), r = f.r * k - 0.25 * Math.sin(k * 3);
-    const z = lerp(1, 0.13, k); g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(r); g.scale(s, s); coPiece(g, L, -CO_W / 2, -CO_H / 2, f.left, 6, 9, 1 - k); g.restore(); g.save(); g.translate(Math.round(x), Math.round(lerp(P.cy, f.y1 + 10, k) - up)); g.rotate(r); g.scale(z, z); g.drawImage(L.c, -hw, -hh); g.globalAlpha = 1 - k; coRime(g, -hw, -hh, f.i, f.left); g.restore();
+    const z = lerp(1, 0.13, k);
+    g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(r); g.scale(s, s); coPiece(g, L, -CO_W / 2, -CO_H / 2, f.left, 6, 9, 1 - k); g.restore();
+    g.save(); g.translate(Math.round(x), Math.round(lerp(P.cy, f.y1 + 10, k) - up)); g.rotate(r); g.scale(z, z); g.drawImage(L.c, -hw, -hh); g.globalAlpha = 1 - k; coRime(g, -hw, -hh, f.i, f.left); g.restore();
   });
   const s = c.slip;
   if (!s || (s.good && s.t > 0.57)) return;
@@ -531,7 +534,7 @@ function coHands(g, sc) {                                             // the lef
 // Seven bars to a digit, the unlit ones just visible.
 const CO_SEG = { 0: 63, 1: 6, 2: 91, 3: 79, 4: 102, 5: 109, 6: 125, 7: 7, 8: 127, 9: 111 }, CO_SEGS = [[1, 0, 6, 2], [6, 1, 2, 6], [6, 7, 2, 6], [1, 12, 6, 2], [0, 7, 2, 6], [0, 1, 2, 6], [1, 6, 6, 2]];
 function coDigit(g, ch, x, y, on, off) { const b = CO_SEG[ch] || 0; for (let k = 0; k < 7; k++) { const q = CO_SEGS[k]; R(g, x + q[0], y + q[1], q[2], q[3], b >> k & 1 ? on : off); } }
-function coBad(sc) { const c = sc.co; return sc.st.phase === 'why' && (sc.why === 'late' || (sc.why === 'mine' ? !c.beam || c.beam.hit : !c.slip || c.slip.on)); }
+function coBad(sc) { const c = sc.co; return sc.st.phase === 'why' && !sc.st.done && (sc.why === 'late' || (sc.why === 'mine' ? !c.beam || c.beam.hit : !c.slip || c.slip.on)); }
 function coTemp(v) { return v < 0 ? ['#7dffd9', '#0a2522', '#03110f'] : (v < 28 ? ['#ffd35a', '#2a2208', '#110d03'] : ['#ff7a4a', '#33130a', '#140603']); }          // its colour, the unlit bars, the glass
 function coShow(g, sc) {                                              // the customer's display: degrees, or a cry for help
   const c = sc.co, D = c.P.show, st = sc.st, w = D[2], h = D[3], v = Math.round(c.temp * 10) / 10, q = coTemp(v);
@@ -584,7 +587,7 @@ function coLaser(g, sc, b) {                                          // it runs
   if (!CO_BAND) { const c = CO_BAND = makeCanvas(STAMP_W + 12, 40), q = c.getContext('2d'); for (let r = 0; r < 40; r += 2) for (let x = 0; x < c.width; x += 2) { const v = Math.pow(r / 40, 2) * 6, k = Math.floor(v) + ((v % 1) * 16 > LDITHER[((x >> 1) & 3) + (((r >> 1) & 3) << 2)] ? 1 : 0); if (k > 0) { q.globalAlpha = k / 6; R(q, x, r, 2, 2, '#ff2a3c'); } } }
   maAdd(g, 0.09 * a, () => { g.fillStyle = '#ff2a3c'; for (let q = 0; q < 3; q++) { g.beginPath(); g.moveTo(gx - 26 + q * 9, S0[1] + 30); g.lineTo(gx + 26 - q * 9, S0[1] + 30); g.lineTo(x0 + STAMP_W + 6 - q * 26, y); g.lineTo(x0 - 6 + q * 26, y); g.closePath(); g.fill(); } });
   g.save(); g.beginPath(); g.rect(0, y0 - 60, W, H); g.clip(); maAdd(g, 0.62 * a * (hit ? 0.5 : 1), () => g.drawImage(CO_BAND, x0 - 6, y - 40)); g.restore();
-  if (hit && b.bar && b.t < CO_OFF) {                                                // white, red, white: the bars themselves light up and jump out
+  if (hit && b.bar && b.t < CO_OFF) {                                 // white, red, white: the bars themselves light up and jump out
     const q = clamp((b.t - CO_HIT) / (CO_OFF - CO_HIT), 0, 1), s = 1 + q * 0.6, w = Math.round(CO_BAR[2] * s), h = Math.round((CO_BAR[3] + 6) * s), bx = x0 + CO_BAR[0] + CO_BAR[2] / 2;
     R(g, x0 + CO_BAR[0] - 5, by - 11, CO_BAR[2] + 10, 22, maBlink(26) ? '#ffffff' : '#ff4a5c'); coBars(g, x0 + CO_BAR[0], by - 7, CO_BAR[2], CO_BAR[3], b.i < 0 ? 3 : b.i + 3, '#1c0408');
     maAdd(g, 0.9 * (1 - q), () => coBars(g, Math.round(bx - w / 2), Math.round(by - h / 2), w, h, b.i < 0 ? 3 : b.i + 3, '#ff6a74')); glow(g, bx, by, 80, '#ff5a6a', 0.7 * (1 - q));
@@ -615,7 +618,8 @@ function coAir(g, sc) {                                               // steam, 
   }
   if (c.on >= 0 && c.move >= c.moveD && !REDUCED) {                    // frost catches the lamp here and there
     const L = coLabel(sc, c.on), M = CO_MADE[L.kind].f, cut = (1 - coLeft(st)) * 255;
-    if (L.kind === 'box' && cut > 90 && G.t % 2.7 > 0.14) for (let k = 0; k < 2; k++) { const x = 154 + k * 7 + (G.t % 5.4 > 3 ? 2 : 0); R(g, P.cx - 100 + (L.flip ? CO_W - 2 - x : x), P.cy - STAMP_H / 2 - CO_UP + 51, 2, 2, '#e8b04a'); }          // what thaws, wakes
+    // what thaws, wakes: two lights in the gap of the box, for whoever waits long enough
+    if (L.kind === 'box' && cut > 90 && G.t % 2.7 > 0.14) for (let k = 0; k < 2; k++) { const x = 154 + k * 7 + (G.t % 5.4 > 3 ? 2 : 0); R(g, P.cx - 100 + (L.flip ? CO_W - 2 - x : x), P.cy - STAMP_H / 2 - CO_UP + 51, 2, 2, '#e8b04a'); }
     for (let k = 0; k < 6; k++) {
       const t = G.t * 1.7 + k / 6, n = Math.floor(t) * 6 + k, x = (hash01(n * 3) * CO_W) | 0, y = 26 + ((hash01(n * 5) * 52) | 0), r = Math.round(Math.sin((t % 1) * Math.PI) * 3), gx = P.cx - 100 + (L.flip ? CO_W - 1 - x : x), gy = P.cy - STAMP_H / 2 - CO_UP + y;
       if (M.m[y * CO_W + x] > cut + 30) { R(g, gx - r, gy, r * 2 + 1, 1, '#ffffff'); R(g, gx, gy - r, 1, r * 2 + 1, '#ffffff'); }
