@@ -6,7 +6,8 @@
    fingertips on the wood, the lantern's ring over the forefinger. Nothing here changes how lantern, stick or pointer move. */
 {
   const T = THREE, rad = Math.PI / 180, TILT = .42, CT = Math.cos(TILT), SF = Math.sin(TILT);
-  /* 24 numbers: the thumb's turn (a vector, degrees), its two joints; for each finger three bends and a spread; where in the hand the grip pose lies (mm) */
+  /* 24 numbers: the thumb's turn (a vector, degrees), its two joints; for each finger three bends and a spread; where in the hand the grip pose lies (mm).
+     at: the hold itself. Added to it: trig and grip as far as they are pressed, idle while the forefinger is off the trigger, loose while the thumb is off everything */
   const HOLD = {
     stick: { at: [4.4, -21.3, -13.2, 4, 3, 18.5, 11, 6, 8.1, 51, 69, 49, -14, 80, 64, 29, -14, 88, 79, 52, -14, 12, 72, -33], trig: [0, 2, 0, 0, 6, .8, 39.6, 25.4, 7.8, 1, 1, 2, 0, 1, 1, 2], grip: [0, 1, -1, 1, 5, 0, 1, 2, 0, 3, 5, 6, 0, 4, 5, 8, 0, 4, 6, 9], idle: [0, 0, 0, 0, 0, -9, -5, -3, 0], loose: [-3, -7, 7, -3, -4] },
     lamp: { at: [-5.2, 1.1, -7.1, 17.8, 27.2, 76, 66, 36, 5, 56, 74, 40, -1, 52, 72, 40, -3, 47, 66, 36, -4, -11.3, 92.6, -28], trig: [0, 0, 0, 2, 5, 0, 8, 12, 0, 1, 2, 2], grip: [0, 0, 0, 0, 3, 0, 2, 2, 0, 5, 9, 8, 0, 8, 12, 10, 0, 10, 14, 12], idle: [0], loose: [-2, -5, 5, -3, -5] },
@@ -25,9 +26,11 @@
   };
 
   GL.make = () => {
-    const S = VR.gloveShape(), paint = VR.glovePaint(S.F), geo = new T.BufferGeometry(), F32 = (a, n) => new T.Float32BufferAttribute(a, n); GL.S = S;
+    const S = VR.gloveShape(), paint = VR.glovePaint(S.F), geo = new T.BufferGeometry(), F32 = (a, n) => new T.Float32BufferAttribute(a, n);
     geo.setAttribute('position', F32(S.P, 3)); geo.setAttribute('normal', F32(S.N, 3)); geo.setAttribute('aF', F32(S.AF, 4)); geo.setAttribute('aW', F32(S.AW, 3)); geo.setAttribute('aX', F32(S.AX, 3)); geo.setAttribute('aS', F32(S.AS, 4)); geo.setIndex(S.I); geo.boundingSphere = new T.Sphere(new V3(0, .02, -.02), .23);
     GL.J = S.F.map(f => f.p.map(p => new V3(...p).multiplyScalar(.001))); GL.A = S.F.map(f => f.ax.map(a => new V3(...a))); GL.R = S.F.map(f => [f.r[0], f.r[2], f.r[4], f.r[5]].map(r => r * .001)); S.P = S.N = S.AF = S.AW = S.AX = S.AS = S.I = null;
+    /* of stick and pointer only the brass shines, not the wood */
+    for (const m of [wandMat, stickMat]) m.fragmentShader = m.fragmentShader.replace('step(.5, vC.r)', 'step(.4, vC.r - vC.b)');
     for (const h of hands) { if (h.stick) knob(h.stick); if (h.wand) birch(h.wand); } GL.h = [0, 1].map(i => { const m = new T.Mesh(geo, paint()); m.name = 'glove'; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 64.2; m.userData.vkR = -1; rigS.add(m); return { i, side: i ? 1 : -1, m, u: m.material.uniforms, cur: new Float32Array(N), want: new Float32Array(N), fresh: true, inv: new M4(), wr: new V3(), fq: new Q4(), fp: new V3(), shut: 0, pull: 0, idle: 0, loose: 0 }; });
     GL.h.forEach((H, i) => { shaded(hands[i].stick, H, 'stick', 0); shaded(hands[i].wand, H, 'rod', -.0815); });
   };
@@ -81,7 +84,7 @@
   /* the light where he stands */
   const light = { sky: new T.Color(), low: new T.Color(), amb: new T.Color(), warm: new T.Color(), moon: 0, rim: 1 }, mixC = (c, r, g, b, r2, g2, b2, k) => c.setRGB(r + (r2 - r) * k, g + (g2 - g) * k, b + (b2 - b) * k), flame = new V3(), sun = new V3(.40, .80, .50).normalize();
   const lights = god => {
-    const L = light, g = VR.cur; if (god) { /* night, from 0 to 1. In the forest and in the flight the winter is the night */ const n = g && g.id === 'fp' && g.G ? vrClamp(((g.G.winter || 0) - .3) * 1.6) : g && g.first && g.first.lamp ? vrClamp(g.first.lamp() * 1.1) : 1; mixC(L.sky, .58, .64, .74, .125, .170, .270, n); mixC(L.low, .20, .17, .13, .030, .036, .052, n); mixC(L.amb, .05, .045, .04, .012, .012, .016, n); L.warm.setRGB(1, .56, .24); L.moon = 1 - .25 * n; L.rim = .35 + .75 * n; }
+    const L = light, g = VR.cur; if (god) { /* night, from 0 to 1. In the forest and in the flight the winter is the night */ const n = g && g.id === 'fp' && g.G ? vrClamp(((g.G.winter || 0) - .3) * 1.6) : g && g.first && g.first.lamp ? vrClamp(g.first.lamp() * 1.1) : 1; if (g && g.id === 'fp') { /* the forest's golden autumn */ mixC(L.sky, .92, .66, .36, .145, .195, .305, n); mixC(L.low, .42, .20, .06, .042, .050, .072, n); } else { mixC(L.sky, .58, .62, .74, .145, .195, .305, n); mixC(L.low, .20, .17, .15, .042, .050, .072, n); } mixC(L.amb, .05, .04, .03, .012, .012, .016, n); L.warm.setRGB(1, .56, .24); L.moon = 1 - .25 * n; L.rim = .35 + .75 * n; }
     else { const U = Rm && Rm.uniforms, i = U && U.cIn ? U.cIn.value : null; L.sky.setRGB(.050, .046, .052); L.low.setRGB(.030, .020, .014); if (i) { L.low.r += i.x * .022; L.low.g += i.y * .022; L.low.b += i.z * .022; } L.amb.setRGB(.030, .020, .013); L.warm.setRGB(1, .58, .27); L.moon = 0; L.rim = 1.3; }
   };
   const lit = (H, god) => {
@@ -90,7 +93,7 @@
     { const c = Math.cos(-seen.yaw), s = Math.sin(-seen.yaw); u.uMoon.value.set(sun.x * c + sun.z * s, sun.y, -sun.x * s + sun.z * c).transformDirection(inv); }
     Q[3] = Q[7] = u.uL.value.w = 0;
     if (god && lamp.g.visible) { flame.set(0, LAMP_FLAME - .017, 0).applyMatrix4(lamp.g.matrix); flame.applyMatrix4(inv); u.uL.value.set(flame.x, flame.y, flame.z, lamp.u.uK.value * 2.9); }
-    if (!god) { const U = Rm && Rm.uniforms, f = U && U.uFl ? U.uFl.value : null, cand = U && U.cCand ? U.cCand.value.x / 3.3 : 1, up = U && U.cLamp ? U.cLamp.value.x / 6 : .7; _w.set(H.side * .72, .47, .34).applyMatrix4(inv); Q[0] = _w.x; Q[1] = _w.y; Q[2] = _w.z; Q[3] = 1.15 * cand; _w.set(0, 1.50, .92).applyMatrix4(inv); Q[4] = _w.x; Q[5] = _w.y; Q[6] = _w.z; Q[7] = 2.3 * up; }
+    if (!god) { const U = Rm && Rm.uniforms, cand = U && U.cCand ? U.cCand.value.x / 3.3 : 1, up = U && U.cLamp ? U.cLamp.value.x / 6 : .7; _w.set(H.side * .72, .47, .34).applyMatrix4(inv); Q[0] = _w.x; Q[1] = _w.y; Q[2] = _w.z; Q[3] = 1.15 * cand; _w.set(0, 1.50, .92).applyMatrix4(inv); Q[4] = _w.x; Q[5] = _w.y; Q[6] = _w.z; Q[7] = 2.3 * up; }
   };
 
   /* where a hand holds them, stick and pointer lie in its shade. Worked out once, for the hold they were made for */

@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '6b8aa33b', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'de02dec9', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -197,11 +197,37 @@ VR.shadeMaps = lights => {
   for (const l of lights) {
     if (!l.isDirectionalLight || !l.shadow) continue; const s = l.shadow, w = s.mapSize.x, h = s.mapSize.y;
     if (s.map && !s.map.depthTexture) { s.map.dispose(); s.map = null; }
-    if (!s.map) { const d = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.LinearFilter; d.compareFunction = THREE.LessEqualCompare; s.map = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d }); s.map.texture.name = l.name + '.shadowMap'; s.camera.updateProjectionMatrix(); VR.renderer.shadowMap.needsUpdate = true; }
+    if (!s.map) { const d = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.LinearFilter; d.compareFunction = THREE.LessEqualCompare; s.map = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d, ...(VR.light() ? { format: THREE.RedFormat } : { }) /* nobody reads its colours: on a headset of its own they need not be large */ }); s.map.texture.name = l.name + '.shadowMap'; s.camera.updateProjectionMatrix(); VR.renderer.shadowMap.needsUpdate = true; }
     if (!first) first = s.map.depthTexture;
   }
   if (first) VR.u.vrShadow.value = first;
 };
+
+/* ---------- A piece of snow, seen from close by ----------
+   2.6 metres square, made here once and used by both games (fp/zz_ground.js, kn/zz_land.js): soft lumps, grains, the dents of what fell from
+   the boughs, a few needles. Red and green: how steep it is, .502 is level, times VR.SNOW_STEEP * 2. Blue: how high. Alpha: .50 plain, above
+   .66 a crystal with a number of its own, below .3 a needle or a crumb of bark. */
+VR.SNOW_STEEP = 1.1;
+VR.snowFace = () => {
+  if (VR.snowFace.tex) return VR.snowFace.tex; const T = THREE, TAU = Math.PI * 2, S = 512, SM = VR.SNOW_STEEP, H = new Float32Array(S * S), A = new Uint8Array(S * S).fill(128); let s0 = 77123; const r = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647, m_ = 2.6 / S;
+  /* lumps: five sizes from half a metre down to two centimetres, each one round and without a direction */
+  for (const [n, a] of [[5, .052], [11, .021], [23, .0082], [53, .0030], [127, .0010]]) { const L = new Float32Array(n * n); for (let i = 0; i < L.length; i++) L[i] = r(); const X0 = new Int32Array(S), X1 = new Int32Array(S), F = new Float32Array(S); for (let i = 0; i < S; i++) { const u = i / S * n, k = Math.floor(u), f = u - k; X0[i] = k % n; X1[i] = (k + 1) % n; F[i] = f * f * f * (f * (f * 6 - 15) + 10); }
+    for (let y = 0, i = 0; y < S; y++) { const y0 = X0[y] * n, y1 = X1[y] * n, g = F[y]; for (let x = 0; x < S; x++, i++) { const f = F[x], p = L[y0 + X0[x]], q = L[y0 + X1[x]], u = L[y1 + X0[x]], v = L[y1 + X1[x]]; H[i] += a * (p + (q - p) * f + (u - p) * g + (p - q - u + v) * f * g); } } }
+  /* dents: a hole with a low rim, none of them quite round */
+  for (let i = 0; i < 17; i++) { const R = .012 + .034 * r() * r(), D = R * (.22 + .4 * r()), a = r() * TAU, w = .45 + .55 * r(), ca = Math.cos(a), sa = Math.sin(a), wob = r() * 9, cx = r() * S | 0, cy = r() * S | 0, k = Math.ceil(R * 3.4 / m_);
+    for (let y = -k; y <= k; y++) for (let x = -k; x <= k; x++) { if (Math.hypot(x, y) * m_ >= R * 3.4) continue; const u = (x * ca + y * sa) * m_, v = (y * ca - x * sa) * m_ / w, d = Math.hypot(u, v) * (1 + .16 * Math.sin(Math.atan2(v, u) * 3 + wob)); H[((cy + y + S) % S) * S + (cx + x + S) % S] += -D * Math.exp(-d * d / R / R) + D * .20 * Math.exp(-((d - R * 1.6) ** 2) / (R * R * .34)); } }
+  /* grains; crystals: one point in seventy has a number of its own */
+  for (let i = 0; i < H.length; i++) H[i] += (r() - .5) * .0016; for (let i = 0; i < A.length / 70; i++) A[r() * A.length | 0] = 170 + r() * 85;
+  /* needles and crumbs of bark, a little sunk in */
+  for (let i = 0; i < 46; i++) { let x = r() * S, y = r() * S; const a = r() * TAU, n = 3 + r() * 9, t = 20 + r() * 50; for (let k = 0; k < n; k++) { const j = ((y | 0) + S) % S * S + ((x | 0) + S) % S; A[j] = t; H[j] -= .001; x += Math.cos(a); y += Math.sin(a); } }
+  const o = new Uint8Array(S * S * 4), c8 = v => v < 0 ? 0 : v > 255 ? 255 : v; let lo = 9, hi = -9; for (const v of H) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { const a = H[y * S + (x + 1) % S] - H[y * S + (x + S - 1) % S], b = H[(y + 1) % S * S + x] - H[(y + S - 1) % S * S + x]; o[i * 4] = c8(128 + a / m_ / 2 / SM * 127); o[i * 4 + 1] = c8(128 + b / m_ / 2 / SM * 127); o[i * 4 + 2] = (H[i] - lo) / (hi - lo) * 255; o[i * 4 + 3] = A[i]; }
+  const t = VR.snowFace.tex = new T.DataTexture(o, S, S, T.RGBAFormat, T.UnsignedByteType); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.colorSpace = T.NoColorSpace; t.flipY = false; t.needsUpdate = true; return t;
+};
+/* the two looks, for a shader that has a point vPOS on the ground: k1_, k2_ (as above) and sl_, how the surface leans there */
+VR.SNOW_LOOK = p => `vec4 k1_ = texture2D(uCru, ${p} * .385), k2_ = texture2D(uCru, mat2(.8, .6, -.6, .8) * ${p} * 1.27 + .37); vec2 sa_ = (k1_.rg - .502) * ${(2 * VR.SNOW_STEEP).toFixed(2)}, sb_ = (k2_.rg - .502) * ${(2 * VR.SNOW_STEEP).toFixed(2)}, sl_ = sa_ * 1.15 + vec2(sb_.x * .8 - sb_.y * .6, sb_.x * .6 + sb_.y * .8) * .55;`;
+/* crystals that flash one by one as the head moves. ev: the way to the eyes, dv: how far they are. Gives how bright */
+VR.SNOW_GLINT = `float snowGlint(vec4 k1, vec4 k2, vec3 ev, float dv) { float a = max(k2.a - .60, 0.) * 2.5, b = max(k1.a - .60, 0.) * 2.5, s = abs(sin(a * 91. + dot(ev, vec3(31., 57., 43.)))), t = abs(sin(b * 77. + dot(ev, vec3(43., 37., 59.)))); s *= s; s *= s; s *= s; t *= t; t *= t; t *= t; return smoothstep(.02, .30, a) * s * smoothstep(5., 1., dv) * 2.4 + smoothstep(.02, .30, b) * t * smoothstep(12., 2., dv) * 2.; }`;
 
 /* ---------- Pictures packed for the graphics chip ----------
    A picture is small on its way here and four bytes a pixel once it lies in the graphics memory. The headset's chip can also
@@ -661,7 +687,7 @@ const flatIn = { keys: {}, x: .5, y: .5, down: 0, click: 0, alt: 0, drag: null }
 let aimHand = 1; const ray0 = { o: new V3(), d: new V3() }, rayW = { o: new V3(), d: new V3() };
 
 /* the pointer: a birch wand with a brass tip, and a thread of light to what it touches */
-const wandMat = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color() } }, vertexShader: 'attribute vec3 color; varying vec3 vC, vN, vV; void main(){ vC = color; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying vec3 vC, vN, vV; void main(){ vec3 n = normalize(vN); float d = .34 + .5 * max(dot(n, normalize(vec3(.4, .8, .5))), 0.) + .25 * max(n.x, 0.); float s = pow(max(dot(reflect(-normalize(vV), n), normalize(vec3(.3, .75, .55))), 0.), 24.); gl_FragColor = vec4(vC * d + vec3(1., .82, .5) * s * step(.4, vC.r - vC.b) * .6, 1.); }' });
+const wandMat = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color() } }, vertexShader: 'attribute vec3 color; varying vec3 vC, vN, vV; void main(){ vC = color; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying vec3 vC, vN, vV; void main(){ vec3 n = normalize(vN); float d = .34 + .5 * max(dot(n, normalize(vec3(.4, .8, .5))), 0.) + .25 * max(n.x, 0.); float s = pow(max(dot(reflect(-normalize(vV), n), normalize(vec3(.3, .75, .55))), 0.), 24.); gl_FragColor = vec4(vC * d + vec3(1., .82, .5) * s * step(.5, vC.r) * .6, 1.); }' });
 wandMat.userData.vr = false;
 const beadMat = new THREE.MeshBasicMaterial({ color: 0xffdc96, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .9 }); beadMat.userData.vr = false;
 function makeWand() {
@@ -752,7 +778,7 @@ const lampMesh = () => {
 /* the light in the air round it, and a breath of it on the four panes */
 const lampGlow = () => { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: lamp.u, vertexShader: 'varying vec2 vU; void main(){ vU = position.xy; vec4 c = viewMatrix * modelMatrix * vec4(0., 0., 0., 1.); float s = length(modelMatrix[1].xyz); vec2 u = (viewMatrix * modelMatrix[1]).xy / s; c.xy += position.xy * .19 * s; c.z += (.010 - .34 * max(dot(position.xy, u), 0.)) * s; /* its upper part leans back, behind the roof */ gl_Position = projectionMatrix * c; }', fragmentShader: 'varying vec2 vU; uniform float uK; void main(){ float d = length(vU); float a = pow(max(1. - d, 0.), 3.) * .62 + exp(-d * d * 130.) * .85; gl_FragColor = vec4(mix(vec3(1., .52, .18), vec3(1., .80, .48), exp(-d * d * 240.)) * a * uK, 1.); }' }); m.userData.vr = false; const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 12, 12), m); o.position.y = LAMP_FLAME - .017; o.name = 'lantern glow'; o.frustumCulled = false; o.renderOrder = 64.5; return o; };
 
-lamp.g.matrixAutoUpdate = false; lamp.g.visible = false; lamp.g.name = 'lamp'; rigS.add(lamp.g); lamp.g.add(lampMesh(), lampGlow());
+lamp.g.matrixAutoUpdate = false; lamp.g.visible = false; lamp.g.name = 'lamp'; rigS.add(lamp.g); if (VR.pickTier().id === 'high') lamp.g.add(lampMesh(), lampGlow());   /* a headset on its own never sees it (51_alone.js) */
 
 const _l1 = new V3(), _l2 = new V3(), _l3 = new V3(), _lq = new Q4(), DOWN = new V3(0, -1, 0);
 /* how strongly it lights: a game may say (first.lamp()), by night all of it */
@@ -865,7 +891,7 @@ VR.gloveShape = () => {
   const P = [], N = [], AF = [], AW = [], AX = [], AS = [], I = [];
   /* kinds: 0 leather, 1 linen, 2 coat, 3 braid, 4 brass, 5 a seam that stands out, 6 the strap */
   const put = (p, n, kind, s, w) => { const k = w || skin(p[0], p[1], p[2]); P.push(...p); N.push(...n); AF.push(k.a, k.b, k.k, k.w0); AW.push(...k.w); AX.push(...k.x); const q = s || k.s; AS.push(q[0], q[1], q[2], kind); return P.length / 3 - 1; };
-  const h = 3.2, lo = [-90, -34, -48], nx = 49, ny = 81, nz = 25, val = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k), at = new Int32Array(nx * ny * nz).fill(-1);
+  const h = 3.4, lo = [-90, -34, -48], nx = 47, ny = 77, nz = 24, val = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k), at = new Int32Array(nx * ny * nz).fill(-1);
   for (let k = 0; k < nz; k += 4) for (let j = 0; j < ny; j += 4) for (let i = 0; i < nx; i += 4) { /* far from the skin one look is enough for a whole block */
     const m = D(lo[0] + (i + 1.5) * h, lo[1] + (j + 1.5) * h, lo[2] + (k + 1.5) * h), far = Math.abs(m) > 13; for (let c = k; c < Math.min(nz, k + 4); c++) for (let b = j; b < Math.min(ny, j + 4); b++) for (let a = i; a < Math.min(nx, i + 4); a++) val[id(a, b, c)] = far ? m : D(lo[0] + a * h, lo[1] + b * h, lo[2] + c * h); }
   const ED = []; for (let a = 0; a < 8; a++) for (const b of [1, 2, 4]) if (!(a & b)) ED.push([a, a | b]);
@@ -918,7 +944,8 @@ VR.gloveShape = () => {
    fingertips on the wood, the lantern's ring over the forefinger. Nothing here changes how lantern, stick or pointer move. */
 {
   const T = THREE, rad = Math.PI / 180, TILT = .42, CT = Math.cos(TILT), SF = Math.sin(TILT);
-  /* 24 numbers: the thumb's turn (a vector, degrees), its two joints; for each finger three bends and a spread; where in the hand the grip pose lies (mm) */
+  /* 24 numbers: the thumb's turn (a vector, degrees), its two joints; for each finger three bends and a spread; where in the hand the grip pose lies (mm).
+     at: the hold itself. Added to it: trig and grip as far as they are pressed, idle while the forefinger is off the trigger, loose while the thumb is off everything */
   const HOLD = {
     stick: { at: [4.4, -21.3, -13.2, 4, 3, 18.5, 11, 6, 8.1, 51, 69, 49, -14, 80, 64, 29, -14, 88, 79, 52, -14, 12, 72, -33], trig: [0, 2, 0, 0, 6, .8, 39.6, 25.4, 7.8, 1, 1, 2, 0, 1, 1, 2], grip: [0, 1, -1, 1, 5, 0, 1, 2, 0, 3, 5, 6, 0, 4, 5, 8, 0, 4, 6, 9], idle: [0, 0, 0, 0, 0, -9, -5, -3, 0], loose: [-3, -7, 7, -3, -4] },
     lamp: { at: [-5.2, 1.1, -7.1, 17.8, 27.2, 76, 66, 36, 5, 56, 74, 40, -1, 52, 72, 40, -3, 47, 66, 36, -4, -11.3, 92.6, -28], trig: [0, 0, 0, 2, 5, 0, 8, 12, 0, 1, 2, 2], grip: [0, 0, 0, 0, 3, 0, 2, 2, 0, 5, 9, 8, 0, 8, 12, 10, 0, 10, 14, 12], idle: [0], loose: [-2, -5, 5, -3, -5] },
@@ -937,9 +964,11 @@ VR.gloveShape = () => {
   };
 
   GL.make = () => {
-    const S = VR.gloveShape(), paint = VR.glovePaint(S.F), geo = new T.BufferGeometry(), F32 = (a, n) => new T.Float32BufferAttribute(a, n); GL.S = S;
+    const S = VR.gloveShape(), paint = VR.glovePaint(S.F), geo = new T.BufferGeometry(), F32 = (a, n) => new T.Float32BufferAttribute(a, n);
     geo.setAttribute('position', F32(S.P, 3)); geo.setAttribute('normal', F32(S.N, 3)); geo.setAttribute('aF', F32(S.AF, 4)); geo.setAttribute('aW', F32(S.AW, 3)); geo.setAttribute('aX', F32(S.AX, 3)); geo.setAttribute('aS', F32(S.AS, 4)); geo.setIndex(S.I); geo.boundingSphere = new T.Sphere(new V3(0, .02, -.02), .23);
     GL.J = S.F.map(f => f.p.map(p => new V3(...p).multiplyScalar(.001))); GL.A = S.F.map(f => f.ax.map(a => new V3(...a))); GL.R = S.F.map(f => [f.r[0], f.r[2], f.r[4], f.r[5]].map(r => r * .001)); S.P = S.N = S.AF = S.AW = S.AX = S.AS = S.I = null;
+    /* of stick and pointer only the brass shines, not the wood */
+    for (const m of [wandMat, stickMat]) m.fragmentShader = m.fragmentShader.replace('step(.5, vC.r)', 'step(.4, vC.r - vC.b)');
     for (const h of hands) { if (h.stick) knob(h.stick); if (h.wand) birch(h.wand); } GL.h = [0, 1].map(i => { const m = new T.Mesh(geo, paint()); m.name = 'glove'; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 64.2; m.userData.vkR = -1; rigS.add(m); return { i, side: i ? 1 : -1, m, u: m.material.uniforms, cur: new Float32Array(N), want: new Float32Array(N), fresh: true, inv: new M4(), wr: new V3(), fq: new Q4(), fp: new V3(), shut: 0, pull: 0, idle: 0, loose: 0 }; });
     GL.h.forEach((H, i) => { shaded(hands[i].stick, H, 'stick', 0); shaded(hands[i].wand, H, 'rod', -.0815); });
   };
@@ -993,7 +1022,7 @@ VR.gloveShape = () => {
   /* the light where he stands */
   const light = { sky: new T.Color(), low: new T.Color(), amb: new T.Color(), warm: new T.Color(), moon: 0, rim: 1 }, mixC = (c, r, g, b, r2, g2, b2, k) => c.setRGB(r + (r2 - r) * k, g + (g2 - g) * k, b + (b2 - b) * k), flame = new V3(), sun = new V3(.40, .80, .50).normalize();
   const lights = god => {
-    const L = light, g = VR.cur; if (god) { /* night, from 0 to 1. In the forest and in the flight the winter is the night */ const n = g && g.id === 'fp' && g.G ? vrClamp(((g.G.winter || 0) - .3) * 1.6) : g && g.first && g.first.lamp ? vrClamp(g.first.lamp() * 1.1) : 1; mixC(L.sky, .58, .64, .74, .125, .170, .270, n); mixC(L.low, .20, .17, .13, .030, .036, .052, n); mixC(L.amb, .05, .045, .04, .012, .012, .016, n); L.warm.setRGB(1, .56, .24); L.moon = 1 - .25 * n; L.rim = .35 + .75 * n; }
+    const L = light, g = VR.cur; if (god) { /* night, from 0 to 1. In the forest and in the flight the winter is the night */ const n = g && g.id === 'fp' && g.G ? vrClamp(((g.G.winter || 0) - .3) * 1.6) : g && g.first && g.first.lamp ? vrClamp(g.first.lamp() * 1.1) : 1; if (g && g.id === 'fp') { /* the forest's golden autumn */ mixC(L.sky, .92, .66, .36, .145, .195, .305, n); mixC(L.low, .42, .20, .06, .042, .050, .072, n); } else { mixC(L.sky, .58, .62, .74, .145, .195, .305, n); mixC(L.low, .20, .17, .15, .042, .050, .072, n); } mixC(L.amb, .05, .04, .03, .012, .012, .016, n); L.warm.setRGB(1, .56, .24); L.moon = 1 - .25 * n; L.rim = .35 + .75 * n; }
     else { const U = Rm && Rm.uniforms, i = U && U.cIn ? U.cIn.value : null; L.sky.setRGB(.050, .046, .052); L.low.setRGB(.030, .020, .014); if (i) { L.low.r += i.x * .022; L.low.g += i.y * .022; L.low.b += i.z * .022; } L.amb.setRGB(.030, .020, .013); L.warm.setRGB(1, .58, .27); L.moon = 0; L.rim = 1.3; }
   };
   const lit = (H, god) => {
@@ -1002,7 +1031,7 @@ VR.gloveShape = () => {
     { const c = Math.cos(-seen.yaw), s = Math.sin(-seen.yaw); u.uMoon.value.set(sun.x * c + sun.z * s, sun.y, -sun.x * s + sun.z * c).transformDirection(inv); }
     Q[3] = Q[7] = u.uL.value.w = 0;
     if (god && lamp.g.visible) { flame.set(0, LAMP_FLAME - .017, 0).applyMatrix4(lamp.g.matrix); flame.applyMatrix4(inv); u.uL.value.set(flame.x, flame.y, flame.z, lamp.u.uK.value * 2.9); }
-    if (!god) { const U = Rm && Rm.uniforms, f = U && U.uFl ? U.uFl.value : null, cand = U && U.cCand ? U.cCand.value.x / 3.3 : 1, up = U && U.cLamp ? U.cLamp.value.x / 6 : .7; _w.set(H.side * .72, .47, .34).applyMatrix4(inv); Q[0] = _w.x; Q[1] = _w.y; Q[2] = _w.z; Q[3] = 1.15 * cand; _w.set(0, 1.50, .92).applyMatrix4(inv); Q[4] = _w.x; Q[5] = _w.y; Q[6] = _w.z; Q[7] = 2.3 * up; }
+    if (!god) { const U = Rm && Rm.uniforms, cand = U && U.cCand ? U.cCand.value.x / 3.3 : 1, up = U && U.cLamp ? U.cLamp.value.x / 6 : .7; _w.set(H.side * .72, .47, .34).applyMatrix4(inv); Q[0] = _w.x; Q[1] = _w.y; Q[2] = _w.z; Q[3] = 1.15 * cand; _w.set(0, 1.50, .92).applyMatrix4(inv); Q[4] = _w.x; Q[5] = _w.y; Q[6] = _w.z; Q[7] = 2.3 * up; }
   };
 
   /* where a hand holds them, stick and pointer lie in its shade. Worked out once, for the hold they were made for */
@@ -1115,9 +1144,9 @@ VR.glovePaint = F => {
       } else if (kind == 2) {
         float y = vS.x; slope += (X * gs.x + Y * gs.y + Z * gs.z) * .5; alb = mix(vec3(.030, .0095, .0120), vec3(.054, .018, .019), bl) * (.70 + .6 * gh); ro = .92; f0 = .02; sheen = .16; alpha = smoothstep(-178., -92., y); alpha *= alpha; ao *= smoothstep(-29.8, -33., y) * .55 + .45;
       } else if (kind == 3) {
-        float y = vS.x, t = vS.y, m = y > -43.5 ? 1. : 0., q = m > .5 ? abs(y + 39.2) : (y + 46.2) * .8, x = t * 92. + q * 2.6, h = .5 + .5 * cos(x); slope += Y * sin(x) * (m > .5 ? sign(y + 39.2) : 1.) * .42 + normalize(cross(n, Y)) * sin(x) * -.42; alb = mix(vec3(.17, .085, .020), vec3(.66, .42, .13), h) * (.8 + .3 * bl); alb *= m > .5 ? 1. - .55 * smoothstep(.35, .05, q) : 1.; f0 = .42; tint = vec3(1., .74, .36); ro = .40 - .08 * h; ao *= .55 + .45 * h;
+        float y = vS.x, t = vS.y, m = y > -43.5 ? 1. : 0., q = m > .5 ? abs(y + 39.2) : (y + 46.2) * .8, x = t * 92. + q * 2.6, h = .5 + .5 * cos(x); slope += Y * sin(x) * (m > .5 ? sign(y + 39.2) : 1.) * .42 + normalize(cross(n, Y)) * sin(x) * -.42; alb = mix(vec3(.19, .080, .014), vec3(.78, .43, .085), h) * (.8 + .3 * bl); alb *= m > .5 ? 1. - .55 * smoothstep(.35, .05, q) : 1.; f0 = .42; tint = vec3(1.05, .66, .22); ro = .40 - .08 * h; ao *= .55 + .45 * h;
       } else if (kind == 7) { alb = vec3(.004, .002, .003); ro = 1.; f0 = 0.; ao = 0.;
-      } else { float q = vS.x; alb = mix(vec3(.50, .30, .095), vec3(.62, .40, .14), bl) * (1. - .5 * smoothstep(2.6, 3.3, q) * smoothstep(4., 3.5, q)); f0 = .55; tint = vec3(1., .78, .42); ro = .25 + .25 * bl; }
+      } else { float q = vS.x; alb = mix(vec3(.62, .33, .070), vec3(.74, .42, .095), bl) * (1. - .5 * smoothstep(2.6, 3.3, q) * smoothstep(4., 3.5, q)); f0 = .55; tint = vec3(1.05, .69, .25); ro = .25 + .25 * bl; }
       n = normalize(n - (slope - n * dot(slope, n)));
       float nv = max(dot(n, v), 0.), up = dot(n, uUp), sp, sky = vH.x * .65 + .35; vec3 dif = vec3(0.), spe = vec3(0.), l; float wrap = kind == 2 ? .35 : kind == 1 ? .28 : .12;
       if (uL.w > .003) { l = uL.xyz - vP; float d = length(l); l /= d; float I = uL.w / (1. + d * d * 13.); dif += lamp(n, v, l, ro, f0, wrap, sp) * uWarm * I * vO.y; spe += uWarm * sp * I * vO.y * (kind == 0 ? .6 : 1.); dif += uWarm * I * .10 * ao * (.6 + .4 * dot(n, l)); }
@@ -1197,7 +1226,7 @@ function railKN(h, env) {
   const k = UIK.kn, R = ui.rail, sack = VR.icon(env, '#sack svg', 'kn-sack'), hp = Math.ceil((h.hp || 0) / 10), t = Math.round((h.t || 0) * 180), left = h.total - h.kids, line = h.end ? '' : h.hint || h.goal || (h.room >= 0 ? 'Smash what hides them, then into the sack' : left > 1 ? left + ' children still in their beds' : left ? 'One child still in its bed' : 'All of them. Out by the gate');
   R.draw(JSON.stringify([h.kids, h.total, hp, t, line, h.act2, icons()]), (g, W, H) => {
     const p = H * .06, ph = H - p * 2; plaque(g, p, p, W * .17, ph, ph * .16, k); pic(g, sack, p + ph * .1, p + ph * .08, ph * .84); words(g, String(h.kids), p + ph * 1.06, p + ph * .43, F_(k, ph * .64, 1), k.ink); words(g, 'of ' + h.total, p + ph * 1.08, p + ph * .83, F_(k, ph * .25, 0), k.dim);
-    const x0 = W * .18, w = W * .22; plaque(g, x0, p, w, ph, ph * .16, k); for (let i = 0; i < 10; i++) { const cx = x0 + w * (.075 + i * .0945), on = i < hp, by = p + ph * .82, cw = w * .05; g.fillStyle = on ? '#f4e6c8' : '#5c5a58'; g.fillRect(cx - cw / 2, by - ph * .36, cw, ph * .36); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(cx + cw * .15, by - ph * .36, cw * .35, ph * .36); if (on) { const q = g.createRadialGradient(cx, by - ph * .5, 1, cx, by - ph * .5, ph * .2); q.addColorStop(0, 'rgba(255,236,170,1)'); q.addColorStop(.35, 'rgba(255,160,50,.75)'); q.addColorStop(1, 'rgba(255,110,20,0)'); g.fillStyle = q; g.fillRect(cx - ph * .2, by - ph * .72, ph * .4, ph * .44); g.fillStyle = '#fff6d2'; g.beginPath(); g.ellipse(cx, by - ph * .47, cw * .28, ph * .1, 0, 0, 7); g.fill(); } }
+    const x0 = W * .18, w = W * .22; plaque(g, x0, p, w, ph, ph * .16, k); for (let i = 0; i < 10; i++) { const cx = x0 + w * (.075 + i * .0945), on = i < hp, by = p + ph * .82, cw = w * .05; VR.inkCandle(g, cx, by, cw, ph * .36, on, i); /* 17_fire.js */ }
     const x1 = W * .408, w1 = W * .44; plaque(g, x1, p, w1, ph, ph * .16, k); para(g, line, x1 + w1 / 2, p + ph * .52, w1 * .94, ph * .38, k, k.ink, { al: 'center', it: 1 });
     const xd = W * .857; plaque(g, xd, p, W - xd - p, ph, ph * .16, k); const cx = xd + ph * .5, cy = p + ph * .5, r = ph * .38; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = '#0c1a38'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#c9a15a'; g.stroke(); g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r * .86, -Math.PI / 2, -Math.PI / 2 + t / 180 * Math.PI); g.closePath(); g.fillStyle = 'rgba(226,87,30,.85)'; g.fill(); const a = -Math.PI / 2 + t / 180 * Math.PI; g.lineWidth = 7; g.strokeStyle = '#ffd894'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r * .8, cy + Math.sin(a) * r * .8); g.stroke(); const left = Math.max(0, 6 - t / 30); words(g, left > .99 ? String(Math.ceil(left)) : '!', xd + ph * 1.16, p + ph * .4, F_(k, ph * .52, 1), k.gold, { al: 'center' }); words(g, left > .99 ? 'hours' : 'dawn', xd + ph * 1.16, p + ph * .8, F_(k, ph * .22, 0), k.dim, { al: 'center' }); });
 }
@@ -1283,6 +1312,20 @@ void main(){ if (vS.w < .004) discard; float d = length(vU); if (d > 1.) discard
         spark(x, y, z, H, wide, seed, kind = 0, k = 1) { if (j >= o.sparks) return; B.aP.setXYZW(j, x, y, z, H); B.aS.setXYZW(j++, seed, wide, kind, k); },
         end() { g.instanceCount = i; g2.instanceCount = j; body.visible = i > 0; bits.visible = j > 0; for (const k in A) A[k].needsUpdate = true; for (const k in B) B[k].needsUpdate = true; } }; } };
 })();
+/* a candle in ink, for the board that counts Krampus's strength (16_ui.js). x: its middle, y: its foot, w: how thick, h: how tall the wax is.
+   One that has gone out is burnt down, with a thread of smoke. no: every one has drips and a lean of its own */
+VR.inkCandle = (g, x, y, w, h, on, no = 0) => {
+  const r = (k => k - Math.floor(k))(Math.sin(no * 12.9898 + 4.1) * 43758.5453), r2 = (k => k - Math.floor(k))(Math.sin(no * 78.233 + 1.7) * 43758.5453), top = y - h * (on ? .94 + .12 * r : .50 + .16 * r), a = w / 2, q = g.createLinearGradient(x - a, 0, x + a, 0); g.save(); g.lineCap = 'round';
+  for (const [t, c] of on ? [[0, '#a8875c'], [.30, '#fbf0d6'], [.62, '#e6cfa2'], [1, '#8a6a44']] : [[0, '#3a3735'], [.32, '#77726c'], [.65, '#5a5550'], [1, '#2c2a29']]) q.addColorStop(t, c); g.fillStyle = q; g.beginPath(); g.moveTo(x - a, y); g.lineTo(x - a, top + a * .3); g.quadraticCurveTo(x - a, top, x, top); g.quadraticCurveTo(x + a, top, x + a, top + a * .3); g.lineTo(x + a, y); g.closePath(); g.fill();
+  /* drips, and the light that shines down into the wax */ for (const [e, l] of [[-1, .22 + .3 * r], [1, .14 + .34 * r2]]) { g.fillStyle = on ? (e < 0 ? '#f3e3bf' : '#c9a877') : '#6a655f'; g.beginPath(); g.ellipse(x + e * a * .82, top + (y - top) * l * .5, a * .34, (y - top) * l * .5 + a * .2, 0, 0, 7); g.fill(); }
+  if (!on) { g.strokeStyle = 'rgba(190,196,210,.38)'; g.lineWidth = Math.max(1, w * .13); g.beginPath(); g.moveTo(x, top - h * .10); g.bezierCurveTo(x + a * 1.1, top - h * .30, x - a * 1.2, top - h * .48, x + a * .5, top - h * .78); g.stroke(); g.strokeStyle = '#141210'; g.lineWidth = Math.max(1.2, w * .18); g.beginPath(); g.moveTo(x, top); g.lineTo(x + a * .25, top - h * .11); g.stroke(); g.restore(); return; }
+  { const k = g.createLinearGradient(0, top, 0, top + h * .5); k.addColorStop(0, 'rgba(255,170,70,.75)'); k.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = k; g.fillRect(x - a, top, w, h * .5); g.fillStyle = '#ffedb8'; g.beginPath(); g.ellipse(x, top + a * .16, a * .84, a * .28, 0, 0, 7); g.fill(); }
+  const f = h * (.70 + .14 * r2), b = top - h * .05, lean = (r - .5) * a * .9, drop = (W_, H_, y0) => { g.beginPath(); g.moveTo(x + lean, b - f * H_); g.bezierCurveTo(x + lean * .6 + W_ * .55, b - f * H_ * .66, x + W_ * 1.18, b - f * .30, x + W_ * .62, b - f * y0); g.quadraticCurveTo(x, b + f * .05, x - W_ * .62, b - f * y0); g.bezierCurveTo(x - W_ * 1.18, b - f * .30, x + lean * .6 - W_ * .55, b - f * H_ * .66, x + lean, b - f * H_); g.fill(); };
+  { const k = g.createRadialGradient(x, b - f * .42, 0, x, b - f * .42, f * .78); k.addColorStop(0, 'rgba(255,150,50,.55)'); k.addColorStop(.45, 'rgba(255,120,30,.20)'); k.addColorStop(1, 'rgba(255,100,20,0)'); g.fillStyle = k; g.fillRect(x - f * .8, b - f * 1.25, f * 1.6, f * 1.65); }
+  { const k = g.createLinearGradient(0, b, 0, b - f); k.addColorStop(0, 'rgba(60,96,230,.85)'); k.addColorStop(.16, 'rgba(150,110,150,.85)'); k.addColorStop(.30, '#ff9a2c'); k.addColorStop(.70, '#ffb545'); k.addColorStop(1, 'rgba(255,110,24,.75)'); g.fillStyle = k; drop(a * .92, 1, .06); }
+  { const k = g.createLinearGradient(0, b, 0, b - f * .84); k.addColorStop(.12, 'rgba(255,214,120,0)'); k.addColorStop(.38, '#fff6cf'); k.addColorStop(.75, '#ffeeb0'); k.addColorStop(1, 'rgba(255,200,90,.2)'); g.fillStyle = k; drop(a * .56, .82, .14); }
+  g.strokeStyle = '#1a120c'; g.lineWidth = Math.max(1.2, w * .16); g.beginPath(); g.moveTo(x, top + a * .1); g.lineTo(x + lean * .12, b - f * .13); g.stroke(); g.restore();
+};
 
 /* ---------- Firs under snow, made of real shapes, for both games ----------
    A bough is a bent spine with twigs on both sides, and every twig carries teeth of needles. What lies on it is a cushion of its own:
@@ -1496,7 +1539,7 @@ if (vFd.x > .999 || vFd.y < .001) p = vec3(0., aB.x, 0.);`; };
 /* ---------- Snow in the hand ----------
    The first thing everybody does in snow is to pick some up and throw it. In first person: a hand that hangs down or reaches for the ground, and a
    squeeze of the grip. A handful comes up, half a second later (or with the trigger, or when the other hand helps) it is pressed into a ball, and
-   letting go throws it as fast and as far as the hand moves. In god mode a giant's ball grows at the tip of the stick (15_touch.js) while the
+   letting go throws it as fast and as far as the hand moves. Two handfuls pressed together make a larger one. In god mode a giant's ball grows at the tip of the stick (15_touch.js) while the
    grip is held, and a flick throws it. Before the snow it is leaves.
    Nothing breaks, nobody is hurt, nothing counts. As long as a squeeze belongs to the snow the game does not hear of it; whether it may is the
    game's to say, and in doubt it says no. PC only (tier high). What a game gives, first.snow (kn/zz_ball.js, fp/zz_ball.js):
@@ -1508,7 +1551,7 @@ if (vFd.x > .999 || vFd.y < .001) p = vec3(0., aB.x, 0.);`; };
      palm(h, r, p, q) sets the middle p and the turn q of a ball with radius r in his hand. x looks away from the palm, -z along the fingers
      skin(i)          meshes of this hand on which white stays for a moment, and which way the palm looks: [[mesh, x, y, z], ...]
      scoop(x, z, w)   the place where some was taken away
-     hit(o)           does o (p, was, v, r, big, from) touch something? Sets o.n, o.on (what: 'ground' 'wall' 'body' 'boughs' 'fire'), o.who, o.thing
+     hit(o)           does o (p, was, v, r, big, from) touch something? Sets o.n, o.on_ (what: 'ground' 'wall' 'body' (then p on its surface) 'boughs' 'fire'), o.who, o.thing, o.flat (a flat wall), o.round (a trunk; then p on its surface)
      land(o)          the world answers
      fresh()          once a picture, while there is snow about: colours of the air and the like
      paint            { lump, crumb, air, leaf }: makes the materials out of the shapes in here
@@ -1530,8 +1573,9 @@ vec4 sbD(vec3 x) { vec3 p = floor(x), w = fract(x), u = w * w * (3. - 2. * w), d
 vec3 sbShape(vec3 d) { float n1 = sbD(d * 1.7 + aS.x).x - .5, n2 = sbD(d * 3.9 + aS.x * 1.31).x - .5;
   if (aS.z <= 0.) { float L = 1. - aS.y, n3 = sbD(d * 8.7 + aS.x * .77).x - .5, R = 1. + n1 * mix(.20, .95, L) + n2 * mix(.15, .50, L) + n3 * mix(.08, .13, L), f = atan(d.x, .0001 - d.z);
     float g = smoothstep(-.7, .0, f) * smoothstep(2.3, 1.5, f) * smoothstep(.98, .72, abs(d.y)) * pow(.5 + .5 * cos(d.y * 13.2 + .6), 1.6); vec3 t = d - vec3(.42, .86, -.22); R -= aS.y * (g * .19 + .22 * exp(-dot(t, t) * 8.)); vec3 p = d * R; p.x *= d.x < 0. ? mix(1., .48, L) : 1.; return p; }
-  float r = length(d.xz); vec2 u = d.xz / max(r, 1e-4); float e1 = sbD(vec3(u * 1.9, aS.x)).x, e2 = smoothstep(.52, .95, sbD(vec3(u * 5.7, aS.x * 1.7)).x), R = mix(1. + n1 * .30, .46 + .52 * e1 + 1.05 * e2 * e2, aS.z) * (1. - aS.w * (.30 + .60 * e1));
-  float y = pow(max(d.y, 0.), 1. + aS.z) * mix(1. + n2 * .5, .45 + 1.25 * sbD(vec3(d.xz * 3.3, aS.x + 3.)).x, .3 + .7 * aS.z); return vec3(u.x * r * R, y * aT * (1. - aS.w), u.y * r * R); }
+  float r = length(d.xz); vec2 u = d.xz / max(r, 1e-4); float e1 = sbD(vec3(u * 1.7, aS.x)).x, e2 = smoothstep(.40, .90, sbD(vec3(u * 3.4, aS.x * 1.7)).x), e3 = sbD(vec3(d.xz * 7., aS.x * 2.3)).x - .5;
+  float R = mix(.86, mix(1. + n1 * .30, .62 + .42 * e1 + .62 * e2 * e2 + .34 * e3, aS.z), smoothstep(.30, .95, r)) * (1. - aS.w * (.30 + .60 * e1));
+  float y = pow(max(d.y, 0.), 1. + aS.z) * mix(1. + n2 * .5, .30 + sbD(vec3(d.xz * 2.6, aS.x + 3.)).x + .75 * sbD(vec3(d.xz * 6.1, aS.x + 5.)).x, .3 + .7 * aS.z); return vec3(u.x * r * R, y * aT * (1. - aS.w), u.y * r * R); }
 `;
   /* gives sbP_, the corner, and objectNormal */
   snow.BODY = `vec3 sbP_, objectNormal; { vec3 d_ = normalize(position), a_ = normalize(cross(d_, abs(d_.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), b_ = cross(d_, a_); sbP_ = sbShape(d_); objectNormal = normalize(cross(sbShape(normalize(d_ + a_ * .06)) - sbP_, sbShape(normalize(d_ + b_ * .06)) - sbP_) + d_ * 1e-5); vSbO = sbP_; vSbS = aS; vSbX = normalize(instanceMatrix[0].xyz); vSbY = normalize(instanceMatrix[1].xyz); }`;
@@ -1586,18 +1630,20 @@ void main() { vU = position.xy * 2.; vQ = aQ.xy; vec4 c = viewMatrix * vec4(aP.x
 
   /* ---------- what there is ---------- */
   const H = snow.hands = [0, 1].map(i => ({ i, st: 0, k: 0, kind: 'snow', big: false, t: 0, press: 0, want: 0, r: 0, seed: 0, rise: 1, from: new V3(), p: new V3(), q: new Q4(), last: new V3(), after: 0, shed: 0, tick: 0, own: 0, ownT: 0, sv: [0, 0, 0, 0, 0], tv: new V3(), hp: Array.from({ length: 10 }, () => new V3()), ht: new Float64Array(10), hn: 0, v: new V3(), leaves: 0 }));
-  const fly = Array.from({ length: 8 }, () => ({ on: 0, p: new V3(), was: new V3(), v: new V3(), n: new V3(), q: new Q4(), ax: new V3(), spin: 0, r: 0, seed: 0, press: 1, hand: 0, big: false, t: 0, shed: 0, on_: '', who: null, thing: null, from: new V3() }));
-  const flat = Array.from({ length: 14 }, () => ({ on: 0, p: new V3(), n: new V3(), q: new Q4(), r: 0, h: 0, seed: 0, rag: 1, t: 0, T: 1, who: null, off: new V3(), rot: 0, thing: null, sink: 0, grow: 0 }));
-  const bits = Array.from({ length: MAXC }, () => ({ on: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, t: 0, T: 1, g: 9.8, a: 0, b: 0, w: 0, to: null, hand: 0, rest: 0, q: new Q4() })), puffs = Array.from({ length: MAXA }, () => ({ on: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s0: 0, s1: 0, a: 0, t: 0, T: 1, k: 0, sd: 0, gy: 0 }));
+  const fly = Array.from({ length: 6 }, () => ({ on: 0, p: new V3(), was: new V3(), v: new V3(), n: new V3(), q: new Q4(), ax: new V3(), spin: 0, r: 0, seed: 0, press: 1, hand: 0, big: false, t: 0, shed: 0, on_: '', flat: 0, round: 0, who: null, thing: null, from: new V3() }));
+  const flat = Array.from({ length: 10 }, () => ({ on: 0, p: new V3(), n: new V3(), q: new Q4(), r: 0, h: 0, seed: 0, rag: 1, t: 0, T: 1, who: null, off: new V3(), rot: 0, thing: null, sink: 0, grow: 0 }));
+  const bits = Array.from({ length: MAXC }, () => ({ on: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, t: 0, T: 1, g: 9.8, gy: 0, a: 0, b: 0, w: 0, to: null, hand: 0, rest: 0, q: new Q4() })), puffs = Array.from({ length: MAXA }, () => ({ on: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s0: 0, s1: 0, a: 0, t: 0, T: 1, k: 0, sd: 0, gy: 0 }));
   const leaves = Array.from({ length: MAXL }, () => ({ on: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, t: 0, a: 0, b: 0, c: 0, w: 0, hand: -1, ox: 0, oy: 0, oz: 0, rest: 0, col: 0 })), HUE = [0xd0701c, 0xe29a24, 0xa8401c, 0xf0b832, 0x9a6228, 0xe8c244, 0xe07a1c].map(c => new THREE.Color(c));
   let nBit = 0, nPuff = 0, nLeaf = 0;
-  const crumb = (x, y, z, vx, vy, vz, s, T, to = null) => { let b = null; for (let k = 0; k < 24; k++) { nBit = (nBit + 1) % MAXC; if (!bits[nBit].on || k === 23) { b = bits[nBit]; break; } } b.on = 1; b.x = x; b.y = y; b.z = z; b.vx = vx; b.vy = vy; b.vz = vz; b.s = s; b.t = 0; b.T = T; b.a = rr(0, 6.3); b.b = rr(0, 6.3); b.w = rr(-9, 9); b.to = to; b.hand = 0; b.rest = 0; b.g = now.first ? 9.8 : 6.9 * now.S; return b; };
+  const crumb = (x, y, z, vx, vy, vz, s, T, to = null) => { let b = null; for (let k = 0; k < 24; k++) { nBit = (nBit + 1) % MAXC; if (!bits[nBit].on || k === 23) { b = bits[nBit]; break; } } b.on = 1; b.x = x; b.y = y; b.z = z; b.vx = vx; b.vy = vy; b.vz = vz; b.s = s; b.t = 0; b.T = T; b.a = rr(0, 6.3); b.b = rr(0, 6.3); b.w = rr(-9, 9); b.to = to; b.hand = 0; b.rest = 0; b.gy = to || !now.W ? 0 : now.W.floor(x, z); b.g = now.first ? 9.8 : 6.9 * now.S; return b; };
   const puff = snow.puff = (x, y, z, vx, vy, vz, s0, s1, a, T, k = 0) => { let b = null; for (let i = 0; i < MAXA; i++) { nPuff = (nPuff + 1) % MAXA; if (!puffs[nPuff].on) { b = puffs[nPuff]; break; } } if (!b) return; b.on = 1; b.x = x; b.y = y; b.z = z; b.vx = vx; b.vy = vy; b.vz = vz; b.s0 = s0; b.s1 = s1; b.a = a; b.t = 0; b.T = T; b.k = k; b.sd = rnd(); b.gy = now.W ? now.W.floor(x, z) - .02 : -99; };
   const cloud = snow.cloud = (p, n, r, sp, a, T, k = 0) => { for (let i = 0; i < n; i++) { const f = rr(0, 6.3), u = rr(-.4, 1); puff(p.x + Math.cos(f) * r * .5, p.y + u * r * .4, p.z + Math.sin(f) * r * .5, Math.cos(f) * sp * rr(.3, 1), (k ? 1.1 : .4) * sp * rr(.3, 1.3), Math.sin(f) * sp * rr(.3, 1), r * rr(.7, 1.1), r * rr(2.2, 3.6), a * rr(.6, 1), T * rr(.7, 1.2), k); } };
+  /* a tree or a roof lets go of its snow: lumps, and powder after them */
+  snow.fall = (p, n, wide) => { const u = now.first ? 1 : 2.2; for (let i = 0; i < n; i++) crumb(p.x + rr(-wide, wide), p.y + rr(-.25, .35), p.z + rr(-wide, wide), rr(-.4, .4), rr(-.8, .2), rr(-.4, .4), rr(.006, .021) * u, rr(1.3, 2.6)); cloud(p, 4, wide * .8, .6, .5, 1.5); };
   /* something white that lies there for a while. rag: 0 a round heap, 1 a splash with rays */
   const lay = snow.lay = (p, n, r, h, rag, T, who = null, thing = null) => { let b = flat[0]; for (const f of flat) { if (!f.on) { b = f; break; } if (f.T - f.t < b.T - b.t) b = f; } b.on = 1; b.p.copy(p); b.n.copy(n).normalize(); qa.setFromUnitVectors(UP, b.n); b.q.copy(qa).multiply(qb.setFromAxisAngle(UP, rr(0, 6.3))); b.r = r; b.h = h; b.rag = Math.max(.02, rag); b.seed = rr(1, 60); b.t = 0; b.T = T; b.who = who; b.thing = thing; b.sink = 0; b.grow = 0; if (who) { b.off.set(p.x - who.x, p.y - (who.y || 0), p.z - who.z); b.rot = who.rot || 0; } return b; };
 
-  const clear = snow.clear = () => { for (const h of H) { h.st = 0; h.k = 0; h.after = 0; h.leaves = 0; h.hn = 0; } for (const L of [fly, flat, bits, puffs, leaves]) for (const o of L) { o.on = 0; o.to = o.who = o.thing = null; } const D = now.W && sets.get(now.W); if (D) for (const m of D.all) { m.visible = false; m.removeFromParent(); } };
+  const clear = snow.clear = () => { for (const h of H) { h.st = 0; h.k = 0; h.after = 0; h.leaves = 0; h.hn = 0; } for (const L of [fly, flat, bits, puffs, leaves]) for (const o of L) { o.on = 0; o.to = o.who = o.thing = null; } const D = now.W && sets.get(now.W); if (D) { D.up = 0; for (const m of D.all) { m.visible = false; m.removeFromParent(); } } };
   /* for the tests: is there still something? */
   snow.count = () => ({ hands: H.filter(h => h.st).length, fly: fly.filter(o => o.on).length, flat: flat.filter(o => o.on).length, bits: bits.filter(o => o.on).length, air: puffs.filter(o => o.on).length, leaves: leaves.filter(o => o.on).length });
 
@@ -1645,9 +1691,10 @@ void main() { vU = position.xy * 2.; vQ = aQ.xy; vec4 c = viewMatrix * vec4(aP.x
   const burst = (b, W) => {
     b.on = 0; snow.landed++; const big = b.big, u = big ? now.S : 1, sp = Math.min(b.v.length(), 14 * u), n = b.n, on = b.on_; const ref = v3.copy(b.v).addScaledVector(n, -1.75 * b.v.dot(n)).multiplyScalar(.24); snow.last = { on, x: b.p.x, y: b.p.y, z: b.p.z, big };
     const k = big ? 34 : 13 + Math.min(13, sp * 1.6) | 0, s0 = big ? b.r * .085 : .0052; for (let i = 0; i < k; i++) { const f = rr(0, 6.3), q = rr(-1, 1), c = Math.sqrt(1 - q * q), w = (.35 + sp / u * .13) * u * rr(.3, 1.2); v4.set(Math.cos(f) * c, q, Math.sin(f) * c); const d = v4.dot(n); if (d < 0) v4.addScaledVector(n, -1.6 * d); crumb(b.p.x + v4.x * b.r * .6, b.p.y + v4.y * b.r * .6, b.p.z + v4.z * b.r * .6, ref.x * rr(.2, 1.1) + v4.x * w, ref.y * rr(.2, 1.1) + v4.y * w + .35 * u, ref.z * rr(.2, 1.1) + v4.z * w, s0 * (rnd() < .2 ? rr(2, 3.3) : rr(.6, 1.7)), rr(.9, 2)); }
-    v1.copy(b.p).addScaledVector(n, b.r * .4); if (big) { cloud(v1, 11, b.r * 2.1, 2.4, .66, 1.6); cloud(v1, 7, b.r * 3.3, 4.2, .34, 2.4); } else cloud(v1, 3 + (sp > 6 ? 2 : 0), b.r * (1.5 + sp * .06), .5 + sp * .07, .42, .75);
-    if (on === 'ground') { v1.copy(b.p); if (big) { v1.y = W.floor(v1.x, v1.z) - .015; lay(v1, n, b.r * 1.55, .50, .12, 16); lay(v1, n, b.r * 2.9, .055, .9, 12); W.scoop(b.p.x, b.p.z, b.r * 2.1, false); } else { v1.y = W.floor(v1.x, v1.z) - .004; lay(v1, n, b.r * 1.7, .30, .55, 9); W.scoop(b.p.x, b.p.z, b.r * 2.4, false); } }
-    else if (on === 'wall' || on === 'body') { v1.copy(b.p).addScaledVector(n, -b.r * (on === 'body' ? .9 : .25)); lay(v1, n, b.r * (big ? 1.7 : 1.45 + sp * .055), on === 'body' ? .34 : .26, .95, on === 'body' ? 5.5 : 13, b.who, b.thing); }
+    v1.copy(b.p).addScaledVector(n, b.r * .4); if (big) { cloud(v1, 11, b.r * 2.1, 2.4, .85, 1.6); cloud(v1, 7, b.r * 3.3, 4.2, .46, 2.4); } else cloud(v1, 3 + (sp > 6 ? 2 : 0), b.r * (1.5 + sp * .06), .5 + sp * .07, .55, .8);
+    if (on === 'ground') { v1.copy(b.p); if (big) { v1.y = W.floor(v1.x, v1.z) - .015; lay(v1, n, b.r * 1.55, .50, .14, 16); lay(v1, n, b.r * 2.4, .085, .50, 13); W.scoop(b.p.x, b.p.z, b.r * 2.1, false); } else { v1.y = W.floor(v1.x, v1.z) - .004; lay(v1, n, b.r * 1.7, .30, .55, 9); W.scoop(b.p.x, b.p.z, b.r * 2.4, false); } }
+    else if (on === 'wall' || on === 'body') { const soft = on === 'body' || b.round; v1.copy(b.p).addScaledVector(n, soft ? -.014 * u : -b.r * .25); lay(v1, n, b.r * (soft ? 1.2 : big ? 1.7 : 1.45 + sp * .055), soft ? .55 : .26, soft ? .60 : .95, on === 'body' ? 5.5 : 13, b.who, b.thing);
+      if (b.flat && on === 'wall') { v2.crossVectors(n, Math.abs(n.y) < .9 ? UP : XX).normalize(); for (let i = 0; i < 9; i++) { const f = rr(0, 6.3), q = b.r * rr(1.5, 3.4) * (big ? 1.1 : 1), c = Math.cos(f) * q, d = Math.sin(f) * q; v4.crossVectors(n, v2); const x = v1.x + v2.x * c + v4.x * d, y = v1.y + v2.y * c + v4.y * d, z = v1.z + v2.z * c + v4.z * d, o = crumb(x, y, z, 0, 0, 0, b.r * rr(.05, .19), rr(5, 11)); o.rest = 1; o.w = 0; } } }
     if (on === 'fire') { say('hiss', b.p.x, b.p.y, b.p.z, big ? .55 : .36, big ? .8 : 1.05, 2.4); cloud(b.p, big ? 12 : 7, big ? b.r * 2 : .14, big ? 1.2 : .7, .34, 1.9, 1); } else say(big ? 'big' : 'hit', b.p.x, b.p.y, b.p.z, big ? .75 : cl(.20 + sp * .035, .2, .6) * (on === 'boughs' ? .7 : 1), big ? cl(1.25 - b.r * 1.6, .8, 1.2) : 1, big ? 3 : 2.2);
     VR.buzzHand(b.hand, big ? .5 : .28, big ? 45 : 22); W.land(b);
   };
@@ -1656,15 +1703,18 @@ void main() { vU = position.xy * 2.; vQ = aQ.xy; vec4 c = viewMatrix * vec4(aP.x
   const count = (m, n) => { m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true; } };
   const step = dt => {
     const W = rich() && VR.im && VR.stage && VR.cur && VR.cur.first && VR.cur.first.snow || null, at = W ? W.where() : null; now.god = VR.persp === 'god'; now.first = !now.god; now.S = now.god ? VR.S || 1 : 1;
-    if (W !== now.W || VR.persp !== now.persp || at !== now.at) { clear(); now.W = W; now.persp = VR.persp; now.at = at; } if (!W || at === null || VR.mode !== 'play' || ui.menuOn || !(dt > 0)) return; dt = Math.min(dt, .05);
+    if (W !== now.W || VR.persp !== now.persp || at !== now.at) { clear(); now.W = W; now.persp = VR.persp; now.at = at; } if (!W || at === null || !(dt > 0)) return; dt = Math.min(dt, .05);
+    /* a pause: what flies hangs in the air, what is in his hands goes with them */ if (VR.mode !== 'play' || ui.menuOn) { let d = 0; for (const s of H) if (s.st) { s.st = s.k = 0; d = 1; } if (!d) return; for (const l of leaves) if (l.hand >= 0) l.on = 0; dt = 1e-5; }
     let busy = 0; for (const s of H) { if (s.after > 0) s.after -= dt; if (s.st || s.after > 0) busy = 1; } if (!busy) { for (const L of [fly, flat, bits, puffs, leaves]) { for (const o of L) if (o.on) { busy = 1; break; } if (busy) break; } }
     const D = sets.get(W); if (!busy) { if (D && D.up) { D.up = 0; for (const m of D.all) { m.visible = false; m.removeFromParent(); } } return; } const Q = D || make(W); if (!Q.up) { Q.up = 1; const sc = W.scene(); for (const m of Q.all) { m.visible = false; sc.add(m); } }
     if (W.fresh) W.fresh(); const u = now.S; let nb = 0; const M = Q.lump.instanceMatrix.array, A = Q.aS.array, T = Q.aT.array, put = (p, q, r, seed, press, form, gone, thick) => { if (nb >= MAXB) return; ma.compose(p, q, v4.set(r, r, r)).toArray(M, nb * 16); A[nb * 4] = seed; A[nb * 4 + 1] = press; A[nb * 4 + 2] = form; A[nb * 4 + 3] = gone; T[nb++] = thick; };
 
+    /* two handfuls pressed together are one, and larger: so it can be built up, to nearly twice the size */
+    { const [a, b] = H; if (now.first && a.st && b.st && a.kind !== 'leaf' && b.kind !== 'leaf' && a.t > .2 && b.t > .2 && a.p.distanceTo(b.p) < (a.r + b.r) * 1.05) { const to = a.r > b.r ? a : b, of = to === a ? b : a; to.r = Math.min((W.size || .05) * 1.9, Math.cbrt(to.r ** 3 + of.r ** 3)); to.want = 1; to.press = Math.min(to.press, .55); of.st = 0; of.after = .25; say('press', to.p.x, to.p.y, to.p.z, .36, .92); whiten(W, 0, 5); whiten(W, 1, 5); for (const i of [0, 1]) VR.buzzHand(i, .5, 60); for (let k = 0; k < 12; k++) crumb(of.p.x + rr(-.05, .05), of.p.y + rr(-.04, .02), of.p.z + rr(-.05, .05), rr(-.4, .4), rr(-.1, .6), rr(-.4, .4), rr(.003, .010), rr(.6, 1.2)); } }
     /* in his hands */
     for (const s of H) {
       const h = hand3[s.i], t = VR.touch[s.i]; s.k += ((s.st ? 1 : 0) - s.k) * (1 - Math.exp(-dt * 16)); if (!s.st) continue; if (!h.on || (now.god && !t.on)) { s.own = 0; crush(s, W); continue; } s.t += dt; s.rise = Math.min(1, s.rise + dt / .16);
-      if (now.god) { /* rolled along the ground it grows, up to a villager's head and shoulders */ const f = W.floor(t.p.x, t.p.z), low = t.p.y < f + s.r * .9 + .06, d = Math.hypot(t.p.x - s.last.x, t.p.z - s.last.z); if (s.kind !== 'leaf') { if (low && s.r < .25) { s.r = Math.min(.25, s.r + dt * (s.r < .13 ? .17 : .07) + Math.min(d, .4) * .028); s.tick -= dt + d * .2; if (s.tick <= 0) { s.tick = .15; VR.buzzHand(s.i, .12 + s.r * .6, 14); if (rnd() < .5) say('grab', t.p.x, f + .1, t.p.z, .15 + s.r * .5, .8 - s.r); v1.set(t.p.x, f + .03, t.p.z); if (d > .01) cloud(v1, 1, s.r * .7, .3, .22, .7); } } if (low && d > 1e-4) { v1.set(t.p.z - s.last.z, 0, s.last.x - t.p.x).normalize(); s.q.premultiply(qa.setFromAxisAngle(v1, d / s.r)); } }
+      if (now.god) { /* rolled along the ground it grows, up to a villager's head and shoulders */ const f = W.floor(t.p.x, t.p.z), low = t.p.y < f + s.r * .9 + .06, d = Math.hypot(t.p.x - s.last.x, t.p.z - s.last.z); if (s.kind !== 'leaf') { if (low && s.r < .30) { s.r = Math.min(.30, s.r + dt * (s.r < .13 ? .18 : .09) + Math.min(d, .4) * .030); s.tick -= dt + d * .2; if (s.tick <= 0) { s.tick = .15; VR.buzzHand(s.i, .12 + s.r * .6, 14); if (rnd() < .5) say('grab', t.p.x, f + .1, t.p.z, .15 + s.r * .5, .8 - s.r); v1.set(t.p.x, f + .03, t.p.z); if (d > .01) cloud(v1, 1, s.r * .7, .3, .22, .7); } } if (low && d > 1e-4) { v1.set(t.p.z - s.last.z, 0, s.last.x - t.p.x).normalize(); s.q.premultiply(qa.setFromAxisAngle(v1, d / s.r)); } }
         s.last.copy(t.p); s.p.copy(t.p); if (low && s.kind !== 'leaf') s.p.y = Math.max(s.p.y, f + s.r * .80); }
       else { W.palm(h, s.r, s.p, s.q); if (s.rise < 1) { const e = s.rise * s.rise * (3 - 2 * s.rise); v1.copy(s.p); s.p.lerpVectors(s.from, v1, e); }
         /* half a second in his fist, a pull of the trigger, or the other hand on it: pressed */
@@ -1676,7 +1726,7 @@ void main() { vU = position.xy * 2.; vQ = aQ.xy; vec4 c = viewMatrix * vec4(aP.x
     }
     /* in the air */
     for (const b of fly) { if (!b.on) continue; b.t += dt; const l = b.v.length(), n = Math.min(24, Math.max(1, Math.ceil(l * dt / (b.big ? .16 : .11)))), e = dt / n; let end = 0;
-      for (let k = 0; k < n; k++) { b.was.copy(b.p); b.v.y -= (b.big ? 6.9 * u : 9.8) * e; b.v.multiplyScalar(1 - (b.big ? .10 : .16) * e); b.p.addScaledVector(b.v, e); if (b.t > .03 || k) { b.n.set(0, 1, 0); b.who = b.thing = null; b.on_ = ''; if (W.hit(b)) { end = 1; break; } } } if (end) { burst(b, W); continue; } if (b.t > 9 || b.p.y < -40) { b.on = 0; continue; }
+      for (let k = 0; k < n; k++) { b.was.copy(b.p); b.v.y -= (b.big ? 6.9 * u : 9.8) * e; b.v.multiplyScalar(1 - (b.big ? .10 : .16) * e); b.p.addScaledVector(b.v, e); if (b.t > .03 || k) { b.n.set(0, 1, 0); b.who = b.thing = null; b.on_ = ''; b.flat = b.round = 0; if (W.hit(b)) { end = 1; break; } } } if (end) { burst(b, W); continue; } if (b.t > 9 || b.p.y < -40) { b.on = 0; continue; }
       b.q.premultiply(qa.setFromAxisAngle(b.ax, b.spin * dt)); b.shed += l * dt; const gap = b.big ? .55 : .34; while (b.shed > gap) { b.shed -= gap; const j = b.big ? .35 : .12; crumb(b.p.x + rr(-b.r, b.r) * .7, b.p.y + rr(-b.r, b.r) * .7, b.p.z + rr(-b.r, b.r) * .7, b.v.x * .55 + rr(-j, j), b.v.y * .55 + rr(-j, j), b.v.z * .55 + rr(-j, j), (b.big ? b.r * .06 : .0036) * rr(.6, 1.7), rr(.5, 1)); if (l > 3 * u || b.big) puff(b.p.x, b.p.y, b.p.z, b.v.x * .12, b.v.y * .12 + .05, b.v.z * .12, b.r * 1.5, b.r * rr(2.6, 4), b.big ? .26 : .15, rr(.4, .75)); }
       put(b.p, b.q, b.r, b.seed, b.press, 0, 0, 1); }
     /* on walls, on the ground, on somebody's coat */
@@ -1688,7 +1738,7 @@ void main() { vU = position.xy * 2.; vQ = aQ.xy; vec4 c = viewMatrix * vec4(aP.x
     /* crumbs */
     { const B = Q.crumb.instanceMatrix.array; let n = 0; for (const b of bits) { if (!b.on) continue; b.t += dt; if (b.t > b.T) { b.on = 0; b.to = null; continue; } const fade = 1 - ss(.7, 1, b.t / b.T); let x = b.x, y = b.y, z = b.z;
       if (b.to) { if (!hand3[b.hand].on) { b.on = 0; b.to = null; continue; } const s = b.s * fade; ma.compose(v1.set(x, y, z), b.q, v4.set(s * 1.5, s * .62, s * 1.25)).premultiply(b.to.matrixWorld).toArray(B, n * 16); n++; continue; }
-      else if (!b.rest) { b.vy -= b.g * dt; const k = 1 - Math.min(.9, (.9 + .012 / Math.max(.004, b.s / u)) * dt); b.vx *= k; b.vz *= k; b.vy *= 1 - (1 - k) * .6; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; x = b.x; y = b.y; z = b.z; b.a += b.w * dt; if (b.vy < 0) { const f = W.floor(x, z) + b.s * .25; if (y < f) { b.y = y = f; b.rest = 1; b.T = Math.min(b.T, b.t + rr(.8, 2.4)); } } }
+      else if (!b.rest) { b.vy -= b.g * dt; const k = 1 - Math.min(.9, (.9 + .012 / Math.max(.004, b.s / u)) * dt); b.vx *= k; b.vz *= k; b.vy *= 1 - (1 - k) * .6; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; x = b.x; y = b.y; z = b.z; b.a += b.w * dt; if (b.vy < 0 && y < b.gy + .22 * u) { const f = W.floor(x, z) + b.s * .25; if (y < f) { b.y = y = f; b.rest = 1; b.T = Math.min(b.T, b.t + rr(.8, 2.4)); } } }
       const s = b.s * fade; qa.setFromEuler(eu.set(b.a, b.b, b.a * .6)); v1.set(x, y, z); ma.compose(v1, qa, v4.set(s, s, s)).toArray(B, n * 16); n++; } count(Q.crumb, n); }
     /* powder */
     { const P = Q.aP.array, C = Q.aQ.array; let n = 0; for (const b of puffs) { if (!b.on) continue; b.t += dt; if (b.t > b.T) { b.on = 0; continue; } const k = Math.exp(-dt * (b.k ? .9 : 2.6)); b.vx *= k; b.vz *= k; b.vy = b.vy * k - (b.k ? -.35 : .22) * dt * Math.sqrt(u); b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; const q = b.t / b.T; P[n * 4] = b.x; P[n * 4 + 1] = b.y; P[n * 4 + 2] = b.z; P[n * 4 + 3] = 2 * (b.s0 + (b.s1 - b.s0) * (1 - (1 - q) * (1 - q))); C[n * 4] = b.a * Math.min(1, b.t / .04) * (1 - q) * (1 - q); C[n * 4 + 1] = b.sd; C[n * 4 + 2] = b.k; C[n * 4 + 3] = b.gy; n++; } Q.air.geometry.instanceCount = n; Q.air.visible = n > 0; if (n) for (const a of [Q.aP, Q.aQ]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } }
@@ -2181,7 +2231,7 @@ VR.warmGame = async (g, tell) => {
   const r = VR.renderer, rt = new THREE.WebGLRenderTarget(64, 64, { samples: 4 }), cam = new THREE.PerspectiveCamera(60, 1, 1, 4000); cam.layers.set(11); cam.position.set(0, 40, 60); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
   const steps = g.warm ? g.warm() : [{}], was = new Map(), say = (n, f) => tell && tell((n + f) / steps.length); let n = 0;
   for (const st of steps) {
-    st.go && st.go(); await VR.breath(); const sc = g.scene(), L = [], O = [], more = st.extra ? st.extra() : []; if (!n && g.sky && Rm && Rm.sky[1]) { const q = new THREE.Mesh(Rm.sky[1].geometry, VR.raw(g.sky())); more.push(q); } const home = more.map(o => o.parent); more.forEach(o => sc.add(o));
+    st.go && st.go(); await VR.breath(); const sc = g.scene(), L = [], O = [], more = st.extra ? await st.extra() : []; if (!n && g.sky && Rm && Rm.sky[1]) { const q = new THREE.Mesh(Rm.sky[1].geometry, VR.raw(g.sky())); more.push(q); } const home = more.map(o => o.parent); more.forEach(o => sc.add(o));
     if (!st.last) sc.traverse(o => { if (o.isLight) { L.push(o); return; } if (!(o.isMesh || o.isPoints || o.isLine) || !o.material) return; const mk = o.userData.vkL === undefined ? o.layers.mask : o.userData.vkL; if (!(mk & 1025)) return; let p = o; while (p && p !== rigS) p = p.parent; if (p) return; const k = was.get(o); if (k && k.has(sc)) return; if (!k) was.set(o, new Set([sc])); else k.add(sc); O.push(o); });
     await VR.brew(g.id, sc, O, L, cam, rt, f => say(n, f * .7));
     for (let i = 0, size = 3; i < O.length;) {
@@ -2462,13 +2512,56 @@ VR.offscreen = () => {
    What it is measured with: test/alone.py. */
 VR.later = null;   /* the game that is being packed second */
 VR.order = () => { let a = VR.want || VR.q.get('first'); if (!a) try { a = localStorage.getItem('vr:first'); } catch (e) { } return a === 'kn' ? ['kn', 'fp'] : ['fp', 'kn']; };
-{ const free = () => !VR.later || VR.mode === 'doors' || VR.mode === 'boot', wait = ms => new Promise(ok => { const go = () => { if (free()) ok(); else setTimeout(go, 300); }; setTimeout(go, ms); }); VR.breath = () => wait(0); VR.nap = wait; }
+{ const free = () => !VR.later || VR.mode === 'doors' || VR.mode === 'boot', go = ok => { if (free()) ok(); else setTimeout(() => go(ok), 300); };
+  /* a timer of nought comes back after four milliseconds, as long as the helping before it; a letter to oneself comes back at once, after whatever else was waiting */
+  const post = new MessageChannel(), who = []; post.port1.onmessage = () => { const f = who.shift(); if (f) go(f); };
+  VR.breath = () => new Promise(ok => { who.push(ok); post.port2.postMessage(0); }); VR.nap = ms => new Promise(ok => setTimeout(() => go(ok), ms)); }
 VR.packBoth = async () => { const [a, b] = VR.order(); if (!VR.light()) { await VR.pack('fp'); await VR.pack('kn'); return; } VR.which && VR.which(false); await VR.pack(a); VR.later = b; try { await VR.pack(b); } finally { VR.later = null; } };
 /* a long maker, step by step (slowly() in build.py puts the steps in). t: { gen, done } */
 VR.slowly = async (t, ...a) => { if (!VR.light()) return; const g = t.gen(...a); let r, t0 = performance.now(); for (;;) { r = g.next(); if (r.done) break; if (performance.now() - t0 > 4) { await VR.breath(); t0 = performance.now(); } } t.done = { v: r.value }; };
+/* Large pictures are unpacked by a helper beside the page. In the page itself the last step, turning ten million points upside down, held everything up for a tenth of a second, for each of them */
+if (VR.pickTier().id !== 'high' && window.createImageBitmap && window.Worker) {
+  const own = window.createImageBitmap.bind(window), wait = new Map(); let n = 0, w = null; const back = () => { w = null; for (const q of wait.values()) own(q.b, q.o).then(q.ok, q.no); wait.clear(); };
+  try { w = new Worker(URL.createObjectURL(new Blob(['onmessage = async e => { const [k, b, o] = e.data; try { const m = await createImageBitmap(b, o); postMessage([k, m], [m]); } catch (x) { postMessage([k, null]); } };'], { type: 'text/javascript' }))); w.onerror = back; w.onmessage = e => { const [k, m] = e.data, q = wait.get(k); if (!q) return; wait.delete(k); if (m) q.ok(m); else own(q.b, q.o).then(q.ok, q.no); }; } catch (e) { w = null; }
+  window.createImageBitmap = (b, ...a) => !w || !(b instanceof Blob) || a.length !== 1 ? own(b, ...a) : new Promise((ok, no) => { const k = ++n; wait.set(k, { ok, no, b, o: a[0] }); w.postMessage([k, b, a[0]]); });
+}
+/* any other maker that stops at every yield */
+VR.steps = async g => { let t0 = performance.now(); for (const _ of g) if (performance.now() - t0 > 4) { await VR.breath(); t0 = performance.now(); } };
+/* what first person needs early (vkFirst.early) is made one thing after the other; warmGame waits for it */
+VR.oneByOne = L => { L.flatMap = async function (f) { const out = []; for (const e of this.slice()) { out.push(...[].concat(f(e) || [])); await VR.breath(); } return out; }; };
+/* The noise that repeats itself, of which both games paint their pictures (fbmTile): the same numbers to the last digit, but the corners of its
+   four grids are looked up instead of reckoned four times for every point */
+VR.noiseTab = {};   /* and whole pictures of it, 256 by 256, made in helpings before the first game paints (makeTextures in build.py); the second game finds them there */
+VR.noiseFirst = async f0 => { if (VR.light()) for (const f of [8, 16, 6, 24]) if (!VR.noiseTab[f]) { const t = new Float64Array(65536); await VR.steps((function* () { for (let y = 0; y < 256; y++) { for (let x = 0; x < 256; x++) t[y << 8 | x] = f0(x, y, f); if (y % 8 === 7) yield; } })()); VR.noiseTab[f] = t; } };
+VR.tileNoise = (hash2, slow) => {
+  const all = new Map(), grids = f => { let L = all.get(f); if (!L) { L = []; for (let o = 0, F = f; o < 4; o++, F *= 2) { const a = new Float64Array(F * F); for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) a[y * F + x] = hash2(x + o * 131, y); L.push(a); } all.set(f, L); } return L; }; let f1 = 0, L1 = null;
+  return (x, y, f) => {
+    const t = VR.noiseTab[f]; if (t && x === (x | 0) && y === (y | 0)) return t[(y & 255) << 8 | x & 255]; if (!(f >= 1 && f <= 64) || f !== Math.floor(f)) return slow(x, y, f); if (f !== f1) { L1 = grids(f); f1 = f; } let s = 0, a = .5, F = f;
+    for (let o = 0; o < 4; o++) { const A = L1[o], c = 256 / F, u = x / c, v = y / c, xi = Math.floor(u), yi = Math.floor(v), q = u - xi, r = v - yi, i = q * q * (3 - 2 * q), j = r * r * (3 - 2 * r), X_ = (xi | 0) % F, Y_ = (yi | 0) % F, X = X_ < 0 ? X_ + F : X_, Y = Y_ < 0 ? Y_ + F : Y_, X1 = X + 1 === F ? 0 : X + 1, y0 = Y * F, y1 = (Y + 1 === F ? 0 : Y + 1) * F, h = A[y0 + X], k = A[y1 + X], m = h + (A[y0 + X1] - h) * i, n = k + (A[y1 + X1] - k) * i; s += a * (m + (n - m) * j); F *= 2; a *= .5; }
+    return s;
+  };
+};
 /* may he go in? */
 VR.letIn = () => { const S = VR.state; return VR.light() && (S.fp.ok || S.kn.ok); };
 { const f0 = VR.choose; VR.choose = id => { if (VR.light() && VR.state[id].ok) try { localStorage.setItem('vr:first', id); } catch (e) { } f0(id); }; }
+
+/* ---------- No shader may take the page by surprise ----------
+   VR.brew (48_warm.js) sends the shaders of everything to the driver and waits beside the page until they are done. It cannot know those that
+   Three.js chooses only while it draws, above all the shadows' own, one for every kind of thing; for each of them the page had to stand still.
+   So every helping is drawn once with a dry pen that only notes what it would have drawn with, and those shaders go along with the others.
+   For all tiers. ?dry=0 leaves it out; test/alone.py counts the shaders that still come as a surprise. */
+{ const f0 = VR.brew; VR.brew = async (id, sc, list, lights, cam, rt, tell) => {
+  /* where the browser cannot say whether a shader is done (no KHR_parallel_shader_compile) the first question waits for all of them at once. A headset on its own then gets them one by one, with a breath after each */
+  const one = VR.light(), ask = one && !VR.gl.getExtension('KHR_parallel_shader_compile'), touch = async () => { for (const p of [...VR.renderer.info.programs]) if (!p.vkSeen) { p.vkSeen = 1; p.getUniforms(); await VR.breath(); } };
+  const done = new Set(), bare = { traverseVisible: f => sc.traverseVisible(f) }; if (VR.q.get('dry') !== '0') for (let i = 0; i < list.length; i += 12) {
+    const part = list.slice(i, i + 12), up = [], cull = part.map(o => o.frustumCulled), got = []; for (const l of lights) l.layers.enable(11); for (const o of part) { o.layers.enable(11); o.frustumCulled = false; let p = o; while (p) { if (!p.visible) { up.push(p); p.visible = true; } p = p.parent; } }
+    aside(id, rt, r => { const pen = r.renderBufferDirect; r.renderBufferDirect = (c, s, g, m, o) => { const k = [m.uuid, m.side, m.alphaTest > 0, !!m.map, !!m.alphaMap, o.isSkinnedMesh ? 3 : o.isInstancedMesh ? o.instanceColor ? 2 : 1 : 0, !!s].join(); if (!done.has(k)) { done.add(k); got.push([m, o, !!s, m.side, m.map, m.alphaMap, m.alphaTest]); } }; try { r.shadowMap.needsUpdate = true; r.render(sc, cam); } finally { r.renderBufferDirect = pen; } });
+    for (const o of up) o.visible = false; part.forEach((o, k) => { o.layers.disable(11); o.frustumCulled = cull[k]; });
+    for (const [m, o, s, side, map, alphaMap, alphaTest] of got) { aside(id, rt, r => { const was = { side: m.side, map: m.map, alphaMap: m.alphaMap, alphaTest: m.alphaTest }; Object.assign(m, { side, map, alphaMap, alphaTest }); r.compile({ traverse: f => f(Object.create(o, { material: { value: m } })), traverseVisible() { } }, cam, s ? sc : bare); Object.assign(m, was); }); if (ask) await touch(); }
+    for (const l of lights) l.layers.disable(11); await VR.breath();
+  }
+  await f0(id, sc, list, lights, cam, rt, tell); if (one) await touch();
+}; }
 
 /* ---------- What was only needed for making goes back ----------
    Every shape lies twice in memory, on the chip and in the page, although nearly all of them never change once they are on the chip. On a
@@ -2481,17 +2574,22 @@ VR.leanStart = () => {
   A.onUploadCallback = function () { if (this.usage === 35044 && this.version === 0 && !this.isInstancedBufferAttribute && this.array && this.array.byteLength > 2048) { this.vkUp = performance.now(); L.up.push(this); } };
   const s0 = G.setAttribute, i0 = G.setIndex; G.setAttribute = function (n, a) { if (a && !a.isInterleavedBufferAttribute) { (a.vkOf = a.vkOf || []).push(this); a.vkAs = n; } return s0.call(this, n, a); }; G.setIndex = function (a) { const r = i0.call(this, a); if (this.index) { (this.index.vkOf = this.index.vkOf || []).push(this); this.index.vkAs = 'index'; } return r; };
 };
+/* the ball and the box round every shape while its numbers are still there, first for all of them: a mushroom that opens needs those of its other shapes as well */
+VR.leanBall = a => { if (a.vkBall || a.vkAs !== 'position') return; a.vkBall = 1; for (const q of a.vkOf || []) if (q.attributes.position === a && !q.isInstancedBufferGeometry) { if (!q.boundingSphere) q.computeBoundingSphere(); if (!q.boundingBox) q.computeBoundingBox(); } };
 VR.leanDrop = a => {
   const L = VR.lean, G = a.vkOf || [], v = a.array; if (!v || a.version !== 0 || a.usage !== 35044) return;
-  if (a.vkAs === 'position') for (const q of G) if (q.attributes.position === a) { if (!q.boundingSphere) { if (q.isInstancedBufferGeometry) return; q.computeBoundingSphere(); } if (!q.boundingBox && !q.isInstancedBufferGeometry) q.computeBoundingBox(); }
+  if (a.vkAs === 'position' && G.some(q => q.attributes.position === a && !q.boundingSphere)) return;
   /* whoever keeps the numbers himself, to write into them later, finds them again; only those that nobody holds are really gone */
   const none = new v.constructor(0), held = new WeakRef(v), full = L.trap ? v : null, put = x => Object.defineProperty(a, 'array', { configurable: true, enumerable: true, writable: true, value: x }); L.n++; L.bytes += v.byteLength;
   Object.defineProperty(a, 'array', { configurable: true, enumerable: true, set: put, get() { const w = held.deref(), name = (G[0] && (G[0].name || G[0].type) || '?') + '.' + a.vkAs + ' ' + a.count; if (L.trap) L.asked.push(name + ' | ' + String(new Error().stack).split('\n').slice(2, 7).map(x => x.trim().replace(/^at /, '').replace(/\(?https?:.*\/(\w+)(?:\.min)?\.js.*?:(\d+):(\d+)\)?/, '$1:$2:$3')).join(' < ')); if (w || full) { put(w || full); return w || full; } put(none); VR.fault('lean', new Error(name)); return none; } });
 };
 /* now: all of them in helpings, after a game has been packed. Otherwise a few in a picture, a quarter of a minute after they went up */
-VR.leanAll = async () => { const L = VR.lean; let t0 = performance.now(); while (L.up.length) { VR.leanDrop(L.up.pop()); if (performance.now() - t0 > 6) { await VR.breath(); t0 = performance.now(); } } };
-VR.leanStep = () => { const L = VR.lean; if (!L.up.length || VR.frameN % 30) return; const t = performance.now(); for (let n = 0; n < 3 && L.up.length && t - L.up[0].vkUp > 15000; n++) VR.leanDrop(L.up.shift()); };
-{ const f0 = VR.init; VR.init = c => { f0(c); VR.leanStart(); if (VR.light()) VR.lampWanted = false; /* the lantern would hang there without lighting anything: its light is for a PC (10_patch.js) */ }; }
+VR.leanAll = async () => { const L = VR.lean; let t0 = performance.now(); for (const a of L.up.slice()) { VR.leanBall(a); if (performance.now() - t0 > 6) { await VR.breath(); t0 = performance.now(); } } while (L.up.length) { VR.leanDrop(L.up.pop()); if (performance.now() - t0 > 6) { await VR.breath(); t0 = performance.now(); } } };
+VR.leanStep = () => { const L = VR.lean; if (!L.up.length || VR.frameN % 30) return; const t = performance.now(); { let n = 0; for (const a of L.up) if (!a.vkBall && a.vkAs === 'position') { VR.leanBall(a); if (++n > 2) return; } } for (let n = 0; n < 3 && L.up.length && t - L.up[0].vkUp > 15000; n++) VR.leanDrop(L.up.shift()); };
+/* A figure with bones needs a ball round it, for the order of drawing. Three.js bends every one of its corners for that; here the ball of the
+   shape goes along with each bone and one ball is laid round all of them */
+VR.boneBall = () => { const S = new THREE.Sphere(), M = new THREE.Matrix4(); THREE.SkinnedMesh.prototype.computeBoundingSphere = function () { const g = this.geometry, k = this.skeleton, B = this.boundingSphere || (this.boundingSphere = new THREE.Sphere()); if (!g.boundingSphere) g.computeBoundingSphere(); B.makeEmpty(); for (let i = 0; i < k.bones.length; i++) { M.multiplyMatrices(k.bones[i].matrixWorld, k.boneInverses[i]).multiply(this.bindMatrix).premultiply(this.bindMatrixInverse); B.union(S.copy(g.boundingSphere).applyMatrix4(M)); } }; };
+{ const f0 = VR.init; VR.init = c => { f0(c); VR.leanStart(); if (VR.light()) VR.boneBall(); if (VR.light()) VR.lampWanted = false; /* the lantern would hang there without lighting anything: its light is for a PC (10_patch.js) */ }; }
 { const f0 = VR.warmGame; VR.warmGame = async (g, tell) => { if (VR.light() && g.first && g.first.ready) await g.first.ready(); await f0(g, tell); if (VR.lean.on) await VR.leanAll(); }; }
 { const f0 = VR.viewStep; VR.viewStep = dt => { f0(dt); if (VR.lean.on && VR.mode === 'play') VR.leanStep(); }; }
 /* The same for pictures that were painted or unpacked in the page and lie on the chip now. L: textures that nobody paints again */
@@ -2528,7 +2626,9 @@ VR.aside = null;
   const go = async a => { bad = ''; going = true; lock(); try { await VR.enter(a); } catch (e) { bad = 'The headset did not start: ' + (e && e.message || e); console.error(e); } going = false; VR.pageStep(); };
   vr.onclick = () => go(false); ar.onclick = () => go(true); look.onclick = () => { VR.looking = true; document.body.classList.add('look'); $$('c').focus(); if (VR.state.fp.ok || VR.state.kn.ok) VR.unlock && VR.unlock(); };
   const ask = async () => { if (!navigator.xr) return false; const s = m => navigator.xr.isSessionSupported(m).catch(() => false); const v = await s('immersive-vr'); vr.hidden = !v; ar.hidden = !(await s('immersive-ar')); return v; };
-  VR.pageStep = () => { lock(); if (VR.dead) { note.textContent = VR.dead; vr.hidden = ar.hidden = look.hidden = true; return; } const S = VR.state, f = S.fp, k = S.kn; if (bad) { note.textContent = bad; return; } if (!packed()) { note.textContent = 'Packing the chest: ' + (VR.light() ? Math.round(100 * (S[VR.order()[0]].f || 0)) : Math.round(50 * ((over(f) ? 1 : f.f || 0) + (over(k) ? 1 : k.f || 0)))) + ' %' + (can ? '. Then you can enter.' : ''); return; } note.textContent = f.ok && k.ok ? (can ? 'Both games are packed. ' + (VR.own ? 'Press Enter VR.' : 'Put the headset on.') : 'Both games are packed.' + (can === false ? ' No headset found. Link one to this PC, or open this page in the headset\u2019s own browser.' : '')) : VR.letIn() && !f.err && !k.err ? (f.ok ? 'Fliegenpilz' : 'Krampusnacht') + ' is packed.' + (can ? ' Press Enter VR. ' : ' ') + (f.ok ? 'Krampusnacht' : 'Fliegenpilz') + ' is packed here, or while you stand before the closed chest: ' + Math.round(100 * ((f.ok ? k : f).f || 0)) + ' %' : f.ok ? 'Fliegenpilz is ready.' + (k.err ? ' Krampusnacht could not be opened: ' + k.err : ' Krampusnacht is still being packed.') : f.err ? 'Fliegenpilz could not be opened: ' + f.err : 'Packing the chest'; };
+  /* A package from the store opens in the headset: its browser says "sessiongranted", and then the page may go in without a finger. It does as soon as the parlour stands; what is still being packed says so on its lid */
+  let granted = false; if (navigator.xr && navigator.xr.addEventListener) navigator.xr.addEventListener('sessiongranted', () => { granted = true; });
+  VR.pageStep = () => { lock(); if (VR.dead) { note.textContent = VR.dead; vr.hidden = ar.hidden = look.hidden = true; return; } if (granted && VR.ready && !VR.xr && !going) { granted = false; go(false); return; } const S = VR.state, f = S.fp, k = S.kn; if (bad) { note.textContent = bad; return; } if (!packed()) { note.textContent = 'Packing the chest: ' + (VR.light() ? Math.round(100 * (S[VR.order()[0]].f || 0)) : Math.round(50 * ((over(f) ? 1 : f.f || 0) + (over(k) ? 1 : k.f || 0)))) + ' %' + (can ? '. Then you can enter.' : ''); return; } note.textContent = f.ok && k.ok ? (can ? 'Both games are packed. ' + (VR.own ? 'Press Enter VR.' : 'Put the headset on.') : 'Both games are packed.' + (can === false ? ' No headset found. Link one to this PC, or open this page in the headset\u2019s own browser.' : '')) : VR.letIn() && !f.err && !k.err ? (f.ok ? 'Fliegenpilz' : 'Krampusnacht') + ' is packed.' + (can ? ' Press Enter VR. ' : ' ') + (f.ok ? 'Krampusnacht' : 'Fliegenpilz') + ' is packed here, or while you stand before the closed chest: ' + Math.round(100 * ((f.ok ? k : f).f || 0)) + ' %' : f.ok ? 'Fliegenpilz is ready.' + (k.err ? ' Krampusnacht could not be opened: ' + k.err : ' Krampusnacht is still being packed.') : f.err ? 'Fliegenpilz could not be opened: ' + f.err : 'Packing the chest'; };
   VR.pageLog = () => { const e = $$('log'), l = meter.log.slice(0, 3); e.hidden = !l.length && !VR.faults.length; e.textContent = VR.faults.slice(0, 3).map(s => 'Error in ' + s + ', build ' + VR.stamp).concat(l.map(o => `${o.when} ${o.game}: ${o.fps} of ${o.rate} fps, ${o.missed} % missed, slowest ${o.worst} ms, processor ${o.cpu} ms, chip ${o.gpu ? o.gpu + ' to ' + o.gpu95 + ' ms' : 'not told'}, ${o.calls} calls, ${Math.round(o.tris / 1000)}k triangles, ${o.tier}/${o.level}, eye ${o.eye}${o.sizeWorks ? ' at ' + Math.round(o.size * 100) + ' %' : ''}, pictures ${o.packed || 'plain'}, scale ${o.scale}, build ${o.build}`)).join('  |  '); }; VR.pageLog();
   /* a PC's own screen while the headset is on */
   $$('leave').onclick = () => { if (VR.xr) VR.xr.end().catch(() => { }); }; let at = 0, n0 = 0;
@@ -2540,7 +2640,7 @@ VR.aside = null;
   ask().then(v => { can = v; look.hidden = !!VR.dead; VR.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; })); setInterval(VR.pageStep, 400); }
 
 /* ---------- Start ---------- */
-VR.load = async id => { while (!VR_GAMES[id]) await new Promise(r => setTimeout(r, 30)); const g = VR.games[id] || VR.make(id); if (!g.load) throw new Error('not built yet'); if (!g.loaded) { await g.load(f => VR.onLoad && VR.onLoad(id, f * .45)); if (VR.q.get('warm') !== '0' && (!VR.hold || VR.q.get('warm'))) await VR.warmGame(g, f => VR.onLoad && VR.onLoad(id, .45 + .55 * f)); g.loaded = true; } return g; };
+VR.load = async id => { while (!VR_GAMES[id]) await new Promise(r => setTimeout(r, 30)); const g = VR.games[id] || VR.make(id); if (!g.load) throw new Error('not built yet'); if (!g.loaded) { await g.load(f => VR.onLoad && VR.onLoad(id, f * .45)); if (VR.q.get('warm') !== '0' && (!VR.hold || VR.q.get('warm'))) await VR.warmGame(g, f => VR.onLoad && VR.onLoad(id, .45 + .55 * f)); else if (VR.light() && g.first && g.first.ready) await g.first.ready(); g.loaded = true; } return g; };
 VR.busy = true;   /* the packing has the page to itself */
 (async () => {
   try { VR.init(document.getElementById('c')); } catch (e) { console.error(e); VR.dead = 'This browser cannot draw 3D (WebGL 2). Open the page in the Quest browser, or in Chrome or Edge on a PC with its graphics acceleration on.'; return; }

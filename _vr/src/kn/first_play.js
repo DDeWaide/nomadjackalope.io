@@ -2,19 +2,21 @@
 { const p0 = V(), p1 = V(), p2 = V(), p3 = V(), dz = V(), dx = V(), dy = V(), qa = new T.Quaternion(), qb = new T.Quaternion(), m4 = new T.Matrix4(), m5 = new T.Matrix4(), hp = V(), hq = new T.Quaternion(), el = V(), dq = V(), t0 = [V(), V()], TW = [.10, .22, .32, .36], me = VkMe, handAt = [V(), V()];
 /* what stands beside or before him, in the turn of his shoulders: right, up from the eyes, forward */
 const beside = (out, r, u, f) => { const c = Math.cos(me.body), s = Math.sin(me.body), e = VR.me.eye; return out.set(e.x + r * c - f * s, e.y + u, e.z - r * s - f * c); };
-const make = () => {
+/* in steps, so that a headset on its own can breathe in between (zz_alone.js) */
+const makeG = function* () {
   const n = me.n = { high: 16, mid: 11, low: 8 }[VR.tier ? VR.tier.id : 'mid'] || 11, A = me.arm = [vkArm(-1), vkArm(1)], skin = [], gear = [], fur = [], sack = []; me.root = 1; A.forEach((a, i) => { for (const [l, q] of [[a.skin, skin], [a.gear, gear], [a.fur, fur]]) for (const m of l) { m.userData.arm = i; m.userData.fig = 1; q.push(m); } });
   /* the sack over the left shoulder: the same cloth the others see */
   const S = me.sack = G3(scene); S.name = 'his sack'; kr.sack.updateMatrixWorld(true); for (const m of kr.sack.children) if (m.isMesh && m.geometry.attributes.aK && !kr.ghosts.includes(m)) { const q = new T.Mesh(m.geometry, m.material); q.position.copy(m.position); q.quaternion.copy(m.quaternion); q.scale.copy(m.scale); q.userData.fig = 1; S.add(q); (m.material === M.sack ? sack : gear).push(q); }
   /* his own legs, seen from above */
   const legS = [], legF = [], mine = m => { for (let q = m; q; q = q.parent) if (q === kr.leg.L || q === kr.leg.R) return true; return m.parent === kr.hips; }; kr.root.traverse(m => { if (!m.isMesh || kr.ghosts.includes(m) || !mine(m)) return; if (m.isInstancedMesh) legF.push(m); else if (m.material === M.skin) legS.push(m); });
-  const f = { shells: n, extra: [['aFur', 1], ['aFuv', 2]] }; me.rigs = [new VkRig(null, skin, M.skin, { name: 'his hands' }), new VkRig(null, fur, M.fur, { name: 'his arms', ...f }), new VkRig(null, gear, M.figure, { name: 'his gear' }), new VkRig(null, sack, M.sack, { name: 'his sack' }), new VkRig(null, legS, M.skin, { name: 'his legs', quiet: 1 }), new VkRig(null, legF, M.fur, { name: 'his legs fur', quiet: 1, ...f })];
-  VkC.make();
+  const f = { shells: n, extra: [['aFur', 1], ['aFuv', 2]] }; yield; me.rigs = []; for (const [l, m, o] of [[skin, M.skin, { name: 'his hands' }], [fur, M.fur, { name: 'his arms', ...f }], [gear, M.figure, { name: 'his gear' }], [sack, M.sack, { name: 'his sack' }], [legS, M.skin, { name: 'his legs', quiet: 1 }], [legF, M.fur, { name: 'his legs fur', quiet: 1, ...f }]]) { me.rigs.push(new VkRig(null, l, m, o)); yield; }
+  VkC.make(); yield;
   me.trail = [new Trail(14, 4), new Trail(14, 2)]; me.trail[0].life = .075; me.trail[1].life = .07; me.trail[0].mat.uniforms.uC.value.set(1, .92, .85); me.trail[1].mat.uniforms.uC.value.set(.75, .66, .52); for (const t of me.trail) { t.mat.vertexShader = t.mat.vertexShader.replace('c.z += .3', 'c.z += .012'); t.mat.uniforms.uK.value = .34; t.m.visible = false; }
 };
+const make = () => { for (const _ of makeG()); };
 const wear = on => { /* on: seen by others; off: seen by himself */
   if (kr && kr.vk) { for (const k of ['skin', 'fig', 'fur', 'sack', 'ghost']) kr.vk[k].m.visible = on; kr.chain.visible = on; } M.fur.uniforms.uShells.value = on || !me.n ? VkFur : me.n; if (me.rigs) for (const r of me.rigs) r.show(!on); if (me.trail) { if (me.on !== !on || on) VkC.show(!on); for (const t of me.trail) t.m.visible = false; } };
-vkFirst.mouth = me.mouth; vkFirst.on = false;
+vkFirst.armsG = function* () { if (!me.root) { yield* makeG(); wear(true); } }; vkFirst.mouth = me.mouth; vkFirst.on = false;
 /* all of it is made and drawn once while the chest is being packed: it stands in the scene, so the warm-up finds it there */
 vkFirst.early.push(w => { if (w === 'out') { if (!me.root) { make(); wear(true); } if (!VkLand.root) VkLand.make(); } VkC.early(w); return []; });
 vkFirst.view = p => { if (p !== 'first' && vkFirst.on !== null) { vkFirst.on = me.on = false; if (kr) wear(true); } };
