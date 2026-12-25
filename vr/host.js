@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '8101a6fc', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'bf3c9328', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -1028,7 +1028,7 @@ if (vFd.x > .999 || vFd.y < .001) p = vec3(0., aB.x, 0.);`; };
      palm(h, r, p, q) sets the middle p and the turn q of a ball with radius r in his hand. x looks away from the palm, -z along the fingers
      skin(i)          meshes of this hand on which white stays for a moment, and which way the palm looks: [[mesh, x, y, z], ...]
      scoop(x, z, w)   the place where some was taken away
-     hit(o)           does o (p, was, v, r, big, from) touch something? Sets o.n, o.on (what: 'ground' 'wall' 'body' 'boughs' 'fire'), o.who, o.thing
+     hit(o)           does o (p, was, v, r, big, from) touch something? Sets o.n, o.on_ (what: 'ground' 'wall' 'body' 'boughs' 'fire'), o.who, o.thing, o.flat (a flat wall)
      land(o)          the world answers
      fresh()          once a picture, while there is snow about: colours of the air and the like
      paint            { lump, crumb, air, leaf }: makes the materials out of the shapes in here
@@ -1050,8 +1050,9 @@ vec4 sbD(vec3 x) { vec3 p = floor(x), w = fract(x), u = w * w * (3. - 2. * w), d
 vec3 sbShape(vec3 d) { float n1 = sbD(d * 1.7 + aS.x).x - .5, n2 = sbD(d * 3.9 + aS.x * 1.31).x - .5;
   if (aS.z <= 0.) { float L = 1. - aS.y, n3 = sbD(d * 8.7 + aS.x * .77).x - .5, R = 1. + n1 * mix(.20, .95, L) + n2 * mix(.15, .50, L) + n3 * mix(.08, .13, L), f = atan(d.x, .0001 - d.z);
     float g = smoothstep(-.7, .0, f) * smoothstep(2.3, 1.5, f) * smoothstep(.98, .72, abs(d.y)) * pow(.5 + .5 * cos(d.y * 13.2 + .6), 1.6); vec3 t = d - vec3(.42, .86, -.22); R -= aS.y * (g * .19 + .22 * exp(-dot(t, t) * 8.)); vec3 p = d * R; p.x *= d.x < 0. ? mix(1., .48, L) : 1.; return p; }
-  float r = length(d.xz); vec2 u = d.xz / max(r, 1e-4); float e1 = sbD(vec3(u * 1.9, aS.x)).x, e2 = smoothstep(.52, .95, sbD(vec3(u * 5.7, aS.x * 1.7)).x), R = mix(1. + n1 * .30, .46 + .52 * e1 + 1.05 * e2 * e2, aS.z) * (1. - aS.w * (.30 + .60 * e1));
-  float y = pow(max(d.y, 0.), 1. + aS.z) * mix(1. + n2 * .5, .45 + 1.25 * sbD(vec3(d.xz * 3.3, aS.x + 3.)).x, .3 + .7 * aS.z); return vec3(u.x * r * R, y * aT * (1. - aS.w), u.y * r * R); }
+  float r = length(d.xz); vec2 u = d.xz / max(r, 1e-4); float e1 = sbD(vec3(u * 1.7, aS.x)).x, e2 = smoothstep(.40, .90, sbD(vec3(u * 3.4, aS.x * 1.7)).x), e3 = sbD(vec3(d.xz * 7., aS.x * 2.3)).x - .5;
+  float R = mix(.86, mix(1. + n1 * .30, .62 + .42 * e1 + .62 * e2 * e2 + .34 * e3, aS.z), smoothstep(.30, .95, r)) * (1. - aS.w * (.30 + .60 * e1));
+  float y = pow(max(d.y, 0.), 1. + aS.z) * mix(1. + n2 * .5, .30 + sbD(vec3(d.xz * 2.6, aS.x + 3.)).x + .75 * sbD(vec3(d.xz * 6.1, aS.x + 5.)).x, .3 + .7 * aS.z); return vec3(u.x * r * R, y * aT * (1. - aS.w), u.y * r * R); }
 `;
   /* gives sbP_, the corner, and objectNormal */
   snow.BODY = `vec3 sbP_, objectNormal; { vec3 d_ = normalize(position), a_ = normalize(cross(d_, abs(d_.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), b_ = cross(d_, a_); sbP_ = sbShape(d_); objectNormal = normalize(cross(sbShape(normalize(d_ + a_ * .06)) - sbP_, sbShape(normalize(d_ + b_ * .06)) - sbP_) + d_ * 1e-5); vSbO = sbP_; vSbS = aS; vSbX = normalize(instanceMatrix[0].xyz); vSbY = normalize(instanceMatrix[1].xyz); }`;
@@ -1106,7 +1107,7 @@ void main() { vU = position.xy * 2.; vQ = aQ.xy; vec4 c = viewMatrix * vec4(aP.x
 
   /* ---------- what there is ---------- */
   const H = snow.hands = [0, 1].map(i => ({ i, st: 0, k: 0, kind: 'snow', big: false, t: 0, press: 0, want: 0, r: 0, seed: 0, rise: 1, from: new V3(), p: new V3(), q: new Q4(), last: new V3(), after: 0, shed: 0, tick: 0, own: 0, ownT: 0, sv: [0, 0, 0, 0, 0], tv: new V3(), hp: Array.from({ length: 10 }, () => new V3()), ht: new Float64Array(10), hn: 0, v: new V3(), leaves: 0 }));
-  const fly = Array.from({ length: 8 }, () => ({ on: 0, p: new V3(), was: new V3(), v: new V3(), n: new V3(), q: new Q4(), ax: new V3(), spin: 0, r: 0, seed: 0, press: 1, hand: 0, big: false, t: 0, shed: 0, on_: '', who: null, thing: null, from: new V3() }));
+  const fly = Array.from({ length: 8 }, () => ({ on: 0, p: new V3(), was: new V3(), v: new V3(), n: new V3(), q: new Q4(), ax: new V3(), spin: 0, r: 0, seed: 0, press: 1, hand: 0, big: false, t: 0, shed: 0, on_: '', flat: 0, who: null, thing: null, from: new V3() }));
   const flat = Array.from({ length: 14 }, () => ({ on: 0, p: new V3(), n: new V3(), q: new Q4(), r: 0, h: 0, seed: 0, rag: 1, t: 0, T: 1, who: null, off: new V3(), rot: 0, thing: null, sink: 0, grow: 0 }));
   const bits = Array.from({ length: MAXC }, () => ({ on: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, t: 0, T: 1, g: 9.8, a: 0, b: 0, w: 0, to: null, hand: 0, rest: 0, q: new Q4() })), puffs = Array.from({ length: MAXA }, () => ({ on: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s0: 0, s1: 0, a: 0, t: 0, T: 1, k: 0, sd: 0, gy: 0 }));
   const leaves = Array.from({ length: MAXL }, () => ({ on: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, t: 0, a: 0, b: 0, c: 0, w: 0, hand: -1, ox: 0, oy: 0, oz: 0, rest: 0, col: 0 })), HUE = [0xd0701c, 0xe29a24, 0xa8401c, 0xf0b832, 0x9a6228, 0xe8c244, 0xe07a1c].map(c => new THREE.Color(c));
@@ -1117,7 +1118,7 @@ void main() { vU = position.xy * 2.; vQ = aQ.xy; vec4 c = viewMatrix * vec4(aP.x
   /* something white that lies there for a while. rag: 0 a round heap, 1 a splash with rays */
   const lay = snow.lay = (p, n, r, h, rag, T, who = null, thing = null) => { let b = flat[0]; for (const f of flat) { if (!f.on) { b = f; break; } if (f.T - f.t < b.T - b.t) b = f; } b.on = 1; b.p.copy(p); b.n.copy(n).normalize(); qa.setFromUnitVectors(UP, b.n); b.q.copy(qa).multiply(qb.setFromAxisAngle(UP, rr(0, 6.3))); b.r = r; b.h = h; b.rag = Math.max(.02, rag); b.seed = rr(1, 60); b.t = 0; b.T = T; b.who = who; b.thing = thing; b.sink = 0; b.grow = 0; if (who) { b.off.set(p.x - who.x, p.y - (who.y || 0), p.z - who.z); b.rot = who.rot || 0; } return b; };
 
-  const clear = snow.clear = () => { for (const h of H) { h.st = 0; h.k = 0; h.after = 0; h.leaves = 0; h.hn = 0; } for (const L of [fly, flat, bits, puffs, leaves]) for (const o of L) { o.on = 0; o.to = o.who = o.thing = null; } const D = now.W && sets.get(now.W); if (D) for (const m of D.all) { m.visible = false; m.removeFromParent(); } };
+  const clear = snow.clear = () => { for (const h of H) { h.st = 0; h.k = 0; h.after = 0; h.leaves = 0; h.hn = 0; } for (const L of [fly, flat, bits, puffs, leaves]) for (const o of L) { o.on = 0; o.to = o.who = o.thing = null; } const D = now.W && sets.get(now.W); if (D) { D.up = 0; for (const m of D.all) { m.visible = false; m.removeFromParent(); } } };
   /* for the tests: is there still something? */
   snow.count = () => ({ hands: H.filter(h => h.st).length, fly: fly.filter(o => o.on).length, flat: flat.filter(o => o.on).length, bits: bits.filter(o => o.on).length, air: puffs.filter(o => o.on).length, leaves: leaves.filter(o => o.on).length });
 
@@ -1167,7 +1168,8 @@ void main() { vU = position.xy * 2.; vQ = aQ.xy; vec4 c = viewMatrix * vec4(aP.x
     const k = big ? 34 : 13 + Math.min(13, sp * 1.6) | 0, s0 = big ? b.r * .085 : .0052; for (let i = 0; i < k; i++) { const f = rr(0, 6.3), q = rr(-1, 1), c = Math.sqrt(1 - q * q), w = (.35 + sp / u * .13) * u * rr(.3, 1.2); v4.set(Math.cos(f) * c, q, Math.sin(f) * c); const d = v4.dot(n); if (d < 0) v4.addScaledVector(n, -1.6 * d); crumb(b.p.x + v4.x * b.r * .6, b.p.y + v4.y * b.r * .6, b.p.z + v4.z * b.r * .6, ref.x * rr(.2, 1.1) + v4.x * w, ref.y * rr(.2, 1.1) + v4.y * w + .35 * u, ref.z * rr(.2, 1.1) + v4.z * w, s0 * (rnd() < .2 ? rr(2, 3.3) : rr(.6, 1.7)), rr(.9, 2)); }
     v1.copy(b.p).addScaledVector(n, b.r * .4); if (big) { cloud(v1, 11, b.r * 2.1, 2.4, .85, 1.6); cloud(v1, 7, b.r * 3.3, 4.2, .46, 2.4); } else cloud(v1, 3 + (sp > 6 ? 2 : 0), b.r * (1.5 + sp * .06), .5 + sp * .07, .55, .8);
     if (on === 'ground') { v1.copy(b.p); if (big) { v1.y = W.floor(v1.x, v1.z) - .015; lay(v1, n, b.r * 1.55, .50, .12, 16); lay(v1, n, b.r * 2.9, .055, .9, 12); W.scoop(b.p.x, b.p.z, b.r * 2.1, false); } else { v1.y = W.floor(v1.x, v1.z) - .004; lay(v1, n, b.r * 1.7, .30, .55, 9); W.scoop(b.p.x, b.p.z, b.r * 2.4, false); } }
-    else if (on === 'wall' || on === 'body') { v1.copy(b.p).addScaledVector(n, -b.r * (on === 'body' ? .9 : .25)); lay(v1, n, b.r * (big ? 1.7 : 1.45 + sp * .055), on === 'body' ? .34 : .26, .95, on === 'body' ? 5.5 : 13, b.who, b.thing); }
+    else if (on === 'wall' || on === 'body') { v1.copy(b.p).addScaledVector(n, -b.r * (on === 'body' ? .9 : .25)); lay(v1, n, b.r * (big ? 1.7 : 1.45 + sp * .055), on === 'body' ? .34 : .26, .95, on === 'body' ? 5.5 : 13, b.who, b.thing);
+      if (b.flat && on === 'wall') { v2.crossVectors(n, Math.abs(n.y) < .9 ? UP : XX).normalize(); for (let i = 0; i < 9; i++) { const f = rr(0, 6.3), q = b.r * rr(1.5, 3.4) * (big ? 1.1 : 1), c = Math.cos(f) * q, d = Math.sin(f) * q; v4.crossVectors(n, v2); const x = v1.x + v2.x * c + v4.x * d, y = v1.y + v2.y * c + v4.y * d, z = v1.z + v2.z * c + v4.z * d, o = crumb(x, y, z, 0, 0, 0, b.r * rr(.05, .19), rr(5, 11)); o.rest = 1; o.w = 0; } } }
     if (on === 'fire') { say('hiss', b.p.x, b.p.y, b.p.z, big ? .55 : .36, big ? .8 : 1.05, 2.4); cloud(b.p, big ? 12 : 7, big ? b.r * 2 : .14, big ? 1.2 : .7, .34, 1.9, 1); } else say(big ? 'big' : 'hit', b.p.x, b.p.y, b.p.z, big ? .75 : cl(.20 + sp * .035, .2, .6) * (on === 'boughs' ? .7 : 1), big ? cl(1.25 - b.r * 1.6, .8, 1.2) : 1, big ? 3 : 2.2);
     VR.buzzHand(b.hand, big ? .5 : .28, big ? 45 : 22); W.land(b);
   };
@@ -1176,7 +1178,8 @@ void main() { vU = position.xy * 2.; vQ = aQ.xy; vec4 c = viewMatrix * vec4(aP.x
   const count = (m, n) => { m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true; } };
   const step = dt => {
     const W = rich() && VR.im && VR.stage && VR.cur && VR.cur.first && VR.cur.first.snow || null, at = W ? W.where() : null; now.god = VR.persp === 'god'; now.first = !now.god; now.S = now.god ? VR.S || 1 : 1;
-    if (W !== now.W || VR.persp !== now.persp || at !== now.at) { clear(); now.W = W; now.persp = VR.persp; now.at = at; } if (!W || at === null || VR.mode !== 'play' || ui.menuOn || !(dt > 0)) return; dt = Math.min(dt, .05);
+    if (W !== now.W || VR.persp !== now.persp || at !== now.at) { clear(); now.W = W; now.persp = VR.persp; now.at = at; } if (!W || at === null || !(dt > 0)) return; dt = Math.min(dt, .05);
+    /* a pause: what flies hangs in the air, what is in his hands goes with them */ if (VR.mode !== 'play' || ui.menuOn) { let d = 0; for (const s of H) if (s.st) { s.st = s.k = 0; d = 1; } if (!d) return; for (const l of leaves) if (l.hand >= 0) l.on = 0; dt = 1e-5; }
     let busy = 0; for (const s of H) { if (s.after > 0) s.after -= dt; if (s.st || s.after > 0) busy = 1; } if (!busy) { for (const L of [fly, flat, bits, puffs, leaves]) { for (const o of L) if (o.on) { busy = 1; break; } if (busy) break; } }
     const D = sets.get(W); if (!busy) { if (D && D.up) { D.up = 0; for (const m of D.all) { m.visible = false; m.removeFromParent(); } } return; } const Q = D || make(W); if (!Q.up) { Q.up = 1; const sc = W.scene(); for (const m of Q.all) { m.visible = false; sc.add(m); } }
     if (W.fresh) W.fresh(); const u = now.S; let nb = 0; const M = Q.lump.instanceMatrix.array, A = Q.aS.array, T = Q.aT.array, put = (p, q, r, seed, press, form, gone, thick) => { if (nb >= MAXB) return; ma.compose(p, q, v4.set(r, r, r)).toArray(M, nb * 16); A[nb * 4] = seed; A[nb * 4 + 1] = press; A[nb * 4 + 2] = form; A[nb * 4 + 3] = gone; T[nb++] = thick; };
@@ -1196,7 +1199,7 @@ void main() { vU = position.xy * 2.; vQ = aQ.xy; vec4 c = viewMatrix * vec4(aP.x
     }
     /* in the air */
     for (const b of fly) { if (!b.on) continue; b.t += dt; const l = b.v.length(), n = Math.min(24, Math.max(1, Math.ceil(l * dt / (b.big ? .16 : .11)))), e = dt / n; let end = 0;
-      for (let k = 0; k < n; k++) { b.was.copy(b.p); b.v.y -= (b.big ? 6.9 * u : 9.8) * e; b.v.multiplyScalar(1 - (b.big ? .10 : .16) * e); b.p.addScaledVector(b.v, e); if (b.t > .03 || k) { b.n.set(0, 1, 0); b.who = b.thing = null; b.on_ = ''; if (W.hit(b)) { end = 1; break; } } } if (end) { burst(b, W); continue; } if (b.t > 9 || b.p.y < -40) { b.on = 0; continue; }
+      for (let k = 0; k < n; k++) { b.was.copy(b.p); b.v.y -= (b.big ? 6.9 * u : 9.8) * e; b.v.multiplyScalar(1 - (b.big ? .10 : .16) * e); b.p.addScaledVector(b.v, e); if (b.t > .03 || k) { b.n.set(0, 1, 0); b.who = b.thing = null; b.on_ = ''; b.flat = 0; if (W.hit(b)) { end = 1; break; } } } if (end) { burst(b, W); continue; } if (b.t > 9 || b.p.y < -40) { b.on = 0; continue; }
       b.q.premultiply(qa.setFromAxisAngle(b.ax, b.spin * dt)); b.shed += l * dt; const gap = b.big ? .55 : .34; while (b.shed > gap) { b.shed -= gap; const j = b.big ? .35 : .12; crumb(b.p.x + rr(-b.r, b.r) * .7, b.p.y + rr(-b.r, b.r) * .7, b.p.z + rr(-b.r, b.r) * .7, b.v.x * .55 + rr(-j, j), b.v.y * .55 + rr(-j, j), b.v.z * .55 + rr(-j, j), (b.big ? b.r * .06 : .0036) * rr(.6, 1.7), rr(.5, 1)); if (l > 3 * u || b.big) puff(b.p.x, b.p.y, b.p.z, b.v.x * .12, b.v.y * .12 + .05, b.v.z * .12, b.r * 1.5, b.r * rr(2.6, 4), b.big ? .26 : .15, rr(.4, .75)); }
       put(b.p, b.q, b.r, b.seed, b.press, 0, 0, 1); }
     /* on walls, on the ground, on somebody's coat */
