@@ -38,6 +38,7 @@ function vkMirror(src) {
 const vkUp = (A, n) => { A.clearUpdateRanges(); A.addUpdateRange(0, n * A.itemSize); A.needsUpdate = true; };
 const vkWood = { x: 0, z: 0, yaw: 0 };
 function vkCull(o, scene) { /* the window in world units, turned with it. The margin lets shadows fall in from outside */
+  if (vkLite(o, scene)) return;   /* fp/light.js: inside the forest, on a headset's own chip */
   /* in first person all of the forest up to where the haze closes stays, and the lists are made anew only every three steps. A headset alone leaves out what lies behind him */
   const near = VR.persp === 'first' && scene === forest.scene, S = o.s, hx = near ? 52 : WIN.x * S * VR.wide, hz = near ? 52 : WIN.z * S * VR.wide, c = Math.cos(o.yaw), s = Math.sin(o.yaw), M = scene === forest.scene ? 5 : 7, back = near && VR.tier.id !== 'high' ? Math.round(VR.me.yaw / .2618) : null, bx = back === null ? 0 : -Math.sin(back * .2618), bz = back === null ? 0 : -Math.cos(back * .2618);
   if (near) { vkWood.x = Math.round(K.x / 3) * 3; vkWood.z = Math.round(K.z / 3) * 3; vkWood.yaw = 0; o = vkWood; }
@@ -228,7 +229,7 @@ return {
   scene: () => scene, sun: () => scene === forest.scene ? sun : moonL, sky: () => vkSky,
   input(i) {
     if (G.mode === 'play') { const m = Math.hypot(i.mx, i.mz); In.x = i.mx; In.z = i.mz; In.creep = !!i.act2Held && m > .05; if (i.act2Held && m < .05 && i.act2) { const d = nearHerd(); if (d) send({ k: 'stalk', o: d, x: d.x, z: d.z }); } if (!i.act2Held && !i.actHeld && In.go && In.go.k === 'stalk') letGo(); if (i.pick) vkTap(i.ray, i.spot); else if (i.act) { In.axe = 1; press(); } if (!i.actHeld) In.axe = 0; if (i.ray && m < .1) { if (VR.frameN % 3 === 0) vkOver = !!vkPickThing(i.ray); i.on = vkOver; } }
-    else if (G.mode === 'fly') { In.x = i.mx; In.z = 0; if (Math.abs(i.mx) > .08) F.want = null; else if (i.ray && !VR.stickUsed) { const c = course.at(F.s + 8), t = (c.y * .3 - i.ray.o.y) / i.ray.d.y, x = i.ray.o.x + i.ray.d.x * t - c.x, z = i.ray.o.z + i.ray.d.z * t - c.z; F.want = clamp(x * c.rx + z * c.rz, -TUNE.latMax, TUNE.latMax); } if (Math.abs(i.mx) > .08) VR.stickUsed = 1; if (i.act || i.pick || i.act2) press(); }
+    else if (G.mode === 'fly') { In.x = vkSoftEdge(i.mx); In.z = 0; if (Math.abs(i.mx) > .08) F.want = null; else if (i.ray && !VR.stickUsed) { const c = course.at(F.s + 8), t = (c.y * .3 - i.ray.o.y) / i.ray.d.y, x = i.ray.o.x + i.ray.d.x * t - c.x, z = i.ray.o.z + i.ray.d.z * t - c.z; F.want = clamp(x * c.rx + z * c.rz, -TUNE.latMax, TUNE.latMax); } if (Math.abs(i.mx) > .08) VR.stickUsed = 1; if (i.act || i.pick || i.act2) press(); }
     else { In.x = In.z = 0; In.axe = 0; }
   },
   view(o) {

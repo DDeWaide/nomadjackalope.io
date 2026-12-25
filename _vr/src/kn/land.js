@@ -10,12 +10,12 @@ const VkLand = { root: null, mats: [],
     const d = this.out(x, z), [a, b, c, e] = this.EDGE, y0 = this.height(clamp(x, a, b), clamp(z, c, e)), n1 = vnoise(x * .055 + 40, z * .055 + 40), n2 = vnoise(x * .17 + 11, z * .17 + 90), n3 = vnoise(x * .021 + 63, z * .021 + 17), k = sstep(0, 16, d);
     return mix(y0, .15, k) + sstep(1.5, 22, d) * (n1 * 3.1 - 1.15 + (n2 - .5) * .9) + sstep(20, 95, d) * (3.5 + 15 * n3) + (n2 - .5) * .22 * sstep(0, 3, d); },
   frag: `
-varying vec3 vP, vN, vC; varying float vD; uniform sampler2D uNoise; uniform vec3 uMoonC, uSun, uFoot, uHF; uniform vec4 uPL[4]; uniform vec3 uFl;
+varying vec3 vP, vN, vC; varying float vD; uniform sampler2D uNoise; uniform vec3 uMoonC, uSun, uFoot, uHF; uniform vec4 uPL[4], uNight; uniform vec3 uFl;
 void main(){ vec3 N = normalize(vN), E = normalize(cameraPosition - vP); vec2 n = texture2D(uNoise, vP.xz * .043).gb, m = texture2D(uNoise, vP.xz * .31 + .2).gb; float snow = vC.b > .5 ? 1. : 0.;
   N = normalize(N + vec3(m.x - .5, 0., m.y - .5) * .34 * snow); float md = max(dot(N, uSun), 0.), up = N.y * .5 + .5; vec3 c = vC * uMoonC * (.30 * up + .82 * md * md) * mix(1., .78 + .44 * n.x, snow);
   for (int i = 0; i < 4; i++) { vec3 d = uPL[i].xyz - vP; float q = dot(d, d); c += vC * uHF * uPL[i].w / (1. + q * .9) * clamp(dot(N, d) / sqrt(q + .001) * .7 + .3, 0., 1.) * .8; }
-  c += snow * vec3(.35, .5, .85) * uMoonC * pow(1. - max(dot(N, E), 0.), 4.) * .05; float f = 1. - exp(-max(vD, 0.) * .024); c = mix(c, uFoot, f); gl_FragColor = vec4(c, 1.); }`,
-  mat(name, side) { const [a, b, c, d] = this.EDGE.map(v => v.toFixed(2)); const m = new T.ShaderMaterial({ side: side || T.FrontSide, uniforms: { uNoise: U.uNoise, uMoonC: U.uMoonC, uSun: U.uSun, uHF: U.uHF, uPL: U.uPL, uFl: U.uFl, uFoot: VkSky.foot }, vertexShader: `attribute vec3 color; varying vec3 vP, vN, vC; varying float vD;
+  c *= mix(1., .62, uNight.x); c += snow * vec3(.35, .5, .85) * uMoonC * pow(1. - max(dot(N, E), 0.), 4.) * .05; float f = 1. - exp(-max(vD, 0.) * .024); c = mix(c, uFoot, f); gl_FragColor = vec4(c, 1.); }`,
+  mat(name, side) { const [a, b, c, d] = this.EDGE.map(v => v.toFixed(2)); const m = new T.ShaderMaterial({ side: side || T.FrontSide, uniforms: { uNoise: U.uNoise, uMoonC: U.uMoonC, uSun: U.uSun, uHF: U.uHF, uPL: U.uPL, uFl: U.uFl, uFoot: VkSky.foot, uNight: VkN.u.uNight }, vertexShader: `attribute vec3 color; varying vec3 vP, vN, vC; varying float vD;
 void main(){ mat4 m = modelMatrix;
 #ifdef USE_INSTANCING
   m = m * instanceMatrix;
