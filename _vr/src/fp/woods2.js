@@ -105,13 +105,13 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
   }
 
   function enter() { if (!W.rich) return; make(); W.on = true; for (const m of W.all) forest.scene.add(m); W.px = W.pz = 1e9; }
-  function leave() { W.on = false; for (const m of W.all) m.removeFromParent(); }
-  function step(dt) {
+  function leaveWoods() { W.on = false; for (const m of W.all) m.removeFromParent(); }
+  function stepWoods(dt) {
     if (!W.on) return; const x = K.x, z = K.z; UU.uW2P.value.set(x, K.y, z, 0); for (const r of W.rings) r.move(x, z);
     /* his boots stir the leaves: a kick every three quarters of a step */
     const d = Math.hypot(x - W.px, z - W.pz); if (d > 3) { W.px = x; W.pz = z; } else if (d > .62) { const l = d || 1, sx = -(z - W.pz) / l * .13 * W.side, sz = (x - W.px) / l * .13 * W.side; UU.uW2K.value[W.kick].set(x + sx + (x - W.px) * .25, z + sz + (z - W.pz) * .25, U.uTime.value, clamp(Math.hypot(K.vx, K.vz) / 4, .35, 1.3)); W.kick = (W.kick + 1) % 4; W.side = -W.side; W.px = x; W.pz = z; }
   }
   W.make = make; W.q = q; W.kit = { mk, vert, fin, blade, leaf2, stick, lump, lathe2, col, lerp3, high, mask, clearOf };
-  { const P = vkFirst.by.play, e0 = P.enter, l0 = P.leave, h0 = P.hands; P.enter = () => { W.rich = VR.tier.id === 'high'; e0(); enter(); }; P.leave = () => { l0(); leave(); }; P.hands = (H, dt) => { h0(H, dt); step(dt); }; }
+  { const P = vkFirst.by.play, e0 = P.enter, l0 = P.leave, h0 = P.hands; P.enter = () => { W.rich = VR.tier.id === 'high'; e0(); enter(); }; P.leave = () => { l0(); leaveWoods(); }; P.hands = (H, dt) => { h0(H, dt); stepWoods(dt); }; }
   vkFirst.early.push(w => { W.rich = VR.tier.id === 'high'; if (w !== 'wood' || !W.rich) return []; make(); for (const r of W.rings) r.move(0, 9); return W.all; });
 }

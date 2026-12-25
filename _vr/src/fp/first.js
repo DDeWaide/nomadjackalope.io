@@ -89,7 +89,7 @@
   function enter() {
     if (!arms) make(); S.on = 0; S.act = null; S.real = S.next = S.again = S.away = S.stuck = 0; S.body = K.rot; U.uNearF.value = 1; body(1); for (const A of arms) forest.scene.add(...A.all); forest.scene.add(axeG, beard, ...woods, ...boles.map(b => b.m)); boleT = 0; if (man.n.back !== lap) { S.back = man.n.back; man.n.back = lap; } In.go = In.to = null;
   }
-  function leave() { S.on = 0; U.uNearF.value = 0; body(0); if (arms) { for (const A of arms) A.all.forEach(m => m.removeFromParent()); axeG.removeFromParent(); beard.removeFromParent(); woods.forEach(m => m.removeFromParent()); boles.forEach(b => b.m.removeFromParent()); } if (S.back) { man.n.back = S.back; S.back = null; } In.x = In.z = In.axe = 0; In.creep = false; }
+  function leaveMan() { S.on = 0; U.uNearF.value = 0; body(0); if (arms) { for (const A of arms) A.all.forEach(m => m.removeFromParent()); axeG.removeFromParent(); beard.removeFromParent(); woods.forEach(m => m.removeFromParent()); boles.forEach(b => b.m.removeFromParent()); } if (S.back) { man.n.back = S.back; S.back = null; } In.x = In.z = In.axe = 0; In.creep = false; }
 
   /* --- where his eyes are. A step goes with the stick at once; a pull to a tree or a push from a stone comes softly --- */
   function pose(o, dt) {
@@ -184,7 +184,7 @@
   { const add0 = Ropes.add; Ropes.add = function (a, b, sag, w) { if (!VR.im) return add0.call(this, a, b, sag, w); if (S.on && arms && vw_play() && a.distanceToSquared(man.n.handR.getWorldPosition(a5)) < 1e-6 && arms[0].hand.visible) a.setFromMatrixPosition(arms[0].hand.matrixWorld); const c = camera.position, x = c.x, y = c.y, z = c.z; c.copy(VR.me.eye); add0.call(this, a, b, sag, w); c.set(x, y, z); }; }
   function vw_play() { return VR.persp === 'first' && G.mode === 'play'; }
 
-  vkFirst.by = vkFirst.by || {}; vkFirst.by.play = { enter, leave, pose, hands, input };
+  vkFirst.by = vkFirst.by || {}; vkFirst.by.play = { enter, leave: leaveMan, pose, hands, input };
   /* made and drawn once while the title still says packing, so that the first step into the wood does not stall */
   vkFirst.early = vkFirst.early || []; vkFirst.early.push(w => { if (w !== 'wood') return []; if (!arms) make(); boles.forEach(b => { b.m.count = 1; }); return [...arms.flatMap(a => a.all), axeG, beard, ...woods, ...boles.map(b => b.m)]; });
 }
