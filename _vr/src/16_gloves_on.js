@@ -29,22 +29,31 @@
     geo.setAttribute('position', F32(S.P, 3)); geo.setAttribute('normal', F32(S.N, 3)); geo.setAttribute('aF', F32(S.AF, 4)); geo.setAttribute('aW', F32(S.AW, 3)); geo.setAttribute('aX', F32(S.AX, 3)); geo.setAttribute('aS', F32(S.AS, 4)); geo.setIndex(S.I); geo.boundingSphere = new T.Sphere(new V3(0, .02, -.02), .23);
     GL.J = S.F.map(f => f.p.map(p => new V3(...p).multiplyScalar(.001))); GL.A = S.F.map(f => f.ax.map(a => new V3(...a))); GL.R = S.F.map(f => [f.r[0], f.r[2], f.r[4], f.r[5]].map(r => r * .001)); S.P = S.N = S.AF = S.AW = S.AX = S.AS = S.I = null;
     for (const h of hands) { if (h.stick) knob(h.stick); if (h.wand) birch(h.wand); } GL.h = [0, 1].map(i => { const m = new T.Mesh(geo, paint()); m.name = 'glove'; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 64.2; m.userData.vkR = -1; rigS.add(m); return { i, side: i ? 1 : -1, m, u: m.material.uniforms, cur: new Float32Array(N), want: new Float32Array(N), fresh: true, inv: new M4(), wr: new V3(), fq: new Q4(), fp: new V3(), shut: 0, pull: 0, idle: 0, loose: 0 }; });
+    GL.h.forEach((H, i) => { shaded(hands[i].stick, H, 'stick', 0); shaded(hands[i].wand, H, 'rod', -.0815); });
   };
 
   /* Hands hold stick and pointer now, and their ends look him in the face. Turned parts are added to a mesh: rings along z (radius, z), a
      colour or a function that gives one */
-  const turned = (m, keep, parts) => {
-    const g = m.geometry, A = ['position', 'normal', 'color'].map(k => keep ? [...g.attributes[k].array] : []), I = keep ? [...g.index.array] : [], c = new T.Color();
+  const turned = (m, g, parts) => {
+    const A = ['position', 'normal', 'color'].map(k => g ? [...g.attributes[k].array] : []), I = g ? [...g.index.array] : [], c = new T.Color();
     for (const [pts, col, z, x = 0, y = 0, seg = 26] of parts) { const k = new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), seg).rotateX(Math.PI / 2), b = A[0].length / 3, p = k.attributes.position, n = k.attributes.normal, w = pts.length; for (let i = 0; i < p.count; i++) { A[0].push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z); A[1].push(n.getX(i), n.getY(i), n.getZ(i)); c.set(typeof col === 'function' ? col(i % w, Math.floor(i / w) % seg) : col).convertLinearToSRGB(); A[2].push(c.r, c.g, c.b); } for (const i of k.index.array) I.push(b + i); }
-    const o = new T.BufferGeometry(); ['position', 'normal', 'color'].forEach((k, i) => o.setAttribute(k, new T.Float32BufferAttribute(A[i], 3))); o.setIndex(I); m.geometry.dispose(); m.geometry = o;
+    const o = new T.BufferGeometry(); ['position', 'normal', 'color'].forEach((k, i) => o.setAttribute(k, new T.Float32BufferAttribute(A[i], 3))); o.setIndex(I); m.geometry = o;
   };
   const BRASS = 0xd2a04a, DARK = 0x8a6426, RING = [[.0106, -.0042], [.0124, -.0036], [.0128, -.0012], [.0119, 0], [.0128, .0012], [.0124, .0036], [.0106, .0042]], h01 = (a, b) => { const s = Math.sin(a * 91.3 + b * 47.7) * 43758.5; return s - Math.floor(s); };
-  const knob = m => { const at = z => [z, STICK.x(z) - STICK.x(0), STICK.y(z) - STICK.y(0)]; turned(m, true, [[[[.0108, -.0065], [.0128, -.0060], [.0131, -.0035], [.0120, -.0014], [.0126, .0006], [.0119, .0040], [.0098, .0072], [.0064, .0094], [.0030, .0103], [.0001, .0105]], i => i === 3 ? DARK : BRASS, ...at(.121)], [RING, i => i === 3 ? DARK : BRASS, ...at(.012)]]); };
+  /* the hazel stick once more, on the same curve and to the same tip, but fine enough for eyes a forearm away: bark with pale dots and two knots,
+     and a grip of dark cord wound round it */
+  const hazel = m => {
+    const zs = [], S = 14, P = [], C = [], I = [], c = new T.Color(), c2 = new T.Color(), L = STICK.long; for (let z = .124; z > -L; z -= z > -.002 ? .00125 : z > -.2 ? .008 : .013) zs.push(z); zs.push(-L);
+    zs.forEach((z, i) => { const t = (.125 - z) / (L + .125), cord = z > .016 && z < .116, w = 6.2832 * z / .0050; for (let j = 0; j < S; j++) { const a = j / S * 6.2832, k1 = Math.exp(-Math.pow((t - .42) * 52, 2)), k2 = Math.exp(-Math.pow((t - .71) * 60, 2)), wind = cord ? .5 + .5 * Math.cos(w + a) : 0, r = cord ? .0099 + .0009 * Math.sqrt(wind) : (.0086 - .0048 * t) * (1 + .05 * Math.sin(a * 3 + z * 41) + .03 * Math.sin(a * 5 - z * 90)) + k1 * (.0021 + .0014 * Math.cos(a - 1)) + k2 * (.0015 + .0012 * Math.cos(a + 2));
+      P.push(STICK.x(z) - STICK.x(0) + Math.cos(a) * r, STICK.y(z) - STICK.y(0) + Math.sin(a) * r, z); if (cord) c.set(0x5c3018).lerp(c2.set(0x1c0d06), 1 - wind); else { c.set(0x6a4c33).lerp(c2.set(0x94734e), .5 + .5 * Math.sin(a * 2 + z * 60 + Math.sin(z * 23) * 2)); if (h01(i, j) > .92) c.lerp(c2.set(0xc2a77e), .75); c.multiplyScalar(1 - .5 * Math.max(k1, k2) * (.5 + .5 * Math.cos(t * 900))); } c.convertLinearToSRGB(); C.push(c.r, c.g, c.b); } });
+    for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < S; j++) { const a = i * S + j, b = i * S + (j + 1) % S; I.push(a, a + S, b, b, a + S, b + S); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+  };
+  const knob = m => { const at = z => [z, STICK.x(z) - STICK.x(0), STICK.y(z) - STICK.y(0)], old = m.geometry, z1 = -STICK.long; turned(m, hazel(m), [[[[.0001, -.0104], [.0034, -.0096], [.0056, -.0072], [.0062, -.0040], [.0056, -.0008], [.0047, .0008], [.0060, .0020], [.0061, .0036], [.0050, .0046], [.0052, .0180], [.0046, .0186]], i => i === 5 || i === 8 ? DARK : BRASS, ...at(z1)], [[[.0108, -.0065], [.0128, -.0060], [.0131, -.0035], [.0120, -.0014], [.0126, .0006], [.0119, .0040], [.0098, .0072], [.0064, .0094], [.0030, .0103], [.0001, .0105]], i => i === 3 ? DARK : BRASS, ...at(.121)], [RING, i => i === 3 ? DARK : BRASS, ...at(.012)]]); old.dispose(); };
   /* the pointer: a birch twig with its bark on, a turned handle of dark wood, brass at both ends of it and a small brass tip */
   const birch = m => {
     const n = 64, bark = [], S = 16; for (let i = 0; i <= n; i++) { const t = i / n; bark.push([.0041 + .0026 * t + .00035 * Math.sin(t * 23) + .0009 * Math.exp(-Math.pow((t - .37) * 34, 2)) + .0008 * Math.exp(-Math.pow((t - .71) * 40, 2)), -.130 + .200 * t]); }
     const mark = (i, j) => { const r = Math.floor(i / 2), s = Math.floor(h01(r, 1) * S), l = h01(r, 2) > .52 ? 1 + Math.floor(h01(r, 3) * 5) : 0, q = Math.abs(i / n - .37) < .009 || Math.abs(i / n - .71) < .009; return q ? 0x86705a : i % 2 === 0 && ((j - s + S) % S) < l ? 0x4c3a2c : h01(i, j * 3) > .84 ? 0xc6a878 : h01(i, j) > .5 ? 0xe6d8bd : 0xdccbac; };
-    turned(m, false, [[bark, mark, 0, 0, 0, S], [[[.0072, .068], [.0092, .074], [.0099, .084], [.0096, .096], [.0084, .106], [.0089, .114], [.0098, .121], [.0090, .127]], i => i === 4 ? 0x3a1c0c : 0x62331a, 0], [[[.0062, .062], [.0084, .0630], [.0088, .0655], [.0080, .0670], [.0090, .0688], [.0088, .0710], [.0070, .0722]], i => i === 3 ? DARK : BRASS, 0], [[[.0084, .1235], [.0106, .1245], [.0109, .1265], [.0100, .1282], [.0104, .1300], [.0088, .1330], [.0055, .1352], [.0001, .1362]], i => i === 3 ? DARK : BRASS, 0], [[[.0001, -.1405], [.0030, -.1396], [.0052, -.1372], [.0060, -.1340], [.0054, -.1306], [.0044, -.1288], [.0056, -.1276], [.0055, -.1262], [.0040, -.1255]], i => i === 5 ? DARK : BRASS, 0]]);
+    turned(m, null, [[bark, mark, 0, 0, 0, S], [[[.0072, .068], [.0092, .074], [.0099, .084], [.0096, .096], [.0084, .106], [.0089, .114], [.0098, .121], [.0090, .127]], i => i === 4 ? 0x3a1c0c : 0x62331a, 0], [[[.0062, .062], [.0084, .0630], [.0088, .0655], [.0080, .0670], [.0090, .0688], [.0088, .0710], [.0070, .0722]], i => i === 3 ? DARK : BRASS, 0], [[[.0084, .1235], [.0106, .1245], [.0109, .1265], [.0100, .1282], [.0104, .1300], [.0088, .1330], [.0055, .1352], [.0001, .1362]], i => i === 3 ? DARK : BRASS, 0], [[[.0001, -.1405], [.0030, -.1396], [.0052, -.1372], [.0060, -.1340], [.0054, -.1306], [.0044, -.1288], [.0056, -.1276], [.0055, -.1262], [.0040, -.1255]], i => i === 5 ? DARK : BRASS, 0]]);
   };
 
   const _g = new M4(), _p = [0, 1, 2, 3].map(() => new V3()), _q1 = new Q4(), _q2 = new Q4(), _q3 = new Q4(), _qs = new Q4(), _w = new V3(), _w2 = new V3(), _w3 = new V3(), _ax = new V3(), ZED = new V3(0, 0, 1), body = { yaw: 0, set: false };
@@ -82,6 +91,15 @@
     Q[3] = Q[7] = u.uL.value.w = 0;
     if (god && lamp.g.visible) { flame.set(0, LAMP_FLAME - .017, 0).applyMatrix4(lamp.g.matrix); flame.applyMatrix4(inv); u.uL.value.set(flame.x, flame.y, flame.z, lamp.u.uK.value * 2.9); }
     if (!god) { const U = Rm && Rm.uniforms, f = U && U.uFl ? U.uFl.value : null, cand = U && U.cCand ? U.cCand.value.x / 3.3 : 1, up = U && U.cLamp ? U.cLamp.value.x / 6 : .7; _w.set(H.side * .72, .47, .34).applyMatrix4(inv); Q[0] = _w.x; Q[1] = _w.y; Q[2] = _w.z; Q[3] = 1.15 * cand; _w.set(0, 1.50, .92).applyMatrix4(inv); Q[4] = _w.x; Q[5] = _w.y; Q[6] = _w.z; Q[7] = 2.3 * up; }
+  };
+
+  /* where a hand holds them, stick and pointer lie in its shade. Worked out once, for the hold they were made for */
+  const shaded = (mesh, H, pose, z) => {
+    if (!mesh) return; const g = mesh.geometry, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, U = H.u.uC.value, m = new M4(), r = new Q4().setFromUnitVectors(new V3(0, 0, -1), RAY.d), v = new V3(), w = new V3(), a = new V3(), b = new V3(), d = new V3(); H.cur.set(HOLD[pose].at); bones(H); gripOf(m, H.cur[21], H.cur[22], H.cur[23]).invert();
+    for (let i = 0; i < p.count; i++) { v.set(p.getX(i) * H.side, p.getY(i), p.getZ(i) + z); if (v.z < -.16) continue; v.applyQuaternion(r).add(RAY.o).applyMatrix4(m); w.set(n.getX(i) * H.side, n.getY(i), n.getZ(i)).applyQuaternion(r).transformDirection(m); let ao = 1;
+      for (let k = 0; k < (VR.gloveCaps - 1) * 8; k += 8) { a.set(U[k], U[k + 1], U[k + 2]); b.set(U[k + 4], U[k + 5], U[k + 6]).sub(a); d.copy(v).sub(a); const t = vrClamp(d.dot(b) / b.lengthSq()), q = U[k + 3] + (U[k + 7] - U[k + 3]) * t; d.negate().addScaledVector(b, t); const l = d.length() || 1; ao *= 1 - vrClamp(w.dot(d) / l * .8 + .2) * Math.min(1, q * q / (l * l)) * .85; }
+      const k = .22 + .78 * Math.pow(ao, .8); c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k); }
+    H.fresh = true;
   };
 
   const NOISE = Float32Array.from({ length: N }, (_, i) => .55 + (i * .377) % 1 * .8);
