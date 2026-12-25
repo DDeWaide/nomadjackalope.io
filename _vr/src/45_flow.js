@@ -16,8 +16,8 @@ const DOORS = [{ id: 'kn', name: 'Krampusnacht', line: 'Be Krampus for one night
 VR.furnish = async tell => {
   Rm = typeof Room !== 'undefined' && VR.q.get('room') !== '0' ? Room : Stub; try { await Rm.load('/vr/room/', tell); } catch (e) { console.error('room', e); Rm = Stub; await Rm.load(); }
   for (const g of [Rm.shell, Rm.table, Rm.chest]) { g.traverse(m => { if (m.material) for (const q of [].concat(m.material)) if (q.userData.vr === undefined) q.userData.vr = false; }); rigS.add(g); } Rm.setTable(seat.H); Rm.shell.position.y = -seat.H; Rm.open(0); Rm.candles && Rm.candles(10);
-  /* the two titles are framed pictures that lean on the closed chest */
-  rigS.add(topG); ui.cards = DOORS.map((d, i) => { const p = new Plate(.60, .47, 1400, { parent: topG, order: 30 }); d.im = new window.Image(); d.im.src = d.art + '?v=' + VR.stamp; p.mat.depthWrite = true; p.mesh.position.set((i ? 1 : -1) * .325, Rm.frames ? .614 : .60, -.02); p.mesh.rotation.set(-.24, (i ? -1 : 1) * .20, 0, 'YXZ'); return { mesh: p.mesh, p, d, f: () => VR.askView(d.id) }; });
+  /* the two titles are framed pictures that lean on the closed chest, each above its own door: the mushroom on the left, the bell on the right */
+  rigS.add(topG); ui.cards = DOORS.map((d, i) => { const p = new Plate(.60, .47, 1400, { parent: topG, order: 30 }); d.im = new window.Image(); d.im.src = d.art + '?v=' + VR.stamp; p.mat.depthWrite = true; const side = d.id === 'fp' ? -1 : 1; p.mesh.position.set(side * .325, Rm.frames ? .614 : .60, -.02); p.mesh.rotation.set(-.24, -side * .20, 0, 'YXZ'); return { mesh: p.mesh, p, d, f: () => VR.askView(d.id) }; });
   Rm.frames && Rm.frames(true); VR.rawAll(rigS); await VR.squeeze.all([rigS], ['tAlb', 'tPan', 'tWin']); Rm.wings.forEach((m, i) => { m.material = wing[i].mat; }); VR.skyDef = Rm.sky.map(m => m.material);
   if (VR.q.get('warm') !== '0') { const L = []; rigS.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine) && o.material) L.push(o); }); rigS.visible = false; try { await VR.brew('host', lobby, L, [], vrCam, null); } finally { rigS.visible = true; } }
 };
