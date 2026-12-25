@@ -394,7 +394,7 @@ void main(){ vU = position.xy * 2.; vec3 p = aG.xyz * uQ; int id = int(aG.w + .5
   show(p) { for (const [q, m] of this.of) m.visible = q === p; twinkles.m.visible = !this.of.has(p); }
 };
 /* his eyes burn, and torches throw a wider light */
-{ const am1 = ambient; ambient = dt => { const e0 = fire.end; fire.end = function () { if (kr && kr.head) for (const e of [-1, 1]) { vkA.set(e * .105, .125, .30).applyMatrix4(kr.head.matrixWorld); this.halo(vkA.x, vkA.y, vkA.z, .42, .85); } e0.call(this); }; try { am1(dt); } finally { delete fire.end; } }; }
+{ const am1 = ambient; ambient = dt => { const e0 = fire.end; fire.end = function () { if (kr && kr.head && !vkFirst.on) for (const e of [-1, 1]) { vkA.set(e * .105, .125, .30).applyMatrix4(kr.head.matrixWorld); this.halo(vkA.x, vkA.y, vkA.z, .42, .85); } e0.call(this); }; try { am1(dt); } finally { delete fire.end; } }; }
 
 /* breath in the cold: a small cloud from every mouth, thrown forward and then taken by the air. Outside only */
 const VkBreath = { n: 80, k: 0, m: null, at: new Map(),
@@ -407,7 +407,7 @@ const VkBreath = { n: 80, k: 0, m: null, at: new Map(),
   step(dt) {
     if (!this.m) this.make(); const out = !G.room; this.m.visible = out; if (!out) return;
     const one = (o, head, y, z, s, v, rest) => { let q = this.at.get(o); if (!q) this.at.set(o, q = { t: Math.random() * rest, n: 0 }); q.t -= dt; if (q.t > 0) return; if (q.n <= 0) q.n = 4; q.n--; q.t = q.n ? .07 : rest * (.8 + Math.random() * .4); this.puff(head.matrixWorld, y, z, s * (.8 + Math.random() * .4), v); };
-    for (const f of foes) if (f.standing && !f.lost.head && vkIn(f.x, f.z, .5)) one(f, f.b.head, .07, .17, .11, .9, f.st === 'flee' ? .7 : 2.1); if (this.at.size > 90) this.at.clear(); if (kr && G.mode === 'play') one(kr, kr.head, -.02, .52, .20, 1.5, K.atk || Math.hypot(K.vx, K.vz) > 3 ? .75 : 1.7);
+    for (const f of foes) if (f.standing && !f.lost.head && vkIn(f.x, f.z, .5)) one(f, f.b.head, .07, .17, .11, .9, f.st === 'flee' ? .7 : 2.1); if (this.at.size > 90) this.at.clear(); if (kr && G.mode === 'play') one(kr, vkFirst.on ? vkFirst.mouth : kr.head, vkFirst.on ? -.17 : -.02, vkFirst.on ? .30 : .52, vkFirst.on ? .09 : .20, 1.5, K.atk || Math.hypot(K.vx, K.vz) > 3 ? .75 : 1.7);
   }
 };
 
@@ -441,7 +441,7 @@ function vkWalk(dt) { /* each moment on the way to where the wand sent him */
 
 function vkDraw(real) { /* what the flat page's draw() did, without the last pass */
   moveCamera(real); if (!G.room) { const z = -cam.v / SP; snowF[0].material.uniforms.uC.value.set(cam.x, 11, z); } const px = VR.eyeH || vkS.eye; for (const m of [...snowF, twinkles.m]) m.material.uniforms.uPx.value = px;
-  for (const [p, o, r] of Bodies.pend.splice(0, 3)) Bodies.stamp(p, o, r); Bodies.flush(); Stage.body(); Bits.draw(); vkFigures(); VkBreath.step(Math.min(real, .05)); Stamps.flush(G.surf); const w = 2 * cam.hw + 5; blobs.draw(cam.x, -cam.v / SP, w, Math.max(w * .8, 2 * cam.hv / SP + 5));
+  for (const [p, o, r] of Bodies.pend.splice(0, 3)) Bodies.stamp(p, o, r); Bodies.flush(); Stage.body(); Bits.draw(); vkFigures(); VkBreath.step(Math.min(real, .05)); Stamps.flush(G.surf); const w = (2 * cam.hw + 5) * (VR.im ? 1.5 : 1); blobs.draw(cam.x, -cam.v / SP, w, Math.max(w * .8, 2 * cam.hv / SP + 5));
 }
 /* the red bauble: the next lit house, the way out, or a child who hides */
 const vkNext = V(); let vkHasNext = false;

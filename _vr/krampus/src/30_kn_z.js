@@ -29,7 +29,7 @@ function vkWalk(dt) { /* each moment on the way to where the wand sent him */
 
 function vkDraw(real) { /* what the flat page's draw() did, without the last pass */
   moveCamera(real); if (!G.room) { const z = -cam.v / SP; snowF[0].material.uniforms.uC.value.set(cam.x, 11, z); } const px = VR.eyeH || vkS.eye; for (const m of [...snowF, twinkles.m]) m.material.uniforms.uPx.value = px;
-  for (const [p, o, r] of Bodies.pend.splice(0, 3)) Bodies.stamp(p, o, r); Bodies.flush(); Stage.body(); Bits.draw(); vkFigures(); VkBreath.step(Math.min(real, .05)); Stamps.flush(G.surf); const w = 2 * cam.hw + 5; blobs.draw(cam.x, -cam.v / SP, w, Math.max(w * .8, 2 * cam.hv / SP + 5));
+  for (const [p, o, r] of Bodies.pend.splice(0, 3)) Bodies.stamp(p, o, r); Bodies.flush(); Stage.body(); Bits.draw(); vkFigures(); VkBreath.step(Math.min(real, .05)); Stamps.flush(G.surf); const w = (2 * cam.hw + 5) * (VR.im ? 1.5 : 1); blobs.draw(cam.x, -cam.v / SP, w, Math.max(w * .8, 2 * cam.hv / SP + 5));
 }
 /* the red bauble: the next lit house, the way out, or a child who hides */
 const vkNext = V(); let vkHasNext = false;
