@@ -79,6 +79,15 @@ for f in sorted(glob.glob(ART+'fliegenpilz/fp_*.png')):
     if n.startswith('agaric'):       # the red of the cap shines a little by itself, and into the air round it
         P=22; q=cv2.copyMakeBorder(a,P,P,P,P,cv2.BORDER_CONSTANT,value=(0,0,0,0)); red=np.clip((q[...,2]-np.maximum(q[...,0],q[...,1])*1.15)/90,0,1); cap=q[...,:3]*red[...,None]; r=max(2.,w/16)
         l=cap*.55*np.array([.5,.42,1.])+cv2.GaussianBlur(cap,(0,0),r)*.34*np.array([.7,.5,1.])+cv2.GaussianBlur(cap,(0,0),r*2.2)*.22*np.array([1.2,.6,1.]); put(L,'fp_'+n,np.dstack([l,np.zeros(l.shape[:2],np.float32)]).astype(np.float32),w/2+P,foot+P,4)
+# ---- the stop with the headset (art/badlands/): the bison who wears one, the clay stems, and what he sees in it: the agate, and the sleigh and Krampus at half their size
+def half(D,name,a,ax,ay): h,w=a.shape[:2]; a=a[:h//2*2,:w//2*2]; put(D,name,cv2.resize(a,(w//2,h//2),interpolation=cv2.INTER_AREA),ax/2,ay/2,60)
+for f in sorted(glob.glob(ART+'badlands/bl_bison*.png')):
+    n=os.path.basename(f)[:-4]; a=cv2.imread(f,-1).astype(np.float32); c=a[...,:3]/255; m=c.mean(2,keepdims=True); hide=np.clip((c[...,2:3]-c[...,:1]*1.12)*14,0,1)*np.clip((.75-m)*4,0,1); a[...,:3]=255*(c*(1-hide)+(np.clip(m+(c-m)*1.12,0,1)**.70*1.04)*hide); a[...,:3]=np.clip(a[...,:3],0,255)*a[...,3:]/255; h,w=a.shape[0]//4,a.shape[1]//4; a=cv2.resize(a,(w,h),interpolation=cv2.INTER_AREA); put(K,n,a,w/2,h-12,60)
+    P=20; q=cv2.copyMakeBorder(a,P,P,P,P,cv2.BORDER_CONSTANT,value=(0,0,0,0)); cy=np.clip((np.minimum(q[...,0],q[...,1])-q[...,2]*1.3)/80,0,1); cap=q[...,:3]*cy[...,None]; l=cap*.6+cv2.GaussianBlur(cap,(0,0),2.4)*.9+cv2.GaussianBlur(cap,(0,0),7)*1.1; put(L,n,np.dstack([l,np.zeros(l.shape[:2],np.float32)]).astype(np.float32),w/2+P,h-12+P,4)
+for n,ax,ay in (('bl_stem0',33,118),('bl_stem1',22,70),('bl_agate',42,18)): put(K,n,load(n+'_K'),ax,ay,60)
+l=load('bl_agate_L'); l[...,3]=0; put(L,'bl_agate',l,42,18,4)
+if 'fp_sleigh' in K: half(K,'bl_sleigh',*K['fp_sleigh'])
+if 'krampus' in K: half(K,'bl_krampus',*K['krampus'])
 # ---- light effects made here: a saucer beam, shafts of sun, a soft round glow, campfire frames
 def add(name,a,ax,ay): L[name]=(np.dstack([a,np.zeros(a.shape[:2])]).astype(np.float32),ax,ay)
 h,w=150,90; y,x=np.mgrid[0:h,0:w]; half=6+y*.24; d=np.abs(x+.5-w/2); b=np.clip(1-(d/half),0,1)**.6*np.clip(1-y/h,0,1)**.5*(.8+.2*np.sin(y*.45)); add('beam',b[...,None]*np.array([150,190,120])*.55,w/2,0)
@@ -94,12 +103,13 @@ for i in range(16):
     t=np.arange(50)[:,None]/50; v=np.clip((g-.16)*1.35*(.55+.55*t),0,1); q=np.clip((v*5.6).astype(int),0,5); f=ramp[q]; add(f'fire{i}',f,17,46)
 # ---- shelf packing
 def pack(D,W,name,extra=None):
-    items=sorted(D.items(),key=lambda t:-t[1][0].shape[0]); x=y=sh=0; pos={}; 
-    for n,(a,ax,ay) in items:
+    late=lambda n: n.startswith('bl_'); items=sorted(D.items(),key=lambda t:(late(t[0]),-t[1][0].shape[0])); x=y=sh=0; pos={}; H=None
+    for n,(a,ax,ay) in items:          # what came later goes below, so the older ones keep their places, and a page that still holds yesterday's sheet shows them right
         h,w=a.shape[:2]
+        if late(n) and H is None: H=y+sh+1; y=H+3; x=sh=0
         if x+w>W: x=0; y+=sh+1; sh=0
         pos[n]=(x,y); x+=w+1; sh=max(sh,h)
-    H=y+sh+1; im=np.zeros((H+2,W,4),np.float32); J={}
+    end=y+sh+1; H=end if H is None else H; im=np.zeros((max(end,H+2) if H<end else H+2,W,4),np.float32); J={}
     for n,(a,ax,ay) in items: X,Y=pos[n]; h,w=a.shape[:2]; im[Y:Y+h,X:X+w]=a; J[n]=[X,Y,w,h,round(float(ax)),round(float(ay))]
     im[H:H+2,0:2]=255; J['_px']=[0,H,2,2,0,0]; return im,J
 def save(im,name,add=False,q=None):
@@ -114,7 +124,7 @@ im,J['k']=pack(K,1024,'k'); save(im,'k.webp'); im,J['l']=pack(L,1024,'l'); save(
 def strip(n,S,w=1024):
     a=load(n+'_K',S); a=a[:,:w] if a.shape[1]>=w else a; return a
 far={}; y=0; rows=[]
-for n in ('t_mesa','t_alps','t_woods','t_farm','t_dune','t_pines'):
+for n in ('t_mesa','t_alps','t_woods','t_farm','t_dune','t_pines','t_badl'):
     a=strip(n,3); J.setdefault('far',{})[n[2:]]=[y,a.shape[0]]; rows.append(a); y+=a.shape[0]
 im=np.zeros((1024,1024,4),np.float32); y=0
 for a in rows: im[y:y+a.shape[0]]=a; y+=a.shape[0]

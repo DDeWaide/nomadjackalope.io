@@ -7,9 +7,20 @@ const Cast = {
   phase: 0, dir: 1, still: 1, enter: null, hop: 0, hv: 0, last: 0, flakes: [], bugs: [], birds: [], sparks: [], ufo: 1,
   board(str, x, y, c) { x = Math.round(x - str.length * 3); for (const ch of str) { const g = (Letters[ch] || '0').replace(/ /g, '0'); for (let i = 0; i < 35; i++) if (g[i] === '1') World.dot(x + i % 5, y + (i / 5 | 0), 1, 1, c); x += 6; } },
   shadow(x, y, w, f = .34) { for (let i = 0; i < 5; i++) { const k = Math.round(w * [.62, .88, 1, .88, .62][i]); World.dot(x - k / 2, y - 2 + i, k, 1, [0, 0, 0], f); } },
+  // something that is not really there: every third line of it is missing
+  ghost(name, x, y, a, slip, c) { const r = MAP.k[name]; if (!r || a < .02) return; const X = Math.round(x) - r[4], Y = Math.round(y) - r[5]; for (let i = 0; i < r[3]; i++) Q.rect(X + (slip ? Math.round(Math.sin(i * 1.7 + slip * 40) * slip * 9) : 0), Y + i, r[2], 1, r[0], r[1] + i, r[2], 1, c[0], c[1], c[2], 0, a * (i % 3 === 2 ? .30 : .92)); },
   // whoever belongs to a scene, drawn just after it
   at(id, x, y, s, t, on) {
     const L = Day.now.light, W = World, u = s - where(id), lit = (a, b, c) => [L[0] + a, L[1] + b, L[2] + c];
+    if (id === 'vr') {                         // a bison with a headset on, and what he sees in it: the great agate, a sleigh, and Krampus on his own back
+      if (Math.abs(u) > .6) this.saw = undefined; else if (this.saw === undefined) this.saw = t;
+      const T = still.matches ? 3 : t - (this.saw || t), n = Math.floor(T / 6.4) % 3, q = T % 6.4, a = step01(.7, 1.3, q) * (1 - step01(5.4, 5.8, q)), slip = q < 1.5 ? 1.5 - q : q > 5.3 ? q - 5.3 : 0, by = y - 6, up = h => Math.max(h, by - 62);
+      let px = x - 60, py = Math.max(24, by - 134) + Math.sin(t * 1.3) * 3, f = q < .8 || q > 5.7 ? 0 : q > 3.4 && q < 4.2 ? 3 : 1;
+      if (n === 1) { const k = clamp((q - .7) / 5); px = x + 74 - k * 178; py = Math.max(52, by - 112 - Math.sin(k * Math.PI) * 26) + Math.sin(t * 3) * 2; f = a < .1 ? 0 : k < .5 ? 3 : 1; }
+      if (n === 2) { px = x - 13; py = by - 95; f = a < .1 ? 2 : q > 4.4 ? 2 : 3; }
+      on(true); this.shadow(x - 2, by + 1, 112); W.sprite('bl_bison' + f, x, by, lit(.12, .06, .02)); this.ghost(['bl_agate', 'bl_sleigh', 'bl_krampus'][n], px, py, a, slip, n ? [.80, 1.08, 1.30] : [1.12, 1.04, 1.12]);
+      on(false); W.glow('bl_bison' + f, x, by, .78 + .22 * Math.sin(t * 2.6)); W.glow('glow', px, py - (n === 2 ? 34 : 0), a * .22, [.25, .8, 1]); if (n === 0) W.glow('bl_agate', px, py, a * (.42 + .20 * Math.sin(t * 5))); on(true);
+    }
     if (id === 'fliegenpilz') {                // he eats a mushroom, and another, and by the fifth picture he is Santa Claus. Then it all wears off
       if (Math.abs(u) > .5) this.ate = undefined; else if (this.ate === undefined) this.ate = t;
       const T = t - (this.ate || t), q = still.matches ? 5.4 : T % 13.4, k = q < 1.8 ? 0 : Math.min(4, 1 + Math.floor((q - 1.8) / 1.7)), ago = k ? q - 1.8 - (k - 1) * 1.7 : T > 9 ? q : 9, dx = V.w < 240 ? 78 : 84, hue = p => [0, .33, .67].map(o => .5 + .5 * Math.cos(6.28 * (p + o)));

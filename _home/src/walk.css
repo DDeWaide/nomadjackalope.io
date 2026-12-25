@@ -30,7 +30,10 @@ ul { padding: 0; list-style: none; }
 .stop h2 { font-size: 60px; color: var(--gold); margin-bottom: 10px; }
 .stop p { max-width: 46ch; }
 .go { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 14px; }
-.hint { display: none; }
+.hint, .here { display: none; }
+.worn .here { display: inline-flex; }
+.worn .away { display: none; }
+.worn .go.here { margin-right: 22px; }
 
 /* with it, they share one spot under the scene */
 .walking .walk { position: relative; height: calc(100svh + (var(--stops) - 1) * max(96svh, 640px)); }
@@ -96,6 +99,6 @@ ul { padding: 0; list-style: none; }
 .mail { font-weight: 800; font-size: clamp(19px, 5.2vw, 26px); overflow-wrap: anywhere; }
 .papers { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .papers a { display: inline-flex; align-items: center; min-height: 44px; }
-.small { color: var(--soft); font-size: 15px; margin-top: 12px; }
+.small, .shelf .small { color: var(--soft); font-size: 15px; margin-top: 12px; }
 @media (min-width: 760px) { .foot { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }

@@ -31,7 +31,7 @@
 <body>
 <a class="skip" href="#everything">Skip the walk and see everything</a>
 <main>
-<div class="walk" id="walk" style="--stops:11">
+<div class="walk" id="walk" style="--stops:12">
   <div class="stage">
     <canvas id="scene" aria-hidden="true"></canvas>
     <button class="poke" type="button" aria-label="Make the jackalope hop"></button>
@@ -40,7 +40,15 @@
         <h1><svg class="logo" viewBox="0 0 194 45" role="img" aria-label="NomadJackalope" shape-rendering="crispEdges"><defs><linearGradient id="lw" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="45"><stop offset="0.000" stop-color="#fdb401"/><stop offset="0.067" stop-color="#fdb401"/><stop offset="0.067" stop-color="#fcaa01"/><stop offset="0.133" stop-color="#fcaa01"/><stop offset="0.133" stop-color="#fd9201"/><stop offset="0.200" stop-color="#fd9201"/><stop offset="0.200" stop-color="#fd7f01"/><stop offset="0.267" stop-color="#fd7f01"/><stop offset="0.267" stop-color="#fd6b01"/><stop offset="0.333" stop-color="#fd6b01"/><stop offset="0.333" stop-color="#fd5201"/><stop offset="0.400" stop-color="#fd5201"/><stop offset="0.400" stop-color="#fb4801"/><stop offset="0.467" stop-color="#fb4801"/><stop offset="0.467" stop-color="#ef2c01"/><stop offset="0.533" stop-color="#ef2c01"/><stop offset="0.533" stop-color="#c80f02"/><stop offset="0.600" stop-color="#c80f02"/><stop offset="0.600" stop-color="#bc0a02"/><stop offset="0.667" stop-color="#bc0a02"/><stop offset="0.667" stop-color="#bb0902"/><stop offset="0.733" stop-color="#bb0902"/><stop offset="0.733" stop-color="#ba0b03"/><stop offset="0.800" stop-color="#ba0b03"/><stop offset="0.800" stop-color="#b90701"/><stop offset="0.867" stop-color="#b90701"/></linearGradient><linearGradient id="lc" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="45"><stop offset="0.000" stop-color="#fbfafb"/><stop offset="0.067" stop-color="#fbfafb"/><stop offset="0.067" stop-color="#f8f8fc"/><stop offset="0.133" stop-color="#f8f8fc"/><stop offset="0.133" stop-color="#f0f1fd"/><stop offset="0.200" stop-color="#f0f1fd"/><stop offset="0.200" stop-color="#dedffe"/><stop offset="0.267" stop-color="#dedffe"/><stop offset="0.267" stop-color="#d3d7fd"/><stop offset="0.333" stop-color="#d3d7fd"/><stop offset="0.333" stop-color="#bdc4fc"/><stop offset="0.400" stop-color="#bdc4fc"/><stop offset="0.400" stop-color="#b2bcfa"/><stop offset="0.467" stop-color="#b2bcfa"/><stop offset="0.467" stop-color="#9caff1"/><stop offset="0.533" stop-color="#9caff1"/><stop offset="0.533" stop-color="#5993e8"/><stop offset="0.600" stop-color="#5993e8"/><stop offset="0.600" stop-color="#3583e8"/><stop offset="0.667" stop-color="#3583e8"/><stop offset="0.667" stop-color="#2c80eb"/><stop offset="0.733" stop-color="#2c80eb"/><stop offset="0.733" stop-color="#2981e8"/><stop offset="0.800" stop-color="#2981e8"/><stop offset="0.800" stop-color="#2d7fe7"/><stop offset="0.867" stop-color="#2d7fe7"/><stop offset="0.867" stop-color="#3185e9"/><stop offset="0.933" stop-color="#3185e9"/><stop offset="0.933" stop-color="#3288ec"/><stop offset="1.000" stop-color="#3288ec"/></linearGradient></defs><path fill="url(#lw)" fill-rule="evenodd" d="M24 0H29V2H28V3H27V4H26V5H25V7H24V32H25V37H26V39H22V38H19V37H18V35H17V32H16V30H15V27H14V25H13V22H12V20H11V18H10V34H11V35H12V37H8V38H4V39H0V38H1V37H2V36H4V35H5V32H6V4H5V3H4V1H13V5H14V9H15V12H16V15H17V18H18V23H20V1H24zM78 5H80V33H78V34H76V33H73V34H71V32H70V31H69V17H70V16H71V15H74V16H76V14H75V13H76V12H75V6H78zM31 14H34V15H35V17H36V18H37V31H36V32H35V33H33V34H29V33H28V32H27V30H26V18H27V17H28V16H30V15H31zM62 14H64V15H65V16H66V17H67V30H68V33H67V34H64V32H62V33H61V34H59V33H58V31H57V24H58V23H61V22H62V21H63V19H61V20H58V17H59V16H61V15H62zM40 15H43V16H44V15H48V16H50V15H54V16H55V30H56V35H55V36H53V34H52V33H51V21H50V20H49V33H48V34H46V32H45V20H43V34H39V16H40zM31 20V21H30V27H31V30H32V29H33V20zM73 21V29H75V28H76V22H75V21zM61 26V30H63V26z"/><path fill="url(#lc)" fill-rule="evenodd" d="M89 1H99V3H97V4H95V5H94V40H92V42H91V43H89V44H87V45H83V44H79V42H78V41H77V40H78V35H81V34H82V36H83V39H88V35H89V6H88V5H85V2H89zM121 6H124V21H125V20H126V18H127V16H128V15H130V14H131V15H132V16H131V20H130V21H129V23H128V25H129V26H130V27H131V30H132V33H133V35H134V38H132V39H131V37H130V36H129V35H128V33H127V31H126V29H125V27H124V34H122V35H120V13H119V7H121zM150 6H153V32H154V34H155V36H153V37H151V36H150V35H149V34H148V14H147V8H148V7H150zM139 14H142V15H143V16H144V29H145V31H146V33H145V34H143V35H142V33H139V34H136V33H135V31H134V24H135V23H138V22H140V19H138V20H136V19H135V17H136V16H138V15H139zM160 14H163V15H164V17H166V31H165V32H164V33H163V34H161V35H158V33H157V32H156V31H155V17H157V16H159V15H160zM187 14H190V15H191V16H193V25H191V26H186V30H187V31H188V30H189V29H194V33H192V34H189V35H186V34H184V33H182V17H184V16H186V15H187zM100 15H104V16H105V17H106V31H107V34H105V35H103V33H101V34H97V32H96V24H97V23H100V22H102V20H101V19H100V20H97V19H96V18H97V17H98V16H100zM110 15H115V16H116V17H117V18H118V19H117V20H116V21H115V20H113V30H115V29H118V32H117V33H116V34H114V35H111V34H110V33H109V31H108V18H109V17H110zM168 15H172V16H173V15H178V16H179V33H177V34H173V41H174V43H172V44H168V45H167V44H166V42H167V40H168zM161 19H160V20H159V29H160V30H161V29H162V22H161zM188 19H187V20H186V23H188V22H189V20H188zM173 20V29H175V20zM100 26V30H102V26zM138 26V29H139V30H140V26z"/></svg></h1>
         <div>
           <p>Small iPhone apps and strange browser games.</p>
+          <p class="go here"><a class="btn" href="#vr" data-stat="start-headset">The VR games</a></p>
           <p class="hint">Scroll and he walks <i aria-hidden="true"></i></p>
+        </div>
+      </section>
+      <section class="stop" id="vr">
+        <h2>In a headset</h2>
+        <div>
+          <p>Be a jackalope in the real Badlands, or open the Showman’s Chest: two dark Christmas games alive on your table. Nothing to install.</p>
+          <p class="go"><a class="btn away" href="https://www.oculus.com/open_url/?url=https%3A%2F%2Fnomadjackalope.io%2F%3Fheadset" data-send="/?headset" data-stat="send-headset">Send to my Meta Quest</a><a class="more away" href="#headset" data-stat="see-headset">See both</a><a class="btn here" href="/badlands/" data-stat="open-badlands">The Badlands</a><a class="more here" href="/vr/" data-stat="open-chest">The Showman’s Chest</a></p>
         </div>
       </section>
       <section class="stop" id="krampusnacht">
@@ -115,16 +123,17 @@
     </div>
     <nav class="trail" aria-label="Stops on the trail">
       <a href="#start" aria-label="Start" data-on><i style="--n:0"></i></a>
-      <a href="#krampusnacht" aria-label="Krampusnacht"><i style="--n:1"></i></a>
-      <a href="#fliegenpilz" aria-label="Fliegenpilz"><i style="--n:2"></i></a>
-      <a href="#doomscroller" aria-label="Doomscroller"><i style="--n:3"></i></a>
-      <a href="#pdoom" aria-label="pDoom"><i style="--n:4"></i></a>
-      <a href="#foraging-with-friends" aria-label="Foraging with Friends"><i style="--n:5"></i></a>
-      <a href="#uh-oh-log" aria-label="Uh-Oh Log"><i style="--n:6"></i></a>
-      <a href="#duereview" aria-label="DueReview"><i style="--n:7"></i></a>
-      <a href="#the-narrowing" aria-label="The Narrowing"><i style="--n:8"></i></a>
-      <a href="#emojitap" aria-label="EmojiTap"><i style="--n:9"></i></a>
-      <a href="#camp" aria-label="Camp"><i style="--n:10"></i></a>
+      <a href="#vr" aria-label="In a headset"><i style="--n:1"></i></a>
+      <a href="#krampusnacht" aria-label="Krampusnacht"><i style="--n:2"></i></a>
+      <a href="#fliegenpilz" aria-label="Fliegenpilz"><i style="--n:3"></i></a>
+      <a href="#doomscroller" aria-label="Doomscroller"><i style="--n:4"></i></a>
+      <a href="#pdoom" aria-label="pDoom"><i style="--n:5"></i></a>
+      <a href="#foraging-with-friends" aria-label="Foraging with Friends"><i style="--n:6"></i></a>
+      <a href="#uh-oh-log" aria-label="Uh-Oh Log"><i style="--n:7"></i></a>
+      <a href="#duereview" aria-label="DueReview"><i style="--n:8"></i></a>
+      <a href="#the-narrowing" aria-label="The Narrowing"><i style="--n:9"></i></a>
+      <a href="#emojitap" aria-label="EmojiTap"><i style="--n:10"></i></a>
+      <a href="#camp" aria-label="Camp"><i style="--n:11"></i></a>
     </nav>
   </div>
 </div>
@@ -147,6 +156,14 @@
           <li><img src="/home/apps/narrowing.webp" alt="" width="64" height="64" loading="lazy"><div><b>The Narrowing</b><p>Did songs get dumber? 800 Billboard hits, counted</p></div><div class="get"><a href="/narrowing/" data-stat="watch-narrowing">Watch, five minutes</a></div></li>
           <li><img src="/home/apps/pdoom.webp" alt="" width="64" height="64" loading="lazy"><div><b>pDoom</b><p>How doomed we are, how not, and why, every morning</p></div><div class="get"><a href="/pdoom/" data-stat="read-pdoom">See the reading</a></div></li>
         </ul>
+      </div>
+      <div class="wide" id="headset">
+        <h3>In a headset</h3>
+        <ul>
+          <li><img class="px" src="/home/apps/badlands.png" alt="" width="64" height="64" loading="lazy"><div><b>Jackalope in the Badlands</b><p>Real ground, a whole year of weather and whoever lives there. Wants a strong PC behind the headset</p></div><div class="get"><a href="/badlands/" data-stat="open-badlands">Open</a><a href="https://www.oculus.com/open_url/?url=https%3A%2F%2Fnomadjackalope.io%2Fbadlands%2F" data-send="/badlands/" data-stat="send-badlands">Send to my Meta Quest</a></div></li>
+          <li><img src="/home/apps/chest.webp" alt="" width="64" height="64" loading="lazy"><div><b>The Showman’s Chest</b><p>Krampusnacht and Fliegenpilz, alive in a box on your table</p></div><div class="get"><a href="/vr/" data-stat="open-chest">Open</a><a href="https://www.oculus.com/open_url/?url=https%3A%2F%2Fnomadjackalope.io%2Fvr%2F" data-send="/vr/" data-stat="send-chest">Send to my Meta Quest</a></div></li>
+        </ul>
+        <p class="small">Both open in the headset’s own browser: press Enter VR there. With a headset on a PC, open them in Chrome on that PC.</p>
       </div>
       <div class="wide">
         <h3>On iPhone and iPad</h3>
