@@ -1639,11 +1639,11 @@ function vkMirror(src) {
   src.geometry.computeBoundingSphere(); src.userData.vk = m; src.layers.set(9); m.count = 0; src.parent.add(m); vkInst.push({ src, m, own, r: src.geometry.boundingSphere.radius + src.geometry.boundingSphere.center.length(), ver: -1, key: '' });
 }
 const vkUp = (A, n) => { A.clearUpdateRanges(); A.addUpdateRange(0, n * A.itemSize); A.needsUpdate = true; };
-const vkSpot = { x: 0, z: 0, yaw: 0 };
+const vkWood = { x: 0, z: 0, yaw: 0 };
 function vkCull(o, scene) { /* the window in world units, turned with it. The margin lets shadows fall in from outside */
   /* in first person all of the forest up to where the haze closes stays, and the lists are made anew only every three steps. A headset alone leaves out what lies behind him */
   const near = VR.persp === 'first' && scene === forest.scene, S = o.s, hx = near ? 52 : WIN.x * S * VR.wide, hz = near ? 52 : WIN.z * S * VR.wide, c = Math.cos(o.yaw), s = Math.sin(o.yaw), M = scene === forest.scene ? 5 : 7, back = near && VR.tier.id !== 'high' ? Math.round(VR.me.yaw / .2618) : null, bx = back === null ? 0 : -Math.sin(back * .2618), bz = back === null ? 0 : -Math.cos(back * .2618);
-  if (near) { vkSpot.x = Math.round(K.x / 3) * 3; vkSpot.z = Math.round(K.z / 3) * 3; vkSpot.yaw = 0; o = vkSpot; }
+  if (near) { vkWood.x = Math.round(K.x / 3) * 3; vkWood.z = Math.round(K.z / 3) * 3; vkWood.yaw = 0; o = vkWood; }
   for (const t of vkTiles) if (t.scene === scene) { const b = t.b, cx = (b.min.x + b.max.x) / 2 - o.x, cz = (b.min.z + b.max.z) / 2 - o.z, ex = (b.max.x - b.min.x) / 2, ez = (b.max.z - b.min.z) / 2, lx = cx * c - cz * s, lz = cx * s + cz * c, rx = ex * Math.abs(c) + ez * Math.abs(s), rz = ex * Math.abs(s) + ez * Math.abs(c); t.m.visible = Math.abs(lx) < hx + rx + (t.m.castShadow ? M : 0) && Math.abs(lz) < hz + rz + (t.m.castShadow ? M : 0); }
   const key = [o.x, o.z, o.yaw * 20, S * VR.wide].map(v => Math.round(v * 2)).join() + (near ? 'f' + back : '');
   for (const t of vkInst) { const a = t.src; if (a.parent && a.parent !== t.m.parent) a.parent.add(t.m); let p = a.parent, on = a.visible; while (p && on && p !== scene) { on = p.visible; p = p.parent; } t.m.visible = on && p === scene; if (!t.m.visible) continue; let ver = a.instanceMatrix.version + (a.instanceColor ? a.instanceColor.version * 1e7 : 0) + a.count * 1e9; for (const q of t.own) ver += q[1].version * 1e4; if (t.key === key && t.ver === ver) continue; t.key = key; t.ver = ver;
@@ -1806,7 +1806,7 @@ const vkFirst = {};
   const EYE = 1.62, HIT = TUNE.chopTime * .56, STUCK = .14, UP = new T.Vector3(0, 1, 0);
   const a1 = V(), a2 = V(), a3 = V(), a4 = V(), a5 = V(), a6 = V(), m1 = new T.Matrix4(), q1 = new T.Quaternion(), ONE = V(1, 1, 1);
   /* what this view remembers from frame to frame */
-  const S = { on: 0, x: 0, y: 0, z: 0, kx: 0, kz: 0, ox: 0, oz: 0, low: 0, body: 0, duck: 0, act: null, real: 0, next: 0, again: 0, hand: 0, hit: 0, away: 0, stuck: 0, whoosh: 0, sk: null, full: null, fused: [], back: null, dx: 0, dz: 0, from: V() };
+  const S = { on: 0, x: 0, y: 0, z: 0, kx: 0, kz: 0, ox: 0, oz: 0, low: 0, body: 0, duck: 0, act: null, real: 0, next: 0, again: 0, hand: 0, hit: 0, away: 0, stuck: 0, whoosh: 0, cool: 0, sk: null, full: null, fused: [], back: null, dx: 0, dz: 0, from: V() };
   const fp = V(), fq = new T.Quaternion(), dp = V(), dq = new T.Quaternion(), lap = new T.Object3D(); lap.matrixAutoUpdate = false;
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), lookRot = () => Math.atan2(VR.me.flat.x, VR.me.flat.z);
   const trunk = t => (t.kind[0] === 'b' ? .15 : .185) * t.s;
@@ -1881,7 +1881,7 @@ const vkFirst = {};
 
   /* --- his body: without the head and the arms, which are the player's own. The shadow keeps them --- */
   function body(on) {
-    if (!S.sk) { S.fused = man.root.children.filter(m => m.name === 'fused'); if (!S.fused.length) return; const f = S.full = S.fused[0].skeleton, n = man.n, no = f.bones.map(p => { for (let q = p; q && q !== man.root; q = q.parent) if (q === n.head || q === n.armL || q === n.armR) return 1; return 0; }), k = S.sk = new T.Skeleton(f.bones, f.bones.map(() => new T.Matrix4()));
+    if (!S.sk) { S.fused = man.root.children.filter(m => m.name === 'fused'); if (!S.fused.length) return; const f = S.full = S.fused[0].skeleton, n = man.n, no = f.bones.map(p => { for (let q = p; q && q !== man.root; q = q.parent) if (q === n.head || q === n.armL || q === n.armR || q === n.scarf || q === n.collar) return 1; return 0; }), k = S.sk = new T.Skeleton(f.bones, f.bones.map(() => new T.Matrix4()));
       k.update = function () { const B = this.boneMatrices, b = this.bones; for (let i = 0; i < b.length; i++) { let p = b[i], on = !no[i]; while (on && p && p !== man.root.parent) { on = p.visible; p = p.parent; } (on ? b[i].matrixWorld : vkZero).toArray(B, i * 16); } if (this.boneTexture !== null) this.boneTexture.needsUpdate = true; }; }
     for (const m of S.fused) m.skeleton = on ? S.sk : S.full;
   }
@@ -1939,7 +1939,7 @@ const vkFirst = {};
     /* the end of his own beard, when he looks down */
     { const b = man.n.beard.scale; a1.set(e.x + bx * .062, e.y - .205, e.z + bz * .062); q1.setFromAxisAngle(UP, S.body); beard.matrix.compose(a1, q1, a3.set(b.x * .58, b.y * .86, b.z * .62)); beard.matrixWorldNeedsUpdate = true; }
     /* logs lie across the left forearm, level, their ends to left and right */
-    { const a = arms[0], y = S.body + Math.PI / 2, k = .74; if (a.hand.visible) a1.copy(a.wr).lerp(a.el, .52); else a1.set(e.x - rx * .3 + bx * .2, e.y - .55, e.z - rz * .3 + bz * .2); a1.y += .165; a1.x += K.vx * dt; a1.z += K.vz * dt; a1.addScaledVector(a2.set(rx, 0, rz), -.10); q1.setFromAxisAngle(UP, y); lap.matrixWorld.compose(a1, q1, a3.set(k, k, k)); }
+    { const a = arms[0], k = .74; if (a.hand.visible) a1.copy(a.wr).lerp(a.el, .52); else a1.set(e.x - rx * .3 + bx * .2, e.y - .55, e.z - rz * .3 + bz * .2); a1.y += .150; a1.x += K.vx * dt; a1.z += K.vz * dt; const M_ = lap.matrixWorld; M_.makeBasis(a2.set(bx * k, 0, bz * k), a3.set(rx * k, 0, rz * k), a4.set(0, -k, 0)); M_.setPosition(a1.x - rx * .06, a1.y, a1.z - rz * .06); }
     /* what he holds: a mushroom goes to his mouth, a present is looked at before it goes into the sack */
     if (A && (A.k === 'eat' || A.k === 'find')) { const m = A.k === 'eat' ? A.s.mesh : A.f.m, a = arms[S.hand].hand.visible ? S.hand : 0, h = H[a], T_ = A.t; a1.set(0, .02, -.03).applyQuaternion(h.q).add(h.p); if (!h.on) a1.copy(e).addScaledVector(me.flat, .45).addScaledVector(UP, -.4); a1.y -= A.k === 'eat' ? .05 : -.02;
       if (A.k === 'eat') { a2.copy(e).addScaledVector(me.flat, .34); a2.y -= .13 + .62 * m.scale.y; a1.lerp(a2, sstep(.36, .62, T_)); } m.position.lerpVectors(S.from, a1, sstep(.02, .26, T_)); m.rotation.set(A.k === 'eat' ? -.15 : -.1, S.body, 0); }
@@ -1960,8 +1960,10 @@ const vkFirst = {};
     if (m < .05 && !A) { const d = wrap(rot - K.rot), free = hasSled() ? .8 : 0; if (Math.abs(d) > free) K.rot = wrap(K.rot + (d - Math.sign(d) * free) * (hasSled() ? 1 - Math.exp(-dt * 4) : 1)); }
     for (const h of H) if (h.on && h.grip && take(h)) break;
     if (i.act) { S.hand = 0; if (K.act) { In.axe = 1; press(); } else { K.rot = rot; if (target()) press(); else if (context() !== 'creep' || nearestTree(1.75)) { In.axe = 1; axe(); } } }
-    if (i.swing && i.swing.h === 1) { const v = i.swing.v; if (K.act && K.act.k === 'chop') { const q = K.act; if (q.t > HIT + .13 && !S.again) S.again = S.next = 1; }
-      else if (!K.act) { const keep = K.rot; K.rot = rot; const tr = target() ? null : nearestTree(1.75); let go = 0; if (tr) { a1.set(0, 0, -.55).applyQuaternion(H[1].q).add(H[1].p); a2.set(tr.x - a1.x, 0, tr.z - a1.z); const l = a2.length(); go = l < .3 || (v.x * a2.x + v.z * a2.z) / l > .25 * Math.hypot(v.x, v.z) || v.y < -2; } if (go) { S.next = 1; axe(); if (!K.act) S.next = 0; } else { K.rot = keep; if (S.whoosh < G.t) { S.whoosh = G.t + .5; Snd.play('swing'); } } } }
+    /* a real blow: the axe's head comes fast toward a trunk within reach. Drawing back for it does not count */
+    const h = H[1]; S.cool -= dt; if (h.on && S.cool <= 0) { a3.copy(h.tv).applyAxisAngle(UP, VR.turn); const sp = a3.length(); if (sp > 2.4 && a3.y < 1.6) {
+      const q = K.act, chop = q && q.k === 'chop', keep = K.rot; if (!q) K.rot = rot; const tr = chop ? q.tree : q || target() ? null : nearestTree(1.75); let go = 0; if (tr) { a1.set(0, 0, -.55).applyQuaternion(h.q).add(h.p); a2.set(tr.x - a1.x, 0, tr.z - a1.z); const l = a2.length() || 1; go = (a3.x * a2.x + a3.z * a2.z) / l > .3 * sp || (l < .8 && a3.y < -.6 * sp); }
+      if (go) { S.cool = .3; if (!q) { S.next = 1; axe(); if (!K.act) S.next = 0; } else if (q.t > HIT + .13) S.again = S.next = 1; else if (S.hit) beat(); } else if (!q) { K.rot = keep; if (i.swing && i.swing.h === 1 && S.whoosh < G.t) { S.whoosh = G.t + .5; Snd.play('swing'); } } } }
     if (!i.actHeld) In.axe = S.again && K.act ? 1 : 0;
   }
 
