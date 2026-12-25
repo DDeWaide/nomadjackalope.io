@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'ed689548', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '9afddc2d', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -523,7 +523,7 @@ VR.tick = (dt, xf = null) => {
   else { const up = VR.mode === 'doors' || VR.mode === 'boot' ? 1 : VR.mode === 'opening' || VR.mode === 'closing' ? 1 - opening.t : 0; flatHead.up += (up - flatHead.up) * (dt > .09 ? 1 : 1 - Math.exp(-dt * 4)); const lk = VR.view_ && VR.view_.look || 0; flatHead.lk = (flatHead.lk || 0) + (lk - (flatHead.lk || 0)) * (1 - Math.exp(-dt * 1.4)); headR.p.set(flatHead.x, flatHead.y, flatHead.z + .28 * flatHead.up + .16 * flatHead.lk); _m.lookAt(headR.p, _a.set(flatHead.tx, flatHead.ty + .44 * flatHead.up + .24 * flatHead.lk, flatHead.tz), UPY); headR.q.setFromRotationMatrix(_m); }
   VR.input && VR.input(dt, xf);
   /* the game's step and every off-screen picture it draws: before the eyes, never between them */
-  const g = VR.cur; r.xr.enabled = false; VR.eyes = false; r.setRenderTarget(null); if (g && VR.mode === 'play') g.step(dt); if (!VR.blind) VR.offscreen && VR.offscreen(dt); r.setRenderTarget(null);
+  const g = VR.cur; r.xr.enabled = false; VR.eyes = false; r.setRenderTarget(null); if (g && VR.mode === 'play') g.step(VR.storm ? dt * VR.storm.pace : dt); /* nobody strikes him while the storm is thick */ if (!VR.blind) VR.offscreen && VR.offscreen(dt); r.setRenderTarget(null);
   /* which part of the world the chest frames */
   const scene = g && VR.stage ? g.scene() : lobby, v = VR.view_ || (VR.view_ = { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 }); if (g && VR.stage) g.view(v); else Object.assign(v,  { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 });
   const cut = scene !== seen.scene; if (cut) { if (rig.parent !== scene) scene.add(rig); seen.scene = scene; vw.cut = 1; } if (cut || VR.frameN % 144 === 0) VR.sortKinds([scene]); const kS = cut || v.snap ? 1 : 1 - Math.exp(-dt * 3.2);
@@ -631,8 +631,8 @@ const putView = p => {
   const g = VR.cur, w = VR.u.vrWin.value; if (vw.part && vw.part.leave) vw.part.leave(); vw.part = null; VR.persp = p; VR.im = p === 'chest' ? 0 : 1; VR.u.vrNear.value = 0; VR.wide = VR.im ? { high: 5, mid: 3.4, low: 2.6 }[VR.tier.id] || 3 : 1; VR.turn = 0; vw.cut = 1; vw.zoom = 1; vw.y = null; vw.body = 0; seat.ready = false;
   VR.im ? w.set(1e4, 1e4, -1e4, .052) : w.set(WIN.x, WIN.z, WIN.y0, .052); if (g && g.first && g.first.view) g.first.view(p); if (!VR.im) { dome.removeFromParent(); hand3.forEach(h => h.grp.removeFromParent()); }
 };
-/* changes the view behind a short darkness, or at once */
-VR.setPersp = (p, now, then) => { if (!VIEWS[p]) return; if (now) { vw.to = null; vw.veil = 0; putView(p); then && then(); return; } vw.to = p; vw.then = then || null; };
+/* changes the view behind the storm (52_storm.js) or a short darkness, or at once */
+VR.setPersp = (p, now, then) => { if (!VIEWS[p]) return; if (now) { vw.to = null; vw.veil = 0; if (VR.storm) VR.storm.on = false; putView(p); then && then(); return; } if (!vw.to && VR.storm && VR.stage) VR.storm.begin(VR.persp || 'chest', p); vw.to = p; vw.then = then || null; };
 VR.rememberView = (id, p) => { try { localStorage.setItem(viewKey(id), p); } catch (e) { } };
 
 const yawOf = q => { _v1.set(0, 0, -1).applyQuaternion(q); return Math.atan2(-_v1.x, -_v1.z); };
@@ -683,9 +683,11 @@ VR.plainEyes = { pose(o, dt, g) { const K = g.K; o.x = K.x; o.y = (K.y || 0) + (
 VR.viewStep = dt => {
   if (!shell.visible) VR.veilTint.set(0, 0, 0);   /* the veil is black unless somebody says otherwise while it closes (fp/zz_alone.js) */
   /* the darkness between two views */
-  if (vw.to) { vw.veil = Math.min(1, vw.veil + dt * 3.4); if (vw.veil >= 1) { const p = vw.to, f = vw.then; vw.to = vw.then = null; putView(p); f && f(); } } else vw.veil = Math.max(0, vw.veil - dt * 2.4);
+  const st = VR.storm && VR.storm.on ? VR.storm : null; if (st) vw.veil = st.step(dt, vw.veil, !!vw.to); else if (vw.to) vw.veil = Math.min(1, vw.veil + dt * 3.4); else vw.veil = Math.max(0, vw.veil - dt * 2.4);
+  if (vw.to && vw.veil >= 1) { const p = vw.to, f = vw.then; vw.to = vw.then = null; putView(p); f && f(); }
+  if (VR.storm) VR.storm.show && VR.storm.show(vw.veil);
   const o = vw.o, one = VR.persp === 'first', u = shell.material.uniforms, on = VR.im && VR.stage; vw.blind += ((one && VR.comfort && VR.mode === 'play' && o.move > .5 ? vrClamp(.35 + o.move * .12, 0, .92) : 0) - vw.blind) * (1 - Math.exp(-dt * 5)); vw.hurt += ((on ? o.hurt || 0 : 0) - vw.hurt) * (1 - Math.exp(-dt * 9));
-  u.uV.value = Math.max(vw.veil, on ? o.dim || 0 : 0); u.uB.value = vw.blind; u.uH.value = vw.hurt; shell.visible = u.uV.value > .004 || vw.blind > .02 || vw.hurt > .02; shell.position.copy(headR.p); shell.quaternion.copy(headR.q);
+  u.uV.value = Math.max(st ? 0 : vw.veil, on ? o.dim || 0 : 0); u.uB.value = vw.blind; u.uH.value = vw.hurt; shell.visible = u.uV.value > .004 || vw.blind > .02 || vw.hurt > .02; shell.position.copy(headR.p); shell.quaternion.copy(headR.q);
   if (ui.menuOn && document.pointerLockElement) document.exitPointerLock();
   if (!on) return; dome.position.copy(VR.me.eye); dome.updateMatrix(); dome.matrixWorldNeedsUpdate = true;
   /* the signs follow him, but not every turn of the head */
@@ -2627,6 +2629,47 @@ VR.leanPics = L => {
     const w = im.width, h = im.height; VR.lean.n++; VR.lean.bytes += w * h * 4; if (VR.lean.trap) { Object.defineProperty(t, 'needsUpdate', { configurable: true, set(v) { if (v) { VR.lean.asked.push('picture ' + (t.name || w + 'x' + h)); t.version++; t.source.needsUpdate = true; } } }); continue; } if (im.close) im.close(); t.source.data = { width: w, height: h }; }
 };
 { const f0 = VR.warmGame; VR.warmGame = async (g, tell) => { await f0(g, tell); if (VR.lean.on && g.first && g.first.lean) g.first.lean(); }; }
+
+/* ---------- The storm out of the chest ----------
+   How one gets from the parlour into the little world, and from one pair of eyes into another. When the doors stand open and he goes in, the
+   snow (or the leaves) of the little world rises out of the chest, comes round him from all sides and closes; where it was thickest it parts
+   again, and he stands inside. On the way out it is drawn back into the chest. Everything moves round him, never he himself, so the stomach has
+   nothing to say against it: the world changes behind a mist that is the same all round. ?storm=0 brings back the plain short darkness.
+   The clock is the veil of 13_view.js: 0 to 1 while it closes, 1 to 2 while it parts. */
+VR.storm = (() => {
+  const T = THREE, off = VR.q.get('storm') === '0', N = VR.light() ? 220 : 760, st = { on: false, s: 0, hold: 0, from: 0, to: 0, pace: 1, leaf: 0 }; if (off) return { on: false, begin() { }, step() { }, pace: 1 };
+  /* what each world is made of: two colours of mist (below, above), the flakes' colour, leaves or not. Written as they are seen, without a grade */
+  const LOOK = { kn: [[.150, .185, .285], [.060, .080, .150], [.80, .88, 1.0]], leaves: [[.62, .42, .17], [.80, .62, .34], [1.0, .62, .18]], snow: [[.36, .34, .58], [.20, .20, .42], [.92, .92, 1.0]] };
+  const u = { uS: { value: 0 }, uFrom: { value: 0 }, uTo: { value: 0 }, uHead: { value: new T.Vector3() }, uA: { value: new T.Color() }, uB: { value: new T.Color() }, uC: { value: new T.Color() }, uLeaf: { value: 0 }, uEmber: { value: 0 }, uT: { value: 0 }, uV: { value: 0 } };
+  /* the mist: closes and parts in banks, and stays where it is when the head turns */
+  const mist = new T.Mesh(new T.SphereGeometry(.17, 40, 24), VR.raw(new T.ShaderMaterial({ side: T.BackSide, transparent: true, depthTest: false, depthWrite: false, uniforms: u, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec3 vD; uniform vec3 uA, uB; uniform float uV, uT, uS; void main(){ vec3 d = normalize(vD); float w = uS * 1.7, b = .5 + .20 * sin(d.x * 4.1 + d.y * 2.3 + w * 2.1 + 1.6 * sin(d.z * 3.1 - w)) + .17 * sin(d.z * 6.3 - d.y * 3.7 - w * 2.7 + 1.9 * sin(d.x * 4.7 + w * 1.3)) + .13 * sin(d.x * 11.3 + d.z * 9.1 + 3. * sin(d.y * 5.3 + w) + w * 3.1);
+      float a = smoothstep(b * .86 - .02, b * .86 + .16, uV * 1.04); vec3 c = mix(uA, uB, clamp(d.y * .8 + .5 + (b - .5) * .55 * (1. - a * a), 0., 1.)); gl_FragColor = vec4(c, a); }` })));
+  /* the flakes, in metres round him. aR: four dice; the place is a sum of them and of the clock, so nothing has to be moved by the page */
+  const q = new T.PlaneGeometry(2, 2), g = new T.InstancedBufferGeometry(), D = new Float32Array(N * 4); g.setIndex(q.index); g.setAttribute('position', q.attributes.position); for (let i = 0; i < D.length; i++) D[i] = Math.random(); g.setAttribute('aR', new T.InstancedBufferAttribute(D, 4)); g.instanceCount = N;
+  const bits = new T.Mesh(g, VR.raw(new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, uniforms: u, vertexShader: `attribute vec4 aR; uniform vec3 uHead, uC; uniform float uS, uFrom, uTo, uLeaf, uEmber; varying vec2 vU; varying vec4 vC; varying float vK;
+      vec3 ring(float s){ float a = aR.y * 6.2832 + (.9 + 1.2 * aR.z) * s * 1.25, r = mix(.50, 3.1, pow(aR.w, 1.4)); r *= mix(mix(2.6, 1., uFrom), 1., smoothstep(0., .9, s)) * (1. + (1. - uTo) * .55 * max(s - 1., 0.)); return uHead + vec3(cos(a) * r, (fract(aR.x * 7.3) - .5) * (.7 + r * .85) + .28 * (s - 1.), sin(a) * r); }
+      vec3 box(){ return vec3((aR.y - .5) * 1.05, .02 + .16 * aR.w, (aR.z - .5) * .74); }   /* where it lies in the chest */
+      vec3 at(float s){ vec3 p = ring(s); if (uFrom > .5 && s < 1.) { float k = clamp((s - aR.x * .42) / .58, 0., 1.), e = k * k * (3. - 2. * k); p = mix(box(), p, e); p.y += .42 * sin(3.1416 * e) * (.4 + aR.w); } if (uTo > .5 && s > 1.) { float k = clamp((s - 1.04 - aR.x * .38) / .52, 0., 1.), e = k * k * (3. - 2. * k); p = mix(p, box(), e); p.y += .30 * sin(3.1416 * e); } return p; }
+      void main(){ vec3 p = at(uS), v = at(uS + .02) - p; float in_ = uFrom > .5 ? smoothstep(aR.x * .42, aR.x * .42 + .10, uS) : smoothstep(aR.x * .45, aR.x * .45 + .30, uS), out_ = uTo > .5 ? 1. - smoothstep(1.50 + aR.x * .38, 1.58 + aR.x * .38, uS) : 1. - smoothstep(1.20 + .45 * aR.x, 1.50 + .45 * aR.x, uS);
+        vec4 c = modelViewMatrix * vec4(p, 1.); vec3 w = (modelViewMatrix * vec4(v, 0.)).xyz; float S = length(modelViewMatrix[0].xyz), dist = length(c.xyz) / S, hot = step(.955, fract(aR.w * 13.7)) * uEmber, sz = mix(mix(.0045, .012, aR.w * aR.z), mix(.016, .034, aR.z), uLeaf) * mix(1., .6, hot);
+        vec2 d = normalize(w.xy + vec2(1e-5, 0.)), n = vec2(-d.y, d.x); float turn = aR.x * 40. + uS * (3. + 7. * aR.y), flip = mix(1., cos(turn * 1.7), uLeaf); if (uLeaf > .5) { d = vec2(cos(turn), sin(turn)); n = vec2(-d.y, d.x); }
+        c.xy += (d * position.x * (sz + (1. - uLeaf) * min(length(w.xy) / S * .55, .05)) + n * position.y * sz * mix(1., .62 * flip, uLeaf)) * S; gl_Position = projectionMatrix * c;
+        vU = position.xy; vK = hot; float near = smoothstep(.16, .42, dist); vC = vec4(uLeaf > .5 ? mix(mix(vec3(.93, .60, .10), vec3(.86, .30, .06), smoothstep(.35, .75, aR.y)), vec3(.62, .10, .05), step(.86, aR.y)) * (.62 + .38 * abs(flip)) : mix(uC, vec3(1., .52, .14), hot), in_ * out_ * near * mix(.92, 1., uLeaf)); if (vC.a < .004) gl_Position = vec4(2., 2., 2., 1.); }`,
+    fragmentShader: `varying vec2 vU; varying vec4 vC; varying float vK; uniform float uLeaf; void main(){ float a; vec3 c = vC.rgb; if (uLeaf > .5) { float x = vU.x, h = pow(max(1. - x * x, 0.), .8) * (.86 + .14 * sin(x * 21.)), e = abs(vU.y) - h; a = smoothstep(.05, -.05, e); c *= 1. - .30 * smoothstep(.10, .02, abs(vU.y)) - .10 * smoothstep(.12, .0, abs(fract(x * 3. + abs(vU.y)) - .5)); } else { float d = length(vU); a = smoothstep(1., .15, d); a *= mix(1., 1.3, vK); }
+      a = min(a * vC.a, 1.); if (a < .004) discard; gl_FragColor = vec4(c, a); }` })));
+  for (const [m, name, order] of [[bits, 'storm', 1990], [mist, 'storm, mist', 2001]]) { m.name = name; m.renderOrder = order; m.frustumCulled = false; m.visible = false; m.material.userData.vr = false; m.userData.vkR = -1; rigS.add(m); }
+  /* two gusts that pass each other from ear to ear */
+  let air = null; const blow = (long) => { const G = VR.cur, S = G && G.Snd, c = S && S.ctx; if (!c || c.state !== 'running' || !(S.fx || S.out)) return; try {
+    if (!air) { air = c.createBuffer(1, c.sampleRate * 2.3 | 0, c.sampleRate); const y = air.getChannelData(0); let a = 0, b = 0; for (let i = 0; i < y.length; i++) { const w = Math.random() * 2 - 1; a = .985 * a + .12 * w; b = .90 * b + .32 * w; y[i] = (a + b) * .30; } }
+    const t = c.currentTime; for (const k of [-1, 1]) { const n = c.createBufferSource(), f = c.createBiquadFilter(), e = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null; n.buffer = air; n.loop = true; f.type = 'bandpass'; f.Q.value = .9; f.frequency.setValueAtTime(k < 0 ? 240 : 420, t); f.frequency.exponentialRampToValueAtTime(k < 0 ? 1500 : 2300, t + .52); f.frequency.exponentialRampToValueAtTime(k < 0 ? 330 : 520, t + long);
+      e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(k < 0 ? .62 : .34, t + .46); e.gain.exponentialRampToValueAtTime(.0001, t + long); n.connect(f); f.connect(e); if (p) { p.pan.setValueAtTime(-.75 * k, t); p.pan.linearRampToValueAtTime(.75 * k, t + long); e.connect(p); p.connect(S.fx || S.out); } else e.connect(S.fx || S.out); n.start(t, Math.random()); n.stop(t + long + .05); n.onended = () => { n.disconnect(); f.disconnect(); e.disconnect(); p && p.disconnect(); }; } } catch (e) { VR.fault('storm', e); } };
+  return Object.assign(st, {
+    begin(from, to) { const G = VR.cur, id = G ? G.id : 'kn', leaf = id === 'fp' && G.G && !(G.G.winter > .35) && G.G.mode === 'play', L = LOOK[id === 'kn' ? 'kn' : leaf ? 'leaves' : 'snow']; st.on = true; st.s = 0; st.hold = .07; u.uFrom.value = from === 'chest' ? 1 : 0; u.uTo.value = to === 'chest' ? 1 : 0; u.uA.value.setRGB(...L[0]); u.uB.value.setRGB(...L[1]); u.uC.value.setRGB(...L[2]); u.uLeaf.value = leaf ? 1 : 0; u.uEmber.value = id === 'kn' ? 1 : 0; blow(1.75); VR.buzz && VR.buzz(.22, 420, true); },
+    /* veil: 0 open, 1 closed; closing: whether it still closes. Gives back the veil after this picture */
+    step(dt, veil, closing) { if (closing) { veil = Math.min(1, veil + dt * 1.75); st.s = veil; } else if (st.hold > 0) st.hold -= Math.min(dt, .034); else { veil = Math.max(0, veil - Math.min(dt, .05) * .98); st.s = 2 - veil; } if (!closing && veil <= 0) st.on = false; st.pace = Math.max(1e-3, 1 - vrStep(.40, .85, veil)); return veil; },
+    show(veil) { bits.visible = mist.visible = st.on; if (!st.on) { st.pace = 1; return; } u.uS.value = st.s; u.uV.value = st.s < 1 ? vrStep(.28, 1, st.s) : 1 - vrStep(1, 1.62, st.s); mist.visible = u.uV.value > .002; u.uHead.value.copy(headR.p); mist.position.copy(headR.p); } });
+})();
 
 /* ---------- A plate that does not stand in the picture ----------
    At an ending the world is the thing to look at. As long as a game has set VR.aside = { mid, half, stay }, a plate that comes by itself
