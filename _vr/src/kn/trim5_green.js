@@ -4,7 +4,7 @@
    ribbon that has a width, folds and two loose ends that move with the wind (VR.airOf); a ribbon is wound round the long garlands. */
 {
   const X = VkTrim, R_ = X.green = {}, FIR = VR.firs, TAU_ = Math.PI * 2, ss = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
-  const NEAR = [2.7, 3.1], BOW = [2.6, 3.0]; /* where the plain ones begin to come, where the fine ones are gone */
+  const NEAR = X.u.uReach = { value: new T.Vector2(2.7, 3.1) }, BOW = [2.6, 3.0]; /* where the plain ones begin to come, where the fine ones are gone. For sprigs it draws in where there are too many */
 
   /* --- a sprig, x is the way it grows. Two grades --- */
   R_.sprigs = () => [0, 1].map(far => {
@@ -36,10 +36,10 @@
   const GRAIN = 'float grain_(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }';
   /* sprigs. iP: place, size. iQ: turn. iK: thing, own number, how much snow, light of the small lamps + 2 if it goes from afar */
   R_.mat = far => { const m = new T.ShaderMaterial({ side: T.DoubleSide, alphaToCoverage: true, uniforms: { ...Stage.u, ...X.u, uFirB: { value: FIR.sprig() } }, vertexShader: `
-attribute vec4 iP, iQ, iK, aD; attribute vec3 aC; uniform highp sampler2D uLut; uniform vec4 uTop, uAir; uniform vec3 uSee; uniform float uTime; varying highp vec3 vP; varying vec3 vN, vDy; varying vec2 vNu; varying vec4 vF;
+attribute vec4 iP, iQ, iK, aD; attribute vec3 aC; uniform highp sampler2D uLut; uniform vec4 uTop, uAir; uniform vec3 uSee; uniform vec2 uReach; uniform float uTime; varying highp vec3 vP; varying vec3 vN, vDy; varying vec2 vNu; varying vec4 vF;
 vec3 spin_(vec4 q, vec3 v) { vec3 t = cross(q.xyz, v) * 2.; return v + q.w * t + cross(q.xyz, t); }
 void main() { int id = int(iK.x + .5); ${STATE} vP = iP.xyz; vN = vec3(0., 1., 0.); vDy = aD.rgb * aD.rgb * 2.; vNu = uv; vF = vec4(aD.a, 0., 1., 0.); if (id > 0 && !top && st.x > .5) ${OFF}
-  float d = distance(iP.xyz, uSee) + (iK.y - .5) * .5, odd = step(1.5, iK.w), k = ${far ? `mix(1.1, 1.72, smoothstep(${NEAR[0].toFixed(2)}, 7., d))` : `mix(1., .4, odd * smoothstep(${(NEAR[0] - .9).toFixed(2)}, ${NEAR[1].toFixed(2)}, d))`}; vF.yz = ${far ? `vec2(0., smoothstep(${NEAR[0].toFixed(2)}, ${((NEAR[0] + NEAR[1]) / 2).toFixed(2)}, d))` : `vec2(smoothstep(${((NEAR[0] + NEAR[1]) / 2).toFixed(2)}, ${NEAR[1].toFixed(2)}, d), 1.)`}; if (${far ? 'vF.z < .004' : 'vF.y > .996'}) ${OFF}
+  float d = distance(iP.xyz, uSee) + (iK.y - .5) * .5, odd = step(1.5, iK.w), k = ${far ? `mix(1.1, 1.72, smoothstep(uReach.x, 7., d))` : `mix(1., .4, odd * smoothstep(uReach.x * .7, uReach.y, d))`}; vF.yz = ${far ? `vec2(0., smoothstep(uReach.x, (uReach.x + uReach.y) * .5, d))` : `vec2(smoothstep((uReach.x + uReach.y) * .5, uReach.y, d), 1.)`}; if (${far ? 'vF.z < .004' : 'vF.y > .996'}) ${OFF}
   vec3 p = position; if (aD.a > .5) { if (iK.z < .05) ${OFF} p = mix(aC, p, sqrt(iK.z)); p.y -= (1. - iK.z) * .006; }
   float hue = fract(iK.y * 7.3); vDy *= mix(vec3(.80, .82, .86), vec3(1.18, 1.12, .92), hue); vF.w = iK.w - 2. * odd;
   /* the loose ends of twigs tremble */ p.y += sin(uTime * (2.2 + iK.y * 2.) + iK.y * 40.) * p.x * p.x * (.03 + .16 * uAir.z);
@@ -91,10 +91,13 @@ void main() { int id = int(aA.x + .5); float seed = aA.y; vec2 K = aK; ${STATE} 
     R_.far = mesh(R_.still(), R_.cloth(0)); root.add(R_.far); { const H = R_.bow(1), g = new T.InstancedBufferGeometry(), A = (k, a, s) => g.setAttribute(k, new T.Float32BufferAttribute(a, s)); A('position', H.P, 3); A('normal', H.N, 3); A('uv', H.U, 2); A('aK', H.K, 2); A('aT', H.T, 3); g.setIndex(H.I); const max = 14, B = new T.InstancedInterleavedBuffer(new Float32Array(max * 11), 11, 1); B.setUsage(T.DynamicDrawUsage); g.setAttribute('iP', new T.InterleavedBufferAttribute(B, 4, 0)); g.setAttribute('iK', new T.InterleavedBufferAttribute(B, 4, 4)); g.setAttribute('iC', new T.InterleavedBufferAttribute(B, 3, 8)); g.instanceCount = 1; g.boundingSphere = new T.Sphere(V(), 60); const m = mesh(g, R_.cloth(1)); root.add(m); R_.near = { m, g, B, a: B.array, max, n: 0, tris: H.I.length / 3 }; }
   };
   /* the list as plain numbers: 12 for the shader, then which way the wall looks and whether it is left out from afar */
-  R_.pack = () => { const L = R_.list, a = R_.a = new Float32Array(L.length * 15); L.forEach((s, i) => a.set([s.x, s.y, s.z, s.s, s.q[0], s.q[1], s.q[2], s.q[3], s.id, s.n, s.snow, s.g + 2 * s.odd, s.f[0], s.f[1], s.odd], i * 15)); };
+  R_.pack = () => { const L = R_.list, a = R_.a = new Float32Array(L.length * 15); L.forEach((s, i) => a.set([s.x, s.y, s.z, s.s, s.q[0], s.q[1], s.q[2], s.q[3], s.id, s.n, s.snow, s.g + 2 * s.odd, s.f[0], s.f[1], s.odd], i * 15)); R_.pick = new Uint32Array(L.length); R_.dist = new Float32Array(L.length); R_.hist = new Uint16Array(64); };
   R_.sort = (eye, dir) => {
-    const A = R_.a, n = A.length, [N, W] = R_.lod, ex = eye.x, ey = eye.y, ez = eye.z, dx = dir.x, dy = dir.y, dz = dir.z, all = X.loose, n1 = NEAR[1] + .7, f0 = NEAR[0] - .7; N.n = W.n = 0; const say_ = (C, o) => { if (C.n >= C.max) return; const k = C.n++ * 12, a = C.a; for (let i = 0; i < 12; i++) a[k + i] = A[o + i]; };
-    for (let o = 0; o < n; o += 15) { const x = A[o] - ex, y = A[o + 1] - ey, z = A[o + 2] - ez, d2 = x * x + y * y + z * z, odd = A[o + 14] > 0; if (d2 > 1600 || (odd && d2 > 20.3)) continue; const d = Math.sqrt(d2); if (!all && ((d > .8 && x * dx + y * dy + z * dz < d * .20 - .6) || x * A[o + 12] + z * A[o + 13] > d * .12 + .2)) continue; if (d < n1) say_(N, o); if (!odd && d > f0) say_(W, o); }
+    const A = R_.a, n = A.length, [N, W] = R_.lod, ex = eye.x, ey = eye.y, ez = eye.z, dx = dir.x, dy = dir.y, dz = dir.z, all = X.loose, L = R_.pick, Q = R_.dist, H = R_.hist; let m = 0; N.n = W.n = 0; H.fill(0);
+    for (let o = 0; o < n; o += 15) { const x = A[o] - ex, y = A[o + 1] - ey, z = A[o + 2] - ez, d2 = x * x + y * y + z * z, odd = A[o + 14] > 0; if (d2 > 1600 || (odd && d2 > 12)) continue; const d = Math.sqrt(d2); if (!all && ((d > .8 && x * dx + y * dy + z * dz < d * .20 - .6) || x * A[o + 12] + z * A[o + 13] > d * .12 + .2)) continue; L[m] = o; Q[m++] = d; if (d < 4) H[d * 16 | 0]++; }
+    /* how far out all of them can be fine */
+    let c = 0, k = 0; while (k < 56 && c + H[k] <= N.max - 30) c += H[k++]; const n1 = Math.min(3.1, Math.max(.9, k / 16 - .30)), n0 = n1 - Math.min(.4, n1 * .2); NEAR.value.set(n0, n1); const say_ = (C, o) => { if (C.n >= C.max) return; const j = C.n++ * 12, a = C.a; for (let i = 0; i < 12; i++) a[j + i] = A[o + i]; };
+    for (let i = 0; i < m; i++) { const o = L[i], d = Q[i]; if (d < n1 + .30) say_(N, o); if (A[o + 14] < .5 && d > n0 - .55) say_(W, o); }
     const B = R_.near; B.n = 0; for (const b of R_.bows) { const x = b.x - ex, y = b.y - ey, z = b.z - ez, d = Math.hypot(x, y, z); if (d > BOW[1] + .5 || B.n >= B.max || (d > 1 && x * dir.x + y * dir.y + z * dir.z < d * .20 - .4)) continue; B.a.set([b.x, b.y, b.z, b.s, b.a, b.id, b.seed, 0, b.col[0], b.col[1], b.col[2]], B.n++ * 11); }
     for (const [C, w] of [[N, 12], [W, 12], [B, 11]]) { C.g.instanceCount = C.n; C.m.visible = C.n > 0; if (C.n) { C.B.clearUpdateRanges(); C.B.addUpdateRange(0, C.n * w); C.B.needsUpdate = true; } } R_.tris = N.n * N.tris + W.n * W.tris + B.n * B.tris + R_.far.geometry.index.count / 3;
   };
