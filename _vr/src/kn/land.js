@@ -12,7 +12,7 @@ const VkLand = { root: null, mats: [],
   frag: `
 varying vec3 vP, vN, vC; varying float vD; uniform sampler2D uNoise; uniform vec3 uMoonC, uSun, uFoot, uHF; uniform vec4 uPL[4], uNight; uniform vec3 uFl;
 void main(){ vec3 N = normalize(vN), E = normalize(cameraPosition - vP); vec2 n = texture2D(uNoise, vP.xz * .043).gb, m = texture2D(uNoise, vP.xz * .31 + .2).gb; float snow = vC.b > .5 ? 1. : 0.;
-  N = normalize(N + vec3(m.x - .5, 0., m.y - .5) * .34 * snow); float md = max(dot(N, uSun), 0.), up = N.y * .5 + .5; float m8 = md * md; m8 *= m8; m8 *= m8; vec3 c = vC * uMoonC * mix(.30 * up + .82 * md * md, .19 * up + .75 * m8, uNight.x) * mix(1., .78 + .44 * n.x, snow);
+  N = normalize(N + vec3(m.x - .5, 0., m.y - .5) * .34 * snow); float md = max(dot(N, uSun), 0.), up = N.y * .5 + .5; float m8 = md * md; m8 *= m8; m8 *= m8; vec3 c = vC * uMoonC * mix(.30 * up + .82 * md * md, .19 * up + .75 * m8, mix(uNight.x, 1., smoothstep(.70, .85, uNight.x))) * mix(1., .78 + .44 * n.x, snow);
   for (int i = 0; i < 4; i++) { vec3 d = uPL[i].xyz - vP; float q = dot(d, d); c += vC * uHF * uPL[i].w / (1. + q * .9) * clamp(dot(N, d) / sqrt(q + .001) * .7 + .3, 0., 1.) * .8; }
   c *= mix(1., .62, uNight.x); c += snow * vec3(.35, .5, .85) * uMoonC * pow(1. - max(dot(N, E), 0.), 4.) * mix(.05, .016, uNight.x); float f = 1. - exp(-max(vD, 0.) * .024); c = mix(c, uFoot, f); gl_FragColor = vec4(c, 1.); }`,
   mat(name, side) { const [a, b, c, d] = this.EDGE.map(v => v.toFixed(2)); const m = new T.ShaderMaterial({ side: side || T.FrontSide, uniforms: { uNoise: U.uNoise, uMoonC: U.uMoonC, uSun: U.uSun, uHF: U.uHF, uPL: U.uPL, uFl: U.uFl, uFoot: VkSky.foot, uNight: VkN.u.uNight }, vertexShader: `attribute vec3 color; varying vec3 vP, vN, vC; varying float vD;
