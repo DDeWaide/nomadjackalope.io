@@ -15,7 +15,7 @@
   vkFirst.touch = (t, i, dt) => {
     const s = S[i], p = t.p, room = !!G.room; s.wait -= dt; s.slide -= dt; s.him -= dt; if (t.fresh) { s.low = false; s.thing = s.house = s.folk = s.kid = null; }
     /* Krampus himself does not like it */
-    if (kr && Math.hypot(p.x - K.x, p.z - K.z) < .42 && p.y > K.y + .2 && p.y < K.y + 2.7) { if (s.him <= 0) { s.him = 3.2; VR.buzzHand(i, .7, 90); Snd.play('growl', { x: K.x, v: .55 }); if (!room) flakes(A.copy(p), 8, 1); } }
+    if (kr && Math.hypot(p.x - K.x, p.z - K.z) < .42 && p.y > K.y + .2 && p.y < K.y + 2.7) { if (s.him <= 0) { s.him = 3.2; VR.buzzHand(i, .7, 90); Snd.play('growl', { x: K.x, v: .38 }); if (!room) flakes(A.copy(p), 8, 1); } }
     /* a villager shrinks from the stick; a child that it tickles in its hiding place has to laugh */
     const wee = typeof VkWee !== 'undefined' && VkWee.on ? VkWee : null; let who = null; for (const q of foes) if (q.standing && Math.hypot(p.x - q.x, p.z - q.z) < .5 && p.y < G.floorAt(q.x, q.z) + 2.1) { who = q; break; } if (who && who !== s.folk) { VR.buzzHand(i, .4, 40); const w = wee && wee.town && wee.town.get(who); if (w) { w.shock = 1; w.sx = p.x; w.sz = p.z; } if (wee && wee.say) wee.say('gasp', who.x, G.floorAt(who.x, who.z) + 1.5, who.z, null, { v: .9, r: who.f ? 1.2 : .92 }); } s.folk = who;
     let kid = null; if (room) for (const q of G.room.kids || []) { const o = q.root && q.root.position; if (q.st === 'hid' && o && Math.hypot(p.x - o.x, p.z - o.z) < .7 && p.y < 2.2) { kid = q; break; } } if (kid && kid !== s.kid) { VR.buzzHand(i, .3, 50); if (wee && wee.say) wee.say('giggle', kid.root.position.x, .9, kid.root.position.z, kid, { v: 1 }); const w = wee && wee.of && wee.of.get(kid); if (w) w.shake = 1; } s.kid = kid;

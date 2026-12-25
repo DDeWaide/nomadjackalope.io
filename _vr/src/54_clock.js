@@ -13,7 +13,7 @@
   C.look = now => {
     if (now < next) return; next = now + 500;
     for (const id in VR.games) {
-      const g = VR.games[id], c = g.Snd && g.Snd.ctx; if (!c || c.state === 'closed') continue; const w = was[id] || (was[id] = { at: -1, still: 0, wait: 0, n: 0 }), moves = c.currentTime - w.at > .02, want = VR.cur === g && (VR.mode === 'play' || VR.mode === 'opening') && VR.snd; w.at = c.currentTime;
+      const g = VR.games[id], c = g.Snd && g.Snd.ctx; if (!c || c.state === 'closed' || c.startRendering) continue; /* a tape (test/ears.py) has its own clock */ const w = was[id] || (was[id] = { at: -1, still: 0, wait: 0, n: 0 }), moves = c.currentTime - w.at > .02, want = VR.cur === g && (VR.mode === 'play' || VR.mode === 'opening') && VR.snd; w.at = c.currentTime;
       if (!want) { w.still = w.n = 0; if (moves && VR.cur !== g && c.state === 'running') c.suspend().catch(nothing); continue; } if (moves) { w.still = w.n = 0; continue; }
       if (++w.still < 3 || now < w.wait) continue; w.still = 0; w.wait = now + Math.min(20000, 1500 * ++w.n); C.wound++; c.suspend().catch(nothing).then(() => c.resume()).catch(nothing);
     }

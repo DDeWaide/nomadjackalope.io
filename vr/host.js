@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '32bb4ecb', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '49c636d7', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -2355,7 +2355,7 @@ VR.hear = () => {
 
    Everything ends in the game's own Snd.out, so "Sound: off" and the pause silence it. ?ears=0 gives back the sound as it was.
    What each game does with this: kn/zz_ears.js, fp/zz_ears.js. How to listen without ears: test/ears.py. */
-const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL: 11, SMALL: 7 };
+const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL: 11, SMALL: 7, MAKEUP: .636 };
 {
   const NONE = {}, clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x, qh = new Q4(), qy = new Q4(), fwd = new V3(), upv = new V3(), pt = new V3(), eyeRig = new V3();
   VR.airOf = id => ears.airs[id] || (ears.airs[id] = { wind: 0, from: 0, inside: 0, node: null });
@@ -2400,8 +2400,11 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
     constructor(S, id) {
       const c = S.ctx, g = (v, to) => { const n = c.createGain(); n.gain.value = v; if (to) n.connect(to); return n; };
       this.snd = S; this.c = c; this.id = id; this.rich = VR.tier.id === 'high'; this.model = this.rich ? 'HRTF' : 'equalpower'; this.open = this.first = false; this.eye = new V3(); this.u = 1; this.hidden = null; this.slowT = 0; this.air = VR.airOf(id); this.bus = this.W = this.lampP = null;
-      this.out = g(1, S.out);      /* what stands at a place */
-      this.head = g(1, S.out);     /* what sounds inside his own head */
+      /* blows, cries and falling things that come in heaps are held down a little, so that they do not bury the carols. What is
+         quiet stays as it was. The gain behind it takes back what the browser adds by itself (its "makeup"). ?press=0 leaves them alone */
+      let sum = S.out; if (VR.q.get('press') !== '0' && c.createDynamicsCompressor) { const p = this.press = c.createDynamicsCompressor(); p.threshold.value = -17; p.knee.value = 8; p.ratio.value = 2; p.attack.value = .010; p.release.value = .20; p.connect(g(ears.MAKEUP, S.out)); sum = p; }
+      this.out = g(1, sum);        /* what stands at a place */
+      this.head = g(1, sum);       /* what sounds inside his own head */
       this.round = g(1, S.out);    /* what is all round him */
       this.tune = g(1);            /* the carols, turned down a little where the place has its own voice */
       this.tune.connect(S.out); if (S.echo) this.out.connect(S.echo); this.air.node = this.round;
@@ -2705,10 +2708,15 @@ VR.storm = (() => {
       a = min(a * vC.a, 1.); if (a < .004) discard; gl_FragColor = vec4(c, a); }` })));
   for (const [m, name, order] of [[bits, 'storm', 1990], [mist, 'storm, mist', 2001]]) { m.name = name; m.renderOrder = order; m.frustumCulled = false; m.visible = false; m.material.userData.vr = false; m.userData.vkR = -1; rigS.add(m); }
   /* two gusts that pass each other from ear to ear */
-  let air = null; const blow = (long) => { const G = VR.cur, S = G && G.Snd, c = S && S.ctx; if (!c || c.state !== 'running' || !(S.fx || S.out)) return; try {
+  /* the views are changed from the menu, and there the game's sound clock stands still. So the wind has a small one of its own, which sleeps otherwise */
+  let own = null; const clock = () => {
+    const G = VR.cur, S = G && G.Snd, c = S && S.ctx; if (!c || !VR.snd) return null; if (c.state === 'running' && (S.out || S.fx)) return [c, S.out || S.fx]; if (c.startRendering) return null;
+    if (!own) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; const x = new A(), g = x.createGain(); g.gain.value = .85; g.connect(x.destination); own = { x, g, z: 0 }; } own.x.resume().catch(() => { }); clearTimeout(own.z); own.z = setTimeout(() => own.x.suspend().catch(() => { }), 2600); return [own.x, own.g];
+  };
+  let air = null; const swell = top => { const n = 65, y = new Float32Array(n); for (let i = 0; i < n; i++) { const u = i / (n - 1), q = u < .3 ? u / .3 : (1 - u) / .7; y[i] = top * Math.pow(Math.sin(q * Math.PI / 2), 2); } return y; }, blow = (long) => { const at_ = clock(); if (!at_) return; const [c, to] = at_; try {
     if (!air) { air = c.createBuffer(1, c.sampleRate * 2.3 | 0, c.sampleRate); const y = air.getChannelData(0); let a = 0, b = 0; for (let i = 0; i < y.length; i++) { const w = Math.random() * 2 - 1; a = .985 * a + .12 * w; b = .90 * b + .32 * w; y[i] = (a + b) * .30; } }
-    const t = c.currentTime; for (const k of [-1, 1]) { const n = c.createBufferSource(), f = c.createBiquadFilter(), e = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null; n.buffer = air; n.loop = true; f.type = 'bandpass'; f.Q.value = .9; f.frequency.setValueAtTime(k < 0 ? 240 : 420, t); f.frequency.exponentialRampToValueAtTime(k < 0 ? 1500 : 2300, t + .52); f.frequency.exponentialRampToValueAtTime(k < 0 ? 330 : 520, t + long);
-      e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(k < 0 ? .62 : .34, t + .46); e.gain.exponentialRampToValueAtTime(.0001, t + long); n.connect(f); f.connect(e); if (p) { p.pan.setValueAtTime(-.75 * k, t); p.pan.linearRampToValueAtTime(.75 * k, t + long); e.connect(p); p.connect(S.fx || S.out); } else e.connect(S.fx || S.out); n.start(t, Math.random()); n.stop(t + long + .05); n.onended = () => { n.disconnect(); f.disconnect(); e.disconnect(); p && p.disconnect(); }; } } catch (e) { VR.fault('storm', e); } };
+    const t = c.currentTime; for (const k of [-1, 1]) { const n = c.createBufferSource(), f = c.createBiquadFilter(), e = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null; n.buffer = air; f.type = 'bandpass'; f.Q.value = .9; f.frequency.setValueAtTime(k < 0 ? 240 : 420, t); f.frequency.exponentialRampToValueAtTime(k < 0 ? 1500 : 2300, t + .52); f.frequency.exponentialRampToValueAtTime(k < 0 ? 330 : 520, t + long);
+      e.gain.setValueAtTime(0, 0); e.gain.setValueCurveAtTime(swell(k < 0 ? .95 : .55), t, long); n.connect(f); f.connect(e); /* it blows round him, whoever he is just now: not through the voice of the hero */ if (p) { p.pan.setValueAtTime(-.75 * k, t); p.pan.linearRampToValueAtTime(.75 * k, t + long); e.connect(p); p.connect(to); } else e.connect(to); n.start(t, Math.random() * (2.25 - long)); /* never over the end of the noise: there it would crack */ n.stop(t + long + .05); n.onended = () => { n.disconnect(); f.disconnect(); e.disconnect(); p && p.disconnect(); }; } } catch (e) { VR.fault('storm', e); } };
   return Object.assign(st, {
     begin(from, to) { const G = VR.cur, id = G ? G.id : 'kn', leaf = id === 'fp' && G.G && !(G.G.winter > .35) && G.G.mode === 'play', L = LOOK[id === 'kn' ? 'kn' : leaf ? 'leaves' : 'snow']; st.on = true; st.s = 0; st.hold = .07; u.uFrom.value = from === 'chest' ? 1 : 0; u.uTo.value = to === 'chest' ? 1 : 0; u.uA.value.setRGB(...L[0]); u.uB.value.setRGB(...L[1]); u.uC.value.setRGB(...L[2]); u.uLeaf.value = leaf ? 1 : 0; u.uEmber.value = id === 'kn' ? 1 : 0; blow(1.75); VR.buzz && VR.buzz(.22, 420, true); },
     /* veil: 0 open, 1 closed; closing: whether it still closes. Gives back the veil after this picture */
@@ -2750,7 +2758,7 @@ VR.aside = null;
   C.look = now => {
     if (now < next) return; next = now + 500;
     for (const id in VR.games) {
-      const g = VR.games[id], c = g.Snd && g.Snd.ctx; if (!c || c.state === 'closed') continue; const w = was[id] || (was[id] = { at: -1, still: 0, wait: 0, n: 0 }), moves = c.currentTime - w.at > .02, want = VR.cur === g && (VR.mode === 'play' || VR.mode === 'opening') && VR.snd; w.at = c.currentTime;
+      const g = VR.games[id], c = g.Snd && g.Snd.ctx; if (!c || c.state === 'closed' || c.startRendering) continue; /* a tape (test/ears.py) has its own clock */ const w = was[id] || (was[id] = { at: -1, still: 0, wait: 0, n: 0 }), moves = c.currentTime - w.at > .02, want = VR.cur === g && (VR.mode === 'play' || VR.mode === 'opening') && VR.snd; w.at = c.currentTime;
       if (!want) { w.still = w.n = 0; if (moves && VR.cur !== g && c.state === 'running') c.suspend().catch(nothing); continue; } if (moves) { w.still = w.n = 0; continue; }
       if (++w.still < 3 || now < w.wait) continue; w.still = 0; w.wait = now + Math.min(20000, 1500 * ++w.n); C.wound++; c.suspend().catch(nothing).then(() => c.resume()).catch(nothing);
     }

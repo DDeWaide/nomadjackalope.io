@@ -20,7 +20,7 @@
 
    Everything ends in the game's own Snd.out, so "Sound: off" and the pause silence it. ?ears=0 gives back the sound as it was.
    What each game does with this: kn/zz_ears.js, fp/zz_ears.js. How to listen without ears: test/ears.py. */
-const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL: 11, SMALL: 7 };
+const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL: 11, SMALL: 7, MAKEUP: .636 };
 {
   const NONE = {}, clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x, qh = new Q4(), qy = new Q4(), fwd = new V3(), upv = new V3(), pt = new V3(), eyeRig = new V3();
   VR.airOf = id => ears.airs[id] || (ears.airs[id] = { wind: 0, from: 0, inside: 0, node: null });
@@ -65,8 +65,11 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
     constructor(S, id) {
       const c = S.ctx, g = (v, to) => { const n = c.createGain(); n.gain.value = v; if (to) n.connect(to); return n; };
       this.snd = S; this.c = c; this.id = id; this.rich = VR.tier.id === 'high'; this.model = this.rich ? 'HRTF' : 'equalpower'; this.open = this.first = false; this.eye = new V3(); this.u = 1; this.hidden = null; this.slowT = 0; this.air = VR.airOf(id); this.bus = this.W = this.lampP = null;
-      this.out = g(1, S.out);      /* what stands at a place */
-      this.head = g(1, S.out);     /* what sounds inside his own head */
+      /* blows, cries and falling things that come in heaps are held down a little, so that they do not bury the carols. What is
+         quiet stays as it was. The gain behind it takes back what the browser adds by itself (its "makeup"). ?press=0 leaves them alone */
+      let sum = S.out; if (VR.q.get('press') !== '0' && c.createDynamicsCompressor) { const p = this.press = c.createDynamicsCompressor(); p.threshold.value = -17; p.knee.value = 8; p.ratio.value = 2; p.attack.value = .010; p.release.value = .20; p.connect(g(ears.MAKEUP, S.out)); sum = p; }
+      this.out = g(1, sum);        /* what stands at a place */
+      this.head = g(1, sum);       /* what sounds inside his own head */
       this.round = g(1, S.out);    /* what is all round him */
       this.tune = g(1);            /* the carols, turned down a little where the place has its own voice */
       this.tune.connect(S.out); if (S.echo) this.out.connect(S.echo); this.air.node = this.round;
