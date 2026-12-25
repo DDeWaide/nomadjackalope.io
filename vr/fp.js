@@ -5042,7 +5042,7 @@ if (vkYou.on) {
     for (const a of [-.40, .55, -1.2]) grid(3, 3, (u, v, s) => { const b = a + (u - .5) * .07, p = X(b, s, .013 - .006 * Math.pow(2 * v - 1, 4)); return [p[0], (s ? .985 : .968) - (v * 2 - 1) * (s ? .038 : .0225), p[1]]; }, { kind: KIND.leather, bone: () => [1, 0, .35], flip: 1, tint: () => .8 });
   }
   /* sleeves: the mouth, a turned-back cuff, then cloth in folds past the elbow and the shoulder, up to the neck. There is no end one could look into */
-  const PA = tab([[0, .095, .047], [.04, .050, .0515], [.08, .017, .0555], [.10, .0105, .0610], [.12, .0150, .0665], [.165, .050, .0715], [.195, .083, .0735], [.21, .0885, .0705], [.225, .0855, .0655], [.24, .097, .0625], [.94, .650, .0805], [1, .748, .001]].map(r => [r[0], r[1], r[2]]));
+  const PA = tab([[0, .096, .001], [.024, .095, .046], [.05, .050, .0515], [.08, .017, .0555], [.10, .0105, .0610], [.12, .0150, .0665], [.165, .050, .0715], [.195, .083, .0735], [.21, .0885, .0705], [.225, .0855, .0655], [.24, .097, .0625], [.94, .650, .0805], [1, .748, .001]].map(r => [r[0], r[1], r[2]]));
   const RA = tab([[.09, .0625], [.16, .0635], [.23, .0660], [.285, .0705], [.35, .0715], [.44, .0745], [.53, .0800], [.60, .0850], [.65, .0805]]), RB = tab([[.09, .0600], [.16, .0650], [.23, .0690], [.285, .0745], [.35, .0765], [.44, .0800], [.53, .0860], [.60, .0920], [.65, .0870]]);
   function sleeves() {
     for (const [i, e] of [[0, 1], [1, -1]]) {
@@ -5089,7 +5089,7 @@ if (vkYou.on) {
       vBody: 'transformed = mix(position, aPb, uBd); vKd = aK.x; vLP = transformed; vLU = uv; { float go_ = aK.y > 1.5 ? 1. - uSit : aK.y > .5 ? uSit : 0.; transformed *= 1. - go_; }',
       fHead: S2.gl + `uniform vec3 uSC[10]; varying float vKd; varying vec3 vLP; varying vec2 vLU; float kd_ = 0., hg_ = 0.;
 float yKnit(vec2 p){ float a = abs(fract(p.x) - .5), v = fract(p.y - a * 1.7), h = (1. - (2. * v - 1.) * (2. * v - 1.)) * smoothstep(0., .13, a) * smoothstep(.5, .40, a); return mix(h, .42, smoothstep(.30, .80, fwidth(p.y))); }
-vec3 yPlaid(vec2 p){ vec3 g = vec3(.020, .085, .045), r = vec3(.33, .018, .022), n = vec3(.012, .022, .055), w = vec3(.62, .55, .40), y = vec3(.60, .33, .05); vec2 q = fract(p); vec3 a = q.x < .36 ? g : q.x < .44 ? n : q.x < .80 ? r : q.x < .88 ? n : g, b = q.y < .36 ? g : q.y < .44 ? n : q.y < .80 ? r : q.y < .88 ? n : g; vec2 l = abs(q - .62), k = abs(q - .18); if (l.x < .012 || k.x < .010) a = l.x < .012 ? y : w; if (l.y < .012 || k.y < .010) b = l.y < .012 ? y : w; float t = step(.5, fract((p.x + p.y) * 46.)); return mix(a, b, mix(.5, t, smoothstep(1.2, .5, fwidth(p.x * 46.)))); }`,
+vec3 yPlaid(vec2 p){ vec3 g = vec3(.020, .085, .045), r = vec3(.33, .018, .022), n = vec3(.012, .022, .055), w = vec3(.62, .55, .40), y = vec3(.60, .33, .05); vec2 q = fract(p); vec3 a = q.x < .36 ? g : q.x < .44 ? n : q.x < .80 ? r : q.x < .88 ? n : g, b = q.y < .36 ? g : q.y < .44 ? n : q.y < .80 ? r : q.y < .88 ? n : g; vec2 l = abs(q - .62), k = abs(q - .18); if (l.x < .012 || k.x < .010) a = l.x < .012 ? y : w; if (l.y < .012 || k.y < .010) b = l.y < .012 ? y : w; float s_ = (p.x + p.y) * 46., t = step(.5, fract(s_)); return mix(a, b, mix(.5, t, smoothstep(.45, .20, fwidth(s_)))); }`,
       fColor: `{ kd_ = floor(vKd + .5); float nr_ = distance(vWP, cameraPosition); cov_ *= smoothstep(.085, .175, nr_); if (cov_ < .02) discard; diffuseColor.rgb *= uSC[int(kd_)]; vec2 q_ = vNormalMapUv; vec4 n4_ = texture2D(uNoise, vLU * .31 + vLP.xz * .4);
   if (kd_ < .5 || kd_ == 2.) { float w_ = texture2D(normalMap, q_).b, f_ = texture2D(uNoise, vLU * 5.3).r; diffuseColor.rgb *= mix(.22, .92, w_) * (.72 + .56 * n4_.g) * (.90 + .20 * f_); hg_ = f_ * .5; }
   else if (kd_ == 1.) { float w_ = texture2D(normalMap, q_ * 1.9).b; diffuseColor.rgb *= mix(.45, 1.02, w_) * (.80 + .36 * n4_.g); }
@@ -5161,7 +5161,7 @@ if (vkYou.on) {
   vec3 e_ = normalize(cameraPosition - wp_.xyz), s_ = normalize(cross(vTn, e_) + 1e-6), h_ = normalize(e_ - vTn * dot(e_, vTn) + 1e-6); wp_.xyz += s_ * aH.x * wd_ * mix(1., 1.5, m_ * step(ty_, .5)); wn_ = normalize(normalize(k_ * mix(normal, aNb, m_)) * .80 + h_ * .30 + s_ * aH.x * .34); vNormal = normalize(mat3(viewMatrix) * wn_); if (off_) wp_.xyz = vec3(0., -60., 0.); }`,
       fHead: vkS2.gl + 'uniform vec3 uHairC, uFurC; varying vec4 vH; varying vec3 vTn; float hr_ = .6;',
       fColor: `{ float nr_ = distance(vWP, cameraPosition); hr_ = .6; if (vH.z < .5 || vH.z == 1. || vH.z == 4.) { /* each band is a bundle of fine hairs, and toward its end one after another is missing */ float x_ = vH.x * .5 + .5, k_ = vH.z < .5 ? .040 : .040; hr_ = texture2D(uNoise, vec2(x_ * k_ + vH.w * 7.3, vH.y * (vH.z < .5 ? .050 : .018) + vH.w * 3.7)).r; cov_ *= (vH.z < .5 ? smoothstep(0., .26, hr_ - vH.y * 1.24 + .42) : smoothstep(0., .30, hr_ - vH.y * 1.50 + .46)) * smoothstep(1.06, .62, abs(vH.x) + (hr_ - .5) * .85); }
-  cov_ *= vH.z < .5 ? smoothstep(.095, .185, nr_) : smoothstep(.085, .175, nr_); if (cov_ < .02) discard; vec3 c_ = vH.z < .5 ? uHairC * mix(1.95, .80, smoothstep(0., .5, uHairC.g)) : vH.z == 3. || vH.z == 2. ? vec3(1.) : uFurC; float w_ = smoothstep(0., .3, uHairC.g) + step(.5, vH.z);
+  cov_ *= vH.z < .5 ? smoothstep(.095, .185, nr_) : smoothstep(.085, .175, nr_); if (cov_ < .02) discard; vec3 c_ = vH.z < .5 ? uHairC * mix(1.95, .80 - .14 * uFly, smoothstep(0., .5, uHairC.g)) : vH.z == 3. || vH.z == 2. ? vec3(1.) : uFurC; float w_ = smoothstep(0., .3, uHairC.g) + step(.5, vH.z);
   diffuseColor.rgb *= c_ * (vH.z == 2. ? 1. : mix(mix(.34, .60, clamp(w_, 0., 1.)), 1.10, smoothstep(.0, .70, vH.y)) * (.86 + .24 * vH.w) * mix(.58, 1.26, hr_)); if (vH.z < .5) diffuseColor.rgb *= mix(vec3(1.), vec3(1.16, .96, .78), (1. - smoothstep(0., .3, uHairC.g)) * smoothstep(.4, 1., vH.y) * step(.5, vH.w)); }`,
       fNormal: 'normal = normalize(vNormal + mat3(viewMatrix) * cross(normalize(vTn), normalize(cameraPosition - vWP)) * (hr_ - .5) * 1.5);',
       fGlow: `{ vec3 N_ = s2N(normal), t_ = normalize(vTn); float a_ = dot(t_, uS2M), b_ = dot(t_, vd_), s_ = pow(clamp(sqrt(max(1. - a_ * a_, 0.)) * sqrt(max(1. - b_ * b_, 0.)) - a_ * b_, 0., 1.), 22.), e_ = 1. - max(dot(N_, vd_), 0.);
@@ -5253,14 +5253,15 @@ if (vkYou.on) {
     for (let i = 0; i < 2; i++) { const f = feet[i], c = Math.cos(f.pitch), s = Math.sin(f.pitch), g = (f.air ? Math.max(floorAt(f.x, f.z), S.y - .2) : floorAt(f.x, f.z)) + f.up, a = Y.ANK[1], fx = Math.sin(f.yaw), fz = Math.cos(f.yaw), z = BALL - BALL * c + a * s, h = a * c + BALL * s; hj.set(f.e * Y.HIP[0], Y.HIP[1], 0).applyMatrix4(hips); an.set(f.x + fx * z, g + h, f.z + fz * z); leg(i, hj, an, f.yaw, f.pitch); }
   }
 
-  /* --- the shadow: the flat figure does what he does --- */
-  const limb = (o, from, to) => { o.parent.getWorldQuaternion(q0).invert(); p0.copy(to).sub(from).normalize().applyQuaternion(q0); o.quaternion.setFromUnitVectors(DOWN, p0); o.updateMatrixWorld(true); };
-  const AXE = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, Math.PI, 0));
+  /* --- the shadow: the flat figure does what he does. Its places in the world are those of first.js a moment ago, moved with the chest; the picture's own walk through
+     the scene does the rest, so nothing here goes through its hundred parts --- */
+  const AXE = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, Math.PI, 0)), qT = new T.Quaternion(), qH = new T.Quaternion(), qI = new T.Quaternion(), qL = new T.Quaternion(), qW = new T.Quaternion(), turnOf = (q, o) => q.setFromRotationMatrix(m0.extractRotation(o.matrixWorld));
+  /* turns o so that it points along d; q: how its parent stands. Leaves its own stand in qW */
+  const limb = (o, q, d) => { qI.copy(q).invert(); p0.copy(d).normalize().applyQuaternion(qI); o.quaternion.setFromUnitVectors(DOWN, p0); qW.copy(q).multiply(o.quaternion); };
   function shade(S, axe) {
-    const n = man.n; man.root.position.x = chest.elements[12]; man.root.position.z = chest.elements[14]; man.root.updateMatrixWorld(true);
-    for (let i = 0; i < 2; i++) { const A = armAt[i], k = i ? 'R' : 'L'; if (!A.on) continue; n['arm' + k].getWorldPosition(p1); limb(n['arm' + k], p1, A.el); n['fore' + k].getWorldPosition(p1); limb(n['fore' + k], p1, A.wr); }
-    if (axe && axe.visible && n.axe.visible) { q1.setFromRotationMatrix(axe.matrix).multiply(AXE); n.handR.getWorldQuaternion(q0).invert(); n.axe.quaternion.copy(q0.multiply(q1)); n.axe.updateMatrixWorld(true); }
-    for (let i = 0; i < 2; i++) { const b = J.leg[i], k = i ? 'R' : 'L'; p2.set(feet[i].e * Y.KNEE[0], Y.KNEE[1], Y.KNEE[2]).applyMatrix4(B(b)); p3.set(feet[i].e * Y.ANK[0], Y.ANK[1], Y.ANK[2]).applyMatrix4(B(b + 1)); n['leg' + k].getWorldPosition(p1); limb(n['leg' + k], p1, p2); n['shin' + k].getWorldPosition(p1); limb(n['shin' + k], p1, p3); }
+    const n = man.n, r = man.root.position, dx = chest.elements[12] - r.x, dz = chest.elements[14] - r.z; r.x += dx; r.z += dz; turnOf(qT, n.torso); turnOf(qH, n.hip);
+    for (let i = 0; i < 2; i++) { const A = armAt[i]; if (!A.on) continue; const a = i ? n.armR : n.armL, f = i ? n.foreR : n.foreL; p1.setFromMatrixPosition(a.matrixWorld); p1.x += dx; p1.z += dz; p2.copy(A.el).sub(p1).normalize(); p1.addScaledVector(p2, .29); limb(a, qT, p2); qL.copy(qW); limb(f, qL, p2.copy(A.wr).sub(p1)); if (i && axe && axe.visible && n.axe.visible) { q1.setFromRotationMatrix(axe.matrix).multiply(AXE); n.axe.quaternion.copy(qW.invert()).multiply(q1); } }
+    for (let i = 0; i < 2; i++) { const b = J.leg[i], e = i ? -1 : 1, t = i ? n.legR : n.legL, h = i ? n.shinR : n.shinL; p1.set(e * Y.HIP[0], Y.HIP[1], 0).applyMatrix4(B(b)); p2.set(e * Y.KNEE[0], Y.KNEE[1], Y.KNEE[2]).applyMatrix4(B(b)); p3.set(e * Y.ANK[0], Y.ANK[1], Y.ANK[2]).applyMatrix4(B(b + 1)); p3.sub(p2); p2.sub(p1); limb(t, qH, p2); qL.copy(qW); limb(h, qL, p3); }
   }
   const unbend = () => { const n = man.n, q = man.P || {}; for (const [k, s] of [['L', 'l'], ['R', 'r']]) { n['fore' + k].rotation.set(q[s + 'f'] || 0, 0, 0); n['leg' + k].rotation.set(q[s + 'l'] || 0, 0, 0); n['shin' + k].rotation.set(q[s + 's'] || 0, 0, 0); } };
 
@@ -5278,7 +5279,7 @@ if (vkYou.on) {
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, w = Math.sin(t * 1.3 + i * 2) * .008; hj.set(s * .105, 1.20, -.47).applyMatrix4(M_); p3.set(s * (.172 + w), 1.145, .185).applyMatrix4(M_); an.set(s * .168, .598, .325).applyMatrix4(M_); leg(i, hj, an, yaw + s * .16, 0, p3); }
     sleeves(H, yaw);
   }
-  function sleeves(H, yaw) { for (let k = 0; k < 2; k++) { const a = vkSeat.arms[k]; a.fore.visible = a.up.visible = false; H[k].grp.updateMatrixWorld(true); wrist.copy(a.fore.position).applyMatrix4(H[k].grp.matrixWorld); arm(k, wrist, H[k].on, yaw); } }
+  function sleeves(H, yaw) { for (let k = 0; k < 2; k++) { const a = vkSeat.arms[k]; a.fore.visible = a.up.visible = false; /* the hand hangs in the scene itself */ wrist.copy(a.fore.position).applyMatrix4(H[k].grp.matrix); arm(k, wrist, H[k].on, yaw); } }
   function cloud(H, dt) { /* he stands in the mist and sees himself fly past */
     show(1); u.uSit.value = 0; const e = VR.me.eye, rot = Math.atan2(VR.me.flat.x, VR.me.flat.z), d = wrap(rot - (D.yaw === undefined || !D.on ? rot : D.yaw)); if (D.yaw === undefined || !D.on) D.yaw = rot; else if (Math.abs(d) > .6) D.yaw = wrap(D.yaw + (d - Math.sign(d) * .6) * (1 - Math.exp(-dt * 6))); const yaw = D.yaw, off = offOf(), bx = Math.sin(yaw), bz = Math.cos(yaw), y = e.y - 1.62; upper(yaw, y, off, dt); hips.copy(chest); B(J.hip).copy(chest); B(J.sleigh).copy(ZERO);
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1; hj.set(s * Y.HIP[0], Y.HIP[1], 0).applyMatrix4(hips); an.set(s * .118, Y.ANK[1], .07).applyMatrix4(hips); leg(i, hj, an, yaw + s * .13, 0); } if (vkSeat.arms) sleeves(H, yaw); }

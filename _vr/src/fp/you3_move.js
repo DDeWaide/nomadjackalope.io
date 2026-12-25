@@ -81,14 +81,15 @@ if (vkYou.on) {
     for (let i = 0; i < 2; i++) { const f = feet[i], c = Math.cos(f.pitch), s = Math.sin(f.pitch), g = (f.air ? Math.max(floorAt(f.x, f.z), S.y - .2) : floorAt(f.x, f.z)) + f.up, a = Y.ANK[1], fx = Math.sin(f.yaw), fz = Math.cos(f.yaw), z = BALL - BALL * c + a * s, h = a * c + BALL * s; hj.set(f.e * Y.HIP[0], Y.HIP[1], 0).applyMatrix4(hips); an.set(f.x + fx * z, g + h, f.z + fz * z); leg(i, hj, an, f.yaw, f.pitch); }
   }
 
-  /* --- the shadow: the flat figure does what he does --- */
-  const limb = (o, from, to) => { o.parent.getWorldQuaternion(q0).invert(); p0.copy(to).sub(from).normalize().applyQuaternion(q0); o.quaternion.setFromUnitVectors(DOWN, p0); o.updateMatrixWorld(true); };
-  const AXE = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, Math.PI, 0));
+  /* --- the shadow: the flat figure does what he does. Its places in the world are those of first.js a moment ago, moved with the chest; the picture's own walk through
+     the scene does the rest, so nothing here goes through its hundred parts --- */
+  const AXE = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, Math.PI, 0)), qT = new T.Quaternion(), qH = new T.Quaternion(), qI = new T.Quaternion(), qL = new T.Quaternion(), qW = new T.Quaternion(), turnOf = (q, o) => q.setFromRotationMatrix(m0.extractRotation(o.matrixWorld));
+  /* turns o so that it points along d; q: how its parent stands. Leaves its own stand in qW */
+  const limb = (o, q, d) => { qI.copy(q).invert(); p0.copy(d).normalize().applyQuaternion(qI); o.quaternion.setFromUnitVectors(DOWN, p0); qW.copy(q).multiply(o.quaternion); };
   function shade(S, axe) {
-    const n = man.n; man.root.position.x = chest.elements[12]; man.root.position.z = chest.elements[14]; man.root.updateMatrixWorld(true);
-    for (let i = 0; i < 2; i++) { const A = armAt[i], k = i ? 'R' : 'L'; if (!A.on) continue; n['arm' + k].getWorldPosition(p1); limb(n['arm' + k], p1, A.el); n['fore' + k].getWorldPosition(p1); limb(n['fore' + k], p1, A.wr); }
-    if (axe && axe.visible && n.axe.visible) { q1.setFromRotationMatrix(axe.matrix).multiply(AXE); n.handR.getWorldQuaternion(q0).invert(); n.axe.quaternion.copy(q0.multiply(q1)); n.axe.updateMatrixWorld(true); }
-    for (let i = 0; i < 2; i++) { const b = J.leg[i], k = i ? 'R' : 'L'; p2.set(feet[i].e * Y.KNEE[0], Y.KNEE[1], Y.KNEE[2]).applyMatrix4(B(b)); p3.set(feet[i].e * Y.ANK[0], Y.ANK[1], Y.ANK[2]).applyMatrix4(B(b + 1)); n['leg' + k].getWorldPosition(p1); limb(n['leg' + k], p1, p2); n['shin' + k].getWorldPosition(p1); limb(n['shin' + k], p1, p3); }
+    const n = man.n, r = man.root.position, dx = chest.elements[12] - r.x, dz = chest.elements[14] - r.z; r.x += dx; r.z += dz; turnOf(qT, n.torso); turnOf(qH, n.hip);
+    for (let i = 0; i < 2; i++) { const A = armAt[i]; if (!A.on) continue; const a = i ? n.armR : n.armL, f = i ? n.foreR : n.foreL; p1.setFromMatrixPosition(a.matrixWorld); p1.x += dx; p1.z += dz; p2.copy(A.el).sub(p1).normalize(); p1.addScaledVector(p2, .29); limb(a, qT, p2); qL.copy(qW); limb(f, qL, p2.copy(A.wr).sub(p1)); if (i && axe && axe.visible && n.axe.visible) { q1.setFromRotationMatrix(axe.matrix).multiply(AXE); n.axe.quaternion.copy(qW.invert()).multiply(q1); } }
+    for (let i = 0; i < 2; i++) { const b = J.leg[i], e = i ? -1 : 1, t = i ? n.legR : n.legL, h = i ? n.shinR : n.shinL; p1.set(e * Y.HIP[0], Y.HIP[1], 0).applyMatrix4(B(b)); p2.set(e * Y.KNEE[0], Y.KNEE[1], Y.KNEE[2]).applyMatrix4(B(b)); p3.set(e * Y.ANK[0], Y.ANK[1], Y.ANK[2]).applyMatrix4(B(b + 1)); p3.sub(p2); p2.sub(p1); limb(t, qH, p2); qL.copy(qW); limb(h, qL, p3); }
   }
   const unbend = () => { const n = man.n, q = man.P || {}; for (const [k, s] of [['L', 'l'], ['R', 'r']]) { n['fore' + k].rotation.set(q[s + 'f'] || 0, 0, 0); n['leg' + k].rotation.set(q[s + 'l'] || 0, 0, 0); n['shin' + k].rotation.set(q[s + 's'] || 0, 0, 0); } };
 
@@ -106,7 +107,7 @@ if (vkYou.on) {
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, w = Math.sin(t * 1.3 + i * 2) * .008; hj.set(s * .105, 1.20, -.47).applyMatrix4(M_); p3.set(s * (.172 + w), 1.145, .185).applyMatrix4(M_); an.set(s * .168, .598, .325).applyMatrix4(M_); leg(i, hj, an, yaw + s * .16, 0, p3); }
     sleeves(H, yaw);
   }
-  function sleeves(H, yaw) { for (let k = 0; k < 2; k++) { const a = vkSeat.arms[k]; a.fore.visible = a.up.visible = false; H[k].grp.updateMatrixWorld(true); wrist.copy(a.fore.position).applyMatrix4(H[k].grp.matrixWorld); arm(k, wrist, H[k].on, yaw); } }
+  function sleeves(H, yaw) { for (let k = 0; k < 2; k++) { const a = vkSeat.arms[k]; a.fore.visible = a.up.visible = false; /* the hand hangs in the scene itself */ wrist.copy(a.fore.position).applyMatrix4(H[k].grp.matrix); arm(k, wrist, H[k].on, yaw); } }
   function cloud(H, dt) { /* he stands in the mist and sees himself fly past */
     show(1); u.uSit.value = 0; const e = VR.me.eye, rot = Math.atan2(VR.me.flat.x, VR.me.flat.z), d = wrap(rot - (D.yaw === undefined || !D.on ? rot : D.yaw)); if (D.yaw === undefined || !D.on) D.yaw = rot; else if (Math.abs(d) > .6) D.yaw = wrap(D.yaw + (d - Math.sign(d) * .6) * (1 - Math.exp(-dt * 6))); const yaw = D.yaw, off = offOf(), bx = Math.sin(yaw), bz = Math.cos(yaw), y = e.y - 1.62; upper(yaw, y, off, dt); hips.copy(chest); B(J.hip).copy(chest); B(J.sleigh).copy(ZERO);
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1; hj.set(s * Y.HIP[0], Y.HIP[1], 0).applyMatrix4(hips); an.set(s * .118, Y.ANK[1], .07).applyMatrix4(hips); leg(i, hj, an, yaw + s * .13, 0); } if (vkSeat.arms) sleeves(H, yaw); }
