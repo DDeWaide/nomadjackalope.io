@@ -16,7 +16,7 @@
     Object.defineProperty(t, 'needsUpdate', { set(v) { if (!v) return; for (let i = 0; i < d.a.length; i++) D[i * 4] = d.a[i]; this.version++; this.source.needsUpdate = true; } });
     p.darkT = t; if (U.uKM.value === old) U.uKM.value = t; old.dispose(); S_.show(false); t.needsUpdate = true;
   };
-  S_.show = on => { if (!S_.D) return; let m = 0; for (let i = 10; i < 16; i++) if (village.things[i].dead) m |= 1 << i; if (m !== S_.mask) { S_.mask = m; S_.paint(); village.darkT.needsUpdate = true; } u.uBulbK.value = on ? .062 * S_.top * VkN.now() : 0; };
+  S_.show = on => { if (!S_.D) return; let m = 0; for (let i = 10; i < 16; i++) if (village.things[i].dead) m |= 1 << i; if (m !== S_.mask) { S_.mask = m; S_.paint(); village.darkT.needsUpdate = true; } u.uBulbK.value = on ? .16 * S_.top * VkN.now() : 0; };
   { const i0 = Stage.init; Stage.init = function () { i0.call(this); if (!X.rich()) return; const m = VkWorld.mats.set, a = 'c += nd > 0. ? vknSnow(alb * tl * .8, snw * .7) : alb * tl * .8;', b = 'float lamp = uFl.y * (1. - texture2D(uKM, (P.xz - uER.xy) * uER.zw).r);', h = 'uniform sampler2D uA, uL,'; if (![a, b, h].every(s => m.fragmentShader.includes(s))) { console.warn('VR: the set has changed, no light under the bulbs'); return; } Object.assign(m.uniforms, u);
     m.fragmentShader = m.fragmentShader.replace(h, 'uniform float uBulbK; ' + h).replace(b, 'vec4 km_ = texture2D(uKM, (P.xz - uER.xy) * uER.zw); float lamp = uFl.y * (1. - km_.r);').replace(a, a + ' if (uBulbK > 0. && N.y > .12) c += alb * km_.gba * (uBulbK * N.y * smoothstep(3.6, 2.2, P.y) * 3.2 / max(3.2 - P.y, .9));'); }; }
 }
