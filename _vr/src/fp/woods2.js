@@ -35,8 +35,7 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
     /* cell: its side, per: how many things in it, R: where the last one has shrunk away. put(o, h) says where a thing stands, or false */
     constructor(name, geo, mat, cell, per, R_, put, o = {}) {
       this.cell = cell; this.per = per; this.N = Math.ceil(2 * R_ / cell) + 1; this.R = R_; this.put = put; this.cx = this.cz = 1e9; const n = this.N * this.N * per, g = new T.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.index = geo.index; this.a = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4); g.setAttribute('aI', this.a);
-      const m = this.m = new T.InstancedMesh(g, mat, n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.instanceColor.setUsage(T.DynamicDrawUsage); this.a.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = !!o.cast; m.receiveShadow = true; m.userData.vkR = -1; m.name = 'w2 ' + name; m.matrixAutoUpdate = false; this.sd = name.length * 977 + name.charCodeAt(0) * 131 + name.charCodeAt(name.length - 1) * 17; this.w = o.winter || 0; this.flex = o.flex || 0;
-      W.rings.push(this);
+      const m = this.m = new T.InstancedMesh(g, mat, n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.instanceColor.setUsage(T.DynamicDrawUsage); this.a.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = !!o.cast; m.receiveShadow = true; m.userData.vkR = -1; m.name = 'w2 ' + name; m.matrixAutoUpdate = false; this.sd = name.length * 977 + name.charCodeAt(0) * 131 + name.charCodeAt(name.length - 1) * 17; this.w = o.winter || 0; this.flex = o.flex || 0; W.rings.push(this);
     }
     fill(ci, cj) { /* one cell, always the same things in it */
       const N = this.N, si = ((ci % N) + N) % N, sj = ((cj % N) + N) % N, b0 = (sj * N + si) * this.per, M_ = this.m.instanceMatrix.array, C = this.m.instanceColor.array, A = this.a.array, keep = sd; sd = Math.imul(ci + 5003, 73856093) ^ Math.imul(cj + 7001, 19349663) ^ this.sd;
@@ -53,7 +52,7 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
 
   /* --- materials --- */
   const HEAD = 'attribute vec4 aI; uniform vec4 uW2P; uniform vec4 uW2K[4];', LIFT = 'wp_.y += uSnow * (.07 + .2 * texture2D(uNoise, instanceMatrix[3].xz * .07).g);';
-  const GROW = 'vec2 ip_ = instanceMatrix[3].xz; float gd_ = distance(ip_, uW2P.xz); float gr_ = smoothstep(aI.z, aI.z * .70, gd_) * mix(1. - smoothstep(.10, .42 + .3 * aI.x, uSnow), 1., aI.w); transformed *= gr_;';
+  const GROW = 'vec2 ip_ = instanceMatrix[3].xz; float gd_ = distance(ip_, uW2P.xz); float gr_ = smoothstep(aI.z, aI.z * .70, gd_) * (aI.w < -.5 ? smoothstep(.30, .85, uSnow) : mix(1. - smoothstep(.10, .42 + .3 * aI.x, uSnow), 1., aI.w)); transformed *= gr_;';
   let mLeaf, mBit;
   function mats() {
     mLeaf = painted(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { uniforms: UU, trans: .5, rim: .12, tint: .12, vHead: HEAD + ' varying vec2 vLf; varying float vLd;', fHead: 'varying vec2 vLf; varying float vLd;',
@@ -111,7 +110,8 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
     /* his boots stir the leaves: a kick every three quarters of a step */
     const d = Math.hypot(x - W.px, z - W.pz); if (d > 3) { W.px = x; W.pz = z; } else if (d > .62) { const l = d || 1, sx = -(z - W.pz) / l * .13 * W.side, sz = (x - W.px) / l * .13 * W.side; UU.uW2K.value[W.kick].set(x + sx + (x - W.px) * .25, z + sz + (z - W.pz) * .25, U.uTime.value, clamp(Math.hypot(K.vx, K.vz) / 4, .35, 1.3)); W.kick = (W.kick + 1) % 4; W.side = -W.side; W.px = x; W.pz = z; }
   }
+  W.leafGeo = leafGeo; W.LEAF = LEAF; W.putOn = putOn; W.ring = (n, geo, cell, per, R_, put, o) => { make(); const r = new Ring(n, geo, mBit, cell, per, R_, put, o); W.all.push(r.m); return r; };
   W.make = make; W.q = q; W.kit = { mk, vert, fin, blade, leaf2, stick, lump, lathe2, col, lerp3, high, mask, clearOf };
   { const P = vkFirst.by.play, e0 = P.enter, l0 = P.leave, h0 = P.hands; P.enter = () => { W.rich = VR.tier.id === 'high'; e0(); enter(); }; P.leave = () => { l0(); leave(); }; P.hands = (H, dt) => { h0(H, dt); step(dt); }; }
-  vkFirst.early.push(w => { W.rich = VR.tier.id === 'high'; if (w !== 'wood' || !W.rich) return []; make(); for (const r of W.rings) r.move(0, 9); return W.all; });
+  vkFirst.early.push(w => { W.rich = VR.tier.id === 'high'; if (w !== 'wood' || !W.rich) return []; make(); for (const r of W.rings) r.move(0, 9); return W.all.slice(); });
 }
