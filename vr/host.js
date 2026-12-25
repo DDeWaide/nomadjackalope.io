@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '910b3487', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '657f08e4', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -252,6 +252,8 @@ VR.toWorld = new M4().makeScale(20, 20, 20); VR.S = 20; VR.frameN = 0; VR.now = 
 VR.init = canvas => {
   VR.tier = VR.pickTier();
   const r = VR.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: true, preserveDrawingBuffer: !!VR.q.get('shots') }); VR.gl = r.getContext();
+  /* a shader that does not compile leaves a hole in the world without a word: it is noted with the other faults */
+  r.debug.onShaderError = (gl, p, vs, fs) => { const of = (s, k) => { const l = (gl.getShaderInfoLog(s) || '').trim(); if (!l) return ''; const m = /ERROR: \d+:(\d+)/.exec(l), src = gl.getShaderSource(s).split('\n'); return k + ': ' + l.split('\n')[0] + (m ? ' in: ' + (src[m[1] - 1] || '').trim().slice(0, 160) : ''); }; VR.fault('shader', new Error(of(vs, 'vertex') || of(fs, 'fragment') || gl.getProgramInfoLog(p) || 'link')); };
   VR.clipHW = VR.testClip(VR.gl); r.resetState(); r.setClearColor(0x000000, 0);
   r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.autoUpdate = false; r.xr.enabled = true; r.xr.setReferenceSpaceType('local-floor'); r.xr.setFramebufferScaleFactor(VR.tier.scale); r.info.autoReset = false;
   { const sm = r.shadowMap, draw = sm.render.bind(sm); sm.render = (l, sc, c) => { const a = r.info.render, c0 = a.calls, t0 = a.triangles; VR.clipOn(false); if (!VR.thin) c.layers.enable(10); draw(l, sc, c); c.layers.disable(10); VR.clipOn(VR.eyes); VR.shadowInfo = { calls: a.calls - c0, tris: a.triangles - t0 }; }; }
