@@ -1814,7 +1814,11 @@ const vkFirst = { early: [] };
     const u = v0 * (t3 - 2 * t2 + t) + (3 * t2 - 2 * t3) + v1 * (t3 - t2), a = (i + u) / n * TAU;
     o = o || {}; spot(a, o); spot(a + half, P1); spot(a - half, P0); const q = Math.hypot(P1.x - P0.x, P1.z - P0.z) || 1; o.tx = (P1.x - P0.x) / q; o.tz = (P1.z - P0.z) / q; o.rx = -o.tz; o.rz = o.tx; return o;
   };
+  /* the hills of air: same place, same height, but he is lifted and set down without a push */
+  hump = s => { const u = ((s / segL()) % 1 + 1) % 1, q = (u > .5 ? u - .74 : u + .26) / .29; if (q <= 0 || q >= 1) return 0; const x = q < .5 ? q * 2 : 2 - q * 2; return 9 * x * x * x * (x * (x * 6 - 15) + 10); };
 }
+/* The way has an edge on both sides. The flat game stops the sleigh dead there, and whoever sits in it feels the wall. Here the reins give way before it */
+const vkSoftEdge = x => x * F.lat > 0 ? x * Math.min(1, Math.max(0, (TUNE.latMax - Math.abs(F.lat)) / 3.2)) : x;
 
 /* ---------- The forest through the woodsman's own eyes: his body, two arms in knitted mittens, the axe, and what they do ----------
    No rule of the game changes here. Sticks, trigger, a squeeze and a real swing all end in In, press(), axe() and beat(). */
@@ -2013,10 +2017,11 @@ const vkFirst = { early: [] };
    In first person nothing in his view rolls or pitches. The sleigh leans round him, by eight degrees at the most. */
 vkFirst.by = vkFirst.by || {};
 const vkRiding = () => VR.persp === 'first', VK_LEAN = .14, vkUpY = V(0, 1, 0), vkZ1 = V(0, 0, 1), vkLim = (x, a) => clamp(x, -a, a), vkSoft = (v, a, b) => Math.sign(v) * clamp((Math.abs(v) - a) / (b - a)), vkEase = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const vkTierN = (h, m, l) => VR.tier.id === 'high' ? h : VR.tier.id === 'mid' ? m : l, vkHill = () => vkRiding() ? .55 : VR.im ? .7 : .45 * vkEase(7, 0, F.alt);
+const vkTierN = (h, m, l) => VR.tier.id === 'high' ? h : VR.tier.id === 'mid' ? m : l, vkHill = () => vkRiding() ? .42 : VR.im ? .7 : .45 * vkEase(7, 0, F.alt);
 
 /* --- the game's own path, tamed for someone who sits in it: lower hills of air, no barrel roll --- */
-{ const at0 = sleighAt; sleighAt = (d, o) => { const q = at0(d, o); q.y -= hump(F.s + d) * (1 - vkHill()) + (VR.im ? 0 : 1.4); if (vkRiding()) { q.roll = vkLim(F.roll, VK_LEAN); q.pitch = vkLim(q.pitch, VK_LEAN); q.rot += F.v * .028 - vkLim(F.v * .012, .09); q.y -= F.alt * .6; } return q; }; }
+const vkBow = (x, a) => a * Math.tanh(x / a), vkSl0 = {}, vkSl1 = {}, vkSlope = s => (course.at(s + .8, vkSl1).y - course.at(s - .8, vkSl0).y + (hump(s + .8) - hump(s - .8)) * vkHill()) / 1.6;   /* leans to a limit and never knocks against it */
+{ const at0 = sleighAt; sleighAt = (d, o) => { const q = at0(d, o); q.y -= hump(F.s + d) * (1 - vkHill()) + (VR.im ? 0 : 1.4); if (vkRiding()) { q.roll = vkBow(F.roll, VK_LEAN); q.pitch = vkBow(-Math.atan(vkSlope(F.s + d) + (F.vy || 0) * .03) * .8, VK_LEAN); q.rot += F.v * .028 - vkLim(F.v * .012, .09); q.y -= F.alt * .6; } return q; }; }
 { const h0 = hopY; hopY = t => vkRiding() && t < 2.34 ? h0(t) * .45 : h0(t); }
 { const l0 = stepLaunch; stepLaunch = dt => { l0(dt); if (vkRiding() && G.mode === 'launch') sleigh.root.rotation.x = vkLim(sleigh.root.rotation.x, VK_LEAN); }; }
 
@@ -2158,7 +2163,7 @@ vkFirst.by.launch = { enter() { vkSitDown(); vkSeat.yaw = null; if (VR.xr && VR.
   pose(o, dt) { vkBench(o, dt, Math.PI); if (Lq.t < .8) o.dim = 1 - vkEase(.1, .8, Lq.t); if (Lq.t > 7.4) o.dim = vkEase(7.4, 7.9, Lq.t); } };
 vkFirst.by.fly = { enter() { vkSitDown(); if (F.t < .5) vkSeat.yaw = null; hint('Pull the reins to steer. Hold the trigger for a present, and let go inside a gold hoop.', 'ride', 10); }, leave: vkStandUp, hands: (H, dt) => vkHands(H, dt),
   pose(o, dt) { const c = course.at(F.s + 5, vkC0); vkBench(o, dt, Math.atan2(c.tx, c.tz)); if (F.t < .9) o.dim = 1 - vkEase(.1, .9, F.t); village.aim.visible = false; for (const g of F.gifts) if (g.own && !g.end) g.m.scale.setScalar(mix(.46, 1.25, clamp(g.t / g.T * 1.3))); },
-  input(i, H) { const s = clamp((i.sx || 0) + vkSeat.steer, -1, 1); In.x = Math.abs(s) < .05 ? 0 : s; In.z = 0; F.want = null; if ((i.act && !H[0].trig && !H[1].trig) || (i.act2 && !H[0].grip && !H[1].grip)) vkSeat.quick = 1; } };
+  input(i, H) { const s = clamp((i.sx || 0) + vkSeat.steer, -1, 1); In.x = vkSoftEdge(Math.abs(s) < .05 ? 0 : s); In.z = 0; F.want = null; if ((i.act && !H[0].trig && !H[1].trig) || (i.act2 && !H[0].grip && !H[1].grip)) vkSeat.quick = 1; } };
 vkFirst.by.moon = vkFirst.by.end = { enter() { vkSeat.sh = 0; if (!Mn.sh) vkSitDown(); }, leave: vkStandUp, input() { In.x = In.z = 0; },
   pose(o, dt) { const Z = vkSeat; if (!Mn.sh) { vkBench(o, dt, Mn.rot); if (Mn.t > 4.6) o.dim = vkEase(4.6, 5.15, Mn.t); Z.sh = 0; return; }
     /* from a cloud of his own he sees himself fly past */
@@ -2221,7 +2226,7 @@ return {
   scene: () => scene, sun: () => scene === forest.scene ? sun : moonL, sky: () => vkSky,
   input(i) {
     if (G.mode === 'play') { const m = Math.hypot(i.mx, i.mz); In.x = i.mx; In.z = i.mz; In.creep = !!i.act2Held && m > .05; if (i.act2Held && m < .05 && i.act2) { const d = nearHerd(); if (d) send({ k: 'stalk', o: d, x: d.x, z: d.z }); } if (!i.act2Held && !i.actHeld && In.go && In.go.k === 'stalk') letGo(); if (i.pick) vkTap(i.ray, i.spot); else if (i.act) { In.axe = 1; press(); } if (!i.actHeld) In.axe = 0; if (i.ray && m < .1) { if (VR.frameN % 3 === 0) vkOver = !!vkPickThing(i.ray); i.on = vkOver; } }
-    else if (G.mode === 'fly') { In.x = i.mx; In.z = 0; if (Math.abs(i.mx) > .08) F.want = null; else if (i.ray && !VR.stickUsed) { const c = course.at(F.s + 8), t = (c.y * .3 - i.ray.o.y) / i.ray.d.y, x = i.ray.o.x + i.ray.d.x * t - c.x, z = i.ray.o.z + i.ray.d.z * t - c.z; F.want = clamp(x * c.rx + z * c.rz, -TUNE.latMax, TUNE.latMax); } if (Math.abs(i.mx) > .08) VR.stickUsed = 1; if (i.act || i.pick || i.act2) press(); }
+    else if (G.mode === 'fly') { In.x = vkSoftEdge(i.mx); In.z = 0; if (Math.abs(i.mx) > .08) F.want = null; else if (i.ray && !VR.stickUsed) { const c = course.at(F.s + 8), t = (c.y * .3 - i.ray.o.y) / i.ray.d.y, x = i.ray.o.x + i.ray.d.x * t - c.x, z = i.ray.o.z + i.ray.d.z * t - c.z; F.want = clamp(x * c.rx + z * c.rz, -TUNE.latMax, TUNE.latMax); } if (Math.abs(i.mx) > .08) VR.stickUsed = 1; if (i.act || i.pick || i.act2) press(); }
     else { In.x = In.z = 0; In.axe = 0; }
   },
   view(o) {
