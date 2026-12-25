@@ -16,4 +16,4 @@
   hump = s => { const u = ((s / segL()) % 1 + 1) % 1, q = (u > .5 ? u - .74 : u + .26) / .29; if (q <= 0 || q >= 1) return 0; const x = q < .5 ? q * 2 : 2 - q * 2; return 9 * x * x * x * (x * (x * 6 - 15) + 10); };
 }
 /* The way has an edge on both sides. The flat game stops the sleigh dead there, and whoever sits in it feels the wall. Here the reins give way before it */
-const vkSoftEdge = x => x * F.lat > 0 ? x * Math.min(1, Math.max(0, (TUNE.latMax - Math.abs(F.lat)) / 3.2)) : x;
+const vkSoftEdge = x => x * F.lat > 0 ? x * Math.pow(Math.min(1, Math.max(0, (TUNE.latMax - Math.abs(F.lat)) / 6)), 1.5) : x;
