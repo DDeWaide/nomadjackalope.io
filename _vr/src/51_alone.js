@@ -5,13 +5,46 @@
    What it is measured with: test/alone.py. */
 VR.later = null;   /* the game that is being packed second */
 VR.order = () => { let a = VR.want || VR.q.get('first'); if (!a) try { a = localStorage.getItem('vr:first'); } catch (e) { } return a === 'kn' ? ['kn', 'fp'] : ['fp', 'kn']; };
-{ const free = () => !VR.later || VR.mode === 'doors' || VR.mode === 'boot', wait = ms => new Promise(ok => { const go = () => { if (free()) ok(); else setTimeout(go, 300); }; setTimeout(go, ms); }); VR.breath = () => wait(0); VR.nap = wait; }
+{ const free = () => !VR.later || VR.mode === 'doors' || VR.mode === 'boot', go = ok => { if (free()) ok(); else setTimeout(() => go(ok), 300); };
+  /* a timer of nought comes back after four milliseconds, as long as the helping before it; a letter to oneself comes back at once, after whatever else was waiting */
+  const post = new MessageChannel(), who = []; post.port1.onmessage = () => { const f = who.shift(); if (f) go(f); };
+  VR.breath = () => new Promise(ok => { who.push(ok); post.port2.postMessage(0); }); VR.nap = ms => new Promise(ok => setTimeout(() => go(ok), ms)); }
 VR.packBoth = async () => { const [a, b] = VR.order(); if (!VR.light()) { await VR.pack('fp'); await VR.pack('kn'); return; } VR.which && VR.which(false); await VR.pack(a); VR.later = b; try { await VR.pack(b); } finally { VR.later = null; } };
 /* a long maker, step by step (slowly() in build.py puts the steps in). t: { gen, done } */
 VR.slowly = async (t, ...a) => { if (!VR.light()) return; const g = t.gen(...a); let r, t0 = performance.now(); for (;;) { r = g.next(); if (r.done) break; if (performance.now() - t0 > 4) { await VR.breath(); t0 = performance.now(); } } t.done = { v: r.value }; };
+/* any other maker that stops at every yield */
+VR.steps = async g => { let t0 = performance.now(); for (const _ of g) if (performance.now() - t0 > 4) { await VR.breath(); t0 = performance.now(); } };
+/* what first person needs early (vkFirst.early) is made one thing after the other; warmGame waits for it */
+VR.oneByOne = L => { L.flatMap = async function (f) { const out = []; for (const e of this.slice()) { out.push(...[].concat(f(e) || [])); await VR.breath(); } return out; }; };
+/* The noise that repeats itself, of which both games paint their pictures (fbmTile): the same numbers to the last digit, but the corners of its
+   four grids are looked up instead of reckoned four times for every point */
+VR.tileNoise = (hash2, slow) => {
+  const all = new Map(), grids = f => { let L = all.get(f); if (!L) { L = []; for (let o = 0, F = f; o < 4; o++, F *= 2) { const a = new Float64Array(F * F); for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) a[y * F + x] = hash2(x + o * 131, y); L.push(a); } all.set(f, L); } return L; }; let f1 = 0, L1 = null;
+  return (x, y, f) => {
+    if (!(f >= 1 && f <= 64) || f !== Math.floor(f)) return slow(x, y, f); if (f !== f1) { L1 = grids(f); f1 = f; } let s = 0, a = .5, F = f;
+    for (let o = 0; o < 4; o++) { const A = L1[o], c = 256 / F, u = x / c, v = y / c, xi = Math.floor(u), yi = Math.floor(v), q = u - xi, r = v - yi, i = q * q * (3 - 2 * q), j = r * r * (3 - 2 * r), X_ = (xi | 0) % F, Y_ = (yi | 0) % F, X = X_ < 0 ? X_ + F : X_, Y = Y_ < 0 ? Y_ + F : Y_, X1 = X + 1 === F ? 0 : X + 1, y0 = Y * F, y1 = (Y + 1 === F ? 0 : Y + 1) * F, h = A[y0 + X], k = A[y1 + X], m = h + (A[y0 + X1] - h) * i, n = k + (A[y1 + X1] - k) * i; s += a * (m + (n - m) * j); F *= 2; a *= .5; }
+    return s;
+  };
+};
 /* may he go in? */
 VR.letIn = () => { const S = VR.state; return VR.light() && (S.fp.ok || S.kn.ok); };
 { const f0 = VR.choose; VR.choose = id => { if (VR.light() && VR.state[id].ok) try { localStorage.setItem('vr:first', id); } catch (e) { } f0(id); }; }
+
+/* ---------- No shader may take the page by surprise ----------
+   VR.brew (48_warm.js) sends the shaders of everything to the driver and waits beside the page until they are done. It cannot know those that
+   Three.js chooses only while it draws, above all the shadows' own, one for every kind of thing; for each of them the page had to stand still.
+   So every helping is drawn once with a dry pen that only notes what it would have drawn with, and those shaders go along with the others.
+   For all tiers. ?dry=0 leaves it out; test/alone.py counts the shaders that still come as a surprise. */
+{ const f0 = VR.brew; VR.brew = async (id, sc, list, lights, cam, rt, tell) => {
+  const done = new Set(), bare = { traverseVisible: f => sc.traverseVisible(f) }; if (VR.q.get('dry') !== '0') for (let i = 0; i < list.length; i += 12) {
+    const part = list.slice(i, i + 12), up = [], cull = part.map(o => o.frustumCulled), got = []; for (const l of lights) l.layers.enable(11); for (const o of part) { o.layers.enable(11); o.frustumCulled = false; let p = o; while (p) { if (!p.visible) { up.push(p); p.visible = true; } p = p.parent; } }
+    aside(id, rt, r => { const pen = r.renderBufferDirect; r.renderBufferDirect = (c, s, g, m, o) => { const k = [m.uuid, m.side, m.alphaTest > 0, !!m.map, !!m.alphaMap, o.isSkinnedMesh ? 3 : o.isInstancedMesh ? o.instanceColor ? 2 : 1 : 0, !!s].join(); if (!done.has(k)) { done.add(k); got.push([m, o, !!s, m.side, m.map, m.alphaMap, m.alphaTest]); } }; try { r.shadowMap.needsUpdate = true; r.render(sc, cam); } finally { r.renderBufferDirect = pen; } });
+    for (const o of up) o.visible = false; part.forEach((o, k) => { o.layers.disable(11); o.frustumCulled = cull[k]; });
+    for (const [m, o, s, side, map, alphaMap, alphaTest] of got) aside(id, rt, r => { const was = { side: m.side, map: m.map, alphaMap: m.alphaMap, alphaTest: m.alphaTest }; Object.assign(m, { side, map, alphaMap, alphaTest }); r.compile({ traverse: f => f(Object.create(o, { material: { value: m } })), traverseVisible() { } }, cam, s ? sc : bare); Object.assign(m, was); });
+    for (const l of lights) l.layers.disable(11); await VR.breath();
+  }
+  await f0(id, sc, list, lights, cam, rt, tell);
+}; }
 
 /* ---------- What was only needed for making goes back ----------
    Every shape lies twice in memory, on the chip and in the page, although nearly all of them never change once they are on the chip. On a
@@ -24,17 +57,22 @@ VR.leanStart = () => {
   A.onUploadCallback = function () { if (this.usage === 35044 && this.version === 0 && !this.isInstancedBufferAttribute && this.array && this.array.byteLength > 2048) { this.vkUp = performance.now(); L.up.push(this); } };
   const s0 = G.setAttribute, i0 = G.setIndex; G.setAttribute = function (n, a) { if (a && !a.isInterleavedBufferAttribute) { (a.vkOf = a.vkOf || []).push(this); a.vkAs = n; } return s0.call(this, n, a); }; G.setIndex = function (a) { const r = i0.call(this, a); if (this.index) { (this.index.vkOf = this.index.vkOf || []).push(this); this.index.vkAs = 'index'; } return r; };
 };
+/* the ball and the box round every shape while its numbers are still there, first for all of them: a mushroom that opens needs those of its other shapes as well */
+VR.leanBall = a => { if (a.vkBall || a.vkAs !== 'position') return; a.vkBall = 1; for (const q of a.vkOf || []) if (q.attributes.position === a && !q.isInstancedBufferGeometry) { if (!q.boundingSphere) q.computeBoundingSphere(); if (!q.boundingBox) q.computeBoundingBox(); } };
 VR.leanDrop = a => {
   const L = VR.lean, G = a.vkOf || [], v = a.array; if (!v || a.version !== 0 || a.usage !== 35044) return;
-  if (a.vkAs === 'position') for (const q of G) if (q.attributes.position === a) { if (!q.boundingSphere) { if (q.isInstancedBufferGeometry) return; q.computeBoundingSphere(); } if (!q.boundingBox && !q.isInstancedBufferGeometry) q.computeBoundingBox(); }
+  if (a.vkAs === 'position' && G.some(q => q.attributes.position === a && !q.boundingSphere)) return;
   /* whoever keeps the numbers himself, to write into them later, finds them again; only those that nobody holds are really gone */
   const none = new v.constructor(0), held = new WeakRef(v), full = L.trap ? v : null, put = x => Object.defineProperty(a, 'array', { configurable: true, enumerable: true, writable: true, value: x }); L.n++; L.bytes += v.byteLength;
   Object.defineProperty(a, 'array', { configurable: true, enumerable: true, set: put, get() { const w = held.deref(), name = (G[0] && (G[0].name || G[0].type) || '?') + '.' + a.vkAs + ' ' + a.count; if (L.trap) L.asked.push(name + ' | ' + String(new Error().stack).split('\n').slice(2, 7).map(x => x.trim().replace(/^at /, '').replace(/\(?https?:.*\/(\w+)(?:\.min)?\.js.*?:(\d+):(\d+)\)?/, '$1:$2:$3')).join(' < ')); if (w || full) { put(w || full); return w || full; } put(none); VR.fault('lean', new Error(name)); return none; } });
 };
 /* now: all of them in helpings, after a game has been packed. Otherwise a few in a picture, a quarter of a minute after they went up */
-VR.leanAll = async () => { const L = VR.lean; let t0 = performance.now(); while (L.up.length) { VR.leanDrop(L.up.pop()); if (performance.now() - t0 > 6) { await VR.breath(); t0 = performance.now(); } } };
-VR.leanStep = () => { const L = VR.lean; if (!L.up.length || VR.frameN % 30) return; const t = performance.now(); for (let n = 0; n < 3 && L.up.length && t - L.up[0].vkUp > 15000; n++) VR.leanDrop(L.up.shift()); };
-{ const f0 = VR.init; VR.init = c => { f0(c); VR.leanStart(); if (VR.light()) VR.lampWanted = false; /* the lantern would hang there without lighting anything: its light is for a PC (10_patch.js) */ }; }
+VR.leanAll = async () => { const L = VR.lean; let t0 = performance.now(); for (const a of L.up.slice()) { VR.leanBall(a); if (performance.now() - t0 > 6) { await VR.breath(); t0 = performance.now(); } } while (L.up.length) { VR.leanDrop(L.up.pop()); if (performance.now() - t0 > 6) { await VR.breath(); t0 = performance.now(); } } };
+VR.leanStep = () => { const L = VR.lean; if (!L.up.length || VR.frameN % 30) return; const t = performance.now(); { let n = 0; for (const a of L.up) if (!a.vkBall && a.vkAs === 'position') { VR.leanBall(a); if (++n > 2) return; } } for (let n = 0; n < 3 && L.up.length && t - L.up[0].vkUp > 15000; n++) VR.leanDrop(L.up.shift()); };
+/* A figure with bones needs a ball round it, for the order of drawing. Three.js bends every one of its corners for that; here the ball of the
+   shape goes along with each bone and one ball is laid round all of them */
+VR.boneBall = () => { const S = new THREE.Sphere(), M = new THREE.Matrix4(); THREE.SkinnedMesh.prototype.computeBoundingSphere = function () { const g = this.geometry, k = this.skeleton, B = this.boundingSphere || (this.boundingSphere = new THREE.Sphere()); if (!g.boundingSphere) g.computeBoundingSphere(); B.makeEmpty(); for (let i = 0; i < k.bones.length; i++) { M.multiplyMatrices(k.bones[i].matrixWorld, k.boneInverses[i]).multiply(this.bindMatrix).premultiply(this.bindMatrixInverse); B.union(S.copy(g.boundingSphere).applyMatrix4(M)); } }; };
+{ const f0 = VR.init; VR.init = c => { f0(c); VR.leanStart(); if (VR.light()) VR.boneBall(); if (VR.light()) VR.lampWanted = false; /* the lantern would hang there without lighting anything: its light is for a PC (10_patch.js) */ }; }
 { const f0 = VR.warmGame; VR.warmGame = async (g, tell) => { if (VR.light() && g.first && g.first.ready) await g.first.ready(); await f0(g, tell); if (VR.lean.on) await VR.leanAll(); }; }
 { const f0 = VR.viewStep; VR.viewStep = dt => { f0(dt); if (VR.lean.on && VR.mode === 'play') VR.leanStep(); }; }
 /* The same for pictures that were painted or unpacked in the page and lie on the chip now. L: textures that nobody paints again */

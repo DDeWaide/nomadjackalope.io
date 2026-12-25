@@ -30,7 +30,7 @@ VR.shadeMaps = lights => {
   for (const l of lights) {
     if (!l.isDirectionalLight || !l.shadow) continue; const s = l.shadow, w = s.mapSize.x, h = s.mapSize.y;
     if (s.map && !s.map.depthTexture) { s.map.dispose(); s.map = null; }
-    if (!s.map) { const d = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.LinearFilter; d.compareFunction = THREE.LessEqualCompare; s.map = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d }); s.map.texture.name = l.name + '.shadowMap'; s.camera.updateProjectionMatrix(); VR.renderer.shadowMap.needsUpdate = true; }
+    if (!s.map) { const d = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.LinearFilter; d.compareFunction = THREE.LessEqualCompare; s.map = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d, ...(VR.light() ? { format: THREE.RedFormat } : { }) /* nobody reads its colours: on a headset of its own they need not be large */ }); s.map.texture.name = l.name + '.shadowMap'; s.camera.updateProjectionMatrix(); VR.renderer.shadowMap.needsUpdate = true; }
     if (!first) first = s.map.depthTexture;
   }
   if (first) VR.u.vrShadow.value = first;
