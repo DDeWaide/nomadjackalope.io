@@ -5,10 +5,11 @@ precision highp sampler2DShadow; uniform highp sampler2D tHill; uniform sampler2
 /* tHill: how high the shadow of the land stands over each spot, and how far off the hill is that throws it */
 float hillLit(vec3 P){ vec2 s = textureLod(tHill, (P.xz + HALF) / (2. * HALF), 0.).rg; float w = .30 + .0085 * s.g; return mix(1., smoothstep(-w, w, P.y - s.r + .1), edgeIn(P.xz)); }
 float veilLit(vec3 P){ vec2 q = (P.xz - uSun.xz / max(uSun.y, .14) * (P.y - 120.) - uVeil.xy) * uVeil.z + .5; return mix(1., textureLod(tVeil, q, 0.).r, uVeil.w); }
-float castTap(int k, vec3 q, vec2 o){ vec2 u = (clamp(q.xy + o, -.994, .994) * .5 + .5) * .5 + vec2(float(k & 1), float(k >> 1)) * .5; return textureLod(tCast, vec3(u, q.z), 0.); }
+float castTap(int k, vec3 q, vec2 o){ vec2 u = (clamp(q.xy + o, -.994, .994) * .5 + .5) * .5 + vec2(float(k & 1), float(k >> 1)) * .5; return textureGrad(tCast, vec3(u, q.z), vec2(0.), vec2(0.)); }     /* with the slopes given as nothing: Direct3D allows this one everywhere, a plain look-up only in pixels */
 float castIn(int k, vec3 P, vec3 n){ vec3 q = (uCastM[k] * vec4(P + n * uCastT[k] * 1.6, 1.)).xyz; const float t = 4. / CASTPX * 1.15; q.z -= .00006; return (castTap(k, q, vec2(0.)) * 2. + castTap(k, q, vec2(t, t * .4)) + castTap(k, q, vec2(-t * .4, t)) + castTap(k, q, vec2(-t, -t * .4)) + castTap(k, q, vec2(t * .4, -t))) / 6.; }
-float castLit(vec3 P, vec3 n){ if (uCastOn < .5) return 1.; for (int k = 0; k < 4; k++){ vec3 q = (uCastM[k] * vec4(P, 1.)).xyz; float m = max(abs(q.x), abs(q.y)); if (m < .97 && q.z < 1.){ float a = castIn(k, P, n); if (m > .86 && k < 3) a = mix(a, castIn(k + 1, P, n), (m - .86) / .11); else if (k == 3) a = mix(a, 1., smoothstep(.80, .97, m)); return a; } } return 1.; }
-float sunLit(vec3 P, vec3 n){ float a = hillLit(P); return a <= .003 ? 0. : a * veilLit(P) * castLit(P, n); }`;
+float castFar(int k, vec3 P){ vec3 q = (uCastM[k] * vec4(P, 1.)).xyz; return q.z < 1. ? max(abs(q.x), abs(q.y)) : 9.; }
+float castLit(vec3 P, vec3 n){ float a = 1.; if (uCastOn > .5){ int k = 4; float m = 9.; for (int i = 3; i >= 0; i--){ float f = castFar(i, P); if (f < .97){ k = i; m = f; } } if (k < 4){ a = castIn(k, P, n); if (k == 3) a = mix(a, 1., smoothstep(.80, .97, m)); else if (m > .86) a = mix(a, castIn(k + 1, P, n), (m - .86) / .11); } } return a; }
+float sunLit(vec3 P, vec3 n){ float a = hillLit(P); if (a > .003) a *= veilLit(P) * castLit(P, n); return a; }`;
 /* light on a surface: the sun or the moon, and the shade's own light. open: how much of the sky the spot can see */
 GLSL.lamp = `
 vec3 lampOn(vec3 alb, vec3 n, float lit, float open){ return alb * (uSunCol * max(dot(n, uSun), 0.) * lit + ambOn(n) * open); }`;

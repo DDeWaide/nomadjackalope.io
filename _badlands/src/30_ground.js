@@ -7,14 +7,13 @@ uniform highp sampler2DArray tNearH; uniform vec4 uSheet[3]; uniform vec3 uReach
 float sheetH(int k, vec2 p){ vec4 s = uSheet[k]; return textureLod(tNearH, vec3((p - s.xy) * s.z + .5, s.w), 0.).r; }
 float farH(vec2 p, float d){ float e = edgeIn(p), a = 0., b = 0.; if (e > 0.) a = textureLod(tFarH, muv(p), clamp(log2(max(d, 1.) / 500.), 0., 5.)).r; if (e < 1.) b = textureLod(tF, (p + ${W.fx.toFixed(1)}) / ${(2 * W.fx).toFixed(1)}, 0.).r; return mix(b, a, e); }
 /* the ground's height at p, for an eye d metres away */
-float groundAt(vec2 p, float d){ if (d < uReach.x){ float a = sheetH(0, p), t = smoothstep(uReach.x * .84, uReach.x, d); return t > 0. ? mix(a, sheetH(1, p), t) : a; } if (d < uReach.y){ float a = sheetH(1, p), t = smoothstep(uReach.y * .84, uReach.y, d); return t > 0. ? mix(a, sheetH(2, p), t) : a; }
-  if (d < uReach.z){ float a = sheetH(2, p), t = smoothstep(uReach.z * .84, uReach.z, d); return t > 0. ? mix(a, farH(p, d), t) : a; } return farH(p, d); }`;
+float groundAt(vec2 p, float d){ int k = d < uReach.x ? 0 : d < uReach.y ? 1 : d < uReach.z ? 2 : 3; float a; if (k == 3) a = farH(p, d); else { a = sheetH(k, p); float r = uReach[k], t = smoothstep(r * .84, r, d); if (t > 0.) a = mix(a, k == 2 ? farH(p, d) : sheetH(k + 1, p), t); } return a; }`;
 GLSL.mine = `
 uniform highp sampler2DArray tNearN, tNearM; uniform sampler2D tFarN, tFarM;
 void sheetAt(int k, vec2 p, vec2 dx, vec2 dz, out vec4 N, out vec4 M){ vec4 s = uSheet[k]; vec3 u = vec3((p - s.xy) * s.z + .5, s.w); N = textureGrad(tNearN, u, dx * s.z, dz * s.z); M = textureGrad(tNearM, u, dx * s.z, dz * s.z); }
 void farAt(vec2 p, vec2 dx, vec2 dz, out vec4 N, out vec4 M){ vec2 q = 2. * HALF; N = textureGrad(tFarN, muv(p), dx / q, dz / q); M = textureGrad(tFarM, muv(p), dx / q, dz / q); }
 /* what the ground is at p: N holds its lean (r, g), how open it is (b), how wet (a). M: grass, silt, gravel, juniper litter */
-void groundIs(vec2 p, float d, vec2 dx, vec2 dz, out vec4 N, out vec4 M){ vec4 n, m; int k = d < uReach.x ? 0 : d < uReach.y ? 1 : d < uReach.z ? 2 : 3; if (k == 3){ farAt(p, dx, dz, N, M); return; } sheetAt(k, p, dx, dz, N, M); float r = uReach[k], t = smoothstep(r * .84, r, d); if (t > 0.){ if (k < 2) sheetAt(k + 1, p, dx, dz, n, m); else farAt(p, dx, dz, n, m); N = mix(N, n, t); M = mix(M, m, t); } }`;
+void groundIs(vec2 p, float d, vec2 dx, vec2 dz, out vec4 N, out vec4 M){ vec4 n = vec4(0.), m = vec4(0.); int k = d < uReach.x ? 0 : d < uReach.y ? 1 : d < uReach.z ? 2 : 3; if (k == 3) farAt(p, dx, dz, N, M); else { sheetAt(k, p, dx, dz, N, M); float r = uReach[k], t = smoothstep(r * .84, r, d); if (t > 0.){ if (k < 2) sheetAt(k + 1, p, dx, dz, n, m); else farAt(p, dx, dz, n, m); N = mix(N, n, t); M = mix(M, m, t); } } }`;
 /* what is written on a sheet: first the height, then from the heights round it the rest */
 const isOf = `
 void isWhat(vec2 p, float tx, vec2 gr, float open, out vec4 N, out vec4 M){ Land o = land(p, tx); float tn = length(gr); vec3 n = normalize(vec3(-gr.x, 1., -gr.y)); float a = vnoise(p * .083), b = vnoise(p * .37 + 5.), c = vnoise(p * 1.7), q = a * .5 + b * .32 + c * .18;
@@ -64,7 +63,7 @@ Mat tile(int k, vec2 p, vec2 dx, vec2 dz, float v, vec3 tint){ float z = 1. / uW
   vec2 n = r.rg * 2.00787 - 1.00787; Mat m; m.c = a.rgb * a.rgb * (a.rgb * .3 + .7); m.c = mix(m.c / uMean[k] * tint, m.c, r.a); m.s = -n / sqrt(max(1. - dot(n, n), .05)); m.ao = r.b; m.h = a.a; return m; }
 void put(inout Mat a, Mat b, float w){ float t = smoothstep(0., 1., clamp(w * 1.7 - .35 + (b.h - a.h) * 6. * w * (1. - w), 0., 1.)); a.c = mix(a.c, b.c, t); a.s = mix(a.s, b.s, t); a.ao = mix(a.ao, b.ao, t); a.h = mix(a.h, b.h, t); }
 /* the small shadows the ground throws on itself: a walk toward the light over the sheet's own heights */
-float selfLit(vec3 P, int k, float t0){ float s = 1., t = t0; for (int i = 0; i < 9; i++){ vec3 q = P + uSun * t; float h = q.y - sheetH(k, q.xz); s = min(s, .5 + 34. * h / t); if (s <= 0.) return 0.; t *= 1.62; } return smoothstep(0., 1., s); }
+float selfLit(vec3 P, int k, float t0){ float s = 1., t = t0; for (int i = 0; i < 9; i++){ vec3 q = P + uSun * t; s = min(s, .5 + 34. * (q.y - sheetH(k, q.xz)) / t); if (s <= 0.) break; t *= 1.62; } return smoothstep(0., 1., s); }
 void main(){ vec2 p = vP.xz, q = abs(p - uHole.xy); gX = dFdx(p); gZ = dFdy(p); vec2 gY = vec2(dFdx(vP.y), dFdy(vP.y)); vec3 dn = cross(dFdx(vP), dFdy(vP)); float fy = abs(gY.x) + abs(gY.y); if (uHole.z > 0. && max(q.x, q.y) < uHole.z) discard; vec3 v = vP - uCamP; float dist = length(v), d2 = distance(p, uCamP.xz), e = edgeIn(p); v /= dist; vec4 N, M; groundIs(p, d2, gX, gZ, N, M);
   vec3 n = vec3(N.r * 2.00787 - 1.00787, 0., N.g * 2.00787 - 1.00787); n.y = sqrt(max(1. - n.x * n.x - n.z * n.z, .02)); n = normalize(n); if (e < 1.){ if (dn.y < 0.) dn = -dn; n = normalize(mix(normalize(dn), n, e)); M = mix(vec4(.92, 0., .1, 0.), M, e); N.ba = mix(vec2(1., 0.), N.ba, e); }
   float tn = length(n.xz) / n.y, open = N.b; vec3 n0 = n;

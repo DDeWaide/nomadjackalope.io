@@ -46,7 +46,7 @@ BL.stats = (dt, xf) => {
   else { const ms = 1000 / Math.max(1, q.fps), r0 = meter.flatR; if (ms > 26 && !(!BL.own && chip.ms > 0 && chip.ms < 9)) { if (r0 > .46) meter.flatR = Math.max(.45, r0 * .85); else if (ms > 40 && meter.shed < 3 && !document.hidden) BL.setShed(meter.shed + 1); } else if (ms < 14 && r0 < 1) meter.flatR = Math.min(1, r0 * 1.1); if (meter.flatR !== r0) BL.size(); }
 };
 /* how much is left out is kept for the next visit on the same machine */
-BL.setShed = n => { meter.shed = n; BL.shed(n); try { localStorage.setItem('bl:shed', JSON.stringify({ tier: BL.tier.id, n })); } catch (e) { } if (n) BL.say('This machine is working hard: drawing fewer plants', 4); };
+BL.setShed = n => { meter.shed = n; BL.shed(n); try { if (!BL.q.get('fresh')) localStorage.setItem('bl:shed', JSON.stringify({ tier: BL.tier.id, n })); } catch (e) { } if (n) BL.say('This machine is working hard: drawing fewer plants', 4); };
 BL.record = () => { meter.rec = { t: performance.now(), g: [], gpu: [], cpu: 0, calls: 0, tris: 0 }; BL.say('Recording one minute', 3); };
 BL.recordEnd = () => { const r = meter.rec, q = meterSum(r.g); meter.rec = null; const L = BL.renderer.xr.getBaseLayer && BL.renderer.xr.getBaseLayer(), dbg = BL.gl.getExtension('WEBGL_debug_renderer_info');
   const o = { build: BL.stamp, when: new Date().toISOString().slice(0, 16), where: BL.xr ? 'headset' : 'screen', way: BL.way, rate: meter.rate, fps: +q.fps.toFixed(1), p95: +q.p95.toFixed(1), worst: +q.worst.toFixed(1), missed: +q.miss.toFixed(2), cpu: +(r.cpu / Math.max(1, r.g.length)).toFixed(2), calls: r.calls, tris: r.tris, tier: BL.tier.id, view: VIEWS[meter.view - 1], shed: meter.shed, size: me.size,

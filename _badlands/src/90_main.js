@@ -48,7 +48,7 @@ BL.commands = dt => { const h = inp.hit;
   if (h.music && BL.music) BL.music(); if (h.comfort) { me.comfort = !me.comfort; try { localStorage.setItem('bl:comfort', me.comfort ? '1' : '0'); } catch (e) { } BL.say(me.comfort ? 'Blinders while running: on' : 'Blinders while running: off', 3); }
 };
 /* where you were is kept, so the next visit goes on from there */
-BL.keep = () => { try { localStorage.setItem('bl:at', JSON.stringify({ v: 1, x: +me.x.toFixed(1), z: +me.z.toFixed(1), yaw: +((me.yaw + head.yaw) / DEG).toFixed(1), hours: +sky.hours.toFixed(3), doy: sky.doy, paused: sky.paused, size: me.size, walked: Math.round(me.walked) })); } catch (e) { } };
+BL.keep = () => { if (BL.q.get('fresh')) return; try { localStorage.setItem('bl:at', JSON.stringify({ v: 1, x: +me.x.toFixed(1), z: +me.z.toFixed(1), yaw: +((me.yaw + head.yaw) / DEG).toFixed(1), hours: +sky.hours.toFixed(3), doy: sky.doy, paused: sky.paused, size: me.size, walked: Math.round(me.walked) })); } catch (e) { } };
 
 /* ---------- the loop ---------- */
 let lastT = 0, keptAt = 0; const hp = new V3(), hq = new Q4();
@@ -77,7 +77,7 @@ BL.tick = (dt, xf = null) => {
     say('Raising the ground'); await BL.initGround(scene, say); for (const [t, f] of BL.stages) { say(t); await BL.breath(); await f(scene); }
     /* where and when: the address line, or where you last were, or the foot of the green trail on a May evening */
     const q = BL.q; let at = null; try { at = JSON.parse(localStorage.getItem('bl:at') || 'null'); } catch (e) { } if (q.get('fresh') || q.get('place') || q.get('at')) at = null;
-    try { const s = q.get('size') || (at && at.size) || localStorage.getItem('bl:size'); if (s) BL.setSize(s, true); } catch (e) { } me.S = SIZES[me.size].eye / head.H;
+    try { const s = q.get('size') || (at && at.size) || (q.get('fresh') ? 'hare' : localStorage.getItem('bl:size')); if (s) BL.setSize(s, true); } catch (e) { } me.S = SIZES[me.size].eye / head.H;
     if (q.get('t')) sky.hours = +q.get('t'); else if (at) { sky.hours = at.hours; sky.doy = at.doy; sky.paused = !!at.paused; } if (q.get('day')) sky.doy = +q.get('day'); if (q.get('rate')) sky.rate = +q.get('rate'); if (q.get('cloud')) sky.cloud = +q.get('cloud');
     if (q.get('at')) { const a = q.get('at').split(',').map(Number); BL.goTo(a[0], a[1], a[2] || 0); } else if (at && at.v === 1) { BL.goTo(at.x, at.z, at.yaw); me.walked = at.walked || 0; } else { const i = (+q.get('place') || 1) - 1, p = W.places[i] || W.places[0]; me.place = i; BL.goTo(p.x, p.z, p.yaw); }
     if (q.get('yaw')) me.yaw = +q.get('yaw') * DEG; if (q.get('pitch')) flat.pitch = +q.get('pitch') * DEG;

@@ -360,10 +360,11 @@ precision highp sampler2DShadow; uniform highp sampler2D tHill; uniform sampler2
 /* tHill: how high the shadow of the land stands over each spot, and how far off the hill is that throws it */
 float hillLit(vec3 P){ vec2 s = textureLod(tHill, (P.xz + HALF) / (2. * HALF), 0.).rg; float w = .30 + .0085 * s.g; return mix(1., smoothstep(-w, w, P.y - s.r + .1), edgeIn(P.xz)); }
 float veilLit(vec3 P){ vec2 q = (P.xz - uSun.xz / max(uSun.y, .14) * (P.y - 120.) - uVeil.xy) * uVeil.z + .5; return mix(1., textureLod(tVeil, q, 0.).r, uVeil.w); }
-float castTap(int k, vec3 q, vec2 o){ vec2 u = (clamp(q.xy + o, -.994, .994) * .5 + .5) * .5 + vec2(float(k & 1), float(k >> 1)) * .5; return textureLod(tCast, vec3(u, q.z), 0.); }
+float castTap(int k, vec3 q, vec2 o){ vec2 u = (clamp(q.xy + o, -.994, .994) * .5 + .5) * .5 + vec2(float(k & 1), float(k >> 1)) * .5; return textureGrad(tCast, vec3(u, q.z), vec2(0.), vec2(0.)); }     /* with the slopes given as nothing: Direct3D allows this one everywhere, a plain look-up only in pixels */
 float castIn(int k, vec3 P, vec3 n){ vec3 q = (uCastM[k] * vec4(P + n * uCastT[k] * 1.6, 1.)).xyz; const float t = 4. / CASTPX * 1.15; q.z -= .00006; return (castTap(k, q, vec2(0.)) * 2. + castTap(k, q, vec2(t, t * .4)) + castTap(k, q, vec2(-t * .4, t)) + castTap(k, q, vec2(-t, -t * .4)) + castTap(k, q, vec2(t * .4, -t))) / 6.; }
-float castLit(vec3 P, vec3 n){ if (uCastOn < .5) return 1.; for (int k = 0; k < 4; k++){ vec3 q = (uCastM[k] * vec4(P, 1.)).xyz; float m = max(abs(q.x), abs(q.y)); if (m < .97 && q.z < 1.){ float a = castIn(k, P, n); if (m > .86 && k < 3) a = mix(a, castIn(k + 1, P, n), (m - .86) / .11); else if (k == 3) a = mix(a, 1., smoothstep(.80, .97, m)); return a; } } return 1.; }
-float sunLit(vec3 P, vec3 n){ float a = hillLit(P); return a <= .003 ? 0. : a * veilLit(P) * castLit(P, n); }`;
+float castFar(int k, vec3 P){ vec3 q = (uCastM[k] * vec4(P, 1.)).xyz; return q.z < 1. ? max(abs(q.x), abs(q.y)) : 9.; }
+float castLit(vec3 P, vec3 n){ float a = 1.; if (uCastOn > .5){ int k = 4; float m = 9.; for (int i = 3; i >= 0; i--){ float f = castFar(i, P); if (f < .97){ k = i; m = f; } } if (k < 4){ a = castIn(k, P, n); if (k == 3) a = mix(a, 1., smoothstep(.80, .97, m)); else if (m > .86) a = mix(a, castIn(k + 1, P, n), (m - .86) / .11); } } return a; }
+float sunLit(vec3 P, vec3 n){ float a = hillLit(P); if (a > .003) a *= veilLit(P) * castLit(P, n); return a; }`;
 /* light on a surface: the sun or the moon, and the shade's own light. open: how much of the sky the spot can see */
 GLSL.lamp = `
 vec3 lampOn(vec3 alb, vec3 n, float lit, float open){ return alb * (uSunCol * max(dot(n, uSun), 0.) * lit + ambOn(n) * open); }`;
@@ -403,14 +404,13 @@ uniform highp sampler2DArray tNearH; uniform vec4 uSheet[3]; uniform vec3 uReach
 float sheetH(int k, vec2 p){ vec4 s = uSheet[k]; return textureLod(tNearH, vec3((p - s.xy) * s.z + .5, s.w), 0.).r; }
 float farH(vec2 p, float d){ float e = edgeIn(p), a = 0., b = 0.; if (e > 0.) a = textureLod(tFarH, muv(p), clamp(log2(max(d, 1.) / 500.), 0., 5.)).r; if (e < 1.) b = textureLod(tF, (p + ${W.fx.toFixed(1)}) / ${(2 * W.fx).toFixed(1)}, 0.).r; return mix(b, a, e); }
 /* the ground's height at p, for an eye d metres away */
-float groundAt(vec2 p, float d){ if (d < uReach.x){ float a = sheetH(0, p), t = smoothstep(uReach.x * .84, uReach.x, d); return t > 0. ? mix(a, sheetH(1, p), t) : a; } if (d < uReach.y){ float a = sheetH(1, p), t = smoothstep(uReach.y * .84, uReach.y, d); return t > 0. ? mix(a, sheetH(2, p), t) : a; }
-  if (d < uReach.z){ float a = sheetH(2, p), t = smoothstep(uReach.z * .84, uReach.z, d); return t > 0. ? mix(a, farH(p, d), t) : a; } return farH(p, d); }`;
+float groundAt(vec2 p, float d){ int k = d < uReach.x ? 0 : d < uReach.y ? 1 : d < uReach.z ? 2 : 3; float a; if (k == 3) a = farH(p, d); else { a = sheetH(k, p); float r = uReach[k], t = smoothstep(r * .84, r, d); if (t > 0.) a = mix(a, k == 2 ? farH(p, d) : sheetH(k + 1, p), t); } return a; }`;
 GLSL.mine = `
 uniform highp sampler2DArray tNearN, tNearM; uniform sampler2D tFarN, tFarM;
 void sheetAt(int k, vec2 p, vec2 dx, vec2 dz, out vec4 N, out vec4 M){ vec4 s = uSheet[k]; vec3 u = vec3((p - s.xy) * s.z + .5, s.w); N = textureGrad(tNearN, u, dx * s.z, dz * s.z); M = textureGrad(tNearM, u, dx * s.z, dz * s.z); }
 void farAt(vec2 p, vec2 dx, vec2 dz, out vec4 N, out vec4 M){ vec2 q = 2. * HALF; N = textureGrad(tFarN, muv(p), dx / q, dz / q); M = textureGrad(tFarM, muv(p), dx / q, dz / q); }
 /* what the ground is at p: N holds its lean (r, g), how open it is (b), how wet (a). M: grass, silt, gravel, juniper litter */
-void groundIs(vec2 p, float d, vec2 dx, vec2 dz, out vec4 N, out vec4 M){ vec4 n, m; int k = d < uReach.x ? 0 : d < uReach.y ? 1 : d < uReach.z ? 2 : 3; if (k == 3){ farAt(p, dx, dz, N, M); return; } sheetAt(k, p, dx, dz, N, M); float r = uReach[k], t = smoothstep(r * .84, r, d); if (t > 0.){ if (k < 2) sheetAt(k + 1, p, dx, dz, n, m); else farAt(p, dx, dz, n, m); N = mix(N, n, t); M = mix(M, m, t); } }`;
+void groundIs(vec2 p, float d, vec2 dx, vec2 dz, out vec4 N, out vec4 M){ vec4 n = vec4(0.), m = vec4(0.); int k = d < uReach.x ? 0 : d < uReach.y ? 1 : d < uReach.z ? 2 : 3; if (k == 3) farAt(p, dx, dz, N, M); else { sheetAt(k, p, dx, dz, N, M); float r = uReach[k], t = smoothstep(r * .84, r, d); if (t > 0.){ if (k < 2) sheetAt(k + 1, p, dx, dz, n, m); else farAt(p, dx, dz, n, m); N = mix(N, n, t); M = mix(M, m, t); } } }`;
 /* what is written on a sheet: first the height, then from the heights round it the rest */
 const isOf = `
 void isWhat(vec2 p, float tx, vec2 gr, float open, out vec4 N, out vec4 M){ Land o = land(p, tx); float tn = length(gr); vec3 n = normalize(vec3(-gr.x, 1., -gr.y)); float a = vnoise(p * .083), b = vnoise(p * .37 + 5.), c = vnoise(p * 1.7), q = a * .5 + b * .32 + c * .18;
@@ -460,7 +460,7 @@ Mat tile(int k, vec2 p, vec2 dx, vec2 dz, float v, vec3 tint){ float z = 1. / uW
   vec2 n = r.rg * 2.00787 - 1.00787; Mat m; m.c = a.rgb * a.rgb * (a.rgb * .3 + .7); m.c = mix(m.c / uMean[k] * tint, m.c, r.a); m.s = -n / sqrt(max(1. - dot(n, n), .05)); m.ao = r.b; m.h = a.a; return m; }
 void put(inout Mat a, Mat b, float w){ float t = smoothstep(0., 1., clamp(w * 1.7 - .35 + (b.h - a.h) * 6. * w * (1. - w), 0., 1.)); a.c = mix(a.c, b.c, t); a.s = mix(a.s, b.s, t); a.ao = mix(a.ao, b.ao, t); a.h = mix(a.h, b.h, t); }
 /* the small shadows the ground throws on itself: a walk toward the light over the sheet's own heights */
-float selfLit(vec3 P, int k, float t0){ float s = 1., t = t0; for (int i = 0; i < 9; i++){ vec3 q = P + uSun * t; float h = q.y - sheetH(k, q.xz); s = min(s, .5 + 34. * h / t); if (s <= 0.) return 0.; t *= 1.62; } return smoothstep(0., 1., s); }
+float selfLit(vec3 P, int k, float t0){ float s = 1., t = t0; for (int i = 0; i < 9; i++){ vec3 q = P + uSun * t; s = min(s, .5 + 34. * (q.y - sheetH(k, q.xz)) / t); if (s <= 0.) break; t *= 1.62; } return smoothstep(0., 1., s); }
 void main(){ vec2 p = vP.xz, q = abs(p - uHole.xy); gX = dFdx(p); gZ = dFdy(p); vec2 gY = vec2(dFdx(vP.y), dFdy(vP.y)); vec3 dn = cross(dFdx(vP), dFdy(vP)); float fy = abs(gY.x) + abs(gY.y); if (uHole.z > 0. && max(q.x, q.y) < uHole.z) discard; vec3 v = vP - uCamP; float dist = length(v), d2 = distance(p, uCamP.xz), e = edgeIn(p); v /= dist; vec4 N, M; groundIs(p, d2, gX, gZ, N, M);
   vec3 n = vec3(N.r * 2.00787 - 1.00787, 0., N.g * 2.00787 - 1.00787); n.y = sqrt(max(1. - n.x * n.x - n.z * n.z, .02)); n = normalize(n); if (e < 1.){ if (dn.y < 0.) dn = -dn; n = normalize(mix(normalize(dn), n, e)); M = mix(vec4(.92, 0., .1, 0.), M, e); N.ba = mix(vec2(1., 0.), N.ba, e); }
   float tn = length(n.xz) / n.y, open = N.b; vec3 n0 = n;
@@ -726,7 +726,7 @@ const shell = new THREE.Mesh(new THREE.SphereGeometry(.16, 32, 20), new THREE.Sh
   fragmentShader: 'precision highp float; varying vec3 vD; uniform float uV, uB; void main(){ float c = -normalize(vD).z, e = 1. - smoothstep(.50, .80, c); gl_FragColor = vec4(0., 0., 0., max(uV, e * uB)); }' }));
 shell.renderOrder = 2000; shell.frustumCulled = false; shell.visible = false; rig.add(shell);
 
-BL.setSize = (id, now) => { if (!SIZES[id]) return; me.size = id; if (now) me.S = SIZES[id].eye / head.H; try { localStorage.setItem('bl:size', id); } catch (e) { } };
+BL.setSize = (id, now) => { if (!SIZES[id]) return; me.size = id; if (now) me.S = SIZES[id].eye / head.H; try { if (!BL.q.get('fresh')) localStorage.setItem('bl:size', id); } catch (e) { } };
 /* stand somewhere at once. yaw in degrees, 0 looks north, 90 west */
 BL.goTo = (x, z, yawDeg) => { me.x = clamp(x, -W.hx + EDGE, W.hx - EDGE); me.z = clamp(z, -W.hz + EDGE, W.hz - EDGE); me.vx = me.vz = 0; me.y = W.ground(me.x, me.z, 1); if (yawDeg !== undefined) { me.yaw = yawDeg * DEG - head.yaw; } BL.jumped = BL.anew = true; };
 BL.goPlace = i => { const P = W.places, n = P.length; me.place = ((i % n) + n) % n; const p = P[me.place]; me.veil = 1; BL.goTo(p.x, p.z, p.yaw); BL.say(p.name, 3.5); };
@@ -861,7 +861,7 @@ BL.stats = (dt, xf) => {
   else { const ms = 1000 / Math.max(1, q.fps), r0 = meter.flatR; if (ms > 26 && !(!BL.own && chip.ms > 0 && chip.ms < 9)) { if (r0 > .46) meter.flatR = Math.max(.45, r0 * .85); else if (ms > 40 && meter.shed < 3 && !document.hidden) BL.setShed(meter.shed + 1); } else if (ms < 14 && r0 < 1) meter.flatR = Math.min(1, r0 * 1.1); if (meter.flatR !== r0) BL.size(); }
 };
 /* how much is left out is kept for the next visit on the same machine */
-BL.setShed = n => { meter.shed = n; BL.shed(n); try { localStorage.setItem('bl:shed', JSON.stringify({ tier: BL.tier.id, n })); } catch (e) { } if (n) BL.say('This machine is working hard: drawing fewer plants', 4); };
+BL.setShed = n => { meter.shed = n; BL.shed(n); try { if (!BL.q.get('fresh')) localStorage.setItem('bl:shed', JSON.stringify({ tier: BL.tier.id, n })); } catch (e) { } if (n) BL.say('This machine is working hard: drawing fewer plants', 4); };
 BL.record = () => { meter.rec = { t: performance.now(), g: [], gpu: [], cpu: 0, calls: 0, tris: 0 }; BL.say('Recording one minute', 3); };
 BL.recordEnd = () => { const r = meter.rec, q = meterSum(r.g); meter.rec = null; const L = BL.renderer.xr.getBaseLayer && BL.renderer.xr.getBaseLayer(), dbg = BL.gl.getExtension('WEBGL_debug_renderer_info');
   const o = { build: BL.stamp, when: new Date().toISOString().slice(0, 16), where: BL.xr ? 'headset' : 'screen', way: BL.way, rate: meter.rate, fps: +q.fps.toFixed(1), p95: +q.p95.toFixed(1), worst: +q.worst.toFixed(1), missed: +q.miss.toFixed(2), cpu: +(r.cpu / Math.max(1, r.g.length)).toFixed(2), calls: r.calls, tris: r.tris, tier: BL.tier.id, view: VIEWS[meter.view - 1], shed: meter.shed, size: me.size,
@@ -919,7 +919,7 @@ BL.signStep = dt => {
   ask().then(v => { can = v; BL.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; BL.pageStep(); })); setInterval(BL.pageStep, 500); }
 
 /* ---------- The engine: one renderer, the headset, the loop, the start ---------- */
-BL.stamp = '2ed340e2'; BL.far = 40000; BL.stages = BL.stages || []; BL.drawn = { calls: 0, tris: 0 }; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
+BL.stamp = '8887470b'; BL.far = 40000; BL.stages = BL.stages || []; BL.drawn = { calls: 0, tris: 0 }; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
 /* What each machine is asked to carry. ?q=low|mid|high forces one, ?scale= sets the sharpness in a headset */
 BL.pickTier = () => {
   const ua = navigator.userAgent, quest = /Quest|OculusBrowser|Pico|Wolvic/i.test(ua), phone = /Android|iPhone|iPad/i.test(ua) && !quest, id = BL.q.get('q') || (quest ? 'mid' : phone ? 'low' : 'high');
@@ -968,7 +968,7 @@ BL.commands = dt => { const h = inp.hit;
   if (h.music && BL.music) BL.music(); if (h.comfort) { me.comfort = !me.comfort; try { localStorage.setItem('bl:comfort', me.comfort ? '1' : '0'); } catch (e) { } BL.say(me.comfort ? 'Blinders while running: on' : 'Blinders while running: off', 3); }
 };
 /* where you were is kept, so the next visit goes on from there */
-BL.keep = () => { try { localStorage.setItem('bl:at', JSON.stringify({ v: 1, x: +me.x.toFixed(1), z: +me.z.toFixed(1), yaw: +((me.yaw + head.yaw) / DEG).toFixed(1), hours: +sky.hours.toFixed(3), doy: sky.doy, paused: sky.paused, size: me.size, walked: Math.round(me.walked) })); } catch (e) { } };
+BL.keep = () => { if (BL.q.get('fresh')) return; try { localStorage.setItem('bl:at', JSON.stringify({ v: 1, x: +me.x.toFixed(1), z: +me.z.toFixed(1), yaw: +((me.yaw + head.yaw) / DEG).toFixed(1), hours: +sky.hours.toFixed(3), doy: sky.doy, paused: sky.paused, size: me.size, walked: Math.round(me.walked) })); } catch (e) { } };
 
 /* ---------- the loop ---------- */
 let lastT = 0, keptAt = 0; const hp = new V3(), hq = new Q4();
@@ -997,7 +997,7 @@ BL.tick = (dt, xf = null) => {
     say('Raising the ground'); await BL.initGround(scene, say); for (const [t, f] of BL.stages) { say(t); await BL.breath(); await f(scene); }
     /* where and when: the address line, or where you last were, or the foot of the green trail on a May evening */
     const q = BL.q; let at = null; try { at = JSON.parse(localStorage.getItem('bl:at') || 'null'); } catch (e) { } if (q.get('fresh') || q.get('place') || q.get('at')) at = null;
-    try { const s = q.get('size') || (at && at.size) || localStorage.getItem('bl:size'); if (s) BL.setSize(s, true); } catch (e) { } me.S = SIZES[me.size].eye / head.H;
+    try { const s = q.get('size') || (at && at.size) || (q.get('fresh') ? 'hare' : localStorage.getItem('bl:size')); if (s) BL.setSize(s, true); } catch (e) { } me.S = SIZES[me.size].eye / head.H;
     if (q.get('t')) sky.hours = +q.get('t'); else if (at) { sky.hours = at.hours; sky.doy = at.doy; sky.paused = !!at.paused; } if (q.get('day')) sky.doy = +q.get('day'); if (q.get('rate')) sky.rate = +q.get('rate'); if (q.get('cloud')) sky.cloud = +q.get('cloud');
     if (q.get('at')) { const a = q.get('at').split(',').map(Number); BL.goTo(a[0], a[1], a[2] || 0); } else if (at && at.v === 1) { BL.goTo(at.x, at.z, at.yaw); me.walked = at.walked || 0; } else { const i = (+q.get('place') || 1) - 1, p = W.places[i] || W.places[0]; me.place = i; BL.goTo(p.x, p.z, p.yaw); }
     if (q.get('yaw')) me.yaw = +q.get('yaw') * DEG; if (q.get('pitch')) flat.pitch = +q.get('pitch') * DEG;
