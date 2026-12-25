@@ -106,14 +106,14 @@ Sustained, both eyes at 2704 by 2736 with one shadow pass. At 72 pictures a seco
 | Fliegenpilz, before the moon | 6.0 ms | 2,150,000 |
 
 - Krampusnacht: the village 7.6 ms for both eyes, 2,011,000 triangles; with fourteen villagers close by 10.5 ms, 3,089,000 triangles; a house 6.6 to 7.1 ms. The page's own work is 1 to 4 ms a picture.
-- Both games are packed 9 to 10 seconds after opening the page. No shader is compiled after that, in any view.
+- Both games are packed 9 to 10 seconds after opening the page. After that one small shader is still compiled, once, over all rooms, both flights and all three views.
 - The test players finish in first person too: 17 of 17 children, 40 of 40 chimneys, 56 logs, 8 reindeer, 12 mushrooms. In the wreck test nothing is left standing and every child is where it was, in both views.
 - In the emulated headset with `room=0` (the parlour takes seconds a picture in software): the question at the start, walking to where he looks, turning, chopping, steering, the pause menu, back to the chest, no errors.
 
 ## Open
 
 - **Whether god mode and first person run on a headset alone.** The light version is inside the plan's counts (at most 250 draws and 690,000 triangles for both eyes with shadows), but no headset chip has drawn it. See `STORE.md`.
-- Everything only a headset can tell, above all for god mode and first person, which nobody has seen in one: frame rate, comfort, reach of the sticks, size of the lettering, brightness, sound balance.
+- Everything only a headset can tell about this second round, which nobody has seen in one yet: whether the flight is smooth now, how the chain and the blows feel, how dark the village is, comfort, sound balance. Damon played the first round of god mode and first person in the headset on December 24, 2026.
 - Whether the headset's browser changes the picture's size live (`requestViewportScale`). The emulator does not. If it does not either, the next visit starts smaller.
 - Quest 2 is over its own budget of 400,000 triangles; the lowest tier helps with sharpness and shadows only.
 - Passthrough (On my own table) was only checked as a picture: the chest is solid, the parlour is left out.
@@ -121,4 +121,4 @@ Sustained, both eyes at 2704 by 2736 with one shadow pass. At 72 pictures a seco
 ## How to look at it
 
 - Left stick pressed: the numbers, with the graphics chip's own time where the browser tells it. Trigger on that plate: record one minute; the result also stands on the front page. That line is what a next round of tuning needs.
-- `python3 _vr/test/look.py`, `emu.py`, `bots.py fp|rash|fly|kn|wreck`: see the top of each file.
+- `python3 _vr/test/look.py`, `emu.py`, `bots.py fp|rash|fly|kn|wreck`: see the top of each file. `_vr/test/xr/` holds whole visits for the emulated headset: menu, first person, walking, turning, both hands, pause, back to the chest, and `throw.js`, which lets presents go over chimneys with the real trigger.

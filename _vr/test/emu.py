@@ -1,5 +1,6 @@
 """Runs the page inside an emulated Quest 3 (IWER) and photographs both eyes.
 usage: [W=640 H=340] [PACK=1: enter VR when both games are packed, as a visitor does] emu.py OUT.png "js to run once the session has started" [query]
+The script can also be a file. Whole visits: PACK=1 W=640 H=340 emu.py OUT.png _vr/test/xr/krampus.js (or fliegenpilz.js, throw.js) "q=low&scale=.35&room=0"
 In the page: dev = the emulated headset, F(n) waits for n headset frames, HEAD(x, y, z, tx, ty, tz) moves the head (metres, floor at 0), BTN(hand, name, v), STICK(hand, x, y), POINT(hand, tx, ty, tz) aims a hand at a point of the chest."""
 import os, sys, time, threading, functools, http.server, socketserver, pathlib, base64
 from playwright.sync_api import sync_playwright
@@ -8,7 +9,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); srv.daemon_threads = True
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-out, js = sys.argv[1], sys.argv[2]; q = sys.argv[3] if len(sys.argv) > 3 else 'q=mid&scale=.5&game=fp'
+out, js = sys.argv[1], sys.argv[2]; assert out.endswith('.png'), 'first the picture, then the script'; js = open(js, encoding='utf-8').read() if js.endswith('.js') else js; q = sys.argv[3] if len(sys.argv) > 3 else 'q=mid&scale=.5&game=fp'
 SETUP = open(ROOT / '_vr/test/lib/iwer.min.js').read() + """
 ;window.dev = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); dev.installRuntime({ forceInstall: true });
 window.HEAD = (x, y, z, tx, ty, tz) => { const T = THREE, m = new T.Matrix4().lookAt(new T.Vector3(x, y, z), new T.Vector3(tx, ty, tz), new T.Vector3(0, 1, 0)), r = new T.Quaternion().setFromRotationMatrix(m); dev.position.set(x, y, z); dev.quaternion.set(r.x, r.y, r.z, r.w); };
