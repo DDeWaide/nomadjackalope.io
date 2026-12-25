@@ -35,8 +35,7 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
     /* cell: its side, per: how many things in it, R: where the last one has shrunk away. put(o, h) says where a thing stands, or false */
     constructor(name, geo, mat, cell, per, R_, put, o = {}) {
       this.cell = cell; this.per = per; this.N = Math.ceil(2 * R_ / cell) + 1; this.R = R_; this.put = put; this.cx = this.cz = 1e9; const n = this.N * this.N * per, g = new T.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.index = geo.index; this.a = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4); g.setAttribute('aI', this.a);
-      const m = this.m = new T.InstancedMesh(g, mat, n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.instanceColor.setUsage(T.DynamicDrawUsage); this.a.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = !!o.cast; m.receiveShadow = true; m.userData.vkR = -1; m.name = 'w2 ' + name; m.matrixAutoUpdate = false; this.sd = name.length * 977 + name.charCodeAt(0) * 131 + name.charCodeAt(name.length - 1) * 17; this.w = o.winter || 0; this.flex = o.flex || 0;
-      W.rings.push(this);
+      const m = this.m = new T.InstancedMesh(g, mat, n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.instanceColor.setUsage(T.DynamicDrawUsage); this.a.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = !!o.cast; m.receiveShadow = true; m.userData.vkR = -1; m.name = 'w2 ' + name; m.matrixAutoUpdate = false; this.sd = name.length * 977 + name.charCodeAt(0) * 131 + name.charCodeAt(name.length - 1) * 17; this.w = o.winter || 0; this.flex = o.flex || 0; W.rings.push(this);
     }
     fill(ci, cj) { /* one cell, always the same things in it */
       const N = this.N, si = ((ci % N) + N) % N, sj = ((cj % N) + N) % N, b0 = (sj * N + si) * this.per, M_ = this.m.instanceMatrix.array, C = this.m.instanceColor.array, A = this.a.array, keep = sd; sd = Math.imul(ci + 5003, 73856093) ^ Math.imul(cj + 7001, 19349663) ^ this.sd;
@@ -53,7 +52,7 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
 
   /* --- materials --- */
   const HEAD = 'attribute vec4 aI; uniform vec4 uW2P; uniform vec4 uW2K[4];', LIFT = 'wp_.y += uSnow * (.07 + .2 * texture2D(uNoise, instanceMatrix[3].xz * .07).g);';
-  const GROW = 'vec2 ip_ = instanceMatrix[3].xz; float gd_ = distance(ip_, uW2P.xz); float gr_ = smoothstep(aI.z, aI.z * .70, gd_) * mix(1. - smoothstep(.10, .42 + .3 * aI.x, uSnow), 1., aI.w); transformed *= gr_;';
+  const GROW = 'vec2 ip_ = instanceMatrix[3].xz; float gd_ = distance(ip_, uW2P.xz); float gr_ = smoothstep(aI.z, aI.z * .70, gd_) * (aI.w < -.5 ? smoothstep(.30, .85, uSnow) : mix(1. - smoothstep(.10, .42 + .3 * aI.x, uSnow), 1., aI.w)); transformed *= gr_;';
   let mLeaf, mBit;
   function mats() {
     mLeaf = painted(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { uniforms: UU, trans: .5, rim: .12, tint: .12, vHead: HEAD + ' varying vec2 vLf; varying float vLd;', fHead: 'varying vec2 vLf; varying float vLd;',
@@ -91,7 +90,7 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
   const putBit = (dens, s0, s1, tilt, y) => (o, h) => { if (h > dens || Math.hypot(o.x - FIRE.x, o.z - FIRE.z) < 1.5 || wet(o.x, o.z) < 1 || inHut(o.x, o.z, 0)) return false; o.rx = q(-tilt, tilt); o.rz = q(-tilt, tilt); o.s = q(s0, s1); o.y = y * o.s; const v = q(.7, 1.2); o.r = o.g = o.b = v; };
   const shade = (x, z) => .35 + .9 * mask(x, z, 2), mossy = (x, z) => .25 + 1.5 * sstep(.35, .7, mask(x, z, 1)), open_ = (x, z) => 1.15 - .8 * mask(x, z, 2);
 
-  function make() {
+  function makeWoods() {
     if (W.made) return; W.made = true; const keep = seed, g = forest.scene.children.find(o => o.material === M.ground); GP = g.geometry.attributes.position.array; gN = Math.round(Math.sqrt(GP.length / 3)); gS = 124 / (gN - 1); const c = U.uMask.value.image; MK = c.getContext('2d').getImageData(0, 0, 256, 256).data; mats();
     const L1 = leafGeo(4), L3 = leafGeo(3), L2 = mapleGeo(); const lr = (n, geo, cell, per, R_, d, a, b) => { const r = new Ring(n, geo, mLeaf, cell, per, R_, putLeaf(d, a, b)); r.flex = .8; return r; };
     lr('leaves near', L1, .7, 34, 3.6, .92, .085, .15); lr('leaves far', L3, 1.15, 17, 8.6, .8, .10, .17); lr('maple', L2, .95, 10, 6.4, .72, .12, .19);
@@ -104,14 +103,15 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
     W.all.push(...W.rings.map(r => r.m)); seed = keep;
   }
 
-  function enter() { if (!W.rich) return; make(); W.on = true; for (const m of W.all) forest.scene.add(m); W.px = W.pz = 1e9; }
+  function enterWoods() { if (!W.rich) return; makeWoods(); W.on = true; for (const m of W.all) forest.scene.add(m); W.px = W.pz = 1e9; }
   function leaveWoods() { W.on = false; for (const m of W.all) m.removeFromParent(); }
   function stepWoods(dt) {
     if (!W.on) return; const x = K.x, z = K.z; UU.uW2P.value.set(x, K.y, z, 0); for (const r of W.rings) r.move(x, z);
     /* his boots stir the leaves: a kick every three quarters of a step */
     const d = Math.hypot(x - W.px, z - W.pz); if (d > 3) { W.px = x; W.pz = z; } else if (d > .62) { const l = d || 1, sx = -(z - W.pz) / l * .13 * W.side, sz = (x - W.px) / l * .13 * W.side; UU.uW2K.value[W.kick].set(x + sx + (x - W.px) * .25, z + sz + (z - W.pz) * .25, U.uTime.value, clamp(Math.hypot(K.vx, K.vz) / 4, .35, 1.3)); W.kick = (W.kick + 1) % 4; W.side = -W.side; W.px = x; W.pz = z; }
   }
-  W.make = make; W.q = q; W.kit = { mk, vert, fin, blade, leaf2, stick, lump, lathe2, col, lerp3, high, mask, clearOf };
-  { const P = vkFirst.by.play, e0 = P.enter, l0 = P.leave, h0 = P.hands; P.enter = () => { W.rich = VR.tier.id === 'high'; e0(); enter(); }; P.leave = () => { l0(); leaveWoods(); }; P.hands = (H, dt) => { h0(H, dt); stepWoods(dt); }; }
-  vkFirst.early.push(w => { W.rich = VR.tier.id === 'high'; if (w !== 'wood' || !W.rich) return []; make(); for (const r of W.rings) r.move(0, 9); return W.all; });
+  W.leafGeo = leafGeo; W.LEAF = LEAF; W.putOn = putOn; W.ring = (n, geo, cell, per, R_, put, o) => { makeWoods(); const r = new Ring(n, geo, mBit, cell, per, R_, put, o); W.all.push(r.m); return r; };
+  W.make = makeWoods; W.q = q; W.kit = { mk, vert, fin, blade, leaf2, stick, lump, lathe2, col, lerp3, high, mask, clearOf };
+  { const P = vkFirst.by.play, e0 = P.enter, l0 = P.leave, h0 = P.hands; P.enter = () => { W.rich = VR.tier.id === 'high'; e0(); enterWoods(); }; P.leave = () => { l0(); leaveWoods(); }; P.hands = (H, dt) => { h0(H, dt); stepWoods(dt); }; }
+  vkFirst.early.push(w => { W.rich = VR.tier.id === 'high'; if (w !== 'wood' || !W.rich) return []; makeWoods(); for (const r of W.rings) r.move(0, 9); return W.all.slice(); });
 }
