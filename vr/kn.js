@@ -1496,7 +1496,7 @@ function vkFigures() {
 /* every villager with every weapon, every piece that can break off, and the light copies of both are made while the chest is being packed.
    Made in the middle of a fight each of them would cost a few thousandths of a second at once */
 async function vkPrepare(tell) {
-  let t0 = performance.now(); const breathe = async () => { if (performance.now() - t0 > 7) { await new Promise(ok => setTimeout(ok, 0)); t0 = performance.now(); } }, n = PARTS.people.length, chance = Math.random; let k = 0;
+  let t0 = performance.now(); const breathe = async () => { if (performance.now() - t0 > 7) { await VR.breath(); t0 = performance.now(); } }, n = PARTS.people.length, chance = Math.random; let k = 0;
   for (let i = 0; i < n; i++) { const b = new Body(i), l = []; b.root.traverse(m => { if (m.isMesh) l.push(m); }); for (const m of l) { vkFewer(m.geometry, m.parent === b.head ? .024 : .032); await breathe(); vkLean(m.geometry); vkThin(m.geometry, .045); await breathe(); } tell && tell(.5 * (i + 1) / n); }
   for (const kind of ['fork', 'torch', 'axe', 'lamp']) { vkLean(PARTS[kind]); await breathe(); } for (const kind of ['fork', 'torch', 'axe', 'lamp']) for (let i = 0; i < n; i++) { let f; Math.random = () => 0; try { f = new Foe(kind, 0, 0); } finally { Math.random = chance; } foes.splice(foes.indexOf(f), 1); f.b.root.removeFromParent(); const r = VkFigs.get(f); for (const m of r.meshes) vkThin(m.geometry, .045); r.drop(); VkFigs.delete(f); tell && tell(.5 + ++k / n / 16); await breathe(); }
   const light = g => { vkThin(g, .045); vkLean(g); }; for (const c of XC) light(chunk('bauble', c)); for (const c of [0xffb040, 0xff4a2a, 0x4ac86a, 0xffd070, 0x5a9aff]) light(chunk('bulb', c)); light(chunk('bough')); light(chunk('sprig')); light(PARTS.stump);
@@ -1891,7 +1891,7 @@ function vkArm(s) {
 const beside = (out, r, u, f) => { const c = Math.cos(me.body), s = Math.sin(me.body), e = VR.me.eye; return out.set(e.x + r * c - f * s, e.y + u, e.z - r * s - f * c); };
 /* in steps, so that a headset on its own can breathe in between (zz_alone.js) */
 const makeG = function* () {
-  const n = me.n = { high: 16, mid: 11, low: 8 }[VR.tier ? VR.tier.id : 'mid'] || 11, A = me.arm = [vkArm(-1), vkArm(1)], skin = [], gear = [], fur = [], sack = []; me.root = 1; A.forEach((a, i) => { for (const [l, q] of [[a.skin, skin], [a.gear, gear], [a.fur, fur]]) for (const m of l) { m.userData.arm = i; m.userData.fig = 1; q.push(m); } });
+  const n = me.n = { high: 16, mid: 11, low: 8 }[VR.tier ? VR.tier.id : 'mid'] || 11, A = [vkArm(-1)], skin = [], gear = [], fur = [], sack = []; yield; A.push(vkArm(1)); me.arm = A; me.root = 1; yield; A.forEach((a, i) => { for (const [l, q] of [[a.skin, skin], [a.gear, gear], [a.fur, fur]]) for (const m of l) { m.userData.arm = i; m.userData.fig = 1; q.push(m); } });
   /* the sack over the left shoulder: the same cloth the others see */
   const S = me.sack = G3(scene); S.name = 'his sack'; kr.sack.updateMatrixWorld(true); for (const m of kr.sack.children) if (m.isMesh && m.geometry.attributes.aK && !kr.ghosts.includes(m)) { const q = new T.Mesh(m.geometry, m.material); q.position.copy(m.position); q.quaternion.copy(m.quaternion); q.scale.copy(m.scale); q.userData.fig = 1; S.add(q); (m.material === M.sack ? sack : gear).push(q); }
   /* his own legs, seen from above */
@@ -2203,7 +2203,7 @@ if (VkP.on) {
       for (const [rig, i] of hold) rig.gone[i] = 1; s0.call(this, p, o, r); for (const [rig, i] of hold) rig.gone[i] = 0; if (body && hold.length) VkRest.of(p).at.push([o.position.x, o.position.y, o.position.z]); };
     const heap = q => { q.r.meshes.forEach((m, i) => { if (!q.r.gone[i] && m.visible && i !== 3) VkRest.add(q.p, m.geometry, m.matrixWorld, .6); }); q.r.drop(); }; VkP.settle = () => { for (const [f, r] of VkFigs) { const q = r.folk; if (!q || !q.still || f.st !== 'dead') continue; let all = 1; for (let i = 0; i < r.meshes.length; i++) if (!r.gone[i] && !q.still[i] && r.meshes[i].visible) { all = 0; break; } if (!all) continue; VkFigs.delete(f); if (r.c) r.c.visible = false; const e = r.meshes[1].matrixWorld.elements; VkP.dead.push({ r, p: q.place, x: e[12], y: e[13], z: e[14] }); const L = VkP.dead.filter(d => d.p === q.place), max = q.place === village ? 14 : 8; if (L.length > max) { let b = L[0], bd = -1; for (const d of L) { const v = Math.hypot(d.x - K.x, d.z - K.z); if (v > bd) { bd = v; b = d; } } VkP.dead.splice(VkP.dead.indexOf(b), 1); heap(b); } } };
     const c0 = Bodies.clear; Bodies.clear = function (p) { VkP.dead = VkP.dead.filter(d => { if (d.p !== p) return true; d.r.drop(); return false; }); VkP.lying = VkP.lying.filter(d => d.p !== p); return c0.call(this, p); }; }
-  { const p0 = vkPrepare; vkPrepare = async function (tell) { let t0 = performance.now(); await VkP.prepare(async () => { if (performance.now() - t0 > 7) { await new Promise(ok => setTimeout(ok, 0)); t0 = performance.now(); } }); return p0(tell); }; }
+  { const p0 = vkPrepare; vkPrepare = async function (tell) { let t0 = performance.now(); await VkP.prepare(async () => { if (performance.now() - t0 > 7) { await VR.breath(); t0 = performance.now(); } }); return p0(tell); }; }
   { const f0 = vkFigures; let was = 0; vkFigures = function () { if (VkP.person.length) VkP.settle(); f0(); const t = U.uTime.value, dt = clamp(t - was, 0, .1); was = t; if (VkP.person.length) VkP.step(dt); }; }
 }
 
@@ -4955,12 +4955,24 @@ if (VR.light()) {
     R_.forEach((r, b) => { P.set(r.p, v * 3); N.set(r.q, v * 3); C.set(r.c, v * 3); A.set(r.k, v * 2); for (let q = 0; q < r.n; q++) { B[(v + q) * 4] = b; W[(v + q) * 4] = 255; } for (const x of r.i) I[i++] = v + x; v += r.n; });
     const h = new T.BufferGeometry(), at = (k, a, s, n) => h.setAttribute(k, new T.BufferAttribute(a, s, n)); at('position', P, 3); at('normal', N, 3); at('color', C, 3); at('aK', A, 2); at('skinIndex', B, 4); at('skinWeight', W, 4, true); h.setIndex(new T.BufferAttribute(I, 1)); return h;
   };
+  /* what falls and rolls when a room is wrecked is made lighter one thing at a time (vkPrepare does it again, and finds it done) */
+  { const p0 = vkPrepare, light = g => { vkThin(g, .045); vkLean(g); }; vkPrepare = async f => { for (const [k, L] of [['bauble', XC], ['bulb', [0xffb040, 0xff4a2a, 0x4ac86a, 0xffd070, 0x5a9aff]], ['bough', [undefined]], ['sprig', [undefined]]]) for (const c of L) { light(chunk(k, c)); await VR.breath(); } return p0(f); }; }
+  /* --- the first moment of a night ---
+     Three things made the page stop there: the echo of the village, two seconds of noise that dies away, reckoned grain by grain; the footprints of the
+     evening, looked up one by one; and what both left lying about. The echo is made here beforehand (the graph below is Snd.build of the flat game,
+     word for word), the footprints are remembered, for they are the same every night */
+  let echo = null; const hall = function* () { const n = 105600, L = []; /* 48000 times 2.2 */ for (let k = 0; k < 2; k++) { const d = new Float32Array(n); let y = 0; for (let i = 0; i < n; i++) { const t = i / n; y += (Math.random() * 2 - 1 - y) * mix(.5, .08, t); d[i] = y * Math.pow(1 - t, 3); if (i % 8000 === 7999) yield; } L.push(d); } echo = L; };
+  { const b0 = Snd.build; Snd.build = function () {
+    const c = this.ctx, L = echo; if (!L) return b0.call(this); echo = null; const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 9; lim.attack.value = .003; lim.release.value = .16; lim.connect(c.destination); const low = c.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 190; low.gain.value = 3.5; low.connect(lim); const hi = c.createBiquadFilter(); hi.type = 'highshelf'; hi.frequency.value = 6500; hi.gain.value = -2; hi.connect(low);
+    this.out = this.gain(1, hi); this.fx = this.gain(.95, this.out); this.bed = this.gain(.8, this.out); this.song = this.gain(.85, this.out); const r = c.sampleRate, ir = c.createBuffer(2, Math.floor(r * 2.2), r); L.forEach((d, k) => { if (r === 48000) { ir.copyToChannel(d, k); return; } const q = ir.getChannelData(k), z = 48000 / r; for (let i = 0; i < q.length; i++) q[i] = d[i * z | 0]; }); const rv = c.createConvolver(); rv.buffer = ir; rv.connect(this.gain(.7, this.out)); this.wet = this.gain(1, rv); }; }
+  { let kept = null; const t0 = VkN.tread; VkN.tread = function () { const q = village.surf && village.surf.q; if (!q) return; if (!kept) { const n = q.length; t0.call(this); kept = q.slice(n).map(e => e.slice()); return; } for (const e of kept) q.push(e.slice()); }; }
+  const evening = () => { const q = village.surf && village.surf.q; if (!q) return; const n = q.length; VkN.tread(); q.length = n; };
   vkFirst.ready = async () => {
     let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 4) { await VR.breath(); t0 = performance.now(); } };
     for (const P of PARTS.people) for (const k of ['hips', 'torso', 'head', 'upA', 'foA', 'thigh', 'shin']) { const g = P[k]; if (!g) continue; few0(g, k === 'head' ? .024 : .032); await rest(); vkThin(g, .11); vkThin(g, .085); await rest(); vkLean(g); await rest(); }
     for (const k of ['mouth', 'fork', 'torch', 'axe', 'lamp', 'stump']) { const g = PARTS[k]; if (!g) continue; few0(g, k === 'mouth' ? .024 : .032); await rest(); vkThin(g, .11); vkThin(g, .085); vkLean(g); await rest(); }
     for (const q of redo) { const L = []; for (let i = 0; i < q.meshes.length; i++) { const m = q.meshes[i], c = q.o.few && q.o.few(m, i); L.push(c ? few0(m.geometry, c) : m.geometry); await rest(); } const old = q.r.m.geometry, g = vkMerge(L, q.o.extra); if (q.key) { VkSkins.set(q.key, g); made.set(g, q.meshes.map(m => m.geometry)); } for (const r of all) if (r.m.geometry === old) r.m.geometry = g; old.dispose(); await rest(); }
-    all.length = redo.length = 0; await VR.steps(vkFirst.armsG()); await VR.steps(VkLand.steps()); await VR.steps(vkFirst.far());
+    all.length = redo.length = 0; await VR.steps(vkFirst.armsG()); await VR.steps(VkLand.steps()); await VR.steps(vkFirst.far()); await VR.steps(hall()); evening(); await VR.breath();
   };
 }
 
