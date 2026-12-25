@@ -15,7 +15,7 @@ const VkTrim = { on: false, ready: false, root: null, cut: [], gone: 0, ms: 0, p
 
   /* --- the lists --- */
   X.read = () => {
-    const L = X.L = { ball: [], bow: [], wax: [], bulb: [], ring: [], post: [], rope: [], bead: [], star: [] };
+    const L = X.L = { ball: [], bow: [], wax: [], bulb: [], ring: [], post: [], rope: [], bead: [], star: [], gift: [] };
     for (const a of un('B')) L.ball.push({ x: a[0] * Q_, y: a[1] * Q_, z: a[2] * Q_, r: a[3] / 6000, id: a[4], c: a[5] & 15, w: a[5] >> 4, a: a[6] / 1e4 });
     for (const a of un('W')) L.bow.push({ x: a[0] * Q_, y: a[1] * Q_, z: a[2] * Q_, s: a[3] / 1e4, id: a[4], a: a[5] / 1e4 });
     for (const a of un('C')) L.wax.push({ x: a[0] * Q_, y: a[1] * Q_, z: a[2] * Q_, h: a[3] / 6000, id: a[4] });
@@ -23,6 +23,8 @@ const VkTrim = { on: false, ready: false, root: null, cut: [], gone: 0, ms: 0, p
     for (const a of un('R')) L.ring.push({ x: a[0] * Q_, y: a[1] * Q_, z: a[2] * Q_, r: a[3] / 6000, id: a[4], a: a[5] / 1e4 });
     for (const a of un('P')) L.post.push({ x: a[0] * Q_, y: a[1] * Q_, z: a[2] * Q_, id: a[3], a: a[4] / 1e4 });
     for (const a of un('S')) L.star.push({ x: a[0] * Q_, y: a[1] * Q_, z: a[2] * Q_, id: a[3], a: a[4] / 1e4 });
+    /* the bow of a present lies on its lid: as wide as the ribbon round it asks for */
+    for (const a of un('H')) L.gift.push({ x: a[0] * Q_, y: a[1] * Q_ - .03, z: a[2] * Q_, s: a[3] / 1e4 * 1.5, id: a[4], a: a[5] / 1e4, cream: a[6], flat: 1 });
     { const a = un('G'); for (let i = 0; i < a.length;) { const n = a[i], g = { s: a[i + 1] / 6000, id: a[i + 2], a: a[i + 3] / 1e4, p: [] }; i += 4; for (let k = 0; k < n; k++, i += 3) g.p.push([a[i] * Q_, a[i + 1] * Q_, a[i + 2] * Q_]); L.rope.push(g); } }
     /* when the set was made, what hangs on the great tree was moved a hand's breadth out of its boughs (_vr/krampus/gen/bake.py) */
     { const t0 = village.things[GREAT - 1], out = q => { const x = q.x - t0.x, z = q.z - t0.z, k = .17 / Math.max(Math.hypot(x, z), .3); q.x += x * k; q.z += z * k; }; for (const l of [L.ball, L.wax, L.star]) for (const q of l) if (q.id === GREAT) out(q); L.out = out; }
@@ -41,6 +43,7 @@ const VkTrim = { on: false, ready: false, root: null, cut: [], gone: 0, ms: 0, p
     const put = (x, y, z, r, id, stuff, fine) => { const q = { x, y, z, r2: r * r, id, stuff, fine, round: 0 }; last = q; for (let i = Math.floor((x - r) / C_); i <= Math.floor((x + r) / C_); i++) for (let j = Math.floor((y - r) / C_); j <= Math.floor((y + r) / C_); j++) for (let k = Math.floor((z - r) / C_); k <= Math.floor((z + r) / C_); k++) { const h = key(i, j, k), l = at.get(h); if (l) l.push(q); else at.set(h, [q]); } };
     for (const b of L.ball) { const r = b.r, R2 = b.id === GREAT ? (r * 1.17 + .012) ** 2 /* moving them stretched them a little */ : r * r * 1.06; put(b.x, b.y, b.z, r * 1.42, b.id, 10, (x, y, z) => y < r * 1.02 ? x * x + y * y + z * z < R2 : x * x + z * z < r * r * .13); }
     for (const b of L.bow) { const c = Math.cos(b.a), s = Math.sin(b.a), k = b.s; put(b.x, b.y - .1 * k, b.z, .36 * k, b.id, 10, (x, y, z) => Math.abs(x * c - z * s) < .27 * k && Math.abs(x * s + z * c) < .10 * k); }
+    for (const b of L.gift) { const c = Math.cos(b.a), s = Math.sin(b.a), k = b.s / 1.5; put(b.x, b.y + .03, b.z, .44 * k, b.id, 10, (x, y, z) => Math.abs(x * c - z * s) < .40 * k && Math.abs(x * s + z * c) < .14 * k && Math.abs(y) < .16 * k); }
     for (const b of L.wax) put(b.x, b.y + b.h / 2, b.z, b.h / 2 + .036, b.id, 3, (x, y, z) => x * x + z * z < .0013 && Math.abs(y) < b.h / 2 + .004);
     for (const b of L.bulb) put(b.x, b.y, b.z, .145, b.id, 3, (x, y, z) => x * x + z * z < .0078);
     for (const b of L.bead) put(b.x, b.y, b.z, .078, b.id, 10);
