@@ -602,7 +602,7 @@ function thawOn(sc, e) {
   if (k === 'crack' || k === 'melt') {
     const Z = sc.lv.zones[d], near = Math.abs(clamp(p.x, Z.x0 * TILE, Z.x1 * TILE) - p.x);
     if (near > 250) return true;
-    if (k === 'crack') { descSfx(['crack', 'crumble'], { vol: 0.9 }); return true; }
+    if (k === 'crack') { descSfx(['thaw', 'crack'], { vol: 0.9 }); return true; }
     descSfx(['melt', 'crash'], { vol: near < 30 ? 1 : 0.6 }); if (near < 30) kick(3, 0.2);
     thawSeen(sc, sc.camX, (q) => {
       if (q.z === d) for (let px = q.x + 12; px < q.x + q.w; px += 30) if (px > sc.camX - 20 && px < sc.camX + W + 20) { fx('shard', px, q.y + 2, { n: 4, pow: 0.9, col: ['#ffffff', '#bfeaf6', '#58aecf'] }); fx('splash', px, q.y + 2, { n: 3, pow: 1.3 }); }

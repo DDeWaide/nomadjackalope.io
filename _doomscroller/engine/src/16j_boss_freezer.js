@@ -5,13 +5,13 @@
 // two hinges, its cord, the hum of its motor and one small number that keeps rising.
 // ---------------------------------------------------------------------------
 const FRZ_S = 'boss_freezer', FRZ_HINGE = -68, FRZ_LIDH = 53;    // its sheet; where the raised lid stands on the box, px above its feet; how tall the lid is
-const FRZ_SPIT = -54;                                            // the front rim of the box
+const FRZ_LIP = -54;                                            // the front rim of the box
 const FRZ_COLD = '#7fe3ff', FRZ_WARM = '#ffb860', FRZ_AIM = '#ff8a4a';
 WAVE_RAMP.walkin = ['#0d2038', '#2b5c88', '#66a9d6', '#b9e8ff', '#ffffff'];
 
 function newFreezerView() {
   return { o: 0, ov: 0, sy: 1, syv: 0, ti: 0, tiv: 0, jx: 0, f: 0, tw: 0, hot: 0, dir: -1, sc: 1,       // lid (0 shut, 1 up) and squash and tilt, each on a spring; the frame to show
-    led: '', temp: -18, was: -18, ledT: 0, hum: 0, warm: 0, off: 0, shiver: 0, tick: 0, puff: 0, hush: 0, lift: 0, dish: 0, push: 0, side: -1, sing: 0,
+    led: '', temp: -18, was: -18, ledT: 0, warm: 0, off: 0, tick: 0, puff: 0, hush: 0, lift: 0, dish: 0, push: 0, side: -1, sing: 0,
     frost: new Float32Array(60), wet: [0, 0], drip: 0, laugh: 0 };
 }
 const FRZ_REST = newFreezerView();
@@ -38,7 +38,7 @@ function frzTween(q, k) {                                        // q: the finis
 }
 // The freezer on a canvas of its own: the frame, turned the right way round, and the number on its front, never mirrored.
 function frzCompose(F) {
-  const im = Assets.img(FRZ_S), m = Assets.meta(FRZ_S), w = im ? m.cell[0] : 176, h = im ? m.cell[1] : 140, ax = im ? m.anchor[0] : 88, ay = im ? m.anchor[1] : 134;
+  const im = Assets.img(FRZ_S), m = Assets.meta(FRZ_S), w = im ? m.cell[0] : 176, h = im ? m.cell[1] : 144, ax = im ? m.anchor[0] : 88, ay = im ? m.anchor[1] : 138;
   const c = FRZ_TMP.b || (FRZ_TMP.b = makeCanvas(w, h)), q = c.getContext('2d'), key = F.f + '/' + F.tw.toFixed(2) + '/' + F.dir + '/' + F.led + '/' + F.ledCol + (im ? '' : '-' + F.o.toFixed(2) + F.warm.toFixed(1));
   if (FRZ_TMP.k === key) return c;
   FRZ_TMP.k = key;
@@ -50,7 +50,7 @@ function frzCompose(F) {
     if (F.dir > 0) { const t = FRZ_TMP.d || (FRZ_TMP.d = makeCanvas(w, h)), p = t.getContext('2d'); p.globalCompositeOperation = 'copy'; p.drawImage(c, 0, 0); q.clearRect(0, 0, w, h); q.save(); q.translate(ax * 2, 0); q.scale(-1, 1); q.drawImage(t, 0, 0); q.restore(); }
   }
   if (F.led) {
-    const r = m ? (m.display ? m.display[F.f] : null) : [78, 89, 34, 13, 0];                  // from behind there is no number
+    const r = m ? (m.display ? m.display[F.f] : null) : [78, 93, 34, 13, 0];                  // from behind there is no number
     if (!r) return c;
     const x = F.dir > 0 ? ax * 2 - r[0] - r[2] : r[0], a = (F.dir > 0 ? -1 : 1) * (r[4] || 0) * 0.01745;
     q.save(); q.translate(Math.round(x + r[2] / 2), Math.round(r[1] + r[3] / 2)); if (a) q.rotate(a);
@@ -77,7 +77,7 @@ function frzLed(q, s, x, y, w, h, col) {
   };
   s = ('   ' + s).slice(-3);
   for (let i = 0; i < 3; i++) { put('8', x0 + i * 7, '#10161f'); put(s[i], x0 + i * 7, col); }
-  if (s !== '---') { R(q, x0 + 22, y0, 3, 1, col); R(q, x0 + 22, y0 + 2, 3, 1, col); R(q, x0 + 22, y0 + 1, 1, 1, col); R(q, x0 + 24, y0 + 1, 1, 1, col); }
+  R(q, x0 + 22, y0, 3, 1, col); R(q, x0 + 22, y0 + 2, 3, 1, col); R(q, x0 + 22, y0 + 1, 1, 1, col); R(q, x0 + 24, y0 + 1, 1, 1, col);
 }
 
 // ---- its feelings, once a frame ----------------------------------------------------------
@@ -145,7 +145,7 @@ function frzUpdate(sc, dt) {
   if (F.o < 0) { if (F.ov < -2.5) descSfx(['tin', 'tick'], { vol: 0.25, rate: 0.7 }); F.o = 0; F.ov = Math.max(0, -F.ov * 0.2); } else if (F.o > 1.03) { F.o = 1.03; F.ov = Math.min(0, F.ov); }
   frzSpring(F, 'sy', 'syv', sy, 520, 17, dt); F.sy = clamp(F.sy, 0.6, 1.25);
   frzSpring(F, 'ti', 'tiv', ti, 300, 18, dt); F.sc += (scale - F.sc) * Math.min(1, dt * 14);
-  F.shiver = sh * still; F.jx = F.shiver ? Math.round((hash01(Math.floor(t * 30) + 5) - 0.5) * 2 * Math.max(0.51, F.shiver)) : 0;
+  F.jx = sh * still ? Math.round((hash01(Math.floor(t * 30) + 5) - 0.5) * 2 * Math.max(0.51, sh)) : 0;
   F.warm += (warm - F.warm) * Math.min(1, dt * (warm > F.warm ? 16 : 9)); F.off = 0;
   if (anim) { F.f = frzCell(anim, ai); F.tw = 0; F.hot = anim === 'jam' || anim === 'hurt' ? 1 : 0; } else frzLid(F, F.o, b.state === 'dizzy');
   if (hum > 0.02) sfx('lift_run', { vol: 0.5 * hum, rate: pitch, pan: clamp((b.x - 120) / 150, -0.6, 0.6) });
@@ -174,7 +174,7 @@ function frzRoom(sc, F, b, st, dt, ph) {
 function frzEnd(sc, F, b, dt) {
   const E = FRZ_END, t = b.t, A = sc.A, still = REDUCED ? 0 : 1, side = b.dir || -1;
   if (t < E.card) sc.due = 0;                                    // the last fact waits until it is quiet
-  F.side = FRZ_LAST.side = side; F.tw = 0; F.shiver = 0; F.jx = 0; F.ti *= 1 - Math.min(1, dt * 8);
+  F.side = FRZ_LAST.side = side; F.tw = 0; F.jx = 0; F.ti *= 1 - Math.min(1, dt * 8);
   frzSpring(F, 'sy', 'syv', 1, 520, 17, dt); F.sc += (1 - F.sc) * Math.min(1, dt * 10);
   const dying = clamp(t / E.hush, 0, 1);
   if (t < E.hush) {
@@ -278,17 +278,21 @@ function frzDraw(g, st, def, B, cam, t, sc) {
   if (b.state === 'cross' && (b.air || b.t < b.wait) && b.n < (b.ph === 2 ? 2 : 1)) { const k = b.air ? clamp(b.t / FRZ_FLY, 0, 1) : 0.25 * clamp(b.t / b.wait, 0, 1), s = footShade(60 + 84 * k), mx = Math.round(b.mark * S - cam); g.globalAlpha = 0.3 + 0.6 * k; g.drawImage(s, mx - (s.width >> 1), 255); g.globalAlpha = 1; }
   g.globalAlpha = 1 - 0.55 * up; g.drawImage(sh, x - (sh.width >> 1), 255); if (!up) g.drawImage(sh, x - (sh.width >> 1), 256); g.globalAlpha = 1;
   frzBody(g, F, x, y, b.flash > 0.15);
+  if (b.ph > 0 && !b.air && b.state !== 'down' && b.state !== 'sulk') for (let i = 0; i < 2 + b.ph * 3; i++) {          // it has begun to thaw: drops run down its front
+    const k = mod(t * (0.3 + hash01(i + 5) * 0.3) + hash01(i + 9), 1), dx = -50 + Math.round(hash01(i + 21) * 108); if (Math.abs(dx - 7) < 22) continue;
+    g.globalAlpha = 0.85; R(g, x - b.dir * dx, y - 48 + Math.round(k * k * 44), 1, 2 + Math.round(k * 3), '#e6f6ff'); g.globalAlpha = 0.35; R(g, x - b.dir * dx, y - 48, 1, Math.round(k * k * 44), '#8fb0c4'); g.globalAlpha = 1;
+  }
   // what has just come out of it is still in front of its lid
-  if (b.state === 'peas') for (let i = 0; i < st.ents.length; i++) { const e = st.ents[i]; if (e.life > 8.45 && e.air && hasSheet('en_' + e.type)) { g.save(); g.beginPath(); g.rect(0, 0, W, y + FRZ_SPIT); g.clip(); drawSpr(g, 'en_' + e.type, 'hop', 0, Math.round(e.x * S - cam), Math.round(e.y * S), { flip: e.dir < 0, frame: e.vy < 0 ? 0 : 1 }); g.restore(); } }
+  if (b.state === 'peas') for (let i = 0; i < st.ents.length; i++) { const e = st.ents[i]; if (e.life > FRZ_THAW - 0.55 && e.air && hasSheet('en_' + e.type)) { g.save(); g.beginPath(); g.rect(0, 0, W, y + FRZ_LIP); g.clip(); drawSpr(g, 'en_' + e.type, 'hop', 0, Math.round(e.x * S - cam), Math.round(e.y * S), { flip: e.dir < 0, frame: e.vy < 0 ? 0 : 1 }); g.restore(); } }
   if (!b.air) for (let i = 0; i < 2; i++) fogBank(g, x - 104 + i * 34 + Math.sin(t * 0.7 + i * 2) * 8, 241 + i * 4, 176, 22, F.warm > 0.4 ? '#ffdcae' : '#c4e6ff', 0.16 + 0.05 * Math.sin(t * 1.1 + i));
 }
 function frzBody(g, F, x, y, white) {
-  const c = frzCompose(F), m = Assets.meta(FRZ_S), ax = m ? m.anchor[0] : 88, ay = m ? m.anchor[1] : 134;
+  const c = frzCompose(F), m = Assets.meta(FRZ_S), ax = m ? m.anchor[0] : 88, ay = m ? m.anchor[1] : 138;
   let s = c;
   if (F.off > 0.02) {                                            // the only light now comes out of the box: its front lies in the shade
     s = FRZ_TMP.s || (FRZ_TMP.s = makeCanvas(c.width, c.height)); const q = s.getContext('2d');
-    if (!FRZ_TMP.g) { const v = FRZ_TMP.g = q.createLinearGradient(0, ay + FRZ_SPIT, 0, ay); v.addColorStop(0, 'rgba(12,14,34,0)'); v.addColorStop(0.12, 'rgba(12,14,34,0.35)'); v.addColorStop(0.5, 'rgba(12,14,34,0.72)'); v.addColorStop(1, 'rgba(8,9,24,0.86)'); }
-    q.globalCompositeOperation = 'copy'; q.globalAlpha = 1; q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = F.off; q.fillStyle = FRZ_TMP.g; q.fillRect(0, ay + FRZ_SPIT, s.width, s.height); q.globalAlpha = 1;
+    if (!FRZ_TMP.g) { const v = FRZ_TMP.g = q.createLinearGradient(0, ay + FRZ_LIP, 0, ay); v.addColorStop(0, 'rgba(12,14,34,0)'); v.addColorStop(0.12, 'rgba(12,14,34,0.35)'); v.addColorStop(0.5, 'rgba(12,14,34,0.72)'); v.addColorStop(1, 'rgba(8,9,24,0.86)'); }
+    q.globalCompositeOperation = 'copy'; q.globalAlpha = 1; q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = F.off; q.fillStyle = FRZ_TMP.g; q.fillRect(0, ay + FRZ_LIP, s.width, s.height); q.globalAlpha = 1;
   }
   if (white) { s = FRZ_TMP.w || (FRZ_TMP.w = makeCanvas(c.width, c.height)); const q = s.getContext('2d'); q.globalCompositeOperation = 'copy'; q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#ffffff'; q.fillRect(0, 0, s.width, s.height); }
   const sy = F.sy * F.sc, sx = (2 - F.sy) * F.sc;
@@ -335,21 +339,21 @@ SHOT_LOOKS.frost = function (g, s, x, y, t) {
 SHOT_LOOKS.frzword = function () { /* drawn after the light, in frzGlow */ };
 // A word, frozen into a slab: snow on its upper edge, small teeth of ice below. Light letters on dark ice survive the tube.
 const FRZ_WORDS = {};
-function frzWord(g, s, cam, t, hot) {
-  const word = s.word, key = word + (hot ? '!' : '');
-  let c = FRZ_WORDS[key];
+function frzWord(g, s, cam, t) {
+  const word = s.word;
+  let c = FRZ_WORDS[word];
   if (!c) {
-    const w = txtW(word, 'ui', 1) + 20, h = 24, q = (c = FRZ_WORDS[key] = makeCanvas(w + 2, h + 12)).getContext('2d'), rim = hot ? '#ffb27a' : '#8fdcff';
-    R(q, 1, 2, w, h + 1, '#040a14'); R(q, 0, 3, w + 2, h - 1, '#040a14'); R(q, 2, 3, w - 2, h - 1, rim); R(q, 1, 4, w, h - 3, rim); R(q, 3, 5, w - 4, h - 5, hot ? '#3a1a10' : '#0d2742'); R(q, 3, 5, w - 4, 7, hot ? '#52261a' : '#163c60');
+    const w = txtW(word, 'ui', 1) + 20, h = 24, q = (c = FRZ_WORDS[word] = makeCanvas(w + 2, h + 12)).getContext('2d'), rim = '#8fdcff';
+    R(q, 1, 2, w, h + 1, '#040a14'); R(q, 0, 3, w + 2, h - 1, '#040a14'); R(q, 2, 3, w - 2, h - 1, rim); R(q, 1, 4, w, h - 3, rim); R(q, 3, 5, w - 4, h - 5, '#0d2742'); R(q, 3, 5, w - 4, 7, '#163c60');
     for (let i = 0; i < w - 14; i += 17) { q.globalAlpha = 0.25; for (let k = 0; k < 8; k++) R(q, 8 + i + k, h - 3 - k, 2, 1, '#cfeeff'); q.globalAlpha = 1; }
-    for (let x = 1; x < w + 1; x++) { const k = 1 + Math.round(hash01(x * 0.34 + word.length * 13) * 2.4); R(q, x, 4 - k, 1, k, hot ? '#ffe9d2' : '#f4fcff'); }
+    for (let x = 1; x < w + 1; x++) { const k = 1 + Math.round(hash01(x * 0.34 + word.length * 13) * 2.4); R(q, x, 4 - k, 1, k, '#f4fcff'); }
     for (let i = 0; i < 4 + (w >> 5); i++) { const x = 4 + Math.round(hash01(i * 7 + w) * (w - 8)), n = 2 + Math.round(hash01(i * 3 + w * 5) * 6); R(q, x, h + 2, 2, n, '#c9efff'); R(q, x, h + 2 + n, 1, 1, '#ffffff'); }
-    txt(q, word, (w + 2) / 2, 9, 'ui', hot ? '#fff0dc' : '#eafaff', { align: 'c', sp: 1 });
+    txt(q, word, (w + 2) / 2, 9, 'ui', '#eafaff', { align: 'c', sp: 1 });
   }
   const x = Math.round(s.x * S - cam - c.width / 2), y = Math.round(s.y * S) - 25 + (REDUCED ? 0 : Math.round(Math.sin(t * 14 + s.x * S * 0.02))), d = s.vx < 0 ? 1 : -1;
   for (let i = 0; i < 5; i++) { const n = Math.floor(t * 15) + i * 11, h = hash01(n), h2 = hash01(n + 37); g.globalAlpha = 0.8 - h * 0.6; R(g, Math.round(s.x * S - cam + d * (c.width / 2 + 3 + h * 22)), y + 5 + Math.round(h2 * 18), 2, 2, '#dff6ff'); }
   g.globalAlpha = 1; g.drawImage(c, x, y);
-  glow(g, s.x * S - cam, y + 14, 38, hot ? '#ff9a5a' : '#4fc4ff', 0.2);
+  glow(g, s.x * S - cam, y + 14, 38, '#4fc4ff', 0.2);
 }
 
 // Steam from the open box: soft puffs that rise, spread and thin out, warm below and grey above.
@@ -405,11 +409,11 @@ function frzGlow(g, st, cam, sc) {
   if (b.state === 'cross' && b.n < (b.ph === 2 ? 2 : 1)) frzAim(g, Math.round(b.mark * S - cam), 70, b.air ? 0.45 + 0.55 * b.t / FRZ_FLY : 0.45 * clamp(b.t / b.wait, 0, 1), t);
   for (let i = 0; i < st.shots.length; i++) {
     const s = st.shots[i], sx = Math.round(s.x * S - cam);
-    if (s.type === 'bubble') frzWord(g, s, cam, t, b.ph === 2);
+    if (s.type === 'bubble') frzWord(g, s, cam, t);
     else if (s.type === 'icicle') { if (!s.own) { const k = s.wait > 0 ? 0.62 * clamp(1 - s.wait / s.full, 0, 1) : clamp(0.62 + 0.38 * (s.y - FRZ_ROOF) / 92, 0, 1); frzAim(g, sx, 13, k, t); } if (s.wait <= 0) glow(g, sx, s.y * S - 20, 26, '#7fd0ff', 0.16); }
     else if (s.type === 'wave') glow(g, sx, 246, 30, '#8fdcff', 0.3);
   }
-  if (down && F.warm > 0.02) { frzFace(g, sc, cam, F.warm, F.side); if (F.dish > 0) frzDish(g, F, x, y, t, 1); frzMotes(g, F, x, t); }
+  if (down && F.warm > 0.02) { frzFace(g, sc, cam, F.warm, F.side); if (F.dish > 0) frzDish(g, F, x, y, t); frzMotes(g, F, x, t); }
 }
 
 // ---- the last picture ------------------------------------------------------------------------------------
@@ -436,7 +440,7 @@ function frzDish(g, F, x, y, t) {
   glow(g, x, cy, 100, '#ffc878', 0.3 * e); glow(g, x, cy, 54, '#fff0cf', 0.3 * e);
   if (!REDUCED) for (let i = 0; i < 6; i++) lightBeam(g, x, cy, i * 1.047 + t * 0.09, 120, 0.16, '#ffd890', 0.1 * e);
   g.save();
-  if (F.dish < 0.75) { g.beginPath(); g.rect(0, -40, W, y + FRZ_SPIT + 40); g.clip(); }
+  if (F.dish < 0.75) { g.beginPath(); g.rect(0, -40, W, y + FRZ_LIP + 40); g.clip(); }
   if (hasSheet(FRZ_L)) { drawSpr(g, FRZ_L, 'idle', 0, x, q.y, { sx: q.k, sy: q.k }); if (e < 1) { g.globalAlpha = 0.5 * (1 - e); drawSpr(g, FRZ_L, 'idle', 0, x, q.y, { sx: q.k, sy: q.k, sil: '#3a2010' }); g.globalAlpha = 1; } }
   else { const w = Math.round(120 * q.k), h = Math.round(44 * q.k); R(g, x - (w >> 1), q.y - h, w, 12, '#c0562a'); R(g, x - (w >> 1), q.y - h + 10, w, 3, '#eef2f6'); R(g, x - (w >> 1) + 5, q.y - h + 13, w - 10, h - 13, '#a9b0bb'); }
   g.restore();
@@ -457,7 +461,7 @@ function frzLabel(g, x, y, w, h, t) {                            // screen px, m
   const edge = Math.round(x - w / 2), wide = Math.round(w);
   g.save(); g.beginPath(); g.rect(edge, y - h, x0 + u - edge, h * 2); g.clip();
   txt(g, FRZ_LABEL[0], x0, y0, 'hand', '#a3141f'); txt(g, FRZ_LABEL[1], x0 + a + gap, y0, 'hand', '#a3141f'); g.restore();
-  for (let i = 0; i < wide; i += 2) for (let k = 0; k < h; k += 2) {        // what is still frozen over
+  if (t < E.ding + 0.1) for (let i = 0; i < wide; i += 2) for (let k = 0; k < h; k += 2) {        // what is still frozen over
     const px = edge + i, on = px - x0 - u, n = hash01(i * 13 + k * 71);
     if (on < -4 || (on < 8 && n > (on + 5) / 13)) continue;
     g.fillStyle = on < 4 ? '#e9f4fc' : (n > 0.7 ? '#c3d8e8' : (n > 0.35 ? '#a3bdd1' : '#86a3ba')); g.fillRect(px, Math.round(y - h / 2) + k, 2, 2);
@@ -477,7 +481,7 @@ function frzZoom(g, from, F, bx, t) {
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
   g.drawImage(from, Math.round(240 - cx * k), Math.round(ty - cy * k), Math.round(W * k), Math.round(H * k));
   if (F.dish >= 1 || t > FRZ_END.word - 0.6) {
-    const m = Assets.meta(FRZ_L), r = (m && m.label) || [-46, -17, 92, 13], q = frzDishAt(F, 256, G.t);          // the strip of tape, px from the foot of the dish
+    const m = Assets.meta(FRZ_L), r = (m && m.label) || [-46, -19, 92, 15], q = frzDishAt(F, 256, G.t);          // the strip of tape, px from the foot of the dish
     if (F.push > 0.96) frzLabel(g, 240 + (bx + r[0] + r[2] / 2 - cx) * k, ty + (q.y + r[1] + r[3] / 2 - cy) * k, r[2] * k, r[3] * k, t);
   }
   g.restore();

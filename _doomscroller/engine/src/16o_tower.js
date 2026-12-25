@@ -2,7 +2,8 @@
 // HOLDING PATTERN: a signal level seen from the cab of a control tower at night. Rules, band, needle and text are
 // those of 16f; this file is only the place. The nine signals show up again wherever he looks: a signal's spot
 // on the band is also the bearing of its blip on the radar and of its light in the windows, and the drift he
-// fights on the band is that plane going round in its pattern. Nobody lands until every one is accounted for.
+// fights on the band is that plane going round in its pattern. The first one touches down when all are accounted for.
+// The number on the counter is signal.up, or else the first number in the level's line.
 // ---------------------------------------------------------------------------
 const TW_TURN = 3.4, TW_OTHERS = 40, TW_FULL = 85;                    // seconds a turn of the radar; planes nobody asked about; seconds until the sky is full
 const TW_CALM = 0.6, TW_DOWN = 3.1, TW_REST = 5.2;                    // the end, in seconds: the line forms, the first one touches down, the card may come

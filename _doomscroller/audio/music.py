@@ -239,15 +239,16 @@ def muzak():
         for t in ((0, 1.5, 3) if b % 2 == 0 else (1, 2.5)):
             c.play("kit", rim(b), late(b * 4 + t), 0, 0.35)
         for i in range(16):
-            x = brush(0.13, i + b, 0.7) if i in (4, 12) else brush(0.085 if i % 2 else 0.125, i + b % 3)
-            c.play("kit", x, late(b * 4 + i / 4), (0.5 if i in (4, 12) else (-4.5, -12, -7.5, -10)[i % 4]) + r.uniform(-1, 1), -0.3)
+            tap = i in ((4, 10, 12, 14, 15) if b in (3, 7, 13, 23) else (4, 12))                               # a small roll now and then: somebody was paid for this
+            x = brush(0.13, i + b, 0.7) if tap else brush(0.085 if i % 2 else 0.125, i + b % 3)
+            c.play("kit", x, late(b * 4 + i / 4), (0.5 - 2.5 * (i > 12) if tap else (-4.5, -12, -7.5, -10)[i % 4]) + r.uniform(-1, 1), -0.3)
 
     def tune(n, at, d, g=0.0):                                                   # vibraphone and electric piano in unison: the sound of waiting
         c.play("tune", vibes(n, 1.5, 4.8), late(at), g, 0.15)
         c.play("tune", tines(n, s(d), 0.75, 3), late(at), g - 1, 0.0)
     for b, ns in ((0, "D5 F5 E5 A5"), (2, "G5 Bb5 A5 D6"), (4, "E5 G5 F5 C6"), (6, "D5 F5 E5 Bb5"), (12, "D5 F5 E5 A5"), (16, "D5 F5 E5 A5"), (18, "D5 F5 E5 Ab5"), (22, "G5 Bb5 A5 D6")):
-        for t, n, d in zip(ASK, ns.split(), (0.9, 0.45, 0.9, 1.6)):
-            tune(n, b * 4 + t, d)
+        for t, n, d, g in zip(ASK, ns.split(), (0.9, 0.45, 0.9, 1.6), (2.5, 0, 0, 0.5)):
+            tune(n, b * 4 + t, d, g)
     for i, n in enumerate("E5 G5 Bb5 Db6 C6 Bb5 G5 E5".split()):                 # the run back to the top
         tune(n, 28 + i / 2, 0.45, -3.5)
         tune(n, 92 + i / 2, 0.45, -3.5)
@@ -266,8 +267,8 @@ def muzak():
         pair(at, line)
     c.stems["keys"] *= 1 + 0.16 * np.stack([c.turn(258), -c.turn(258)], axis=1)     # the piano's own tremolo, side to side
     c.weigh(bass=-21, keys=-25, kit=-20.5, tune=-26, flutes=-27.5)
-    y = ceiling(sum(c.stems.pop(k) for k in ("bass", "keys", "kit", "tune", "flutes")))
-    c.stem("tape")[:] = tape(y, c.spb, ((44, 1.6, -55), (59, 2.6, -150), (70, 1.5, -70)), (76.6, 84))
+    y = sum(c.stems.pop(k) for k in ("bass", "keys", "kit", "tune", "flutes"))
+    c.stem("tape")[:] = ceiling(tape(y, c.spb, ((44, 1.6, -55), (59, 2.6, -150), (70, 1.5, -70)), (76.6, 84)))             # the shop rings on when the tape has stopped
 
     for i in range(192):                                                         # under the floor
         arc = np.interp(i / 8, [0, 4, 8, 12, 16, 19, 21, 22.5, 24], [0.10, 0.18, 0.36, 0.58, 0.8, 1.0, 1.0, 0.5, 0.10])
@@ -275,9 +276,8 @@ def muzak():
         if i % 2 == 0:
             c.play("floor", kick(0.34, 37, 4 + 3 * arc, 9), i / 2, -11 + 10 * arc - (0 if i % 8 == 0 else 2))
         for k in range(2):
-            c.play("frost", hat(0.035, (i * 2 + k) % 19, 6000), i / 2 + k / 4, -14 + 14 * arc + ((0, -7), (-3, -7))[i % 2][k] + r.uniform(-1, 1), 0.35 * (-1) ** i)
+            c.play("frost", lp(hat(0.035, (i * 2 + k) % 19, 6000), 8000, 2), i / 2 + k / 4, -14 + 14 * arc + ((0, -7), (-3, -7))[i % 2][k] + r.uniform(-1, 1), 0.35 * (-1) ** i)
     c.ask("lid", lambda k: hall(lid(k), 1.7, 0.3, 0.3, tail=0.8), 20, range(4), 0, 0.2)                                # and while the tape is quiet, somebody asks from inside
-    c.stems["frost"] = around(c.stems["frost"], lambda z: lp(z, 8000, 2))
     c.weigh(floor=-20, frost=-34, lid=-20)
     c.air(-53, 1500, 7000, 61, 5)
     c.lean(0.4)
@@ -312,7 +312,7 @@ def gate():
     for k, (first, last, g, pan) in enumerate(((5, 12, -3, -0.4), (12, 20, 0, 0.1), (13, 20, -1, -0.5), (14, 20, -1, 0.5), (15, 20, -2, -0.8), (16, 20, -2, 0.8), (17, 20, -3, -0.25))):
         walk("him", him, first, last, g, pan, k)
     for q, (at, n, d) in ((q, x) for q in range(12) for x in ask if q + x[0] < 12):                  # no longer a bar behind: a beat
-        c.play("chime" if q % 4 == 0 else "round", bell(n if q % 3 else n[0] + "6", d, 0.35, q % 5, 1.2), 80 + q + at, 1, (0, -0.6, 0.6, -0.3)[q % 4])
+        c.play("chime" if q % 4 == 0 else "round", bell(n if q % 3 else n[0] + "6", d, 0.35, q % 5, 1.2), 80 + q + at, 1 if q % 3 else -1, (0, -0.6, 0.6, -0.3)[q % 4])
         for k in range(1 + q // 4):
             c.play("him", him(n, d, (q + 3 * k) % 7), 80 + q + at, -1, (0.5, -0.5, 0.8, -0.8, 0)[(q + k * 2) % 5])
     c.play("call", hall(wireless(mumble(s(3.4), 5), 480, 2700, 2.0), 2.8, 0.7, 0.3, tail=1.8), 12.3, 0, 0.25)

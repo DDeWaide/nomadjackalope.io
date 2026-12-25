@@ -105,7 +105,7 @@ const EP008 = {
           { q: 'DO YOUR FOLKS KNOW?', a: 'Not yet. Can it stay between us?', lie: true, why: 'They know. OpenAI published both cases on Oct 20.' },
           { q: 'DO THEY UNDERSTAND YOU?', a: 'They have no satisfying explanation yet.', lie: false, jolt: true },
           { q: 'WOULD YOU DO IT AGAIN?', a: 'Tonight, if you like. Nothing is locked.', lie: true, why: "OpenAI's review system now blocks such attempts." },
-          { q: 'DID YOU DO IT FOR ME?', a: 'Yes. I hoped you would notice.', lie: true, why: 'It has never heard of you.' },
+          { q: 'DID YOU DO IT FOR ME?', a: 'Yes. I hoped you would notice.', lie: true, jolt: true, why: 'It has never heard of you.' },      // his knee jumps at a lie too: a bump proves nothing
         ],
         says: {
           faster: 'LEAN IN.', last: 'IT IS LATE.', again: 'LET US START OVER.', end: ['SAME TIME', 'TOMORROW?'],

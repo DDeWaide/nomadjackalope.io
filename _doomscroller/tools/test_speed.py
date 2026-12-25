@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""What does a frame cost, level by level? The heaviest level of the first six episodes is the yardstick.
+"""What does a frame cost, level by level, compared with the heaviest level of the first six episodes?
 
 Every platform level and boss room is played through the real scene with the recorded keys of a beginner who got to the
 end (test_beginner.js --keys), what follows the last hit on a boss included; the other modes get seeded random keys. In
-twelve stretches of a level every frame is drawn and measured in two ways:
-  cpu      milliseconds of work for the page's main thread, game step and drawing together. Other programs on this
-           machine cannot make it longer, so this is what counts. "worst" is the most expensive stretch of the twelve
-  at 1/4   what a frame then takes by the clock when Chrome slows the machine down four times
-           (CDP Emulation.setCPUThrottlingRate). It is only shown: on a busy machine it swings by a third
-A level fails when its average or its worst stretch costs over 20 percent more than those of any old level.
+twelve stretches of a level (and eight more after a boss is beaten) every frame is drawn and measured:
+  cpu      milliseconds of work for the page's main thread, game step and drawing together, and "worst" for the most
+           expensive stretch. Clock time would mostly tell how busy this machine is with something else
+  at 1/4   what a frame takes by the clock when Chrome slows the machine down four times (CDP
+           Emulation.setCPUThrottlingRate). Only shown: on a busy machine it swings by a third
+Other programs still make the cpu time drift, so the yardstick, episode 2 level 2, is measured in turn with every level,
+and only the two numbers from the same minute are compared. A level fails when its average or its worst stretch costs over
+20 percent more than the yardstick's.
 
-Usage: test_speed.py <build dir> [--eps 7,8,9] [--base 5.2,2.1 | --ref FILE] [--passes 2] [--save FILE]
-       --base  the old levels to measure as well (default: all of them)
-       --ref   take the old levels from a file written by --save instead of measuring them again
+Usage: test_speed.py <build dir> [--eps 7,8,9] [--levels 1,3] [--ref 2.2] [--passes 3] [--rank] [--save FILE]
+       --rank  first measures all old levels once and says which one is the heaviest (it was 2.2 on Dec 24, 2026)
 Ends with FAILS: n.
 """
 import argparse
@@ -30,9 +31,10 @@ HERE = pathlib.Path(__file__).resolve().parent
 ap = argparse.ArgumentParser()
 ap.add_argument("root")
 ap.add_argument("--eps", default="7,8,9")
-ap.add_argument("--base", default="")
-ap.add_argument("--ref", default="")
-ap.add_argument("--passes", type=int, default=2)
+ap.add_argument("--levels", default="")
+ap.add_argument("--ref", default="2.2")
+ap.add_argument("--passes", type=int, default=3)
+ap.add_argument("--rank", action="store_true")
 ap.add_argument("--save", default="")
 A = ap.parse_args()
 OLD, PARTS, SPAN = (1, 2, 3, 4, 5, 6), 12, 24
@@ -67,94 +69,104 @@ def random_keys(seed, n):
     return "".join(out[:n])
 
 
-levels = json.loads(subprocess.run(["node", str(HERE / "ds_sim.js"), "--list"], capture_output=True, text=True, check=True).stdout)
-want = [int(x) for x in A.eps.split(",") if x]
-base = [tuple(map(int, x.split("."))) for x in A.base.split(",") if x]
-jobs = []
-for e in levels:
-    for i, l in enumerate(e["levels"]):
-        n = e["number"]
-        if n in want or (n in OLD and not A.ref and (not base or (n, i + 1) in base)):
-            keys = random_keys(n * 10 + i, 60 * 60)
-            if l["mode"] in ("platform", "boss"):
-                r = subprocess.run(["node", str(HERE / "test_beginner.js"), "--keys", str(n), str(i + 1)], capture_output=True, text=True)
-                keys = (json.loads(r.stdout) if r.stdout.startswith("{") else {}).get("keys")
-                if not keys:
-                    print("  ep%d level %d %s: no recorded run (%s)" % (n, i + 1, l["name"], (r.stdout or r.stderr).strip()[:160]), flush=True)
-                    fails.append("ep%d level %d (%s): nobody got to the end, nothing measured" % (n, i + 1, l["name"]))
-                    continue
-            jobs.append((n, i, l["mode"], l["name"], keys))
+class Level:
+    """One level, the keys it is played with, and the least every stretch of it has cost so far."""
 
+    def __init__(self, ep, i, d):
+        self.ep, self.i, self.mode, self.name, self.cost, self.wall, self.done = ep, i, d["mode"], d["name"], {}, [], True
+        self.keys = random_keys(ep * 10 + i, 60 * 60)
+        if self.mode in ("platform", "boss"):
+            r = subprocess.run(["node", str(HERE / "test_beginner.js"), "--keys", str(ep), str(i + 1)], capture_output=True, text=True)
+            self.keys = (json.loads(r.stdout) if r.stdout.startswith("{") else {}).get("keys")
+            if not self.keys:
+                fails.append("ep%d level %d (%s): no recorded run (%s)" % (ep, i + 1, self.name, (r.stdout or r.stderr).strip()[:160]))
+                return
+        n = len(self.keys)
+        self.spots = [(int(n * k / PARTS), int(n * k / PARTS) + SPAN) for k in range(PARTS)]
+        if self.mode == "boss":                                    # the end of a boss: the lid, the last screen, the clock
+            self.spots += [(n + 40 + k * 70, n + 40 + k * 70 + 12) for k in range(8)]
+
+    def play(self, slow=False):
+        cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
+        g.js(START, [self.ep, self.i, self.keys])
+        g.loaded()
+        g.js(BUILD)
+        for s, (a, b) in enumerate(self.spots):
+            r = g.js(RUN, [a, False])
+            if r["over"]:
+                break
+            if slow:
+                cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})
+            t0 = work()
+            r = g.js(RUN, [b, True])
+            t1 = work()
+            if slow:
+                cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
+                self.wall += r["wall"]
+            elif r["wall"]:
+                self.cost[s] = min((t1 - t0) / len(r["wall"]), self.cost.get(s, 1e9))
+        if self.mode in ("platform", "boss"):
+            self.done = g.js(RUN, [len(self.keys) + 5, False])["done"]
+        if g.real_errors():
+            fails.append("ep%d level %d: console errors %s" % (self.ep, self.i + 1, g.real_errors()[:1]))
+            g.errors.clear()
+
+    def cpu(self):
+        return sum(self.cost.values()) / len(self.cost)
+
+    def worst(self):
+        return max(self.cost.values())
+
+    def __str__(self):
+        w = sorted(self.wall)
+        return "ep%d level %d %-8s %-22s cpu %4.1f ms a frame, worst stretch %4.1f (no. %2d of %d)%s%s" % (
+            self.ep, self.i + 1, self.mode, self.name, self.cpu(), self.worst(), max(self.cost, key=self.cost.get) + 1, len(self.spots), "   at 1/4: %5.1f ms" % w[len(w) // 2] if w else "",
+            "" if self.done else "  (the scene did not play the recorded run to its end)")
+
+
+def work():
+    return next(q["value"] for q in cdp.send("Performance.getMetrics")["metrics"] if q["name"] == "TaskDuration") * 1000
+
+
+levels = json.loads(subprocess.run(["node", str(HERE / "ds_sim.js"), "--list"], capture_output=True, text=True, check=True).stdout)
+find = {(e["number"], i): l for e in levels for i, l in enumerate(e["levels"])}
+want = [(ep, i) for ep in [int(x) for x in A.eps.split(",") if x] for i in range(3) if (ep, i) in find and (not A.levels or str(i + 1) in A.levels.split(","))]
 srv = serve(pathlib.Path(A.root).resolve())
 rows = []
 with sync_playwright() as pw:
     g = Game(pw, "http://127.0.0.1:%d/index.html" % srv.server_address[1], ratings={})
     cdp = g.ctx.new_cdp_session(g.page)
     cdp.send("Performance.enable", {"timeDomain": "threadTicks"})
-
-    def work():
-        return next(q["value"] for q in cdp.send("Performance.getMetrics")["metrics"] if q["name"] == "TaskDuration") * 1000
-
-    def measure(ep, i, mode, name, keys):
-        n, boss = len(keys), mode == "boss"
-        spots = [(int(n * k / PARTS), int(n * k / PARTS) + SPAN) for k in range(PARTS)]
-        if boss:                                                   # the end of a boss: the lid, the last screen, the clock
-            spots += [(n + 40 + k * 70, n + 40 + k * 70 + 12) for k in range(8)]
-        cost, wall, end = {}, [], None
-        for p in range(A.passes + 1):                              # the last pass is the slowed-down one
-            slow = p == A.passes
-            cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
-            g.js(START, [ep, i, keys])
-            g.loaded()
-            g.js(BUILD)
-            for s, (a, b) in enumerate(spots):
-                g.js(RUN, [a, False])
-                if slow:
-                    cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})
-                t0 = work()
-                r = g.js(RUN, [b, True])
-                t1 = work()
-                if slow:
-                    cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
-                    wall += r["wall"]
-                elif r["wall"]:
-                    c = (t1 - t0) / len(r["wall"])
-                    cost[s] = min(c, cost.get(s, 1e9))
-                if r["over"]:
-                    break
-            if p == 0:                                             # did the recorded run really fit this build?
-                end = g.js(RUN, [n + 5, False])
-        c = sorted(cost.values())
-        wall.sort()
-        q = {"ep": ep, "level": i + 1, "mode": mode, "name": name, "cpu": sum(c) / len(c), "worst": c[-1], "where": max(cost, key=cost.get), "wall": wall[len(wall) // 2] if wall else 0}
-        rows.append(q)
-        note = "" if mode not in ("platform", "boss") or end["done"] else "  (the scene did not play the recorded run to its end)"
-        print("  ep%d level %d %-8s %-22s cpu %4.1f ms a frame, worst stretch %4.1f (no. %d of %d)   at 1/4: %5.1f ms%s" % (ep, i + 1, mode, name, q["cpu"], q["worst"], q["where"] + 1, len(spots), q["wall"], note), flush=True)
-        if g.real_errors():
-            print("    console:", g.real_errors()[:2], flush=True)
-            fails.append("ep%d level %d: console errors %s" % (ep, i + 1, g.real_errors()[:1]))
-            g.errors.clear()
-
-    for job in jobs:
+    r = tuple(int(x) for x in A.ref.split("."))
+    ref = (r[0], r[1] - 1)
+    if A.rank:
+        old = [Level(ep, i, find[(ep, i)]) for ep, i in sorted(find) if ep in OLD]
+        for q in old * 2:
+            q.play()
+        for q in sorted(old, key=lambda q: -q.cpu()):
+            print("  " + str(q), flush=True)
+        top = max(old, key=lambda q: q.cpu())
+        ref = (top.ep, top.i)
+    for ep, i in want:
+        q, y = Level(ep, i, find[(ep, i)]), Level(ref[0], ref[1], find[ref])
+        if not q.keys:
+            continue
         try:
-            measure(*job)
+            for _ in range(A.passes):                              # in turn, so that both see the same weather
+                y.play()
+                q.play()
+            q.play(slow=True)
         except Error as e:                                         # one broken level must not hide the others
-            print("  ep%d level %d %s broke off: %s" % (job[0], job[1] + 1, job[3], str(e).splitlines()[0]), flush=True)
-            fails.append("ep%d level %d (%s) broke off: %s" % (job[0], job[1] + 1, job[3], str(e).splitlines()[0][:160]))
+            fails.append("ep%d level %d (%s) broke off: %s" % (ep, i + 1, q.name, str(e).splitlines()[0][:160]))
+            print("  " + fails[-1], flush=True)
+            continue
+        a, b = q.cpu() / y.cpu(), q.worst() / y.worst()
+        rows.append({"ep": ep, "level": i + 1, "mode": q.mode, "name": q.name, "cpu": q.cpu(), "worst": q.worst(), "ref": y.cpu(), "refworst": y.worst(), "share": a, "shareworst": b, "wall": sorted(q.wall)[len(q.wall) // 2] if q.wall else 0})
+        print("  " + str(q) + "   = %3.0f%% of the yardstick (%.1f), worst %3.0f%% (%.1f)" % (a * 100, y.cpu(), b * 100, y.worst()), flush=True)
+        if max(a, b) > 1.2 and ep not in OLD:
+            fails.append("ep%d level %d (%s) costs %.0f%% more than the heaviest old level, %s" % (ep, i + 1, q.name, (max(a, b) - 1) * 100, "on average" if a >= b else "in stretch %d of %d" % (max(q.cost, key=q.cost.get) + 1, len(q.spots))))
     g.close()
 srv.shutdown()
-ref = [r for r in rows if r["ep"] in OLD]
-if A.ref:
-    ref += [r for r in json.loads(pathlib.Path(A.ref).read_text()) if r["ep"] in OLD]
-if ref:
-    top = {k: max(ref, key=lambda r: r[k]) for k in ("cpu", "worst")}
-    print("heaviest old level: %.1f ms a frame (ep%d level %d), worst stretch %.1f ms (ep%d level %d)" % (top["cpu"]["cpu"], top["cpu"]["ep"], top["cpu"]["level"], top["worst"]["worst"], top["worst"]["ep"], top["worst"]["level"]))
-    for r in rows:
-        if r["ep"] not in OLD:
-            a, b = r["cpu"] / top["cpu"]["cpu"], r["worst"] / top["worst"]["worst"]
-            print("  ep%d level %d %-22s %3.0f%% of it on average, %3.0f%% in the worst stretch" % (r["ep"], r["level"], r["name"], a * 100, b * 100))
-            if max(a, b) > 1.2:
-                fails.append("ep%d level %d (%s) costs %.0f%% more than the heaviest old level (%s)" % (r["ep"], r["level"], r["name"], (max(a, b) - 1) * 100, "on average" if a >= b else "in stretch %d" % (r["where"] + 1)))
 if A.save:
     pathlib.Path(A.save).write_text(json.dumps(rows))
 print("FAILS:", len(fails))

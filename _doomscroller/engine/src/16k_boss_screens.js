@@ -265,10 +265,12 @@ function scrCut(word) {                                          // 'HOLD' -> H,
   if (n > 2) { const b = a + (r === 1 ? 1 : 0); l[1] = word.slice(l[0].length, l[0].length + b); l[2] = word.slice(l[0].length + b); }
   return (SCR_CUT[word] = l);
 }
+function scrFit(l, w, h) { let z = Math.min((h - 10) / 25, 1.8); for (let i = 0; i < 3; i++) if (l[i]) z = Math.min(z, (w - 10) / txtW(l[i], 'big')); return z; }          // one size for the whole word
 const SCR_BIG = {};
-function scrLetters(s, w, h) {                                   // a few letters as large as the glass
-  if (SCR_BIG[s]) return SCR_BIG[s];
-  const c = SCR_BIG[s] = makeCanvas(w, h), g = c.getContext('2d'), tw = Math.max(1, txtW(s, 'big')), a = makeCanvas(tw * 3, 26 * 3), q = a.getContext('2d'), z = Math.min((h - 10) / 25, (w - 12) / tw, 1.8);
+function scrLetters(s, w, h, z) {                                // a few letters as large as the glass allows
+  const key = s + z.toFixed(2);
+  if (SCR_BIG[key]) return SCR_BIG[key];
+  const c = SCR_BIG[key] = makeCanvas(w, h), g = c.getContext('2d'), tw = Math.max(1, txtW(s, 'big')), a = makeCanvas(tw * 3, 26 * 3), q = a.getContext('2d');
   q.imageSmoothingEnabled = false; txt(q, s, 0, 0, 'big', '#ffffff', { scale: 3 });
   g.imageSmoothingEnabled = true; g.drawImage(a, 0, 0, tw * 3, 75, Math.round((w - tw * z) / 2), Math.round((h - 25 * z) / 2), Math.round(tw * z), Math.round(25 * z));
   return c;
@@ -286,8 +288,8 @@ function scrPaint(sc, V, i, t) {
     if (im && m && m.cell) g.drawImage(im, (q % m.cols) * m.cell[0] + sx, Math.floor(q / m.cols) * m.cell[1] + sy, a, o, 0, 0, a * z, o * z);
     scrGrade(g, w, h, '#ff4a5a', 0.72); if (V.seen < 0.12) R(g, 0, 0, w, h, '#ffffff');          // the shutter
   } else if (b.state === 'bubbles' && b.t < 3.1 && (REDUCED || ((t * 9 + i * 0.4) | 0) % 17 !== 0)) {
-    const l = (sc.bossDef.taunts[b.taunt % sc.bossDef.taunts.length] || '').split(' '), s = scrCut(l[Math.floor(i / 3)] || '')[i % 3], j = !REDUCED && ((t * 21 + i) | 0) % 9 === 0 ? 3 : 0, gone = b.n > Math.floor(i / 3);
-    R(g, 0, 0, w, h, '#1c0d28'); if (s) { const c = scrLetters(s, w, h); g.globalAlpha = 0.4; g.drawImage(c, 2 + j, 1); g.globalAlpha = gone ? 0.45 : 1; g.drawImage(c, j, 0); g.globalAlpha = 1; }
+    const l = (sc.bossDef.taunts[b.taunt % sc.bossDef.taunts.length] || '').split(' '), cut = scrCut(l[Math.floor(i / 3)] || ''), s = cut[i % 3], j = !REDUCED && ((t * 21 + i) | 0) % 9 === 0 ? 3 : 0, gone = b.n > Math.floor(i / 3);
+    R(g, 0, 0, w, h, '#1c0d28'); if (s) { const c = scrLetters(s, w, h, scrFit(cut, w, h)); g.globalAlpha = 0.4; g.drawImage(c, 2 + j, 1); g.globalAlpha = gone ? 0.45 : 1; g.drawImage(c, j, 0); g.globalAlpha = 1; }
     scrGrade(g, w, h, '', 0, gone ? '#a884c0' : '#ffc4e0'); fuzz = Math.max(fuzz, 0.1);          // a word that has flown off stays as a ghost
   } else {
     (SCR_FEED[cam] || SCR_FEED.late)(g, V, w, h, t, sc);
@@ -297,7 +299,7 @@ function scrPaint(sc, V, i, t) {
     const y = Math.round(mod(t * 17 + i * 31, h + 26)) - 20; g.globalAlpha = 0.06; R(g, 0, y, w, 14, '#ffffff'); g.globalAlpha = 1;       // the bar that wanders over every cheap picture
     fuzz = Math.max(fuzz, 0.06);
   }
-  if (fuzz > 0.01) { const n = Math.floor(t * 30) + i * 7; g.globalAlpha = Math.min(1, fuzz); g.globalCompositeOperation = fuzz > 0.5 ? 'source-over' : 'screen'; g.drawImage(scrFuzz(), Math.floor(hash01(n) * 170), Math.floor(hash01(n + 50) * 72), w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+  if (fuzz > 0.01) { const n = (REDUCED ? 0 : Math.floor(t * 30)) + i * 7; g.globalAlpha = Math.min(1, fuzz); g.globalCompositeOperation = fuzz > 0.5 ? 'source-over' : 'screen'; g.drawImage(scrFuzz(), Math.floor(hash01(n) * 170), Math.floor(hash01(n + 50) * 72), w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
 }
 
 // ---- the wall -------------------------------------------------------------------------------------------------------------
@@ -406,7 +408,7 @@ function screensOn(sc, e) {
     case 'taped': {
       V.tape[q] = 0; V.fuzz[q] = 0.8; sc.due = 0.55; sc.msg = null;
       descSfx(['tape', 'tear']); sfx('bosshit', { vol: 0.8 }); hitStop(0.1); sc.slowmo(0.5, 0.16); kick(6, 0.28); flash('#ffffff', 0.22, 0.1); Post.glitch(0.3, 0.14);
-      fx('spark', x, y, { n: 12, pow: 1.2 }); fx('shard', x, y, { n: 9, col: ['#c9cdd8', '#8d91a0', '#ffffff'] }); fx('ring', x, y, { r: 66, col: '#ffffff' }); Pops.pop(x, y - 20, 'TAPED.', PAPER, 1);
+      fx('spark', x, y, { n: 12, pow: 1.2 }); fx('shard', x, y, { n: 9, col: ['#c9cdd8', '#8d91a0', '#ffffff'] }); fx('ring', x, y, { r: 66, col: '#ffffff' }); Pops.pop(x, q < 3 ? y + 86 : y - 20, 'TAPED.', PAPER, 1);
       if (V.cam[q] === 'empty') for (let i = 0; i < 9; i++) if (i !== q && V.tape[i] < 0 && i !== 4) { V.cam[i] = 'empty'; break; }
       if (scrLeft(b) === 1) for (let i = 0; i < 9; i++) if (V.tape[i] < 0) V.cam[i] = 'empty';                      // the last one left: he is not on it
       return true;
@@ -415,6 +417,7 @@ function screensOn(sc, e) {
       descSfx(['tick'], { pan: pan }); fx('shard', x, y - 6, { n: 3, pow: 0.5, col: ['#c9cdd8', '#8d91a0', '#ffffff'] });
       if (!sc.msg && b.state !== 'down') { if (b.state === 'dizzy' && b.eye >= 0 && b.eye < 3 && V.high < 2) { V.high++; sc.shout('HIGHER.', PAPER, 1.1); } else if (b.state !== 'dizzy' && b.hp === b.maxHp && V.told < 2) { V.told++; sc.shout(sc.look.hint, PAPER, 1.4); } }
       return true;
+    case 'score': if (y < 70 && b.state !== 'down') { Pops.pop(x, 168, q, GOLD); return true; } return false;                // up there the number would lie on the tape
     case 'bossdown': return true;                                  // 'last' follows
     case 'last':
       V.tape[q] = 0; V.fuzz[q] = 0.9; sc.cap = sc.next = sc.msg = null; sc.due = 0;
@@ -490,7 +493,7 @@ function scrBeam(g, V, b, t) {
   if (b.hop <= 0) { const w = Math.atan2(258 - ey, x - ex); lightBeam(g, ex, ey, w, 330, 0.1, '#ffb060', 0.5); lightBeam(g, ex, ey, w, 330, 0.045, '#ffe0b0', 0.5); }
   glow(g, x, 246, 50, '#ff3a2a', 0.65); glow(g, x, 252, 26, '#ffb070', 0.6);
   g.globalCompositeOperation = 'lighter';
-  const n = Math.floor(t * 20);
+  const n = REDUCED ? 0 : Math.floor(t * 20);
   for (let d = -hw; d < hw; d += 2) {                              // it burns on the floor like the flame of a stove, and that is how high it reaches
     const u = (d + 1) / hw, k = Math.sqrt(1 - u * u), y = Math.round(hi * k * (REDUCED ? 0.9 : 0.74 + 0.26 * hash01(n * 7 + d)));
     g.globalAlpha = 0.5; R(g, x + d, 256 - y, 2, y, '#ff3a2a'); g.globalAlpha = 0.75; R(g, x + d, 256 - Math.round(y * 0.55), 2, Math.round(y * 0.55), '#ff8a4a'); g.globalAlpha = 0.9; R(g, x + d, 256 - Math.round(y * 0.22), 2, Math.round(y * 0.22), '#ffe9c8');
@@ -500,7 +503,7 @@ function scrBeam(g, V, b, t) {
 }
 // The floor under him is about to be live: stripes that fill up, then the current.
 function scrShock(g, b, t) {
-  const k = clamp(b.t / b.wind, 0, 1), hot = b.t > b.wind && b.t < b.wind + SCR_ZAP, late = b.t >= b.wind + SCR_ZAP, seed = Math.floor(t * 24) * 13;
+  const k = clamp(b.t / b.wind, 0, 1), hot = b.t > b.wind && b.t < b.wind + SCR_ZAP, late = b.t >= b.wind + SCR_ZAP, seed = (REDUCED ? 5 : Math.floor(t * 24)) * 13;
   if (late) return;
   for (let c = 0; c < 3; c++) {
     if (!(b.zone & (1 << c))) continue;
@@ -551,7 +554,7 @@ function scrPaintSleep(sc, V, i, t) {
   const c = V.c[i], g = c.getContext('2d'), w = c.width, h = c.height;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true;
   R(g, 0, 0, w, h, '#0a0f1e'); drawAsleep(g, w, h, t); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.55; g.drawImage(SCR_BED || c, 0, 0, SCR_BED ? W : w, SCR_BED ? H : h, 0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = false;          // small, it has to shine a little more
-  const n = Math.floor(t * 30), f = V.fuzz[i]; if (f > 0.02) { g.globalAlpha = f; g.drawImage(scrFuzz(), Math.floor(hash01(n) * 170), Math.floor(hash01(n + 50) * 72), w, h, 0, 0, w, h); g.globalAlpha = 1; }
+  const n = REDUCED ? 3 : Math.floor(t * 30), f = V.fuzz[i]; if (f > 0.02) { g.globalAlpha = f; g.drawImage(scrFuzz(), Math.floor(hash01(n) * 170), Math.floor(hash01(n + 50) * 72), w, h, 0, 0, w, h); g.globalAlpha = 1; }
 }
 // The picture itself, at any size. The quilt lies on a layer of its own and rises with his chest, a column at a time.
 let SCR_BED = null;

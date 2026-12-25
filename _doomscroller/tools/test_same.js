@@ -71,7 +71,7 @@ function both(i, hero, keys, put, cont) {
 }
 // The planner's keys on the old version: listen to what it does with the one state that is not a copy.
 function record(i, hero) {
-  const w = bots(OLD, path.join(path.resolve(args[0]), 'tools')), keys = [], ns = OLD.newState, sw = OLD.stepWorld;
+  const w = bots(OLD, __dirname), keys = [], ns = OLD.newState, sw = OLD.stepWorld;
   let main = null;
   OLD.newState = (lv, h, b) => { const s = ns(lv, h, b); if (!main) main = s; return s; };
   OLD.stepWorld = (lv, s, inp, b) => { if (s === main) keys.push((inp.l ? 1 : 0) | (inp.r ? 2 : 0) | (inp.j ? 4 : 0) | (inp.t ? 8 : 0)); return sw(lv, s, inp, b); };
@@ -114,7 +114,7 @@ if (OLD) for (const n of EPS) {
       steps += count;
       ok(!bad, name + ': ' + count + ' steps of the ride alike' + (bad ? ', then: ' + bad : ''));
     } else {
-      const f = { feed: '__botFeed', stamp: '__botStamp', signal: '__botSignal' }[mode], res = [], dir = path.join(path.resolve(args[0]), 'tools');
+      const f = { feed: '__botFeed', stamp: '__botStamp', signal: '__botSignal' }[mode], res = [], dir = __dirname;
       [OLD, NEW].forEach((d) => { const w = bots(d, dir), l = []; for (let h = 0; h < 3; h++) for (const how of ['clean', 'sloppy']) l.push(w[f]({ stage: i, hero: h, seed: 11 + h, live: false, mode: how })); res.push(l); });
       ok(JSON.stringify(res[0]) === JSON.stringify(res[1]), name + ': six bot runs end alike' + (JSON.stringify(res[0]) === JSON.stringify(res[1]) ? ' ' + JSON.stringify(res[0].map((r) => r.score)) : ', ' + where(res[0], res[1], '')));
     }

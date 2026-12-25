@@ -391,7 +391,7 @@ function brdBit(g, x, y, a, code, big) {
   const T = brdTile(code);
   g.drawImage(T.c, T.x, T.y + 10, BRD_FW, 9, x0, y - h, w, h); R(g, x0, y - h, w, 1, '#a49daf');
 }
-SHOT_LOOKS.flap = (g, s, x, y, t) => { g.globalAlpha = 0.3; R(g, x - 7, y - 32, 1, 18, '#ff8a80'); R(g, x + 6, y - 28, 1, 14, '#ff8a80'); g.globalAlpha = 1; brdBit(g, x, y, (2 - s.life) * 15 + s.n * 1.7, 86 + 256); };
+SHOT_LOOKS.flap = (g, s, x, y, t) => { if (y > 258) return; g.globalAlpha = 0.3; R(g, x - 7, y - 32, 1, 18, '#ff8a80'); R(g, x + 6, y - 28, 1, 14, '#ff8a80'); g.globalAlpha = 1; brdBit(g, x, y, (2 - s.life) * 15 + s.n * 1.7, 86 + 256); };
 SHOT_LOOKS.flapword = () => {};                                   // words are drawn after the light, see brdGlow
 // The floor turns over like a row of flaps: they are always there, 8 px apart, and stand up while the wave goes through.
 SHOT_LOOKS.floorflap = (g, s, x, y, t) => {
@@ -475,7 +475,7 @@ function brdGlow(g, st, cam, sc) {
   }
   for (let i = 0; i < st.shots.length; i++) {
     const s = st.shots[i], x = s.x * S;
-    if (s.type === 'flap') glow(g, x, s.y * S - 5, 15, '#ff4456', 0.28);
+    if (s.type === 'flap') { if (s.y < 129) glow(g, x, s.y * S - 5, 15, '#ff4456', 0.28); }
     else if (s.type === 'shade') { glow(g, x, 230, 38, '#ff3a4a', 0.2); brdShade(g, Math.round(x), s.vx, true, t, 0.95); }
     else if (s.type === 'wave') glow(g, x, 248, 30, '#ffb347', 0.35);
     else if (s.type === 'bubble') {

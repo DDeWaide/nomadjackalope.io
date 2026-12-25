@@ -15,66 +15,67 @@ const CROWD = { every: 10, col: 4, ring: 128, jerks: 4, touch: 0.078, back: 1.6,
 // in columns; EL since the last column; PX, PY him one step ago; BEAT until the next jerk; GO what is left of a jerk; BACK and READ
 // timers; MODE 0 nobody, 1 playing, 2 standing, 3 winding back; X, Y the first one; K his column; GAP, LAG and what they were made
 // for; NOM seconds a column takes at a run; SELF how often he has caught himself; WAY the ring, two numbers a column.
-const CS = 0, CHEAD = 1, CC0 = 2, CC1 = 3, CEL = 4, CPX = 5, CPY = 6, CBEAT = 7, CGO = 8, CBACK = 9, CREAD = 10, CMODE = 11, CX = 12, CY = 13, CK = 14, CGAP = 15, CLAG = 16, CKEY = 17, CNOM = 18, CSELF = 19, CWAY = 20;
-const CAIR = 1000;                                          // added to a height: he was in the air there
-function crowdSlot(c) { return CWAY + ((c & (CROWD.ring - 1)) << 1); }
-function crowdY(q, c) { const y = q[crowdSlot(c)]; return y > CAIR / 2 ? y - CAIR : y; }
+const CW_S = 0, CW_HEAD = 1, CW_C0 = 2, CW_C1 = 3, CW_EL = 4, CW_PX = 5, CW_PY = 6, CW_BEAT = 7, CW_GO = 8, CW_BACK = 9, CW_READ = 10, CW_MODE = 11, CW_X = 12, CW_Y = 13, CW_K = 14, CW_GAP = 15, CW_LAG = 16, CW_KEY = 17, CW_NOM = 18, CW_SELF = 19, CW_WAY = 20;
+const CW_AIR = 1000;                                          // added to a height: he was in the air there
+function crowdSlot(c) { return CW_WAY + ((c & (CROWD.ring - 1)) << 1); }
+function crowdY(q, c) { const y = q[crowdSlot(c)]; return y > CW_AIR / 2 ? y - CW_AIR : y; }
 function crowdT(q, c) { return q[crowdSlot(c) + 1]; }
 function crowdDoubled(t) { return Math.max(0, Math.floor(t / CROWD.every + 1e-6)); }
 
 // A new tape: flat ground to his left, him at its end.
 function crowdBlank(q, x, y) {
   const c = Math.floor(x / CROWD.col), from = c - 100;
-  for (let k = from; k <= c; k++) { const i = crowdSlot(k); q[i] = y; q[i + 1] = 10 + (k - from) * q[CNOM]; }
-  q[CC0] = from; q[CC1] = c; q[CEL] = 0; q[CPX] = x; q[CPY] = y; q[CK] = c;
+  for (let k = from; k <= c; k++) { const i = crowdSlot(k); q[i] = y; q[i + 1] = 10 + (k - from) * q[CW_NOM]; }
+  q[CW_C0] = from; q[CW_C1] = c; q[CW_EL] = 0; q[CW_PX] = x; q[CW_PY] = y; q[CW_K] = c;
   crowdHead(q, x);
-  q[CS] = q[CHEAD];
+  q[CW_S] = q[CW_HEAD];
 }
-function crowdHead(q, x) { q[CHEAD] = crowdT(q, q[CC1]) + clamp(x / CROWD.col - q[CC1], 0, 1) * q[CNOM]; }
-// Tape one step of him. A column takes as long as it took him, but no longer than a run or a clean jump would.
+function crowdHead(q, x) { q[CW_HEAD] = crowdT(q, q[CW_C1]) + clamp(x / CROWD.col - q[CW_C1], 0, 1) * q[CW_NOM]; }
+// Tape one step of him. A column takes as long as it took him, but no longer than a run or a clean jump would. The moment he
+// crosses its edge is worked out between two steps, or everybody behind him would shiver.
 function crowdTape(q, p, dt) {
-  const x0 = q[CPX], y0 = q[CPY], c = Math.floor(p.x / CROWD.col), nom = q[CNOM];
-  let c1 = q[CC1];
-  q[CEL] += dt;
+  const x0 = q[CW_PX], y0 = q[CW_PY], c = Math.floor(p.x / CROWD.col), nom = q[CW_NOM], c1 = q[CW_C1];
+  let done = 0;                                             // how much of this step is on the tape
   if (c > c1) {
     for (let k = c1 + 1; k <= c; k++) {
-      const y = y0 + (p.y - y0) * clamp((k * CROWD.col - x0) / ((p.x - x0) || 1), 0, 1), i = crowdSlot(k), rise = Math.abs(y - crowdY(q, k - 1));
+      const f = clamp((k * CROWD.col - x0) / ((p.x - x0) || 1), done, 1), y = y0 + (p.y - y0) * f, i = crowdSlot(k), rise = Math.abs(y - crowdY(q, k - 1));
       const t = crowdT(q, k - 1);
-      q[i] = y + (p.ground ? 0 : CAIR); q[i + 1] = t + clamp(q[CEL], nom * 0.6, Math.max(nom * 1.3, rise / 240));
-      q[CEL] = 0;
+      q[i] = y + (p.ground ? 0 : CW_AIR); q[i + 1] = t + clamp(q[CW_EL] + (f - done) * dt, nom * 0.6, Math.max(nom * 1.3, rise / 240));
+      q[CW_EL] = 0; done = f;
     }
-    q[CC1] = c;
-    if (q[CC0] < c - CROWD.ring + 2) q[CC0] = c - CROWD.ring + 2;
+    q[CW_C1] = c;
+    if (q[CW_C0] < c - CROWD.ring + 2) q[CW_C0] = c - CROWD.ring + 2;
   } else if (c < c1) {
-    if (c <= q[CC0]) { const s = q[CHEAD] - q[CS]; crowdBlank(q, p.x, p.y); q[CS] -= s; } else { q[CC1] = c; q[CEL] = nom; }
+    if (c <= q[CW_C0]) { const s = q[CW_HEAD] - q[CW_S]; crowdBlank(q, p.x, p.y); q[CW_S] -= s; } else { q[CW_C1] = c; q[CW_EL] = nom; }
   }
-  q[CPX] = p.x; q[CPY] = p.y;
+  q[CW_EL] += (1 - done) * dt;
+  q[CW_PX] = p.x; q[CW_PY] = p.y;
   crowdHead(q, p.x);
 }
 // Where is somebody who is s seconds along the way? Fills CROWD_AT; near = a column to start looking from. Returns the column.
 const CROWD_AT = { x: 0, y: 0, air: false, vy: 0 };
 function crowdAt(q, s, near) {
-  const A = CROWD_AT, c0 = q[CC0], c1 = q[CC1];
+  const A = CROWD_AT, c0 = q[CW_C0], c1 = q[CW_C1];
   let k = near < c0 ? c0 : (near > c1 ? c1 : near);
   while (k < c1 && crowdT(q, k + 1) <= s) k++;
   while (k > c0 && crowdT(q, k) > s) k--;
   const t = crowdT(q, k), y = crowdY(q, k), last = k >= c1;
-  const n = last ? q[CNOM] : crowdT(q, k + 1) - t, f = clamp((s - t) / n, 0, 1), y1 = last ? q[CPY] : crowdY(q, k + 1);
-  A.x = last ? Math.min(q[CPX], (k + f) * CROWD.col) : (k + f) * CROWD.col;
+  const n = last ? q[CW_NOM] : crowdT(q, k + 1) - t, f = clamp((s - t) / n, 0, 1), y1 = last ? q[CW_PY] : crowdY(q, k + 1);
+  A.x = last ? Math.min(q[CW_PX], (k + f) * CROWD.col) : (k + f) * CROWD.col;
   if (s < t) A.x -= (t - s) * PHYS.run;                       // before the beginning of the tape: straight on to the left
   A.y = y + (y1 - y) * f; A.vy = (y1 - y) / n;
-  A.air = Math.abs(A.vy) > 130 || (q[crowdSlot(k)] > CAIR / 2 && (last || q[crowdSlot(k + 1)] > CAIR / 2));
+  A.air = Math.abs(A.vy) > 130 || (q[crowdSlot(k)] > CW_AIR / 2 && (last || q[crowdSlot(k + 1)] > CW_AIR / 2));
   return k;
 }
 // The longer it goes on, the closer they run and the sooner they have him. Whoever gets caught a lot is given more time again:
 // two doublings back for a life, less than one for a hat. The headcount itself never goes down.
 function crowdPace(lv, st, q) {
-  const n = crowdDoubled(st.t), hot = lv.crowdHot && st.p.x > lv.crowdHot[0] && st.p.x < lv.crowdHot[1] ? 1 : 0, soft = 2 * st.deaths + Math.floor(q[CSELF] * 0.7), key = n * 200 + soft * 2 + hot;
-  if (q[CKEY] === key) return;
-  q[CKEY] = key;
+  const n = crowdDoubled(st.t), hot = lv.crowdHot && st.p.x > lv.crowdHot[0] && st.p.x < lv.crowdHot[1] ? 1 : 0, soft = 2 * st.deaths + Math.floor(q[CW_SELF] * 0.7), key = n * 200 + soft * 2 + hot;
+  if (q[CW_KEY] === key) return;
+  q[CW_KEY] = key;
   const k = Math.max(0, n - 1 - soft);
-  q[CGAP] = 1.1 + 3.4 * Math.pow(0.74, k); q[CLAG] = 0.46 + 0.22 * Math.pow(0.8, k);
-  if (hot) { q[CGAP] = Math.max(1, q[CGAP] * 0.72); q[CLAG] = 0.38; }
+  q[CW_GAP] = 1.1 + 3.4 * Math.pow(0.74, k); q[CW_LAG] = 0.46 + 0.22 * Math.pow(0.8, k);
+  if (hot) { q[CW_GAP] = Math.max(1, q[CW_GAP] * 0.72); q[CW_LAG] = 0.38; }
 }
 
 RULES.crowd = {
@@ -87,8 +88,8 @@ RULES.crowd = {
     if (k >= 0) lv.crowdLine = lv.thoughts.splice(k, 1)[0];
   },
   start(lv, st, hero) {
-    const q = st.x.crowd = new Float32Array(CWAY + CROWD.ring * 2);
-    q[CNOM] = CROWD.col / (PHYS.run * hero.speed); q[CKEY] = -1;
+    const q = st.x.crowd = new Float32Array(CW_WAY + CROWD.ring * 2);
+    q[CW_NOM] = CROWD.col / (PHYS.run * hero.speed); q[CW_KEY] = -1;
     crowdBlank(q, st.p.x, st.p.y); crowdPace(lv, st, q);
   },
   before(lv, st, inp, dt) {                                 // belts carry whoever stands on them
@@ -100,37 +101,37 @@ RULES.crowd = {
     if (!solidT(tileAt(lv, Math.floor((x + b * PW / 2) / TILE), Math.floor((p.y - 1) / TILE)))) p.x = x;
   },
   after(lv, st, inp, dt) {
-    const q = st.x.crowd, p = st.p, n = crowdDoubled(st.t), was = q[CHEAD];
+    const q = st.x.crowd, p = st.p, n = crowdDoubled(st.t), was = q[CW_HEAD];
     if (st.done) return;
     crowdTape(q, p, dt);
     crowdPace(lv, st, q);
     if (n > crowdDoubled(st.t - dt)) {
       emit(st, 'heads', p.x, p.y, n);
-      if (n === 1) { q[CS] = q[CHEAD] - q[CLAG] - 0.9; q[CBEAT] = q[CGAP] / CROWD.jerks; }          // the first one comes in from the left
+      if (n === 1) { q[CW_S] = q[CW_HEAD] - q[CW_LAG] - 0.9; q[CW_BEAT] = q[CW_GAP] / CROWD.jerks; }          // the first one comes in from the left
     }
-    if (n < 1) return;
     this.safe(lv, st);
-    const lag = q[CLAG], want = q[CHEAD] - lag, beat = q[CGAP] / CROWD.jerks, got = q[CHEAD] - was, runs = got >= 0.5 * dt;
-    if (q[CBACK] > 0) {                                      // winding back, then for a moment nothing
-      const d = Math.min(q[CBACK], dt * CROWD.wind);
-      q[CBACK] -= d; q[CS] -= d; q[CMODE] = 3; q[CBEAT] = beat; q[CGO] = 0;
-    } else if (q[CREAD] > 0) { q[CREAD] -= dt; q[CMODE] = 2; q[CBEAT] = beat; q[CGO] = 0; }
-    else if (want > q[CS] + (runs ? 1e-4 : 0.02)) {          // he runs, or they still have to come up: the tape plays, a little faster when it is behind
-      q[CS] = Math.min(want, q[CS] + dt * (1 + clamp((want - q[CS]) * 1.3, 0, 0.75))); q[CMODE] = 1; q[CBEAT] = beat; q[CGO] = 0;
+    if (n < 1) return;
+    const lag = q[CW_LAG], want = q[CW_HEAD] - lag, beat = q[CW_GAP] / CROWD.jerks, got = q[CW_HEAD] - was, runs = got >= 0.5 * dt;
+    if (q[CW_BACK] > 0) {                                      // winding back, then for a moment nothing
+      const d = Math.min(q[CW_BACK], dt * CROWD.wind);
+      q[CW_BACK] -= d; q[CW_S] -= d; q[CW_MODE] = 3; q[CW_BEAT] = beat; q[CW_GO] = 0;
+    } else if (q[CW_READ] > 0) { q[CW_READ] -= dt; q[CW_MODE] = 2; q[CW_BEAT] = beat; q[CW_GO] = 0; }
+    else if (want > q[CW_S] + (runs ? 1e-4 : 0.02)) {          // he runs, or they still have to come up: the tape plays, a little faster when it is behind
+      q[CW_S] = Math.min(want, q[CW_S] + dt * (1 + clamp((want - q[CW_S]) * 1.3, 0, 0.75))); q[CW_MODE] = 1; q[CW_BEAT] = beat; q[CW_GO] = 0;
     } else {
-      q[CMODE] = 2;
-      if (!runs && got > 0) q[CS] += got;                    // a moving walkway carries all of them
-      if (q[CGO] > 0) { const d = Math.min(q[CGO], dt * 1.15); q[CS] += d; q[CGO] -= d; }
-      if (!runs && p.inv <= 0 && p.stun <= 0 && (q[CBEAT] -= dt) <= 0) {      // he does not get on: closer
-        q[CBEAT] += beat; q[CGO] += (lag - CROWD.touch) / CROWD.jerks;
-        emit(st, 'jerk', q[CX], q[CY], Math.round(CROWD.jerks * (1 - (q[CHEAD] - q[CS] - q[CGO] - CROWD.touch) / (lag - CROWD.touch))));
+      q[CW_MODE] = 2;
+      if (!runs && got > 0) q[CW_S] += got;                    // a moving walkway carries all of them
+      if (q[CW_GO] > 0) { const d = Math.min(q[CW_GO], dt * 1.15); q[CW_S] += d; q[CW_GO] -= d; }
+      if (!runs && p.inv <= 0 && p.stun <= 0 && (q[CW_BEAT] -= dt) <= 0) {      // he does not get on: closer
+        q[CW_BEAT] += beat; q[CW_GO] += (lag - CROWD.touch) / CROWD.jerks;
+        emit(st, 'jerk', q[CW_X], q[CW_Y], Math.round(CROWD.jerks * (1 - (q[CW_HEAD] - q[CW_S] - q[CW_GO] - CROWD.touch) / (lag - CROWD.touch))));
       }
     }
-    if (q[CS] > q[CHEAD]) q[CS] = q[CHEAD];
-    q[CK] = crowdAt(q, q[CS], q[CK]); q[CX] = CROWD_AT.x; q[CY] = CROWD_AT.y;
-    if (q[CMODE] !== 3 && p.dead <= 0 && overlap(p.x, p.y, PW, PH, q[CX], q[CY], 8, 18) && (p.frenzy > 0 || hurtPlayer(lv, st, 1, p.x - 6, 'himself'))) {
-      q[CBACK] = CROWD.back; q[CREAD] = 0; q[CMODE] = 3; q[CSELF]++;
-      emit(st, 'himself', q[CX], q[CY]);
+    if (q[CW_S] > q[CW_HEAD]) q[CW_S] = q[CW_HEAD];
+    q[CW_K] = crowdAt(q, q[CW_S], q[CW_K]); q[CW_X] = CROWD_AT.x; q[CW_Y] = CROWD_AT.y;
+    if (q[CW_MODE] !== 3 && p.dead <= 0 && overlap(p.x, p.y, PW, PH, q[CW_X], q[CW_Y], 8, 18) && (p.frenzy > 0 || hurtPlayer(lv, st, 1, p.x - 6, 'himself'))) {
+      q[CW_BACK] = CROWD.back; q[CW_READ] = 0; q[CW_MODE] = 3; q[CW_SELF]++;
+      emit(st, 'himself', q[CW_X], q[CW_Y]);
     }
   },
   // The blocks this rule brings are safe ground as well: after a fall he should not start before the plane again.
@@ -140,23 +141,23 @@ RULES.crowd = {
   },
   // He was put somewhere else. After a fall the tape is cut at that place, after a new start it is blank.
   moved(lv, st, why) {
-    const q = st.x.crowd, p = st.p, c = Math.floor(p.x / CROWD.col), old = q[CHEAD] - q[CS];
-    q[CREAD] = q[CGO] = 0; q[CMODE] = 3;
-    if (why === 'fall' && c > q[CC0] + 60 && c <= q[CC1] && Math.abs(crowdY(q, c) - p.y) < 4) {
-      const s = q[CS];
-      q[CC1] = c; q[CPX] = p.x; q[CPY] = p.y; q[CEL] = 0; crowdHead(q, p.x);
-      q[CS] = Math.min(s, q[CHEAD] - 0.25); q[CBACK] = CROWD.back;
+    const q = st.x.crowd, p = st.p, c = Math.floor(p.x / CROWD.col), old = q[CW_HEAD] - q[CW_S];
+    q[CW_READ] = q[CW_GO] = 0; q[CW_MODE] = 3;
+    if (why === 'fall' && c > q[CW_C0] + 60 && c <= q[CW_C1] && Math.abs(crowdY(q, c) - p.y) < 4) {
+      const s = q[CW_S];
+      q[CW_C1] = c; q[CW_PX] = p.x; q[CW_PY] = p.y; q[CW_EL] = 0; crowdHead(q, p.x);
+      q[CW_S] = Math.min(s, q[CW_HEAD] - 0.25); q[CW_BACK] = CROWD.back;
       return;
     }
     crowdBlank(q, p.x, p.y);
-    q[CS] = q[CHEAD] - Math.max(old, q[CLAG] + CROWD.back); q[CBACK] = why === 'fall' ? 0.6 : 1.5;
+    q[CW_S] = q[CW_HEAD] - Math.max(old, q[CW_LAG] + CROWD.back); q[CW_BACK] = why === 'fall' ? 0.6 : 1.5;
   },
   // A printout in the face of the first one: he stops to read it. Of course he does.
   shot(lv, st, s) {
     const q = st.x.crowd;
-    if (st.t < CROWD.every || q[CMODE] === 3 || q[CREAD] > 0 || !overlap(s.x, s.y, 6, 6, q[CX], q[CY], 14, 22)) return false;
-    q[CREAD] = CROWD.read;
-    emit(st, 'reads', q[CX], q[CY]); addScore(st, 50, q[CX], q[CY] - 26);
+    if (st.t < CROWD.every || q[CW_MODE] === 3 || q[CW_READ] > 0 || !overlap(s.x, s.y, 6, 6, q[CW_X], q[CW_Y], 14, 22)) return false;
+    q[CW_READ] = CROWD.read;
+    emit(st, 'reads', q[CW_X], q[CW_Y]); addScore(st, 50, q[CW_X], q[CW_Y] - 26);
     return true;
   },
 };
@@ -184,7 +185,7 @@ function crowdSheet(name, k) {
 }
 function crowdSpan(n) { return Math.max(crowdDrawn(n) * CROWD_GAP[Math.min(8, n + 1)], CROWD_MASS[Math.min(8, n)] * 0.046 + 0.12); }      // seconds from the first to the last
 function crowdLaps(n) { return n > 4 ? 2 : 1; }               // how often that row goes through the door at the end
-function crowdInto(q, s, n) { const k = s > q[CHEAD] ? Math.floor((s - q[CHEAD]) / crowdSpan(n)) + 1 : 0; return k && k < crowdLaps(n) ? s - k * crowdSpan(n) : s; }
+function crowdInto(q, s, n) { const k = s > q[CW_HEAD] ? Math.floor((s - q[CW_HEAD]) / crowdSpan(n)) + 1 : 0; return k && k < crowdLaps(n) ? s - k * crowdSpan(n) : s; }
 function crowdDrawn(n) { return n < 1 ? 0 : Math.min(CROWD.draw + 1, Math.pow(2, n) - 1); }
 function crowdRow(i, n) { return n < 3 ? 0 : (n < 4 ? i % 2 : i % 3); }       // which of the three rows number i runs in
 function crowdBehind(i, n) {                                // seconds behind the first one; the order is never quite even
@@ -201,9 +202,9 @@ const CROWD_POSE = { anim: 'run', frame: 0, t: 0 };
 function crowdPose(q, first, t) {                           // of whoever crowdAt was asked for last
   const A = CROWD_AT, P = CROWD_POSE;
   P.t = 0;
-  if (first && q[CREAD] > 0) { P.anim = 'idle'; P.frame = undefined; P.t = t; }
+  if (first && q[CW_READ] > 0) { P.anim = 'idle'; P.frame = undefined; P.t = t; }
   else if (A.air) { P.anim = A.vy < 40 ? 'jump' : 'fall'; P.frame = A.vy < 40 ? (A.vy < -70 ? 0 : 1) : (A.x >> 4) & 1; }
-  else if (first && q[CMODE] === 2 && q[CHEAD] - q[CS] < q[CLAG] * 0.62) { P.anim = 'toss'; P.frame = 1; }          // he can nearly touch himself
+  else if (first && q[CW_MODE] === 2 && q[CW_HEAD] - q[CW_S] < q[CW_LAG] * 0.62) { P.anim = 'toss'; P.frame = 1; }          // he can nearly touch himself
   else { P.anim = 'run'; P.frame = mod(Math.floor(A.x * S / 14.5), 8); }
   return P;
 }
@@ -213,15 +214,16 @@ const CROWD_MAX = 40, CROWD_COLS = new Int32Array(CROWD_MAX), CROWD_X = new Int3
 function crowdWhere(scene, st, cam, t) {
   const C = scene.crowd, q = st.x.crowd, n = C.n, name = heroArt(), count = crowdDrawn(n), m = Assets.meta(name), exit = scene.lv.exit ? scene.lv.exit.x : 1e9, mass = CROWD_MASS[Math.min(8, n)];
   C.x0 = 1e9; C.x1 = -1e9; C.y0 = 1e9; C.y1 = -1e9;
-  if (!count || C.out > 0.999 || !hasSheet(name) || (q[CX] * S - cam < -70 && !C.go)) return false;
+  if (!count || C.out > 0.999 || !hasSheet(name) || (q[CW_X] * S - cam < -70 && !C.go)) return false;
+  const hx = Math.round(st.p.x * S) - cam;                  // counted from him, and both rounded alike: at a run nobody trembles
   for (let k = 0; k < 16 + mass; k++) {
     if (k === count) k = 16;
     if (k >= 16 + mass) break;
-    const j = k - 16, s0 = q[CS] + C.go - (k < 16 ? crowdPlace(C, k) : 0.1 + j * 0.046 + hash01(j * 7 + 2) * 0.04), s = C.go ? crowdInto(q, s0, n) : s0;
+    const j = k - 16, s0 = q[CW_S] + C.go - (k < 16 ? crowdPlace(C, k) : 0.1 + j * 0.046 + hash01(j * 7 + 2) * 0.04), s = C.go ? crowdInto(q, s0, n) : s0;
     CROWD_COLS[k] = crowdAt(q, s, CROWD_COLS[k]);
-    const x = Math.round(CROWD_AT.x * S - cam), y = Math.round(CROWD_AT.y * S) - (k < 16 ? crowdRow(k, n) * 3 : 8 + Math.round(hash01(j * 5 + 1) * 12));
+    const x = hx - Math.round((st.p.x - CROWD_AT.x) * S), y = Math.round(CROWD_AT.y * S) - (k < 16 ? crowdRow(k, n) * 3 : 8 + Math.round(hash01(j * 5 + 1) * 12));
     CROWD_X[k] = x; CROWD_Y[k] = y; CROWD_F[k] = -1;
-    if (x < -44 || CROWD_AT.x > exit || (C.go && s > q[CHEAD])) continue;
+    if (x < -44 || CROWD_AT.x > exit || (C.go && s > q[CW_HEAD])) continue;
     const P = crowdPose(q, k === 0, t);
     CROWD_F[k] = animFrame(m, P.anim, P.t, P.frame);
     if (x < C.x0) C.x0 = x; if (x > C.x1) C.x1 = x; if (y < C.y0) C.y0 = y; if (y > C.y1) C.y1 = y;
@@ -243,7 +245,7 @@ function crowdPaint(g, scene, st, cam, t) {
     if (crowdRow(i, n) !== row || CROWD_F[i] < 0) continue;
     const x = CROWD_X[i], y = CROWD_Y[i], light = (n > 1 && C.nT < 0.16 && i >= crowdDrawn(n - 1)) || (C.go && exit - x < 18);        // new, or one step before the door: only light
     crowdCell(g, light ? Assets.flat(name, '#ffffff') : crowdSheet(name, Math.min(3, (i ? (i < 5 ? 1 : (i < 10 ? 2 : 3)) : 0) + row)), m, i);
-    if (!i && q[CREAD] > 0) { R(g, x + 7, y - 39, 9, 11, '#0a0814'); R(g, x + 8, y - 38, 7, 9, '#efe6cf'); for (let k = 0; k < 3; k++) R(g, x + 9, y - 36 + k * 2, 5 - (k & 1), 1, '#8d8468'); }
+    if (!i && q[CW_READ] > 0) { R(g, x + 7, y - 39, 9, 11, '#0a0814'); R(g, x + 8, y - 38, 7, 9, '#efe6cf'); for (let k = 0; k < 3; k++) R(g, x + 9, y - 36 + k * 2, 5 - (k & 1), 1, '#8d8468'); }
   }
 }
 // While the tape does not run they are painted on the layer first, and that is laid down in torn strips.
@@ -400,12 +402,12 @@ RULES.crowd.view = {
     });
   },
   update(scene, dt) {
-    const C = scene.crowd, st = scene.st, q = st.x.crowd, p = st.p, n = crowdDoubled(st.t), far = q[CHEAD] - q[CS] - q[CLAG];
+    const C = scene.crowd, st = scene.st, q = st.x.crowd, p = st.p, n = crowdDoubled(st.t), far = q[CW_HEAD] - q[CW_S] - q[CW_LAG];
     if (!C) return;
     C.nT += dt; C.jerkT += dt; C.touchT += dt; C.clock += dt; C.beat = Math.floor(C.clock * 14);
     if (C.n !== n && !st.done) { C.n = n; C.nT = 0; flapTo(C, flapText(Math.pow(2, n))); }
-    C.tear = q[CMODE] === 3 ? 11 : (C.nT < 0.3 && n > 1 ? 7 : (q[CMODE] === 2 && n > 0 && !st.done ? (C.jerkT < 0.14 ? 8 : 2.6) : 0));
-    const near = n < 1 ? 0 : clamp(1.15 - far, 0, 1), hot = q[CMODE] === 2 && n > 0 && !st.done && !(q[CREAD] > 0) ? clamp(1 - (q[CHEAD] - q[CS] - CROWD.touch) / (q[CLAG] - CROWD.touch), 0, 1) : 0;
+    C.tear = q[CW_MODE] === 3 ? 11 : (C.nT < 0.3 && n > 1 ? 7 : (q[CW_MODE] === 2 && n > 0 && !st.done ? (C.jerkT < 0.14 ? 8 : 2.6) : 0));
+    const near = n < 1 ? 0 : clamp(1.15 - far, 0, 1), hot = q[CW_MODE] === 2 && n > 0 && !st.done && !(q[CW_READ] > 0) ? clamp(1 - (q[CW_HEAD] - q[CW_S] - CROWD.touch) / (q[CW_LAG] - CROWD.touch), 0, 1) : 0;
     C.heat += (hot - C.heat) * Math.min(1, dt * (hot > C.heat ? 14 : 5));
     if (!st.done) C.shift += (CROWD_SHIFT[Math.min(8, n)] * (0.35 + 0.65 * near) - C.shift) * Math.min(1, dt * 1.3);
     flapStep(C, dt);
@@ -414,13 +416,13 @@ RULES.crowd.view = {
     if (p.dead > 0) C.tear = Math.min(C.tear, 3);
     if (n < 1 || p.dead > 0) return;
     // their feet, all of them at once: heard from the first one on, felt from the second doubling on
-    const f = Math.floor(q[CX] * S / 14.5);
+    const f = Math.floor(q[CW_X] * S / 14.5);
     if (f !== C.foot) {
       C.foot = f;
-      if (q[CMODE] === 1 && (f & 3) === 1 && near > 0.2) {
+      if (q[CW_MODE] === 1 && (f & 3) === 1 && near > 0.2) {
         sfx('step_' + scene.surface, { vol: 0.3 + 0.35 * near, pan: -0.45, rate: 0.82 });
         if (n > 1) kick(0.5 + 0.2 * Math.min(7, n - 1), 0.12);
-        if (n > 2 && !REDUCED) fx('dust', q[CX] * S - hash01(f) * 90, q[CY] * S - 1, { n: 1 + (n > 4 ? 1 : 0), pow: 0.7, dir: -1, col: SURFACE.tile.col });
+        if (n > 2 && !REDUCED) fx('dust', q[CW_X] * S - hash01(f) * 90, q[CW_Y] * S - 1, { n: 1 + (n > 4 ? 1 : 0), pow: 0.7, dir: -1, col: SURFACE.tile.col });
       }
     }
     const c = SFX.clips && SFX.clips.crowd;                  // the murmur
@@ -433,7 +435,7 @@ RULES.crowd.view = {
     if (!A.hide) { A.pose = 'run'; A.poseF = Math.floor(scene.endT * 14) % 8; A.poseT = 0; A.ox = (x - st.p.x) * S * k; if (k >= 1) { A.hide = true; flash('#9fc0ff', 0.2, 0.15); fx('ring', x * S, st.p.y * S - 30, { r: 40, col: '#9fc0ff' }); } }
     if (scene.endT < 0.3) return;
     C.go += dt * 1.6; C.tear = 0;
-    const heads = Math.pow(2, C.n), wait = q[CHEAD] - q[CS] - 0.05, in1 = clamp((C.go - wait) / (crowdSpan(C.n) * crowdLaps(C.n) - 0.06), 0, 1), nth = Math.floor(in1 * 12);
+    const heads = Math.pow(2, C.n), wait = q[CW_HEAD] - q[CW_S] - 0.05, in1 = clamp((C.go - wait) / (crowdSpan(C.n) * crowdLaps(C.n) - 0.06), 0, 1), nth = Math.floor(in1 * 12);
     if (nth === C.nth) return;
     C.nth = nth; flapTo(C, flapText(Math.floor(heads * (1 - in1))), true); C.out = in1;
     if (nth) { fx('ring', x * S, st.p.y * S - 30, { r: 24 + (nth % 3) * 9, col: '#7fb0ff' }); fx('star', x * S, st.p.y * S - 26, { n: 3, col: ['#ffffff', '#9fc8ff'] }); kick(1.4, 0.1); sfx('step_' + scene.surface, { vol: 0.8, rate: 0.85 + in1 * 0.5 }); }
@@ -457,7 +459,8 @@ RULES.crowd.view = {
       case 'himself':
         C.touchT = 0; C.jerkT = 9;
         Post.glitch(1, 0.4); sfx('glitch', { vol: 1.2 });
-        if (q[CSELF] > 1) Pops.pop(x, y - 64, CROWD_SORRY[q[CSELF] % CROWD_SORRY.length], '#a9cfff', 0); else scene.shout('I CAUGHT ME.', RED, 2, null, 'ONLY WHEN I STOP.');
+        if (st.p.dead > 0) return true;
+        if (q[CW_SELF] > 1) Pops.pop(x, y - 64, CROWD_SORRY[q[CW_SELF] % CROWD_SORRY.length], '#a9cfff', 0); else scene.shout('I CAUGHT ME.', RED, 2, null, 'ONLY WHEN I STOP.');
         return true;
       case 'reads': sfx('page', { pan: -0.4 }); fx('paper', x, y - 34, { n: 3, pow: 0.4 }); Pops.pop(x, y - 60, 'HMM. GO ON.', PAPER, 0); return true;
       default: return false;
@@ -492,7 +495,7 @@ RULES.crowd.view = {
   light(L, lv, st, cam, t, scene) {
     const C = scene.crowd, q = st.x.crowd;
     if (st.p.dead <= 0 && C.n) Light.point(st.p.x * S - cam, st.p.y * S - 28, 120, '#ffcf96', 0.4);          // he is the warm one
-    if (C.on) { const x = q[CX] * S - cam, y = q[CY] * S - 26; Light.point(x, y, 96, C.heat > 0.5 ? '#ffa9a9' : '#a9c6ff', 0.5); Light.point(x - 70, y - 4, 190, '#6f93e6', 0.3 + 0.05 * Math.min(6, C.n)); }
+    if (C.on) { const x = q[CW_X] * S - cam, y = q[CW_Y] * S - 26; Light.point(x, y, 96, C.heat > 0.5 ? '#ffa9a9' : '#a9c6ff', 0.5); Light.point(x - 70, y - 4, 190, '#6f93e6', 0.3 + 0.05 * Math.min(6, C.n)); }
     for (let i = 0; i < C.signs.length; i++) Light.point(C.signs[i].x - cam, 72, 90, '#ffb347', 0.5);
     for (let i = 0; i < lv.gate.length; i++) { const b = lv.gate[i]; if (b[3] !== GROUND_ROW) continue; for (let x = b[1] * TPX + 40; x < b[2] * TPX; x += 120) Light.point(x - cam, GROUND_Y - 6, 110, '#ffcf8a', 0.42); }
   },

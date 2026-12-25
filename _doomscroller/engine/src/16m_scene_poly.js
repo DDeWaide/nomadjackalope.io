@@ -522,7 +522,7 @@ PolyScene.prototype.draw = function (ctx) {
   this.drawNote(ctx);
   if (this.cap && this.noteT <= 0) this.cap.draw(ctx);
   if (this.clean > 0 && st.done) txt(ctx, 'NOT ONE MISTAKE. +500', W / 2, 294, 'body', maBlink(8) ? '#ffffff' : GOLD, { align: 'c', outline: '#07060c' });
-  drawHud(ctx, { hp: st.hp, maxHp: st.maxHp, score: ((G.run && G.run.score) || 0) + st.score, facts: maFactsFound(this.def), factsTotal: (this.def.facts || []).length, right: st.seen ? 'Q ' + Math.min(all, st.kos + st.trues + (st.phase === 'act' || st.done ? 0 : 1)) + '/' + all : '' });
+  drawHud(ctx, { hp: st.hp, maxHp: st.maxHp, score: ((G.run && G.run.score) || 0) + st.score, facts: maFactsFound(this.def), factsTotal: (this.def.facts || []).length, right: st.seen ? 'Q ' + Math.min(all, st.kos + st.trues + (st.phase === 'act' || st.done || (st.phase === 'rest' && !st.card) ? 0 : 1)) + '/' + all : '' });
   this.drawLamps(ctx);
   if (this.cleared > 0) drawClear(ctx, this.cleared, [['FACTS', maFactsFound(this.def) + '/' + (this.def.facts || []).length], ['LIES CAUGHT', st.kos + '/' + this.cfg.rounds.filter((d) => d.lie).length], ['BEST STREAK', st.best], ['MISTAKES', st.slips], ['TIME', fmtTime(this.time)]]);
   if (G.paused) drawPauseMenu(ctx);

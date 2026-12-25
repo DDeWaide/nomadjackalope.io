@@ -109,8 +109,13 @@ function stepScreens(lv, st, inp, dt, def) {
     if (b.t > 0.85 + count * gap + 0.2) { b.taunt++; scrNext(b, 'idle'); }
   } else if (b.state === 'germs') {
     if (b.n === 0 && b.t > 0.75) {
-      const n = ph === 0 ? 1 : 2, from = b.seq % 2 ? 3 : 5, s = p.x < VW / 2 ? 1 : -1, at = [[s * 58, 82], [-s * 44, 62]];
-      for (let i = 0; i < n; i++) { const q = SCR[i ? 8 - from : from], e = makeEnemy(def.summon || 'orb', q.x, q.y - 8); e.tx = clamp(p.x + at[i][0], 24, VW - 24); e.ty = at[i][1]; e.life = 7; st.ents.push(e); emit(st, 'summon', q.x, q.y - 14, i ? 8 - from : from); }
+      const n = ph === 0 ? 1 : 2, s = p.x < VW / 2 ? 1 : -1, at = [[s * 58, 82], [-s * 44, 62]];
+      let q = b.seq % 2 ? 3 : 5;
+      for (let i = 0; i < n; i++) {                                  // out of a screen that is still alive
+        for (let k = 0; k < 9 && scrDark(b, q); k++) q = (q + 2) % 9;
+        const e = makeEnemy(def.summon || 'orb', SCR[q].x, SCR[q].y - 8);
+        e.tx = clamp(p.x + at[i][0], 24, VW - 24); e.ty = at[i][1]; e.life = 7; st.ents.push(e); emit(st, 'summon', SCR[q].x, SCR[q].y - 14, q); q = (q + 2) % 9;
+      }
       b.n = 1;
     }
     if (b.t > 1.7) scrNext(b, 'idle');

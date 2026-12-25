@@ -14,7 +14,7 @@ const FRZ_ROOF = 36;                                             // where the ti
 const FRZ_FLY = 0.94, FRZ_ARC = 66;                              // the leap: seconds in the air and how high
 const FRZ_MOVES = [['hop', 'words', 'peas', 'cross', 'slam'], ['slam', 'peas', 'words', 'cross', 'hop'], ['cross', 'peas', 'slam', 'hop', 'words']];
 const FRZ_TELL = { hop: 0.8, words: 0.85, cross: 0.95, slam: 0.9, peas: 1.15 };          // how long it announces each move, seconds
-const FRZ_HOPS = [1, 2, 3], FRZ_PEAS = [2, 3, 3];
+const FRZ_HOPS = [1, 2, 3], FRZ_PEAS = [2, 2, 3], FRZ_THAW = 7.5;             // small hops in a row, bags of peas, and how long a bag lasts before it is soup
 const FRZ_JAM = [2.5, 2.2, 1.95];                                // how long the lid stays jammed, in each third of the fight
 const FRZ_SULK = 2.7;                                            // how long it sulks after every third hit
 // After the last hit, in seconds: it rattles, its motor dies (hush), a fact is read (card), something under it gives way and the lid falls
@@ -101,7 +101,7 @@ function stepFreezer(lv, st, inp, dt, def) {
     const count = FRZ_PEAS[ph], gap = 0.24;
     if (b.n < count && b.t > b.wait + b.n * gap) {
       const e = makeEnemy(def.summon || 'peas', b.x + b.dir * 22, b.y - 30);
-      e.air = true; e.dir = b.dir; e.vx = b.dir * (62 + b.n * 34); e.vy = -190 - b.n * 26; e.life = 9;
+      e.air = true; e.dir = b.dir; e.vx = b.dir * (62 + b.n * 34); e.vy = -190 - b.n * 26; e.life = FRZ_THAW;
       st.ents.push(e); b.n++; emit(st, 'spit', b.x + b.dir * 24, b.y - 32, b.dir);
     }
     if (b.t > b.wait + count * gap + 0.75) frzGo(b, 'idle');
@@ -111,7 +111,7 @@ function stepFreezer(lv, st, inp, dt, def) {
   b.h = b.state === 'dizzy' ? FRZ_GAPE : FRZ_H;
   if (p.dead <= 0 && overlap(p.x, p.y, PW, PH, b.x, b.y, b.w, b.h)) {
     const side = b.air ? (p.x < b.x ? -1 : 1) : (b.x > 120 ? -1 : 1);
-    if (p.y < b.y - b.h + 13) {
+    if (p.y < b.y - 25) {
       if (!damageBoss(st, 1)) emit(st, 'lidhop', p.x, p.y);
       p.vy = -255; p.jumping = false; p.ground = false; p.vx = side * 95;
       emit(st, 'stomp', p.x, b.y - b.h, st.sim ? null : { type: 'boss', combo: 0, dir: p.face });
