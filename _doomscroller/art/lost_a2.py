@@ -654,6 +654,52 @@ def blocks():
     return out
 
 
+PALM = [(15, 21, 5, 17), (15, 21, 9, 15), (15, 21, 10, 24), (15, 21, 14, 14), (15, 21, 20, 14), (15, 21, 23, 18), (15, 21, 22, 25)]          # its leaves: from the crown to the tip
+
+
+def ad(sheet, box):
+    """What hangs in the light box: a holiday, faded, with nobody in it. Without it the box looked like a door to somewhere."""
+    x0, y0 = box[0] + 8, box[1] + 8
+    w, h = 24, 69
+    tubes = oklab(sheet[y0:y0 + h, x0:x0 + w, :3])[..., 0]
+    tubes = 0.72 + 0.42 * (tubes - tubes.min()) / (np.ptp(tubes) + 1e-6)              # the lamps behind it are still to be seen
+    bands = [(0, "1c5872"), (9, "2b7c8e"), (17, "5a9f9b"), (24, "b9a27c"), (29, "eba05c"), (35, "1d6c88"), (41, "17566f"), (47, "dceee8"), (49, "deb474"), (57, "c49158")]
+    bay = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
+    pic = np.zeros((h, w, 3), np.float32)
+    for y in range(h):
+        k = max(i for i, b in enumerate(bands) if b[0] <= y)
+        for x in range(w):
+            up = bands[k + 1][0] - y if k + 1 < len(bands) else 99
+            pic[y, x] = hx(bands[k + 1][1] if k < 4 and up <= 4 and bay[y % 4, x % 4] > up / 4 else bands[k][1])
+    for y in range(24, 35):                                                 # a low sun and its road on the water
+        for x in range(w):
+            d = np.hypot(x - 7.5, y - 32)
+            if d < 6.6:
+                pic[y, x] = hx("fff0c4" if d < 4.4 else "ffd68a")
+    for y in range(35, 47):
+        r = (6 - (y - 35) * 0.3) * (0.5 if y % 2 else 1)
+        pic[y, max(0, int(8 - r)):int(8 + r)] = hx("ffc878")
+    for t in np.linspace(0, 1, 60):                                         # a palm that leans out of the picture
+        x, y = 19.5 - 5 * np.sin(t * 1.5), 62 - 41 * t
+        pic[int(y), int(x):int(x) + (2 if t < 0.55 else 1)] = hx("2a2c34")
+    for ax, ay, bx, by in PALM:
+        for t in np.linspace(0, 1, 24):
+            x, y = ax + (bx - ax) * t, ay + (by - ay) * t - 3.2 * np.sin(t * 3.1)
+            for yy in (int(round(y)), int(round(y)) + (1 if 0.2 < t < 0.85 else 0)):
+                if 0 <= int(round(x)) < w and 0 <= yy < h:
+                    pic[yy, int(round(x))] = hx("1f3a34" if t < 0.6 else "2f5a48")
+    for i in range(9):                                                      # one empty deck chair
+        pic[60 - i, 3 + i // 2:6 + i // 2] = hx("d24a40" if i % 4 < 2 else "f0e4cc")
+    pic[60:62, 3:12] = hx("d24a40")
+    pic[61, 6:9] = hx("f0e4cc")
+    for x, y in ((3, 62), (3, 63), (10, 62), (11, 63)):
+        pic[y, x] = hx("4a3428")
+    pic[0] *= 0.6
+    pic[:, 0] *= 0.7
+    pic[:, -1] *= 0.7
+    sheet[y0:y0 + h, x0:x0 + w, :3] = np.round(np.clip(pic * 0.86 * np.round(tubes[..., None] * 8) / 8 + 0.03, 0, 1) * 31) / 31
+
+
 def props():
     done, at = {}, {}
     for nm, (q, h) in prop_pictures().items():
@@ -696,6 +742,7 @@ def props():
         x += w + 2
         shelf = max(shelf, h)
     sheet = sheet[:y + shelf]
+    ad(sheet, meta["lightbox"])
     order = [k for r in PROPS for k, _ in r if k not in ELSEWHERE] + list(at)
     save(sheet, "props_gate", {"type": "parts", "parts": {k: meta[k] for k in order}})
     see(sheet, "props", 3, "2b3a55")

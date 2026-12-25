@@ -308,8 +308,8 @@ function coOn(sc, e) {
     default: return false;
   }
 }
-function coWin(sc, x, y, pts, m) {                                     // a right call: the points, and the chain
-  sc.pops.pop(x, y, '+' + pts, GOLD); sc.multT = 0;
+function coWin(sc, x, y, pts, m, px) {                                 // a right call: the points, and the chain. They rise beside the label (px): on it they would lie over the next sentence
+  sc.pops.pop(px, 126, '+' + pts, GOLD); sc.multT = 0;
   if (m > 1) { sfx('combo', { rate: 0.9 + m * 0.1, vol: 0.7 }); fx('gold', x, y + 16, { n: 4 + m * 4 }); }
 }
 const CO_HIT = 0.13, CO_OFF = 0.26;                                   // the line reaches the barcode; the thing leaves the belt
@@ -318,7 +318,7 @@ function coBeep(sc, b) {
   b.hit = true;
   if (!b.good) { sc.sting(); return; }
   descSfx(['beep', 'select']); kick(2 + b.m * 0.5, 0.12); hitStop(0.03); sc.co.ok = 0.45;
-  coWin(sc, P.cx + 88, P.cy + 22, b.pts, b.m);
+  coWin(sc, P.cx + 88, P.cy + 22, b.pts, b.m, P.bag[0] + P.bag[2] / 2 + 2);
 }
 function coPuffAt(c, x, y, vx, vy, l, a) { if (c.puffs.length > 36) c.puffs.shift(); c.puffs.push({ x: x, y: y, vx: vx, vy: vy, t: 0, l: l, a: a, v: ++c.seq % 3 }); }
 function coAnim(sc, dt) {
@@ -357,7 +357,7 @@ function coVoid(sc, dt) {                                              // B: the
   const c = sc.co, B = c.P.bin, s = c.slip;
   if (s) {
     s.t += dt;
-    if (!s.on && s.t > 0.12) { s.on = true; kick(3, 0.2); if (s.good) coWin(sc, 158, 104, s.pts, s.m); else sc.sting(); }
+    if (!s.on && s.t > 0.12) { s.on = true; kick(3, 0.2); if (s.good) coWin(sc, 158, 104, s.pts, s.m, B[0] + B[2] / 2 - 2); else sc.sting(); }
     if (s.good && !s.in && s.t > 0.55) {
       s.in = true; sc.heap++; sc.heapT = 0; c.steam = 1; kick(2, 0.15); sfx('vent_steam', { vol: 0.35, rate: 1.1 });
       for (let k = 0; k < 16; k++) { const h = hash01(c.seq * 7 + k), h2 = hash01(c.seq * 3 + k * 5); coPuffAt(c, B[0] + 2 + h * (B[2] - 8), B[1] + B[3] * (0.45 + h2 * 0.4), (h - 0.5) * 50, -34 - h2 * 74, 0.7 + h * 0.9, 0.85); }

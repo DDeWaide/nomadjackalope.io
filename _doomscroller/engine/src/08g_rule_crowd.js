@@ -179,6 +179,12 @@ RULES.crowd = {
 const CROWD_GAP = [0, 0, 0.2, 0.13, 0.082, 0.074, 0.07, 0.066, 0.062];      // seconds between two of them, by doublings
 const CROWD_MASS = [0, 0, 0, 0, 7, 12, 17, 20, 22];                          // heads behind them that are only a shape
 const CROWD_SHIFT = [0, 36, 42, 50, 58, 64, 68, 70, 72];                    // px he is moved over, so that they have room
+// Where the glasses are in each frame of his sheet (idle, run, jump, fall, land, toss): x and y from his feet, facing right.
+const CROWD_EYES = {
+  researcher: [4, -46, 4, -47, 4, -47, 4, -46, 12, -45, 12, -43, 12, -44, 12, -45, 12, -44, 12, -42, 12, -43, 12, -44, -4, -47, 4, -44, -6, -46, -6, -43, 4, -26, -1, -45, 4, -41],
+  counter: [4, -44, 4, -45, 4, -45, 4, -44, 8, -43, 8, -41, 8, -42, 8, -43, 8, -43, 8, -41, 8, -42, 8, -43, 2, -52, 2, -39, -2, -42, 2, -39, 8, -29, 6, -42, 2, -41],
+  spotter: [1, -48, 1, -49, 1, -49, 1, -48, 9, -47, 9, -45, 9, -46, 9, -47, 9, -47, 9, -45, 9, -46, 9, -47, 2, -50, 2, -37, 1, -43, 2, -38, 4, -25, -1, -46, 4, -41],
+};
 const CROWD_SORRY = ['EXCUSE ME.', 'SORRY, ME.', 'AFTER ME.', 'WAS I NEXT?'];
 let CROWD_L = null;                                         // a layer of their own, for the moments when the picture tears
 const CROWD_EDGE = ['#86c5ff', '#ff5468'];                  // the light on them: cold while they keep their distance, red as they close in
@@ -244,12 +250,12 @@ function crowdWhere(scene, st, cam, t) {
 }
 function crowdCell(g, im, m, k) { const f = CROWD_F[k]; g.drawImage(im, (f % m.cols) * m.cell[0], Math.floor(f / m.cols) * m.cell[1], m.cell[0], m.cell[1], CROWD_X[k] - m.anchor[0], CROWD_Y[k] - m.anchor[1], m.cell[0], m.cell[1]); }
 function crowdPaint(g, scene, st, cam, t) {
-  const C = scene.crowd, q = st.x.crowd, n = C.n, name = heroArt(), count = crowdDrawn(n), m = Assets.meta(name), exit = scene.lv.exit ? scene.lv.exit.x * S - cam : 1e9, shape = crowdSheet(name, 4);
+  const C = scene.crowd, q = st.x.crowd, n = C.n, name = heroArt(), count = crowdDrawn(n), m = Assets.meta(name), exit = scene.lv.exit ? scene.lv.exit.x * S - cam : 1e9, shape = crowdSheet(name, 4), E = CROWD_EYES[name.slice(5)] || CROWD_EYES.researcher;
   // the mass: shapes, half a head taller, two glints where the glasses are
   for (let k = 15 + CROWD_MASS[Math.min(8, n)]; k >= 16; k--) {
     if (CROWD_F[k] < 0) continue;
     crowdCell(g, shape, m, k);
-    if (mod(t * 0.6 + k * 0.37, 2.4) > 0.09) { const c = C.heat > 0.12 ? '#ff6a78' : '#8fc4ff', x = CROWD_X[k], y = CROWD_Y[k] - 45; R(g, x + 12, y, 2, 1, c); R(g, x + 16, y, 2, 1, c); }
+    if (mod(t * 0.6 + k * 0.37, 2.4) > 0.09) { const c = C.heat > 0.12 ? '#ff6a78' : '#8fc4ff', f = CROWD_F[k] * 2, x = CROWD_X[k] + (E[f] || 4), y = CROWD_Y[k] + (E[f + 1] || -45); R(g, x, y, 2, 1, c); R(g, x + 4, y, 2, 1, c); }
   }
   for (let row = 2; row >= 0; row--) for (let i = count - 1; i >= 0; i--) {
     if (crowdRow(i, n) !== row || CROWD_F[i] < 0) continue;
@@ -491,6 +497,7 @@ RULES.crowd.view = {
   },
   tiles(g, lv, st, cam, t, scene) {
     const C = scene.crowd;
+    if (scene.V.T.posters) scene.V.T.posters(g, scene.V, cam);
     C.signs.forEach((s) => gateSign(g, s, cam, false));
     for (let i = 0; i < lv.gate.length; i++) {
       const q = lv.gate[i], belt = q[0] === 'belt';

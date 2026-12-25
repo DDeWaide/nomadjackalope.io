@@ -15,7 +15,8 @@ const POLY_SET = [
   { ask: 38, think: 0.7, say: 18, left: 3.2, run: 54, jump: 2.4 },
   { ask: 46, think: 0.5, say: 22, left: 2.4, run: 66, jump: 2.2 },
 ];
-const POLY_DEAF = 0.3, POLY_TURN = 0.95, POLY_KNEE = 0.92, POLY_TRIAL = [0, 2.5, 5, 7.6];      // it hears no key this soon after it begins; nor one that would take a strip away before its own A shows on it; how long his knee lasts; the trial run: calm, a spike, his knee, and off
+const POLY_LOOK = 1.1, POLY_HEAR = 1.8;                                   // for whoever is in a hurry: seconds each shape of the trial run and each spoken thought of his gets at least
+const POLY_DEAF = 0.3, POLY_SLIP = [0.5, 0.12], POLY_TURN = 0.85, POLY_KNEE = 0.92, POLY_TRIAL = [0, 2.5, 5, 7.6];      // it hears no key this soon after it begins; the strip with the verdict comes this long after a right call and after a wrong one, and no key takes it away before its own A shows; how long his knee lasts; the trial run: calm, a spike, his knee, and off
 
 // ---- the rules -------------------------------------------------------------------
 function newPolyState(def, hero, seed) {
@@ -99,11 +100,11 @@ function stepPoly(def, st, inp, dt) {
   st.pt += dt;
   const key = inp.a ? 'a' : (inp.b ? 'b' : ''), d = st.cur >= 0 ? def.poly.rounds[st.cur] : null;
   if (st.phase === 'rest') {
-    if (st.card === 'rules') {                                         // the instrument is tried out first. A key goes on to the next shape, so nobody misses one by accident
-      if (key && st.pt > POLY_TRIAL[st.demo] + 0.5) st.pt = POLY_TRIAL[st.demo + 1] + 0.001;
+    if (st.card === 'rules') {                                         // the instrument is tried out first. A key goes on to the next shape, but not before this one could be read, so nobody misses one by accident
+      if (key && st.pt > POLY_TRIAL[st.demo] + POLY_LOOK) st.pt = POLY_TRIAL[st.demo + 1] + 0.001;
       if (st.demo < 2 && st.pt > POLY_TRIAL[st.demo + 1]) { st.demo++; if (st.demo === 1) st.spikeT = st.t; else st.joltT = st.t; emitY(st, st.demo === 1 ? 'spike' : 'jolt', 1); }
       if (st.pt >= st.restT) polyNext(def, st);
-    } else if (st.pt >= st.restT || (key && st.pt > 0.9)) polyNext(def, st);
+    } else if (st.pt >= st.restT || (key && st.pt > (st.card ? 0.9 : POLY_HEAR))) polyNext(def, st);
     return;
   }
   if (st.phase === 'ask') {
@@ -112,7 +113,7 @@ function stepPoly(def, st, inp, dt) {
     return;
   }
   if (st.phase === 'think') {
-    if (key && st.thinkT > 1.5 && st.pt > 0.9 && st.pt < st.thinkT - 0.3) st.thinkT = st.pt + 0.3;
+    if (key && st.thinkT > 1.5 && st.pt > POLY_HEAR && st.pt < st.thinkT - 0.3) st.thinkT = st.pt + 0.3;
     st.at = st.pt - st.thinkT;
     if (!st.bumped && st.at >= st.bump) polyBump(st);
     if (st.at >= 0) { st.phase = 'say'; st.pt = 0; emitY(st, 'say', st.cur); }
@@ -128,8 +129,8 @@ function stepPoly(def, st, inp, dt) {
     if (st.left <= 0) { st.left = 0; polyWrong(def, st, 'late'); }
     return;
   }
-  if (st.phase === 'act') { if (st.pt >= st.hold || (key && st.pt > (d.lie ? POLY_TURN : (d.fact !== undefined ? 0.75 : 0.45)))) polyNext(def, st); return; }
-  if (st.pt < st.hold && !(key && st.pt > POLY_TURN)) return;                // 'why': one line, read at his own pace
+  if (st.phase === 'act') { if (st.pt >= st.hold || (key && st.pt > (d.lie ? POLY_SLIP[0] + POLY_TURN : (d.fact !== undefined ? 0.75 : 0.45)))) polyNext(def, st); return; }
+  if (st.pt < st.hold && !(key && st.pt > POLY_SLIP[1] + POLY_TURN)) return;                // 'why': one line, read at his own pace
   if (st.hp > 0) { polyNext(def, st); return; }
   st.deaths++; st.hp = st.maxHp; st.streak = 0;                        // foil gone: the same four again, never a dead end
   st.score = st.mark.score; st.trues = st.mark.trues; st.kos = st.mark.kos; st.again = {};
@@ -254,19 +255,20 @@ PolyScene.prototype.verdict = function (d, pts) {                       // he wa
   const st = this.st, lie = !!d.lie, m = polyMult(st), c = this.at.chart, x = c[0] + c[2] / 2, y = c[1] + 14;
   this.word = { s: lie ? 'LIE' : 'TRUE', t: 0 }; this.dark = 1; this.tintCol = lie ? '#ff3b4e' : '#8dff9e'; this.tint = 1; this.hit = { k: lie ? 'B' : 'A', t: 0 };
   sfx('stamp', { rate: 1 + (m - 1) * 0.04 }); sfx('lamp', { vol: 0.8 }); kick(4 + m, 0.18); hitStop(0.05); this.swayV += 1.6;
-  this.pops.pop(x, y, '+' + pts, GOLD); if (st.early) this.pops.pop(x, y - 22, this.says('early'), GREEN);
+  const p = '+' + pts, own = st.early ? this.says('early') : '';           // side by side, in the free band between the glass and the paper
+  this.pops.pop(own ? x - txtW(own, 'body') / 2 - 6 : x, y + 4, p, GOLD); if (own) this.pops.pop(x + txtW(p, 'body') / 2 + 6, y + 4, own, GREEN);
   if (m > 1) { sfx('combo', { rate: 0.9 + m * 0.1, vol: 0.7 }); this.multT = 0; }
   this.paper.next();
   if (!lie) return;
   this.eye = 0; this.marks.push({ k: 'ring', col: this.spikeCol, t: -0.95 });
-  this.note = this.lines({ head: this.says('caught'), text: d.why, wait: 0.5, strike: 0.62 }); this.noteT = 0;
+  this.note = this.lines({ head: this.says('caught'), text: d.why, wait: POLY_SLIP[0], strike: 0.62 }); this.noteT = 0;
 };
 PolyScene.prototype.wrong = function (kind, d) {                        // he was not: the lamp shivers, and one line says why
   const st = this.st, kneed = kind === 'true' && st.bumped, k = kind === 'fooled' ? 'fooled' : (kind === 'late' ? 'late' : (kneed ? 'kneed' : 'doubted'));
   sfx('hurt'); sfx('glitch', { vol: 0.8 }); Post.glitch(0.85, 0.4); flash(RED, 0.4, 0.22); kick(7, 0.35); this.swayV += 2; this.lamp = 0.25; this.tintCol = '#ff3b4e'; this.tint = 0.8; this.hit = { k: st.call === 'a' ? 'A' : (st.call === 'b' ? 'B' : ''), t: 0 };
   if (kind !== 'late') this.paper.next(); else { sfx('deflect', { vol: 0.7 }); this.pens.forEach((y) => fx('spark', this.tip, this.at.chart[1] + y, { n: 3, pow: 0.6 })); }      // four pens on bare metal
   if (kind === 'fooled') this.marks.push({ k: 'ring', col: this.spikeCol, t: -0.8 }); else if (kneed) this.marks.push({ k: 'ring', col: this.humpCol, t: -0.5, w: 42, s: 'ME' });
-  this.note = this.lines({ bad: true, head: this.says(k), text: kind === 'fooled' ? d.why : this.says(k + 'Text'), wait: 0.12, strike: kind === 'fooled' ? 0.4 : 0 }); this.noteT = 0;
+  this.note = this.lines({ bad: true, head: this.says(k), text: kind === 'fooled' ? d.why : this.says(k + 'Text'), wait: POLY_SLIP[1], strike: kind === 'fooled' ? 0.4 : 0 }); this.noteT = 0;
 };
 PolyScene.prototype.lines = function (q) { q.body = this.wrap(q.text || '', 'body', POLY_NOTE[1] - 38); q.h = 38 + q.body.length * 19; return q; };
 PolyScene.prototype.update = function (dt) {
@@ -503,7 +505,7 @@ PolyScene.prototype.drawNote = function (g) {                          // the ve
   uiPut(g, S0[h], x + w / 2, y + h / 2, { sh: 6 });
   uiTxt(g, b, q.head, x + 19, y + 7, 'hand', UI_MARK, { n: Math.floor((st.pt - q.wait) * 60) + 2 });
   uiPara(g, b, q.body, x + 19, y + 32, 'body', '#17111f', { lh: 19 });
-  if (st.pt > POLY_TURN && maBlink(2.5)) keycap(g, 'A', x + w - 32, y + 9);
+  if (st.pt > q.wait + POLY_TURN && (st.pt < q.wait + POLY_TURN + 0.25 || maBlink(2.5))) keycap(g, 'A', x + w - 32, y + 9);
 };
 // Above each key lies a snip of the roll: a level line is true, a leap is a lie. The trial run puts them there, and there they stay,
 // for whoever pressed on before he had read it.

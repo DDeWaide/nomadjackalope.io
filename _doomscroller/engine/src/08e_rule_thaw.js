@@ -5,6 +5,7 @@
 // ---------------------------------------------------------------------------
 const THAW_HOLD = 6, THAW_LAST = 1.5;                     // seconds the ice holds; how long before the end it begins to go
 const THAW_GRIP = 430;                                    // how hard his slippers brake on ice (on a floor: 1100)
+const THAW_RUN = 575;                                     // how fast the frost runs, units a second
 
 CHUNK_MARKS.T = (lv, px, py) => { (lv.thermo || (lv.thermo = [])).push({ x: px + 8, y: py + TILE }); };
 CHUNK_MARKS.w = (lv, px, py, gx, y) => { lv.tiles[y * lv.w + gx] = T_PUDDLE; };
@@ -77,6 +78,9 @@ RULES.thaw = {
       if (on) thawHit(lv, st, k, !X.tt[k]);                  // as long as he touches it, the clock stands at six
       X.tt[k] = on ? 1 : 0;
     }
+    // Whoever still stands in the water when it freezes is lifted out: the ice comes up under his slippers as the frost gets to him.
+    const wx = Math.floor(p.x / TILE), wy = Math.floor((p.y - 0.02) / TILE), wz = lv.zone[wx];
+    if (p.dead <= 0 && p.vy >= 0 && tileAt(lv, wx, wy) === T_PUDDLE && iceHolds(lv, st, wx) && X.ft[wz] * THAW_RUN >= Math.abs(p.x - X.fx[wz])) { p.y = Math.max(wy * TILE, p.y - 170 * dt); p.vy = 0; p.ground = true; }
     // ice is slippery: he slides a little when he lets go
     if (p.ground && p.dead <= 0 && p.stun <= 0 && !st.done && !!inp.l === !!inp.r && p.vx && thawUnder(lv, p.x, p.y)) {
       const v = Math.abs(X.vx) - THAW_GRIP * dt;
@@ -115,7 +119,7 @@ RULES.thaw = {
 };
 
 // ---- the look: pictures made once -------------------------------------------------------------------------------------
-const THAW_V = 1150, THAW_GROW = 84;                      // px a second the frost runs, and over how many px behind its front the ice swells up
+const THAW_V = THAW_RUN * S, THAW_GROW = 84;              // the same in px a second, and over how many px behind its front the ice swells up
 const THAW_PAD = 14, THAW_TOP = 10;                       // a piece of ice may reach that far over its ends and above its surface
 const THAW_PIPE = 40, THAW_FALL = 226;                    // where a burst pipe hangs, and how far its water falls
 const THAW_ICE = ['#0c2238', '#113654', '#1b557b', '#2f7fa8', '#58aecf', '#8fd5e9', '#c9f1f9', '#ffffff'];
@@ -457,6 +461,7 @@ function thawLights(lv, X, cam, t, sc) {
     for (let i = 0; i < q.ends.length; i++) { const e = q.ends[i], s = thawWet(q, e.x) ? thawSpark(e, t) : 0, px = e.x + e.d * 18 - cam; if (s) { Light.point(px, q.y + 6, 150, '#7fe9ff', s); Light.point(px, q.y - 2, 60, '#ffc27a', s * 0.8); } }
   });
   thawBeacons(sc.thaw, cam, (x, a) => { const c = Math.cos(a), p = sc.thaw.siren; Light.point(x, 70, 170, '#ff3b3b', p * (0.35 + 0.5 * Math.max(0, Math.sin(a)))); Light.cone(x, 60, c > 0 ? 0.32 : Math.PI - 0.32, 330, 0.34, '#ff4a4a', 1.5 * p * Math.abs(c)); });
+  thawCarts(sc.st, cam, (x, y, a, d, p) => { Light.cone(x, y, a, 170, 0.24, THAW_LAMP, 1.6 * p); Light.point(x + d * 78, y + 22, 74, THAW_LAMP, 0.95 * p); });
   for (let k = 0; k < lv.thermo.length; k++) {
     const T = lv.thermo[k], x = T.x * S - cam, y = T.y * S - 34, on = thawLeft(lv, X, k) > 0;
     if (onScreen(x, 140)) { Light.point(x, y, on ? 130 : 84, on ? '#9fe8ff' : '#ff8a55', 0.8); Light.point(x, T.floor * S - 8, 66, on ? '#9fe8ff' : '#ff9a6a', 0.4); }
@@ -464,6 +469,15 @@ function thawLights(lv, X, cam, t, sc) {
 }
 // The last stretch has beacons under the ceiling. Seen from the side: the beam turns left, into his face, right, away.
 function thawBeacons(V, cam, fn) { if (V.siren > 0) for (let x = V.red[0] + 250; x < V.red[1]; x += 430) if (x - cam > -330 && x - cam < W + 330) fn(Math.round(x - cam), (REDUCED ? 0.8 : G.t * 4.2) + x); }
+// A cart in a shop is furniture, until it has its lamps on: whoever sees that light on the wet floor knows that something is
+// rolling, and from where.
+const THAW_LAMP = '#ff9a3c';
+function thawCarts(st, cam, fn) {
+  for (let i = 0; i < st.ents.length; i++) {
+    const e = st.ents[i], x = Math.round(e.x * S - cam), d = e.dir < 0 ? -1 : 1;
+    if (e.type === 'cart' && !e.gone && !e.fall && x > -170 && x < W + 170) fn(x + d * 17, Math.round(e.y * S) - 23, d > 0 ? 0.2 : Math.PI - 0.2, d, REDUCED ? 1 : (hash01(Math.floor(G.t * 14) + i * 31) < 0.07 ? 0.55 : 1));
+  }
+}
 // Lightning from the bare copper: under water it is wide and blue, above it thin and white.
 function thawBolt(g, x0, y0, x1, y1, seed, col) {
   let px = x0, py = y0;
@@ -534,6 +548,7 @@ function thawGlow(g, lv, st, cam, t, sc) {
   if (!V) return;
   thawBeacons(V, cam, (x, a) => { const c = Math.cos(a), b = Math.max(0, Math.sin(a)); lightBeam(g, x, 58, c > 0 ? 0.32 : Math.PI - 0.32, 300, 0.24, '#ff3a3a', 0.3 * V.siren * Math.abs(c)); glow(g, x, 58, 16 + b * 30, '#ff3a3a', V.siren * (0.4 + 0.5 * b)); });
   thawMirror(g, sc, cam, t);
+  thawCarts(st, cam, (x, y, a, d, p) => { lightBeam(g, x, y, a, 132, 0.2, THAW_LAMP, 0.62 * p); glow(g, x, y, 15, '#ffd08a', 0.4 * p); for (let i = 0; i < 3; i++) { const w = 54 - i * 15; g.globalAlpha = 0.13 * p; R(g, x + d * 86 - w, y + 23 + i, w * 2, 1, '#ffd9a0'); } g.globalAlpha = 1; });
   thawSeen(sc, cam, (q) => { if (!q.all) thawGlowWater(g, q, cam, t); if (q.p) thawGlowIce(g, q, X.fr[q.z], cam, t); });
   for (let z = 0; z < lv.zones.length; z++) {
     const Z = lv.zones[z], x0 = Z.x0 * TPX, x1 = Z.x1 * TPX;

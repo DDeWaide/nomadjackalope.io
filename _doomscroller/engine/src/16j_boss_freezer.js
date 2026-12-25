@@ -518,7 +518,8 @@ function frzTableau(g, t) {
 }
 const FRZ_FRONT = THEMES.walkin.frontFx;
 { const enter = EndingScene.prototype.enter; EndingScene.prototype.enter = function () { enter.call(this); if (this.room && this.room.look === 'freezer') ambience('basement'); }; }          // it is his own cellar he hears, not a shop
-{ const room = EndingScene.prototype.drawRoom; EndingScene.prototype.drawRoom = function (g) { if (this.room.look === 'freezer' && hasSheet(FRZ_S)) frzTableau(g, this.t); else room.call(this, g); }; }
+{ const next = EndingScene.prototype.next; EndingScene.prototype.next = function () { next.call(this); if (this.i === this.lines.length - 1 && EPISODE.boss && EPISODE.boss.look === 'freezer') this.hold = Math.max(this.hold, 3); }; }          // what he says last is left standing for a while
+{ const room = EndingScene.prototype.drawRoom; EndingScene.prototype.drawRoom = function (g) { if (this.room && this.room.look === 'freezer' && hasSheet(FRZ_S)) frzTableau(g, this.t); else room.call(this, g); }; }
 { const T = THEMES.walkin, was = T.frontFx; T.frontFx = function (g, cam, t) { if (was) was.call(T, g, cam, t); frzFront(g); }; }
 
 Object.assign(BOSS_LOOKS.freezer, { draw: frzDraw, down: frzDraw, back: frzBack, light: frzLight, glow: frzGlow, on: frzOn, update: frzUpdate });

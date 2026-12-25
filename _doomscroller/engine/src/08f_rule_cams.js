@@ -81,6 +81,9 @@ RULES.cams = {
       c.no = C.indexOf(c) + 1;
     });
     if (!stage.vent) lv.vent = 'laser';                    // what burns in a hall like this
+    // The door stands eight steps into its room, and a runner is gone before he has finished his sentence about it. So he begins right behind the last pit.
+    const T = lv.thoughts, last = T[T.length - 1];
+    if (last && lv.exit && T.length > 1 && lv.exit.x - last.x < 240) last.x = Math.max(T[T.length - 2].x + 24, lv.exit.x - 240);
   },
   start(lv, st) { const q = st.x; q.seen = 0; q.red = 0; q.who = -1; q.n = 0; q.top = 0; q.last = 0; q.bl = lv.cams.map(() => 0); q.paid = lv.cams.map(() => 0); },
   after(lv, st, inp, dt) {

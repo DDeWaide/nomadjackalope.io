@@ -190,7 +190,7 @@ function brdClock(g, ox, oy, K, b, t) {
 // ---- its state of mind, once a frame -----------------------------------------------------------
 function brdView(sc) {
   if (sc.K) return sc.K;
-  const K = sc.K = { rows: [], low: [], page: 'off', dig: ['1', '1', '5', '1'].map((c) => ({ a: c, b: c, t: 9 })), clack: 0, k: 0, rat: [], hole: 0, jam: 0, hit: 0, red: 0, dim: 0, warm: 0, spark: 0, still: [], words: [], count: 0, date: 0, head: null, headDate: -1, quiet: false, tick: 0 };
+  const K = sc.K = { rows: [], low: [], page: 'off', dig: ['1', '1', '5', '1'].map((c) => ({ a: c, b: c, t: 9 })), fly: 0, clack: 0, k: 0, rat: [], hole: 0, jam: 0, hit: 0, red: 0, dim: 0, warm: 0, spark: 0, still: [], words: [], count: 0, date: 0, head: null, headDate: -1, quiet: false, tick: 0 };
   for (let r = 0; r < 5; r++) K.rows.push(brdRow(BRD_X0, BRD_Y0 + r * BRD_PY, BRD_N));
   for (let i = 0; i < 2; i++) K.low.push(brdRow(BRD_X0 + i * 20 * BRD_PX, BRD_SY, 10));
   if (hasSheet(heroArt())) { Assets.flat(heroArt(), BRD_HO.sil); rimSheet(heroArt(), BRD_EDGE, 0); }          // his shadow is cut out now, under the fade, so nothing stutters later
@@ -219,6 +219,7 @@ function brdUpdate(sc, dt) {
   K.jam += ((b.state === 'dizzy' ? 1 : 0) - K.jam) * Math.min(1, dt * 14);
   K.red += ((!down && (ph === 2 || b.state === 'calm') ? 1 : 0) - K.red) * Math.min(1, dt * 4);
   K.dim += ((b.state === 'names' ? 1 : 0) - K.dim) * Math.min(1, dt * 5);
+  K.fly += ((!down && st.ents.some((e) => e.type === 'pplane') ? 1 : 0) - K.fly) * Math.min(1, dt * 5);
   if (b.state === 'dizzy' && !REDUCED && (K.spark -= dt) <= 0) { K.spark = 0.16; fx('spark', BRD_DX[3] + 11, 170, { n: 2, pow: 0.7 }); }
   // it rests, and the short rows go back to their own business
   if (b.state === 'idle' && !K.quiet) brdCalm(sc, K);
@@ -297,9 +298,9 @@ function brdOn(sc, e) {
     case 'stop': if (typeof ambience === 'function') ambience(null); brdBig(); brdSky(); return true;          // nothing moves: the moment to paint Saturday
     case 'flapall': descSfx(['flap_all'], { vol: 1.2, rate: 0.82 }); return true;
     case 'ontime': descSfx(['chime', 'ding'], { vol: 0.8 }); kick(1.5, 0.12); return true;
-    case 'light': if (typeof ambience === 'function') ambience('morning'); Post.set({ bloom: 0.3, vignette: 0.3, sat: 1.08, tint: [1.05, 1, 0.93] }); return true;
+    case 'light': if (typeof ambience === 'function') ambience('morning'); Post.set({ bloom: 0.2, vignette: 0.3, sat: 1.08, tint: [1.05, 1, 0.95] }); return true;
     case 'next': descSfx(['flap', 'type'], { vol: 0.9 }); return true;
-    case 'score': return b.state === 'down';                       // no points for midnight
+    case 'score': if (b.state !== 'down') Pops.pop(x, y, q, '#fffaf0'); return true;          // white, or it would be one more word on the board. No points for midnight
     default: return false;
   }
 }
@@ -323,6 +324,7 @@ function brdBack(g, ox, oy, t) {
   R(g, 43 + ox, 42 + oy, 394, 1, '#2b2833'); R(g, 43 + ox, 145 + oy, 394, 2, '#24212b'); R(g, 43 + ox, 145 + oy, 394, 1, '#3a3643');
   if (K.page !== 'off') { if (!K.head || K.headDate !== K.date) brdHead(sc, K); g.drawImage(K.head, 45 + ox, 24 + oy); }
   for (let i = 0; i < 5; i++) g.drawImage(K.rows[i].c, K.rows[i].x + ox, K.rows[i].y + oy);
+  if (K.fly > 0.02) { g.globalAlpha = 0.46 * K.fly; R(g, 43 + ox, 43 + oy, 394, 102, '#08070a'); g.globalAlpha = 1; }          // paper planes in the air: the letters behind them step back
   if (sc.msg && b.state !== 'down') {                             // what is shouted stands across the third row: its flaps are blank behind it, or nobody could read either
     const q = sc.msg, w = txtW(q.s, 'head') / 2 + 9, r = K.rows[2], T = brdTile(32);
     g.globalAlpha = 0.92 * clamp((q.l - q.t) * 6, 0, 1);
@@ -351,13 +353,15 @@ const BRD_JET = ['.......................###', '....................######', '..
 function brdSky() {
   if (BRD_SKY) return BRD_SKY;
   const c = BRD_SKY = makeCanvas(W, 256), q = c.getContext('2d'), near = Assets.img('arena_gatehall_near');
-  q.drawImage(shade('dawnA', W, 236, '#ff8a3c', (u, v) => 0.12 + 0.78 * Math.pow(v, 2.2)), 0, 0);
-  q.globalCompositeOperation = 'lighter'; q.drawImage(shade('dawnB', W, 236, '#ffd27a', (u, v) => 0.62 * Math.pow(Math.max(0, 1 - Math.hypot((u - 0.31) * 2.1, (v - 0.97) * 1.5)), 1.6)), 0, 0); q.globalCompositeOperation = 'source-over';
-  if (near) { q.globalCompositeOperation = 'destination-out'; q.drawImage(near, 0, 0); q.globalCompositeOperation = 'source-over'; } else q.clearRect(34, 16, 412, 162);
+  q.drawImage(shade('dawnA', W, 236, '#e2703a', (u, v) => 0.12 + 0.78 * Math.pow(v, 2.2)), 0, 0);
+  q.globalCompositeOperation = 'lighter'; q.drawImage(shade('dawnB', W, 236, '#ffc060', (u, v) => 0.5 * Math.pow(Math.max(0, 1 - Math.hypot((u - 0.31) * 2.1, (v - 0.97) * 1.5)), 1.6)), 0, 0); q.globalCompositeOperation = 'source-over';
+  const n = c.night = makeCanvas(W, 256), m = n.getContext('2d'); R(m, 0, 0, W, 256, '#6d5a66');          // the same panes once more, to take the blue of the night out first: or the light on top of it would only turn white
+  [q, m].forEach((g) => { if (near) { g.globalCompositeOperation = 'destination-out'; g.drawImage(near, 0, 0); g.globalCompositeOperation = 'source-over'; } else g.clearRect(34, 16, 412, 162); });
   return c;
 }
 function brdDawn(g, ox, oy, K, b, t) {
-  g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.78 * K.warm; g.drawImage(brdSky(), ox, oy); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.7 * K.warm; g.drawImage(brdSky().night, ox, oy);
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.84 * K.warm; g.drawImage(brdSky(), ox, oy); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   const k = (b.t - BRD_END.light - 0.7) / 3.6, near = Assets.img('arena_gatehall_near');
   if (k <= 0 || k >= 1 || !near) return;
   const x = Math.round(34 + 176 * k * (0.45 + 0.55 * k)), y = Math.round(222 - 52 * Math.pow(k, 1.7)), w = 30, h = 16;
@@ -429,7 +433,7 @@ function brdLight(st, cam, sc) {
   if (b.lo > 0) Light.point(BRD_LEDGE[b.li] * S, 190, 110, '#e6ffe9', 0.5 * b.lo);
   if (b.state === 'rain' && b.t < b.wind) for (let i = 0; i < b.z.length; i++) Light.point(b.z[i] * S, 232, 90, '#ff6a4a', 0.5 * b.t / b.wind);
   for (let i = 0; i < st.shots.length; i++) { const s = st.shots[i]; if (s.type === 'flap') Light.point(s.x * S, s.y * S - 6, 40, '#ffd0c0', 0.6); }
-  if (K.warm > 0) { Light.point(150, 200, 420, '#ffb070', 0.8 * K.warm); Light.point(st.p.x * S, 226, 150, '#ffc890', 0.7 * K.warm); }
+  if (K.warm > 0) { Light.point(150, 200, 420, '#ffb070', 0.8 * K.warm); Light.point(st.p.x * S, 226, 150, '#ffc890', 0.3 * K.warm); }
 }
 // ---- what shines by itself: the clock when it jams, warnings on the floor, words, the edges of his shadows ----
 const BRD_PLATES = {};
@@ -498,7 +502,7 @@ function brdMorning(g, K, t) {
   g.globalCompositeOperation = 'lighter'; g.fillStyle = '#ff9a4a';
   for (let i = 0; i < 5; i++) { const x = 104 + i * 70, r = Math.max(0, k * 1.15 - i * 0.04); g.globalAlpha = 0.17 * Math.min(1, r); g.beginPath(); g.moveTo(x, 236); g.lineTo(x + 62, 236); g.lineTo(x + 62 + 34 * r, 236 + 21 * r); g.lineTo(x + 14 * r, 236 + 21 * r); g.closePath(); g.fill(); }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-  glow(g, 149, 226, 150, '#ff9a4a', 0.16 * k); glow(g, 149, 230, 46, '#ffd9a0', 0.22 * k);
+  glow(g, 149, 226, 150, '#ff9a4a', 0.09 * k); glow(g, 149, 236, 46, '#ffd9a0', 0.07 * k);
   for (let i = 0; i < 24; i++) { const h = hash01(i + 900), h2 = hash01(i + 960); g.globalAlpha = k * (0.15 + 0.35 * h); R(g, Math.round(mod(h * 480 + t * (4 + h2 * 7), 480)), Math.round(182 + h2 * 70 + Math.sin(t * 0.7 + i) * 6), h > 0.7 ? 2 : 1, 1, '#ffe2b0'); }
   g.globalAlpha = 1;
 }

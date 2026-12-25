@@ -173,7 +173,7 @@ function boot() {
     G: G, get EPISODE() { return EPISODE; }, EPISODES: EPISODES, useEpisode: useEpisode, CHUNKS: CHUNKS, SONGS: SONGS, PHYS: PHYS, THEMES: THEMES,
     MANIFEST: MANIFEST, Assets: Assets, LEVEL_MODES: LEVEL_MODES, RULES: RULES, Post: Post, FX: FX,
     tick: tick, render: render, setScene: setScene, buildLevel: buildLevel, newState: newState, stepWorld: stepWorld,
-    makeLevelScene: makeLevelScene, levelCount: levelCount, isBossLevel: isBossLevel, levelDef: levelDef, levelMode: levelMode, levelAssets: levelAssets, HOOKS: HOOKS,
+    makeLevelScene: makeLevelScene, EndingScene: EndingScene, levelCount: levelCount, isBossLevel: isBossLevel, levelDef: levelDef, levelMode: levelMode, levelAssets: levelAssets, HOOKS: HOOKS,
     ratingFor: ratingFor, submitRating: submitRating, fetchRatings: fetchRatings, uncoverFact: uncoverFact, foundCount: foundCount, newRun: newRun,
     txtW: txtW, wrapTxt: wrapTxt,
     advance(sec, step) { const s = step || 1 / 60; for (let t = 0; t < sec; t += s) tick(s); render(); },

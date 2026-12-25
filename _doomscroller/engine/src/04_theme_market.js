@@ -13,6 +13,7 @@
   const TUBES = [[148, 37], [1933, 32]], LIT = [92, 22, 111, 19], STUTTER = [1232, 25];
   const PANES = [[13, 40], [69, 40], [179, 40], [234, 40], [1571, 37], [1620, 44]];      // lit glass, y 128 to 224: left edge, width
   const AMBER = [[407, 114], [1448, 114]], ALARM = [990, 118];
+  const EIGHT = [454, 45];                                                      // the middle of the last sign that still has a number on it
   // light that falls out of the cabinets: x, y, radius, strength, how much of it reaches the floor he runs on
   const COLD = [[66, 172, 84, 0.13, 0.5], [226, 172, 84, 0.13, 0.5], [1632, 172, 96, 0.17, 0.62], [2144, 192, 96, 0.13, 0.5], [1180, 189, 74, 0.13, 0.42], [1318, 189, 74, 0.13, 0.42], [2428, 189, 88, 0.14, 0.45]];
   // fog that creeps out over an edge: from x, to x, y of the edge, y of the floor, how many, how thick
@@ -112,6 +113,7 @@
         fogBank(ctx, mod(h * 1200 + st * (3 + h * 5) - cam * 0.2, W + w) - w, 196 + (i % 3) * 6, w, 22, '#8fd3e4', 0.13);
       }
       drawLoop(ctx, NEAR, cam, 0);
+      if (m0 === -Math.round(cam * MF) && m0 + EIGHT[0] > -20) { ctx.globalAlpha = 0.9; txt(ctx, '8', m0 + EIGHT[0], EIGHT[1] - (fontCap('head') >> 1), 'head', '#7fb4c2', { align: 'c' }); ctx.globalAlpha = 1; }          // the signs stop at eight, as he says
       const on = stutter(t);
       for (let ox = m0; ox < W; ox += MID) {
         if (mid && !REDUCED) for (let y = 250; y < 262; y += 2) { const d = Math.round(1.7 * Math.sin(t * 1.5 + y * 0.9)); if (d) ctx.drawImage(mid, 0, y, MID, 2, ox + d, y, MID, 2); }

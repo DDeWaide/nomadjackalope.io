@@ -133,6 +133,12 @@
     }
   }
 
+  // Not the same holiday at every gate: every second and third light box shows another picture. Laid over the finished ground.
+  function posters(g, V, cam) {
+    const L = V.posters || (V.posters = V.props.filter((p) => p.part === 'lightbox'));
+    for (let i = 0; i < L.length; i++) { const x = L[i].x - cam; if (i % 3 && x > -20 && x < W + 20) drawPart(g, 'props_gate', 'poster' + i % 3, x, GROUND_Y - 11); }
+  }
+
   THEMES.gate = {
     assets: ['bg_gate_far', 'bg_gate_mid', 'fg_gate', 'tiles_gate', 'props_gate'],
     layers: [{ img: 'bg_gate_far', f: FF }],                              // the hall itself follows in back()
@@ -142,7 +148,7 @@
     surface: 'tile', platSurface: 'metal',
     // Seats, ropes and suitcases are not among them: here those are blocks one can stand on (drawGateBlock).
     props: [
-      { part: 'lightbox', every: 31, light: { dx: -6, dy: -48, r: 80, col: '#bcd8ff', p: 0.62, flicker: 0.12 } },
+      { part: 'lightbox', every: 31, light: { dx: -3, dy: -44, r: 80, col: '#ffe0c0', p: 0.42, flicker: 0.12 } },          // a holiday nobody flies to any more
       { part: 'kiosk', every: 37, light: { dx: 0, dy: -50, r: 38, col: '#4fa8ff', p: 0.8, flicker: 0.03 } },
       { part: 'polisher', every: 61, light: { dx: 13, dy: -38, r: 44, col: '#ff9f36', p: 0.85, flicker: 0.3 } },
       { part: 'detector', every: 57, light: { dx: 0, dy: -83, r: 34, col: '#ff3b3b', p: 0.75, flicker: 0 } },
@@ -179,6 +185,7 @@
       }
       ctx.globalAlpha = 1;
     },
+    posters: posters,
     block: drawGateBlock,                                                 // the solid blocks of the crowd rule, see below
     arena: null,
   };
