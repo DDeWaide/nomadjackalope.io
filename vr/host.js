@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'a8c2c0e2', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'b5fd2ac3', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -395,12 +395,18 @@ VR.viewInput = (i, dt, ls, rs) => {
 /* sets the player's frame into the world. v: the game's own idea of what the chest frames */
 /* chips, drops and sparks shrink away before they reach his face: nothing makes both eyes chase it a hand's breadth away */
 const softBits = L => { const e = VR.me.eye, S = VR.S || 1; for (const m of L) { const a = m.instanceMatrix.array; for (let i = 0, o = 0; i < m.count; i++, o += 16) { const d = Math.hypot(a[o + 12] - e.x, a[o + 13] - e.y, a[o + 14] - e.z) / S; if (d < .9) { let f = Math.min(1, Math.max(0, (d - .3) / .6)); f *= f * (3 - 2 * f); for (let j = 0; j < 11; j++) a[o + j] *= f; } } } };
+/* A wall, a table or a villager in the way changes his speed at once. His eyes take it softly: what is more than a firm step is spread over a fifth of a second */
+const knock = { on: 0, x: 0, z: 0, px: 0, pz: 0, vx: 0, vz: 0 };
+const softStep = (o, dt, fresh) => {
+  const k = knock; if (fresh || !k.on || !(dt > 0)) { k.on = 1; k.x = k.z = k.vx = k.vz = 0; k.px = o.x; k.pz = o.z; return; }
+  const dx = o.x - k.px, dz = o.z - k.pz, ex = dx - k.vx * dt, ez = dz - k.vz * dt, l = Math.hypot(ex, ez), lim = 26 * dt * dt; if (l > lim) { const q = 1 - lim / l; k.x += ex * q; k.z += ez * q; } const f = Math.exp(-dt * 5.5), m = Math.hypot(k.x, k.z) * f, w = f * (m > .45 ? .45 / m : 1); k.x *= w; k.z *= w; k.px = o.x; k.pz = o.z; k.vx = dx / dt; k.vz = dz / dt;
+};
 VR.place = (g, v, dt, scene) => {
   const o = vw.o, first = VR.persp === 'first', cut = vw.cut; vw.cut = 0; let S, yaw;
   if (dome.parent !== scene) scene.add(dome); const sky = VR.raw(g.sky()); if (dome.material !== sky) { sky.side = THREE.DoubleSide; dome.material = sky; } dome.visible = true; VR.u.vrHaze.value.w = 0;
   if (first) {
     const by = g.first && g.first.by, P = by && (by[g.G.mode] || vw.part || by.play) || VR.plainEyes; if (P !== vw.part) { if (vw.part && vw.part.leave) vw.part.leave(); vw.part = P; o.yaw = 0; o.s = 1; o.turn = 1; o.move = o.dim = o.hurt = 0; if (P.enter) P.enter(); vw.y = null; }
-    o.cut = 0; P.pose(o, dt, g); if (o.cut) { vw.veil = Math.max(vw.veil, 1); } S = o.s; yaw = o.yaw + VR.turn; const c = Math.cos(yaw), s = Math.sin(yaw); rig.position.set(o.x - S * (h0.x * c + h0.z * s), o.y - S * h0.y, o.z - S * (-h0.x * s + h0.z * c)); VR.u.vrHero.value.w = 0; if (g.bits) softBits(g.bits); for (const h of hand3) if (h.grp.parent !== scene) scene.add(h.grp);
+    const same = P === knock.of; knock.of = P; o.cut = 0; P.pose(o, dt, g); softStep(o, dt, cut || o.cut || !same); if (o.cut) { vw.veil = Math.max(vw.veil, 1); } S = o.s; yaw = o.yaw + VR.turn; const c = Math.cos(yaw), s = Math.sin(yaw); rig.position.set(o.x - knock.x - S * (h0.x * c + h0.z * s), o.y - S * h0.y, o.z - knock.z - S * (-h0.x * s + h0.z * c)); VR.u.vrHero.value.w = 0; if (g.bits) softBits(g.bits); for (const h of hand3) if (h.grp.parent !== scene) scene.add(h.grp);
   } else {
     const q = vw.g = vw.g || { x: 0, y: 0, z: 0, yaw: 0, s: 5 }; q.x = v.x; q.y = v.y; q.z = v.z; q.yaw = v.yaw; q.s = v.s * .28; q.up = VR.godEye; q.off = .55; q.near = .9; if (g.first && g.first.god) g.first.god(q, dt); S = q.s * vw.zoom; if (!cut && !v.snap) S = seen.s + (S - seen.s) * (1 - Math.exp(-dt * 2.4)); vw.y = vw.y === null || cut || v.snap ? q.y : vw.y + (q.y - vw.y) * (1 - Math.exp(-dt * 3)); yaw = q.yaw + VR.turn; /* the hero a step ahead of him, not under his nose */ rig.position.set(q.x + S * q.off * Math.sin(yaw), vw.y + S * (q.up - h0.y), q.z + S * q.off * Math.cos(yaw)); o.move = o.hurt = 0; o.dim = v.dim || 0; VR.u.vrNear.value = q.near * S;
   }
