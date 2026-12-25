@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '4d972710', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '20207161', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -1016,7 +1016,7 @@ if (vFd.x > .999 || vFd.y < .001) p = vec3(0., aB.x, 0.);`; };
 /* ---------- Snow in the hand ----------
    The first thing everybody does in snow is to pick some up and throw it. In first person: a hand that hangs down or reaches for the ground, and a
    squeeze of the grip. A handful comes up, half a second later (or with the trigger, or when the other hand helps) it is pressed into a ball, and
-   letting go throws it as fast and as far as the hand moves. In god mode a giant's ball grows at the tip of the stick (15_touch.js) while the
+   letting go throws it as fast and as far as the hand moves. Two handfuls pressed together make a larger one. In god mode a giant's ball grows at the tip of the stick (15_touch.js) while the
    grip is held, and a flick throws it. Before the snow it is leaves.
    Nothing breaks, nobody is hurt, nothing counts. As long as a squeeze belongs to the snow the game does not hear of it; whether it may is the
    game's to say, and in doubt it says no. PC only (tier high). What a game gives, first.snow (kn/zz_ball.js, fp/zz_ball.js):
@@ -1028,7 +1028,7 @@ if (vFd.x > .999 || vFd.y < .001) p = vec3(0., aB.x, 0.);`; };
      palm(h, r, p, q) sets the middle p and the turn q of a ball with radius r in his hand. x looks away from the palm, -z along the fingers
      skin(i)          meshes of this hand on which white stays for a moment, and which way the palm looks: [[mesh, x, y, z], ...]
      scoop(x, z, w)   the place where some was taken away
-     hit(o)           does o (p, was, v, r, big, from) touch something? Sets o.n, o.on_ (what: 'ground' 'wall' 'body' 'boughs' 'fire'), o.who, o.thing, o.flat (a flat wall)
+     hit(o)           does o (p, was, v, r, big, from) touch something? Sets o.n, o.on_ (what: 'ground' 'wall' 'body' (then p on its surface) 'boughs' 'fire'), o.who, o.thing, o.flat (a flat wall)
      land(o)          the world answers
      fresh()          once a picture, while there is snow about: colours of the air and the like
      paint            { lump, crumb, air, leaf }: makes the materials out of the shapes in here
@@ -1168,7 +1168,7 @@ void main() { vU = position.xy * 2.; vQ = aQ.xy; vec4 c = viewMatrix * vec4(aP.x
     const k = big ? 34 : 13 + Math.min(13, sp * 1.6) | 0, s0 = big ? b.r * .085 : .0052; for (let i = 0; i < k; i++) { const f = rr(0, 6.3), q = rr(-1, 1), c = Math.sqrt(1 - q * q), w = (.35 + sp / u * .13) * u * rr(.3, 1.2); v4.set(Math.cos(f) * c, q, Math.sin(f) * c); const d = v4.dot(n); if (d < 0) v4.addScaledVector(n, -1.6 * d); crumb(b.p.x + v4.x * b.r * .6, b.p.y + v4.y * b.r * .6, b.p.z + v4.z * b.r * .6, ref.x * rr(.2, 1.1) + v4.x * w, ref.y * rr(.2, 1.1) + v4.y * w + .35 * u, ref.z * rr(.2, 1.1) + v4.z * w, s0 * (rnd() < .2 ? rr(2, 3.3) : rr(.6, 1.7)), rr(.9, 2)); }
     v1.copy(b.p).addScaledVector(n, b.r * .4); if (big) { cloud(v1, 11, b.r * 2.1, 2.4, .85, 1.6); cloud(v1, 7, b.r * 3.3, 4.2, .46, 2.4); } else cloud(v1, 3 + (sp > 6 ? 2 : 0), b.r * (1.5 + sp * .06), .5 + sp * .07, .55, .8);
     if (on === 'ground') { v1.copy(b.p); if (big) { v1.y = W.floor(v1.x, v1.z) - .015; lay(v1, n, b.r * 1.55, .50, .12, 16); lay(v1, n, b.r * 2.9, .055, .9, 12); W.scoop(b.p.x, b.p.z, b.r * 2.1, false); } else { v1.y = W.floor(v1.x, v1.z) - .004; lay(v1, n, b.r * 1.7, .30, .55, 9); W.scoop(b.p.x, b.p.z, b.r * 2.4, false); } }
-    else if (on === 'wall' || on === 'body') { v1.copy(b.p).addScaledVector(n, -b.r * (on === 'body' ? .9 : .25)); lay(v1, n, b.r * (big ? 1.7 : 1.45 + sp * .055), on === 'body' ? .34 : .26, .95, on === 'body' ? 5.5 : 13, b.who, b.thing);
+    else if (on === 'wall' || on === 'body') { const soft = on === 'body'; v1.copy(b.p).addScaledVector(n, soft ? -.02 * u : -b.r * .25); lay(v1, n, b.r * (soft ? 1.15 : big ? 1.7 : 1.45 + sp * .055), soft ? .50 : .26, soft ? .60 : .95, soft ? 5.5 : 13, b.who, b.thing);
       if (b.flat && on === 'wall') { v2.crossVectors(n, Math.abs(n.y) < .9 ? UP : XX).normalize(); for (let i = 0; i < 9; i++) { const f = rr(0, 6.3), q = b.r * rr(1.5, 3.4) * (big ? 1.1 : 1), c = Math.cos(f) * q, d = Math.sin(f) * q; v4.crossVectors(n, v2); const x = v1.x + v2.x * c + v4.x * d, y = v1.y + v2.y * c + v4.y * d, z = v1.z + v2.z * c + v4.z * d, o = crumb(x, y, z, 0, 0, 0, b.r * rr(.05, .19), rr(5, 11)); o.rest = 1; o.w = 0; } } }
     if (on === 'fire') { say('hiss', b.p.x, b.p.y, b.p.z, big ? .55 : .36, big ? .8 : 1.05, 2.4); cloud(b.p, big ? 12 : 7, big ? b.r * 2 : .14, big ? 1.2 : .7, .34, 1.9, 1); } else say(big ? 'big' : 'hit', b.p.x, b.p.y, b.p.z, big ? .75 : cl(.20 + sp * .035, .2, .6) * (on === 'boughs' ? .7 : 1), big ? cl(1.25 - b.r * 1.6, .8, 1.2) : 1, big ? 3 : 2.2);
     VR.buzzHand(b.hand, big ? .5 : .28, big ? 45 : 22); W.land(b);
@@ -1184,10 +1184,12 @@ void main() { vU = position.xy * 2.; vQ = aQ.xy; vec4 c = viewMatrix * vec4(aP.x
     const D = sets.get(W); if (!busy) { if (D && D.up) { D.up = 0; for (const m of D.all) { m.visible = false; m.removeFromParent(); } } return; } const Q = D || make(W); if (!Q.up) { Q.up = 1; const sc = W.scene(); for (const m of Q.all) { m.visible = false; sc.add(m); } }
     if (W.fresh) W.fresh(); const u = now.S; let nb = 0; const M = Q.lump.instanceMatrix.array, A = Q.aS.array, T = Q.aT.array, put = (p, q, r, seed, press, form, gone, thick) => { if (nb >= MAXB) return; ma.compose(p, q, v4.set(r, r, r)).toArray(M, nb * 16); A[nb * 4] = seed; A[nb * 4 + 1] = press; A[nb * 4 + 2] = form; A[nb * 4 + 3] = gone; T[nb++] = thick; };
 
+    /* two handfuls pressed together are one, and larger: so it can be built up, to nearly twice the size */
+    { const [a, b] = H; if (now.first && a.st && b.st && a.kind !== 'leaf' && b.kind !== 'leaf' && a.t > .2 && b.t > .2 && a.p.distanceTo(b.p) < (a.r + b.r) * 1.05) { const to = a.r > b.r ? a : b, of = to === a ? b : a; to.r = Math.min((W.size || .05) * 1.9, Math.cbrt(to.r ** 3 + of.r ** 3)); to.want = 1; to.press = Math.min(to.press, .55); of.st = 0; of.after = .25; say('press', to.p.x, to.p.y, to.p.z, .36, .92); whiten(W, 0, 5); whiten(W, 1, 5); for (const i of [0, 1]) VR.buzzHand(i, .5, 60); for (let k = 0; k < 12; k++) crumb(of.p.x + rr(-.05, .05), of.p.y + rr(-.04, .02), of.p.z + rr(-.05, .05), rr(-.4, .4), rr(-.1, .6), rr(-.4, .4), rr(.003, .010), rr(.6, 1.2)); } }
     /* in his hands */
     for (const s of H) {
       const h = hand3[s.i], t = VR.touch[s.i]; s.k += ((s.st ? 1 : 0) - s.k) * (1 - Math.exp(-dt * 16)); if (!s.st) continue; if (!h.on || (now.god && !t.on)) { s.own = 0; crush(s, W); continue; } s.t += dt; s.rise = Math.min(1, s.rise + dt / .16);
-      if (now.god) { /* rolled along the ground it grows, up to a villager's head and shoulders */ const f = W.floor(t.p.x, t.p.z), low = t.p.y < f + s.r * .9 + .06, d = Math.hypot(t.p.x - s.last.x, t.p.z - s.last.z); if (s.kind !== 'leaf') { if (low && s.r < .25) { s.r = Math.min(.25, s.r + dt * (s.r < .13 ? .17 : .07) + Math.min(d, .4) * .028); s.tick -= dt + d * .2; if (s.tick <= 0) { s.tick = .15; VR.buzzHand(s.i, .12 + s.r * .6, 14); if (rnd() < .5) say('grab', t.p.x, f + .1, t.p.z, .15 + s.r * .5, .8 - s.r); v1.set(t.p.x, f + .03, t.p.z); if (d > .01) cloud(v1, 1, s.r * .7, .3, .22, .7); } } if (low && d > 1e-4) { v1.set(t.p.z - s.last.z, 0, s.last.x - t.p.x).normalize(); s.q.premultiply(qa.setFromAxisAngle(v1, d / s.r)); } }
+      if (now.god) { /* rolled along the ground it grows, up to a villager's head and shoulders */ const f = W.floor(t.p.x, t.p.z), low = t.p.y < f + s.r * .9 + .06, d = Math.hypot(t.p.x - s.last.x, t.p.z - s.last.z); if (s.kind !== 'leaf') { if (low && s.r < .30) { s.r = Math.min(.30, s.r + dt * (s.r < .13 ? .18 : .09) + Math.min(d, .4) * .030); s.tick -= dt + d * .2; if (s.tick <= 0) { s.tick = .15; VR.buzzHand(s.i, .12 + s.r * .6, 14); if (rnd() < .5) say('grab', t.p.x, f + .1, t.p.z, .15 + s.r * .5, .8 - s.r); v1.set(t.p.x, f + .03, t.p.z); if (d > .01) cloud(v1, 1, s.r * .7, .3, .22, .7); } } if (low && d > 1e-4) { v1.set(t.p.z - s.last.z, 0, s.last.x - t.p.x).normalize(); s.q.premultiply(qa.setFromAxisAngle(v1, d / s.r)); } }
         s.last.copy(t.p); s.p.copy(t.p); if (low && s.kind !== 'leaf') s.p.y = Math.max(s.p.y, f + s.r * .80); }
       else { W.palm(h, s.r, s.p, s.q); if (s.rise < 1) { const e = s.rise * s.rise * (3 - 2 * s.rise); v1.copy(s.p); s.p.lerpVectors(s.from, v1, e); }
         /* half a second in his fist, a pull of the trigger, or the other hand on it: pressed */
