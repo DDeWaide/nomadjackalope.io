@@ -59,12 +59,12 @@
   const beat = {}; { const f0 = Snd.cue; Snd.cue = function (k, at = 0) { if (k === 'indoors' && on() && E.boxT !== undefined && this.map) at = ((this.ctx.currentTime - E.boxT) % this.map.music.indoors[1]); f0.call(this, k, at); if (this.ctx) { beat[k] = { t: this.ctx.currentTime, at }; if (on()) sing(k); } }; }
 
   /* ---------- the body he sits in ---------- */
-  const SACK = { x: 0, y: 0, z: 0 }; let shake = [0, 0], spd = [0, 0], rest = [0, 0], step_ = 0;
+  const SACK = { x: 0, y: 0, z: 0 }, STEP = { ref: 3, hold: .5 }; let shake = [0, 0], spd = [0, 0], rest = [0, 0], step_ = 0;
   /* a step: board, stone or snow, and what he wears answers it */
   const stride = (x, z, run) => {
-    if (!E.live) return; const n = ++step_, v = .45 + .55 * run; if (under !== 'snow') { const P = E.take(x, K.y + .05, z, { ref: 3, hold: .4 }); if (under === 'stone') E.tone('stone', n * 3 + (dice(2) | 0), P, .15 * v, dice(.92, 1.08)); else E.tone('board', n * 2 + (dice(2) | 0), P, .34 * v, dice(.9, 1.1)); }
+    if (!E.live) return; const n = ++step_, v = .45 + .55 * run, P = E.take(x, K.y + .3, z, STEP); if (under !== 'snow') { if (under === 'stone') E.tone('stone', n * 3 + (dice(2) | 0), P, .15 * v, dice(.92, 1.08)); else E.tone('board', n * 2 + (dice(2) | 0), P, .34 * v, dice(.9, 1.1)); }
     /* bells on the right wrist, the broken chain at the belt: the bells a little after the hoof */
-    E.tone('jingle', n + (dice(3) | 0), E.belt, (.030 + .055 * run) * dice(.6, 1.2), dice(.94, 1.06), .03 + dice(.05));
+    E.tone('jingle', n + (dice(3) | 0), P, (.030 + .055 * run) * dice(.6, 1.2), dice(.94, 1.06), .03 + dice(.05));
   };
   const breathe = () => { /* with the cloud that others see before his mouth; in a house, where it is warm, by itself */
     const q = VkBreath.at.get(kr), t = E.c.currentTime, work = K.atk || Math.hypot(K.vx, K.vz) > 3 ? 1 : 0; let out = 0; E.puff = E.puff || { n: 0, t: t + 1, in: 0 }; if (G.room) { if (t > E.puff.t) { out = 1; E.puff.t = t + (work ? .85 : 2.1) * dice(.85, 1.2); } } else if (q) { if (q.n === 3 && E.puff.n !== 3) out = 1; E.puff.n = q.n; }
@@ -100,7 +100,7 @@
     const one = E.first, m = Snd.map; if (E.whole || !Snd.buf || !m) return; E.whole = 1; E.fireS = E.slices(E.thin(E.fire, 130), Snd.buf, m.loops.fire[0], m.loops.fire[1], { lo: 2, hi: 4.2, fade: .7 }); E.crowd = E.fix(0, 1, 0, { ref: 4, who: MOB, up: 1.3 }); E.crowdS = E.slices(E.crowd, Snd.buf, m.loops.mob[0], m.loops.mob[1], { lo: 2.4, hi: 4.4 });
     E.often(4, 15, () => { const p = beam(); if (!p) return 2; const n = dice() < .25 ? 2 : 1; const P = E.take(p.x, p.y, p.z, { ref: 2.6, hold: .8 }); if (P) for (let i = 0; i < n; i++) E.tone('tick', dice(5) | 0, P, dice(.05, .16), dice(.8, 1.25), i * dice(.1, .4), .3); });
     if (!E.rich) return; E.windOn(); E.grit = E.slices(E.thin(E.W[0].P, 95), Snd.buf, m.loops.wind[0], m.loops.wind[1], { lo: 3, hi: 6, fade: 1.4 }); E.grit2 = E.slices(E.thin(E.W[1].P, 95), Snd.buf, m.loops.wind[0], m.loops.wind[1], { lo: 3, hi: 6, fade: 1.4, rate: .92 }); E.roar = E.voice(E.fire, 'lowpass', { take: 1, rate: .8, hz: 130 });
-    E.hush = E.voice(E.round, 'highpass', { tone: 'hush', hz: 2600 }); E.flue = E.voice(E.W[2].P, 'bandpass', { take: 0, rate: .7, hz: 170, q: 6 }); if (one) { E.belt = E.fix(K.x, 1, K.z, { ref: 3, who: K, up: 1.05 }); E.wrist = E.fix(0, 0, 0, { ref: 2, who: HANDS[1] }); } E.clock = E.fix(0, 0, 0, { ref: 1.8, v: 0 });
+    E.hush = E.voice(E.round, 'highpass', { tone: 'hush', hz: 2600 }); E.flue = E.voice(E.W[2].P, 'bandpass', { take: 0, rate: .7, hz: 170, q: 6 }); if (one) E.wrist = E.fix(0, 0, 0, { ref: 2, who: HANDS[1] }); E.clock = E.fix(0, 0, 0, { ref: 1.8, v: 0 });
     E.feet = WALK.map((f, i) => { WALK[i] = null; return E.fix(0, 0, 0, { ref: 2 }); }); E.tree = E.fix(0, 0, 0, { ref: 3.2, roll: 1.1, who: CHOIR, up: 1.4 }); sing('calm'); E.inn = E.fix(0, 0, 0, { ref: 2.6, roll: 1.5, v: 0 });
     /* his voice comes back from the mountains */
     const c = E.c; E.call = E.gain(0); for (const [s, a, v] of [[.78, -2.6, .7], [1.32, 2.3, .42]]) { const d = c.createDelay(2), P = E.fix(Math.sin(a) * 60, 9, Math.cos(a) * 60, { ref: 1e9, dull: .72, v }); d.delayTime.value = s; E.call.connect(d); d.connect(P.g); } (E.mouth.g || E.mouth).connect(E.call);

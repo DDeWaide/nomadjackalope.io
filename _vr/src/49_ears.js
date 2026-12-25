@@ -20,7 +20,7 @@
 
    Everything ends in the game's own Snd.out, so "Sound: off" and the pause silence it. ?ears=0 gives back the sound as it was.
    What each game does with this: kn/zz_ears.js, fp/zz_ears.js. How to listen without ears: test/ears.py. */
-const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL: 12, SMALL: 7 };
+const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL: 11, SMALL: 7 };
 {
   const NONE = {}, clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x, qh = new Q4(), qy = new Q4(), fwd = new V3(), upv = new V3(), pt = new V3(), eyeRig = new V3();
   VR.airOf = id => ears.airs[id] || (ears.airs[id] = { wind: 0, from: 0, inside: 0, node: null });
