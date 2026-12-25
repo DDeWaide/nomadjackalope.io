@@ -11,5 +11,6 @@
   /* a PC's own screen while the headset is on */
   $$('leave').onclick = () => { if (VR.xr) VR.xr.end().catch(() => { }); }; let at = 0, n0 = 0;
   const away = () => { if (!VR.xr) { at = 0; return; } const now = performance.now(), n = VR.heads, wait = now - VR.since; $$('how').textContent = VR.faults.length ? 'Something went wrong. Error in ' + VR.faults[0] : n ? 'It gets ' + (at && now > at ? Math.round((n - n0) * 1000 / (now - at)) + ' pictures a second.' : 'its pictures.') : wait < 8000 ? 'Waiting for the headset to look.' : 'The headset has not asked for a picture yet. Put it on. If it says that the page is not responding, press Leave VR and start again.'; at = now; n0 = n; };
+  const keys = $$('keys'), k0 = keys.textContent; setInterval(() => { const t = VR.im && VR.stage ? 'WASD to walk, drag to look around, Q and R to turn, Space to act, E for the second thing, Esc to pause' : k0; if (keys.textContent !== t) keys.textContent = t; }, 700);
   setInterval(away, 1000); VR.page = ev => { if (ev === 'entered') { at = 0; away(); } };
   ask().then(v => { can = v; look.hidden = !!VR.dead; VR.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; })); setInterval(VR.pageStep, 400); }
