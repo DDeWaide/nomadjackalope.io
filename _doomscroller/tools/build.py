@@ -8,7 +8,9 @@ so a changed picture or sound is never served from an old cache.
 --dev: a module with a syntax error is replaced by its last good copy, so several people can work at once.
 """
 import hashlib
+import io
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -39,6 +41,17 @@ def digest(b):
     return hashlib.sha256(b).hexdigest()[:8]
 
 
+def there(p):
+    return p.exists() and p.stat().st_size > 0
+
+
+def put(dst, write):
+    """Nobody may ever see half a file: several builds run at the same time and share the picture cache."""
+    tmp = dst.with_name(f".{dst.name}.{os.getpid()}.tmp")
+    write(tmp)
+    os.replace(tmp, dst)
+
+
 def pack_art(out):
     art = {}
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -46,14 +59,14 @@ def pack_art(out):
         raw = p.read_bytes()
         h = digest(raw)
         c = CACHE / f"{p.stem}.{h}.webp"
-        if not c.exists():
-            im = Image.open(p)
-            im.save(c, "WEBP", lossless=True, quality=90, method=5, exact=False)
+        im = Image.open(io.BytesIO(raw))
+        if not there(c):
+            put(c, lambda t: im.save(t, "WEBP", lossless=True, quality=90, method=5, exact=False))
         rel = f"a/{p.stem}.{h}.webp"
         dst = out / rel
-        if not dst.exists():
-            shutil.copyfile(c, dst)
-        w, hh = Image.open(p).size
+        if not there(dst):
+            put(dst, lambda t: shutil.copyfile(c, t))
+        w, hh = im.size
         entry = {"u": rel, "w": w, "h": hh}
         meta = p.with_suffix(".json")
         if meta.exists():
@@ -68,8 +81,8 @@ def pack_audio(out):
         h = digest(p.read_bytes())
         rel = f"a/{p.stem}.{h}{p.suffix}"
         dst = out / rel
-        if not dst.exists():
-            shutil.copyfile(p, dst)
+        if not there(dst):
+            put(dst, lambda t: shutil.copyfile(p, t))
         files[p.name] = rel
     return files
 
@@ -90,7 +103,7 @@ def modules(dev):
             text = old.read_text(encoding="utf-8")
         elif dev:
             GOOD.mkdir(parents=True, exist_ok=True)
-            (GOOD / m.name).write_text(text, encoding="utf-8")
+            put(GOOD / m.name, lambda t: t.write_text(text, encoding="utf-8"))
         out.append((m.name, text))
     return out
 

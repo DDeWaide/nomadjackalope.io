@@ -6,7 +6,8 @@
   2. Keys: title to results and back to the wall, with the levels jumped over. One press leaves every screen.
   3. Taps: the same walk on a touch screen, tapping the picture where a player would.
   4. Hands off: how long each screen takes by itself.
-  5. Wall: 6, 9, 13 and 18 stories fit without covering each other, and either arrow alone visits all of them.
+  5. Wall: the stories there are, then 13 and 18, fit without covering each other, and either arrow alone visits all of
+     them. The title and the wall count the lost tapes, and a tape that has been played is no longer counted.
   6. One visit, many episodes: every screen looks exactly as it does in a fresh visit, whatever was opened before,
      whoever was picked, and however late the ratings and the pictures arrive.
   7. Rank stamps: the wear never reaches the inside of a letter.
@@ -116,6 +117,10 @@ def play_all(g, label, shots=None):
 
     goto(g, "title"); look("title", [1.4, 1.0])
     goto(g, "board"); look("wall", [0.8])
+    if g.js("() => !!window.__ds.EPISODE.lost"):                      # a lost tape first has to go into the machine
+        g.js("() => window.__ds.HOOKS.tapeIn()")
+        g.loaded()
+        look("tape", [0.4, 0.3, 0.3, 0.3])
     goto(g, "ident"); look("ident", [0.2, 0.3, 0.3, 0.4, 1.2])
     goto(g, "coldopen")
     for b in range(4):
@@ -405,7 +410,7 @@ with sync_playwright() as pw:
 
     # hands off: the clock runs, nobody presses anything
     lim = {"ident": 3.0, "coldopen": 19, "crawl": 20, "stageintro": 2.8}
-    for ep in eps[-2:]:
+    for ep in sorted(set(eps[-2:]) | set([e for e in eps if g.js("(n) => !!window.__ds.EPISODES.find((e) => e.number === n).lost", e)][:1])):
         pick(g, ep)
         for name, most in lim.items():
             if name == "crawl" and g.js("() => window.__ds.soundLive()"):       # with sound he reads it aloud: no dead air around the recording
@@ -414,8 +419,25 @@ with sync_playwright() as pw:
             sec = g.js("(n) => { const d = window.__ds; let s = 0; while (d.G.sceneName === n && s < 60) { d.tick(1 / 60); s += 1 / 60; } return s; }", name)
             ok(sec <= most, f"EP {ep}: {name} takes {sec:.1f} s by itself (at most {most:.1f})")
 
+    # lost tapes: counted on the title until they are played, marked on the wall, never the one the wall opens with
+    lost = g.js("() => window.__ds.EPISODES.filter((e) => e.lost).map((e) => e.number)")
+    if lost:
+        g.js("() => { localStorage.clear(); const d = window.__ds; d.useEpisode(d.EPISODES.find((e) => !e.lost)); d.HOOKS.uiGoto('title'); d.advance(2); }")
+        n0 = g.js("() => window.__ds.G.scene.tapes")
+        g.js("() => { window.__ds.HOOKS.uiGoto('board'); window.__ds.advance(1); }")
+        r = g.js("""() => { const d = window.__ds, c = d.G.scene.cards; return { taped: c.filter((q) => q.tape).map((q) => q.ep.number).sort(), first: c[0].ep.lost ? 'lost' : 'tonight' }; }""")
+        ok(n0 == len(lost) and r["taped"] == sorted(lost) and r["first"] == "tonight", f"{len(lost)} lost tapes are announced ({n0}), marked on the wall {r['taped']}, and tonight's story hangs in the middle")
+        for ep in lost:                                               # his own version of it begins: from then on it counts as played
+            g.js("(n) => { const d = window.__ds; d.useEpisode(d.EPISODES.find((e) => e.number === n)); d.G.hero = d.EPISODE.heroes[0]; d.G.run = d.newRun(); d.HOOKS.uiGoto('stageintro', 0); }", ep)
+            g.loaded()
+            g.adv(1)
+            n0 -= 1
+            left = g.js("() => { const d = window.__ds; d.HOOKS.uiGoto('title'); d.advance(0.5); return d.G.scene.tapes; }")
+            ok(left == n0, f"EP {ep} has been played: {left} lost tapes left on the title")
+        g.js("() => localStorage.clear()")
+
     # the wall as it fills up
-    for n in (6, 9, 13, 18):
+    for n in sorted({len(g.js("() => window.__ds.EPISODES.map((e) => e.number)")), 13, 18}):
         r = g.js("""(n) => { const d = window.__ds, E = d.EPISODES, last = E[E.length - 1];
           while (E.length < n) { const k = E.length + 1, day = new Date(Date.UTC(2026, 11, 24 + (k - 6) * 5)); E.push(Object.assign({}, last, { number: k, iso: day.toISOString().slice(0, 10), date: 'JAN ' + k + ', 2027' })); }
           d.useEpisode(E[E.length - 1]); d.HOOKS.uiGoto('board'); d.advance(1);

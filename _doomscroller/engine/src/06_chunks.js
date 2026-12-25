@@ -5,6 +5,12 @@
 //   o clue    H cocoa (heal)       Y red yarn             C checkpoint
 //   P start   E exit               v timed vent: a jet three tiles tall, standing on the ground below it
 // ---------------------------------------------------------------------------
+// Rules: a level may bring tricks of its own (stage.rules: ['thaw']). Each lives in its own file, 08e_rule_NAME.js:
+//   RULES.name = { build(lv, stage), start(lv, st, hero), before(lv, st, inp, dt), after(lv, st, inp, dt), moved(lv, st, why),
+//                  shot(lv, st, s) -> true when it took the shot, view: { assets, build, update, on, back, tiles, mid, front, light, glow, hud } }
+// What changes while playing goes into st.x: plain numbers, flat arrays and small plain objects, because the bots copy it all the time.
+// CHUNK_MARKS.X = (lv, px, py, gx, y) reads a letter that only that rule knows. More chunks may be added from other files.
+const RULES = {}, CHUNK_MARKS = {};
 const CHUNKS = {
   //   ? box (bonk from below)   ! box with cocoa inside   S spring   h hopper
   //   < > a lift sliding between them   A over V: a lift riding up and down
@@ -28,7 +34,7 @@ const CHUNKS = {
     '........................',
     '............############',
     '............############',
-    '.........S..############',
+    '..........S.############',
     '########################',
     '########################',
   ],
@@ -483,6 +489,7 @@ const CHUNKS = {
 };
 
 const T_EMPTY = 0, T_SOLID = 1, T_ONEWAY = 2, T_HAZARD = 3, T_VANISH = 4, T_BOX = 5;
+const T_PUDDLE = 6, T_ICE = 7;                    // rule 'thaw': water that hurts until it is frozen, and a bridge that is only there while it is
 function solidT(t) { return t === T_SOLID || t === T_BOX; }
 // Moving platforms ease back and forth between two ends; position is a pure function of time.
 const MOVER_W = 48;
@@ -523,6 +530,7 @@ function buildLevel(stage) {
     w: w, h: LEVEL_H, theme: stage.theme, tiles: new Uint8Array(w * LEVEL_H), chunks: ids.slice(), starts: starts,
     spawns: [], pickups: [], checkpoints: [], thoughts: [], springs: [], movers: [], boxes: {}, vents: [], vent: stage.vent || 'steam',
     start: { x: 40, y: 100 }, exit: null, cluesTotal: 0,
+    rules: (stage.rules || []).map((n) => RULES[n]).filter(Boolean), toss: stage.toss || null,
     phys: Object.assign({}, PHYS, stage.phys || {}), clueArt: stage.clueArt || null, exitArt: stage.exitArt || null,
   };
   ids.forEach((id, ci) => {
@@ -554,6 +562,7 @@ function buildLevel(stage) {
         else if (ch === 'C') lv.checkpoints.push({ x: px + 8, y: py + TILE });
         else if (ch === 'P') lv.start = { x: px + 8, y: py + TILE };
         else if (ch === 'E') lv.exit = { x: px + 8, y: py + TILE };
+        else if (CHUNK_MARKS[ch]) CHUNK_MARKS[ch](lv, px, py, gx, y);
         else if (stage.slots && stage.slots[ch]) lv.spawns.push({ type: stage.slots[ch], x: px + 8, y: py + TILE });
       }
     }
@@ -566,5 +575,9 @@ function buildLevel(stage) {
     lv.thoughts.push({ x: starts[at] * TILE + 24, text: t.text, face: t.face || 'neutral', i: i });
   });
   lv.thoughts.sort((a, b) => a.x - b.x);
+  // His last thought needs three seconds before the door takes him, or nobody reads it to the end.
+  const lastT = lv.thoughts[lv.thoughts.length - 1], wasT = lv.thoughts[lv.thoughts.length - 2];
+  if (lastT && lv.exit && lv.exit.x - lastT.x < 300) lastT.x = Math.max(wasT ? wasT.x + 24 : 24, lv.exit.x - 300);
+  lv.rules.forEach((r) => { if (r.build) r.build(lv, stage); });
   return lv;
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test the feed, stamp and signal levels of every episode.
+"""Test the feed, stamp, signal and poly levels of every episode, whatever they look like (desk or checkout, plane, logs or tower).
 
   1. Content: every label, document and station fits its space, facts and thoughts are all there.
   (A fact that falls past twice in the feed is lost for that run, so the careless bot may miss some there.)
@@ -28,8 +28,8 @@ ap.add_argument("--ep", type=int, default=0)
 ap.add_argument("--quick", action="store_true")
 ap.add_argument("--port", type=int, default=8792)
 A = ap.parse_args()
-BOTS = (pathlib.Path(__file__).parent / "bots_modes_a.js").read_text(encoding="utf-8")
-CAP = {"feed": "Feed", "stamp": "Stamp", "signal": "Signal"}
+BOTS = "\n".join((pathlib.Path(__file__).parent / f).read_text(encoding="utf-8") for f in ("bots_modes_a.js", "bots_modes_c.js"))
+CAP = {"feed": "Feed", "stamp": "Stamp", "signal": "Signal", "poly": "Poly"}
 fails = []
 
 
@@ -77,7 +77,7 @@ URL = f"http://127.0.0.1:{A.port}/index.html?plain"
 with sync_playwright() as pw:
     g = Game(pw, URL)
     g.page.add_script_tag(content=BOTS)
-    levels = g.js("""() => { const o = []; window.__ds.EPISODES.forEach((e) => e.stages.forEach((s, i) => { if (['feed', 'stamp', 'signal'].includes(s.mode)) o.push([e.number, i, s.mode, e.heroes.map((h) => h.id)]); })); return o; }""")
+    levels = g.js("""() => { const o = []; window.__ds.EPISODES.forEach((e) => e.stages.forEach((s, i) => { if (['feed', 'stamp', 'signal', 'poly'].includes(s.mode)) o.push([e.number, i, s.mode, e.heroes.map((h) => h.id)]); })); return o; }""")
     levels = [q for q in levels if not A.ep or q[0] == A.ep]
     print("levels:", [f"ep{e} level {i + 1} {m}" for e, i, m, _ in levels])
     for ep, si, mode, heroes in levels:

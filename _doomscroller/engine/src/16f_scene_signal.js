@@ -124,8 +124,9 @@ function sigGarble(lines, clear, tick) {
   });
 }
 
-// ---- two places --------------------------------------------------------------------
+// ---- the places --------------------------------------------------------------------
 // Where things are comes from the picture's own rectangles; this is how each room's glass and light behave.
+// A room may bring a `view` (16o_tower.js): its own scope, windows and light. The rules, the band and the text stay these.
 const SIG_ROOM = {
   scene_plane: { round: true, trace: '#8dff9e', fg: '#a9ffb6', soft: '#4f9a66', glass: '#03100a', head: '#8dff9e', lamp: '#ffb347', amb: '#a3a6b8', pip: ['#4a1a04', '#fff6d0'], keyB: [143, 246], keyA: [336, 246], keys: [[193, 233], [277, 233]], knob: '#17171c', rects: { scope: [17, 36, 112, 112], panel: [164, 29, 208, 109], band: [66, 172, 352, 24], port: [402, 23, 69, 105], knob: [221, 219, 45, 45] } },
   scene_logs: { round: false, trace: '#ffb347', fg: '#ffcf86', soft: '#a8702c', glass: '#160c02', head: '#ffb347', lamp: '#ffb347', amb: '#9aa3c4', pip: ['#6a3a08', '#ffd98a'], keyB: [68, 236], keyA: [352, 236], keys: [[159, 237], [245, 237]], knob: '#1c1a1e', rects: { scope: [46, 77, 71, 60], panel: [158, 26, 218, 115], band: [63, 177, 328, 27], knob: [185, 238, 48, 14] } },
@@ -145,6 +146,7 @@ SignalScene.prototype.enter = function () {
   const R0 = this.room.rects, get = (k) => Assets.rect(this.art, k) || R0[k];
   this.S = get('scope'); this.P = get('panel'); this.B = get('band'); this.K = get('knob'); this.port = R0.port ? get('port') : null;
   this.scope = makeCanvas(this.S[2], this.S[3]);
+  this.view = this.room.view || null; if (this.view) this.view.enter(this);
   this.intro = { t: 0, out: -1 }; this.inbox = this.art === 'scene_logs'; this.blank = null; this.paper = null;
   G.paused = false; Post.set({ bloom: 0.1, vignette: 0.5 });          // white paper first: no bloom until the note is gone
   maThink(this, 0, 'suspicious'); this.said = 1;
@@ -170,6 +172,7 @@ SignalScene.prototype.onEvent = function (e) {
     case 'done': sfx('exit'); this.shine = 1.6; break;
     default: break;
   }
+  if (this.view) this.view.event(this, e[0], e[1]);
 };
 SignalScene.prototype.update = function (dt) {
   if (!maReady(this)) return;
@@ -205,10 +208,11 @@ SignalScene.prototype.update = function (dt) {
   }
   this.anim(dt);
   if (st.done) {
+    const V = this.view, rest = V ? V.rest(this) : 1.7;                  // a view may have something to show before the card comes
     this.endT += dt;
-    if (!this.jingled) { this.jingled = true; stopSong(); playSong('clear'); }
-    if (this.endT > 1.7) maClearStep(this, dt);
-    if (this.endT > 8 || (G.press.a && this.cleared > 1.2)) maFinish(this);
+    if (!this.jingled && this.endT > (V ? Math.min(V.jingle, rest) : 0)) { this.jingled = true; stopSong(); playSong('clear'); }
+    if (this.endT > rest) maClearStep(this, dt);
+    if (this.endT > rest + 6.3 || (G.press.a && this.cleared > 1.2)) maFinish(this);
   }
 };
 SignalScene.prototype.anim = function (dt) {
@@ -228,6 +232,7 @@ SignalScene.prototype.anim = function (dt) {
   if (!st.done) sfx('radio', { vol: (1 - this.sig * 0.85) * (0.75 + st.jam * 0.5), rate: 0.92 + this.sig * 0.25 + st.jam * 0.2 });
   const m = Math.round(this.sig * 3) + Math.round(st.jam * 5) * 10;
   if (m !== this.mood && !this.intro) { this.mood = m; const j = st.jam, s = this.sig; Post.set({ bloom: 0.5 + 0.3 * s, vignette: 0.5 + 0.25 * j, warp: Math.max(0, j - 0.4) * 0.8, tint: [1 + 0.14 * j, 1 - 0.1 * j, 1 - 0.1 * j] }); Sound.rate = 1 + 0.06 * j; }
+  if (this.view) this.view.step(this, dt);
   if (this.port) {                                                     // turbulence, now and then
     this.bump -= dt;
     if (this.bump <= 0) { this.bump = 8 + sigHash(Math.floor(G.t)) * 9; kick(3, 0.7); sfx('stomp', { vol: 0.35, rate: 0.55 }); this.shine = 0.55; }
@@ -326,7 +331,7 @@ SignalScene.prototype.drawKnob = function (g) {
     for (let k = 0; k < 12; k++) { const b = a * 1.02 + k * 0.5236, s = Math.sin(b); if (s > 0) R(g, cx + Math.cos(b) * (q[2] / 2), q[1] + q[3] - 3 + s * 3, 1, 9, '#5a5450'); }
   }
 };
-SignalScene.prototype.wrapFor = function (text) { return this.lines[text] || (this.lines[text] = wrapTxt(text, 'mono', this.P[2] - 14)); };
+SignalScene.prototype.wrapFor = function (text) { return this.lines[text] || (this.lines[text] = wrapTxt(text, 'mono', this.P[2] - 14, 1)); };      // a pixel of air between the letters, or the double strike closes them up
 // The text display: the last verdict, or what is coming through.
 SignalScene.prototype.drawPanel = function (g) {
   const st = this.st, q = this.P, T = this.room, x = q[0] + 7, w = q[2] - 14, lk = st.lock >= 0 ? st.stations[st.lock] : null, nt = st.note, bad = nt && nt.kind === 'bad';
@@ -347,13 +352,13 @@ SignalScene.prototype.drawPanel = function (g) {
   R(g, x, y + 13, w, 1, T.soft);
   if (lk && !nt && !st.done) R(g, x, y + 13, Math.round(w * Math.min(1, lk.clear / SIG_READ)), 2, lk.clear >= SIG_READ ? GOLD : T.trace);
   if (st.done) { lines.forEach((l, i) => txt(g, l, q[0] + q[2] / 2, y + 28 + i * 26, 'head', maBlink(3) ? '#ffffff' : T.fg, { align: 'c' })); g.restore(); return; }
-  const lh = lines.length > 5 ? 15 : 17, n = lines.join('').length, upto = Math.floor(n * red), ty = y + 20;
+  const lh = lines.length > 4 ? 14 : (lines.length > 3 ? 15 : 17), n = lines.join('').length, upto = Math.floor(n * red), ty = y + 20;
   let seen = 0;
   lines.forEach((l, i) => {                                            // struck twice so thin type holds on a small screen; his own words turn to red marker, letter by letter
     const c = clamp(upto - seen, 0, l.length);
-    if (c > 0) for (let k = 0; k < 2; k++) txt(g, l.slice(0, c), x + k, ty + i * lh, 'mono', '#ff4a5c');
-    if (c < l.length) for (let k = 0; k < 2; k++) txt(g, l.slice(c), x + c * 8 + k, ty + i * lh, 'mono', col);
-    if (red >= 1) { const lw = l.length * 8; for (let u = 0; u < lw; u += 2) R(g, x + u, ty + i * lh + 14 + Math.round(Math.sin(u * 0.2 + i)), 3, 1, '#ff4a5c'); }
+    if (c > 0) for (let k = 0; k < 2; k++) txt(g, l.slice(0, c), x + k, ty + i * lh, 'mono', '#ff4a5c', { sp: 1 });
+    if (c < l.length) for (let k = 0; k < 2; k++) txt(g, l.slice(c), x + c * 9 + k, ty + i * lh, 'mono', col, { sp: 1 });
+    if (red >= 1) { const lw = l.length * 9; for (let u = 0; u < lw; u += 2) R(g, x + u, ty + i * lh + 14 + Math.round(Math.sin(u * 0.2 + i)), 3, 1, '#ff4a5c'); }
     seen += l.length;
   });
   if (red >= 1) txt(g, 'THAT IS ME.', x + w, q[1] + q[3] - 22, 'hand', '#ff4a5c', { align: 'r', outline: T.glass });
@@ -364,9 +369,9 @@ SignalScene.prototype.drawLight = function (g, moon) {
   Light.begin(this.black > 0 ? '#15161f' : T.amb);
   if (this.black <= 0) {
     Light.point(S0[0] + S0[2] / 2, S0[1] + S0[3] / 2, 150, T.trace, 0.42 * k + 0.3 * this.sig); Light.point(P[0] + P[2] / 2, P[1] + P[3] / 2, 210, '#ffffff', (0.4 + 0.35 * this.sig) * k); Light.point(B[0] + B[2] / 2, B[1] + 12, 250, T.lamp, 0.75 * k); Light.point(B[0] + 60, B[1] + 20, 160, T.lamp, 0.5 * k); Light.point(B[0] + B[2] - 60, B[1] + 20, 160, T.lamp, 0.5 * k);
-    if (this.port) Light.point(this.port[0] + 30, this.port[1] + 50, 190, '#9fc4ff', moon); else Light.point(99, 14, 130, '#7fc4ff', hash01(Math.floor(G.t * 7)) > 0.93 && !REDUCED ? 0.1 : 0.8);
+    if (this.view) this.view.light(this, k); else if (this.port) Light.point(this.port[0] + 30, this.port[1] + 50, 190, '#9fc4ff', moon); else Light.point(99, 14, 130, '#7fc4ff', hash01(Math.floor(G.t * 7)) > 0.93 && !REDUCED ? 0.1 : 0.8);
     if (J > 0.3) Light.point(240, 180, 330, '#ff2a3c', (J - 0.3) * (0.7 + 0.3 * Math.sin(G.t * 9)));
-  } else if (this.port) Light.point(this.port[0] + 30, this.port[1] + 50, 150, '#9fc4ff', 0.8);
+  } else if (this.view) this.view.light(this, 0); else if (this.port) Light.point(this.port[0] + 30, this.port[1] + 50, 150, '#9fc4ff', 0.8);
   maLightEnd(g);
   if (this.black > 0) return;
   glow(g, B[0] + B[2] / 2, B[1] + B[3] / 2, 190, T.lamp, 0.13 * k); glow(g, P[0] + P[2] / 2, P[1] + P[3] / 2, 170, T.fg, 0.05 + 0.13 * this.sig * k);
@@ -380,14 +385,15 @@ SignalScene.prototype.drawIntro = function (g) {                       // the sa
 };
 SignalScene.prototype.draw = function (ctx) {
   if (!this.ok) { drawBuffering(ctx, this.need); return; }
-  const st = this.st, T = this.room, M = Assets.meta(this.art) || {}, B = this.B;
-  drawImg(ctx, this.art, 0, 0);                                        // an unshaken copy, so a kick never bares the edge
-  ctx.save(); ctx.translate(shakeX(), shakeY()); drawImg(ctx, this.art, 0, 0);
+  const st = this.st, T = this.room, M = Assets.meta(this.art) || {}, B = this.B, V = this.view;
+  if (!drawImg(ctx, this.art, 0, 0) && V) V.bare(ctx, this);            // an unshaken copy, so a kick never bares the edge
+  ctx.save(); ctx.translate(shakeX(), shakeY()); if (!drawImg(ctx, this.art, 0, 0) && V) V.bare(ctx, this);
   (M.leds || []).forEach((q, k) => { const n = hash01(k * 9 + Math.floor(G.t * (1.5 + (k % 5)) + k)); if (!REDUCED && n > 0.62) R(ctx, q[0], q[1], q[2], q[3], '#0a1220'); else if (n < 0.08) glow(ctx, q[0] + 1, q[1] + 1, 10, q[4], 0.7); });
-  const moon = this.drawPort(ctx);
-  this.drawKnob(ctx);
+  const moon = V ? V.back(ctx, this) : this.drawPort(ctx);
+  if (V) V.knob(ctx, this); else this.drawKnob(ctx);
   this.drawLight(ctx, moon);
-  this.drawScope(ctx); this.drawBand(ctx); this.drawPanel(ctx);
+  if (V) V.scope(ctx, this); else this.drawScope(ctx);
+  this.drawBand(ctx); this.drawPanel(ctx); if (V) V.front(ctx, this);
   Weather.draw(ctx, 'dust', 0, G.t);
   FX.draw(ctx, 0); this.pops.draw(ctx, 0);
   if (this.intro) this.drawIntro(ctx);

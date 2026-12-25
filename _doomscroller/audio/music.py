@@ -1,10 +1,11 @@
-"""The score. Eighteen cues around one motif: D F E A, a question that is only answered when his mother sends him to bed.
+"""The score. Twenty-one cues around one motif: D F E A, a question that is only answered when his mother sends him to bed.
 
 Most cues start from a recording (made with ElevenLabs, always on an exact grid), cut to a whole number of bars. On top
 play the same few instruments everywhere: a worn music box, tired analogue strings, a double bass, a theremin, and the
-sounds of his desk. wall, signal, reality, ident and clear are written here from the first note.
+sounds of his desk. wall, signal, reality, muzak, gate, poly, ident and clear are written here from the first note.
 """
 import pathlib
+from functools import lru_cache
 import numpy as np
 from band import *
 from band import Wet, ring_out
@@ -51,6 +52,19 @@ class Song(Cue):
         self.sends = {}
         return sum(self.stems.values())
 
+    def weigh(self, **lv):
+        """Set groups to a loudness each (LUFS, while they play), so the balance is written down and not guessed."""
+        self.sum()
+        for k, v in lv.items():
+            self.stems[k] *= gain(v - lufs(self.stems[k]))
+
+    def lean(self, amount):
+        """Lean the whole mix toward the common balance, as the recordings are."""
+        h, moved = balance(self.sum(), amount)
+        for k in self.stems:
+            self.stems[k] = ring_filter(self.stems[k], h)
+        self.note = f"eq {moved}"
+
     def levels(self):
         full = lufs(self.sum())
         return " ".join(f"{k} {lufs(v) - full:+.0f}" for k, v in self.stems.items())
@@ -85,6 +99,14 @@ def key(i):
     """One stroke of his typewriter."""
     a, b = ((0.248, 0.34), (0.889, 0.965), (1.444, 1.53), (1.912, 1.99), (2.370, 2.45))[i % 5]
     return norm(fade(hp(fx.raw("type2", a, b), 260), 0.0006, 0.04), -3)
+
+
+def shoe(i=0, semi=0.0, man=1.0):
+    """One footfall on a terminal floor: the recorded heel, and the weight of the man in it."""
+    a, b = ((0.965, 1.05), (1.872, 1.99), (2.396, 2.50), (1.475, 1.56))[i % 4]
+    x = norm(fade(fx.head(semis(hp(fx.raw("step_tile", a, b), 260), semi), -14), 0.0005, 0.03), -3)
+    t = tt(0.14)
+    return mix([(lp(x, 5200), 0, 0), (fade(np.sin(phase(92 * (1 + 0.6 * np.exp(-t * 55)))) * np.exp(-t * 36), 0.001, 0.02) * man, -4, 0.001)])
 
 
 def under(n):
@@ -192,6 +214,196 @@ def reality():
     c.play("box", hall(musicbox("D6", 1.6, 0.8, 0.6, 3), 1.8, 0.3, tail=0.9), 29, -20, 0.2)
     c.air(-60, crackles=6)
     return c, dict(press=1.5, warm=1.1, target=-18.0, v=0.84)
+
+
+def muzak():
+    """Aisle nine, three in the morning: the question as a bossa nobody asked for, off a tape that has run since the shop opened.
+    It sags and catches itself, and once it stops for a bar. What beats underneath was never on the tape."""
+    c = Song(116, 24)
+    s, r = c.sec, np.random.default_rng(31)
+    book = [b.split() for b in (                                                 # bass, its fifth, and what the piano holds
+        "F2 C3 A3 C4 E4 G4", "D2 A2 F3 A3 C4 E4", "G2 D3 Bb3 D4 F4 A4", "C2 G2 Bb3 D4 E4 A4", "A2 E2 G3 C4 E4 A4", "D2 A2 F#3 C4 F4 A4", "G2 D2 Bb3 D4 F4 G4", "C2 G2 Bb3 Db4 E4 G4",
+        "Bb2 F2 A3 C4 D4 F4", "Bb2 F2 G3 Db4 F4 Bb4", "A2 E2 G3 C4 E4 G4", "D2 A2 F#3 C4 Eb4 A4", "G2 D2 Bb3 D4 F4 A4", "C2 G2 Bb3 D4 F4 G4", "E2 Bb2 G3 Bb3 D4 E4", "A2 E2 G3 C#4 F4 Bb4",
+        "D2 A2 F3 A3 C4 E4", "C2 G2 E3 A3 C4 F4", "Bb2 F2 Ab3 D4 F4 G4", "A2 E2 G3 C#4 F4 Bb4", "A2 E2 G3 C#4 F4 Bb4", "G2 D2 Bb3 D4 F4 A4", "C2 G2 Bb3 D4 F4 G4", "C2 G2 Bb3 Db4 E4 G4")]
+
+    def late(t):
+        return t + r.normal(0, 0.007)
+    for b, (ro, fi, *ch) in enumerate(book):
+        nxt = book[(b + 1) % 24]
+        for t, n, d, g in ((0, ro, 1.35, 0), (1.5, fi, 0.4, -4), (2, fi, 1.35, -1.5), (3.5, nxt[0], 0.4, -4)):
+            c.play("bass", upright(n, s(d), b * 4 + int(t), 0.6), late(b * 4 + t), g)
+            c.play("kit", kick(0.26, 56, 5, 17), b * 4 + t, 1 + 1.5 * g)
+        for t, d, g in (((0, 0.9, 0), (1.5, 0.3, -3.5), (3, 0.65, -2)) if b % 2 == 0 else ((0.5, 0.8, -1), (2, 0.35, -3.5), (3.5, 0.45, -1))):
+            for i, n in enumerate(nxt[2:] if t == 3.5 else ch):
+                c.play("keys", tines(n, s(d), 0.62 + g * 0.05, i), late(b * 4 + t) + i * 0.012, g, -0.25 + 0.12 * i)
+        for t in ((0, 1.5, 3) if b % 2 == 0 else (1, 2.5)):
+            c.play("kit", rim(b), late(b * 4 + t), 0, 0.35)
+        for i in range(16):
+            tap = i in ((4, 10, 12, 14, 15) if b in (3, 7, 13, 23) else (4, 12))                               # a small roll now and then: somebody was paid for this
+            x = brush(0.13, i + b, 0.7) if tap else brush(0.085 if i % 2 else 0.125, i + b % 3)
+            c.play("kit", x, late(b * 4 + i / 4), (0.5 - 2.5 * (i > 12) if tap else (-4.5, -12, -7.5, -10)[i % 4]) + r.uniform(-1, 1), -0.3)
+
+    def tune(n, at, d, g=0.0):                                                   # vibraphone and electric piano in unison: the sound of waiting
+        c.play("tune", vibes(n, 1.5, 4.8), late(at), g, 0.15)
+        c.play("tune", tines(n, s(d), 0.75, 3), late(at), g - 1, 0.0)
+    for b, ns in ((0, "D5 F5 E5 A5"), (2, "G5 Bb5 A5 D6"), (4, "E5 G5 F5 C6"), (6, "D5 F5 E5 Bb5"), (12, "D5 F5 E5 A5"), (16, "D5 F5 E5 A5"), (18, "D5 F5 E5 Ab5"), (22, "G5 Bb5 A5 D6")):
+        for t, n, d, g in zip(ASK, ns.split(), (0.9, 0.45, 0.9, 1.6), (2.5, 0, 0, 0.5)):
+            tune(n, b * 4 + t, d, g)
+    for i, n in enumerate("E5 G5 Bb5 Db6 C6 Bb5 G5 E5".split()):                 # the run back to the top
+        tune(n, 28 + i / 2, 0.45, -3.5)
+        tune(n, 92 + i / 2, 0.45, -3.5)
+
+    def pair(at, line, stem="flutes", g=0.0):                                    # two flutes in thirds. They cannot help it
+        for w in line.split():
+            ns, d = w.split(":")[0].split("/"), float((w + ":.5").split(":")[1])
+            for k, n in enumerate(ns):
+                x = flute(n, s(d) * 0.94, int(at * 4) + k) if stem == "flutes" else tines(n, s(d) * 0.8, 0.7, 2)
+                c.play(stem, x, at + 0.01 * k, g - 1.5 * k, -0.15 - 0.2 * k)
+            at += d
+    pair(5.5, "C6/A5 Bb5/G5 A5/F5 G5/E5 A5/F5", "keys", 1.5)
+    for at, line in ((13.5, "D6/Bb5 C6/A5 Bb5/G5 A5/F5 Bb5/G5"), (21.5, "C6/A5 Bb5/F#5 A5/F#5 Ab5/F5 G5/Eb5"), (53.5, "D6/Bb5 C6/A5 Bb5/G5:1.5"),
+                     (32, "A5/F5:2.5 G5/D5 F5/D5:1 G5/Db5:2.5 F5/Db5 Db5/Bb4:1 E5/C5:2.5 G5/E5 C6/A5:3 Bb5/F#5 A5/F#5:1.5"), (56, "G5/E5:2.5 A5/F5 Bb5/G5:1 A5/F5:2 G5/E5 F5/C#5:1.5"),
+                     (69.5, "C6/Ab5 Bb5/F#5 A5/F5 G5/Eb5 A5/F5"), (76, "C#6/F5:4"), (85.5, "A5/F5 Bb5/G5 C6/A5 D6/Bb5:1")):
+        pair(at, line)
+    c.stems["keys"] *= 1 + 0.16 * np.stack([c.turn(258), -c.turn(258)], axis=1)     # the piano's own tremolo, side to side
+    c.weigh(bass=-21, keys=-25, kit=-20.5, tune=-26, flutes=-27.5)
+    y = sum(c.stems.pop(k) for k in ("bass", "keys", "kit", "tune", "flutes"))
+    c.stem("tape")[:] = ceiling(tape(y, c.spb, ((44, 1.6, -55), (59, 2.6, -150), (70, 1.5, -70)), (76.6, 84)))             # the shop rings on when the tape has stopped
+
+    for i in range(192):                                                         # under the floor
+        arc = np.interp(i / 8, [0, 4, 8, 12, 16, 19, 21, 22.5, 24], [0.10, 0.18, 0.36, 0.58, 0.8, 1.0, 1.0, 0.5, 0.10])
+        c.play("floor", synthbass("D2", s(0.3), 95 + 420 * arc ** 1.5, 1.2 + 2.6 * arc, 0.05, i), i / 2, -11 + 11 * arc + (0, -5, -2.5, -5, -1, -5, -2.5, -4)[i % 8])
+        if i % 2 == 0:
+            c.play("floor", kick(0.34, 37, 4 + 3 * arc, 9), i / 2, -11 + 10 * arc - (0 if i % 8 == 0 else 2))
+        for k in range(2):
+            c.play("frost", lp(hat(0.035, (i * 2 + k) % 19, 6000), 8000, 2), i / 2 + k / 4, -14 + 14 * arc + ((0, -7), (-3, -7))[i % 2][k] + r.uniform(-1, 1), 0.35 * (-1) ** i)
+    c.ask("lid", lambda k: hall(lid(k), 1.7, 0.3, 0.3, tail=0.8), 20, range(4), 0, 0.2)                                # and while the tape is quiet, somebody asks from inside
+    c.weigh(floor=-20, frost=-34, lid=-20)
+    c.air(-53, 1500, 7000, 61, 5)
+    c.lean(0.4)
+    return c, dict(press=1.8, warm=1.2)
+
+
+def gate():
+    """Gate 13, nobody there. The chime asks the question, one man walks through it with a suitcase. Every four bars there are twice as
+    many of him: they sing his tune a bar behind, then a beat behind, until nobody else fits. He stops. So do they. Nearly."""
+    c = Song(124, 24)
+    s, r, t = c.sec, np.random.default_rng(13), np.arange(c.n) / c.spb
+    ask = ((0, "D5", 1), (1, "F5", .5), (1.5, "E5", 1), (2.5, "A5", 1.5))
+    line = ask + ((6, "G5", 1), (7, "F5", .5), (7.5, "C5", .5), (8, "A4", 1), (9, "C5", 1), (10, "E5", 1))                 # and a bar of nothing: a round for as many as you like
+
+    def bell(n, d, far=0.3, k=0, sec=1.7):
+        return hall(gong(n, sec, k), 2.6, far, 0.3, tail=1.4)
+
+    @lru_cache(None)
+    def him(n, d, k):                                                            # one of his voices
+        return hall(doo(under(n), s(d) * 0.9, k * 31 + int(hz(n)), 0.5 + 0.12 * (k % 4)), 2.2, 0.2, 0.3, tail=1.0)
+
+    def walk(stem, make, first, last, g, pan, *a):                               # he goes round, from one bar to another
+        for b in range(first, last, 4):
+            for at, n, d in line:
+                if b * 4 + at < last * 4:
+                    c.play(stem, make(n, d, *a), b * 4 + at, g, pan)
+    for at, n, d in line:                                                        # alone, the chime comes back from every wall
+        c.play("chime", hall(echo(gong(n, 1.9), s(0.75), 4, 0.5, 0.7), 2.8, 0.3, 0.3, tail=1.6), at, 0)
+    walk("chime", bell, 4, 20, 1, 0.0)
+    walk("round", bell, 5, 20, 0, -0.6, 0.5, 1, 1.3)
+    walk("round", bell, 10, 20, 0, 0.6, 0.5, 2, 1.3)
+    for k, (first, last, g, pan) in enumerate(((5, 12, -3, -0.4), (12, 20, 0, 0.1), (13, 20, -1, -0.5), (14, 20, -1, 0.5), (15, 20, -2, -0.8), (16, 20, -2, 0.8), (17, 20, -3, -0.25))):
+        walk("him", him, first, last, g, pan, k)
+    for q, (at, n, d) in ((q, x) for q in range(12) for x in ask if q + x[0] < 12):                  # no longer a bar behind: a beat
+        c.play("chime" if q % 4 == 0 else "round", bell(n if q % 3 else n[0] + "6", d, 0.35, q % 5, 1.2), 80 + q + at, 1 if q % 3 else -1, (0, -0.6, 0.6, -0.3)[q % 4])
+        for k in range(1 + q // 4):
+            c.play("him", him(n, d, (q + 3 * k) % 7), 80 + q + at, -1, (0.5, -0.5, 0.8, -0.8, 0)[(q + k * 2) % 5])
+    c.play("call", hall(wireless(mumble(s(3.4), 5), 480, 2700, 2.0), 2.8, 0.7, 0.3, tail=1.8), 12.3, 0, 0.25)
+
+    # how many of him there are: each keeps his own time, his own side and his own weight
+    feet = [[shoe(j, 0.9 * i - 3.6, (1.0, 0.35, 0)[min(2, i % 3)]) for j in range(4)] for i in range(9)]
+    crowd = [(0, 0, 0, 4)] + [(4, 0.5, -0.45, 2), (8, 0.25, 0.5, 5), (8, 0.75, -0.2, 1)]
+    crowd += [(12 if k < 4 else 16, (.5, 0, .25, .75)[k % 4] + r.uniform(-.045, .06), r.uniform(-.9, .9), (2, 5, 8)[k % 3]) for k in range(12)]
+    for k, (first, late, pan, i) in enumerate(crowd):
+        for q in range(first * 4, 92):
+            c.play("steps", hall(feet[i][(q + k) % 4], 2.0, 0.2, 0.3, tail=0.8), q + late + r.normal(0, 0.006), (0 if k == 0 else -3 if k < 4 else -7.5) + (1 if q % 2 == 0 else 0), pan + 0.12 * (-1) ** q)
+    for i in range(368):                                                         # the suitcase
+        c.play("case", wheel(i % 23), i / 4, (0, -8, -3, -6)[i % 4] - (3 if i % 4 % 2 and i < 64 else 0) - r.uniform(0, 2), 0.2)
+    for b, n in ((3, 10), (7, 14), (11, 20), (15, 26), (19, 32), (22, 40)):          # the board turns over when the number changes
+        c.play("board", hall(flutter(n, s(1.4) / n / 1.25, b), 1.8, 0.25, 0.3, tail=0.8), b * 4 + 2.4, 0, 0.35 * (-1) ** b)
+
+    chords = ["D2"] * 8 + ["Bb1 A4 D5", "Bb1 A4 D5", "G1 D5 G5", "G1 D5 A5", "D2 A4 E5", "Bb1 A4 D5", "G1 D5 G5", "A1 G4 E5", "D2 A4 E5", "C2 G4 D5", "Bb1 A4 D5", "A1 G4 E5", "Bb1 D5 A5", "C2 C5 G5", "A1 D5 A5"]
+    for b, (ro, *up) in enumerate(x.split() for x in chords):
+        full = np.interp(b, [0, 4, 8, 12, 16, 20, 22], [0, 0.15, 0.35, 0.55, 0.75, 0.9, 1.0])
+        for i in range(8 if b >= 4 else 0):
+            n = ro if i not in (3, 6) or b < 8 else ro[:-1] + str(int(ro[-1]) + 1)
+            c.play("bass", synthbass(n, s(0.34), 120 + 420 * full ** 1.4, 1.5 + 1.8 * full, 0.05, i), b * 4 + i / 2, (0, -5, -2, -3, -1, -5, -2, -4)[i] + 5 * full - 5)
+        if up:                                                                   # the hall itself, holding its breath
+            c.play("pad", hall(hp(strings(up, s(4.0), 1300 + 1500 * full, 0.4, 0.6, 5, 0.008, b, 0.3), 700), 2.4, 0.4, 0.3, tail=1.0), b * 4, 10 * full - 10)
+        for q in range(4):
+            if up or q % 2 == 0:
+                c.play("pulse", kick(0.32, 47, 8, 12) if up else boom(0.75, 66, 38, 5.5), b * 4 + q, -min(q, 1) if up else -1.5 - q / 2)
+            if b >= 12:
+                c.play("kit", hat(0.05, b * 3 + q, 5200), b * 4 + q + 0.5, -2, -0.25)
+            if b >= 12 and q % 2:
+                c.play("kit", brush(0.15, b * 4 + q, 1.0), b * 4 + q, 0, 0.1)
+    c.sum()
+    pump = 1 - 0.55 * np.exp(-(t % 1) * 5) * np.clip((t - 31) / 2, 0, 1) * (t < 92)                                        # everything leans back for the beat
+    hush = np.where(t < 92, 1, np.exp(-(t - 92) * 2.4))
+    for k in ("bass", "pad", "round", "him", "chime", "board", "case", "kit"):
+        c.stems[k] *= (hush * (pump if k in ("bass", "pad", "round", "him") else 1))[:, None]
+    for k in range(9):                                                           # everybody stops
+        c.play("stop", hall(feet[k][k % 4], 2.8, 0.6, 0.35, tail=1.6), 92 + r.uniform(0, 0.07), -3, r.uniform(-0.8, 0.8))
+    c.play("stop", hall(boom(1.3, 90, 36, 3.6), 2.4, 0.3, 0.2, tail=1.0), 92, 1)
+    c.play("stop", hall(feet[1][1], 2.8, 0.5, 0.3, tail=1.4), 93.0, 8, 0.6)                                              # well
+    c.play("steps", hall(feet[4][2], 2.0, 0.2, 0.3, tail=0.8), 94, 1, 0.12)
+    c.play("steps", hall(feet[4][3], 2.0, 0.2, 0.3, tail=0.8), 95, 1, -0.12)
+    c.weigh(chime=-22, round=-26, him=-26.5, steps=-23.5, case=-29.5, board=-28, bass=-22.5, pad=-29, pulse=-21, kit=-26, stop=-20, call=-27)
+    c.stems["kit"] = around(c.stems["kit"], lambda z: lp(z, 11000, 2))
+    c.air(-57, 1500, 8000, 71, 3)
+    c.lean(0.4)
+    return c, dict(press=1.8, warm=1.2)
+
+
+def poly():
+    """An interview room. The clock on the wall and the heart on the chart keep the same time, which no heart does. The question starts again
+    and again and its last note never comes: the cluster leans toward it, almost gets there and sinks back.
+    The pens scratch evenly here and nowhere jump: in the game a jump of the pens means a lie."""
+    c = Song(84, 16)
+    n, s, t = c.n, c.sec, np.arange(c.n) / c.spb                                 # t: the time in beats
+    lean = np.zeros(n)
+    for a, k in ((5, 0.80), (21, 0.88), (37, 1.0), (53, 1.08)):
+        lean += k * np.interp(t, [a - 0.4, a + 1.6, a + 2.4, a + 6], [0, 1, 1, 0])
+        c.play("low", boom(2.4, 58, 29, 1.7), a)
+    lean = np.sin(lean * np.pi / 2.16) ** 2 * 1.08
+    air = 0.5 - 0.5 * np.cos(TAU * t / 8 - 0.6)                                  # the room breathes, twice in four bars
+    c.stem("cluster")[:] = held(["D4", "E4", "F4"], n, [-35 * lean, 40 * lean, 352 * lean], 560 + 120 * air + 1150 * lean, 3) * (0.26 + 0.20 * air + 0.75 * lean)[:, None]          # F leans up to A and stops short
+    c.stem("drone")[:] = held(["D2", "A2", "D3"], n, [0 * t, 0 * t, -18 * lean], 230 + 90 * air, 5, spread=4) * (0.45 + 0.55 * air)[:, None]
+    for b in range(64):
+        c.play("clock", hall(tock(b % 2 == 1), 0.9, 0.16, 0.4, tail=0.3), b, 0 if b % 4 == 0 else -1.5, 0.3)
+        if 32 <= b < 62:
+            c.play("clock", hall(tock(b % 2 == 0, 3), 0.9, 0.2, 0.4, tail=0.3), b + 0.5, -9, 0.42)
+        if b not in (6, 22, 38, 54, 63):                                         # while the cluster leans, it forgets a beat
+            g = np.interp((b - 5) % 16, [0, 1, 2, 4, 10, 16], [-3, -2, 2, 1, -3, -3])
+            c.play("heart", kick(0.42, 44, 7, 9), b, g)
+            c.play("heart", kick(0.34, 41, 5, 11), b + 0.42, g - 5)
+    draw = np.interp(t % 1, [.17, .21, .27, .31, .44, .49, .55, .62, .84, .90], [0, 1, 1, .5, .34, .22, .30, .14, .08, 0])         # up, down, and the notch: a pulse on paper
+    even = np.sin(np.pi * ((t * 4) % 1)) * np.array([1, .5, .75, .5])[(t * 4).astype(int) % 4]
+    c.play("pen", pen(draw, 5), 0, 0, -0.35)
+    c.play("pen", pen(even, 6, 700, 2000), 0, -9, 0.35)
+    for b0 in range(0, 64, 8):                                                   # somebody breathes, and holds it when it matters
+        for a, d, f, g in ((0.4, 2.7, 1250, -2), (4.2, 3.3, 760, 0)):
+            if not (b0 + a - 1 < 5 + 16 * int((b0 + a) // 16) < b0 + a + d):
+                k = tt(s(d))
+                x = lp(eq(noise(s(d), b0 + int(a)), "bp", f, 1.1), 2600) * np.sin(np.pi * (k / k[-1]) ** 0.8) ** 2
+                c.play("breath", hall(x, 1.2, 0.2, 0.3, tail=0.4), b0 + a, g, -0.1)
+    ask = [(at + b, nm, 0) for at, ns in ((0, "D6 F6 E6"), (16, "G5 Bb5 A5"), (32, "D6 F6 E6"), (48, "D6 F6 E6")) for b, nm in zip((0, 2, 3), ns.split())]
+    for at, nm, g in ask + [(41.5, "Ab6", -5)]:                                  # an old piano with a music box above it, the last time only the box. The A flat is an answer, not the answer
+        c.play("piano", hall(musicbox(nm, 1.9, 0.6, 1.4, int(at)), 2.4, 0.4, 0.3, tail=1.4), at, g - (4 if at >= 48 else 13), 0.25)
+        if at < 48:
+            c.play("piano", hall(felt(under(nm), 3.4, 0.4 + 0.03 * g, int(hz(nm))), 2.4, 0.3, 0.3, tail=1.4), at, g, -0.08)
+    c.play("thin", hall(strings(["A5", "Bb5"], s(26), 3000, s(18), 1.2, 5, 0.006, 7), 2.4, 0.4, 0.4, tail=1.2), 32, 0, 0.2)
+    c.weigh(cluster=-23, drone=-25, clock=-27, heart=-21.5, pen=-31, breath=-32, piano=-21, low=-24, thin=-34)
+    c.air(-57, 1500, 8000, 81, 3)
+    c.lean(0.25)
+    return c, dict(press=1.6, warm=1.2)
 
 
 def ident():
@@ -427,8 +639,6 @@ def desk():
     return c, dict(press=1.8, warm=1.2)
 
 
-
-
 def compound():
     c = Song(112, 16)
     bed("compound", 112, 0, 16, c, mode="borrow", lead=8, xf=0.25, amount=0.55, stereo=0.3)
@@ -557,7 +767,7 @@ def crawl():
     return c, dict(press=1.8, warm=1.2, target=-16.5, end=30.4)
 
 
-CUES = {f.__name__: f for f in (wall, coldopen, crawl, ep1, ep2, feed, moon, closed, servers, desk, signal, compound, descent, boss, ending, reality, ident, clear)}
+CUES = {f.__name__: f for f in (wall, coldopen, crawl, ep1, ep2, feed, moon, closed, servers, desk, signal, compound, descent, boss, ending, reality, muzak, gate, poly, ident, clear)}
 SHIFT = {"ep2": -5, "servers": 5}                                                # semitones from D: pitched pickups follow the key of the song
 
 

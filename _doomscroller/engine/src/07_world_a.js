@@ -5,6 +5,7 @@
 // ---------------------------------------------------------------------------
 const PHYS = { g: 980, holdG: 220, holdT: 0.2, cut: 0.45, jumpV: 180, run: 104, maxFall: 420, coyote: 0.1, buffer: 0.12, dt: 1 / 60 };
 const PW = 10, PH = 20;                       // player hitbox
+const TOSS = { vx: 200, vy: -130, g: 620 };   // how a printout flies; a level may bring its own (stage.toss, with a `look` from SHOT_LOOKS)
 
 // Events tell the scene what to show and play: [name, x, y, detail]. Planning copies of a state stay silent.
 //   jump, land {v, on}, step {on}, spring, hurt {dir, by}, die {by}, fall, respawn, toss, thud, box n, boxheal, crumble, score text
@@ -13,10 +14,10 @@ const PW = 10, PH = 20;                       // player hitbox
 function emit(st, name, x, y, extra) { if (!st.sim) st.ev.push([name, x, y, extra]); }
 
 // Each enemy type is a skin on one of five behaviours: walker, floater, suit, drone, hopper.
-const ENEMY_KIND = { marmot: 'marmot', pheasant: 'marmot', minirover: 'marmot', robodog: 'marmot',
-  germ: 'germ', dust: 'germ', orb: 'germ',
+const ENEMY_KIND = { marmot: 'marmot', pheasant: 'marmot', minirover: 'marmot', robodog: 'marmot', cart: 'marmot', bag: 'marmot',
+  germ: 'germ', dust: 'germ', orb: 'germ', pplane: 'germ',
   suit: 'suit', hazmat: 'suit', guard: 'suit', drone: 'drone',
-  flea: 'hopper', kernel: 'hopper', rock: 'hopper', can: 'hopper' };
+  flea: 'hopper', kernel: 'hopper', rock: 'hopper', can: 'hopper', peas: 'hopper' };
 function makeEnemy(type, x, y) {
   const kind = ENEMY_KIND[type];
   if (kind === 'marmot') return { type: type, kind: kind, x: x, y: y, w: 14, h: 9, hp: 1, dir: -1, flash: 0 };
@@ -45,7 +46,7 @@ function newState(lv, hero, bossDef) {
     speed: hero.speed, tossCdMax: hero.tossCd,
     ents: [], shots: [], taken: [], cp: -1, van: {}, thought: 0,
     clues: 0, kos: 0, deaths: 0, hits: 0, done: false, boss: null,
-    score: 0, combo: 0, boxes: {}, nbox: 0, spr: [],
+    score: 0, combo: 0, boxes: {}, nbox: 0, spr: [], x: {},
   };
   lv.springs.forEach(() => st.spr.push(0));
   lv.spawns.forEach((s) => st.ents.push(makeEnemy(s.type, s.x, s.y)));
@@ -55,6 +56,7 @@ function newState(lv, hero, bossDef) {
     st.boss = { x: x, y: L.y || 128, w: L.w || 26, h: L.h || 52, hp: bossDef.hp, maxHp: bossDef.hp, state: 'intro', t: 0, seq: 0,
       n: 0, vy: 0, air: false, inv: 0, flash: 0, target: x, taunt: 0 };
   }
+  lv.rules.forEach((r) => { if (r.start) r.start(lv, st, hero); });
   return st;
 }
 
@@ -67,10 +69,13 @@ function vanishGone(st, lv, tx, ty) {
   const v = st.van[ty * lv.w + tx];
   return !!(v && v.ph === 2);
 }
+// Is the water in this column frozen? lv.zone[tx] = the thermostat it listens to, st.x.fr = seconds each one still holds.
+function iceHolds(lv, st, tx) { const z = lv.zone && tx >= 0 && tx < lv.w ? lv.zone[tx] : -1; return z >= 0 && !!st.x.fr && st.x.fr[z] > 0; }
 // Does the tile at (tx, ty) hold up something that was above its top edge?
 function standable(lv, st, tx, ty) {
   const t = tileAt(lv, tx, ty);
-  if (t === T_SOLID || t === T_ONEWAY || t === T_BOX) return true;
+  if (t === T_SOLID || t === T_ONEWAY || t === T_BOX || t === T_PUDDLE) return true;       // wheels and paws do not mind wet feet
+  if (t === T_ICE) return iceHolds(lv, st, tx);
   if (t === T_VANISH) return !vanishGone(st, lv, tx, ty);
   return false;
 }
@@ -122,6 +127,7 @@ function respawnPlayer(lv, st) {
   p.x = at.x; p.y = at.y; p.vx = 0; p.vy = 0; p.hp = p.maxHp; p.inv = 1.6; p.dead = 0; p.stun = 0;
   p.safeX = at.x; p.safeY = at.y; p.frenzy = 0; p.ride = -1; st.combo = 0;
   st.van = {}; st.shots = [];
+  for (let i = 0; i < lv.rules.length; i++) if (lv.rules[i].moved) lv.rules[i].moved(lv, st, 'respawn');
   emit(st, 'respawn', p.x, p.y);
 }
 
@@ -198,8 +204,8 @@ function stepPlayer(lv, st, inp, dt) {
       const t = tileAt(lv, tx, ty);
       let land = false;
       if (solidT(t)) land = true;
-      else if ((t === T_ONEWAY || t === T_VANISH) && prevY <= ty * TILE + 0.01) {
-        land = t === T_ONEWAY || !vanishGone(st, lv, tx, ty);
+      else if ((t === T_ONEWAY || t === T_VANISH || ((t === T_PUDDLE || t === T_ICE) && iceHolds(lv, st, tx))) && prevY <= ty * TILE + 0.01) {
+        land = t !== T_VANISH || !vanishGone(st, lv, tx, ty);
         if (land && t === T_VANISH) {
           const k = ty * lv.w + tx;
           if (!st.van[k]) { st.van[k] = { ph: 1, t: 0.45 }; emit(st, 'crumble', tx * TILE + 8, ty * TILE); }
@@ -254,14 +260,16 @@ function stepPlayer(lv, st, inp, dt) {
     if (p.hp <= 0) { p.hp = 0; p.dead = 1.0; st.deaths++; emit(st, 'die', p.x, lv.h * TILE, st.sim ? null : { by: 'pit', dir: p.face }); }
     else {
       p.x = p.safeX; p.y = p.safeY; p.vx = 0; p.vy = 0; p.inv = 1.6; p.stun = 0.3; p.ride = -1;
+      for (let i = 0; i < lv.rules.length; i++) if (lv.rules[i].moved) lv.rules[i].moved(lv, st, 'fall');
       emit(st, 'fall', p.x, p.y);
     }
     return;
   }
   for (let ty = Math.floor((p.y - PH + 2) / TILE); ty <= Math.floor((p.y - 1) / TILE); ty++) {
     for (let tx = Math.floor((p.x - 3) / TILE); tx <= Math.floor((p.x + 3) / TILE); tx++) {
-      if (tileAt(lv, tx, ty) === T_HAZARD && p.y > ty * TILE + 8) {
-        hurtPlayer(lv, st, 1, tx * TILE + 8 + (p.vx >= 0 ? 6 : -6), 'hazard');
+      const q = tileAt(lv, tx, ty);
+      if ((q === T_HAZARD || (q === T_PUDDLE && !iceHolds(lv, st, tx))) && p.y > ty * TILE + (q === T_PUDDLE ? 4 : 8)) {
+        hurtPlayer(lv, st, 1, tx * TILE + 8 + (p.vx >= 0 ? 6 : -6), q === T_PUDDLE ? 'puddle' : 'hazard');
       }
     }
   }
@@ -277,7 +285,8 @@ function stepPlayer(lv, st, inp, dt) {
     let n = 0;
     st.shots.forEach((s) => { if (s.type === 'paper') n++; });
     if (n < 3) {
-      st.shots.push({ type: 'paper', x: p.x + p.face * 6, y: p.y - 13, vx: p.face * 200 + p.vx * 0.25, vy: -130, life: 1.3, w: 6, h: 6 });
+      const T = lv.toss || TOSS;
+      st.shots.push({ type: 'paper', x: p.x + p.face * 6, y: p.y - 13, vx: p.face * T.vx + p.vx * 0.25, vy: T.vy, life: 1.3, w: 6, h: 6, look: T.look });
       p.tossCd = st.tossCdMax; p.tossT = 0.18;
       emit(st, 'toss', p.x, p.y);
     }

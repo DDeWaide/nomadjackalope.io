@@ -1,6 +1,7 @@
 """The studio: a cue on an exact beat grid, players the synth library lacks, loop cutting and mastering."""
 import numpy as np
 from dsp import *
+from dsp import _bq
 
 UNIT = 147                                                  # loop lengths are whole multiples of 1/300 s: exact at 44.1 and 48 kHz
 # The motif. A question: down a semitone where it should rise, then a leap that hangs on the fifth. Its rhythm never changes.
@@ -181,6 +182,191 @@ def sleigh(seed=0, hard=1.0):
 def hat(sec=0.045, seed=0, tone=7000):
     t = tt(sec)
     return fade(hp(noise(sec, seed), tone, 2) * np.exp(-t * 95), 0.0004, 0.008) * 0.35
+
+
+# a supermarket
+def tines(note, sec=1.0, hard=0.5, seed=0, release=0.12):
+    """An electric piano. A steel tine swings past a magnet that sits off centre: a soft touch is nearly a sine, a hard one barks."""
+    f, t = hz(note), tt(sec + release)
+    a, p = (0.2 + hard) * np.exp(-t * (0.8 + f / 420)), TAU * f * t
+    x = a * np.sin(p) + 0.32
+    y = a * np.cos(p) * x / (1 + 2.4 * x * x) ** 2
+    y = y / np.max(np.abs(y)) + (0.05 + 0.12 * hard) * np.sin(6.27 * p + seed) * np.exp(-t * 45)
+    return fade(y * np.where(t > sec, np.exp(-(t - sec) / release * 5), 1), 0.0015, 0.02) * 0.5
+
+
+def flute(note, sec, seed=0, air=0.10):
+    """A session flute: almost a sine, a vibrato that is mostly breath, and a little air before the note speaks."""
+    f, t, r = hz(note), tt(sec + 0.09), np.random.default_rng(seed)
+    v = np.sin(TAU * 5.2 * t + r.uniform(0, 6)) * np.clip((t - 0.16) / 0.22, 0, 1)
+    p = phase(f * (1 - 0.02 * np.exp(-t * 45) + 0.004 * v))
+    y = np.sin(p) + (0.28 + 0.08 * v) * np.sin(2 * p) + 0.12 * np.sin(3 * p) + 0.04 * np.sin(4 * p)
+    y += air * eq(r.standard_normal(len(t)), "bp", min(f * 2, 4200), 0.8) * (1 + 3 * np.exp(-t * 28))
+    return fade(y * (1 - np.exp(-t * 46)) * np.where(t > sec, np.exp(-(t - sec) * 50), 1) * (1 + 0.1 * v), 0.004, 0.02) * 0.4
+
+
+def brush(sec=0.11, seed=0, tap=0.0):
+    """Wire brushes: a stroke that swells and lifts. With tap the wires land on the skin first."""
+    t = tt(sec)
+    y = lp(hp(noise(sec, seed), 1300), 6200) * np.sin(np.pi * (t / sec) ** 0.7) ** 1.5
+    if tap:
+        y = 0.5 * y + tap * (1.5 * lp(hp(noise(sec, seed + 50), 700), 4300) * np.exp(-t * 52) + 1.6 * np.sin(phase(186 * (1 + 0.25 * np.exp(-t * 60)))) * np.exp(-t * 34))
+    return fade(y, 0.002, 0.012) * 0.3
+
+
+def rim(seed=0):
+    """A stick laid across the skin, clicked on the hoop."""
+    t = tt(0.1)
+    y = sum(a * np.sin(TAU * f * t + p) * np.exp(-t * d) for f, a, d, p in ((455, .8, 60, 0), (1120, .55, 85, 1), (1690, .8, 125, 2), (2540, .18, 190, 3)))
+    y[:90] += 0.4 * lp(noise(0.003, seed), 3800)[:90] * np.exp(-np.arange(90) / 22)
+    return fade(y, 0.0004, 0.02) * 0.4
+
+
+def around(y, f):
+    """Run a filter over a loop as if it had been playing for ever."""
+    return f(np.concatenate([y, y]))[len(y):]
+
+
+def ceiling(y, low=0.2, wet=0.14):
+    """A paper cone in a ceiling tile, and more of them further down the shop, each a little later and duller. low: how much bottom gets past it."""
+    def cone(z):
+        z = eq(eq(eq(lp(hp(hp(z, 210), 170), 6500), "pk", 1150, 0.8, 3.0), "pk", 2700, 1.5, 1.5), "pk", 420, 1.0, -1.5)
+        g = gain(-19 - lufs(z))
+        return drive(z * g, 1.8) / g / 1.5
+    out = around(y, cone) + low * around(y, lambda z: lp(z, 170, 2))
+    m = out.mean(axis=1)
+    for ms, g, p, dark in ((17, -10, -0.8, 3600), (29, -11, 0.8, 3000), (47, -14, -0.6, 2400), (71, -16, 0.7, 1900)):
+        d = np.roll(around(m, lambda z: lp(hp(z, 260), dark)), int(ms / 1000 * SR)) * gain(g)
+        out += np.stack([d * (1 - p), d * (1 + p)], axis=1)
+    return out + ring_out(around(out, lambda z: hp(z, 220)), (1.9, 0.3, 5), True) * wet
+
+
+def lid(seed=0, hard=1.0):
+    """Somebody knocks on the lid of a chest freezer. From below."""
+    r, t = np.random.default_rng(seed), tt(0.7)
+    y = sum(a * np.sin(TAU * f * r.uniform(0.99, 1.01) * t + i) * np.exp(-t * d) for i, (f, a, d) in enumerate(((98, .55, 11), (147, .7, 13), (231, .9, 15), (338, 1, 19), (507, .9, 24), (742, .75, 32), (1090, .5, 46), (1610, .22, 75))))
+    k = lp(noise(0.03, seed + 1), 900) * np.exp(-tt(0.03) * 150)
+    y[:len(k)] += 1.2 * k
+    return fade(drive(y * 0.6 * hard, 1.6), 0.0008, 0.12) * 0.6
+
+
+def tape(y, spb, sags=(), halt=None, wow=7.0):
+    """A loop off a tired machine, never quite level (wow, in cents). sags: (beat, how many beats, how many cents): it goes flat, catches itself and
+    runs a little fast until it is back in time. halt: (from, to): the motor gives up, and starts again as if nothing had happened."""
+    n, t, vol = len(y), np.arange(len(y)) / spb, 1.0
+    turns = np.arange(n) / n
+    w = 2 ** (wow * (np.sin(TAU * round(0.38 * n / SR) * turns + 1) + 0.6 * np.sin(TAU * round(2.6 * n / SR) * turns)) / 1200)
+    off = np.zeros(n)                                        # how far the head is ahead of the beat, in samples
+    for a, d, deep in sags:
+        dip = (2 ** (deep / 1200) - 1) * np.sin(np.pi * np.clip((t - a) / d, 0, 1) ** 0.7) ** 2
+        fix = np.sin(np.pi / 2 * np.clip(np.minimum(t - a - d, a + 4.2 * d - t) / (0.6 * d), 0, 1)) ** 2          # long and gentle: never more than 30 cents sharp
+        off += np.cumsum(dip - fix * dip.sum() / fix.sum())
+    if halt:
+        a, b = halt
+        up = 0.65 * (np.clip((t - b) / 2.2, 0, 1) ** 0.6 - 1) + 0.03 * np.sin(np.pi * np.clip((t - b - 1.4) / 2.6, 0, 1)) ** 2
+        off = np.where(t < b, off - np.cumsum(np.clip((t - a) / 2.9, 0, 1) ** 1.3), -np.cumsum(up[::-1])[::-1])
+        vol = np.where(t < b, 1 - np.clip((t - a - 1.8) / 1.1, 0, 1) ** 1.5, np.clip((t - b) / 0.35, 0, 1))[:, None]
+    off += np.cumsum(w - w.mean())
+    return resample_at(np.concatenate([y[-SR:], y, y[:SR]]), np.arange(n) + np.clip(off, 9 - SR, SR - 9) + SR) * vol
+
+
+# a terminal
+def gong(note, sec=1.7, seed=0):
+    """What a terminal plays before it says your flight is late: an electric gong, clean and a little too kind."""
+    f, t = hz(note), tt(sec)
+    p, k = TAU * f * t, np.random.default_rng(seed).uniform(0.0025, 0.004)
+    y = np.sin(p) * np.exp(-t * 2.7) + 0.4 * np.sin(p * (1 + k)) * np.exp(-t * 2.1) + 0.30 * np.sin(2 * p + 0.6) * np.exp(-t * 4.2) + 0.13 * np.sin(3 * p) * np.exp(-t * 7) + 0.07 * np.sin(4.03 * p) * np.exp(-t * 12)
+    y += 0.05 * np.sin(6.3 * p) * np.exp(-t * 30) * (f * 6.3 < 9000)
+    return fade(y, 0.004, 0.2) * 0.45
+
+
+def wheel(seed=0):
+    """A suitcase wheel meets the joint between two tiles, and then the other wheel does."""
+    r, t = np.random.default_rng(seed), tt(0.085)
+    y = np.zeros(len(t))
+    for d, g in ((0, 1.0), (r.uniform(0.018, 0.024), 0.6)):
+        i, k = int(d * SR), r.uniform(0.94, 1.06)
+        u = t[:len(t) - i]
+        y[i:] += g * (0.5 * np.sin(TAU * 610 * k * u) * np.exp(-u * 115) + np.sin(TAU * 1240 * k * u + 1) * np.exp(-u * 165) + 0.35 * np.sin(TAU * 2150 * k * u) * np.exp(-u * 260) + 0.25 * lp(noise(0.085, seed + i), 2600)[:len(u)] * np.exp(-u * 240))
+    return fade(y, 0.0006, 0.015) * 0.45
+
+
+def flutter(count=14, step=0.036, seed=0):
+    """A row of the departure board turns over: leaves falling on leaves, the last ones slower."""
+    r = np.random.default_rng(seed)
+    y, at = np.zeros(int((count * step * 1.5 + 0.12) * SR)), 0.004
+    for i in range(count):
+        t = tt(0.03)
+        x = (lp(hp(noise(0.03, seed * 40 + i), 650), 3000) * np.exp(-t * 330) + 0.8 * np.sin(TAU * r.uniform(780, 980) * t) * np.exp(-t * 210)) * r.uniform(0.55, 1)
+        k = int(at * SR)
+        y[k:k + len(x)] += x[:max(0, len(y) - k)]
+        at += step * (1 + 1.3 * max(0, i / count - 0.6)) * r.uniform(0.85, 1.15)
+    return fade(y, 0.0005, 0.02) * 0.35
+
+
+def doo(note, sec, seed=0, mouth=0.5):
+    """A man who sings to himself without knowing it: scooped into every note, never quite in tune. mouth 0 hums, 1 sings."""
+    f, t, r = hz(note), tt(sec + 0.1), np.random.default_rng(seed)
+    late = np.clip((t - 0.2) / 0.3, 0, 1)
+    p = phase(f * 2 ** ((r.uniform(-9, 9) - 95 * np.exp(-t * 20) + 24 * late * np.sin(TAU * r.uniform(4.9, 5.6) * t + r.uniform(0, 6)) + 7 * np.sin(TAU * 0.9 * t + r.uniform(0, 6))) / 1200))
+    y = np.zeros(len(t))
+    for k in range(1, 24):
+        q = f * k
+        if q > 5200:
+            break
+        a = sum(g / (1 + ((q - c) / w) ** 2) for c, w, g in ((330 + 60 * mouth, 110, 1.0), (850, 130, 0.42 * mouth + 0.06), (2350, 260, 0.10 * mouth + 0.02)))
+        y += a / k ** 0.35 * np.sin(k * p + r.uniform(0, 6))
+    y += 0.012 * eq(r.standard_normal(len(t)), "bp", 900, 0.6)
+    e = (1 - np.exp(-t * 34)) * (0.78 + 0.22 * np.exp(-t * 6)) * np.where(t > sec, np.exp(-(t - sec) * 38), 1)
+    return fade(y * e, 0.004, 0.02) * 0.45
+
+
+def mumble(sec, seed=0, pitch=196):
+    """An announcement nobody has ever understood: all the tune of a sentence and none of the words."""
+    r, n = np.random.default_rng(seed), int(sec * SR)
+    t, at, a = np.arange(n) / SR, [], 0.0
+    while a < sec - 0.15:                                    # syllables: when each starts, and how long it is held
+        d = r.uniform(0.10, 0.16) * (1.7 if len(at) % 6 == 5 else 1)
+        at.append((a, d))
+        a += d + (0.14 if len(at) % 6 == 0 else 0.025)
+    vowels = ((700, 1150, 2500), (430, 1950, 2600), (330, 2200, 2900), (480, 880, 2400), (340, 800, 2300), (560, 1500, 2500))
+    pick, on = [vowels[int(r.integers(0, 6))] for _ in at], [a + d / 2 for a, d in at]
+    f1, f2, f3 = (ss.sosfiltfilt(_bq("lp", 11, 0.6, 0), np.interp(t, on, [v[j] for v in pick])) for j in range(3))
+    tune = ss.sosfiltfilt(_bq("lp", 7, 0.6, 0), np.interp(t, on, [1.14 - 0.24 * a / sec + r.uniform(-.09, .11) for a in on]))
+    e = sum(np.where((t >= a) & (t < a + d), np.sin(np.pi * np.clip((t - a) / d, 0, 1) ** 0.55) ** 0.8, 0) * r.uniform(0.6, 1) for a, d in at)
+    x = lp(saw(pitch * tune, n), 1500) * e
+    hiss = 0.10 * hp(lp(r.standard_normal(n), 5000), 1500) * sum(np.exp(-((t - a) / 0.018) ** 2) for i, (a, d) in enumerate(at) if i % 3 != 1)
+    y = sweep(x, f1, "bp", 5) + 0.8 * sweep(x, f2, "bp", 8) + 0.4 * sweep(x, f3, "bp", 9) + hiss
+    return fade(y / np.max(np.abs(y)), 0.01, 0.08) * 0.6
+
+
+# a lie detector
+def tock(low=False, seed=0):
+    """The clock of an interview room: the click of the pallet, then the wood behind it."""
+    t, s = tt(0.14), 0.80 if low else 1.0
+    y = sum(a * np.sin(TAU * f * s * t + i) * np.exp(-t * d) for i, (f, a, d) in enumerate(((1480, .8, 190), (2260, .4, 330), (3300, .10, 420), (720, .7, 95), (318, .5, 60))))
+    y[:60] += 0.3 * lp(noise(0.002, seed), 5000)[:60] * np.exp(-np.arange(60) / 14)
+    return fade(y, 0.0003, 0.03) * 0.4
+
+
+def pen(v, seed=0, lo=500, hi=2600):
+    """The sound of a line being drawn. v: how fast the pen moves at each moment, 0 to 1. The faster, the louder and the brighter."""
+    r = np.random.default_rng(seed)
+    x = r.standard_normal(len(v)) * (1 + 0.5 * r.standard_normal(len(v)) ** 2)                             # paper has a grain
+    return around(x, lambda z: hp(sweep(z, np.tile(lo + (hi - lo) * v, 2), "bp", 0.9), 300)) * v ** 1.3
+
+
+def held(notes, n, pull, cut, seed=0, voices=3, spread=5.0):
+    """A cluster that sounds for a whole loop. pull: how many cents each note leans at each moment, cut: the filter, one value per sample."""
+    r, y = np.random.default_rng(seed), np.zeros((n, 2))
+    for note, c in zip(notes, pull):
+        for v in range(voices):
+            f = hz(note) * 2 ** ((c + spread * (v - (voices - 1) / 2) * 2 / max(1, voices - 1)) / 1200)
+            f = f * np.round(f.sum() / SR) / (f.sum() / SR)                       # a whole number of turns, or it would click where the loop closes
+            s, p = saw(f, n, r.uniform()), r.uniform(-0.75, 0.75)
+            y += np.stack([s * np.sqrt((1 - p) / 2), s * np.sqrt((1 + p) / 2)], axis=1)
+    y /= np.sqrt(len(notes) * voices)
+    return around(y, lambda z: lp(sweep(z, np.tile(cut, 2), q=0.8), 3200)) * 0.5
 
 
 def riser(n, seed=0, lo=36.7, voices=7, width=1.25):

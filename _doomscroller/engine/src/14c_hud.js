@@ -251,6 +251,12 @@ const Pops = {
 // ---- pause ---------------------------------------------------------------------------------
 // Other modes put their own keys here: PAUSE_KEYS.signal = [['<>', 'TUNE'], ...] (by scene name).
 const PAUSE_KEYS = { play: [['<>', 'RUN'], ['A', 'JUMP. HOLD TO GO HIGHER'], ['B', 'THROW A PRINTOUT']] };
+// A level with a rule of its own says here what its keys are good for.
+const PAUSE_RULES = { thaw: { B: 'HIT A DIAL. SIX SECONDS OF ICE' }, cams: { B: 'TAPE A LENS. FIVE SECONDS DARK' }, crowd: { '<>': 'RUN. HE IS RIGHT BEHIND YOU' } };
+function pauseKeys() {
+  const d = G.sceneName === 'play' && G.scene.def || {}, own = PAUSE_RULES[(d.rules || [])[0]] || {}, tape = d.toss && d.toss.look === 'tape';
+  return (PAUSE_KEYS[G.sceneName] || []).map((k) => [k[0], own[k[0]] || (tape && k[0] === 'B' ? 'THROW TAPE' : k[1])]);
+}
 function drawPauseMenu(g) {
   dim(g, 0.72, '#05040b');
   for (let y = 0; y < H; y += 3) { g.globalAlpha = 0.18; R(g, 0, y, W, 1, '#000000'); }
@@ -259,7 +265,7 @@ function drawPauseMenu(g) {
   txt(g, 'PAUSED.', W / 2 - 2 - j, 82, 'big', CYAN, { align: 'c', a: 0.5 }); txt(g, 'PAUSED.', W / 2 + 2 + j, 82, 'big', RED, { align: 'c', a: 0.6 });
   txt(g, 'PAUSED.', W / 2, 82, 'big', PAPER, { align: 'c' });
   txt(g, 'THEY ARE NOT.', W / 2, 114, 'hand', RED, { align: 'c' });
-  const keys = PAUSE_KEYS[G.sceneName] || [];
+  const keys = pauseKeys();
   let w = 0;
   keys.forEach((k) => { w = Math.max(w, 38 + txtW(k[1], 'ui')); });
   const x = Math.round(W / 2 - w / 2);
