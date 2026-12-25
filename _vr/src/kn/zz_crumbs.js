@@ -16,5 +16,7 @@
       const k = { k: SNOW }; if (name === 'clod') { a(lump(.125, 5, 2), W, 0, 0, 0, 0, 0, 0, 1.15, .85, 1, k); a(lump(.045, 9, 1), W, .10, -.03, .05, 0, 0, 0, 1, 1, 1, k); return; }
       a(lump(.205, 3, 3), W, 0, 0, 0, 0, 0, 0, 1.18, .82, 1, k); a(lump(.118, 11, 2), W, .15, .05, .06, .4, 1, 0, 1, .8, 1.1, k); a(lump(.09, 17, 2), W, -.14, -.03, .09, 0, 2, .5, 1, 1, 1, k); a(lump(.035, 23, 1), W, .04, .15, .10, 0, 0, 0, 1, 1, 1, k); a(lump(.03, 29, 1), W, -.08, .12, -.09, 0, 0, 0, 1, 1, 1, k); });
     return c0(name, c); };
+  /* and it lies in the same light as the snow it falls on. Lit like cloth or skin it was pink beside the blue ground */
+  { const l0 = live; live = o => { const m = l0(o), q = 'gl_FragColor = vec4(aces(c * uExp)'; if (rich() && m.fragmentShader.includes('vknSnow') && m.fragmentShader.includes(q)) m.fragmentShader = m.fragmentShader.replace(q, `if (k == ${SNOW}.) c = vknSnow(c * mix(1., .30, uNight.x), 1.);\n  ` + q); return m; }; }
   const i0 = Bits.init; Bits.init = function () { i0.call(this); if (!rich()) return; const B = new Batch(), g = lump(1, 41, 1); B.add('x', g, null, [0xf2f6ff, 1], { k: SNOW }); this.snow.geometry = B.geo(); };
 }
