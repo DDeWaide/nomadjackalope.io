@@ -113,7 +113,7 @@ Sustained, both eyes at 2704 by 2736 with one shadow pass. At 72 pictures a seco
 ## Open
 
 - **Whether god mode and first person run on a headset alone.** The light version is inside the plan's counts (at most 250 draws and 690,000 triangles for both eyes with shadows), but no headset chip has drawn it. See `STORE.md`.
-- Everything only a headset can tell about this second round, which nobody has seen in one yet: whether the flight is smooth now, how the chain and the blows feel, how dark the village is, comfort, sound balance. Damon played the first round of god mode and first person in the headset on December 24, 2026.
+- Everything only a headset can tell about this second round, which nobody has seen in one yet: whether the flight is smooth now, how the chain and the blows feel, how dark the village is, comfort, sound balance. Damon played the first round in the headset, in first person, on December 24, 2026.
 - Whether the headset's browser changes the picture's size live (`requestViewportScale`). The emulator does not. If it does not either, the next visit starts smaller.
 - Quest 2 is over its own budget of 400,000 triangles; the lowest tier helps with sharpness and shadows only.
 - Passthrough (On my own table) was only checked as a picture: the chest is solid, the parlour is left out.
