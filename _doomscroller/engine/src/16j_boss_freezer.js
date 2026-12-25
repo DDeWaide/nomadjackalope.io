@@ -294,7 +294,7 @@ function frzBody(g, F, x, y, white) {
     if (!FRZ_TMP.g) { const v = FRZ_TMP.g = q.createLinearGradient(0, ay + FRZ_LIP, 0, ay); v.addColorStop(0, 'rgba(12,14,34,0)'); v.addColorStop(0.12, 'rgba(12,14,34,0.35)'); v.addColorStop(0.5, 'rgba(12,14,34,0.72)'); v.addColorStop(1, 'rgba(8,9,24,0.86)'); }
     q.globalCompositeOperation = 'copy'; q.globalAlpha = 1; q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = F.off; q.fillStyle = FRZ_TMP.g; q.fillRect(0, ay + FRZ_LIP, s.width, s.height); q.globalAlpha = 1;
   }
-  if (white) { s = FRZ_TMP.w || (FRZ_TMP.w = makeCanvas(c.width, c.height)); const q = s.getContext('2d'); q.globalCompositeOperation = 'copy'; q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#ffffff'; q.fillRect(0, 0, s.width, s.height); }
+  if (white) { s = FRZ_TMP.w || (FRZ_TMP.w = makeCanvas(c.width, c.height)); const q = s.getContext('2d'); q.globalCompositeOperation = 'copy'; q.globalAlpha = 1; q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = 0.36; q.fillStyle = '#fff6e8'; q.fillRect(0, 0, s.width, s.height); q.globalAlpha = 1; }          // it is too big to go all white: one still sees that it is a freezer
   const sy = F.sy * F.sc, sx = (2 - F.sy) * F.sc;
   if (Math.abs(sy - 1) < 0.008 && Math.abs(F.ti) < 0.006) { g.drawImage(s, x - ax, y - ay); return; }
   g.save(); g.translate(x, y); if (Math.abs(F.ti) >= 0.006) g.rotate(F.ti); g.scale(sx, sy); g.drawImage(s, -ax, -ay); g.restore();

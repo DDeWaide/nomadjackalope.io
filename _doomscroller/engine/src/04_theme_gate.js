@@ -108,19 +108,21 @@
     }
   }
   // The two signs under the ceiling hang blank in the painting. They show the way: 13 is to the left, and 13 is to the right.
-  const SIGNS = [121, 1841], JET = ['....##.....', '.....##....', '#....###...', '##...####..', '###########', '###########', '##...####..', '#....###...', '.....##....', '....##.....'];
-  function signHalf(ctx, x, d, bg, top, col) {                            // d: which way its arrow points
-    R(ctx, x, 67, 63, 16, bg); R(ctx, x, 67, 63, 1, top);
-    const a = d < 0 ? x + 6 : x + 56, p = d < 0 ? x + 17 : x + 35;
-    for (let i = 0; i < 5; i++) { R(ctx, a - d * i, 74 - i, 2, 1, col); R(ctx, a - d * i, 75 + i, 2, 1, col); } R(ctx, d < 0 ? a + 1 : a - 7, 74, 8, 2, col);
-    JET.forEach((row, j) => { for (let i = 0; i < 11; i++) if (row[i] === '#') R(ctx, d < 0 ? p + 10 - i : p + i, 70 + j, 1, 1, col); });
-    txt(ctx, '13', d < 0 ? x + 38 : x + 14, 70, 'ui', col);
+  const SIGNS = [121, 1841], HALVES = {}, JET = ['....##.....', '.....##....', '#....###...', '##...####..', '###########', '###########', '##...####..', '#....###...', '.....##....', '....##.....'];
+  function signHalf(d, bg, top, col) {                                    // painted once. d: which way its arrow points
+    if (HALVES[col]) return HALVES[col];
+    const c = HALVES[col] = makeCanvas(63, 16), g = c.getContext('2d'), a = d < 0 ? 6 : 56, p = d < 0 ? 17 : 35;
+    R(g, 0, 0, 63, 16, bg); R(g, 0, 0, 63, 1, top);
+    for (let i = 0; i < 5; i++) { R(g, a - d * i, 7 - i, 2, 1, col); R(g, a - d * i, 8 + i, 2, 1, col); } R(g, d < 0 ? a + 1 : a - 7, 7, 8, 2, col);
+    JET.forEach((row, j) => { for (let i = 0; i < 11; i++) if (row[i] === '#') R(g, d < 0 ? p + 10 - i : p + i, 3 + j, 1, 1, col); });
+    txt(g, '13', d < 0 ? 38 : 14, 3, 'ui', col);
+    return c;
   }
   function signs(ctx, t, m0) {
     for (let i = 0; i < SIGNS.length; i++) {
       const x = m0 + SIGNS[i], off = !REDUCED && hash01(Math.floor(t * 12) + i * 57) < (mod(t + i * 6, 13) < 0.8 ? 0.5 : 0.01);
       if (x > W + 40 || x + 170 < 0) continue;
-      signHalf(ctx, x, -1, '#0b2a56', '#18467f', '#9dbce8'); signHalf(ctx, x + 67, 1, '#0a0b10', '#1a1d28', off ? '#5c3a14' : '#f0a43c');
+      ctx.drawImage(signHalf(-1, '#0b2a56', '#18467f', '#9dbce8'), x, 67); ctx.drawImage(signHalf(1, '#0a0b10', '#1a1d28', off ? '#5c3a14' : '#f0a43c'), x + 67, 67);
       glow(ctx, x + 31, 75, 34, '#5b95e0', 0.12); glow(ctx, x + 98, 75, 34, '#ff9a2e', off ? 0.04 : 0.14);
     }
   }

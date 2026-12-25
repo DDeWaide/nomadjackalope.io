@@ -20,7 +20,7 @@ const FRZ_SULK = 2.7;                                            // how long it 
 // After the last hit, in seconds: it rattles, its motor dies (hush), a fact is read (card), something under it gives way and the lid falls
 // shut (clunk). Nothing for a while. Then the lid rises by itself (lid, open), the picture moves in (push, near), something comes up on the
 // steam (dish, up), and its label thaws, first one word, then the year (word, ding).
-const FRZ_END = { hush: 1.55, card: 2, walk: 1.75, clunk: 2.35, lid: 3.05, open: 4.25, push: 3.35, near: 4.95, dish: 3.95, up: 5.1, word: 4.95, ding: 5.95, over: 7.8 };
+const FRZ_END = { hush: 1.55, card: 2, walk: 1.75, clunk: 2.35, lid: 3.05, open: 4.25, push: 3.35, near: 4.95, dish: 3.95, up: 5.1, word: 4.95, ding: 5.95, over: 8.4 };          // a key may end it 1.6 s before it is over: by then the year has been read
 
 CHUNKS.arena_freezer = ['...............', '...............', '...............', '...............', '...............', '...............', '...............',
   '.....P.........', '###############', '###############'];

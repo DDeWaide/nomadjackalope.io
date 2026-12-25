@@ -452,6 +452,7 @@ function brdGlow(g, st, cam, sc) {
     const p = REDUCED ? 2 : Math.round(mod(t * 2.6, 1) * 6), x0 = 177 - 8 + p, x1 = 303 + 8 - p, y0 = 147 - 8 + p, y1 = 197 + 8 - p;
     glow(g, 240, 172, 96, '#ffb347', 0.26 + 0.12 * Math.sin(t * 12)); glow(g, BRD_DX[3] + 11, 170, 28, '#fff2b0', 0.4 + 0.2 * Math.sin(t * 19));
     [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].forEach((q) => { R(g, q[2] > 0 ? q[0] : q[0] - 11, q[3] > 0 ? q[1] : q[1] - 3, 11, 3, GOLD); R(g, q[2] > 0 ? q[0] : q[0] - 3, q[3] > 0 ? q[1] : q[1] - 11, 3, 11, GOLD); });
+    if (b.hp === b.maxHp) { g.globalAlpha = clamp(b.t * 5 - 1, 0, 1); prompts(g, [['B', 'THROW']], W / 2, 286, 'c'); g.globalAlpha = 1; }          // now what? Until he has done it once
   }
   if (b.state === 'rain' && b.t < b.wind + 0.36) {                // the patches of floor to stay out of
     const k = clamp(b.t / 0.3, 0, 1);

@@ -176,6 +176,7 @@
         }
       }
       drawLoop(ctx, NEAR, cam, 0);
+      ctx.drawImage(shade('watchBand', W, 156, '#0a0613', (u, v) => (v < 0.32 ? v / 0.32 : 1) * 0.3334), 0, 100);          // the wall steps back where he runs: some of the three wear dark clothes
       const n = tubesAt(cam);
       for (let i = 0; i < n; i += 2) {
         const x = TUBE[i];

@@ -439,7 +439,7 @@ function twOver(g, sc) {                                               // one pa
 // ---- the view that 16f calls --------------------------------------------------------------------
 const TOWER = {
   jingle: TW_DOWN,
-  rest(sc) { const tw = sc.tw; if (!tw.rest && G.press.a && sc.endT > 0.9) tw.rest = sc.endT; return tw.rest || TW_REST; },      // A goes straight to the card
+  rest(sc) { const tw = sc.tw; if (!tw.rest && G.press.a && sc.endT > TW_DOWN - 0.4) tw.rest = sc.endT; return tw.rest || TW_REST; },      // A goes straight to the card, but not before the plane has been seen
   enter(sc) {
     const st = sc.st, at = {}, fleet = twFleet(st), n = fleet.length, slot = new Int16Array(n), said = String(sc.def.line || '').match(/\d[\d,]{2,}/);
     Object.keys(TW_ROOM).forEach((k) => { at[k] = Assets.rect(sc.art, k) || TW_ROOM[k]; });

@@ -395,7 +395,7 @@ function gateWalk(g, q, cam, t) {
 }
 const GATE_SIGNS = { queue: [[8.4, 'NO STOPPING']], last_call: [[4.6, 'LAST CALL'], [21, 'NO STOPPING']] };
 function gateSign(g, s, cam, lit) {                         // hangs from the ceiling: black glass, amber letters, two arrows
-  const w = txtW(s.text, 'body', 1) + 48, x = Math.round(s.x - cam - w / 2), y = 60;
+  const w = txtW(s.text, 'body', 1) + 48, x = Math.round(s.x - cam - w / 2), y = 51;          // between the headcount and whatever is shouted at him
   if (x > W || x + w < 0) return;
   if (!lit) {
     R(g, x + 10, 0, 2, y, '#0a0d15'); R(g, x + 10, 0, 1, y, '#33425a'); R(g, x + w - 12, 0, 2, y, '#0a0d15'); R(g, x + w - 12, 0, 1, y, '#33425a');
@@ -526,7 +526,7 @@ RULES.crowd.view = {
     const C = scene.crowd, q = st.x.crowd;
     if (st.p.dead <= 0 && C.n) Light.point(st.p.x * S - cam, st.p.y * S - 28, 120, '#ffcf96', 0.4);          // he is the warm one
     if (C.on) { const x = q[CW_X] * S - cam, y = q[CW_Y] * S - 26; Light.point(x, y, 96, C.heat > 0.5 ? '#ffa9a9' : '#a9c6ff', 0.5); Light.point(x - 70, y - 4, 190, '#6f93e6', 0.3 + 0.05 * Math.min(6, C.n)); }
-    for (let i = 0; i < C.signs.length; i++) Light.point(C.signs[i].x - cam, 72, 90, '#ffb347', 0.5);
+    for (let i = 0; i < C.signs.length; i++) Light.point(C.signs[i].x - cam, 63, 90, '#ffb347', 0.5);
     for (let i = 0; i < lv.gate.length; i++) { const b = lv.gate[i]; if (b[3] !== GROUND_ROW) continue; for (let x = b[1] * TPX + 60; x < b[2] * TPX; x += 190) Light.point(x - cam, GROUND_Y - 4, 124, '#ffcf8a', 0.42); }
   },
   glow(g, lv, st, cam, t, scene) {

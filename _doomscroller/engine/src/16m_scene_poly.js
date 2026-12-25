@@ -85,7 +85,7 @@ function polyCall(def, st, key) {
   if (!lie && d.fact !== undefined) emitY(st, 'fact', d.fact);
 }
 function polyWrong(def, st, kind) {
-  st.hp--; st.hits++; st.slips++; st.streak = 0; st.phase = 'why'; st.pt = 0; st.why = kind; st.hold = kind === 'fooled' ? polyRead(def.poly.rounds[st.cur].why) : 3.2;
+  st.hp--; st.hits++; st.slips++; st.streak = 0; st.phase = 'why'; st.pt = 0; st.why = kind; st.hold = kind === 'fooled' ? polyRead(def.poly.rounds[st.cur].why) : 4.2;
   if (kind !== 'fooled') {                                             // a true one he doubted, or one he let go by, is asked again. The very last question stays the last
     const q = st.queue, at = st.wave === st.sets.length - 1 && q.length > 1 ? q.length - 1 : q.length;
     q.splice(at, 0, st.cur); st.again[st.cur] = (st.again[st.cur] || 0) + 1;
@@ -255,8 +255,7 @@ PolyScene.prototype.verdict = function (d, pts) {                       // he wa
   const st = this.st, lie = !!d.lie, m = polyMult(st), c = this.at.chart, x = c[0] + c[2] / 2, y = c[1] + 14;
   this.word = { s: lie ? 'LIE' : 'TRUE', t: 0 }; this.dark = 1; this.tintCol = lie ? '#ff3b4e' : '#8dff9e'; this.tint = 1; this.hit = { k: lie ? 'B' : 'A', t: 0 };
   sfx('stamp', { rate: 1 + (m - 1) * 0.04 }); sfx('lamp', { vol: 0.8 }); kick(4 + m, 0.18); hitStop(0.05); this.swayV += 1.6;
-  const p = '+' + pts, own = st.early ? this.says('early') : '';           // side by side, in the free band between the glass and the paper
-  this.pops.pop(own ? x - txtW(own, 'body') / 2 - 6 : x, y + 4, p, GOLD); if (own) this.pops.pop(x + txtW(p, 'body') / 2 + 6, y + 4, own, GREEN);
+  this.pops.pop(x, y + 4, '+' + pts + (st.early ? '  ' + this.says('early') : ''), st.early ? GREEN : GOLD);                 // one line: it comes to rest in the free band between the glass and the paper
   if (m > 1) { sfx('combo', { rate: 0.9 + m * 0.1, vol: 0.7 }); this.multT = 0; }
   this.paper.next();
   if (!lie) return;

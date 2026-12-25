@@ -639,5 +639,6 @@ function coDraw(sc, ctx) {
   sc.pops.draw(ctx, 0);
   const on = (st.phase === 'read' || st.phase === 'in') && !REDUCED ? Math.round(Math.abs(Math.sin(G.t * 4)) * 1.4) : 0;
   if (!st.done) { maPrompt(ctx, 'B', sc.cfg.no || 'VOID', P.bin[0] + 26, P.bin[1] + P.bin[3] + 22 - on); maPrompt(ctx, 'A', sc.cfg.yes || 'SCAN', P.bag[0] + 44, P.bag[1] + P.bag[3] + 9 - on); }
+  if (G.paused) { ctx.globalAlpha = 0.88; R(ctx, P.cx - STAMP_W / 2 - 2, P.cy - STAMP_H / 2 - 2, STAMP_W + 4, STAMP_H + 14, '#081319'); ctx.globalAlpha = 1; }          // the label goes dark: its words would run into the pause card's, and nobody reads on while the clock stands
   ctx.restore();
 }

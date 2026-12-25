@@ -14,8 +14,12 @@
   5. Beginners and monkeys in the real scenes: for every hero two recorded beginners, the quickest and the one that was hit
      most, play each platform level and boss room again. The scene must end as the simulation did, wipeouts and score
      included, and lead on. Then random keys on every level, once more with reduced motion; nothing may crash.
+  6. The neighbours, whatever --ep says: all modules share one scope, so a change for one episode can break another. Every
+     level of every episode starts and takes a few random keys, and right after it an ending runs by itself, line by line, to
+     what is real, the file and the wall: every episode's own, and in turn after every level there is. (On Dec 24, 2026 a line
+     for a new boss asked for EPISODE.boss.look and froze the endings of the three episodes that have no boss.)
 
-Usage: test_episode.py <build dir> <screenshot dir> --ep N [--heroes 0,1,2] [--offsets 0,13,29] [--quick] [--jobs 2] [--parts 1,2,3,4,5]
+Usage: test_episode.py <build dir> <screenshot dir> --ep N [--heroes 0,1,2] [--offsets 0,13,29] [--quick] [--jobs 2] [--parts 1,2,3,4,5,6]
        --quick skips part 2.
 """
 import argparse
@@ -30,7 +34,7 @@ import time
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from ds_harness import Game, serve  # noqa: E402
-from playwright.sync_api import sync_playwright  # noqa: E402
+from playwright.sync_api import Error, sync_playwright  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("root")
@@ -41,7 +45,7 @@ ap.add_argument("--offsets", default="0,13,29")
 ap.add_argument("--quick", action="store_true")
 ap.add_argument("--jobs", type=int, default=2)
 ap.add_argument("--port", type=int, default=0)
-ap.add_argument("--parts", default="1,2,3,4,5")
+ap.add_argument("--parts", default="1,2,3,4,5,6")
 A = ap.parse_args()
 PARTS = {int(x) for x in A.parts.split(",")} - ({2} if A.quick else set())
 ROOT, SHOTS = pathlib.Path(A.root).resolve(), pathlib.Path(A.shots).resolve()
@@ -294,6 +298,53 @@ def monkey(pw, still=False):
     g.close()
 
 
+TASTE = """([ep, i, h]) => { const d = window.__ds, G = d.G; localStorage.clear(); d.useEpisode(d.EPISODES.find((e) => e.number === ep)); G.hero = d.EPISODE.heroes[h]; G.run = d.newRun(); const s = d.makeLevelScene(i); d.setScene(s[0], s[1]); }"""
+TASTE2 = """(seed) => { const d = window.__ds, G = d.G; let a = seed; const r = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
+  for (let f = 0; f < 240; f++) { if (f % 9 === 0) { G.held.l = r() < 0.2; G.held.r = !G.held.l && r() < 0.7; G.held.j = r() < 0.4; G.held.t = r() < 0.3; } d.tick(1 / 60); if (f % 20 === 0) d.render(); }
+  G.held.l = G.held.r = G.held.j = G.held.t = false; }"""
+ENDING = """([ep, h]) => { const d = window.__ds; d.useEpisode(d.EPISODES.find((e) => e.number === ep)); d.G.hero = d.EPISODE.heroes[h]; d.HOOKS.uiGoto('ending'); }"""
+ENDING2 = """(tap) => { const d = window.__ds, G = d.G, want = d.EPISODE.ending.length; let seen = -1, f = 0;          // hands off, or one press a second
+  for (; f < 60 * 120 && G.sceneName === 'ending'; f++) { seen = Math.max(seen, G.scene.i); if (tap && f % 60 === 59) G.queued.j = true; d.tick(1 / 60); if (f % 12 === 0) d.render(); }
+  return { after: G.sceneName, lines: seen + 1, want: want, sec: Math.round(f / 60) }; }"""
+
+
+def neighbours(pw):
+    """6. Does every episode still hang together, from any level to any ending?"""
+    g = Game(pw, URL)
+    all_levels = [(e["number"], i, l["name"]) for e in eps for i, l in enumerate(e["levels"])]
+    nums = [e["number"] for e in eps]
+    ends = [(n, i, name, nums[k % len(nums)]) for k, (n, i, name) in enumerate(all_levels)]                 # every level is once in front of somebody's ending
+    ends += [(n, i, name, n) for n, i, name in all_levels if i == len(next(e for e in eps if e["number"] == n)["levels"]) - 1]      # and every last level in front of its own
+    bad, lines = {n: [] for n in nums}, 0
+    for k, (n, i, name, end) in enumerate(ends):
+        at = "level %d of episode %d (%s)" % (i + 1, n, name)
+        try:
+            g.js(TASTE, [n, i, k % 3])
+            g.loaded()
+            g.js(TASTE2, 101 + k * 17)
+        except Error as err:
+            bad[n].append("%s breaks: %s" % (at, str(err).splitlines()[0][15:140]))
+        try:
+            g.js(ENDING, [end, k % 3])
+            g.loaded()
+            r = g.js(ENDING2, k % 2 == 1)
+            lines += r["lines"]
+            if r["after"] != "reality" or r["lines"] != r["want"]:
+                bad[end].append("the ending after %s stops at line %d of %d (%s)" % (at, r["lines"], r["want"], r["after"]))
+            else:
+                g.until("results", "j", tries=30, step=0.8)
+                g.until("board", "j", tries=30, step=0.8)
+        except (Error, RuntimeError) as err:
+            bad[end].append("the ending after %s breaks: %s" % (at, str(err).splitlines()[0][:150]))
+        if g.real_errors():
+            bad[end].append("console: %s" % g.real_errors()[0][:150])
+            g.errors.clear()
+    for n in nums:
+        ok(not bad[n], "episode %d: its levels start and its ending leads to what is real, the file and the wall%s" % (n, "".join("\n     " + b for b in bad[n][:4])))
+    print("  %d endings ran, %d lines" % (len(ends), lines), flush=True)
+    g.close()
+
+
 with sync_playwright() as pw:
     if 3 in PARTS:
         story_screens(pw)
@@ -305,6 +356,8 @@ with sync_playwright() as pw:
         beginners(pw)
         monkey(pw)
         monkey(pw, still=True)
+    if 6 in PARTS:
+        neighbours(pw)
 
 srv.shutdown()
 print("FAILS:", len(fails))

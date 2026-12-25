@@ -80,10 +80,10 @@ def dot(im, x, y, w, h, c):
 
 def mountain():
     im = np.zeros((PH, PW, 3), np.uint8)
-    im[0:PH] = ramp(["#31507a", "#54779c", "#8fa9bd", "#c9b3a4", "#d29d7c"], 0, PH)
+    im[0:PH] = ramp(["#2b466c", "#486a8f", "#6f8aa3", "#a8938a", "#c08a6c"], 0, PH)
     peak = lambda x, cx, top, s, sd: top + abs(x - cx) * s + ((x * 7 + sd) % 5) * 0.5 + ((x * 3 + sd) % 4) * 0.4
     for x in range(PW):
-        for cx, top, s, body, snow, line, sd in ((20, 27, 1.5, "#4d6a88", "#a9bccb", 9, 3), (10, 19, 2.0, "#2f4763", "#d5e0e6", 13, 1)):
+        for cx, top, s, body, snow, line, sd in ((20, 27, 1.5, "#41597a", "#71879a", 9, 3), (10, 19, 2.0, "#2b4059", "#93a7b4", 13, 1)):
             t = int(peak(x, cx, top, s, sd))
             for y in range(max(0, t), 58):
                 lit = x > cx - (y - t) // 6
@@ -125,9 +125,10 @@ def city():
 
 def posters():
     j = json.loads((OUT / "props_gate.json").read_text())
-    if "poster1" in j["parts"]:
-        return "was done"
     a = load("props_gate")
+    if "poster1" in j["parts"]:                                              # painted anew every time
+        a = a[:j["parts"]["poster1"][1] - 1]
+        del j["parts"]["poster1"], j["parts"]["poster2"]
     h, w = a.shape[:2]
     b = np.zeros((h + PH + 1, w, 4), np.uint8)
     b[:h] = a
@@ -203,7 +204,7 @@ def mirror_ring():
     a = load("props_watch")
     q = a[y:y + h, x:x + w].copy()
     on = q[..., 3] > 0
-    if q[..., :3][on].max() < 150:
+    if q[..., :3][on].max() < 180:
         return "was done"
     c = q[..., :3].astype(float)
     c[on] = c[on] * np.array([0.66, 0.64, 0.7])
@@ -212,7 +213,27 @@ def mirror_ring():
     return "dimmed"
 
 
-STEPS = {"pplane": pplane, "posters": posters, "near_market": near_market, "quiet_ground": quiet_ground, "mirror_ring": mirror_ring}
+# ---- the near things in the airport ---------------------------------------------------------------
+# The same here, but fainter: the light comes from far away.
+def near_gate():
+    a = load("fg_gate")
+    low = a[200:]
+    on = low[..., 3] > 0
+    if low[..., :3][on].max() > 70:
+        return "was done"
+    c = low[..., :3].astype(float)
+    c[on] = c[on] * 1.35 + np.array([1, 2, 4])
+    up = np.zeros_like(on); up[1:] = on[:-1]
+    lf = np.zeros_like(on); lf[:, 1:] = on[:, :-1]
+    side = on & ~lf & up
+    c[side] = c[side] * 0.5 + np.array(rgb("#233653")) * 0.5
+    c[on & ~up] = np.array(rgb("#3a5479"))
+    low[..., :3] = np.where(on[..., None], np.clip(c, 0, 255), 0).astype(np.uint8)
+    save("fg_gate", a)
+    return "a faint edge"
+
+
+STEPS = {"pplane": pplane, "posters": posters, "near_market": near_market, "near_gate": near_gate, "quiet_ground": quiet_ground, "mirror_ring": mirror_ring}
 if __name__ == "__main__":
     for n in [k for k in sys.argv[1:] if k in STEPS] or STEPS:
         print(n, STEPS[n]())

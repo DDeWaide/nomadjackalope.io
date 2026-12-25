@@ -273,6 +273,7 @@ function scrLetters(s, w, h, z) {                                // a few letter
   const c = SCR_BIG[key] = makeCanvas(w, h), g = c.getContext('2d'), tw = Math.max(1, txtW(s, 'big')), a = makeCanvas(tw * 3, 26 * 3), q = a.getContext('2d');
   q.imageSmoothingEnabled = false; txt(q, s, 0, 0, 'big', '#ffffff', { scale: 3 });
   g.imageSmoothingEnabled = true; g.drawImage(a, 0, 0, tw * 3, 75, Math.round((w - tw * z) / 2), Math.round((h - 25 * z) / 2), Math.round(tw * z), Math.round(25 * z));
+  try { const im = g.getImageData(0, 0, w, h), d = im.data; for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 127 ? 255 : 0; g.putImageData(im, 0, 0); } catch (err) { /* a browser may refuse to read pixels: then their edges stay soft */ }
   return c;
 }
 function scrPaint(sc, V, i, t) {
