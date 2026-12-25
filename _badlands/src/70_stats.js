@@ -43,7 +43,7 @@ BL.stats = (dt, xf) => {
     else { meter.bad = 0; meter.kind = '';
       /* plants come back before sharpness, unless bringing plants back is what failed last time */
       if ((meter.view > 1 || meter.shed > 0) && (quick ? ++meter.good >= 2 : q.miss < 1 && ++meter.good >= meter.need && (!desk || !chip.ms || chip.ms < budget * .45))) { meter.good = 0; meter.wait = 4; meter.upAt = now; const first = meter.avoid === 'shed' ? 'view' : 'shed'; meter.upKind = moreOf(first) || moreOf(first === 'shed' ? 'view' : 'shed'); } } }
-  else { const ms = 1000 / Math.max(1, q.fps), r0 = meter.flatR; if (ms > 26 && !(!BL.own && chip.ms > 0 && chip.ms < 9)) { if (r0 > .46) meter.flatR = Math.max(.45, r0 * .85); else if (ms > 40 && meter.shed < 3 && !document.hidden) BL.setShed(meter.shed + 1); } else if (ms < 14 && r0 < 1) meter.flatR = Math.min(1, r0 * 1.1); if (meter.flatR !== r0) BL.size(); }
+  else { const ms = 1000 / Math.max(1, q.fps), r0 = meter.flatR; if (ms > 26 && !(!BL.own && chip.ms > 0 && chip.ms < 9)) { if (r0 > .46) meter.flatR = Math.max(.45, r0 * .85); else if (ms > 40 && meter.shed < 3 && !document.hidden) BL.setShed(meter.shed + 1); } else if (ms < 14 && r0 < 1) meter.flatR = Math.min(1, r0 * 1.1); if (meter.flatR !== r0) meter.resize = true; }
 };
 /* how much is left out is kept for the next visit on the same machine */
 BL.setShed = n => { meter.shed = n; BL.shed(n); try { if (!BL.q.get('fresh')) localStorage.setItem('bl:shed', JSON.stringify({ tier: BL.tier.id, n })); } catch (e) { } if (n) BL.say('This machine is working hard: drawing fewer plants', 4); };

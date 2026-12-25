@@ -101,6 +101,10 @@ def place(E):
     y, w = clip('2-122104-A'); y = band(y, 260); T = Tape(17)
     for k in range(11): v = slow(y, [1.42, 1.62, 1.30, 1.78, 1.5][k % 5] * r.uniform(.96, 1.04)); T.put(np.stack([v, v], 1) * (np.minimum(1, np.arange(len(v)) / (.2 * SR)))[:, None], .2 + k * 1.15 + r.uniform(-.3, .3), -4 + r.uniform(-7, 0), r.uniform(-.5, .5), .75)
     out('howl', fade(T.mix(3.6, 3200, 1.3), .02, 3), -20, who=w, kbps=80, mono=True)
+    # a rattle: one crunch of dry leaves, fifty times a second, never twice the same
+    y, w = clip('4-218304-A'); y = band(y, 3800); e = np.convolve(np.abs(y), np.ones(300) / 300, 'same'); p, _ = signal.find_peaks(e, distance=int(.10 * SR)); p = sorted([q for q in p if 2000 < q < len(y) - 3000], key=lambda q: -e[q])[:9]; T_ = np.zeros(int(3.4 * SR)); t = 0.
+    while t < 3.25: q = p[int(r.integers(0, len(p)))] + int(r.integers(-300, 900)); g = y[q:q + 560] * np.hanning(560); i = int(t * SR); T_[i:i + 560] += g / (np.abs(g).max() + 1e-6) * r.uniform(.5, 1.) * (.8 + .2 * np.sin(t * 9)); t += 1 / r.uniform(46, 56)
+    out('rattle', T_, -23, loop=.4, who=w, mono=True, kbps=80)
     y, w = clip('4-218304-A'); e = np.convolve(np.abs(y), np.ones(900) / 900, 'same'); p, _ = signal.find_peaks(e, distance=int(.22 * SR), height=np.percentile(e, 70)); p = [q for q in p if .12 * SR < q < len(y) - .2 * SR][:4]
     for i, q in enumerate(p): out(f'step{i + 1}', fade(band(y[q - int(.06 * SR):q + int(.14 * SR)], 180), .01, .08), -27, who=w, mono=True, kbps=56)
 

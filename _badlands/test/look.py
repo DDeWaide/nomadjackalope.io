@@ -15,7 +15,7 @@ def serve():
 def main():
     out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); args = sys.argv[2:]; w, h = 1280, 720
     if args and 'x' in args[0] and '=' not in args[0]: w, h = map(int, args.pop(0).split('x'))
-    s = serve(); base = f'http://127.0.0.1:{s.server_address[1]}/badlands/?hold=1&shots=1&fresh=1&dome=512&'
+    s = serve(); base = f'http://127.0.0.1:{s.server_address[1]}/badlands/?hold=1&shots=1&fresh=1&fix=1&dome=512&'
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio', '--disable-gpu-watchdog', '--disable-gpu-process-crash-limit'])
         for a in args:

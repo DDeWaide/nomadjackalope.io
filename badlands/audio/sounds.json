@@ -116,5 +116,10 @@
 },
 "howl": {
 "who": "Dog barking at night (nice reflection).wav by rickyjezz (freesound.org, CC0)"
+},
+"rattle": {
+"lead": 0.5,
+"loop": 3.0,
+"who": "01-21 Footsteps, sneakers on gravel and leaves.wav by MentalSanityOff (freesound.org, CC0)"
 }
 }

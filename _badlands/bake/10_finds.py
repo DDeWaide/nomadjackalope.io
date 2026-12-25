@@ -59,7 +59,16 @@ def antler():                                   # a mule deer's, shed last winte
     c = Clay(); C, T = (168, 140, 108), (214, 196, 166); m = [(0, .02, .0), (.03, .055, -.09), (.08, .085, -.18), (.15, .085, -.26), (.20, .060, -.35)]; tube(c, m, [.0165, .0150, .0135, .0110, .0040], .006, C); c.egg((0, .02, .008), (.024, .018, .014), .006, 0, (140, 112, 84))
     for a, b, r0 in ((m[1], (.105, .030, -.075), .0085), (m[2], (.050, .150, -.265), .0120), ((.063, .122, -.232), (.120, .175, -.300), .0085), (m[3], (.255, .100, -.265), .0095)): h = tuple((np.array(a) + b) / 2 + np.array([.004, .010, 0])); c.cone(a, h, r0, r0 * .75, .005, 0, C); c.cone(h, b, r0 * .75, .0022, .003, 0, T, gloss=.15)
     return c, .0034, (9000, 3000, 600)
-KIND = dict(bskull=bskull, rskull=rskull, spine=spine, turtle=turtle, jaw=jaw, shell=shell, shoe=shoe, agate=agate, nodule=nodule, antler=antler)
+def snake():                                    # a prairie rattlesnake, coiled, head low on the top coil, tail up in the middle
+    c = Clay(); n = 230; pts = []            # from the tail in the middle outward along the ground, then back in on top of itself
+    for k in range(n + 1):
+        t = k / n; o = min(1, t / .36); q = max(0, (t - .36) / .64); R = (.022 + .108 * o ** .8) if t < .36 else .130 - .092 * q ** 1.1; a = -5.1 * 6.283 * t + .4; y = .017 + (.058 * min(1, q * 1.5) ** .9 if q > 0 else 0) + .004 * np.sin(a * 1.7); w = .0185 * min(1, .35 + 2.6 * t) * (1 - .45 * max(0, (t - .82) / .18)); pts.append((np.cos(a) * R, y, np.sin(a) * R, w))
+    g = lambda k: (92, 72, 52) if (k // 4) % 2 else (172, 154, 120)
+    for k in range(n): c.cone(pts[k][:3], pts[k + 1][:3], pts[k][3], pts[k + 1][3], .003, 0, g(k), hair=0)
+    h = np.array(pts[-1][:3]); d = np.array([.55, .10, -.80]); d /= np.linalg.norm(d); c.cone(tuple(h), tuple(h + d * .035), .010, .011, .006, 0, (164, 144, 108)); c.egg(tuple(h + d * .058), (.0185, .0105, .024), .008, 0, (150, 130, 96), turn=(0, -.60, 0)); c.cone(tuple(h + d * .062), tuple(h + d * .088), .0120, .0080, .005, 0, (168, 148, 112)); s_ = np.array([d[2], 0, -d[0]]); [c.egg(tuple(h + d * .070 + s_ * q * .0125 + np.array([0, .0055, 0])), (.0030, .0030, .0030), .001, 0, (18, 14, 10), gloss=.95) for q in (-1, 1)]
+    tail = np.array([.006, .058, .004]); up = np.array([.10, 1, .06]); tube(c, [tuple(tail + up * q) for q in (-.030, 0, .024)], [.0085, .0072, .0058], .004, (70, 58, 46)); [c.egg(tuple(tail + up * (.030 + .0075 * i)), (.0068 - .0003 * i, .0050, .0052), .0012, 0, (196, 176, 134), hair=.16) for i in range(8)]
+    return c, .0030, (16000, 5200, 800)
+KIND = dict(snake=snake, bskull=bskull, rskull=rskull, spine=spine, turtle=turtle, jaw=jaw, shell=shell, shoe=shoe, agate=agate, nodule=nodule, antler=antler)
 if __name__ == '__main__':
     want = sys.argv[1].split(',') if len(sys.argv) > 1 and '.' not in sys.argv[1] else list(KIND); blob = b''; meta = {}; pics = []
     for k in want:
