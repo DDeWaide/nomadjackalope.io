@@ -17,7 +17,9 @@ uniform highp sampler2DShadow vrShadow;
 float vrShade( vec4 sc, vec2 size, float bias ) {
   vec3 c = sc.xyz / sc.w; c.z += bias; if ( c.x < 0. || c.x > 1. || c.y < 0. || c.y > 1. || c.z > 1. ) return 1.;
   vec2 q = c.xy * size + .5, m = floor( q ), f = q - m, wa = 2. - f, wb = 1. + f, a = ( m - 1.5 + 1. / wa ) / size, b = ( m + .5 + f / wb ) / size;
-  return ( wa.x * wa.y * textureLod( vrShadow, vec3( a, c.z ), 0. ) + wb.x * wa.y * textureLod( vrShadow, vec3( b.x, a.y, c.z ), 0. ) + wa.x * wb.y * textureLod( vrShadow, vec3( a.x, b.y, c.z ), 0. ) + wb.x * wb.y * textureLod( vrShadow, vec3( b, c.z ), 0. ) ) / 9.;
+  /* toward the edge of the sun's picture the shadows fade, so that they do not jump when it moves on */
+  vec2 e = min( c.xy, 1. - c.xy ); float k = smoothstep( 0., .07, min( e.x, e.y ) );
+  return 1. - k + k * ( wa.x * wa.y * textureLod( vrShadow, vec3( a, c.z ), 0. ) + wb.x * wa.y * textureLod( vrShadow, vec3( b.x, a.y, c.z ), 0. ) + wa.x * wb.y * textureLod( vrShadow, vec3( a.x, b.y, c.z ), 0. ) + wb.x * wb.y * textureLod( vrShadow, vec3( b, c.z ), 0. ) ) / 9.;
 }
 #endif
 `;
