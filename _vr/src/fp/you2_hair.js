@@ -44,8 +44,8 @@ if (vkYou.on) {
   };
   Y.strands = () => {
     const m = painted(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { rim: .12, hue: .05, tint: .01, wave: .08, sat: -.25, uniforms: { ...vkS2.u, ...Y.u, uHairC: { value: M.hair.color }, uFurC: { value: Y.white } },
-      vHead: 'attribute vec3 aPb, aNb, aTa, aTb; attribute vec4 aH; uniform float uBd, uBe, uSit; uniform vec3 uS2M, uSway; varying vec4 vH; varying vec3 vTn;',
-      vBody: `float ty_ = floor(aH.w), rd_ = fract(aH.w), m_ = ty_ < .5 || ty_ == 2. ? uBe : uBd, wd_ = aH.y; transformed = mix(position, aPb, m_); vec3 t0_ = mix(aTa, aTb, m_) + vec3(0., 1e-5, 0.); vH = vec4(aH.x, aH.z, ty_, rd_);
+      vHead: 'attribute vec3 aPb, aNb, aTa, aTb; attribute vec4 aH; uniform float uBd, uBe, uSit; uniform vec3 uS2M, uSway; varying vec4 vH; varying vec3 vTn; ' + Y.flap,
+      vBody: `float ty_ = floor(aH.w), rd_ = fract(aH.w), m_ = ty_ < .5 || ty_ == 2. ? uBe : uBd, wd_ = aH.y; transformed = mix(position, aPb, m_); if (ty_ == 3.) transformed += yFlap(position); vec3 t0_ = mix(aTa, aTb, m_) + vec3(0., 1e-5, 0.); vH = vec4(aH.x, aH.z, ty_, rd_);
   bool off_ = ty_ == 1. ? uFur < .03 : ty_ == 4. ? uFur < .03 || uSit > .5 : ty_ == 3. ? uSit < .5 : ty_ == 2. ? uSnow < .15 + rd_ * .7 : false;`,
       vWorld: `{ mat3 k_ = mat3(skinMatrix); vTn = normalize(k_ * t0_); if (ty_ < .5 || ty_ == 2.) { float a_ = ty_ == 2. ? .5 : pow(aH.z, 1.7); wp_.xyz += (uSway * (.7 + .6 * rd_) + vec3(sin(uTime * (1.1 + rd_ * 1.9) + rd_ * 50.), 0., cos(uTime * (1.3 + rd_ * 1.4) + rd_ * 33.)) * .0013) * a_; }
   vec3 e_ = normalize(cameraPosition - wp_.xyz), s_ = normalize(cross(vTn, e_) + 1e-6), h_ = normalize(e_ - vTn * dot(e_, vTn) + 1e-6); wp_.xyz += s_ * aH.x * wd_ * mix(1., 1.5, m_ * step(ty_, .5)); wn_ = normalize(normalize(k_ * mix(normal, aNb, m_)) * .80 + h_ * .30 + s_ * aH.x * .34); vNormal = normalize(mat3(viewMatrix) * wn_); if (off_) wp_.xyz = vec3(0., -60., 0.); }`,

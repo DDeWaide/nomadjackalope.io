@@ -5079,14 +5079,17 @@ if (vkYou.on) {
     const g = new T.BufferGeometry(), F = (k, a, n) => g.setAttribute(k, new T.Float32BufferAttribute(a, n)); F('position', Q.A, 3); F('aPb', Q.B, 3); F('normal', Q.NA, 3); F('aNb', Q.NB, 3); F('uv', Q.uv, 2); F('color', Q.c, 3); F('aK', Q.k, 2); g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(Q.si), 4)); F('skinWeight', Q.sw, 4); g.setIndex(Q.ix); Y.tris = Q.ix.length / 3; Y.tail = Q.tail; for (const k in Q) Q[k] = 0; return g;
   };
 
+  /* the plaid's loose edges in the wind of the flight; its fringe follows by the same rule */
+  Y.flap = 'vec3 yFlap(vec3 p){ float h = smoothstep(1.20, .88, p.y); return (vec3(.2, .2, 1.) * sin(uTime * 8.3 + p.x * 11. + p.y * 9.) * .012 + vec3(sign(p.x), 0., 0.) * sin(uTime * 6.1 + p.z * 13. + p.y * 7.) * .009) * h; }';
+
   /* --- the stuff it is made of: one shader, which asks each corner what it is --- */
   Y.shadowless = s => { /* the sun is stopped by trees and houses, not by the plain figure that throws his shadow and stands where he stands */ s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += uS2M * 2.4;\n#endif\n#include <shadowmap_vertex>'); };
   Y.cloth = () => {
     const linen = new T.Color(0xc9b98f), brass = new T.Color(0xe0a440), white = new T.Color(0xf2efe8), horn = new T.Color(0xb89a6a), plaid = new T.Color(1, 1, 1);
     Y.fleeceC = new T.Color(0x77756f); Y.white = white; Y.u.uSC.value = [M.coat.color, linen, M.trouser.color, M.leather.color, M.boot.color, brass, Y.fleeceC, M.scarf.color, horn, plaid];
     const m = painted(new T.MeshLambertMaterial({ vertexColors: true, normalMap: TX.cloth_n }), { rim: .10, hue: .05, tint: .01, wave: .08, sat: .12, uniforms: { ...vkS2.u, ...Y.u },
-      vHead: 'attribute vec3 aPb, aNb; attribute vec2 aK; uniform float uBd, uSit; uniform vec3 uS2M; varying float vKd; varying vec3 vLP; varying vec2 vLU;',
-      vBody: 'transformed = mix(position, aPb, uBd); vKd = aK.x; vLP = transformed; vLU = uv; { float go_ = aK.y > 1.5 ? 1. - uSit : aK.y > .5 ? uSit : 0.; transformed *= 1. - go_; }',
+      vHead: 'attribute vec3 aPb, aNb; attribute vec2 aK; uniform float uBd, uSit; uniform vec3 uS2M; varying float vKd; varying vec3 vLP; varying vec2 vLU; ' + Y.flap,
+      vBody: 'transformed = mix(position, aPb, uBd); if (aK.x > 8.5) transformed += yFlap(position); vKd = aK.x; vLP = transformed; vLU = uv; { float go_ = aK.y > 1.5 ? 1. - uSit : aK.y > .5 ? uSit : 0.; transformed *= 1. - go_; }',
       fHead: S2.gl + `uniform vec3 uSC[10]; uniform float uSit; varying float vKd; varying vec3 vLP; varying vec2 vLU; float kd_ = 0., hg_ = 0.;
 float yKnit(vec2 p){ float a = abs(fract(p.x) - .5), v = fract(p.y - a * 1.7), h = (1. - (2. * v - 1.) * (2. * v - 1.)) * smoothstep(0., .13, a) * smoothstep(.5, .40, a); return mix(h, .42, smoothstep(.30, .80, fwidth(p.y))); }
 vec3 yPlaid(vec2 p){ vec3 g = vec3(.020, .085, .045), r = vec3(.33, .018, .022), n = vec3(.012, .022, .055), w = vec3(.62, .55, .40), y = vec3(.60, .33, .05); vec2 q = fract(p); vec3 a = q.x < .36 ? g : q.x < .44 ? n : q.x < .80 ? r : q.x < .88 ? n : g, b = q.y < .36 ? g : q.y < .44 ? n : q.y < .80 ? r : q.y < .88 ? n : g; vec2 l = abs(q - .62), k = abs(q - .18); if (l.x < .012 || k.x < .010) a = l.x < .012 ? y : w; if (l.y < .012 || k.y < .010) b = l.y < .012 ? y : w; float s_ = (p.x + p.y) * 46., t = step(.5, fract(s_)); return mix(a, b, mix(.5, t, smoothstep(.45, .20, fwidth(s_)))); }`,
@@ -5155,8 +5158,8 @@ if (vkYou.on) {
   };
   Y.strands = () => {
     const m = painted(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { rim: .12, hue: .05, tint: .01, wave: .08, sat: -.25, uniforms: { ...vkS2.u, ...Y.u, uHairC: { value: M.hair.color }, uFurC: { value: Y.white } },
-      vHead: 'attribute vec3 aPb, aNb, aTa, aTb; attribute vec4 aH; uniform float uBd, uBe, uSit; uniform vec3 uS2M, uSway; varying vec4 vH; varying vec3 vTn;',
-      vBody: `float ty_ = floor(aH.w), rd_ = fract(aH.w), m_ = ty_ < .5 || ty_ == 2. ? uBe : uBd, wd_ = aH.y; transformed = mix(position, aPb, m_); vec3 t0_ = mix(aTa, aTb, m_) + vec3(0., 1e-5, 0.); vH = vec4(aH.x, aH.z, ty_, rd_);
+      vHead: 'attribute vec3 aPb, aNb, aTa, aTb; attribute vec4 aH; uniform float uBd, uBe, uSit; uniform vec3 uS2M, uSway; varying vec4 vH; varying vec3 vTn; ' + Y.flap,
+      vBody: `float ty_ = floor(aH.w), rd_ = fract(aH.w), m_ = ty_ < .5 || ty_ == 2. ? uBe : uBd, wd_ = aH.y; transformed = mix(position, aPb, m_); if (ty_ == 3.) transformed += yFlap(position); vec3 t0_ = mix(aTa, aTb, m_) + vec3(0., 1e-5, 0.); vH = vec4(aH.x, aH.z, ty_, rd_);
   bool off_ = ty_ == 1. ? uFur < .03 : ty_ == 4. ? uFur < .03 || uSit > .5 : ty_ == 3. ? uSit < .5 : ty_ == 2. ? uSnow < .15 + rd_ * .7 : false;`,
       vWorld: `{ mat3 k_ = mat3(skinMatrix); vTn = normalize(k_ * t0_); if (ty_ < .5 || ty_ == 2.) { float a_ = ty_ == 2. ? .5 : pow(aH.z, 1.7); wp_.xyz += (uSway * (.7 + .6 * rd_) + vec3(sin(uTime * (1.1 + rd_ * 1.9) + rd_ * 50.), 0., cos(uTime * (1.3 + rd_ * 1.4) + rd_ * 33.)) * .0013) * a_; }
   vec3 e_ = normalize(cameraPosition - wp_.xyz), s_ = normalize(cross(vTn, e_) + 1e-6), h_ = normalize(e_ - vTn * dot(e_, vTn) + 1e-6); wp_.xyz += s_ * aH.x * wd_ * mix(1., 1.5, m_ * step(ty_, .5)); wn_ = normalize(normalize(k_ * mix(normal, aNb, m_)) * .80 + h_ * .30 + s_ * aH.x * .34); vNormal = normalize(mat3(viewMatrix) * wn_); if (off_) wp_.xyz = vec3(0., -60., 0.); }`,
@@ -5213,7 +5216,7 @@ if (vkYou.on) {
 
   /* --- chest, beard and what they do when he moves --- */
   function upper(yaw, y, off, dt, wind) {
-    const e = VR.me.eye, l = VR.me.look, bx = Math.sin(yaw), bz = Math.cos(yaw), t = U.uTime.value; left.set(bz, 0, -bx); ahead.set(bx, 0, bz); q0.setFromAxisAngle(UP, yaw); const br = Math.sin(t * 1.5) * .006; chest.compose(p0.set(e.x - bx * off, y, e.z - bz * off), q0, p1.set(1 + br, 1 + br * .15, 1 + br * 1.6)); B(J.chest).copy(chest);
+    const e = VR.me.eye, l = VR.me.look, bx = Math.sin(yaw), bz = Math.cos(yaw), t = U.uTime.value; left.set(bz, 0, -bx); ahead.set(bx, 0, bz); q0.setFromAxisAngle(UP, yaw); /* he breathes, and when he laughs his belly laughs with him */ const br = Math.sin(t * 1.5) * .006 + (man.laugh > 0 ? Math.sin(t * 23) * .009 : 0); chest.compose(p0.set(e.x - bx * off, y, e.z - bz * off), q0, p1.set(1 + br, 1 + br * .15, 1 + br * 1.6)); B(J.chest).copy(chest);
     const rot = Math.atan2(VR.me.flat.x, VR.me.flat.z), d = clamp(wrap(rot - yaw), -.95, .95), back = (off - .105) * .30; if (!D.on) { D.tip = 0; D.tv = 0; D.sx = D.sy = D.sz = D.vx = D.vy = D.vz = 0; D.x = e.x; D.y = e.y; D.z = e.z; D.on = 1; }
     /* the end of the beard comes after the chin, and swings past it a little */
     const n = Math.max(1, Math.ceil(dt / .012)), h = Math.min(dt, .06) / n, k = 1 / Math.max(dt, .004); let vx = clamp((e.x - D.x) * k, -7, 7), vy = clamp((e.y - D.y) * k, -3, 3), vz = clamp((e.z - D.z) * k, -7, 7); D.x = e.x; D.y = e.y; D.z = e.z; if (wind) { vx = wind.x; vy = wind.y; vz = wind.z; }
@@ -5249,8 +5252,8 @@ if (vkYou.on) {
   function stand(dt, S, H) {
     show(1); u.uSit.value = 0; const e = VR.me.eye, yaw = S.body, off = offOf(), bx = Math.sin(yaw), bz = Math.cos(yaw), cx = e.x - bx * off, cz = e.z - bz * off, y = e.y - 1.62; upper(yaw, y, off, dt); walk(dt, S, cx, cz, yaw);
     /* hips: under the chest, drawn a little to the feet, and never through the ground when he ducks */
-    const f0 = feet[0], f1 = feet[1], v = Math.hypot(K.vx, K.vz), pull = .22 * clamp(1 - v), hx = mix(cx, (f0.x + f1.x) / 2 - bx * .05, pull), hz = mix(cz, (f0.z + f1.z) / 2 - bz * .05, pull), low = Math.max(0, S.y - y), hy = Math.max(y + low * .10, S.y + .24 - Y.HIP[1]) - .010 * clamp(v), sway = (f0.up - f1.up) * .25 * clamp(v);
-    q0.setFromAxisAngle(UP, yaw); q1.setFromAxisAngle(p1.set(0, 0, 1), sway); hips.compose(p0.set(hx, hy, hz), q0.multiply(q1), ONE); B(J.hip).copy(hips); B(J.sleigh).copy(ZERO);
+    const f0 = feet[0], f1 = feet[1], v = Math.hypot(K.vx, K.vz), pull = .22 * clamp(1 - v), hx = mix(cx, (f0.x + f1.x) / 2 - bx * .05, pull), hz = mix(cz, (f0.z + f1.z) / 2 - bz * .05, pull), idle = Math.sin(U.uTime.value * .47) * .010 * clamp(1 - v), low = Math.max(0, S.y - y), hy = Math.max(y + low * .10, S.y + .24 - Y.HIP[1]) - .010 * clamp(v), sway = (f0.up - f1.up) * .25 * clamp(v);
+    q0.setFromAxisAngle(UP, yaw); q1.setFromAxisAngle(p1.set(0, 0, 1), sway); hips.compose(p0.set(hx + bz * idle, hy, hz - bx * idle), q0.multiply(q1), ONE); B(J.hip).copy(hips); B(J.sleigh).copy(ZERO);
     for (let i = 0; i < 2; i++) { const f = feet[i], c = Math.cos(f.pitch), s = Math.sin(f.pitch), g = (f.air ? Math.max(floorAt(f.x, f.z), S.y - .2) : floorAt(f.x, f.z)) + f.up, a = Y.ANK[1], fx = Math.sin(f.yaw), fz = Math.cos(f.yaw), z = BALL - BALL * c + a * s, h = a * c + BALL * s; hj.set(f.e * Y.HIP[0], Y.HIP[1], 0).applyMatrix4(hips); an.set(f.x + fx * z, g + h, f.z + fz * z); leg(i, hj, an, f.yaw, f.pitch); }
   }
 

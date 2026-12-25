@@ -40,7 +40,7 @@ if (vkYou.on) {
 
   /* --- chest, beard and what they do when he moves --- */
   function upper(yaw, y, off, dt, wind) {
-    const e = VR.me.eye, l = VR.me.look, bx = Math.sin(yaw), bz = Math.cos(yaw), t = U.uTime.value; left.set(bz, 0, -bx); ahead.set(bx, 0, bz); q0.setFromAxisAngle(UP, yaw); const br = Math.sin(t * 1.5) * .006; chest.compose(p0.set(e.x - bx * off, y, e.z - bz * off), q0, p1.set(1 + br, 1 + br * .15, 1 + br * 1.6)); B(J.chest).copy(chest);
+    const e = VR.me.eye, l = VR.me.look, bx = Math.sin(yaw), bz = Math.cos(yaw), t = U.uTime.value; left.set(bz, 0, -bx); ahead.set(bx, 0, bz); q0.setFromAxisAngle(UP, yaw); /* he breathes, and when he laughs his belly laughs with him */ const br = Math.sin(t * 1.5) * .006 + (man.laugh > 0 ? Math.sin(t * 23) * .009 : 0); chest.compose(p0.set(e.x - bx * off, y, e.z - bz * off), q0, p1.set(1 + br, 1 + br * .15, 1 + br * 1.6)); B(J.chest).copy(chest);
     const rot = Math.atan2(VR.me.flat.x, VR.me.flat.z), d = clamp(wrap(rot - yaw), -.95, .95), back = (off - .105) * .30; if (!D.on) { D.tip = 0; D.tv = 0; D.sx = D.sy = D.sz = D.vx = D.vy = D.vz = 0; D.x = e.x; D.y = e.y; D.z = e.z; D.on = 1; }
     /* the end of the beard comes after the chin, and swings past it a little */
     const n = Math.max(1, Math.ceil(dt / .012)), h = Math.min(dt, .06) / n, k = 1 / Math.max(dt, .004); let vx = clamp((e.x - D.x) * k, -7, 7), vy = clamp((e.y - D.y) * k, -3, 3), vz = clamp((e.z - D.z) * k, -7, 7); D.x = e.x; D.y = e.y; D.z = e.z; if (wind) { vx = wind.x; vy = wind.y; vz = wind.z; }
@@ -76,8 +76,8 @@ if (vkYou.on) {
   function stand(dt, S, H) {
     show(1); u.uSit.value = 0; const e = VR.me.eye, yaw = S.body, off = offOf(), bx = Math.sin(yaw), bz = Math.cos(yaw), cx = e.x - bx * off, cz = e.z - bz * off, y = e.y - 1.62; upper(yaw, y, off, dt); walk(dt, S, cx, cz, yaw);
     /* hips: under the chest, drawn a little to the feet, and never through the ground when he ducks */
-    const f0 = feet[0], f1 = feet[1], v = Math.hypot(K.vx, K.vz), pull = .22 * clamp(1 - v), hx = mix(cx, (f0.x + f1.x) / 2 - bx * .05, pull), hz = mix(cz, (f0.z + f1.z) / 2 - bz * .05, pull), low = Math.max(0, S.y - y), hy = Math.max(y + low * .10, S.y + .24 - Y.HIP[1]) - .010 * clamp(v), sway = (f0.up - f1.up) * .25 * clamp(v);
-    q0.setFromAxisAngle(UP, yaw); q1.setFromAxisAngle(p1.set(0, 0, 1), sway); hips.compose(p0.set(hx, hy, hz), q0.multiply(q1), ONE); B(J.hip).copy(hips); B(J.sleigh).copy(ZERO);
+    const f0 = feet[0], f1 = feet[1], v = Math.hypot(K.vx, K.vz), pull = .22 * clamp(1 - v), hx = mix(cx, (f0.x + f1.x) / 2 - bx * .05, pull), hz = mix(cz, (f0.z + f1.z) / 2 - bz * .05, pull), idle = Math.sin(U.uTime.value * .47) * .010 * clamp(1 - v), low = Math.max(0, S.y - y), hy = Math.max(y + low * .10, S.y + .24 - Y.HIP[1]) - .010 * clamp(v), sway = (f0.up - f1.up) * .25 * clamp(v);
+    q0.setFromAxisAngle(UP, yaw); q1.setFromAxisAngle(p1.set(0, 0, 1), sway); hips.compose(p0.set(hx + bz * idle, hy, hz - bx * idle), q0.multiply(q1), ONE); B(J.hip).copy(hips); B(J.sleigh).copy(ZERO);
     for (let i = 0; i < 2; i++) { const f = feet[i], c = Math.cos(f.pitch), s = Math.sin(f.pitch), g = (f.air ? Math.max(floorAt(f.x, f.z), S.y - .2) : floorAt(f.x, f.z)) + f.up, a = Y.ANK[1], fx = Math.sin(f.yaw), fz = Math.cos(f.yaw), z = BALL - BALL * c + a * s, h = a * c + BALL * s; hj.set(f.e * Y.HIP[0], Y.HIP[1], 0).applyMatrix4(hips); an.set(f.x + fx * z, g + h, f.z + fz * z); leg(i, hj, an, f.yaw, f.pitch); }
   }
 
