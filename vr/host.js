@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '4eb81f7d', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '4d7da364', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -2791,6 +2791,8 @@ VR.aside = null;
   setInterval(away, 1000); VR.page = ev => { if (ev === 'entered') { at = 0; away(); } };
   /* a headset on its own packs one box after the other: which one first? Asked until the first is begun */
   VR.which = on => { $$('which').hidden = !on; }; if (VR.pickTier().id !== 'high') { for (const id of ['kn', 'fp']) $$('w-' + id).onclick = () => { VR.want = id; for (const k of ['kn', 'fp']) $$('w-' + k).setAttribute('aria-pressed', k === id); }; $$('w-' + VR.order()[0]).setAttribute('aria-pressed', 'true'); VR.which(!one); }
+  /* on a PC or a phone: Meta's own address that opens a page in the browser of one's headset. It takes https pages only */
+  if (!/Quest|OculusBrowser|Pico|Wolvic/i.test(navigator.userAgent) && (location.protocol === 'https:' || VR.q.get('shots'))) { $$('send-a').href = 'https://www.oculus.com/open_url/?url=' + encodeURIComponent(location.origin + location.pathname); $$('send').hidden = false; }
   ask().then(v => { can = v; look.hidden = !!VR.dead; VR.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; })); setInterval(VR.pageStep, 400); }
 
 /* ---------- Start ---------- */

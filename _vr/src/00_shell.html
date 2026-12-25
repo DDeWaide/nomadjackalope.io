@@ -37,6 +37,7 @@ button:hover{background:linear-gradient(180deg,#9b2c1b,#651409)}button:focus-vis
 button.alt{background:rgba(28,17,9,.86);font-weight:400;font-family:"IM Fell English",Georgia,serif;font-size:clamp(16px,1.7vw,20px);padding:14px 20px}
 button[hidden],#which[hidden]{display:none}#which{margin:0;font-size:clamp(16px,1.6vw,19px)}#which button{margin:0 4px}#which button[aria-pressed=true]{border-color:#ffe3a6;color:#ffe9c0}button:disabled{opacity:.55;cursor:default}
 #note{margin:0;max-width:62ch;font-size:clamp(15px,1.5vw,18px);line-height:1.4;color:#dccba6}
+#send{margin:0;font-size:clamp(15px,1.5vw,18px);line-height:1.4;color:#dccba6}#send[hidden]{display:none}#send a{color:#f3cf86;text-underline-offset:3px}#send a:focus-visible{outline:3px solid #ffe3a6;outline-offset:3px}
 #log{margin:0;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#e2b15c;max-width:96ch;user-select:text}
 #warn{margin:0;font-style:italic;font-size:15px;color:#c9b48a}
 body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body.look #page>*{pointer-events:none}
@@ -52,6 +53,7 @@ body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body
   <div class="row"><button id="vr" hidden>Enter VR</button><button id="ar" class="alt" hidden>On my own table</button><button id="look" class="alt" hidden>Look without a headset</button></div>
   <p id="which" hidden>Which box shall be opened first? <button id="w-kn" class="alt" aria-pressed="false">Krampusnacht</button> <button id="w-fp" class="alt" aria-pressed="false">Fliegenpilz</button></p>
   <p id="note">Packing the chest</p>
+  <p id="send" hidden>No PC needed: <a id="send-a" target="_blank" rel="noopener">send this page to your Meta Quest</a>, or type its address into the headset’s own browser.</p>
   <p id="log" hidden></p>
   <p id="warn">Krampusnacht: blood and gore, not for small children. Fliegenpilz: strong, moving colors. Real fly agarics are poisonous.</p>
 </main>
