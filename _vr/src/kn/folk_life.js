@@ -21,11 +21,12 @@ void main() {
   float anger = max(mood, 0.), fear = max(-mood, 0.), lag = 0.; if (b < 2) p.xz *= d1.w;
   if (part == 1) { p.y -= aP.z * gape * .056; p.z -= aP.z * gape * (.010 + .10 * max(0., .10 - position.y)); p.y += aP.w > 0. ? aP.w * (fear * .013 - anger * .013) : -aP.w * (anger * .008 - fear * .004); }
   else if (part >= 2 && part <= 4) { vec3 e = vec3(aP.z * d11.x, d11.yz); p -= e; float bl = smoothstep(.030, .012, abs(fract(uTime * .19 + d0.w * 7.) - .5));
-    if (part == 2) { vec3 L = (uHero - (m * vec4(e, 1.)).xyz) * mat3(m); L = normalize(L); L = normalize(vec3(clamp(L.xy / max(L.z, .25), vec2(-.72, -.5), vec2(.72, .5)), 1.)); vF = L; vO = p; }
-    else { float A = part == 3 ? mix(-.60 + anger * .20 - fear * .36, .42, bl) : -.18 * anger - .16 * bl + .12 * fear, s = sin(A), q = cos(A); p.yz = vec2(p.y * q - p.z * s, p.y * s + p.z * q); n.yz = vec2(n.y * q - n.z * s, n.y * s + n.z * q); float B = aP.z * (part == 3 ? 1. : -.4) * (anger * .30 - fear * .16); s = sin(B); q = cos(B); p.xy = vec2(p.x * q - p.y * s, p.x * s + p.y * q); n.xy = vec2(n.x * q - n.y * s, n.x * s + n.y * q); }
+    vec3 L = (uHero - (m * vec4(e, 1.)).xyz) * mat3(m); L = normalize(L); L = normalize(vec3(clamp(L.xy / max(L.z, .25), vec2(-.72, -.5), vec2(.72, .5)), 1.));
+    if (part == 2) { vF = L; vO = p; }
+    else { float A = -L.y * (part == 3 ? .95 * (1. - bl) : .45) + (part == 3 ? mix(-.26 + anger * .10 - fear * .44, .42, bl) : -.22 * anger - .16 * bl + .10 * fear - .10), s = sin(A), q = cos(A); p.yz = vec2(p.y * q - p.z * s, p.y * s + p.z * q); n.yz = vec2(n.y * q - n.z * s, n.y * s + n.z * q); float B = aP.z * (part == 3 ? 1. : -.4) * (anger * .30 - fear * .16); s = sin(B); q = cos(B); p.xy = vec2(p.x * q - p.y * s, p.x * s + p.y * q); n.xy = vec2(n.x * q - n.y * s, n.x * s + n.y * q); }
     p += e; }
   else if (part == 5 || part == 6) { float A = part == 5 ? dt_(3).w : dt_(4).w, s = sin(A), q = cos(A); p.y += .212; p.yz = vec2(p.y * q - p.z * s, p.y * s + p.z * q); n.yz = vec2(n.y * q - n.z * s, n.y * s + n.z * q); p.y -= .212; }
-  else if (part == 7) { lag = aP.z; float h = uTime * 2.1 + position.y * 7. + d0.w * 40.; p += vec3(sin(h + position.x * 5.), 0., cos(h * .83 + position.z * 4.)) * .007 * lag; }
+  else if (part == 7) { lag = abs(aK.x - 9.) < .5 ? .8 : aP.z; float h = uTime * 2.1 + position.y * 7. + d0.w * 40.; p += vec3(sin(h + position.x * 5.), 0., cos(h * .83 + position.z * 4.)) * .007 * lag; }
   vO = part == 2 ? vO : position; vR = normal; vec3 rest = position + RB[b]; w = m * vec4(p, 1.); w.xz += vec2(d10.w, d11.w) * lag; vD.x = 0.; if (part != 2) vF = rest;
 #else
   w = m * vec4(p, 1.);
@@ -47,7 +48,7 @@ void main() {
   if (k == ${VkPFIRE}.) { float f = texture2D(uNoise, u * 3.1 + vec2(uTime * .05, -uTime * .13)).g, e = smoothstep(.40, .75, f) * (.75 + .25 * sin(uTime * 9. + vO.x * 60.)); gl_FragColor = vec4(mix(vec3(.05, .012, .004), vec3(1.9, .62, .12), e) + vec3(1.2, .9, .4) * pow(e, 6.), 1.); return; }
   if (k == ${VkPEYE}.) { /* a glass eye: white, iris and pupil turned to him, wet light on it */
     vec3 q = normalize(vO), L = normalize(vF); float d = acos(clamp(dot(q, L), -1., 1.)), sd = fract(vA.z * 13.7); vec3 iris = sd < .3 ? vec3(.10, .22, .34) : sd < .55 ? vec3(.12, .24, .12) : sd < .85 ? vec3(.24, .11, .035) : vec3(.30, .22, .07); float an = atan(q.x - L.x, q.y - L.y), st = texture2D(uNoise, vec2(an * .8, d * .6)).g;
-    vec3 W = mix(vec3(.80, .76, .68), vec3(.62, .30, .24), smoothstep(.55, 1.25, d) * .55 + .18 * smoothstep(.62, .70, texture2D(uNoise, q.xy * 1.4 + sd).g)); C = mix(W, iris * (.55 + 1.3 * st) * (1. + .8 * smoothstep(.34, .18, d)), smoothstep(.47, .43, d)); C = mix(C, vec3(.02, .012, .01), smoothstep(.36, .47, d) * smoothstep(.52, .46, d) * .85); C = mix(C, vec3(.004), smoothstep(.215, .185, d)); N = normalize(mix(N, normalize(vN), 1.)); gl = 2.6; sp = 190.; snow = 0.; ao *= .75 + .25 * smoothstep(1.3, .7, d); }
+    vec3 W = mix(vec3(.80, .76, .68), vec3(.62, .30, .24), smoothstep(.55, 1.25, d) * .55 + .18 * smoothstep(.62, .70, texture2D(uNoise, q.xy * 1.4 + sd).g)); C = mix(W, iris * (.55 + 1.3 * st) * (1. + .8 * smoothstep(.34, .18, d)), smoothstep(.47, .43, d)); C = mix(C, vec3(.02, .012, .01), smoothstep(.36, .47, d) * smoothstep(.52, .46, d) * .85); C = mix(C, vec3(.004), smoothstep(.215, .185, d)); N = normalize(mix(N, normalize(vN), 1.)); gl = 2.6; sp = 190.; snow = 0.; C *= mix(.30, 1., smoothstep(.62, .02, q.y)) * mix(.62, 1., smoothstep(1.35, .75, acos(clamp(q.z, -1., 1.)))); }
   else {
     vec3 r, tg = normalize(cross(N, vec3(.13, .2, 1.))), bt = cross(N, tg); float fw = max(fwidth(u.x), fwidth(u.y));
     if (k == ${VkPPAINT}.) { /* carved wood under worn paint */
