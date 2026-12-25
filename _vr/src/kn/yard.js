@@ -47,7 +47,7 @@ const vec3 YM = vec3(-.23456, .41168, -.88081);
 float yIrr(vec4 v, vec3 N, float w) { return max(dot(N, v.xyz) + w * v.w, 0.) / (1. + w); }
 float ySh(vec4 v, vec3 N, vec3 E, float p) { float l = length(v.xyz); return l < .001 ? 0. : l * pow(max(dot(N, normalize(v.xyz / l + E)), 0.), p); }
 /* snow in lamp light stays snow: cream to soft gold where it is bright, blue-grey where the light runs out (as in kn/night.js) */
-vec3 ySnow(vec3 c, float k) { float l = dot(c, vec3(.30, .59, .11)), b = smoothstep(.012, .26, l); return mix(c, l * mix(vec3(.92, .95, 1.06), vec3(1.26, .99, .62), b) * (1. + .15 * b), k * mix(.80, .66, b)); }
+vec3 ySnow(vec3 c, float k) { float l = dot(c, vec3(.30, .59, .11)), b = smoothstep(.012, .26, l); return mix(c, l * mix(vec3(.95, .95, 1.02), vec3(1.36, .98, .54), b) * (1. + .15 * b), k * mix(.80, .66, b)); }
 /* the far things sink into the night's haze */
 vec3 yHaze(vec3 c, float far, float glow) { float f = 1. - exp(-max(far - 15., 0.) * .0135); return mix(c, uYFoot * 1.12 + vec3(.05, .028, .011) * glow, f); }
 `,
@@ -80,11 +80,11 @@ void main(){ vec3 p = position; vec2 q = (p.xz - uYR.xy) * uYR.zw, e = min(q, 1.
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`, fragmentShader: `${this.FRAG} varying highp vec3 vP; varying vec3 vN, vG; varying vec4 vF, vL, vD; varying float vIn; uniform sampler2D uNoise, uYN, uYV; uniform vec4 uYR;
 void main(){ vec3 to = cameraPosition - vP; float far = length(to); vec3 E = to / far, N = normalize(vN), g1 = texture2D(uNoise, vP.xz * .23).rgb, g2 = texture2D(uNoise, vP.xz * 1.7).rgb; float near_ = 1. - smoothstep(9., 34., far), pk = 0.; vec4 s4 = vec4(1.);
   if (vIn > 0.) { vec2 q = (vP.xz - uYR.xy) * uYR.zw; vec4 n4 = texture2D(uYN, q); vec2 xz = n4.rg * 2.0078 - 1.0039; N = normalize(mix(N, vec3(xz.x, sqrt(max(1. - dot(xz, xz), .02)), xz.y), vIn)); pk = n4.b * vIn; s4 = mix(s4, texture2D(uYV, q), vIn); s4.a *= mix(1., n4.a, vIn); }
-  N = normalize(N + vec3(g1.g - .5, 0., g1.b - .5) * .20 + vec3(g2.g - .5, 0., g2.b - .5) * mix(.10, .30, near_));
+  N = normalize(N + vec3(g1.g - .5, 0., g1.b - .5) * .15 + vec3(g2.g - .5, 0., g2.b - .5) * mix(.05, .13 + .22 * pk, near_));
   /* fresh snow, and what boots and the broom have left of it: grey, hard, a little gravel in it */
-  vec3 A = mix(vec3(.80, .84, .93), vec3(.47, .47, .51) * (.70 + .60 * g2.g), pk * .75); A *= mix(1., .50, pk * smoothstep(.57, .68, g2.b));
+  vec3 A = mix(vec3(.80, .84, .93), vec3(.50, .51, .56) * (.72 + .56 * g2.g), pk * .72); A *= mix(1., .50, pk * smoothstep(.57, .68, g2.b));
   float ml = max(dot(N, YM), 0.); vec3 c = A * uYMoon * (ml * s4.r + .165 * (.55 + .45 * N.y) * s4.a);
-  vec3 w = 2.3 * (YF * yIrr(vF, N, .10) * s4.g + YL * yIrr(vL, N, .10) * s4.b) + YL * yIrr(vD, N, .12); c += ySnow(A * w * mix(.72, 1., s4.a), 1. - .55 * pk) + ySnow(A * vG * (.6 + .4 * N.y) * .16, .8);
+  vec3 w = 3.3 * (YF * yIrr(vF, N, .10) * s4.g + YL * yIrr(vL, N, .10) * s4.b) + 1.25 * YL * yIrr(vD, N, .12); c += ySnow(A * w * mix(.72, 1., s4.a), 1. - .55 * pk) + ySnow(A * vG * (.6 + .4 * N.y) * .16, .8);
   /* crystals that flash as the head moves, wet shine where it is trodden */
   if (near_ > .02) { float r = texture2D(uNoise, vP.xz * 2.9).r, sp = smoothstep(.93, .985, r) * smoothstep(.80, 1., fract(r * 97. + dot(E, vec3(17., 11., 23.)))) * near_ * (1. - pk); c += sp * (uYMoon * 2.2 * s4.r + YL * (vL.w * s4.b + vD.w) * .8); }
   c += pk * (YF * ySh(vF, N, E, 26.) * s4.g + YL * (ySh(vL, N, E, 26.) * s4.b + ySh(vD, N, E, 26.))) * .30; c += vec3(.35, .5, .85) * uYMoon * pow(1. - max(dot(N, E), 0.), 4.) * .10 * s4.r;
@@ -100,7 +100,7 @@ void main(){ vec3 to = cameraPosition - vP; float far = length(to); vec3 E = to 
     const hf = new Uint16Array(n * n); for (let i = 0; i < hf.length; i++) hf[i] = T.DataUtils.toHalfFloat(H[i]); const ht = new T.DataTexture(hf, n, n, T.RedFormat, T.HalfFloatType); ht.minFilter = ht.magFilter = T.LinearFilter; ht.needsUpdate = true;
     const m = 1024, px = w / m, D = new Float32Array(m * m), W = new Float32Array(m * m); this.prints(Y, D, W, m, px);
     const B = new Uint8Array(m * m * 4), k = (n - 1) / m; for (let j = 0, o = 0; j < m; j++) { const v = (j + .5) * k, b = v | 0, fb = v - b, up = j ? -m : 0, dn = j < m - 1 ? m : 0; for (let i = 0; i < m; i++, o++) { const u = (i + .5) * k, a = u | 0, fa = u - a, q = b * n + a, A0 = (1 - fa) * (1 - fb), A1 = fa * (1 - fb), A2 = (1 - fa) * fb, A3 = fa * fb, l = i ? -1 : 0, r = i < m - 1 ? 1 : 0;
-      const gx = GX[q] * A0 + GX[q + 1] * A1 + GX[q + n] * A2 + GX[q + n + 1] * A3 + (D[o + r] - D[o + l]) / ((r - l) * px), gz = GZ[q] * A0 + GZ[q + 1] * A1 + GZ[q + n] * A2 + GZ[q + n + 1] * A3 + (D[o + dn] - D[o + up]) / ((dn - up) / m * px), s = 127.5 / Math.sqrt(gx * gx + gz * gz + 1), p = o * 4; B[p] = 127.5 - gx * s; B[p + 1] = 127.5 - gz * s; B[p + 2] = Math.min(1, W[o]) * 255; B[p + 3] = Math.max(.35, Math.min(1, 1 + D[o] * 7)) * 255; } }
+      const gx = GX[q] * A0 + GX[q + 1] * A1 + GX[q + n] * A2 + GX[q + n + 1] * A3 + (D[o + r] - D[o + l]) / ((r - l) * px), gz = GZ[q] * A0 + GZ[q + 1] * A1 + GZ[q + n] * A2 + GZ[q + n + 1] * A3 + (D[o + dn] - D[o + up]) / ((dn - up) / m * px), s = 127.5 / Math.sqrt(gx * gx + gz * gz + 1), p = o * 4; B[p] = 127.5 - gx * s; B[p + 1] = 127.5 - gz * s; B[p + 2] = Math.min(1, W[o]) * 255; B[p + 3] = Math.max(.5, Math.min(1, 1 + D[o] * 5)) * 255; } }
     const nt = new T.DataTexture(B, m, m); nt.minFilter = T.LinearMipmapLinearFilter; nt.magFilter = T.LinearFilter; nt.generateMipmaps = true; nt.anisotropy = 6; nt.needsUpdate = true; for (const t of [ht, nt]) { renderer.initTexture(t); t.image = { width: t.image.width, height: t.image.height, data: null }; } Y.ht = ht; Y.nt = nt;
   },
   /* boots, small boots, paws, hooves, birds, runners and the broom. Each: kind, x, z, where it points, how deep */
