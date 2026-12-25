@@ -89,7 +89,7 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, mist: n
       if (b > .47) { float u = (b - .47) / .13, desk = min(.036, .035 - (b - .515) * .94); y = mix(y, desk + .020 * (1. - u) + .012, smoothstep(0., .42, u)); } return y; }
   `;
   function seaMat(box) {
-    const hi = VR.tier.id === 'high'; return new T.ShaderMaterial({ transparent: true, side: box ? T.DoubleSide : T.FrontSide, defines: box ? { STEPS: hi ? 7 : 2, FINE: '.10', BOXED: 1 } : { STEPS: hi ? 8 : 1, FINE: '.42' }, uniforms: kitU(box ? { uFi: U_.uFi, vrRoom: VR.u.vrRoom, vrDim: VR.u.vrDim } : {}),
+    const hi = VR.tier.id === 'high'; return new T.ShaderMaterial({ transparent: true, side: box ? T.DoubleSide : T.FrontSide, defines: box ? { STEPS: hi ? 7 : 2, FINE: '.10', BOXED: 1 } : { STEPS: hi ? 8 : 1, FINE: '.42', ...(hi ? {} : { LITE: 1 }) }, uniforms: kitU(box ? { uFi: U_.uFi, vrRoom: VR.u.vrRoom, vrDim: VR.u.vrDim } : {}),
       /* the wheel is a loose cover a hand's breadth over the cloud. What he sees begins under it */
       vertexShader: KIT + HG + (box ? BOX : '') + `varying vec3 vP; varying vec4 vQ; varying vec4 vM; varying vec3 vB;
         ` + (box ? `void main(){ vec3 b = position; vec2 q = toQ((vrRoom * vec4(b, 1.)).xz); float S = length(vrRoom[0].xyz), e = .012, h = lay(b, q), hx = lay(b + vec3(e, 0., 0.), toQ((vrRoom * vec4(b + vec3(e, 0., 0.), 1.)).xz)), hz = lay(b + vec3(0., 0., e), toQ((vrRoom * vec4(b + vec3(0., 0., e), 1.)).xz)); vec3 X = vrRoom[0].xyz, Z = vrRoom[2].xyz; vec2 q0 = q; q.y += h * S * .7;   /* on a steep front the picture is drawn along the slope, not down it */
@@ -105,6 +105,9 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, mist: n
           u0 = uv2(q + vec2(0., vM.x * .7)); du = uv2(q + eq + vec2(0., dot(vM.yz, eq) * .7)) - uv2(q); float e1 = .55, A2 = vM.w; vec4 a = texture2D(uTile, uvb(q));
           #else
           float e1 = far1(q), A2 = am(e1) * ${H2}; if (vQ.w < 0.) { gl_FragColor = vec4(veil(vapour(.58, .45, m), d, e), 1.); return; } vec4 a = texture2D(uTile, uv1(q));
+          #ifdef LITE
+          { vec4 b = texture2D(uTile, u0); gl_FragColor = vec4(veil(vapour(mix(.86, a.r, .12 + .88 * e1) * b.r, mix(.60, a.g, .15 + .85 * e1) * .5 + b.g * .5, m), d, e), smoothstep(1500., 1050., d) * smoothstep(.14, .42, d / uNr)); return; }
+          #endif
           #endif
            vec4 g4 = texture2D(uTile, u0 * 3.7 + uDr.yx * 2.); float g = g4.a - .5, nr = smoothstep(60., 14., d), lift = .28 + .30 * vQ.w; vec2 v = texture2D(uNoise, vec2(q.x * .016 + q.y * .006, q.y * .058) + uDr.zw * 3.).gb;
           vec4 wk = wake(q); float rk = rut(wk) - wk.w * .62 * exp(-wk.x * wk.x / 6.), fi = texture2D(uNoise, vec2(q.x * .058 + q.y * .022 + v.x * .12, q.y * .17) + uDr.wz * 4.).b, th = (1. - e1) * (v.x * .7 + v.y * .5 - .60 + (fi - .5) * FINE * nr + clamp(rk, -.7, .4) * 1.6), la = (mix(.86, a.r, .12 + .88 * e1) + th * .75) * mix(1., .84 + .22 * g4.r, nr), oa = mix(.60, a.g, .15 + .85 * e1) + th * .8 + (g4.g - .55) * .26 * nr, soft = 1.05 + .012 * d, H0 = vM.x + rk + g * .55 * smoothstep(190., 90., d) - .30 * A2, sl = dot(vM.yz, eq);
@@ -233,8 +236,8 @@ const vkNb = { ready: 0, sea: null, box: null, heaps: null, isles: null, mist: n
 
   /* --- the valley lies under the cloud now, and nobody sees it. So it is not drawn: its ground alone was a third of the picture --- */
   let valley = [], hid = null;
-  function valleyOff(off) { if (off === !!hid) return; if (off) { hid = valley.filter(o => o.visible && !o.userData.vk); for (const o of hid) o.visible = false; } else { for (const o of hid) o.visible = true; hid = null; } }
-  { const c0 = vkCull; vkCull = (o, sc) => { if (sc !== village.scene || !hid) return c0(o, sc); for (const t of vkTiles) if (t.scene === sc) t.m.visible = false; for (const t of vkInst) if (t.m.parent === sc) t.m.visible = false; }; }
+  function valleyOff(off) { if (off === !!hid) return; if (off) { hid = valley.filter(o => o.visible); for (const o of hid) o.visible = false; } else { for (const o of hid) o.visible = true; hid = null; } }
+  { const c0 = vkCull; vkCull = (o, sc) => { c0(o, sc); if (sc === village.scene && hid) for (const t of vkTiles) if (t.scene === sc) t.m.visible = false; }; }   /* a list whose first copy is hidden is left out by vkCull itself */
 
   /* --- once a frame --- */
   const night = new T.Color(.031, .050, .112), D = [0, 0, 0, 0]; NB.level = () => VR.persp === 'first' ? 2.6 : 2; NB.where = (p, o) => { const x = p.x - Mn.c.x, z = p.z - Mn.c.z; return o.set(x * U_.uR.value.x + z * U_.uR.value.y, x * U_.uF.value.x + z * U_.uF.value.y); };
