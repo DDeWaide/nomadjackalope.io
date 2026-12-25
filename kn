@@ -1,0 +1,2088 @@
+{
+ "query": "q=mid&warm=1",
+ "slower": 5,
+ "nav": 5158223335.0,
+ "packed": {
+  "host": 1310,
+  "doors": 3828,
+  "fp packed": 31469,
+  "kn packed": 55851,
+  "now": 55887
+ },
+ "memory": {
+  "packed": {
+   "heapMB": 28.9,
+   "arraysMB": 64.3,
+   "chip": {
+    "pictures": 401.4,
+    "shapes": 60.4,
+    "targets": 0,
+    "most": 478,
+    "top": [
+     "2808x1782 25.4 MB 8058 ",
+     "3952x2508 12.6 MB 8e8c ",
+     "4096x2048 10.7 MB 8e8c ",
+     "2080x1320 10.5 MB 8058 ",
+     "1536x1536 9.0 MB 8058 ",
+     "1536x1536 9.0 MB 81a6 ",
+     "1536x1536 9.0 MB 81a6 ",
+     "1536x1536 9.0 MB 8058 ",
+     "1536x1536 9.0 MB 81a6 ShaderMaterial.vrShadow",
+     "3072x576 9.0 MB 8058 ",
+     "1024x1536 6.0 MB 8058 ",
+     "1024x1536 6.0 MB 8058 ",
+     "2048x2048 5.3 MB 8e8d room-shell.tAlb",
+     "2048x2048 5.3 MB 8e8d room-props.tAlb",
+     "2048x2048 5.3 MB 8e8d room-table.tAlb",
+     "2048x2048 5.3 MB 8e8d room-chest.tAlb",
+     "1024x1024 5.3 MB 8058 ",
+     "1024x1024 5.3 MB 8058 ",
+     "1024x1024 5.3 MB 8c43 ",
+     "1024x1024 5.3 MB 8058 ",
+     "1024x1024 5.3 MB 8c43 ",
+     "1024x1024 5.3 MB 8058 ",
+     "1024x1024 5.3 MB 8058 ",
+     "1024x1024 5.3 MB 8058 ",
+     "1024x1024 5.3 MB 8058 ",
+     "1024x1024 5.3 MB 8058 ",
+     "2112x1320 5.3 MB 822b ",
+     "2112x1320 5.3 MB 822b ",
+     "2112x1320 5.3 MB 822b ",
+     "2112x1320 5.3 MB 822b ",
+     "2112x1320 5.3 MB 822b ",
+     "2112x1320 5.3 MB 822b ",
+     "2112x1320 5.3 MB 822b ",
+     "2112x1320 5.3 MB 822b ",
+     "1976x1254 4.7 MB 822b ",
+     "2112x1320 3.5 MB 8e8c ",
+     "2112x1320 3.5 MB 8e8c ",
+     "2112x1320 3.5 MB 8e8c ",
+     "2112x1320 3.5 MB 8e8c ",
+     "2112x1320 3.5 MB 8e8c ",
+     "2112x1320 3.5 MB 8e8c ",
+     "2112x1320 3.5 MB 8e8c ",
+     "2112x1320 3.5 MB 8e8c ",
+     "2112x1320 3.5 MB 8e8c ",
+     "2112x1320 3.5 MB 8e8c ",
+     "2112x1320 3.5 MB 8e8c ",
+     "2112x1320 3.5 MB 8e8c ",
+     "2112x1320 3.5 MB 8e8c ",
+     "2112x1320 3.5 MB 8e8c ",
+     "2112x1320 3.5 MB 8e8c ",
+     "2112x1320 3.5 MB 8e8c ",
+     "1200x750 3.4 MB 8058 ",
+     "1200x750 3.4 MB 8058 ",
+     "1200x750 3.4 MB 8058 ",
+     "1200x750 3.4 MB 8058 ",
+     "1200x750 3.4 MB 8058 ",
+     "1200x750 3.4 MB 8058 ",
+     "1200x750 3.4 MB 8058 ",
+     "1200x750 3.4 MB 8058 ",
+     "988x627 2.4 MB 8058 "
+    ]
+   },
+   "held": {
+    "canvases": 28,
+    "canvasMB": 25.3,
+    "bitmaps": 0,
+    "bitmapMB": 0,
+    "big": "1024,1024 1024,1024 2392,248 840,660 840,658 840,658 845,468 845,468 1288,266 660,450 512,512 512,512",
+    "bigBitmaps": ""
+   },
+   "shapes": {
+    "MB": 1.9,
+    "top": [
+     "0.2 room-props.aPos",
+     "0.1 room-props.#index",
+     "0.1 room-chest.#index",
+     "0.1 room-chest.aPos",
+     "0.1 room-props.aNrm",
+     "0.1 room-props.aUv",
+     "0.1 room-props.aDet",
+     "0.1 room-props.aMat",
+     "0.1 room-chest.aNrm",
+     "0.1 room-chest.aUv",
+     "0.1 room-chest.aDet",
+     "0.1 room-chest.aMat",
+     "0.0 room-shell.aPos",
+     "0.0 room-table.aPos"
+    ]
+   },
+   "GPUMB": 1475,
+   "rendererMB": 489
+  }
+ },
+ "faults": [
+  "lean: ?.undefined 1025",
+  "lean: ?.undefined 416",
+  "lean: ?.undefined 732",
+  "lean: ?.undefined 561",
+  "lean: BufferGeometry.aPos 5835",
+  "lean: BufferGeometry.aNrm 5835",
+  "lean: BufferGeometry.aUv 5835",
+  "lean: BufferGeometry.aDet 5835",
+  "lean: BufferGeometry.aMat 5835",
+  "lean: BufferGeometry.aPos 26854",
+  "lean: BufferGeometry.aNrm 26854",
+  "lean: BufferGeometry.aUv 26854",
+  "lean: BufferGeometry.aDet 26854",
+  "lean: BufferGeometry.aMat 26854",
+  "lean: BufferGeometry.aPos 334",
+  "lean: BufferGeometry.aPos 4878",
+  "lean: BufferGeometry.aNrm 4878",
+  "lean: BufferGeometry.aUv 4878",
+  "lean: BufferGeometry.aDet 4878",
+  "lean: BufferGeometry.aMat 4878",
+  "lean: BufferGeometry.aPos 17782",
+  "lean: BufferGeometry.aNrm 17782",
+  "lean: BufferGeometry.aUv 17782",
+  "lean: BufferGeometry.aDet 17782",
+  "lean: BufferGeometry.aMat 17782",
+  "lean: BufferGeometry.aC 288",
+  "lean: BufferGeometry.aQ 288",
+  "lean: BufferGeometry.aT 288"
+ ],
+ "tier": "mid",
+ "packInfo": {
+  "form": "bc7",
+  "n": 34,
+  "from": 488161065.2159999,
+  "to": 122040266.30399998,
+  "ms": 2974.7999999998137,
+  "test": [
+   2.11,
+   12,
+   0
+  ],
+  "inside": true
+ },
+ "raw": [
+  [
+   3236,
+   6,
+   "ShaderMaterial for undefined",
+   "touch host:2646 < VR.brew host:2651 < VR.furnish host:2085 < async host:2817"
+  ],
+  [
+   3404,
+   7,
+   "ShaderMaterial for undefined",
+   "touch host:2646 < VR.brew host:2651 < async VR.furnish host:2085 < async host:2817"
+  ],
+  [
+   3421,
+   10,
+   "ShaderMaterial for undefined",
+   "touch host:2646 < VR.brew host:2651 < async VR.furnish host:2085 < async host:2817"
+  ],
+  [
+   3439,
+   11,
+   "ShaderMaterial for undefined",
+   "touch host:2646 < VR.brew host:2651 < async VR.furnish host:2085 < async host:2817"
+  ],
+  [
+   3463,
+   11,
+   "ShaderMaterial for undefined",
+   "touch host:2646 < VR.brew host:2651 < async VR.furnish host:2085 < async host:2817"
+  ],
+  [
+   3481,
+   6,
+   "ShaderMaterial for undefined",
+   "touch host:2646 < VR.brew host:2651 < async VR.furnish host:2085 < async host:2817"
+  ],
+  [
+   3510,
+   2,
+   "ShaderMaterial for undefined",
+   "touch host:2646 < VR.brew host:2651 < async VR.furnish host:2085 < async host:2817"
+  ],
+  [
+   3532,
+   7,
+   "MeshBasicMaterial for undefined",
+   "touch host:2646 < VR.brew host:2651 < async VR.furnish host:2085 < async host:2817"
+  ],
+  [
+   3547,
+   6,
+   "ShaderMaterial for undefined",
+   "touch host:2646 < VR.brew host:2651 < async VR.furnish host:2085 < async host:2817"
+  ],
+  [
+   3559,
+   2,
+   "ShaderMaterial for undefined",
+   "touch host:2646 < VR.brew host:2651 < async VR.furnish host:2085 < async host:2817"
+  ],
+  [
+   3567,
+   2,
+   "ShaderMaterial for undefined",
+   "touch host:2646 < VR.brew host:2651 < async VR.furnish host:2085 < async host:2817"
+  ],
+  [
+   3573,
+   6,
+   "ShaderMaterial for undefined",
+   "touch host:2646 < VR.brew host:2651 < async VR.furnish host:2085 < async host:2817"
+  ],
+  [
+   3589,
+   3,
+   "ShaderMaterial for undefined",
+   "touch host:2646 < VR.brew host:2651 < async VR.furnish host:2085 < async host:2817"
+  ],
+  [
+   3596,
+   8,
+   "ShaderMaterial for undefined",
+   "touch host:2646 < VR.brew host:2651 < async VR.furnish host:2085 < async host:2817"
+  ],
+  [
+   3608,
+   4,
+   "ShaderMaterial for undefined",
+   "touch host:2646 < VR.brew host:2651 < async VR.furnish host:2085 < async host:2817"
+  ],
+  [
+   3622,
+   6,
+   "ShaderMaterial for undefined",
+   "touch host:2646 < VR.brew host:2651 < async VR.furnish host:2085 < async host:2817"
+  ],
+  [
+   10519,
+   8,
+   "ShaderMaterial le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "r.renderBufferDirect host:474 < V.renderer.renderBufferDirect (<anonymous>:29:480)"
+  ],
+  [
+   10576,
+   15,
+   "MeshDepthMaterial map shadowmap _sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < async VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   10598,
+   5,
+   "MeshDepthMaterial shadowmap _sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   10608,
+   6,
+   "MeshDepthMaterial map shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   10634,
+   19,
+   "MeshLambertMaterial color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   10668,
+   20,
+   "MeshLambertMaterial color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   10705,
+   12,
+   "MeshLambertMaterial color map shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   10742,
+   15,
+   "MeshLambertMaterial color map shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   10774,
+   11,
+   "MeshLambertMaterial color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   10804,
+   11,
+   "MeshLambertMaterial color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   10832,
+   16,
+   "MeshLambertMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   10864,
+   27,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   10918,
+   30,
+   "MeshPhongMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   10962,
+   18,
+   "MeshPhongMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11032,
+   12,
+   "ShaderMaterial shadowmap _sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11081,
+   5,
+   "MeshPhongMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11115,
+   14,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11178,
+   23,
+   "MeshPhongMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11211,
+   8,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11246,
+   13,
+   "MeshPhongMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11287,
+   11,
+   "MeshLambertMaterial color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11318,
+   7,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11333,
+   8,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11349,
+   6,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11370,
+   7,
+   "ShaderMaterial shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11384,
+   8,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11400,
+   6,
+   "ShaderMaterial shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11458,
+   10,
+   "MeshDepthMaterial skinning shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11482,
+   19,
+   "MeshPhongMaterial skinning color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11519,
+   7,
+   "MeshLambertMaterial skinning color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11550,
+   17,
+   "MeshLambertMaterial skinning color shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11592,
+   14,
+   "MeshLambertMaterial skinning color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11622,
+   15,
+   "MeshPhongMaterial skinning color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11651,
+   15,
+   "MeshPhongMaterial skinning color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11679,
+   11,
+   "MeshPhongMaterial skinning color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11703,
+   6,
+   "MeshPhongMaterial skinning color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11722,
+   17,
+   "MeshLambertMaterial skinning color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11753,
+   14,
+   "MeshLambertMaterial color shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11776,
+   9,
+   "MeshBasicMaterial skinning shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11819,
+   7,
+   "MeshLambertMaterial skinning color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11840,
+   11,
+   "MeshPhongMaterial skinning color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11866,
+   13,
+   "MeshLambertMaterial skinning color shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11892,
+   12,
+   "MeshLambertMaterial skinning color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11922,
+   10,
+   "MeshLambertMaterial skinning color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11952,
+   13,
+   "MeshLambertMaterial skinning shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   11978,
+   10,
+   "MeshLambertMaterial skinning color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12000,
+   10,
+   "MeshPhongMaterial skinning shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12040,
+   2,
+   "MeshLambertMaterial skinning color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12056,
+   14,
+   "MeshLambertMaterial skinning color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12083,
+   18,
+   "MeshLambertMaterial skinning color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12117,
+   14,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12146,
+   8,
+   "MeshLambertMaterial color shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12168,
+   9,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12184,
+   6,
+   "ShaderMaterial shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12193,
+   9,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12212,
+   5,
+   "ShaderMaterial shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12242,
+   5,
+   "MeshDepthMaterial instancing map shadowmap _sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12255,
+   7,
+   "MeshDepthMaterial instancing map shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12273,
+   16,
+   "MeshLambertMaterial color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12305,
+   12,
+   "MeshLambertMaterial color shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12328,
+   7,
+   "ShaderMaterial shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12350,
+   4,
+   "MeshLambertMaterial instancing color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12372,
+   8,
+   "MeshLambertMaterial instancing color map shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12386,
+   11,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12404,
+   6,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12415,
+   7,
+   "ShaderMaterial shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12430,
+   8,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12463,
+   9,
+   "MeshLambertMaterial instancing color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12485,
+   16,
+   "MeshLambertMaterial instancing color map shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12516,
+   7,
+   "MeshLambertMaterial instancing color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12537,
+   13,
+   "MeshLambertMaterial instancing color map shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12572,
+   8,
+   "MeshDepthMaterial instancing instancing_color map shadowmap _sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12595,
+   17,
+   "MeshLambertMaterial instancing color map shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12628,
+   14,
+   "MeshPhongMaterial instancing color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12652,
+   17,
+   "MeshLambertMaterial instancing instancing_color color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12693,
+   19,
+   "MeshPhongMaterial instancing instancing_color color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12731,
+   20,
+   "MeshLambertMaterial instancing instancing_color color map shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12771,
+   11,
+   "MeshPhongMaterial instancing color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12798,
+   15,
+   "MeshLambertMaterial instancing color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12834,
+   3,
+   "MeshLambertMaterial instancing color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12853,
+   4,
+   "MeshLambertMaterial instancing color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12876,
+   5,
+   "MeshDepthMaterial instancing shadowmap _sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12894,
+   21,
+   "MeshLambertMaterial instancing color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12948,
+   14,
+   "MeshLambertMaterial instancing instancing_color color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   12977,
+   11,
+   "MeshLambertMaterial instancing instancing_color color shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13002,
+   7,
+   "MeshPhongMaterial instancing color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13022,
+   4,
+   "MeshLambertMaterial instancing instancing_color color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13054,
+   6,
+   "MeshLambertMaterial color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13073,
+   3,
+   "MeshLambertMaterial color map shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13091,
+   12,
+   "MeshLambertMaterial color map shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13121,
+   9,
+   "MeshPhongMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13145,
+   4,
+   "MeshPhongMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13167,
+   4,
+   "MeshPhongMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13188,
+   5,
+   "MeshPhongMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13206,
+   4,
+   "MeshLambertMaterial color map shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13224,
+   3,
+   "MeshPhongMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13242,
+   4,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13267,
+   7,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13295,
+   6,
+   "MeshPhongMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13319,
+   7,
+   "MeshLambertMaterial color shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13342,
+   6,
+   "MeshPhongMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13366,
+   4,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13390,
+   5,
+   "MeshLambertMaterial color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13407,
+   3,
+   "MeshBasicMaterial shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13431,
+   4,
+   "MeshLambertMaterial color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13450,
+   6,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13473,
+   2,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13491,
+   4,
+   "MeshLambertMaterial color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13510,
+   4,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13529,
+   7,
+   "MeshLambertMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13562,
+   6,
+   "MeshPhongMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13589,
+   3,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13605,
+   8,
+   "MeshPhongMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13632,
+   5,
+   "MeshLambertMaterial color shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13657,
+   14,
+   "MeshLambertMaterial color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13704,
+   11,
+   "ShaderMaterial sky for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   13952,
+   34,
+   "MeshDepthMaterial shadowmap _sided for Mesh/Scene/MeshDepthMaterial/corners 8590",
+   "r.renderBufferDirect host:474 < V.renderer.renderBufferDirect (<anonymous>:29:480)"
+  ],
+  [
+   14445,
+   15500,
+   "MeshLambertMaterial instancing color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   29978,
+   10,
+   "MeshLambertMaterial instancing color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30015,
+   13,
+   "MeshLambertMaterial color map shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30046,
+   16,
+   "MeshLambertMaterial instancing color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30076,
+   12,
+   "MeshLambertMaterial instancing color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30105,
+   14,
+   "MeshLambertMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30135,
+   2,
+   "MeshPhongMaterial instancing color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30144,
+   13,
+   "ShaderMaterial shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30171,
+   7,
+   "ShaderMaterial shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30185,
+   8,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30212,
+   9,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30228,
+   9,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30249,
+   7,
+   "ShaderMaterial shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30263,
+   6,
+   "ShaderMaterial shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30302,
+   7,
+   "MeshLambertMaterial instancing color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30324,
+   14,
+   "MeshLambertMaterial instancing color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30351,
+   10,
+   "ShaderMaterial cloud sea shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30364,
+   9,
+   "ShaderMaterial cloud in the chest shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30390,
+   9,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30409,
+   9,
+   "ShaderMaterial shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30446,
+   21,
+   "MeshLambertMaterial instancing color map shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30482,
+   15,
+   "MeshLambertMaterial instancing color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30525,
+   6,
+   "MeshLambertMaterial instancing color map shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30567,
+   7,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30590,
+   8,
+   "MeshLambertMaterial color map shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30615,
+   5,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30646,
+   7,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30670,
+   3,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30689,
+   8,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30714,
+   4,
+   "MeshLambertMaterial color map shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   30746,
+   7,
+   "MeshLambertMaterial color shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   48607,
+   13,
+   "ShaderMaterial for Mesh/Scene/ShaderMaterial/corners 4",
+   "r.renderBufferDirect host:474 < V.renderer.renderBufferDirect (<anonymous>:29:480)"
+  ],
+  [
+   48665,
+   14,
+   "ShaderMaterial le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "r.renderBufferDirect host:474 < V.renderer.renderBufferDirect (<anonymous>:29:480)"
+  ],
+  [
+   48689,
+   4,
+   "ShaderMaterial le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "r.renderBufferDirect host:474 < V.renderer.renderBufferDirect (<anonymous>:29:480)"
+  ],
+  [
+   48721,
+   19,
+   "ShaderMaterial inst instancing shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < async VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   48748,
+   4,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   48758,
+   6,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   48769,
+   4,
+   "ShaderMaterial spark instancing shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   48778,
+   6,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   48790,
+   4,
+   "ShaderMaterial shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   48801,
+   6,
+   "ShaderMaterial shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   48827,
+   5,
+   "MeshDepthMaterial skinning shadowmap _sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   48839,
+   7,
+   "MeshDepthMaterial instancing shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   48855,
+   5,
+   "ShaderMaterial skinning shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   48868,
+   8,
+   "MeshBasicMaterial skinning shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   48883,
+   9,
+   "ShaderMaterial skinning shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   48899,
+   13,
+   "ShaderMaterial skinning shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   48918,
+   10,
+   "ShaderMaterial skinning shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   48943,
+   13,
+   "ShaderMaterial skinning shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   48972,
+   13,
+   "ShaderMaterial kid skinning shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49010,
+   4,
+   "MeshDepthMaterial shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49021,
+   2,
+   "ShaderMaterial shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49144,
+   19,
+   "ShaderMaterial foe skinning shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49181,
+   19,
+   "ShaderMaterial world shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49233,
+   14,
+   "ShaderMaterial leaf shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49284,
+   8,
+   "ShaderMaterial glow shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49365,
+   4,
+   "ShaderMaterial shell shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49377,
+   9,
+   "ShaderMaterial town shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49395,
+   7,
+   "ShaderMaterial soft shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49438,
+   5,
+   "ShaderMaterial land shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49469,
+   4,
+   "ShaderMaterial firs instancing shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49480,
+   5,
+   "ShaderMaterial breath shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49511,
+   5,
+   "ShaderMaterial shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49526,
+   7,
+   "ShaderMaterial home ice shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49539,
+   10,
+   "ShaderMaterial home firs instancing shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49558,
+   7,
+   "ShaderMaterial home woods instancing shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49573,
+   13,
+   "ShaderMaterial home land shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49604,
+   7,
+   "ShaderMaterial home mist shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49632,
+   10,
+   "ShaderMaterial home jackdaws shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49653,
+   5,
+   "ShaderMaterial home village shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49667,
+   5,
+   "ShaderMaterial home lights shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49683,
+   9,
+   "ShaderMaterial home smoke shadowmap le_sided for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49714,
+   10,
+   "ShaderMaterial home sky for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   49730,
+   7,
+   "ShaderMaterial sky for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < async VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ],
+  [
+   50158,
+   5495,
+   "ShaderMaterial chosen skinning shadowmap for Mesh/Scene/ShaderMaterial/corners 4",
+   "touch host:2646 < VR.brew host:2651 < VR.warmGame host:2322 < async VR.warmGame host:2689 < async VR.warmGame host:2696"
+  ]
+ ],
+ "links": 210,
+ "stretches": [
+  {
+   "at": 14434,
+   "ms": 15523,
+   "chip": 15509,
+   "own": 14,
+   "where": "touch@host:2646 > Ea.getUniforms@three.min:7 > D@three.min:7 > P.getProgramInfoLog > P.<computed>",
+   "calls": "getProgramInfoLog 15500, getUniformLocation 4, getProgramParameter 4"
+  },
+  {
+   "at": 50151,
+   "ms": 5511,
+   "chip": 5501,
+   "own": 10,
+   "where": "touch@host:2646 > Ea.getUniforms@three.min:7 > D@three.min:7 > P.getProgramInfoLog > P.<computed>",
+   "calls": "getProgramInfoLog 5495, getShaderInfoLog 5"
+  },
+  {
+   "at": 33807,
+   "ms": 538,
+   "chip": 0,
+   "own": 538,
+   "where": "boot@kn:1100 > makeFigureParts@kn:4011 [W.body@kn:4410 46%, W.head@kn:3862 27%, cut@kn:4001 13%, face@kn:4009 7%, VkPform@kn:1976 0%]",
+   "calls": ""
+  },
+  {
+   "at": 5127,
+   "ms": 361,
+   "chip": 0,
+   "own": 361,
+   "where": "(idle)",
+   "calls": ""
+  },
+  {
+   "at": 31100,
+   "ms": 356,
+   "chip": 0,
+   "own": 356,
+   "where": "VR.packBoth@host:2610 > VR.pack@host:2100 > VR.load@host:2812 > VR.make@host:46 [run@kn:3 14%, VR.env@host:8 3%]",
+   "calls": ""
+  },
+  {
+   "at": 875,
+   "ms": 330,
+   "chip": 16,
+   "own": 314,
+   "where": "?@host:1 [?@host:2814 36%, ?@host:730 8%, Zc@three.min:7 7%, ?@host:2704 4%, ?@host:845 3%]",
+   "calls": "getExtension 13, getParameter 3"
+  },
+  {
+   "at": 46661,
+   "ms": 282,
+   "chip": 0,
+   "own": 282,
+   "where": "H.make@kn:6050 > H.landMat@kn:5689 > H.landLite@kn:5775 > VR.snowFace@host:236 [r@host:237 7%, c8@host:248 1%, zo@three.min:7 0%]",
+   "calls": ""
+  },
+  {
+   "at": 6065,
+   "ms": 279,
+   "chip": 0,
+   "own": 279,
+   "where": "(idle)",
+   "calls": ""
+  },
+  {
+   "at": 34857,
+   "ms": 234,
+   "chip": 0,
+   "own": 234,
+   "where": "boot@kn:1100 > Krampus@kn:1401 [Krampus@kn:440 53%, VkRig@kn:5249 41%]",
+   "calls": ""
+  },
+  {
+   "at": 2007,
+   "ms": 196,
+   "chip": 162,
+   "own": 34,
+   "where": "VR.squeeze.squeeze.soon@host:344 > start@host:317 > pack@host:310 > blocks@host:302 > P.<computed>",
+   "calls": "readPixels 153, getProgramParameter 9"
+  },
+  {
+   "at": 36929,
+   "ms": 181,
+   "chip": 178,
+   "own": 3,
+   "where": "initTexture@three.min:7 > w@three.min:7 > J@three.min:7 > texSubImage2D@three.min:7 > P.<computed>",
+   "calls": "texSubImage2D 178"
+  },
+  {
+   "at": 48526,
+   "ms": 170,
+   "chip": 47,
+   "own": 123,
+   "where": "VR.warmGame@host:2689 > VR.warmGame@host:2316 > go@kn:6442 > see@kn:6440 [vkDraw@kn:1575 53%, g.view@kn:6080 6%]",
+   "calls": "texSubImage2D 24, getProgramInfoLog 22"
+  },
+  {
+   "at": 7970,
+   "ms": 162,
+   "chip": 0,
+   "own": 162,
+   "where": "load@fp:6069 > vkFlyLoad@fp:2812 > vkFlyLoad@fp:2105 > vkArm@fp:2128 [add@fp:268 26%, ball@fp:317 8%, furRoll@fp:335 8%, Batch.build@fp:1639 3%, ringPts@fp:340 1%]",
+   "calls": ""
+  },
+  {
+   "at": 3642,
+   "ms": 161,
+   "chip": 0,
+   "own": 161,
+   "where": "?@host:2814 > VR.packBoth@host:2610 > VR.pack@host:2100 > VR.load@host:2812 > VR.make@host:46 [run@fp:3 12%, VR.env@host:8 8%]",
+   "calls": ""
+  },
+  {
+   "at": 32487,
+   "ms": 157,
+   "chip": 0,
+   "own": 157,
+   "where": "boot@kn:1100 > VR.slowly@host:2612 > makeFigurePartsG@kn:402 > personParts@kn:369 > part@kn:360 [?@kn:374 32%, ?@kn:371 22%, ?@kn:379 17%, ?@kn:391 7%, ?@kn:392 1%]",
+   "calls": ""
+  },
+  {
+   "at": 1838,
+   "ms": 154,
+   "chip": 116,
+   "own": 38,
+   "where": "initTexture@three.min:7 > w@three.min:7 > J@three.min:7 > texSubImage2D@three.min:7 > P.<computed>",
+   "calls": "texSubImage2D 116"
+  },
+  {
+   "at": 3249,
+   "ms": 154,
+   "chip": 0,
+   "own": 154,
+   "where": "(program)",
+   "calls": ""
+  },
+  {
+   "at": 13946,
+   "ms": 152,
+   "chip": 34,
+   "own": 118,
+   "where": "T@three.min:7 > V.renderer.renderBufferDirect > r.renderBufferDirect@host:474 > renderBufferDirect@three.min:7 > ?@three.min:7 [update@three.min:7 47%, Ea.getUniforms@three.min:7 35%, Qt@three.min:7 3%]",
+   "calls": "getProgramInfoLog 34"
+  },
+  {
+   "at": 37410,
+   "ms": 152,
+   "chip": 152,
+   "own": 0,
+   "where": "initTexture@three.min:7 > w@three.min:7 > J@three.min:7 > texSubImage2D@three.min:7 > P.<computed>",
+   "calls": "texSubImage2D 151"
+  },
+  {
+   "at": 46014,
+   "ms": 142,
+   "chip": 0,
+   "own": 142,
+   "where": "gather@kn:4808 > thin@kn:4825 [RULE@kn:4826 13%, fromArray@three.min:7 4%, cross@three.min:7 3%, length@three.min:7 2%, sub@three.min:7 2%]",
+   "calls": ""
+  },
+  {
+   "at": 49841,
+   "ms": 135,
+   "chip": 131,
+   "own": 4,
+   "where": "Is@three.min:7 > w@three.min:7 > J@three.min:7 > texSubImage2D@three.min:7 > P.<computed>",
+   "calls": "texSubImage2D 131"
+  },
+  {
+   "at": 4527,
+   "ms": 131,
+   "chip": 0,
+   "own": 131,
+   "where": "makeTextures@fp:74 > canvasTex@fp:59 > ?@fp:96 > wrapDraw@fp:71 > ?@fp:96 [R@fp:38 10%, grey@fp:64 6%]",
+   "calls": ""
+  },
+  {
+   "at": 7363,
+   "ms": 128,
+   "chip": 0,
+   "own": 128,
+   "where": "boot@fp:1595 > Woodsman@fp:710 [furRoll@fp:335 36%, mesh@fp:713 8%, loft@fp:326 8%, oh@three.min:7 6%, ball@fp:317 6%]",
+   "calls": ""
+  },
+  {
+   "at": 5488,
+   "ms": 121,
+   "chip": 0,
+   "own": 121,
+   "where": "VR.slowly@host:2612 > buildForestG@fp:454 [groundH@fp:351 48%, computeVertexNormals@three.min:7 22%, xr@three.min:7 4%, getX@three.min:7 2%, getZ@three.min:7 2%]",
+   "calls": ""
+  },
+  {
+   "at": 37284,
+   "ms": 121,
+   "chip": 117,
+   "own": 4,
+   "where": "initTexture@three.min:7 > w@three.min:7 > J@three.min:7 > texSubImage2D@three.min:7 > P.<computed>",
+   "calls": "texSubImage2D 117"
+  },
+  {
+   "at": 45381,
+   "ms": 119,
+   "chip": 0,
+   "own": 119,
+   "where": "vkPrepare@kn:4253 > W.sing@kn:4230 > giggle@kn:4229 > sing@kn:4222 [?@kn:4229 4%]",
+   "calls": ""
+  },
+  {
+   "at": 44797,
+   "ms": 113,
+   "chip": 0,
+   "own": 113,
+   "where": "traverse@three.min:7 > ?@kn:1504 > vkLean@kn:1450 > vkFewer@kn:5248 > vkFewer@kn:1425 [edges@kn:1433 9%, face@kn:1430 9%, cost@kn:1432 5%, plane@kn:1431 4%, ?@kn:1437 3%]",
+   "calls": ""
+  },
+  {
+   "at": 7508,
+   "ms": 110,
+   "chip": 0,
+   "own": 110,
+   "where": "boot@fp:1595 > Sleigh@fp:817 [piece@fp:818 52%, lumpy@fp:341 1%]",
+   "calls": ""
+  },
+  {
+   "at": 36379,
+   "ms": 108,
+   "chip": 0,
+   "own": 108,
+   "where": "load@kn:6427 > build@kn:1186 > f.un@kn:1188",
+   "calls": ""
+  },
+  {
+   "at": 45627,
+   "ms": 99,
+   "chip": 0,
+   "own": 99,
+   "where": "W.sing@kn:4230 [?@kn:4240 33%, sing@kn:4222 29%, put@kn:4227 4%, ?@kn:4242 4%, ?@kn:4243 1%]",
+   "calls": ""
+  },
+  {
+   "at": 32126,
+   "ms": 97,
+   "chip": 0,
+   "own": 97,
+   "where": "makeTextures@kn:46 > canvasTex@kn:35 > TX.fur.canvasTex.data@kn:51 [R@kn:23 2%]",
+   "calls": ""
+  },
+  {
+   "at": 48058,
+   "ms": 91,
+   "chip": 0,
+   "own": 91,
+   "where": "VR.steps@host:2620 > vkFirst.armsG@kn:1908 > makeG@kn:1895 > vkArm@kn:1867 > part@kn:360 [?@kn:1880 47%, ?@kn:1873 8%, ?@kn:1872 7%, geo@kn:146 7%, ?@kn:1869 2%]",
+   "calls": ""
+  },
+  {
+   "at": 31587,
+   "ms": 90,
+   "chip": 0,
+   "own": 90,
+   "where": "boot@kn:1100 [?@kn:1104 51%, pics@kn:1104 23%, json@kn:186 2%, Lr@three.min:7 2%]",
+   "calls": ""
+  },
+  {
+   "at": 31805,
+   "ms": 85,
+   "chip": 0,
+   "own": 85,
+   "where": "(program)",
+   "calls": ""
+  },
+  {
+   "at": 6344,
+   "ms": 83,
+   "chip": 0,
+   "own": 83,
+   "where": "VR.slowly@host:2612 > buildVillageG@fp:865 [computeVertexNormals@three.min:7 38%, xr@three.min:7 15%, vilH@fp:862 13%, rotateX@three.min:7 6%, setY@three.min:7 1%]",
+   "calls": ""
+  },
+  {
+   "at": 36293,
+   "ms": 83,
+   "chip": 0,
+   "own": 83,
+   "where": "VkRig@kn:5249 > VkRig@kn:1383 > vkMergeThin@kn:1379 > ?@kn:1379 > vkThin@kn:1417 [computeBoundingBox@three.min:7 9%, ?@kn:1421 8%, getX@three.min:7 3%, getZ@three.min:7 1%, getY@three.min:7 1%]",
+   "calls": ""
+  },
+  {
+   "at": 5045,
+   "ms": 82,
+   "chip": 0,
+   "own": 82,
+   "where": "boot@fp:1595 > VR.slowly@host:2612 > buildForestG@fp:454 [canvasTex@fp:59 54%, placeAll@fp:445 22%]",
+   "calls": ""
+  },
+  {
+   "at": 9976,
+   "ms": 80,
+   "chip": 0,
+   "own": 80,
+   "where": "load@fp:6069 > vkFuse@fp:1676 [getComponent@three.min:7 7%, getX@three.min:7 7%, Fo@three.min:7 3%, Ii@three.min:7 1%]",
+   "calls": ""
+  },
+  {
+   "at": 7635,
+   "ms": 79,
+   "chip": 0,
+   "own": 79,
+   "where": "load@fp:6069 > vkW2.campFire@fp:4705 > fire@fp:4681 > lump@fp:4464 [Xc@three.min:7 21%, getX@three.min:7 3%, getY@three.min:7 1%]",
+   "calls": ""
+  },
+  {
+   "at": 2599,
+   "ms": 78,
+   "chip": 77,
+   "own": 1,
+   "where": "initTexture@three.min:7 > w@three.min:7 > J@three.min:7 > texSubImage2D@three.min:7 > P.<computed>",
+   "calls": "texSubImage2D 76"
+  },
+  {
+   "at": 43861,
+   "ms": 76,
+   "chip": 0,
+   "own": 76,
+   "where": "vkPrepare@kn:1498 [light@kn:1502 51%, chunk@kn:5373 21%, Foe@kn:1395 9%]",
+   "calls": ""
+  },
+  {
+   "at": 2972,
+   "ms": 75,
+   "chip": 74,
+   "own": 1,
+   "where": "initTexture@three.min:7 > w@three.min:7 > J@three.min:7 > texSubImage2D@three.min:7 > P.<computed>",
+   "calls": "texSubImage2D 73"
+  },
+  {
+   "at": 4159,
+   "ms": 74,
+   "chip": 0,
+   "own": 74,
+   "where": "(idle)",
+   "calls": ""
+  },
+  {
+   "at": 6593,
+   "ms": 72,
+   "chip": 0,
+   "own": 72,
+   "where": "VR.slowly@host:2612 > buildVillageG@fp:865 > ?@fp:881 [win@fp:886 36%, bulb@fp:891 19%, ?@fp:891 11%, spruce@fp:4837 7%, starGeo@fp:425 5%]",
+   "calls": ""
+  },
+  {
+   "at": 2751,
+   "ms": 71,
+   "chip": 69,
+   "own": 2,
+   "where": null
+  },
+  {
+   "at": 9773,
+   "ms": 71,
+   "chip": 0,
+   "own": 71,
+   "where": null
+  },
+  {
+   "at": 48454,
+   "ms": 71,
+   "chip": 0,
+   "own": 71,
+   "where": null
+  },
+  {
+   "at": 1206,
+   "ms": 70,
+   "chip": 0,
+   "own": 70,
+   "where": null
+  },
+  {
+   "at": 33409,
+   "ms": 70,
+   "chip": 0,
+   "own": 70,
+   "where": null
+  },
+  {
+   "at": 44561,
+   "ms": 70,
+   "chip": 0,
+   "own": 70,
+   "where": null
+  },
+  {
+   "at": 11137,
+   "ms": 69,
+   "chip": 25,
+   "own": 44,
+   "where": null
+  },
+  {
+   "at": 7234,
+   "ms": 68,
+   "chip": 0,
+   "own": 68,
+   "where": null
+  },
+  {
+   "at": 34695,
+   "ms": 67,
+   "chip": 0,
+   "own": 67,
+   "where": null
+  },
+  {
+   "at": 9846,
+   "ms": 66,
+   "chip": 0,
+   "own": 66,
+   "where": null
+  },
+  {
+   "at": 8490,
+   "ms": 65,
+   "chip": 0,
+   "own": 65,
+   "where": null
+  },
+  {
+   "at": 10986,
+   "ms": 65,
+   "chip": 12,
+   "own": 53,
+   "where": null
+  },
+  {
+   "at": 45112,
+   "ms": 62,
+   "chip": 0,
+   "own": 62,
+   "where": null
+  },
+  {
+   "at": 47628,
+   "ms": 62,
+   "chip": 0,
+   "own": 62,
+   "where": null
+  },
+  {
+   "at": 55691,
+   "ms": 62,
+   "chip": 0,
+   "own": 62,
+   "where": null
+  },
+  {
+   "at": 45500,
+   "ms": 61,
+   "chip": 0,
+   "own": 61,
+   "where": null
+  },
+  {
+   "at": 6736,
+   "ms": 60,
+   "chip": 0,
+   "own": 60,
+   "where": null
+  },
+  {
+   "at": 32680,
+   "ms": 60,
+   "chip": 0,
+   "own": 60,
+   "where": null
+  },
+  {
+   "at": 45564,
+   "ms": 60,
+   "chip": 0,
+   "own": 60,
+   "where": null
+  },
+  {
+   "at": 11412,
+   "ms": 59,
+   "chip": 10,
+   "own": 49,
+   "where": null
+  },
+  {
+   "at": 45176,
+   "ms": 57,
+   "chip": 0,
+   "own": 57,
+   "where": null
+  },
+  {
+   "at": 47759,
+   "ms": 57,
+   "chip": 0,
+   "own": 57,
+   "where": null
+  },
+  {
+   "at": 48310,
+   "ms": 57,
+   "chip": 0,
+   "own": 57,
+   "where": null
+  },
+  {
+   "at": 3193,
+   "ms": 56,
+   "chip": 6,
+   "own": 50,
+   "where": null
+  },
+  {
+   "at": 6433,
+   "ms": 56,
+   "chip": 0,
+   "own": 56,
+   "where": null
+  },
+  {
+   "at": 6863,
+   "ms": 56,
+   "chip": 0,
+   "own": 56,
+   "where": null
+  },
+  {
+   "at": 8353,
+   "ms": 56,
+   "chip": 0,
+   "own": 56,
+   "where": null
+  },
+  {
+   "at": 10058,
+   "ms": 56,
+   "chip": 0,
+   "own": 56,
+   "where": null
+  },
+  {
+   "at": 7305,
+   "ms": 55,
+   "chip": 0,
+   "own": 55,
+   "where": null
+  },
+  {
+   "at": 13760,
+   "ms": 55,
+   "chip": 29,
+   "own": 26,
+   "where": null
+  },
+  {
+   "at": 30814,
+   "ms": 55,
+   "chip": 39,
+   "own": 16,
+   "where": null
+  },
+  {
+   "at": 4104,
+   "ms": 54,
+   "chip": 0,
+   "own": 54,
+   "where": null
+  },
+  {
+   "at": 47244,
+   "ms": 54,
+   "chip": 0,
+   "own": 54,
+   "where": null
+  },
+  {
+   "at": 13872,
+   "ms": 53,
+   "chip": 44,
+   "own": 8,
+   "where": null
+  },
+  {
+   "at": 32276,
+   "ms": 53,
+   "chip": 0,
+   "own": 53,
+   "where": null
+  },
+  {
+   "at": 10352,
+   "ms": 52,
+   "chip": 0,
+   "own": 52,
+   "where": null
+  },
+  {
+   "at": 38752,
+   "ms": 52,
+   "chip": 45,
+   "own": 7,
+   "where": null
+  },
+  {
+   "at": 44655,
+   "ms": 52,
+   "chip": 0,
+   "own": 52,
+   "where": null
+  },
+  {
+   "at": 44707,
+   "ms": 52,
+   "chip": 0,
+   "own": 52,
+   "where": null
+  },
+  {
+   "at": 48004,
+   "ms": 52,
+   "chip": 0,
+   "own": 52,
+   "where": null
+  },
+  {
+   "at": 32071,
+   "ms": 51,
+   "chip": 0,
+   "own": 51,
+   "where": null
+  },
+  {
+   "at": 35095,
+   "ms": 51,
+   "chip": 0,
+   "own": 51,
+   "where": null
+  },
+  {
+   "at": 46944,
+   "ms": 51,
+   "chip": 0,
+   "own": 51,
+   "where": null
+  },
+  {
+   "at": 30422,
+   "ms": 50,
+   "chip": 21,
+   "own": 29,
+   "where": null
+  },
+  {
+   "at": 46156,
+   "ms": 50,
+   "chip": 0,
+   "own": 50,
+   "where": null
+  },
+  {
+   "at": 34348,
+   "ms": 49,
+   "chip": 0,
+   "own": 49,
+   "where": null
+  }
+ ],
+ "over150": 19,
+ "ownOver150": 11
+}

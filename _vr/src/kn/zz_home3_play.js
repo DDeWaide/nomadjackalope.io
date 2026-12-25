@@ -4,7 +4,7 @@
    mode and in the chest a small Krampus comes up the last bends with the sack on his back, rests, goes on, and sits down beside it
    when the sun is there. The plate with the numbers comes after a while and hangs to the side (53_aside.js), or at once when he
    presses something. Everything the village needs is put back by H.leave(), which reset() calls first of all.
-   Only for a win, only on a PC. */
+   Only for a win. On a headset of its own too, with simpler shapes (H.rich() asks whether it is a PC). */
 {
   const H = VkHome, S = Math.sin, C = Math.cos, PI = Math.PI, D0 = H.DEEP, now = () => U.uTime.value, wrap = a => Math.atan2(S(a), C(a)), v0 = V(), v1 = V(), v2 = V(), q0 = new T.Quaternion(), q1 = new T.Quaternion(), e0 = new T.Euler(0, 0, 0, 'YXZ');
   const FIRST = { x: 0, z: 0, rot: -.06 }, SACK = [-1.56, .46, .95], SIZE = 1.22, BIG = 2.0, ARRIVE = 68, PLATE = 27, first = () => VR.persp === 'first';
@@ -12,10 +12,10 @@
 
   /* ---------- made while the title packs, in small helpings ---------- */
   H.make = async () => {
-    if (H.ok || H.scn || !H.rich() || typeof VkY === 'undefined' || !VkY.town || !VkY.lights) return; const t0 = performance.now(), sc = H.scn = new T.Scene(), root = H.root = new T.Group(); sc.name = 'home'; root.name = 'the mountain'; sc.matrixAutoUpdate = root.matrixAutoUpdate = false; sc.add(root); const S0 = seed;
+    if (H.ok || H.scn || !H.may() || typeof VkY === 'undefined' || !VkY.gather) return; const t0 = performance.now(); if (!H.rich() && !VkY.town) { await VkY.gather(); await VR.breath(); } if (!VkY.town || !VkY.lights) return; const sc = H.scn = new T.Scene(), root = H.root = new T.Group(); sc.name = 'home'; root.name = 'the mountain'; sc.matrixAutoUpdate = root.matrixAutoUpdate = false; sc.add(root); const S0 = seed;
     H.survey(); await VR.breath(); const f = await H.field(); await VR.breath(); const w = H.wall(); await VR.breath(); const lip = await H.lip(); await VR.breath(); const land = new T.Mesh(H.join([f, w, lip]), H.landMat()); land.name = 'home land'; land.frustumCulled = false; land.matrixAutoUpdate = false; land.renderOrder = 800; root.add(land); H.land = land; H.tris = land.geometry.index.count / 3; await VR.breath();
     H.sky = VR.raw(H.skyMat()); H.shrine(); await VR.breath(); H.robin(); await VR.breath(); H.ice(w); H.makeSack(); await VR.breath(); await H.trees(); await H.forest(f); await VR.breath(); H.mist(f); H.daws(); await VR.breath(); H.spots(); H.town(); await VR.breath(); H.guests();
-    H.flakes = addSnow(sc, 230, [17, 9, 17]); H.flakes.name = 'home flakes'; H.flakes.matrixAutoUpdate = false; { const p = H.flakes.material.uniforms; p.uC.value.set(0, 3.2, 1); }
+    H.flakes = addSnow(sc, H.rich() ? 230 : 90, [17, 9, 17]); H.flakes.name = 'home flakes'; H.flakes.matrixAutoUpdate = false; { const p = H.flakes.material.uniforms; p.uC.value.set(0, 3.2, 1); }
     { const d = new Uint8Array(16); for (let i = 0; i < 4; i++) d.set([88, 0, 0, 255], i * 4); H.eTex = new T.DataTexture(d, 2, 2); H.eTex.needsUpdate = true; } H.breathC = { value: V(1, 1, 1) }; H.lay(H.TOY, ...H.MID, PI); H.lightAt(0); H.bag.position.set(SACK[0], H.at(SACK[0], SACK[1]) - .05, SACK[1]); H.bag.rotation.y = SACK[2]; H.lamp = new T.Mesh(PARTS.lamp, M.figure); H.lamp.name = 'his lantern'; H.staff = new T.Mesh(H.staffGeo(), M.figure); H.staff.name = 'his staff'; for (const o of [H.lamp, H.staff]) { o.castShadow = true; o.frustumCulled = false; o.rotation.order = 'YXZ'; root.add(o); } sc.updateMatrixWorld(true); for (const o of root.children) if (!o.matrixAutoUpdate) o.matrixWorldAutoUpdate = false; seed = S0; H.sing(); H.sing.daw(); await VR.tone.make(['robin', 'daw']); hook(); H.ok = true; H.ms = Math.round(performance.now() - t0);
   };
   { const p0 = vkPrepare; vkPrepare = async tell => { await p0(tell); try { await H.make(); } catch (e) { VR.fault('the long walk home', e); H.ok = false; } }; }
@@ -66,7 +66,7 @@
     H.fresh = 0; H.bag.updateMatrixWorld(true); H.gaze.him.copy(first() ? VR.me.eye : VR.im ? VR.me.eye : v0.set(0, 40, 130)); { const B = H.shade; B[0].set(K.x, K.z, first() ? .85 : 1.3, .42); B[1].set(H.bag.position.x, H.bag.position.z, (first() ? 1.32 * SIZE : 1.32 * BIG), .55 * (first() ? 1 : H.bagU)); B[2].set(H.SHRINE[0], H.SHRINE[1], .7, .5); } H.bird_(dt); H.sounds(dt);
   };
   /* the sack comes down in the snow: a soft blow, dust of snow, and they laugh */
-  H.set_ = () => { const p = H.bag.position; Snd.play('step', { v: 1.1 }); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; Bits.one(2, p.x + S(a) * 1.2, p.y + .15, p.z + C(a) * 1.2, S(a) * MR(.4, 1.6), MR(.6, 1.8), C(a) * MR(.4, 1.6), MR(.02, .05), .8); } kr.sackPop = 1; if (W_()) VkWee.say(mpick(['giggle', 'cheer']), p.x, p.y + 1.5, p.z, null, { v: 1.1 }); };
+  H.set_ = () => { const p = H.bag.position; Snd.play('step', { v: 1.1 }); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; Bits.one(2, p.x + S(a) * 1.2, p.y + .15, p.z + C(a) * 1.2, S(a) * MR(.4, 1.6), MR(.6, 1.8), C(a) * MR(.4, 1.6), MR(.02, .05), .8); } kr.sackPop = 1; if (VkWee.say) VkWee.say(mpick(['giggle', 'cheer']), p.x, p.y + 1.5, p.z, null, { v: 1.1 }); };
   { const s0 = stepKrampus; stepKrampus = dt => { if (!H.on && H.ok && G.mode === 'end' && vkS.end === 'win') { try { H.enter(); } catch (e) { VR.fault('the long walk home', e); H.leave(); H.ok = false; } } if (H.on) H.walk(dt); else s0(dt); }; }
 
   /* --- how he holds himself: bent under the load, stretching, sitting in the snow --- */
@@ -79,6 +79,7 @@
     kr.root.updateMatrixWorld(true); }; }
   { const f0 = vkFigures; vkFigures = () => { f0(); if (!H.on) return; kr.vk.sack.show(false); kr.chain.visible = false; if (kr.vk.ghost) kr.vk.ghost.show(false); }; }
   if (W_()) { VkWee.before.push(dt => { if (H.on) H.kidsStep(dt); }); VkWee.after.push(dt => { if (H.on) H.kidsFace(dt); }); }
+  else { const f0 = vkFigures; vkFigures = () => { if (H.on) { const t = now(), dt = clamp(t - (H.kidT || t), 0, .1); H.kidT = t; H.kidsStep(dt); H.faceLite(); } f0(); }; }
 
   /* ---------- light: the hour's own numbers, handed on to everything that is painted like the figures ---------- */
   const lum = V(); { const am0 = ambient; ambient = dt => {
@@ -106,7 +107,7 @@
   /* four short songs of a robin: thin silver threads, each line different, with rests between them */
   H.sing = () => { VR.tone.how.robin = [4, i => { const R = VR.tone.dice(301 + i), SR = 24000, y = new Float32Array(SR * 2.1 | 0); let t = .02; while (t < 1.75) { const kind = R(3) | 0, n = kind === 0 ? 1 : 2 + (R(6) | 0), f0 = R(3300, 6200); for (let q = 0; q < n && t < 1.9; q++) { const d = kind === 0 ? R(.10, .22) : R(.022, .055), f = f0 * (kind === 2 ? 1 - q * .045 : 1) * R(.985, 1.015), bend = R(-.22, .22), m = Math.min(y.length - 1, d * SR | 0), o = t * SR | 0, a = R(.35, 1), tr = R(26, 44); let p = 0; for (let j = 0; j < m && o + j < y.length; j++) { const u = j / m; p += TAU * f * (1 + bend * (u - .5) + (kind === 0 ? .03 * S(u * d * tr * TAU) : 0)) / SR; y[o + j] += S(p) * a * Math.pow(S(u * PI), .7) + S(p * 2) * a * .06 * S(u * PI); } t += d + (kind === 0 ? .02 : R(.006, .022)); } t += R(.05, .17); } let m = 0; for (const v of y) m = Math.max(m, Math.abs(v)); for (let j = 0; j < y.length; j++) y[j] *= .7 / m; return y; }]; };
   /* a long walk wants no roar and no bell over it: he growls to himself, content, and the carol begins. So one hears his steps in the dark */
-  { const p0 = Snd.play; Snd.play = function (k, o) { if (k !== 'win' || !H.ok || !H.rich()) return p0.call(this, k, o); p0.call(this, 'growl', { v: .75 }); this.mood = 'calm'; this.war = false; this.cue('calm', this.map ? this.map.music.wish : 0); }; }
+  { const p0 = Snd.play; Snd.play = function (k, o) { if (k !== 'win' || !H.ok) return p0.call(this, k, o); p0.call(this, 'growl', { v: .75 }); this.mood = 'calm'; this.war = false; this.cue('calm', this.map ? this.map.music.wish : 0); }; }
   /* a jackdaw says its own name, short and hard, sometimes twice */
   H.sing.daw = () => { VR.tone.how.daw = [4, i => { const R = VR.tone.dice(611 + i), SR = 24000, y = new Float32Array(SR * .42 | 0), n = i & 1 ? 2 : 1; for (let q = 0; q < n; q++) { const o = (.01 + q * R(.15, .20)) * SR | 0, d = R(.085, .12), f0 = R(1050, 1330), m = Math.min(y.length - o, d * SR | 0); let p = 0, z = 0; for (let j = 0; j < m; j++) { const u = j / m, f = f0 * (1.22 - .50 * u + .10 * S(u * PI)), e = Math.min(1, u * 14) * Math.exp(-u * 3.2) * (1 - u); p += TAU * f / SR; z += (R(-1, 1) - z) * .5; y[o + j] += (S(p) + .8 * S(p * 2 + .4) + .55 * S(p * 3) + .3 * S(p * 4 + 1) + z * 1.6 * Math.exp(-u * 9)) * e; } } let m = 0; for (const v of y) m = Math.max(m, Math.abs(v)); for (let j = 0; j < y.length; j++) y[j] *= .7 / m; return y; }]; };
   /* the bell of the village: late, thin, from far below */
@@ -118,7 +119,7 @@
     const t = H.t, own = first(), e = H.cue = H.cue || { n: 0, b: 0, p: 0, out: 1, k: 3, toll: 0, sun: 0 }, h = own ? VR.me.eye : v0.set(K.x, K.y + 3, K.z); H.quiet(1);
     /* in the dark: three heavy steps in the snow, his breath, then the sack comes down */
     const ST = [-3.1, -2.4, -1.7]; while (e.n < 3 && t > ST[e.n]) { const s = e.n++ & 1 ? .3 : -.3; if (own) { under(h.x + s, H.at(0, 0) + .1, h.z, .95 - .12 * e.n); } ring('jingle', e.n, { x: h.x, y: h.y - 1.2, z: h.z }, { v: .16, ref: 2, hold: 1 }); }
-    if (e.n === 3 && t > -.95) { e.n = 5; if (own) { under(H.bag.position.x, .1, H.bag.position.z, 1.25); if (W_()) VkWee.say('giggle', H.bag.position.x, 1.5, H.bag.position.z, null, { v: 1 }); } }
+    if (e.n === 3 && t > -.95) { e.n = 5; if (own) { under(H.bag.position.x, .1, H.bag.position.z, 1.25); if (VkWee.say) VkWee.say('giggle', H.bag.position.x, 1.5, H.bag.position.z, null, { v: 1 }); } }
     if (!own) { const b = S(kr.phase) > 0 ? 1 : 0; if (b !== e.foot) { e.foot = b; if (H.do === 'walk') { e.j = (e.j || 0) + 1; v1.set(K.x, K.y + 2, K.z); ring('jingle', e.j, v1, { v: .15, ref: 2.2, hold: .7 }, MR(.96, 1.08)); } } }
     /* he breathes: seen and heard. Slower as he rests */
     e.p -= dt; if (e.p < 0) { const out = e.out ^= 1, near = t < 4; e.p = out ? 1.35 * (near ? 1 : 1.5) : 1.15 * (near ? 1 : 1.5); if (!out) { e.k = 4; e.kt = .12; } if (own) ring('breath', out ? 3 + (Math.random() * 3 | 0) : Math.random() * 3 | 0, { x: h.x, y: h.y - .2, z: h.z + .1 }, { v: (out ? .16 : .34) * (near ? 1.25 : .62), ref: 2, hold: 2 }, near ? 1 : .92); }
