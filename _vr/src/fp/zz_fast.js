@@ -3,6 +3,7 @@
    a third of the card's time, half of it for snow that had not fallen yet. So its snow is only worked out while there is some, and the floor is painted
    after whatever stands on it. The sky comes last of all (13_view.js). */
 {
+  VR.look.fp.shared = U; /* these numbers are the same for every shader of the game: they travel in one block (12_blocks.js) */
   const mm = makeMaterials; makeMaterials = () => { mm(); if (VR.tier.id !== 'high') return; const G = M.ground, f0 = G.onBeforeCompile;
     G.onBeforeCompile = function (s, r) { f0.call(this, s, r); let f = s.fragmentShader, n = 0; const cut = (a, b) => { const t = f.replace(a, b); if (t !== f) n++; f = t; };
       cut(/(vec2 wd_ = [\s\S]*?)vec3 sn_ = (mix\([\s\S]*?)diffuseColor\.rgb = mix\(b_, sn_, s_\);/, 'vec3 sn_ = b_; if (uSnow > .002) { $1sn_ = $2} diffuseColor.rgb = mix(b_, sn_, s_);');
