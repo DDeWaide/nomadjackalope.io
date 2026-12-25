@@ -38,7 +38,7 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
     constructor(E, to) {
       const c = E.c; this.E = E; this.g = c.createGain(); this.lp = c.createBiquadFilter(); this.pan = c.createPanner(); this.g.gain.value = 0; this.lp.type = 'lowpass'; this.lp.frequency.value = 19000; this.lp.Q.value = -3;
       this.pan.panningModel = E.model; this.pan.distanceModel = 'inverse'; this.pan.rolloffFactor = 0; this.g.connect(this.lp); this.lp.connect(this.pan); this.pan.connect(to);
-      this.x = this.y = this.z = this.py = this.pz = 0; this.px = 1e9; this.v = 1; this.ref = 2; this.roll = 1; this.dull = 0; this.shut = 0; this.who = null; this.up = 0; this.until = 0; this.fresh = true; this.now = 0; this.hz = 0; this.d = 1; this.look = 0;
+      this.x = this.y = this.z = this.py = this.pz = 0; this.px = 1e9; this.v = 1; this.ref = 2; this.roll = 1; this.dull = 0; this.shut = 0; this.who = null; this.up = 0; this.until = 0; this.fresh = true; this.now = 0; this.hz = 0; this.d = 1; this.look = 0; this.rq = this.kq = -1; this.rv = this.kv = 1;
     }
     /* sets it down somewhere at once */
     at(x, y, z, o = NONE) { this.x = x; this.y = y; this.z = z; this.v = o.v === undefined ? 1 : o.v; this.ref = o.ref || 2; this.roll = o.roll === undefined ? 1 : o.roll; this.dull = o.dull || 0; this.who = o.who || null; this.up = o.up || 0; this.set(this.E.c.currentTime, true); return this; }
@@ -46,9 +46,9 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
     set(t, snap) {
       const E = this.E, w = this.who; if (w) { this.x = w.x; this.z = w.z; this.y = (w.y || 0) + this.up; } let x = this.x, y = this.y, z = this.z; if (!isFinite(x + y + z)) return;
       const e = E.eye, dx = x - e.x, dy = y - e.y, dz = z - e.z, d = this.d = Math.sqrt(dx * dx + dy * dy + dz * dz) / E.u, wide = this.ref > 1e6; let ref = this.ref, roll = this.roll;
-      if (!E.first && !wide) { ref = 1.2 * Math.pow(ref / 2, .35); roll = .85; }   /* a small world close by: all of it is near, and quiet things are not lost */
+      if (!E.first && !wide) { if (this.rq !== ref) { this.rq = ref; this.rv = 1.2 * Math.pow(ref / 2, .35); } ref = this.rv; roll = .85; }   /* a small world close by: all of it is near, and quiet things are not lost */
       if (E.first && !wide && E.hidden) { if (snap || --this.look < 0) { this.look = 9; this.shut = E.hidden(e, this); } } else this.shut = 0;
-      const s = this.shut, g = this.v * (d > ref ? ref / (ref + roll * (d - ref)) : 1) * (1 - .5 * s), hz = Math.max(170, 19000 / (1 + (wide ? 0 : d) / 45) * Math.pow(.028, Math.max(this.dull, s * .72))), G = this.g.gain, F = this.lp.frequency;
+      const s = this.shut, q = Math.max(this.dull, s * .72); if (this.kq !== q) { this.kq = q; this.kv = Math.pow(.028, q); } const g = this.v * (d > ref ? ref / (ref + roll * (d - ref)) : 1) * (1 - .5 * s), hz = Math.max(170, 19000 / (1 + (wide ? 0 : d) / 45) * this.kv), G = this.g.gain, F = this.lp.frequency;
       if (snap) { G.cancelScheduledValues(t); G.setValueAtTime(g, t); F.cancelScheduledValues(t); F.setValueAtTime(hz, t); this.now = g; this.hz = hz; }
       else { if (Math.abs(g - this.now) > .008 * this.now + 1e-5) { G.setTargetAtTime(g, t, .03); this.now = g; } if (Math.abs(hz - this.hz) > .02 * this.hz) { F.setTargetAtTime(hz, t, .06); this.hz = hz; } }
       if (!E.open) { pt.set(x, y, z).applyMatrix4(VR.u.vrBox.value); x = pt.x; y = pt.y; z = pt.z; }   /* beside the chest the listener stands in the room, in metres */
@@ -107,7 +107,7 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
     often(lo, hi, f) { const J = { t: this.c.currentTime + ears.dice(lo * .3, hi * .7), lo, hi, f }; this.later.push(J); return J; }
 
     /* --- the wind: three voices. A gust comes from one side, goes over the roofs and leaves on the other --- */
-    windOn() { this.W = [0, 1, 2].map(i => { const P = this.fix(0, 0, 0, { ref: 1e9 }); return { P, V: this.voice(P, i < 2 ? 'lowpass' : 'bandpass', { take: i, rate: [1, .87, 1.06][i], hz: 300, q: [.6, .6, 2][i] }) }; }); this.flute = this.voice(this.W[2].P, 'bandpass', { take: 1, rate: 1.21, hz: 600, q: 14 }); }
+    windOn() { this.W = [0, 1, 2].map(i => { const P = this.fix(0, 0, 0, { ref: 1e9 }); return { P, V: this.voice(this.thin(P, 130), i < 2 ? 'lowpass' : 'bandpass', { take: i, rate: [1, .87, 1.06][i], hz: 300, q: [.6, .6, 2][i] }) }; }); this.flute = this.voice(this.W[2].P, 'bandpass', { take: 1, rate: 1.21, hz: 600, q: 14 }); }
     /* k: how much of it there is. high: 0 at the foot of a wall, 1 over the roofs. dull: 0 outside, 1 behind walls. put(W): sets the three places by hand */
     windStep(t, k, high, dull = 0, put) {
       const W = this.W, A = this.air, e = this.eye, R_ = 14 * this.u, a = ears.gust(t), b = ears.gust(t - 1.3), h = ears.gust(t - .6), from = A.from = .6 + 1.1 * (slow(t / 47, 9) - .5); A.wind = a * (k > 0 ? 1 - .8 * dull : 0); if (!W) return;

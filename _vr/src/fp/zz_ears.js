@@ -97,10 +97,12 @@
       E.windStep(t, play ? (one ? .26 : .32) : !w && !one ? .16 * (1 - fly.hush) : 0, one ? .55 : .9); const g = A.gust(t), h = A.gust(t - 1.3), q = play ? (one ? .20 : .24) : 0; E.leafS[0].set(q * (1 - snow) * (.36 + 1.0 * g)); E.leafS[1].set(q * .8 * (1 - snow) * (.36 + 1.0 * h)); E.snowS[0].set(q * 1.1 * snow * (.28 + 1.05 * g)); E.snowS[1].set(q * .9 * snow * (.28 + 1.05 * h));
       E.leaf.set(play ? (1 - snow) * (.05 + .55 * A.gust(t - .4)) : 0); E.hush.set(play ? .05 * sstep(.35, .9, snow) : 0); E.simmer.set(play ? .42 : 0); E.sledS.set(play && G.mode === 'play' && hasSled() && !K.behind ? .50 * clamp(Math.hypot(K.vx, K.vz) / 8) : 0);
       let bd = 1e9, bp = null; const ex = E.eye.x, ez = E.eye.z; if (play) for (let i = 0; i < streamPts.length; i++) { const p = streamPts[i], d = (p.x - ex) * (p.x - ex) + (p.z - ez) * (p.z - ez); if (d < bd) { bd = d; bp = p; } } if (bp) { BROOK.x += (bp.x - BROOK.x) * .35; BROOK.z += (bp.z - BROOK.z) * .35; BROOK.y = groundH(bp.x, bp.z); } E.water.set(play ? .85 * (1 - sstep(.45, .8, snow)) : 0);
+      /* the roofs he passes push the air aside: each one brushes by on its own side */
+      if (one && G.mode === 'fly' && fly.v > 5) for (const h of village.all) { const x = alongTo(h, F.s), n = F.lap; if (F.t < 1) h.vkBy = -1; if (x < 1 || x > 8 || h.vkBy === n) continue; h.vkBy = n; const p = sleigh.root.position, d = Math.hypot(h.lat - F.lat, p.y - h.top.y); if (d < 9) E.tone('swish', dice(2) | 0, E.take(h.top.x, h.top.y - .6, h.top.z, { ref: 4, roll: 1.3, hold: 1.6 }), .34, dice(.85, 1.15), Math.max(0, x / fly.v - .45)); }
       for (const r of E.rush) { const k = !w || G.mode === 'launch' ? 1 : 0; r.s.set(k * .42); r.n.set(k * .55, 520 + 500 * Math.min(1.3, fly.w)); r.lo.set(k * .62, 90 + 60 * fly.w); r.f.set(k * 2.4); }
     }
   };
   { const f0 = Snd.build; Snd.build = function () { A.cap(this, () => f0.call(this)); }; }
   /* ---------- made while the title says "packing" ---------- */
-  { const L = vkFirst.land, f0 = L && L.load; if (f0) L.load = async function () { const r = await f0.apply(this, arguments); if (A.on) await VR.tone.make(VR.tier.id === 'high' ? ['noise', 'hush', 'leaves', 'brook', 'kettle', 'tick', 'creak', 'gallop', 'ring'] : ['noise', 'tick']); return r; }; }
+  { const L = vkFirst.land, f0 = L && L.load; if (f0) L.load = async function () { const r = await f0.apply(this, arguments); if (A.on) await VR.tone.make(VR.tier.id === 'high' ? ['noise', 'hush', 'leaves', 'brook', 'kettle', 'tick', 'creak', 'gallop', 'ring', 'swish'] : ['noise', 'tick']); return r; }; }
 }

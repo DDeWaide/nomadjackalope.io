@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'e0c96068', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'ce2298b7', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -1219,6 +1219,9 @@ tone.dice = s => { let a = (s * 2654435761) >>> 0; return (lo = 1, hi) => { a = 
   /* his breath: a chest like a barrel, in through the nose, out through the teeth, with something rough underneath */
   H.breath = [6, i => { const R = tone.dice(81 + i), out = i < 3, len = out ? 1.25 + i * .12 : .80 + (i - 3) * .08, y = T(len + .1), env = t => { const u = t / len; return u > 1 ? 0 : out ? up(0, .13, u) * Math.pow(1 - u, 1.25) : up(0, .55, u) * (1 - up(.72, 1, u)); }, fl = R(.9, 1.1); let p = 0; add(y, band(y.length, R, t => (out ? 520 - 170 * t / len : 760 + 260 * t / len) * fl, 1.5, t => env(t)), 1); add(y, band(y.length, R, t => (out ? 1350 - 420 * t / len : 1900) * fl, 1.8, t => env(t) * (out ? .42 : .50)), 1); if (out) for (let j = 0; j < y.length; j++) { const t = j / SR, hz = 31 + 7 * Math.sin(t * 3 + i) + R(-1, 1) * 6; p += hz / SR; if (p > 1) p -= 1; y[j] = y[j] * (.62 + .38 * Math.exp(-p * 4.5) * 1.5) + Math.sin(PI2 * 74 * t + 3 * Math.exp(-p * 6)) * Math.exp(-p * 7) * env(t) * .11; } return fin(low(y, 3400), .7, 300, 1600); }];
 
+  /* the air that is pushed aside by something large he passes: the swell of it is made by the passing itself */
+  H.swish = [2, i => { const R = tone.dice(161 + i), len = 1.3, y = T(len), e = t => up(0, .32, t) * (1 - up(len - .5, len, t)); add(y, band(y.length, R, t => (430 + i * 60) - 120 * t, .8, e)); add(y, band(y.length, R, t => 1500 - 500 * t, .7, e), .42); return fin(low(y, 3800), .8, 60, 600); }];
+
   /* --- wood, iron, small brass --- */
   /* frost works in a beam: one dry tick, now and then two */
   H.tick = [5, i => { const R = tone.dice(91 + i), y = T(.22), b = R(330, 620); const one = (at, a) => { hit(y, at, R(4200, 6800), .0007, a * .5, R(6)); hit(y, at, b * 3.9 * R(.95, 1.05), .004, a * .55, R(6)); hit(y, at, b * 2.2 * R(.95, 1.05), .009, a * .75, R(6)); hit(y, at, b, .017, a, R(6)); hit(y, at, b * .43, .026, a * .35, R(6)); }; one(.004, 1); if (i > 2) one(.05 + R(.06), .4); return fin(y, .8, 8, 400); }];
@@ -1347,7 +1350,7 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
     constructor(E, to) {
       const c = E.c; this.E = E; this.g = c.createGain(); this.lp = c.createBiquadFilter(); this.pan = c.createPanner(); this.g.gain.value = 0; this.lp.type = 'lowpass'; this.lp.frequency.value = 19000; this.lp.Q.value = -3;
       this.pan.panningModel = E.model; this.pan.distanceModel = 'inverse'; this.pan.rolloffFactor = 0; this.g.connect(this.lp); this.lp.connect(this.pan); this.pan.connect(to);
-      this.x = this.y = this.z = this.py = this.pz = 0; this.px = 1e9; this.v = 1; this.ref = 2; this.roll = 1; this.dull = 0; this.shut = 0; this.who = null; this.up = 0; this.until = 0; this.fresh = true; this.now = 0; this.hz = 0; this.d = 1; this.look = 0;
+      this.x = this.y = this.z = this.py = this.pz = 0; this.px = 1e9; this.v = 1; this.ref = 2; this.roll = 1; this.dull = 0; this.shut = 0; this.who = null; this.up = 0; this.until = 0; this.fresh = true; this.now = 0; this.hz = 0; this.d = 1; this.look = 0; this.rq = this.kq = -1; this.rv = this.kv = 1;
     }
     /* sets it down somewhere at once */
     at(x, y, z, o = NONE) { this.x = x; this.y = y; this.z = z; this.v = o.v === undefined ? 1 : o.v; this.ref = o.ref || 2; this.roll = o.roll === undefined ? 1 : o.roll; this.dull = o.dull || 0; this.who = o.who || null; this.up = o.up || 0; this.set(this.E.c.currentTime, true); return this; }
@@ -1355,9 +1358,9 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
     set(t, snap) {
       const E = this.E, w = this.who; if (w) { this.x = w.x; this.z = w.z; this.y = (w.y || 0) + this.up; } let x = this.x, y = this.y, z = this.z; if (!isFinite(x + y + z)) return;
       const e = E.eye, dx = x - e.x, dy = y - e.y, dz = z - e.z, d = this.d = Math.sqrt(dx * dx + dy * dy + dz * dz) / E.u, wide = this.ref > 1e6; let ref = this.ref, roll = this.roll;
-      if (!E.first && !wide) { ref = 1.2 * Math.pow(ref / 2, .35); roll = .85; }   /* a small world close by: all of it is near, and quiet things are not lost */
+      if (!E.first && !wide) { if (this.rq !== ref) { this.rq = ref; this.rv = 1.2 * Math.pow(ref / 2, .35); } ref = this.rv; roll = .85; }   /* a small world close by: all of it is near, and quiet things are not lost */
       if (E.first && !wide && E.hidden) { if (snap || --this.look < 0) { this.look = 9; this.shut = E.hidden(e, this); } } else this.shut = 0;
-      const s = this.shut, g = this.v * (d > ref ? ref / (ref + roll * (d - ref)) : 1) * (1 - .5 * s), hz = Math.max(170, 19000 / (1 + (wide ? 0 : d) / 45) * Math.pow(.028, Math.max(this.dull, s * .72))), G = this.g.gain, F = this.lp.frequency;
+      const s = this.shut, q = Math.max(this.dull, s * .72); if (this.kq !== q) { this.kq = q; this.kv = Math.pow(.028, q); } const g = this.v * (d > ref ? ref / (ref + roll * (d - ref)) : 1) * (1 - .5 * s), hz = Math.max(170, 19000 / (1 + (wide ? 0 : d) / 45) * this.kv), G = this.g.gain, F = this.lp.frequency;
       if (snap) { G.cancelScheduledValues(t); G.setValueAtTime(g, t); F.cancelScheduledValues(t); F.setValueAtTime(hz, t); this.now = g; this.hz = hz; }
       else { if (Math.abs(g - this.now) > .008 * this.now + 1e-5) { G.setTargetAtTime(g, t, .03); this.now = g; } if (Math.abs(hz - this.hz) > .02 * this.hz) { F.setTargetAtTime(hz, t, .06); this.hz = hz; } }
       if (!E.open) { pt.set(x, y, z).applyMatrix4(VR.u.vrBox.value); x = pt.x; y = pt.y; z = pt.z; }   /* beside the chest the listener stands in the room, in metres */
@@ -1416,7 +1419,7 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
     often(lo, hi, f) { const J = { t: this.c.currentTime + ears.dice(lo * .3, hi * .7), lo, hi, f }; this.later.push(J); return J; }
 
     /* --- the wind: three voices. A gust comes from one side, goes over the roofs and leaves on the other --- */
-    windOn() { this.W = [0, 1, 2].map(i => { const P = this.fix(0, 0, 0, { ref: 1e9 }); return { P, V: this.voice(P, i < 2 ? 'lowpass' : 'bandpass', { take: i, rate: [1, .87, 1.06][i], hz: 300, q: [.6, .6, 2][i] }) }; }); this.flute = this.voice(this.W[2].P, 'bandpass', { take: 1, rate: 1.21, hz: 600, q: 14 }); }
+    windOn() { this.W = [0, 1, 2].map(i => { const P = this.fix(0, 0, 0, { ref: 1e9 }); return { P, V: this.voice(this.thin(P, 130), i < 2 ? 'lowpass' : 'bandpass', { take: i, rate: [1, .87, 1.06][i], hz: 300, q: [.6, .6, 2][i] }) }; }); this.flute = this.voice(this.W[2].P, 'bandpass', { take: 1, rate: 1.21, hz: 600, q: 14 }); }
     /* k: how much of it there is. high: 0 at the foot of a wall, 1 over the roofs. dull: 0 outside, 1 behind walls. put(W): sets the three places by hand */
     windStep(t, k, high, dull = 0, put) {
       const W = this.W, A = this.air, e = this.eye, R_ = 14 * this.u, a = ears.gust(t), b = ears.gust(t - 1.3), h = ears.gust(t - .6), from = A.from = .6 + 1.1 * (slow(t / 47, 9) - .5); A.wind = a * (k > 0 ? 1 - .8 * dull : 0); if (!W) return;
