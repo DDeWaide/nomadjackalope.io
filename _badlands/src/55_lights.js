@@ -68,8 +68,10 @@ function orbAt(o, t, out) {
 
 BL.steps.push(dt => {
   const u = visit.u, b = visit.b, t = BL.now, near = Math.min(Math.hypot(me.x - W.stage[0], me.z - W.stage[1]), Math.hypot(me.x - W.mark[0], me.z - W.mark[1])); visit.near = near;
-  if (!visit.on) { mark.x = W.stage[0]; mark.z = W.stage[1]; } else if (visit.seg < ACT.stone || (acting('stone') && visit.s < 9)) { const k = dt > 0 ? 1 - Math.exp(-dt * .8) : 1; mark.x += (me.x - mark.x) * k; mark.z += (me.z - mark.z) * k; mark.y = W.ground(mark.x, mark.z, 1); } const D = Math.hypot(me.x - mark.x, me.z - mark.z);     /* it comes to where you are */
-  if (near > 220) visit.away = true; if (!visit.on && near < 62 && me.size !== 'giant' && (visit.away || t - visit.last > 420) && BL.ready && !BL.q.get('novisit')) visit.begin();
+  if (!visit.on) { mark.x = W.stage[0]; mark.z = W.stage[1]; } else if (visit.seg < ACT.stone || (acting('stone') && visit.s < 9)) { const k = dt > 0 ? 1 - Math.exp(-dt * .8) : 1; mark.x += (me.x - mark.x) * k; mark.z += (me.z - mark.z) * k; mark.y = W.ground(mark.x, mark.z, 1); } let D = Math.hypot(me.x - mark.x, me.z - mark.z);     /* it comes to where you are */
+  /* up the green trail and anywhere on the table is near enough, once you have been there for half a minute */
+  const top = me.size !== 'giant' && (near < 62 || (near < 820 && me.y > 214 && W.steep(me.x, me.z, null, 9) < 10)); visit.table = clamp((visit.table || 0) + (top ? dt : -2 * dt), 0, 40);
+  if (near > 220 && !top) visit.away = true; if (!visit.on && top && (near < 62 || visit.table > 30) && (visit.away || t - visit.last > 420) && BL.ready && !BL.q.get('novisit')) { visit.begin(); if (D > 60) { mark.x = me.x + 1.1; mark.z = me.z - 1.3; mark.y = W.ground(mark.x, mark.z, 1); D = 1.7; } }
   if (visit.on && (D > 260 || me.size === 'giant') && visit.seg < ACT.white) { visit.end(); visit.away = true; }
   const E = U.uExpo.value, hide = (o, v) => { if (o.visible !== v) o.visible = v; }; let main = 0;
   if (!visit.on) {
