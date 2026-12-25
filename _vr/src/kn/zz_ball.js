@@ -63,7 +63,7 @@ vec3 sbLit(vec3 P, vec3 N, vec3 C) { return C * (sbMoon(N) * 1.18 + vec3(.014, .
   };
 
   /* ---------- his hands ---------- */
-  const qz = new T.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI), sc = V(), lists = [null, null];
+  const qz = new T.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI), sc = V(), lists = [null, null], curl = [0, 0];
   vkFirst.snow = { paint, size: .060, floor, hit, land, kind: () => 'snow', scene: () => scene, where: () => G.mode === 'pause' ? at : at = G.mode === 'play' && !G.room ? village : null,
     may(h, god) { const p = h.p; const a = K.atk; if (G.mode !== 'play' || G.fade || G.room || icy(p.x, p.z) || (a && (god || a.a.grab || a.foe || a.kid))) return false; /* an arm that goes down fast is a blow to the game; at nobody it may still end in the snow */ if (god) { /* beside a villager the squeeze is the game's */ for (const q of foes) if (q.standing && Math.hypot(q.x - K.x, q.z - K.z) < 2.7) return false; return true; }
       if (!VkMe.root || (h.i === 0 && VkC.st && VkC.st !== 5)) return false; const f = floor(p.x, p.z), e = VR.me.eye; return p.y - f < .45 * (e.y - f) || e.y - p.y > .80; },
@@ -71,9 +71,9 @@ vec3 sbLit(vec3 P, vec3 N, vec3 C) { return C * (sbMoon(N) * 1.18 + vec3(.014, .
     palm(h, r, p, q) { const a = VkMe.arm[h.i]; a.hand.matrixWorld.decompose(p, q, sc); p.set(-a.s * (.030 + r * .90), .000, -.062).applyMatrix4(a.hand.matrixWorld); if (a.s > 0) q.multiply(qz); },
     skin(i) { const a = VkMe.arm[i]; if (!a) return null; return lists[i] || (lists[i] = [0, 0, 1, 3, 5, 7, 9].map(k => a.skin[k]).filter(m => m && m.geometry && m.geometry.attributes.normal).map(m => [m, -a.s, 0, 0])); } };
   /* the claws close round it as far as it lets them; the birch waits behind his back while its hand is full */
-  { const P = vkFirst.by.play, h0 = P.hands; P.hands = (H, dt) => { h0(H, dt); if (!SN || !SN.hands) return; for (const h of H) { const s = SN.hands[h.i], a = VkMe.arm[h.i], k = s.k; if (!(k > .01) || !a || !h.on) continue; const c = mix(a.curl, mix(.34, .435, s.press), k), i = a.s;
+  { const P = vkFirst.by.play, h0 = P.hands; P.hands = (H, dt) => { h0(H, dt); if (!SN || !SN.hands) return; for (const h of H) { const s = SN.hands[h.i], a = VkMe.arm[h.i], k = s.st ? Math.max(s.k, .02) : sstep(0, .22, s.after); if (!(k > .01) || !a || !h.on) { curl[h.i] = a ? a.curl : 0; continue; } /* open for a moment after a throw */ curl[h.i] += ((s.st ? mix(.34, .435, s.press) : .16) - curl[h.i]) * (1 - Math.exp(-dt * 30)); const c = mix(a.curl, curl[h.i], k), i = a.s;
       a.joints.forEach(([u, v, q]) => { u.rotation.set(q * (1 - c) * mix(1, .5, k), i * (.08 + c * 1.22), 0); v.rotation.y = i * (.20 + c * 1.42); }); a.thumb[0].rotation.set(.72 - c * .55, i * (.42 + c * .62), 0); a.thumb[1].rotation.y = i * (.18 + c * .85); a.hand.updateMatrixWorld(true);
-      if (h.i === 1 && a.twig && k > .3) { const r = VkMe.rigs[2]; r.meshes.forEach((m, n) => { let u = m.parent; while (u && u !== a.rod && u !== a.root) u = u.parent; if (u === a.rod) r.gone[n] = 1; }); if (VkMe.trail) VkMe.trail[1].m.visible = false; } } }; }
+      if (h.i === 1 && a.twig && (s.st || s.after > .1)) { const r = VkMe.rigs[2]; r.meshes.forEach((m, n) => { let u = m.parent; while (u && u !== a.rod && u !== a.root) u = u.parent; if (u === a.rod) r.gone[n] = 1; }); if (VkMe.trail) VkMe.trail[1].m.visible = false; } } }; }
   vkFirst.early.push(w => w === 'out' && SN && SN.early ? SN.early(vkFirst.snow) : []);
 
   /* one line about it, once in an evening, when nothing else is being said */

@@ -40,7 +40,7 @@ if (vkYou.on) {
 
   /* --- chest, beard and what they do when he moves --- */
   function upper(yaw, y, off, dt, wind) {
-    const e = VR.me.eye, l = VR.me.look, bx = Math.sin(yaw), bz = Math.cos(yaw), t = U.uTime.value; left.set(bz, 0, -bx); ahead.set(bx, 0, bz); q0.setFromAxisAngle(UP, yaw); const br = Math.sin(t * 1.5) * .006; chest.compose(p0.set(e.x - bx * off, y, e.z - bz * off), q0, p1.set(1 + br, 1 + br * .15, 1 + br * 1.6)); B(J.chest).copy(chest);
+    const e = VR.me.eye, l = VR.me.look, bx = Math.sin(yaw), bz = Math.cos(yaw), t = U.uTime.value; left.set(bz, 0, -bx); ahead.set(bx, 0, bz); q0.setFromAxisAngle(UP, yaw); /* he breathes, and when he laughs his belly laughs with him */ const br = Math.sin(t * 1.5) * .006 + (man.laugh > 0 ? Math.sin(t * 23) * .009 : 0); chest.compose(p0.set(e.x - bx * off, y, e.z - bz * off), q0, p1.set(1 + br, 1 + br * .15, 1 + br * 1.6)); B(J.chest).copy(chest);
     const rot = Math.atan2(VR.me.flat.x, VR.me.flat.z), d = clamp(wrap(rot - yaw), -.95, .95), back = (off - .105) * .30; if (!D.on) { D.tip = 0; D.tv = 0; D.sx = D.sy = D.sz = D.vx = D.vy = D.vz = 0; D.x = e.x; D.y = e.y; D.z = e.z; D.on = 1; }
     /* the end of the beard comes after the chin, and swings past it a little */
     const n = Math.max(1, Math.ceil(dt / .012)), h = Math.min(dt, .06) / n, k = 1 / Math.max(dt, .004); let vx = clamp((e.x - D.x) * k, -7, 7), vy = clamp((e.y - D.y) * k, -3, 3), vz = clamp((e.z - D.z) * k, -7, 7); D.x = e.x; D.y = e.y; D.z = e.z; if (wind) { vx = wind.x; vy = wind.y; vz = wind.z; }
@@ -76,19 +76,20 @@ if (vkYou.on) {
   function stand(dt, S, H) {
     show(1); u.uSit.value = 0; const e = VR.me.eye, yaw = S.body, off = offOf(), bx = Math.sin(yaw), bz = Math.cos(yaw), cx = e.x - bx * off, cz = e.z - bz * off, y = e.y - 1.62; upper(yaw, y, off, dt); walk(dt, S, cx, cz, yaw);
     /* hips: under the chest, drawn a little to the feet, and never through the ground when he ducks */
-    const f0 = feet[0], f1 = feet[1], v = Math.hypot(K.vx, K.vz), pull = .22 * clamp(1 - v), hx = mix(cx, (f0.x + f1.x) / 2 - bx * .05, pull), hz = mix(cz, (f0.z + f1.z) / 2 - bz * .05, pull), low = Math.max(0, S.y - y), hy = Math.max(y + low * .10, S.y + .24 - Y.HIP[1]) - .010 * clamp(v), sway = (f0.up - f1.up) * .25 * clamp(v);
-    q0.setFromAxisAngle(UP, yaw); q1.setFromAxisAngle(p1.set(0, 0, 1), sway); hips.compose(p0.set(hx, hy, hz), q0.multiply(q1), ONE); B(J.hip).copy(hips); B(J.sleigh).copy(ZERO);
+    const f0 = feet[0], f1 = feet[1], v = Math.hypot(K.vx, K.vz), pull = .22 * clamp(1 - v), hx = mix(cx, (f0.x + f1.x) / 2 - bx * .05, pull), hz = mix(cz, (f0.z + f1.z) / 2 - bz * .05, pull), idle = Math.sin(U.uTime.value * .47) * .010 * clamp(1 - v), low = Math.max(0, S.y - y), hy = Math.max(y + low * .10, S.y + .24 - Y.HIP[1]) - .010 * clamp(v), sway = (f0.up - f1.up) * .25 * clamp(v);
+    q0.setFromAxisAngle(UP, yaw); q1.setFromAxisAngle(p1.set(0, 0, 1), sway); hips.compose(p0.set(hx + bz * idle, hy, hz - bx * idle), q0.multiply(q1), ONE); B(J.hip).copy(hips); B(J.sleigh).copy(ZERO);
     for (let i = 0; i < 2; i++) { const f = feet[i], c = Math.cos(f.pitch), s = Math.sin(f.pitch), g = (f.air ? Math.max(floorAt(f.x, f.z), S.y - .2) : floorAt(f.x, f.z)) + f.up, a = Y.ANK[1], fx = Math.sin(f.yaw), fz = Math.cos(f.yaw), z = BALL - BALL * c + a * s, h = a * c + BALL * s; hj.set(f.e * Y.HIP[0], Y.HIP[1], 0).applyMatrix4(hips); an.set(f.x + fx * z, g + h, f.z + fz * z); leg(i, hj, an, f.yaw, f.pitch); }
   }
 
-  /* --- the shadow: the flat figure does what he does --- */
-  const limb = (o, from, to) => { o.parent.getWorldQuaternion(q0).invert(); p0.copy(to).sub(from).normalize().applyQuaternion(q0); o.quaternion.setFromUnitVectors(DOWN, p0); o.updateMatrixWorld(true); };
-  const AXE = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, Math.PI, 0));
+  /* --- the shadow: the flat figure does what he does. Its places in the world are those of first.js a moment ago, moved with the chest; the picture's own walk through
+     the scene does the rest, so nothing here goes through its hundred parts --- */
+  const AXE = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, Math.PI, 0)), qT = new T.Quaternion(), qH = new T.Quaternion(), qI = new T.Quaternion(), qL = new T.Quaternion(), qW = new T.Quaternion(), turnOf = (q, o) => q.setFromRotationMatrix(m0.extractRotation(o.matrixWorld));
+  /* turns o so that it points along d; q: how its parent stands. Leaves its own stand in qW */
+  const limb = (o, q, d) => { qI.copy(q).invert(); p0.copy(d).normalize().applyQuaternion(qI); o.quaternion.setFromUnitVectors(DOWN, p0); qW.copy(q).multiply(o.quaternion); };
   function shade(S, axe) {
-    const n = man.n; man.root.position.x = chest.elements[12]; man.root.position.z = chest.elements[14]; man.root.updateMatrixWorld(true);
-    for (let i = 0; i < 2; i++) { const A = armAt[i], k = i ? 'R' : 'L'; if (!A.on) continue; n['arm' + k].getWorldPosition(p1); limb(n['arm' + k], p1, A.el); n['fore' + k].getWorldPosition(p1); limb(n['fore' + k], p1, A.wr); }
-    if (axe && axe.visible && n.axe.visible) { q1.setFromRotationMatrix(axe.matrix).multiply(AXE); n.handR.getWorldQuaternion(q0).invert(); n.axe.quaternion.copy(q0.multiply(q1)); n.axe.updateMatrixWorld(true); }
-    for (let i = 0; i < 2; i++) { const b = J.leg[i], k = i ? 'R' : 'L'; p2.set(feet[i].e * Y.KNEE[0], Y.KNEE[1], Y.KNEE[2]).applyMatrix4(B(b)); p3.set(feet[i].e * Y.ANK[0], Y.ANK[1], Y.ANK[2]).applyMatrix4(B(b + 1)); n['leg' + k].getWorldPosition(p1); limb(n['leg' + k], p1, p2); n['shin' + k].getWorldPosition(p1); limb(n['shin' + k], p1, p3); }
+    const n = man.n, r = man.root.position, dx = chest.elements[12] - r.x, dz = chest.elements[14] - r.z; r.x += dx; r.z += dz; turnOf(qT, n.torso); turnOf(qH, n.hip);
+    for (let i = 0; i < 2; i++) { const A = armAt[i]; if (!A.on) continue; const a = i ? n.armR : n.armL, f = i ? n.foreR : n.foreL; p1.setFromMatrixPosition(a.matrixWorld); p1.x += dx; p1.z += dz; p2.copy(A.el).sub(p1).normalize(); p1.addScaledVector(p2, .29); limb(a, qT, p2); qL.copy(qW); limb(f, qL, p2.copy(A.wr).sub(p1)); if (i && axe && axe.visible && n.axe.visible) { q1.setFromRotationMatrix(axe.matrix).multiply(AXE); n.axe.quaternion.copy(qW.invert()).multiply(q1); } }
+    for (let i = 0; i < 2; i++) { const b = J.leg[i], e = i ? -1 : 1, t = i ? n.legR : n.legL, h = i ? n.shinR : n.shinL; p1.set(e * Y.HIP[0], Y.HIP[1], 0).applyMatrix4(B(b)); p2.set(e * Y.KNEE[0], Y.KNEE[1], Y.KNEE[2]).applyMatrix4(B(b)); p3.set(e * Y.ANK[0], Y.ANK[1], Y.ANK[2]).applyMatrix4(B(b + 1)); p3.sub(p2); p2.sub(p1); limb(t, qH, p2); qL.copy(qW); limb(h, qL, p3); }
   }
   const unbend = () => { const n = man.n, q = man.P || {}; for (const [k, s] of [['L', 'l'], ['R', 'r']]) { n['fore' + k].rotation.set(q[s + 'f'] || 0, 0, 0); n['leg' + k].rotation.set(q[s + 'l'] || 0, 0, 0); n['shin' + k].rotation.set(q[s + 's'] || 0, 0, 0); } };
 
@@ -106,7 +107,7 @@ if (vkYou.on) {
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, w = Math.sin(t * 1.3 + i * 2) * .008; hj.set(s * .105, 1.20, -.47).applyMatrix4(M_); p3.set(s * (.172 + w), 1.145, .185).applyMatrix4(M_); an.set(s * .168, .598, .325).applyMatrix4(M_); leg(i, hj, an, yaw + s * .16, 0, p3); }
     sleeves(H, yaw);
   }
-  function sleeves(H, yaw) { for (let k = 0; k < 2; k++) { const a = vkSeat.arms[k]; a.fore.visible = a.up.visible = false; H[k].grp.updateMatrixWorld(true); wrist.copy(a.fore.position).applyMatrix4(H[k].grp.matrixWorld); arm(k, wrist, H[k].on, yaw); } }
+  function sleeves(H, yaw) { for (let k = 0; k < 2; k++) { const a = vkSeat.arms[k]; a.fore.visible = a.up.visible = false; /* the hand hangs in the scene itself */ wrist.copy(a.fore.position).applyMatrix4(H[k].grp.matrix); arm(k, wrist, H[k].on, yaw); } }
   function cloud(H, dt) { /* he stands in the mist and sees himself fly past */
     show(1); u.uSit.value = 0; const e = VR.me.eye, rot = Math.atan2(VR.me.flat.x, VR.me.flat.z), d = wrap(rot - (D.yaw === undefined || !D.on ? rot : D.yaw)); if (D.yaw === undefined || !D.on) D.yaw = rot; else if (Math.abs(d) > .6) D.yaw = wrap(D.yaw + (d - Math.sign(d) * .6) * (1 - Math.exp(-dt * 6))); const yaw = D.yaw, off = offOf(), bx = Math.sin(yaw), bz = Math.cos(yaw), y = e.y - 1.62; upper(yaw, y, off, dt); hips.copy(chest); B(J.hip).copy(chest); B(J.sleigh).copy(ZERO);
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1; hj.set(s * Y.HIP[0], Y.HIP[1], 0).applyMatrix4(hips); an.set(s * .118, Y.ANK[1], .07).applyMatrix4(hips); leg(i, hj, an, yaw + s * .13, 0); } if (vkSeat.arms) sleeves(H, yaw); }

@@ -11,7 +11,7 @@ const state = { kn: 'JSON.stringify([G.mode, G.kids, G.kills, G.smashed || 0, Ma
 for (const id of which) {
   await VR.pack(id); VR.busy = false; VR.mode = 'doors'; VR.choose(id); Z(70, .05); if (id === 'fp') { VR.cur.test.win(1); Z(50, .05); }
   for (const view of ['first', 'god']) {
-    e(id === 'kn' ? 'K.x = -8.6; K.z = 1.2; G.snap = 1;' : 'K.x = 4.6; K.z = 6.6; G.snap = 1;'); VR.setPersp(view, true); home(); flatLook.yaw = 0; flatLook.pitch = view === 'god' ? -.9 : -.1; Z(20); e(calm[id]); Z(4);
+    /* away from the ice: there is nothing to pick up on it */ e(id === 'kn' ? view === 'god' ? 'K.x = 11; K.z = 4; G.snap = 1;' : 'K.x = -8.6; K.z = 1.2; G.snap = 1;' : 'K.x = 4.6; K.z = 6.6; G.snap = 1;'); VR.setPersp(view, true); home(); flatLook.yaw = 0; flatLook.pitch = view === 'god' ? -.9 : -.1; Z(20); e(calm[id]); Z(4);
     const was = e(state[id]), n0 = SN.thrown, l0 = SN.landed, met = {}; let worst = 0, taken = 0, low = 0;
     for (let k = 0; k < 30; k++) {
       const i = view === 'god' ? 1 : k & 1, a = k / 30 * Math.PI * 2, up = [-.1, .25, .6][k % 3], v = [2.5, 6, 10][(k * 7) % 3]; flatLook.yaw = a;

@@ -88,7 +88,7 @@ void main(){ vec3 p = position; int id = int(aB.x + .5); vDy = aD.rgb * aD.rgb *
   const eye = V(); let shed = 0;
   F.show = () => {
     const on = !!VR.im && !G.room && rich(); if (on && !F.root) F.make(); F.u.uF3.value = on ? 1 : 0; if (!F.root) return; F.root.visible = on; if (!on) return; eye.copy(VR.u.vrHead.value); F.u.uNearF.value = VR.persp === 'first' ? 1 : 0; const X = F.X; if (X.due(eye, VR.me.look)) X.sort(F.S, eye, VR.me.look);
-    { const t = F.tree, dx = eye.x - t.x, dz = eye.z - t.z, d = Math.hypot(dx, dz) + .01, far = Math.hypot(d, Math.max(eye.y - 6, 0)); F.u.uShed.value.y = clamp((far - 17) / 2.5); F.great.visible = far < 19.5; F.plain.visible = far > 17;
+    { const t = F.tree, dx = eye.x - t.x, dz = eye.z - t.z, d = Math.hypot(dx, dz) + .01, far = Math.hypot(d, Math.max(eye.y - 6, 0)); F.u.uShed.value.y = clamp((far - 26) / 2.5); F.great.visible = far < 28.5; F.plain.visible = far > 26; /* from the giant's place it is 20: bough by bough it costs him nothing, and the plain one looked like shelves */
       for (const m of F.close) { const c = m.userData.c; m.visible = Math.hypot(eye.x - c[0], Math.max(eye.y - 6, 0), eye.z - c[1]) < 6.8 && ((c[0] - t.x) * dx + (c[1] - t.z) * dz) / 2.6 / d > -.38; /* what is behind the trunk is hidden */ } }
     /* the great tree lets go of its snow, a little with every blow */
     const t = village.things[GREAT - 1], want = t && t.hp0 ? clamp(1 - t.hp / t.hp0) * .8 : 0; if (want < shed) shed = want; shed = Math.min(want, shed + .006); F.u.uShed.value.x = shed;
