@@ -3577,106 +3577,158 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
 /* ---------- The firs of the forest: real boughs under real snow ----------
    The flat game's firs are cards with holes, and its snow is those cards painted white. Here the shapes of 17_firs.js stand in their places, as
    high and as wide as before. The game keeps its own lists (where each tree stands, shakes, falls and shrinks); they are only read. When he has
-   gone a step, turned his head a little or a tree has moved, they are sorted anew into three crowds: close by with every sprig, a few steps off,
-   and far. What lies behind him is left out, and the nearest come first, so that little is painted twice. From one crowd to the next a tree
-   changes grain by grain. The cushions grow with the winter, and a tree that is struck lets go of some of them. PC only (tier high). */
-const vkF3 = { made: false, on: false, crowds: null, src: [], big: null, shade: null, u: { uFirT: { value: null }, uFirB: { value: null }, uFirE: { value: new T.Vector4(0, 0, 0, 0) }, uFirL: { value: new T.Vector4(5.4, 6.6, 13.5, 16) } } };
+   gone a step, turned his head a little or a tree has moved, they are sorted anew into four crowds, from close by with every sprig to the edge
+   of sight (VR.firs.Crowds). The cushions grow with the winter, and a tree that is struck lets go of some of them. PC only (tier high). */
+const vkF3 = { made: false, src: [], X: null, big: null, shade: null };
 {
-  const F = vkF3, UF = F.u, rich = () => VR.tier.id === 'high', H0 = 5.8, W0 = .29, SHAPE = { h: H0, w: W0, rows: 17, full: 7, seed: 3 };
+  const F = vkF3, FIR = VR.firs, rich = () => VR.tier.id === 'high', H0 = 5.8, W0 = .29, SHAPE = { h: H0, w: W0, rows: 17, full: 7, seed: 3 };
   /* height and width of the game's kinds against that shape */
   const KIND = { sprA: [5.8, .29], sprB: [4.6, .34], keep: [4, .37], giant: [10.5, .27], small: [1.5, .4] }; for (const k in KIND) { const [h, w] = KIND[k]; KIND[k] = [h / H0, h * w / (H0 * W0)]; }
-  const BIG = BIGTREE.h / H0;
+  const BIG = BIGTREE.h / H0, EXTRA = 120; /* the firs behind the last ones, first person only (fp/first.js) */
 
   /* --- how it is painted --- */
-  /* aI: its own number, how freely its boughs differ from the shape, how much has been shaken off, 1 if it carries candles at its tips (2: and has no far shape) */
-  const HEAD = 'attribute vec3 aC; attribute vec4 aB, aD, aI; varying vec3 vDy; varying vec2 vFd; uniform vec4 uFirE, uFirL;';
-  /* every tree turns, stretches and lifts its boughs a little differently; under snow they hang lower */
-  const bend = (snow, lod) => `float hb_ = fract(aB.y * 7.31 + aI.x * 13.7), hd_ = fract(hb_ * 5.7); vDy = aD.rgb * aD.rgb * 2.; vec3 fi_ = instanceMatrix[3].xyz; float sc_ = length(instanceMatrix[1].xyz);
-{ vec3 de_ = uFirE.xyz - fi_; de_.y = max(de_.y - 4.35 * sc_, 0.); float ds_ = length(de_) / max(sc_, .001), n2_ = 1. - smoothstep(uFirL.x, uFirL.y, ds_), f0_ = smoothstep(uFirL.z, uFirL.w, ds_) * step(aI.w, 1.5); vFd = ${['vec2(0., f0_)', 'vec2(max(n2_, f0_), 1.)', 'vec2(0., n2_)'][lod]}; }
-{ float ln_ = 1. + (hb_ - .55) * .34 * aI.y, tw_ = (hd_ - .5) * .46 * aI.y, k1_ = cos(tw_), k2_ = sin(tw_);
-${snow ? 'float g_ = smoothstep(aB.z, aB.z + .62, uSnow * 1.06) * (1. - min(aI.w, 1.) * smoothstep(.80, .90, aB.w)), of_ = smoothstep(hd_ * .86, hd_ * .86 + .14, aI.z); g_ *= 1. - smoothstep(.75, 1., of_); if (g_ < .012) transformed = aC = vec3(0., aB.x, 0.); transformed = mix(aC, transformed, g_); transformed.y -= of_ * of_ * 1.5;' : ''}
-transformed.xz *= ln_; transformed.y = aB.x + (transformed.y - aB.x) * mix(1., ln_, .7); transformed.y += dot(transformed.xz, transformed.xz) * (1. - uSnow * (1. - .5 * aI.z)) * .055 * aI.y; transformed.xz = vec2(transformed.x * k1_ - transformed.z * k2_, transformed.x * k2_ + transformed.z * k1_); }`.replace(/aC/g, snow ? 'cc_' : 'aC').replace('{ float ln_', snow ? '{ vec3 cc_ = aC; float ln_' : '{ float ln_');
-  const FHEAD = 'varying vec3 vDy; varying vec2 vFd; uniform float uNearF;', SIFT = '{ if (vFd.x > .001 || vFd.y < .999) { float ig_ = ign(gl_FragCoord.xy); if (ig_ < vFd.x || ig_ >= vFd.y) discard; } }';
-  /* what hangs right before his eyes gives way, so that he can stand under a fir and see its trunk */
-  const NEAR = 'if (uNearF > .5) { vec3 ne_ = vWP - cameraPosition; cov_ *= max(smoothstep(1.05, 1.85, length(ne_)), smoothstep(-.80, -1.20, ne_.y)); if (cov_ < .02) discard; }';
-  function f3mats() {
-    UF.uFirT.value = VR.firs.tile(); UF.uFirB.value = VR.firs.sprig(); const lam = o => new T.MeshLambertMaterial(o), far = { uniforms: UF, see: 1, sway: 1 }, NV = ' varying vec2 vNu; varying float vOu;', M_ = F.mats = {};
-    /* teeth of needles, a few steps off and far */
-    const teeth = lod => painted(lam({ side: T.DoubleSide }), { ...far, rim: .10, trans: .30, vHead: HEAD + NV, fHead: FHEAD + NV + ' uniform sampler2D uFirT;', vBody: bend(0, lod) + ' vNu = uv; vOu = aB.w;',
-      fColor: `${SIFT} ${lod ? NEAR : ''} { float t_ = ${lod ? 'texture2D(uFirT, vNu * 1.7).r' : '.45'}, up_ = gl_FrontFacing ? 1. : 0.; diffuseColor.rgb = vDy * mix(.40, 2.0, t_) * mix(.45, 1.1, up_); snow_ = up_ * smoothstep(.02, .30, uSnow) * (.16 + .5 * smoothstep(.35, .75, t_)) * smoothstep(.25, .9, vOu + t_ * .3) * .55; }`, fNormal: 'normal = normalize(vNormal);' });
-    M_.n0 = teeth(0); M_.n1 = teeth(1);
-    /* close by: the brushes. The only thing with holes, and no wider than a needle is long */
-    M_.n2 = painted(lam({ side: T.DoubleSide }), { ...far, leafy: 1, rim: .10, trans: .30, vHead: HEAD + NV, fHead: FHEAD.replace(' uniform float uNearF;', '') + NV + ' uniform sampler2D uFirB;', vBody: bend(0, 2) + ' vNu = uv; vOu = aB.w;',
+  const FU = { uFirT: { value: null }, uFirB: { value: null } };
+  function f3mats(u) {
+    Object.assign(FU, u); FU.uFirT.value = FIR.tile(); FU.uFirB.value = FIR.sprig(); const NV = ' varying vec2 vNu; varying float vOu;', SIFT = FIR.sift('ign(gl_FragCoord.xy)'), M_ = F.mats = {}, make = (name, side, o) => { const m = painted(new T.MeshLambertMaterial({ side }), { uniforms: FU, see: 1, sway: 1, trans: .30, ...o }); m.name = 'fir ' + name; return M_[name] = m; };
+    const body = l => `vec3 p = transformed; ${FIR.bend(l, { snow: 'uSnow', near: 'uNearF' })} transformed = p; vNu = uv; vOu = aB.w;`, vHead = FIR.HEAD + NV + ' uniform float uNearF;', fHead = FIR.FHEAD + NV;
+    /* snow close by has a grain */
+    const GRAIN = '{ float n1_ = texture2D(uNoise, vWP.xz * .9 + vWP.y * .7).g, n2_ = texture2D(uNoise, vWP.xz * 3.1 - vWP.y * 2.3).b; diffuseColor.rgb = vDy * (.86 + .18 * n1_ + .12 * n2_); }', LUMPS = '{ vec2 q1_ = texture2D(uNoise, vWP.xz * .83 + vWP.y * vec2(.61, -.37)).gb - .5, q2_ = texture2D(uNoise, vWP.xz * 3.7 + vWP.y * vec2(-2.9, 2.3)).gb - .5; normal = normalize(normal + mat3(viewMatrix) * vec3(q1_.x * .55 + q2_.x * .42, 0., q1_.y * .55 + q2_.y * .42)); }';
+    /* needles: grey, with a dusting on what looks up */
+    const teeth = t => `{ float t_ = ${t}, up_ = gl_FrontFacing ? 1. : 0.; diffuseColor.rgb = vDy * mix(.40, 2.0, t_) * mix(.45, 1.1, up_); snow_ = up_ * smoothstep(.02, .30, uSnow) * (.16 + .5 * smoothstep(.35, .75, t_)) * smoothstep(.25, .9, vOu + t_ * .3) * .55; }`;
+    /* close by: the brushes are the only thing with holes, and no wider than a needle is long */
+    make('sprigs', T.DoubleSide, { leafy: 1, rim: .10, vHead, fHead: fHead + ' uniform sampler2D uFirB;', vBody: body(0),
       fColor: `${SIFT} { vec4 t_ = texture2D(uFirB, vNu); float a_ = (t_.a - .40) / max(fwidth(t_.a), .0001) + .5; if (a_ <= .02) discard; cov_ *= clamp(a_, 0., 1.); float l_ = t_.r / max(t_.a, .2), up_ = clamp(normalize(vWN).y * .6 + .55, 0., 1.); diffuseColor.rgb = vDy * mix(.25, 2.1, l_); snow_ = smoothstep(.02, .30, uSnow) * smoothstep(.45, .95, l_) * up_ * .30; }`, fNormal: 'normal = normalize(vNormal);' });
-    /* snow. Close by it has a grain, and here and there a crystal that flashes as the head moves */
-    const snow = lod => painted(lam({}), { ...far, rim: .16, tint: .2, vHead: HEAD, fHead: FHEAD, vBody: bend(1, lod),
-      fColor: lod ? `${SIFT} ${NEAR} { float n1_ = texture2D(uNoise, vWP.xz * .9 + vWP.y * .7).g, n2_ = texture2D(uNoise, vWP.xz * 3.1 - vWP.y * 2.3).b; diffuseColor.rgb = vDy * (.86 + .18 * n1_ + .12 * n2_); }` : `${SIFT} diffuseColor.rgb = vDy * .98;`,
-      ...(lod ? { fNormal: '{ vec2 q1_ = texture2D(uNoise, vWP.xz * .83 + vWP.y * vec2(.61, -.37)).gb - .5, q2_ = texture2D(uNoise, vWP.xz * 3.7 + vWP.y * vec2(-2.9, 2.3)).gb - .5; normal = normalize(normal + mat3(viewMatrix) * vec3(q1_.x * .55 + q2_.x * .42, 0., q1_.y * .55 + q2_.y * .42)); }' } : {}) });
-    M_.s0 = snow(0); M_.s1 = snow(1); M_.s2 = snow(2); for (const k in M_) { M_[k].name = 'fir ' + k; M_[k].alphaToCoverage = k[1] !== '0'; }
+    make('snow', T.FrontSide, { rim: .16, tint: .2, vHead, fHead, vBody: body(0), fColor: SIFT + GRAIN, fNormal: LUMPS });
+    /* a few steps off, far, farthest: needles and snow in one. The inner side of a cushion is never seen */
+    make('mid', T.DoubleSide, { rim: .12, vHead, fHead: fHead + ' uniform sampler2D uFirT;', vBody: body(1), fColor: `${SIFT} if (vSn > .5) { if (!gl_FrontFacing) discard; ${GRAIN} } else ${teeth('texture2D(uFirT, vNu * 1.7).r')}`, fNormal: `normal = normalize(vNormal); if (vSn > .5) ${LUMPS}` });
+    for (const l of [2, 3]) make(['', '', 'far', 'last'][l], T.DoubleSide, { rim: .12, vHead, fHead, vBody: body(l), fColor: `${SIFT} if (vSn > .5) { if (!gl_FrontFacing) discard; diffuseColor.rgb = vDy * .98; } else ${teeth('.45')}`, fNormal: 'normal = normalize(vNormal);' });
+    for (const k in M_) M_[k].alphaToCoverage = k === 'sprigs'; return M_;
   }
 
   /* --- the game plants its forest as always; its dice fall as they always did. Only what holds the candles moves to the tips of the new boughs --- */
   let busy = false, geos = null, bigG = null;
-  const tipsOf = kind => { const [h, w] = KIND[kind]; return geos[1].boughs.map(b => { const p = VR.firs.spine(b, .955, [0, 0, 0]); return [p[0] * w, p[1] * h, p[2] * w]; }); };
+  const tipsOf = kind => { const [h, w] = KIND[kind]; return geos.near.boughs.map(b => { const p = FIR.spine(b, .955, [0, 0, 0]); return [p[0] * w, p[1] * h, p[2] * w]; }); };
   { const s0 = spruce; spruce = function (B, x, y, z, h, o) { const tips = s0(B, x, y, z, h, o); if (!busy) return tips;
       if (h === 4) { const L = tipsOf('keep'), used = new Set(); return tips.map(q => { let b = -1, bd = 1e9; L.forEach((p, i) => { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 * 2 + (p[2] - q[2]) ** 2; if (d < bd && !used.has(i)) { bd = d; b = i; } }); used.add(b); return b < 0 ? q : [...L[b], q[3]]; }); }
-      if (h === BIGTREE.h) { const s = { h: H0, w: .34, low: .07, rows: 24, full: 12, few: 5, seed: 8, load: .86, tips: tips.map(q => [q[0] / BIG, q[1] / BIG, q[2] / BIG, q[3]]) }; bigG = [null, VR.firs.tree({ ...s, lod: 1 }), VR.firs.tree({ ...s, lod: 2 })]; delete B.b.fir; }
+      if (h === BIGTREE.h) { const s = { h: H0, w: .34, low: .07, rows: 24, full: 12, few: 5, seed: 8, load: .86, tips: tips.map(q => [q[0] / BIG, q[1] / BIG, q[2] / BIG, q[3]]) }; bigG = { near: FIR.tree({ ...s, lod: 2 }), mid: FIR.tree({ ...s, lod: 1, one: 1 }) }; delete B.b.fir; }
       return tips; }; }
-  { const b0 = buildForest; buildForest = function () { busy = rich(); if (busy) geos = [0, 1, 2].map(lod => VR.firs.tree({ ...SHAPE, lod })); b0(); busy = false; if (rich()) f3setup(); }; }
+  { const b0 = buildForest; buildForest = function () { busy = rich(); if (busy) geos = { near: FIR.tree({ ...SHAPE, lod: 2 }), mid: FIR.tree({ ...SHAPE, lod: 1, one: 1 }), far: FIR.tree({ ...SHAPE, lod: 0, one: 1 }), last: FIR.tree({ ...SHAPE, lod: 3, one: 1 }) }; b0(); busy = false; if (rich()) f3setup(); }; }
 
   /* --- the crowds --- */
-  const EXTRA = 120; /* the firs behind the last ones, first person only (fp/first.js) */
-  function f3crowd(name, geo, mat, C) { const g = new T.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.index = geo.index; g.setAttribute('aI', C.a); const m = new T.InstancedMesh(g, mat, 1); m.instanceMatrix = C.m; m.count = 0; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.vkR = -1; m.userData.vk = 1; m.name = name; return m; }
-  const slots = n => { const C = { m: new T.InstancedBufferAttribute(new Float32Array(n * 16), 16), a: new T.InstancedBufferAttribute(new Float32Array(n * 4), 4), n: 0, max: n, all: [] }; C.m.setUsage(T.DynamicDrawUsage); C.a.setUsage(T.DynamicDrawUsage); return C; };
   function f3setup() {
-    const sc = forest.scene; f3mats(); const own = new Set(); let total = EXTRA;
-    for (const k in KIND) { const m = k === 'small' ? sc.children.find(o => o.isInstancedMesh && o.material === M.fir && !own.has(o)) : forest.sets[k].find(o => o.material === M.fir); if (!m) { console.warn('VR: no firs of the kind', k); continue; } own.add(m); m.layers.set(9); m.userData.vk = 1; m.castShadow = false; const n = m.instanceMatrix.count, at = new Array(n).fill(null); for (const L of [forest.trees, forest.keep]) for (const t of L) if (t.kind === k) at[t.i] = t; F.src.push({ k, m, n, h: KIND[k][0], w: KIND[k][1], at, vary: k === 'keep' ? 0 : 1, dress: k === 'keep' ? 1 : 0 }); total += n; }
-    const G_ = F.crowds = [0, 1, 2].map(l => { const C = slots(l === 2 ? 40 : total); C.all = [f3crowd('fir snow ' + l, geos[l].snow, F.mats['s' + l], C), f3crowd('fir needles ' + l, geos[l].needles, F.mats['n' + l], C)]; C.snow = C.all[0]; for (const m of C.all) sc.add(m); return C; });
-    /* one far shape throws the shadows of all */
-    { const C = F.shade = slots(total), g = new T.BufferGeometry(), a = geos[0].needles, b = geos[0].snow, P = new Float32Array(a.attributes.position.array.length + b.attributes.position.array.length), n = a.attributes.position.count, I = new Uint32Array(a.index.count + b.index.count); P.set(a.attributes.position.array); P.set(b.attributes.position.array, n * 3); I.set(a.index.array); for (let i = 0; i < b.index.count; i++) I[a.index.count + i] = b.index.array[i] + n; g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(new T.BufferAttribute(I, 1)); const m = new T.InstancedMesh(g, M.fir, 1); m.instanceMatrix = C.m; m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false; m.layers.set(10); m.matrixAutoUpdate = false; m.userData.vkR = -1; m.userData.vk = 1; m.name = 'fir shade'; C.all = [m]; sc.add(m); }
+    const sc = forest.scene; let total = EXTRA; for (const k in KIND) { const m = k === 'small' ? sc.children.find(o => o.isInstancedMesh && o.material === M.fir && !F.src.some(q => q.m === o)) : forest.sets[k].find(o => o.material === M.fir); if (!m) { console.warn('VR: no firs of the kind', k); continue; }
+      m.layers.set(9); m.userData.vk = 1; m.castShadow = false; const list = new Array(m.instanceMatrix.count).fill(null); for (const L of [forest.trees, forest.keep]) for (const t of L) if (t.kind === k) list[t.i] = t; F.src.push({ m, A: m.instanceMatrix.array, n: 0, h: KIND[k][0], w: KIND[k][1], at: i => list[i], vary: k === 'keep' ? 0 : 1, dress: k === 'keep' ? 1 : 0 }); total += m.instanceMatrix.count; }
+    const X = F.X = new FIR.Crowds(total, [40, total, total, total]), P = f3mats(X.u), G_ = geos, L = X.L;
+    X.mesh('fir snow, near', G_.near.snow, P.snow, L[0]); X.mesh('fir sprigs, near', G_.near.needles, P.sprigs, L[0]); X.mesh('firs', G_.mid.all, P.mid, L[1]); X.mesh('firs, far', G_.far.all, P.far, L[2]); X.mesh('firs, farthest', G_.last.all, P.last, L[3]); for (const C of L) for (const m of C.all) sc.add(m);
+    /* the plainest shape throws the shadows of all */
+    { const C = F.shade = X.slots(total), g = new T.BufferGeometry(); g.setAttribute('position', G_.far.all.attributes.position); g.index = G_.far.all.index; const m = new T.InstancedMesh(g, M.fir, 1); m.instanceMatrix = C.m; m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false; m.layers.set(10); m.matrixAutoUpdate = false; m.userData.vkR = -1; m.userData.vk = 1; m.name = 'fir shade'; C.all = [m]; sc.add(m); }
     /* the tree in the camp: its own shape, with a bough under every candle */
-    { const p = forest.big.position, at = mat4(p.x, p.y, p.z, 0, 0, 0, BIG); F.big = [1, 2].map(l => { const C = slots(1); at.toArray(C.m.array, 0); C.a.setXYZW(0, 0, 0, 0, 2); C.all = [f3crowd('camp fir snow', bigG[l].snow, F.mats['s' + l], C), f3crowd('camp fir', bigG[l].needles, F.mats['n' + l], C)]; C.snow = C.all[0]; for (const m of C.all) { m.count = 1; sc.add(m); } return C; }); F.bigAt = p; F.big[0].all[1].castShadow = F.big[0].all[0].castShadow = true; }
-    F.key = new Float32Array(total); F.idx = new Uint16Array(total); F.what = new Uint16Array(total); F.made = true; geos = bigG = null;
+    { const p = F.bigAt = forest.big.position, C = F.big = X.slots(1); mat4(p.x, p.y, p.z, 0, 0, 0, BIG).toArray(C.m.array, 0); C.a.setXYZW(0, 0, 0, 0, 2); X.mesh('camp fir snow, near', bigG.near.snow, P.snow, C); X.mesh('camp fir sprigs', bigG.near.needles, P.sprigs, C); X.mesh('camp fir', bigG.mid.all, P.mid, C).castShadow = true; for (const m of C.all) { m.count = 1; sc.add(m); } }
+    F.made = true; geos = bigG = null;
   }
 
   /* --- sorted anew --- */
-  const eye = V(), dir = V(), was = { eye: V(1e9, 0, 0), dir: V(), ver: -1, persp: '', x: 1e9, z: 1e9, snow: -1, s: 0 }; let more = null, moreN = 0;
-  /* the ring of firs behind the last ones is laid out by fp/first.js. It joins the far crowd */
-  const ring = () => { if (more) return; const g = forest.sets.giant.find(o => o.userData.vk === 1); for (const o of forest.scene.children) if (o.name === 'far firs' && o.geometry === g.geometry) { more = new Float32Array(o.instanceMatrix.array); moreN = Math.min(o.count, EXTRA); o.layers.set(9); o.visible = false; } };
-  function f3sort(o) {
-    const first = VR.persp === 'first', im = !!VR.im; eye.copy(VR.u.vrHead.value); if (im) dir.copy(VR.me.look); else dir.set(0, 0, 0); UF.uFirE.value.set(eye.x, eye.y, eye.z, 0); if (first) ring(); let ver = 0; for (const q of F.src) ver += q.m.instanceMatrix.version;
-    const S = o.s * VR.wide; if (!F.dirty && ver === was.ver && was.persp === VR.persp && Math.abs(S - was.s) < .2 && eye.distanceToSquared(was.eye) < .5 && (!im || dir.dot(was.dir) > .982) && (im || Math.abs(o.x - was.x) + Math.abs(o.z - was.z) < .4)) return;
-    F.dirty = false; was.ver = ver; was.persp = VR.persp; was.s = S; was.eye.copy(eye); was.dir.copy(dir); was.x = o.x; was.z = o.z;
-    const hx = first ? 60 : WIN.x * S, hz = first ? 60 : WIN.z * S, c = Math.cos(o.yaw), s = Math.sin(o.yaw), L = UF.uFirL.value, key = F.key, idx = F.idx, what = F.what, sx = sun.target.position.x, sz = sun.target.position.z, SH = F.shade, SM = SH.m.array; let n = 0, sn = 0;
-    /* what is seen at all: the way to its middle, how far, and where it is kept (which list, which one) */
-    for (let e = 0; e < F.src.length + (first && more ? 1 : 0); e++) { const q = F.src[e], A = q ? q.m.instanceMatrix.array : more, N = q ? q.m.count : moreN, h = q ? q.h : KIND.giant[0], w = q ? q.w : KIND.giant[1];
-      for (let i = 0; i < N; i++) { const j = i * 16, k = Math.hypot(A[j + 4], A[j + 5], A[j + 6]) * h; if (k < .004) continue; const x = A[j + 12], y = A[j + 13], z = A[j + 14];
-        if (q && sn < SH.max && Math.abs(x - sx) < 29 && Math.abs(z - sz) < 29) { const u = sn++ * 16; for (let f = 0; f < 4; f++) { SM[u + f] = A[j + f] * w; SM[u + 4 + f] = A[j + 4 + f] * h; SM[u + 8 + f] = A[j + 8 + f] * w; SM[u + 12 + f] = A[j + 12 + f]; } }
-        const X = x - o.x, Z = z - o.z, r = 3.4 * k; if (Math.abs(X * c - Z * s) > hx + r || Math.abs(X * s + Z * c) > hz + r) continue; const ex = x - eye.x, ez = z - eye.z, ey = y + 2.9 * k - eye.y; if (im) { const D = Math.sqrt(ex * ex + ey * ey + ez * ez); if (D > r * 1.6) { const a = (ex * dir.x + ey * dir.y + ez * dir.z) / D; /* 74 degrees and its own width */ if (a < .275 - r / D) continue; } }
-        const dy = Math.max(eye.y - y - 4.35 * k, 0); key[n] = Math.sqrt(ex * ex + ez * ez + dy * dy); what[n] = e * 512 + i; idx[n] = n; n++; } }
-    const U_ = idx.subarray(0, n); U_.sort((a, b) => key[a] - key[b]); const G_ = F.crowds, slack = .85; for (const C of G_) C.n = 0;
-    for (let u = 0; u < n; u++) { const t = U_[u], e = what[t] >> 9, i = what[t] & 511, q = F.src[e], A = q ? q.m.instanceMatrix.array : more, h = q ? q.h : KIND.giant[0], w = q ? q.w : KIND.giant[1], j = i * 16, k = Math.hypot(A[j + 4], A[j + 5], A[j + 6]) * h, d = key[t] / k, m = slack / k, tr = q && q.at[i], x = A[j + 12], z = A[j + 14];
-      for (let l = 0; l < 3; l++) { if (l === 2 ? d > L.y + m : l === 1 ? d < L.x - m || d > L.w + m : d < L.z - m) continue; const C = G_[l]; if (C.n >= C.max) continue; const B = C.m.array, v = C.n * 16, a = C.a.array, b = C.n * 4; for (let f = 0; f < 4; f++) { B[v + f] = A[j + f] * w; B[v + 4 + f] = A[j + 4 + f] * h; B[v + 8 + f] = A[j + 8 + f] * w; B[v + 12 + f] = A[j + 12 + f]; } B[v + 3] = B[v + 7] = B[v + 11] = 0; B[v + 15] = 1;
-        /* its number comes from where it is planted: a falling tree must not change its boughs */
-        const n1 = Math.sin((tr ? tr.x : x) * 12.9898 + (tr ? tr.z : z) * 78.233) * 43758.5; a[b] = n1 - Math.floor(n1); a[b + 1] = q ? q.vary : 1; a[b + 2] = tr ? tr.vkShed || 0 : 0; a[b + 3] = q ? q.dress : 0; C.n++; } }
-    SH.n = sn; for (const C of [...G_, SH]) { for (const m of C.all) m.count = C.n; for (const A of C === SH ? [C.m] : [C.m, C.a]) { A.clearUpdateRanges(); A.addUpdateRange(0, Math.max(1, C.n) * A.itemSize); A.needsUpdate = true; } }
+  const eye = V(); let ver0 = -1, view0 = '', wx = 1e9, wz = 1e9, ws = 0, more = null; const lists = [];
+  /* the ring of firs behind the last ones is laid out by fp/first.js. It joins the crowd */
+  const ring = () => { const g = forest.sets.giant.find(o => o.userData.vk === 1).geometry; for (const o of forest.scene.children) if (o.name === 'far firs' && o.geometry === g) { more = { A: new Float32Array(o.instanceMatrix.array), n: Math.min(o.count, EXTRA), h: KIND.giant[0], w: KIND.giant[1], vary: 1 }; o.layers.set(9); o.visible = false; } };
+  function f3show(o) {
+    const X = F.X, first = VR.persp === 'first', dir = VR.im ? VR.me.look : null, S = o.s * VR.wide, sx = sun.target.position.x, sz = sun.target.position.z; eye.copy(VR.u.vrHead.value); if (first && !more) ring(); let ver = 0; for (const q of F.src) { q.n = q.m.count; ver += q.m.instanceMatrix.version; }
+    const moved = ver !== ver0 || F.dirty, turned = X.due(eye, dir) || view0 !== VR.persp || Math.abs(S - ws) > .2 || (!dir && Math.abs(o.x - wx) + Math.abs(o.z - wz) > .4);
+    if (moved || turned) { ver0 = ver; F.dirty = false; view0 = VR.persp; ws = S; wx = o.x; wz = o.z; const hx = first ? 60 : WIN.x * S, hz = first ? 60 : WIN.z * S, c = Math.cos(o.yaw), s = Math.sin(o.yaw); lists.length = 0; lists.push(...F.src); if (first && more) lists.push(more); X.sort(lists, eye, dir, (x, z, r) => { x -= o.x; z -= o.z; return Math.abs(x * c - z * s) < hx + r && Math.abs(x * s + z * c) < hz + r; }); }
+    if (moved || Math.abs(sx - F.sx) + Math.abs(sz - F.sz) > 1.5) { F.sx = sx; F.sz = sz; const C = F.shade, B = C.m.array; C.n = 0; for (const q of F.src) for (let i = 0; i < q.n; i++) { const j = i * 16, A = q.A; if (Math.abs(A[j + 12] - sx) > 29 || Math.abs(A[j + 14] - sz) > 29 || Math.abs(A[j + 4]) + Math.abs(A[j + 5]) + Math.abs(A[j + 6]) < .004) continue; const v = C.n++ * 16; for (let f = 0; f < 3; f++) { B[v + f] = A[j + f] * q.w; B[v + 4 + f] = A[j + 4 + f] * q.h; B[v + 8 + f] = A[j + 8 + f] * q.w; B[v + 12 + f] = A[j + 12 + f]; } B[v + 15] = 1; } C.a.clearUpdateRanges(); X.send(C); }
+    const snow = U.uSnow.value > .02; X.L[0].all[0].visible = snow && X.L[0].n > 0;
+    { const p = F.bigAt, y = Math.max(eye.y - p.y - 4.35 * BIG, 0), d = Math.hypot(eye.x - p.x, y, eye.z - p.z) / BIG, E = X.u.uFirL.value, [a, b, c] = F.big.all; b.visible = d < E.y + .1; a.visible = snow && b.visible; c.visible = d > E.x - .1; }
   }
-  function f3show(o) { const w = U.uSnow.value, snow = w > .02; f3sort(o); for (const C of F.crowds) { for (const m of C.all) m.visible = C.n > 0; if (!snow) C.snow.visible = false; } F.shade.all[0].visible = F.shade.n > 0;
-    { const p = F.bigAt, x = eye.x - p.x, z = eye.z - p.z, y = Math.max(eye.y - p.y - 4.35 * BIG, 0), d = Math.sqrt(x * x + y * y + z * z) / BIG, L = UF.uFirL.value, [a, b] = F.big; for (const m of a.all) m.visible = d > L.x - .1; for (const m of b.all) m.visible = d < L.y + .1; if (!snow) a.snow.visible = b.snow.visible = false; } }
   { const c0 = vkCull; vkCull = function (o, scene) { c0(o, scene); if (F.made && scene === forest.scene) f3show(o); }; }
 
   /* --- a tree that is struck lets go of its snow: some with every blow, the rest as it falls --- */
-  const puff = V(); const white_ = 0xe8f0ff;
-  function f3drop(t, n, r) { if (U.uSnow.value < .25) return; for (let i = 0; i < n; i++) { const a = MR(TAU), q = MR(.25, r), y = MR(1.2, 3.6) * t.s; puff.set(t.x + Math.cos(a) * q, t.y + y, t.z + Math.sin(a) * q); Bits.burst(2, puff, 3, .5, { s: .055, t: 1.5, c: white_, spread: .16 }); } }
+  const puff = V();
+  function f3drop(t, n, r) { if (U.uSnow.value < .25) return; for (let i = 0; i < n; i++) { const a = MR(TAU), q = MR(.25, r), y = MR(1.2, 3.6) * t.s; puff.set(t.x + Math.cos(a) * q, t.y + y, t.z + Math.sin(a) * q); Bits.burst(2, puff, 3, .5, { s: .055, t: 1.5, c: 0xe8f0ff, spread: .16 }); } }
   { const s0 = stepTrees; stepTrees = function (dt) { s0(dt); if (!F.made) return;
-      for (const t of forest.trees) { if (t.kind[0] !== 's') continue; if (!t.st && t.hp === TUNE.chops && !t.vkShed) { t.vkHp = t.hp; continue; }
-        if (!t.st && t.hp === TUNE.chops) { t.vkShed = 0; t.vkHp = t.hp; F.dirty = true; continue; } /* a new evening */
+      for (const t of forest.trees) { if (t.kind[0] !== 's') continue; if (!t.st && t.hp === TUNE.chops) { t.vkHp = t.hp; if (t.vkShed) { t.vkShed = 0; F.dirty = true; } continue; }
         if (t.vkHp !== t.hp && !t.st) { t.vkHp = t.hp; f3drop(t, 9, 1.5 * t.s); } const want = t.st ? 1 : Math.min(.62, (TUNE.chops - t.hp) * .13), k = t.vkShed || 0; if (k < want) { t.vkShed = Math.min(want, k + dt * (t.st ? 1.1 : .42)); F.dirty = true; } } }; }
 
   /* the old sprays of needles on the nearest trees are not needed any more */
   const calm = () => { const L = vkW2.all, i = L.findIndex(m => m.name === 'w2 needles'); if (i >= 0) { L[i].removeFromParent(); L.splice(i, 1); } };
   { const P = vkFirst.by.play, e0 = P.enter; P.enter = () => { e0(); if (F.made) { calm(); F.dirty = true; } }; }
-  vkFirst.early.push(w => { if (w !== 'wood' || !F.made) return []; for (const C of [...F.crowds, F.shade]) for (const m of C.all) if (!m.count) m.count = 1; return []; });
+  /* each shader is drawn once before play, so nothing may be empty then */
+  vkFirst.early.push(w => { if (w === 'wood' && F.made) for (const C of [...F.X.L, F.shade]) for (const m of C.all) { if (!m.count) m.count = 1; m.visible = true; } return []; });
+}
+
+/* ---------- Snow that lies on the ground and on things in the forest ----------
+   Drifts: the wind (it goes the way the ripples of the ground run) has piled the snow behind trunks and stones and into long low dunes with a
+   crest and a steep lee side. They are bent to the ground as it is drawn and painted with the ground's own shader, so where one ends nobody
+   can say. Caps: blankets on the two roofs, pillows on stones, posts, the rail and the holly, clumps along the garlands. All of it is one still
+   mesh, one draw, and grows with the winter. It takes the place of the old flat lenses. PC only (tier high). */
+{
+  const FIR = VR.firs, F = vkF3, rich = () => VR.tier.id === 'high', WX = .894, WZ = .447;
+  const B = { P: [], N: [], H: [], I: [], n: 0 }; let q = null, GP = null, gN = 0, gS = 0;
+  /* the ground, straight from its mesh */
+  const high = (x, z) => { const u = (x + 62) / gS, v = (z + 62) / gS, i = Math.min(gN - 2, Math.max(0, u | 0)), j = Math.min(gN - 2, Math.max(0, v | 0)), a = u - i, b = v - j, k = j * gN + i, h = n => GP[n * 3 + 1]; return a + b < 1 ? h(k) + (h(k + 1) - h(k)) * a + (h(k + gN) - h(k)) * b : h(k + gN + 1) + (h(k + gN) - h(k + gN + 1)) * (1 - a) + (h(k + 1) - h(k + gN + 1)) * (1 - b); };
+  /* one corner. h: how high the snow stands there, on: 1 if it lies on the ground (which itself rises under the snow), lee: how much it lies in the wind's shadow, from: the Christmas it needs */
+  const put = (x, y, z, nx, ny, nz, h, on, lee = 0, from = 0) => { const l = Math.hypot(nx, ny, nz) || 1; B.P.push(x, y, z); B.N.push(nx / l, ny / l, nz / l); B.H.push(h, on, lee, from); return B.n++; };
+  /* a piece of ground raised by f(u, v): u with the wind, v across it. grid: list of [u, v] with wide corners in rows of n */
+  function rise(x0, z0, pts, n, f, closed) {
+    const base = B.n, e = .05, at = (u, v) => [x0 + WX * u - WZ * v, z0 + WZ * u + WX * v]; for (const [u, v] of pts) { const [x, z] = at(u, v), h = f(u, v), hu = (f(u + e, v) - f(u - e, v)) / (2 * e), hv = (f(u, v + e) - f(u, v - e)) / (2 * e), gx = (high(x + .3, z) - high(x - .3, z)) / .6, gz = (high(x, z + .3) - high(x, z - .3)) / .6; put(x, high(x, z) - .035, z, -gx - (hu * WX - hv * WZ), 1, -gz - (hu * WZ + hv * WX), h, 1, cl(hu * -1.5) * ss_(.02, .1, h)); }
+    const m = pts.length / n; for (let j = 0; j + 1 < m; j++) for (let i = 0; i + (closed ? 0 : 1) < n; i++) { const a = base + j * n + i, b = base + j * n + (i + 1) % n, c = a + n, d = b + n; B.I.push(a, b, c, b, d, c); } }
+  const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ss_ = (a, b, v) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); }, nz_ = FIR.vn;
+  /* round a trunk or a stone of radius r: hollow close to it, a ridge to windward, a long tail behind */
+  function foot(x, z, r, H) {
+    const s = q(90), L = 1.15 + r * 1.6 + H * 1.4, T_ = L * q(1.5, 2.1), pts = [], n = 24, R_ = a => { const c = Math.cos(a) * .5 + .5; return mix(L, T_, c * c); }; for (const k of [.10, .22, .36, .52, .70, .86, 1.0]) for (let i = 0; i < n; i++) { const a = i / n * TAU, l = Math.max(R_(a) * k, r * .55); pts.push([Math.cos(a) * l, Math.sin(a) * l]); }
+    rise(x, z, pts, n, (u, v) => { const d = Math.hypot(u, v), a = Math.atan2(v, u), E = 1 - ss_(.55, 1, d / R_(a)), w = nz_(u * 1.7 + s, v * 1.7), m = Math.exp(-((d - r * 1.3) ** 2) / .30) * .55, front = Math.exp(-((d - r - .62) ** 2) / .07) * ss_(.15, -.55, u / (d + .01)) * .75, tail = Math.exp(-(v * v) / (.05 + r * r * .8 + .03 * Math.max(u, 0))) * ss_(r * .4, r + .55, u) * .95, well = Math.exp(-((d - r * .8) ** 2) / .03) * .30 * ss_(.4, -.4, u / (d + .01)); return Math.max(0, H * E * (m + front + tail - well) * (.72 + .56 * w)); }, true); }
+  /* a dune: up gently, over a bent crest, down steeply */
+  function dune(x, z, L, W, H) {
+    const s = q(90), nu = 19, nv = 12, pts = [], US = [-1, -.84, -.66, -.46, -.26, -.08, .08, .18, .26, .32, .37, .42, .47, .53, .60, .68, .78, .89, 1]; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) pts.push([US[i] * L / 2, (.5 - j / (nv - 1)) * W]);
+    const horn = q(.25, .6), turn = q(-.35, .35), two = q(.35, .8); rise(x, z, pts, nu, (u, v) => { const a = u / L * 2, b = v / W * 2, w = nz_(u * 1.3 + s, v * 1.9), c = .22 + horn * b * b * .5 + turn * b + (w - .5) * .18, up = Math.pow(ss_(-1, c, a), 1.35), dn = 1 - ss_(c, c + .20, a), E = Math.pow(Math.max(0, 1 - b * b), 1.4) * ss_(1, .72, a) * ss_(-1, -.72, a), r2 = .22 * two * Math.max(0, Math.sin((a * 2.1 + b * .7 + s) * 3.1)) * ss_(-.9, -.4, a) * dn; return Math.max(0, H * E * ((a < c ? up : dn) + r2) * (.74 + .5 * w)); }); }
+  /* a blanket on a flat thing. M: where it lies, w by d, T: how thick. rim: how round its edge is. gone(X, Z): 0 where it has slid off */
+  const _p = V(), _nn = V(), _k = new T.Matrix3();
+  function blanket(M_, w, d, th, nx, nz, o = {}) {
+    const r = Math.min(o.rim || th * .9, w * .45, d * .45), line = (n, L) => { const a = [0, r * .10, r * .34, r * .72]; for (let i = 0; i <= n; i++) a.push(r + (L - 2 * r) * i / n); a.push(L - r * .72, L - r * .34, L - r * .10, L); return a.map(v => v - L / 2); }, X = line(nx, w), Z = line(nz, d), s = q(90), base = B.n, c1 = v => { v = cl(v / r); return Math.sqrt(1 - (1 - v) * (1 - v)); };
+    const H = (x, z) => { const g = o.gone ? o.gone(x, z) : 1; return th * c1(w / 2 - Math.abs(x)) * c1(d / 2 - Math.abs(z)) * g * (.70 + .62 * nz_(x * 1.5 + s, z * 1.5)); }, e = .02; for (const z of Z) for (const x of X) { const jx = (nz_(z * 2.3 + s, 4.4) - .5) * th * .8 * Math.abs(x / w * 2) ** 8 * Math.sign(x), jz = (nz_(x * 2.3 + s, 8.8) - .5) * th * .9 * Math.abs(z / d * 2) ** 8 * Math.sign(z), h = H(x, z); _p.set(x + jx, 0, z + jz).applyMatrix4(M_); _nn.set(-(H(x + e, z) - H(x - e, z)) / (2 * e), 1, -(H(x, z + e) - H(x, z - e)) / (2 * e)).applyMatrix3(_k.getNormalMatrix(M_)); put(_p.x, _p.y - .006, _p.z, _nn.x, _nn.y, _nn.z, h, 0); }
+    const n = X.length; for (let j = 0; j + 1 < Z.length; j++) for (let i = 0; i + 1 < n; i++) { const a = base + j * n + i, b = a + 1, c = a + n, d_ = c + 1; B.I.push(a, c, b, b, c, d_); } }
+  /* a pillow: round, its rim hanging a little, dark underneath. under: closed below, for things seen from there */
+  function pillow(x, y, z, r, th, o = {}) { const base = B.n, s = q(90), n = o.n || 14, K_ = o.under ? [[0, -.10], [.7, -.16], [1, -.02], [.97, .30], [.80, .68], [.50, .92], [0, 1]] : [[1, -.02], [.985, .32], [.88, .64], [.62, .90], [.3, 1], [0, 1.02]], sag = o.sag === undefined ? .5 : o.sag, stretch = o.long || 1, tr = o.turn || 0, ct = Math.cos(tr), st = Math.sin(tr);
+    for (const [k, h] of K_) for (let i = 0; i < n; i++) { const a = i / n * TAU, w = .82 + .36 * nz_(Math.cos(a) * 1.3 + s, Math.sin(a) * 1.3 + s), X = Math.cos(a) * r * k * w * stretch, Z = Math.sin(a) * r * k * w, up = Math.max(0, h) * th * (.8 + .4 * nz_(X * 5 + s, Z * 5)), y0 = y - sag * (X * X / stretch / stretch + Z * Z) / r * .55 + (h < 0 ? h * th : 0), nr = h < 0 ? .3 : Math.pow(k, 1.5) * 1.5, x1 = X * ct - Z * st, z1 = X * st + Z * ct; put(x + x1, y0, z + z1, (Math.cos(a) * ct - Math.sin(a) * st) * nr, h < 0 ? -1 : .25 + h, (Math.cos(a) * st + Math.sin(a) * ct) * nr, up, 0, h < 0 ? 1 : 0, o.from || 0); }
+    for (let j = 0; j + 1 < K_.length; j++) for (let i = 0; i < n; i++) { const a = base + j * n + i, b = base + j * n + (i + 1) % n, c = a + n, d = b + n; B.I.push(a, c, b, b, c, d); } }
+
+  function lay() {
+    q = FIR.dice(2412); const g = forest.scene.children.find(o => o.material === M.ground).geometry; GP = g.attributes.position.array; gN = Math.round(Math.sqrt(GP.length / 3)); gS = 124 / (gN - 1); const at = (x, z) => groundH(x, z);
+    /* drifts */
+    for (const t of [...forest.trees, ...forest.keep]) foot(t.x, t.z, (t.kind[0] === 'b' ? .17 : .20) * t.s, q(.16, .34)); foot(BIGTREE.x, BIGTREE.z, .42, .26); for (const p of forest.posts) foot(p.x, p.z, .10, .16); for (const s of forest.solids) if (s.r > .52 && s.r < 1.15 && Math.hypot(s.x, s.z) > 13) foot(s.x, s.z, s.r * .92, q(.22, .36));
+    for (let i = 0, k = 0; k < 66 && i < 900; i++) { const a = q(TAU), r = Math.sqrt(q(.13, 1)) * 40, x = Math.cos(a) * r, z = Math.sin(a) * r, L = q(2.2, 5.2), W = L * q(.38, .62); if (streamD(x, z) < 1.9 + W * .5 || GLADES.some(p => Math.hypot(p.x - x, p.z - z) < 3.4)) continue; dune(x, z, L, W, q(.09, .21)); k++; }
+    for (const [x, z, L, W, H] of [[-8.6, -7.0, 3.6, 1.7, .30], [5.9, -4.9, 3.2, 1.5, .22], [8.9, -1.4, 3.4, 1.6, .20], [-8.2, 4.4, 4.2, 1.7, .20], [-3.4, 7.2, 3.8, 1.8, .17], [4.6, 6.2, 4.4, 1.9, .19], [9.4, 3.2, 3.0, 1.4, .18], [-10.9, -4.6, 4.0, 1.9, .26]]) dune(x, z, L, W, H);
+    /* the shelter and the rack: a blanket each, slid off at one corner */
+    { const x = -5.6, z = -5, M_ = mat4(x, at(x, z), z, 0, .55, 0).multiply(mat4(0, 2.335, .05, .22, 0, 0)), s = q(9); blanket(M_, 4.16, 3.30, .20, 20, 14, { rim: .15, gone: (X, Z) => 1 - ss_(.30, .52, nz_(X * .8 + s, Z * .8 + 3) * ss_(.0, 1.3, X) * ss_(-.1, 1.1, Z) * 1.5) }); }
+    { const w = 3.5, y = at(PILE.x + 1.5, PILE.z); blanket(mat4(PILE.x + w / 2 - .2, y + 1.70, PILE.z, .16, 0, 0), 4.5, 1.42, .15, 22, 7, { rim: .12, gone: (X, Z) => 1 - ss_(.42, .6, nz_(X * .9 + 7, Z * .9) * ss_(-.6, -2.0, X) * 1.6) }); }
+    /* the rail and its posts, the posts of the garlands */
+    { const y = at(RAIL.x, RAIL.z); for (let z = -4.4; z < 4.3;) { const l = q(.5, 1.5); if (q() < .86) blanket(mat4(RAIL.x, y + 1.018 + (z + l / 2 + 4.6) / 9 * .02, RAIL.z + z + l / 2), .125, l, q(.055, .10), 1, Math.max(2, Math.round(l * 5)), { rim: .05 }); z += l + q(.02, .22); } for (let i = 0; i < 5; i++) pillow(RAIL.x, y + 1.125, RAIL.z - 4.2 + i * 2.1, .105, .10, { sag: .1, n: 12 }); }
+    for (const p of forest.posts) pillow(p.x, p.y + .095, p.z, .118, .13, { sag: .12, n: 14 });
+    /* big stones. Their own shape, blown up where it looks at the sky */
+    { const m = forest.scene.children.find(o => o.isInstancedMesh && o.material === M.stone); if (m) { const G_ = m.geometry, P = G_.attributes.position, I = G_.index, id = new Map(), at_ = [], ix = []; for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(v => Math.round(v * 500)).join(); let e = id.get(k); if (e === undefined) { e = at_.length; id.set(k, e); at_.push([P.getX(i), P.getY(i), P.getZ(i), 0, 0, 0]); } ix.push(e); }
+      const tri = []; for (let i = 0; i < I.count; i += 3) { const a = ix[I.getX(i)], b = ix[I.getX(i + 1)], c = ix[I.getX(i + 2)]; if (a === b || b === c || a === c) continue; tri.push([a, b, c]); const A = at_[a], B_ = at_[b], C = at_[c], ux = B_[0] - A[0], uy = B_[1] - A[1], uz = B_[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2], n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; for (const e of [A, B_, C]) for (let k = 0; k < 3; k++) e[3 + k] += n[k]; }
+      const f = at_.map(a => { const l = Math.hypot(a[3], a[4], a[5]) || 1; a[3] /= l; a[4] /= l; a[5] /= l; return ss_(.30, .72, a[4]); }); for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, _m); const s = Math.hypot(_m.elements[0], _m.elements[1], _m.elements[2]); if (s < .24) continue; const th = .10 + .11 * s, base = B.n, S_ = q(90); at_.forEach((a, k) => { _p.set(a[0], a[1], a[2]).applyMatrix4(_m); _nn.set(a[3], a[4], a[5]).applyMatrix3(_k.getNormalMatrix(_m)).normalize(); const h = f[k] * th * (.75 + .5 * nz_(_p.x * 2.2 + S_, _p.z * 2.2)); put(_p.x + _nn.x * f[k] * .03, _p.y - .012, _p.z + _nn.z * f[k] * .03, _nn.x * mix(1, 1.25, f[k] * (1 - f[k]) * 4), _nn.y, _nn.z * mix(1, 1.25, f[k] * (1 - f[k]) * 4), h, 0); }); for (const t of tri) if (f[t[0]] + f[t[1]] + f[t[2]] > .02) B.I.push(base + t[0], base + t[1], base + t[2]); } } }
+    /* the holly bushes: pillows on the crowns of the leaves */
+    { const m = forest.scene.children.find(o => o.isInstancedMesh && o.material === M.holly); if (m) for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, _m); const e = _m.elements, s = Math.hypot(e[0], e[1], e[2]), x = e[12], y = e[13], z = e[14]; pillow(x, y + .80 * s, z, .27 * s, .15 * s, { sag: .8 }); const a0 = q(TAU); for (let k = 0; k < 6; k++) { const a = a0 + k / 6 * TAU + q(-.3, .3), r = q(.28, .44) * s, u = q(); if (u < .16) continue; pillow(x + Math.cos(a) * r, y + q(.52, .74) * s, z + Math.sin(a) * r, q(.11, .19) * s, q(.07, .12) * s, { sag: .9, long: q(1, 1.4), turn: a + 1.57, n: 11 }); } } }
+    /* clumps along the garlands. The rope hangs as in the game */
+    { const P = forest.posts, n = P.length; for (let i = 0; i < n; i++) { if (i === 5 || i === 6) continue; const a = P[i], b = P[(i + 1) % n], L = a.distanceTo(b), t0 = .3 + i * .05; for (let u = .03; u < .97; u += q(.028, .075)) { const y = mix(a.y, b.y, u) - .9 * 4 * u * (1 - u), r = q(.05, .11); pillow(mix(a.x, b.x, u), y + .10, mix(a.z, b.z, u), r, r * q(.7, 1), { sag: .5, long: q(1, 1.7), turn: Math.atan2(b.z - a.z, b.x - a.x), under: 1, n: 8, from: t0 + .06 * u + .02 }); } } }
+  }
+  /* the ground's own paint. The snow on it is there as soon as the drift is */
+  function paint() {
+    const G_ = M.ground, D = new T.MeshLambertMaterial(), f0 = G_.onBeforeCompile, k0 = G_.__key, need = (s, a, b) => { if (!s.includes(a)) { console.warn('VR: drifts, not found:', a); return s; } return s.replace(a, b); };
+    D.onBeforeCompile = function (s, r) { f0.call(this, s, r); let v = s.vertexShader, f = s.fragmentShader; v = need(v, 'varying vec3 vWP, vWN;', 'attribute vec4 aH; varying vec2 vH; varying vec3 vWP, vWN;'); v = need(v, '#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nfloat hg_ = smoothstep(.16, .92, uSnow) * smoothstep(aH.w - .001, aH.w + .06, uXmas); objectNormal = normalize(vec3(objectNormal.x * hg_, objectNormal.y, objectNormal.z * hg_));'); v = need(v, 'vK = 0.;', 'vK = 0.; transformed.y += aH.x * hg_; vH = vec2(aH.x * hg_ + (1. - aH.y), aH.z * hg_);'); v = need(v, 'wp_.y += uSnow * (.07 + .2 * n_) * 1.;', 'wp_.y += uSnow * (.07 + .2 * n_) * aH.y;');
+      f = need(f, 'varying vec3 vWP, vWN;', 'varying vec2 vH; varying vec3 vWP, vWN;'); f = need(f, 'uSnow * 1.42 - .06);', 'uSnow * 1.42 - .06); s_ = max(s_, smoothstep(.015, .06, vH.x));'); f = need(f, 'diffuseColor.rgb = mix(b_, sn_, s_);', 'sn_ *= mix(vec3(1.), vec3(.66, .78, 1.02), vH.y); diffuseColor.rgb = mix(b_, sn_, s_);'); s.vertexShader = v; s.fragmentShader = f; };
+    D.customProgramCacheKey = () => 'f3snow' + (k0 ? k0.call(G_) : ''); D.name = 'snow on the ground'; return D;
+  }
+  { const b0 = buildForest; buildForest = function () { b0(); if (!rich()) return; lay();
+      const g = new T.BufferGeometry(), A = (k, a, s) => g.setAttribute(k, new T.Float32BufferAttribute(a, s)); A('position', B.P, 3); A('normal', B.N, 3); A('aH', B.H, 4); g.setIndex(B.I); const m = F.snow = new T.Mesh(g, paint()); m.name = 'snow lying'; m.receiveShadow = true; m.castShadow = false; m.frustumCulled = false; m.matrixAutoUpdate = false; m.userData.vkR = -1; m.renderOrder = 700; forest.scene.add(m); F.snowTris = B.I.length / 3; B.P = B.N = B.H = B.I = null;
+      /* the old lenses */ for (const o of forest.scene.children) if (o.isInstancedMesh && o.material === M.drift) { o.layers.set(9); o.userData.vk = 1; } }; }
+  { const c0 = vkCull; vkCull = function (o, scene) { c0(o, scene); if (F.snow) F.snow.visible = U.uSnow.value > .15; }; }
+  { const P = vkFirst.by.play, e0 = P.enter; P.enter = () => { e0(); if (!F.snow) return; const W = vkW2, i = W.rings.findIndex(r => r.m.name === 'w2 drift'); if (i >= 0) { const m = W.rings[i].m, j = W.all.indexOf(m); W.rings.splice(i, 1); if (j >= 0) W.all.splice(j, 1); m.removeFromParent(); } }; }
+  vkFirst.early.push(w => { if (w === 'wood' && F.snow) F.snow.visible = true; return []; });
+
+  /* leaves, needles and dry bracken are not painted white any more: what lies on them is real, they themselves are only frosted */
+  { const mm = makeMaterials; makeMaterials = () => { mm(); if (!rich()) return; const leaf = (n, p) => painted(new T.MeshLambertMaterial({ vertexColors: true, map: TX[n], normalMap: TX[n + '_n'], side: T.DoubleSide }), { leafy: 1, fNormal: 'normal = normalize(normalize(vNormal) + (tbn[0] * mapN.x + tbn[1] * mapN.y) * 1.);', ...p }), FROST = k => `{ float fr_ = texture2D(uNoise, vWP.xz * 2.3 + vWP.y * 3.1).b; snow_ = smoothstep(.05, .8, uSnow) * smoothstep(.42, .72, fr_ + dot(diffuseColor.rgb, vec3(.5))) * ${k}; }`;
+      M.holly = leaf('plant', { rim: .4, trans: .1, fColor: FROST('.34') }); M.garland = Object.assign(leaf('fir', { rim: .2, vHead: 'attribute float aT;', vBody: 'transformed *= smoothstep(aT, aT + .05, uXmas);', fColor: FROST('.30') }), { userData: M.garland.userData }); M.plant = leaf('plant', { sway: 2, rim: .12, trans: .4, vBody: 'transformed.y *= 1. - uSnow * .45;', fColor: FROST('.62') }); }; }
 }
 
 /* ---------- Fliegenpilz on a PC: the same picture with less paint ----------
