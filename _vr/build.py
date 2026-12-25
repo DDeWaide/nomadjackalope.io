@@ -61,7 +61,7 @@ VER = re.search(r"const VER = '(\?v=[0-9a-f]+)';", (ROOT / 'krampusnacht' / 'ind
 files = {
     'fp.js': game('fp', '_fliegenpilz', '/fliegenpilz/', '20_fp.js', [('\nboot();', '\n'), painted,
         slowly('buildCamp', auto=r'\{ |for |log\(|bakeLF|S\.'),
-        slowly('buildForest', [('  for (const k in shapes) {\n', '  for (const k in shapes) {\n    yield;\n'), ('buildCamp(', 'yield* buildCampG(')], auto=r'\{ |buildCamp\(|Decor\.build|bakeLF|S\.keep\.sort|S\.stumps'),
+        slowly('buildForest', [('  for (const k in shapes) {\n', '  for (const k in shapes) {\n    yield;\n'), ('buildCamp(Bs, fl);', 'if (VR.light()) yield* buildCampG(Bs, fl); else buildCamp(Bs, fl); /* a PC gets the camp that fp/woods2_camp.js has put round it */')], auto=r'\{ |buildCamp\(|Decor\.build|bakeLF|S\.keep\.sort|S\.stumps'),
         slowly('buildVillage', [('const geos = styles.map(o => {', 'const geos = []; for (const o of styles) { yield; geos.push((() => {'), ('    return { B, D };\n  });', '    return { B, D };\n  })()); }')], auto=r'\{ |S\.sets =|let lat|const lc'),
         slowly('initShrooms', [('all = [1, 2, 3].map(k => { const L = [0, .5, 1].map(o => { seed = 90 + k; return agaricGeo(true, { open: o, egg: 1 }); }), g = L[0];', 'all = []; for (const k of [1, 2, 3]) { const L = []; for (const o of [0, .5, 1]) { yield; seed = 90 + k; L.push(agaricGeo(true, { open: o, egg: 1 })); seed = keep; } const g = L[0];'), ('return g; }); seed = keep;', 'all.push(g); } seed = keep;')]),
         (' buildForest(); await tell(', ' await VR.slowly(buildForest_); buildForest(); await tell('),
