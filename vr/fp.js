@@ -2566,8 +2566,8 @@ function* vkLiteMake() {
   yield; for (const o of L.list) if (!o.part && o.cell) { yield; const g = VR.fewer(o.t.src.geometry, o.cell), a = (g.index.count) / 3, s = o.t.src, b = (s.geometry.index ? s.geometry.index.count : s.geometry.attributes.position.count) / 3; if (a > b * .62 || a < 4) { o.near = o.cell = 0; continue; } o.own = []; for (const [q, P] of o.t.own) { const B = new T.InstancedBufferAttribute(new Float32Array(P.count * P.itemSize), P.itemSize); B.setUsage(T.DynamicDrawUsage); g.setAttribute(q, B); o.own.push([q, P, B]); } const m = o.low = crowd(s.name + ' light', g, s.material, s.instanceMatrix.count); m.renderOrder = s.renderOrder; if (s.instanceColor) m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(s.instanceMatrix.count * 3), 3); }
 }
 /* single things (presents, robins, reindeer): the small ones far off and all of them behind him are not drawn. In a headset's own budget that is a third of all draws */
-{ const out0 = vkOutside, put = (m, d) => { d.vkWas = d.vkOff; m.traverse(q => { if (!q.isMesh) return; if (q.userData.vkL === undefined) q.userData.vkL = q.layers.mask; if (q.userData.vkL !== 1 << 9) q.layers.mask = d.vkHid || d.vkOff ? 1 << 9 : q.userData.vkL; }); };
-  vkOutside = function (o, scene) { out0(o, scene); const L = VkLite, sc = forest.scene; if (!L.on) { if (L.hid) { L.hid = false; for (const m of sc.children) if (m.userData.vkHid) { m.userData.vkHid = false; put(m, m.userData); } } return; } L.hid = true; const e = VR.me.eye, fx = -Math.sin(VR.me.yaw), fz = -Math.cos(VR.me.yaw);
+{ const gone = new Set(), out0 = vkOutside, put = (m, d) => { d.vkHid ? gone.add(m) : gone.delete(m); d.vkWas = d.vkOff; m.traverse(q => { if (!q.isMesh) return; if (q.userData.vkL === undefined) q.userData.vkL = q.layers.mask; if (q.userData.vkL !== 1 << 9) q.layers.mask = d.vkHid || d.vkOff ? 1 << 9 : q.userData.vkL; }); };
+  vkOutside = function (o, scene) { out0(o, scene); const L = VkLite, sc = forest.scene; if (!L.on) { if (L.hid) { L.hid = false; for (const m of [...gone]) { m.userData.vkHid = false; put(m, m.userData); } } return; } /* not only those that still stand in the wood: the sleigh has flown off with whatever hid it */ L.hid = true; const e = VR.me.eye, fx = -Math.sin(VR.me.yaw), fz = -Math.cos(VR.me.yaw);
     for (const m of sc.children) { const d = m.userData; if (!(d.vkR > 0)) continue; const x = m.position.x - e.x, z = m.position.z - e.z, l = Math.hypot(x, z), r = d.vkR, hid = l > 13 + 15 * r || (l > 6 + r && x * fx + z * fz < .22 * l - r - 1); if (hid !== !!d.vkHid || d.vkOff !== d.vkWas) { d.vkHid = hid; put(m, d); } } }; }
 /* the flat page's list is walked once; every thing in it goes to the near list, to the far one, or nowhere */
 function vkLite(o, scene) {
@@ -2758,7 +2758,7 @@ vkMakeHoops = () => {
 /* --- the dark chimneys call: a breath of warm light over each, and sparks that climb out of it --- */
 const VK_A_BEAM = [SMALL_GLSL + 'attribute vec4 aP; uniform float uFar, uNr, uBm, uThin; varying vec2 vU; varying vec3 vA; void main(){ vec3 w_ = aP.xyz; float pk_ = vrPop(w_); vec3 f = w_ - cameraPosition; float z = length(f); vec3 r = normalize(cross(f, vec3(0., 1., 0.))); vU = vec2((uv.x - .5) * 4.4, uv.y * 13. - 1.8); vA = vec3(pk_ * aP.w * smoothstep(uFar, uFar * .55, z) * smoothstep(uNr * .3, uNr, z) * uBm, fract(aP.x * .37 + aP.z * .71), uThin); gl_Position = projectionMatrix * viewMatrix * vec4(w_ + r * vU.x + vec3(0., vU.y, 0.), 1.); if (vA.x < .01) gl_Position = vec4(2., 2., 2., 1.); }',
   SMALL_GLSL + `uniform sampler2D uNoise; varying vec2 vU; varying vec3 vA; void main(){ float y = max(vU.y, 0.), x = vU.x + sin(y * .9 - uTime * .8 + vA.y * 9.) * .05 * y, w = .30 + .085 * y, q = x / w; float n = texture2D(uNoise, vec2(x * .10 + vA.y, y * .05 - uTime * .035)).g, m = texture2D(uNoise, vec2(x * .23 - vA.y, y * .09 - uTime * .075)).b; float col = exp(-q * q * 1.5) * exp(-y * .30) * smoothstep(-.1, .5, vU.y) * (.30 + 1.1 * n * m * 1.9) * smoothstep(11.2, 7., y) * mix(1., smoothstep(4.2, .8, y) * .55, vA.z);
-    vec2 e = vU * vec2(1., 1.7); float d = length(e), mouth = exp(-d * d * 2.2) * .85 + exp(-d * 1.15) * .16, p = fract(uTime * .22 + vA.y), ring = exp(-pow((d - .5 - 1.5 * p) * 5., 2.)) * (1. - p) * p * 2.2;
+    vec2 e = vU * vec2(1., 1.7); float d = length(e), mouth = exp(-d * d * 2.2) * .85 + exp(-d * 1.15) * .16, p = fract(uTime * .22 + vA.y), rg_ = (d - .5 - 1.5 * p) * 5., ring = exp(-rg_ * rg_) * (1. - p) * p * 2.2;
     float sp = 0.; for (int i = 0; i < 2; i++) { float k = float(i), v = y * (.62 + .2 * k) - uTime * (.75 + .35 * k) + vA.y * 7., c = floor(v), h = fract(sin(c * 12.99 + k * 7.1 + vA.y * 50.) * 4375.5), h2 = fract(h * 57.3); vec2 g = vec2(x - (h - .5) * (.5 + .16 * y), (fract(v) - .3 - .4 * h2) / (.62 + .2 * k)); sp += exp(-dot(g, g) * mix(260., 520., h2)) * step(.35, h2); } sp *= smoothstep(9., 5., y) * smoothstep(.1, .8, y) * mix(1., smoothstep(5., 2.5, y), vA.z);
     vec3 c = vec3(1.25, .56, .12) * (col * .95 + mouth) + vec3(1.2, .78, .34) * ring * .35 + vec3(1.5, 1.05, .5) * sp * 1.1; c *= smoothstep(2.2, 1.4, abs(vU.x)) * smoothstep(-1.8, -.9, vU.y); /* to nothing before the card ends */ gl_FragColor = vec4(c * vA.x, 1.); }`];
 
@@ -2774,7 +2774,7 @@ function vkAFountain() {
         else if (aK.y < 2.5) { /* the glow over the roof */ vec3 f = normalize(c - cameraPosition), r = normalize(cross(f, vec3(0., 1., 0.))), u = cross(r, f); float R_ = 4.6; P = c + vec3(0., .4, 0.) + (r * q.x + u * q.y) * R_ - f * 1.2; a = .20 * smoothstep(0., .35, t) * exp(-t * .85); }
         else { /* the column */ vec3 f = c - cameraPosition, r = normalize(cross(f, vec3(0., 1., 0.))); float H = 11. * (1. - exp(-t * 2.6)); P = c + r * q.x * .85 + vec3(0., (q.y * .5 + .5) * H, 0.); a = .26 * smoothstep(0., .25, t) * exp(-t * 1.35); }
         float in_ = 1.; { vec3 w_ = c; in_ = vrPop(w_); } a *= smoothstep(1.6, 5., distance(P, cameraPosition)); vC = vec4(col, a * in_); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); if (a < .004) gl_Position = vec4(2., 2., 2., 1.); }`,
-    fragmentShader: VK_A_HEAD + 'varying vec2 vU; varying vec4 vC; varying float vK; void main(){ float r = length(vU), k; if (vK < .5) { k = max(1. - r, 0.); k = k * k * 1.6; } else if (vK < 1.5) k = exp(-pow((r - .86) * 13., 2.)) + .12 * smoothstep(.9, .3, r) * step(r, .9); else if (vK < 2.5) { k = max(1. - r, 0.); k = k * k * .5 + pow(k, 7.) * .5; } else { float x = 1. - abs(vU.x), y = vU.y * .5 + .5; k = x * x * x * pow(1. - y, 1.3) * smoothstep(0., .06, y); } gl_FragColor = vec4(vC.rgb * vC.a * k, 1.); }' }), 21); village.scene.add(vkAFt.m);
+    fragmentShader: VK_A_HEAD + 'varying vec2 vU; varying vec4 vC; varying float vK; void main(){ float r = length(vU), k; if (vK < .5) { k = max(1. - r, 0.); k = k * k * 1.6; } else if (vK < 1.5) k = exp(-(r - .86) * (r - .86) * 169.) + .12 * smoothstep(.9, .3, r) * step(r, .9); else if (vK < 2.5) { k = max(1. - r, 0.); k = k * k * .5 + pow(k, 7.) * .5; } else { float x = 1. - abs(vU.x), y = vU.y * .5 + .5; k = x * x * x * pow(1. - y, 1.3) * smoothstep(0., .06, y); } gl_FragColor = vec4(vC.rgb * vC.a * k, 1.); }' }), 21); village.scene.add(vkAFt.m);
 }
 
 /* --- ice glitter in the wake: every grain hangs where the runners left it, sinks a little and goes out --- */
@@ -5654,6 +5654,36 @@ vkFirst.lamp = () => G.mode === 'play' || G.mode === 'launch' ? clamp((G.winter 
     m.vertexShader = v.replace('varying vec2 vU;', 'uniform float uNr_; varying float vN_; varying vec2 vU;').replace('c.xy += position.xy * 2.6; c.z += .7;', 'float n_ = mix(1., smoothstep(1.4, 9., length(c.xyz)), uNr_); vN_ = mix(.20, 1., n_); c.xy += position.xy * 2.6 * mix(.40, 1., n_); c.z += .7 * mix(.3, 1., n_);');
     m.fragmentShader = f.replace('varying vec2 vU;', 'varying float vN_; varying vec2 vU;').replace('+ ray * .55)', '+ ray * .55) * vN_'); if (m.vertexShader === v || m.fragmentShader === f) console.warn('VR: the shine round the presents is the old one');
   };
+}
+
+/* ---------- Ropes ----------
+   The lead from his hand to the reindeer, the lasso, and on a headset of its own the straps before the sleigh: one shape (Ropes in the flat
+   game), written anew for every picture. It stands in the middle of the clearing, wherever its ropes happen to be, and what stands far off or
+   behind him is left out (vkOutside in 20_fp.js, more of it in light.js). So a few steps from the fire the lead was gone, and in the flight all
+   of the harness: "the reindeer leads are missing". It is never left out now.
+   And it was a flat strip. The strip still turns to his eyes, but it is painted round: hemp of three strands on foot, a stitched strap of red
+   leather in the harness. aRp: across from -1 to 1, metres along, 1 for hemp and 0 for leather. */
+{
+  const i0 = Ropes.init, a0 = Ropes.add, e0 = Ropes.end;
+  Ropes.init = function () {
+    i0.call(this); const n = this.max, s = this.seg = 16, N = n * (s + 1) * 2, g = new T.BufferGeometry(), ix = []; this.p = new Float32Array(N * 3); this.rp = new Float32Array(N * 3); const up = new Float32Array(N * 3); for (let i = 1; i < up.length; i += 3) up[i] = 1;
+    for (let r = 0; r < n; r++) for (let i = 0; i < s; i++) { const a = (r * (s + 1) + i) * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    g.setAttribute('position', new T.BufferAttribute(this.p, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('aRp', new T.BufferAttribute(this.rp, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('normal', new T.BufferAttribute(up, 3)); g.setIndex(ix); this.mesh.geometry.dispose(); this.mesh.geometry = white(g); this.mesh.name = 'ropes'; this.mesh.userData.vkR = -1;
+    this.mesh.material = painted(new T.MeshLambertMaterial({ vertexColors: true, color: 0xffffff, side: T.DoubleSide }), { rim: 0, hue: .1, tint: .03, vHead: 'attribute vec3 aRp; varying vec3 vRp;', vBody: 'vRp = aRp;', fHead: 'varying vec3 vRp;',
+      fColor: `{ float x_ = vRp.x, fine_ = smoothstep(.016, .004, fwidth(vRp.y)), g_ = texture2D(uNoise, vec2(vRp.y * 1.7, x_ * .09 + vRp.z * .4)).g;
+  /* hemp: three strands laid round each other, a dark furrow between them, single fibres on top */
+  float s_ = fract(vRp.y * 23. + x_ * .62), f_ = smoothstep(.0, .26, min(s_, 1. - s_)), h_ = texture2D(uNoise, vec2(vRp.y * 5.2 + x_ * .21, x_ * .34 - vRp.y * 1.1)).b; vec3 hemp_ = vec3(.47, .325, .165) * mix(1., (.34 + .80 * f_) * (.62 + .76 * h_), fine_);
+  /* leather: worn paler in the middle, its edges cut, a seam of waxed thread down each side */
+  float e_ = abs(x_), t_ = smoothstep(.07, .02, abs(e_ - .70)) * smoothstep(-.1, .35, sin(vRp.y * 300.)) * fine_; vec3 skin_ = mix(vec3(.27, .030, .016), vec3(.42, .078, .040), smoothstep(.75, .0, e_)) * (.62 + .76 * g_) * mix(1., .45, smoothstep(.86, 1., e_)); skin_ = mix(skin_, vec3(.78, .60, .30), t_);
+  diffuseColor.rgb = mix(skin_, hemp_, vRp.z); }`,
+      fNormal: `{ float x_ = vRp.x; vec3 e_ = normalize(cameraPosition - vWP), w_ = dFdx(vWP) * dFdx(x_) + dFdy(vWP) * dFdy(x_); w_ -= e_ * dot(w_, e_); w_ /= max(length(w_), 1e-7); float r_ = mix(.55, .96, vRp.z); normal = normalize(mat3(viewMatrix) * (w_ * x_ * r_ + e_ * sqrt(max(1. - x_ * x_ * r_ * r_, 0.)))); }` });
+  };
+  /* seen from his own height the lead is as thick as a thumb; from above it stays as wide as ever, or nobody would see it */
+  Ropes.add = function (a, b, sag, w = .028) {
+    const k = this.k, hemp = w > .024 ? 1 : 0; a0.call(this, a, b, sag, hemp && VR.im && VR.persp === 'first' ? w * .52 : w); if (this.k === k) return; const s = this.seg, P = this.p, Q = this.rp, o = k * (s + 1) * 6; let l = 0, x = 0, y = 0, z = 0;
+    for (let i = 0; i <= s; i++) { const q = o + i * 6, X = (P[q] + P[q + 3]) / 2, Y = (P[q + 1] + P[q + 4]) / 2, Z = (P[q + 2] + P[q + 5]) / 2; if (i) l += Math.hypot(X - x, Y - y, Z - z); x = X; y = Y; z = Z; Q[q] = 1; Q[q + 3] = -1; Q[q + 1] = Q[q + 4] = l; Q[q + 2] = Q[q + 5] = hemp; }
+  };
+  Ropes.end = function () { e0.call(this); this.mesh.geometry.attributes.aRp.needsUpdate = true; };
 }
 
 /* What the forest and the camp do when the giant's stick or lantern touches them (15_touch.js) */
