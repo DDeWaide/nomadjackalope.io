@@ -29,7 +29,7 @@ EndingScene.prototype.next = function () {
   if (d.who === 'MOM' && !this.open) { this.open = true; uiSfx('door'); kick(3, 0.2); flash('#ffd9a0', 0.4, 0.25); }
   const text = String(d.text || '');
   this.typer = new Typer(uiSay(text, 'body', 378).join('\n'), 'body', 400, 40, d.who === 'MOM' ? 'typeLow' : 'type');
-  this.hold = Math.max(text.length * 0.052 + 1.1, say('end' + this.i) + 0.35);
+  this.hold = Math.max(text.length * 0.052 + 1.1, say('end' + this.i) + 0.35) + (this.i === this.lines.length - 1 ? 0.9 : 0);      // the last word gets a longer beat
 };
 EndingScene.prototype.update = function (dt) {
   if (!uiReady(this, ['scene_basement'].concat(this.room ? [THEMES[this.room.theme].arena, 'reveal_' + this.room.reveal] : []))) return;

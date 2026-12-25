@@ -34,7 +34,7 @@ const CHUNKS = {
     '........................',
     '............############',
     '............############',
-    '.........S..############',
+    '..........S.############',
     '########################',
     '########################',
   ],
@@ -575,6 +575,9 @@ function buildLevel(stage) {
     lv.thoughts.push({ x: starts[at] * TILE + 24, text: t.text, face: t.face || 'neutral', i: i });
   });
   lv.thoughts.sort((a, b) => a.x - b.x);
+  // His last thought needs three seconds before the door takes him, or nobody reads it to the end.
+  const lastT = lv.thoughts[lv.thoughts.length - 1], wasT = lv.thoughts[lv.thoughts.length - 2];
+  if (lastT && lv.exit && lv.exit.x - lastT.x < 300) lastT.x = Math.max(wasT ? wasT.x + 24 : 24, lv.exit.x - 300);
   lv.rules.forEach((r) => { if (r.build) r.build(lv, stage); });
   return lv;
 }
