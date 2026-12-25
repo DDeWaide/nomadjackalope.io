@@ -15,16 +15,17 @@ const VkTrim = { on: false, ready: false, root: null, cut: [], gone: 0, ms: 0, p
 
   /* --- the lists --- */
   X.read = () => {
-    const L = X.L = { ball: [], bow: [], wax: [], bulb: [], ring: [], post: [], rope: [], bead: [] };
+    const L = X.L = { ball: [], bow: [], wax: [], bulb: [], ring: [], post: [], rope: [], bead: [], star: [] };
     for (const a of un('B')) L.ball.push({ x: a[0] * Q_, y: a[1] * Q_, z: a[2] * Q_, r: a[3] / 6000, id: a[4], c: a[5] & 15, w: a[5] >> 4, a: a[6] / 1e4 });
     for (const a of un('W')) L.bow.push({ x: a[0] * Q_, y: a[1] * Q_, z: a[2] * Q_, s: a[3] / 1e4, id: a[4], a: a[5] / 1e4 });
     for (const a of un('C')) L.wax.push({ x: a[0] * Q_, y: a[1] * Q_, z: a[2] * Q_, h: a[3] / 6000, id: a[4] });
     for (const a of un('L')) L.bulb.push({ x: a[0] * Q_, y: a[1] * Q_, z: a[2] * Q_, c: a[3], id: a[4] });
     for (const a of un('R')) L.ring.push({ x: a[0] * Q_, y: a[1] * Q_, z: a[2] * Q_, r: a[3] / 6000, id: a[4], a: a[5] / 1e4 });
     for (const a of un('P')) L.post.push({ x: a[0] * Q_, y: a[1] * Q_, z: a[2] * Q_, id: a[3], a: a[4] / 1e4 });
+    for (const a of un('S')) L.star.push({ x: a[0] * Q_, y: a[1] * Q_, z: a[2] * Q_, id: a[3], a: a[4] / 1e4 });
     { const a = un('G'); for (let i = 0; i < a.length;) { const n = a[i], g = { s: a[i + 1] / 6000, id: a[i + 2], a: a[i + 3] / 1e4, p: [] }; i += 4; for (let k = 0; k < n; k++, i += 3) g.p.push([a[i] * Q_, a[i + 1] * Q_, a[i + 2] * Q_]); L.rope.push(g); } }
     /* when the set was made, what hangs on the great tree was moved a hand's breadth out of its boughs (_vr/krampus/gen/bake.py) */
-    { const t0 = village.things[GREAT - 1], out = q => { const x = q.x - t0.x, z = q.z - t0.z, k = .17 / Math.max(Math.hypot(x, z), .3); q.x += x * k; q.z += z * k; }; for (const l of [L.ball, L.wax]) for (const q of l) if (q.id === GREAT) out(q); L.out = out; }
+    { const t0 = village.things[GREAT - 1], out = q => { const x = q.x - t0.x, z = q.z - t0.z, k = .17 / Math.max(Math.hypot(x, z), .3); q.x += x * k; q.z += z * k; }; for (const l of [L.ball, L.wax, L.star]) for (const q of l) if (q.id === GREAT) out(q); L.out = out; }
     /* the chain of the great tree: it winds up seven times and hangs in small swags. The generator's own numbers */
     const t0 = village.things[GREAT - 1]; for (let i = 0; i < 620; i++) { const t = i / 620, a = t * TAU * 7.2, r = mix(3.45, .22, Math.pow(t, .95)); L.bead.push({ x: t0.x + Math.cos(a) * r, y: mix(1.5, 11.155, t) - Math.abs(Math.sin(a * 4)) * .16, z: t0.z + Math.sin(a) * r, id: GREAT }); } L.bead.forEach(L.out);
     return L;
@@ -43,6 +44,7 @@ const VkTrim = { on: false, ready: false, root: null, cut: [], gone: 0, ms: 0, p
     for (const b of L.wax) put(b.x, b.y + b.h / 2, b.z, b.h / 2 + .036, b.id, 3, (x, y, z) => x * x + z * z < .0013 && Math.abs(y) < b.h / 2 + .004);
     for (const b of L.bulb) put(b.x, b.y, b.z, .145, b.id, 3, (x, y, z) => x * x + z * z < .0078);
     for (const b of L.bead) put(b.x, b.y, b.z, .078, b.id, 10);
+    for (const b of L.star) { const c = Math.cos(b.a), s = Math.sin(b.a); put(b.x, b.y, b.z, .19, b.id, 10, (x, y, z) => Math.abs(x * s + z * c) < .06); }
     const tube = (c, len, r, id) => { const n = Math.max(2, Math.ceil(len / .12)); for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n); put(p.x, p.y, p.z, r, id, 3); last.round = 1; } };
     for (const g of L.rope) { const c = X.line(g.p); g.c = c; g.len = c.getLength(); tube(c, g.len, g.s * .36 + .03, g.id); }
     for (const g of L.ring) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, u = Math.cos(a) * g.r, v = Math.sin(a) * g.r; put(g.x + u * Math.cos(g.a) + .04 * Math.sin(g.a), g.y + v, g.z - u * Math.sin(g.a) + .04 * Math.cos(g.a), .075 * Math.sqrt(g.r / .3) + .045, g.id, 3); }
