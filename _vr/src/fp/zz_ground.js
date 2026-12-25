@@ -2,7 +2,7 @@
    Close to his boots the winter ground was the noise picture, drawn out three to one along the wind: seen from a standing man's eyes it was brushed
    felt, not snow. Now it has a surface of its own, made here once: soft lumps, grains, the dents of what fell from the boughs, a few needles,
    and crystals that flash one by one as he moves his head. Two looks at that picture (2.6 metres of snow, and the same turned and at 80
-   centimetres) stand in for five at the noise. The drifts (woods3_snow.js) are painted with the ground's own shader, so they get it too. PC only. */
+   centimetres) stand in for five at the noise. (It comes after zz_fast.js, whose words it replaces.) The drifts (woods3_snow.js) are painted with the ground's own shader, so they get it too. PC only. */
 {
   let tile_ = null; const SM = 1.1; /* the steepest slope the picture can say */
   const tile = () => {
