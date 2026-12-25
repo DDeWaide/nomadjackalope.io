@@ -10,7 +10,9 @@ BL.pickTier = () => {
 BL.init = canvas => {
   BL.tier = BL.pickTier();
   const r = BL.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: false, preserveDrawingBuffer: !!BL.q.get('shots') }); BL.gl = r.getContext();
-  r.setClearColor(0x0b0a09, 1); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.xr.enabled = true; r.xr.setReferenceSpaceType('local-floor'); r.xr.setFramebufferScaleFactor(BL.tier.scale); r.info.autoReset = false; r.sortObjects = true;
+  /* a shader that does not compile leaves a hole in the world without a word: it is noted with the other faults */
+  r.debug.onShaderError = (gl, p, vs, fs) => { const of = (s, k) => { const l = (gl.getShaderInfoLog(s) || '').trim(); if (!l) return ''; const m = /ERROR: \d+:(\d+)/.exec(l), src = gl.getShaderSource(s).split('\n'); return k + ': ' + l.split('\n')[0] + (m ? ' in: ' + (src[m[1] - 1] || '').trim().slice(0, 160) : ''); }; BL.fault('shader', new Error(of(vs, 'vertex') || of(fs, 'fragment') || gl.getProgramInfoLog(p) || 'link')); };
+  BL.startEyes(BL.gl); BL.startKick(r); r.resetState(); r.setClearColor(0x0b0a09, 1); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.xr.enabled = true; r.xr.setReferenceSpaceType('local-floor'); r.xr.setFramebufferScaleFactor(BL.tier.scale); r.info.autoReset = false; r.sortObjects = true;
   press.init(); BL.size(); addEventListener('resize', BL.size); r.setAnimationLoop(BL.loop);
 };
 BL.size = () => { if (BL.xr) return; const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, BL.tier.ratio) * meter.flatR; BL.renderer.setPixelRatio(d); BL.renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
@@ -27,14 +29,16 @@ const asClassic = s => Object.defineProperty(s, 'renderState', { configurable: t
 BL.enter = async () => {
   const r = BL.renderer, s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor', ...(BL.pickWay() === 'layer' ? ['layers'] : [])] });
   BL.xr = s; BL.way = BL.pickWay(s); BL.heads = 0; BL.since = performance.now(); BL.unseat(); r.xr.setFramebufferScaleFactor(BL.tier.scale);
-  try { if (BL.way === 'classic') asClassic(s); await r.xr.setSession(s); } catch (e) { BL.xr = null; s.end().catch(() => { }); throw e; } finally { delete s.renderState; }
+  /* the headset's own picture needs no soft edges of its own when the eyes are drawn elsewhere first */
+  const L0 = window.XRWebGLLayer; sized.on = false; if (BL.way === 'classic' && BL.sizeStart() && L0) window.XRWebGLLayer = function (a, b, o) { return new L0(a, b, Object.assign({}, o, { antialias: false })); };
+  try { if (BL.way === 'classic') asClassic(s); await r.xr.setSession(s); } catch (e) { BL.xr = null; s.end().catch(() => { }); throw e; } finally { delete s.renderState; if (L0) window.XRWebGLLayer = L0; }
   /* the page's own picture is as large as both eyes now and nobody sees it: its memory goes back until the headset comes off */
   { const L = r.xr.getBaseLayer(), cv = r.domElement; if (L && (L.textureWidth || L.framebuffer)) cv.width = cv.height = 16; }
   r.xr.setFoveation(BL.tier.fov); meter.view = 1; meter.wait = 6; meter.bad = meter.good = meter.noHelp = 0; meter.locked = meter.noView = meter.noShed = false; meter.kind = meter.upKind = meter.avoid = ''; meter.need = 15; meter.upAt = -1e9; meter.pace = 0; meter.n = meter.i = 0;
   { const rs = r.xr.getReferenceSpace(); if (rs && rs.addEventListener) rs.addEventListener('reset', () => BL.unseat()); }
   if (s.updateTargetFrameRate && s.supportedFrameRates && [...s.supportedFrameRates].includes(72)) s.updateTargetFrameRate(+BL.q.get('hz') || 72).catch(() => { });
   me.yaw += flat.yaw; flat.yaw = 0; flat.pitch = 0;
-  s.addEventListener('end', () => { if (BL.way === 'layer' && !BL.heads && performance.now() - BL.since > 5000) { try { localStorage.setItem('bl:classic', BL.stamp); } catch (e) { } } me.yaw += head.yaw; BL.xr = null; BL.unseat(); BL.size(); BL.keep(); BL.page && BL.page('left'); });
+  s.addEventListener('end', () => { if (BL.way === 'layer' && !BL.heads && performance.now() - BL.since > 5000) { try { localStorage.setItem('bl:classic', BL.stamp); } catch (e) { } } me.yaw += head.yaw; BL.xr = null; BL.sizeEnd(); sized.on = false; BL.diary && BL.diary(true); BL.unseat(); BL.size(); BL.keep(); BL.page && BL.page('left'); });
   BL.page && BL.page('entered'); return s;
 };
 
@@ -52,10 +56,13 @@ BL.keep = () => { if (BL.q.get('fresh')) return; try { localStorage.setItem('bl:
 
 /* ---------- the loop ---------- */
 let lastT = 0, keptAt = 0; const hp = new V3(), hq = new Q4();
-BL.loop = (t, xf) => { const dt = Math.min(Math.max((t - lastT) / 1000, 0), .1); lastT = t; if (!BL.ready || BL.hold) return; try { BL.tick(dt, xf); } catch (e) { BL.fault('frame', e); BL.mend(); } };
+/* the headset's beat, read off the times it gives its pictures; at half pace nothing is learned, and what was known stays */
+const BEATS = [60, 72, 80, 90, 120], beat = BL.beat = { gaps: new Float32Array(48), i: 0, n: 0, hz: 0 };
+const beatIn = g => { if (!(g > .004 && g < .05)) return; beat.gaps[beat.i] = g; beat.i = (beat.i + 1) % 48; if (++beat.n % 24 || beat.n < 48) return; const m = 1 / Array.from(beat.gaps).sort((a, b) => a - b)[14]; let b = 0; for (const h of BEATS) if (Math.abs(h - m) < Math.abs(b - m)) b = h; if (Math.abs(b - m) < b * .05) beat.hz = b; };
+BL.loop = (t, xf) => { const dt = Math.min(Math.max((t - lastT) / 1000, 0), .1); if (xf) beatIn((t - lastT) / 1000); lastT = t; if (!BL.ready || BL.hold) return; try { BL.tick(dt, xf); } catch (e) { BL.fault('frame', e); BL.mend(); } };
 /* Three.js asks for the next frame after this one has come back, so an error in here would stop the headset for good. It is noted and the next frame has another try. */
 BL.fault = (where, e) => { const s = where + ': ' + String(e && e.message || e).trim().slice(0, 300); if (BL.faults.includes(s)) return; BL.faults.push(s); console.error(where, e); BL.pageLog && BL.pageLog(); };
-BL.mend = () => { press.on = false; BL.renderer.resetState(); BL.renderer.xr.enabled = true; chip.q = null; casts.on = BL.faults.length < 3 && casts.on; };
+BL.mend = () => { press.on = false; duoOut(); BL.renderer.resetState(); BL.renderer.xr.enabled = true; chip.q = null; casts.on = BL.faults.length < 3 && casts.on; };
 BL.tick = (dt, xf = null) => {
   const r = BL.renderer; if (meter.resize) { meter.resize = false; BL.size(); }     /* before the frame is drawn: a canvas that changes its size is wiped */
   BL.t0 = performance.now(); BL.frameN++; BL.now += dt; r.info.reset(); let xh = null; const eyeRT = r.getRenderTarget();
@@ -63,14 +70,17 @@ BL.tick = (dt, xf = null) => {
   BL.input(); BL.commands(dt); BL.playerStep(dt, xh); BL.skyStep(dt); U.uCamP.value.copy(eyeP);
   BL.groundStep(eyeP); for (const f of BL.steps) f(dt); BL.signStep(dt);
   /* what the chip draws for itself comes before the eyes, never between them */
-  const anew = BL.anew; BL.anew = false; press.begin(); BL.skyPress(); BL.hillStep(anew || sky.rush > 0); BL.cloudStep(dt, false); BL.sheetStep(eyeP, anew); press.end(eyeRT); BL.castStep(r, eyeP, eyeRT, anew);
-  BL.eyes(); BL.chipOn(); r.render(BL.scene, cam); BL.chipOff(); BL.drawn.calls = r.info.render.calls; BL.drawn.tris = r.info.render.triangles;
+  const anew = BL.anew; BL.anew = false; BL.chipOn(); press.begin(); BL.skyPress(); BL.hillStep(anew || sky.rush > 0); BL.cloudStep(dt, false); BL.sheetStep(eyeP, anew); press.end(eyeRT); BL.castStep(r, eyeP, eyeRT, anew); BL.kick();
+  BL.eyes(); if (r.xr.isPresenting) { const A = r.xr.getCamera(); r.xr.updateCamera(cam); r.xr.cameraAutoUpdate = false; try { BL.headDraw(A, eyeRT, () => r.render(BL.scene, cam)); } finally { r.xr.cameraAutoUpdate = true; } } else r.render(BL.scene, cam);
+  BL.chipOff(); BL.drawn.calls = r.info.render.calls; BL.drawn.tris = r.info.render.triangles;
   BL.stats(dt, xf); inp.hit = {}; if (BL.now - keptAt > 5) { keptAt = BL.now; BL.keep(); }
 };
 
 /* ---------- start ---------- */
 (async () => {
   const cv = document.getElementById('c'), say = t => { BL.loading = t; BL.pageStep && BL.pageStep(); };
+  /* is there a headset? Only then are the shaders made for two eyes at once */
+  try { BL.hasHead = !!(navigator.xr && await Promise.race([navigator.xr.isSessionSupported('immersive-vr'), new Promise(ok => setTimeout(() => ok(false), 2500))])); } catch (e) { BL.hasHead = false; }
   try { BL.init(cv); } catch (e) { console.error(e); BL.dead = 'This browser cannot draw 3D (WebGL 2). Open the page in Chrome or Edge on a PC with its graphics acceleration on, or in the Quest browser.'; BL.pageStep && BL.pageStep(); return; }
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); BL.dead = 'The graphics chip ran out of memory or was reset. Please load the page again.'; });
   try {

@@ -1,7 +1,8 @@
 """Runs the page inside an emulated Quest 3 (IWER, borrowed from _vr/test/lib) and saves what both eyes are shown.
-usage: [W=1400 H=740] python3 _badlands/test/emu.py OUT.jpg "js to run once the session has started" [query]
+usage: [PC=1] [W=1400 H=740] python3 _badlands/test/emu.py OUT.jpg "js to run once the session has started" [query]
 In the page: dev = the emulated headset, F(n) waits for n headset frames, HEAD(x, y, z, tx, ty, tz) moves the head (metres, floor at 0),
-BTN(hand, name, v) with names trigger, squeeze, thumbstick, a-button, b-button, x-button, y-button; STICK(hand, x, y). What the js returns is printed."""
+BTN(hand, name, v) with names trigger, squeeze, thumbstick, a-button, b-button, x-button, y-button; STICK(hand, x, y). What the js returns is printed.
+PC=1: the page believes it runs in Chrome on a PC with the headset linked to it, and draws the way it does there (src/17_eyes.js)."""
 import os, sys, time, threading, functools, http.server, socketserver, pathlib, base64
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -11,11 +12,11 @@ srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(Q, dir
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 out, js = sys.argv[1], sys.argv[2]; q = sys.argv[3] if len(sys.argv) > 3 else 'q=mid&scale=.5&place=1&t=18.6'
 SETUP = open(ROOT / '_vr/test/lib/iwer.min.js').read() + """
-;window.dev = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); dev.installRuntime({ forceInstall: true });
+;window.dev = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); dev.installRuntime({ forceInstall: true });""" + ("Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36' });" if os.environ.get('PC') else '') + """
 window.HEAD = (x, y, z, tx, ty, tz) => { const T = THREE, m = new T.Matrix4().lookAt(new T.Vector3(x, y, z), new T.Vector3(tx, ty, tz), new T.Vector3(0, 1, 0)), r = new T.Quaternion().setFromRotationMatrix(m); dev.position.set(x, y, z); dev.quaternion.set(r.x, r.y, r.z, r.w); };
 window.F = n => new Promise(ok => { const a = BL.frameN + n; const t = setInterval(() => { if (BL.frameN >= a) { clearInterval(t); ok(); } }, 20); });
 window.BTN = (h, b, v) => dev.controllers[h].updateButtonValue(b, v); window.STICK = (h, x, y) => dev.controllers[h].updateAxes('thumbstick', x, y);
-window.EYES = () => { const c = BL.renderer.xr.getCamera().cameras, a = new THREE.Vector3().setFromMatrixPosition(c[0].matrixWorld), b = new THREE.Vector3().setFromMatrixPosition(c[1].matrixWorld), m = BL.me; return { apart: +a.distanceTo(b).toFixed(4), overGround: +((a.y + b.y) / 2 - BL.world.ground((a.x + b.x) / 2, (a.z + b.z) / 2, 1)).toFixed(3), x: +m.x.toFixed(2), z: +m.z.toFixed(2), yaw: +(m.yaw * 57.2958).toFixed(1), S: +m.S.toFixed(4), clock: BL.clock(), way: BL.way, faults: BL.faults.slice(0, 3) }; };
+window.EYES = () => { const c = BL.renderer.xr.getCamera().cameras, a = new THREE.Vector3().setFromMatrixPosition(c[0].matrixWorld), b = new THREE.Vector3().setFromMatrixPosition(c[1].matrixWorld), m = BL.me; for (const v of [a, b]) { v.x += BL.org.x; v.z += BL.org.z; } return { apart: +a.distanceTo(b).toFixed(4), overGround: +((a.y + b.y) / 2 - BL.world.ground((a.x + b.x) / 2, (a.z + b.z) / 2, 1)).toFixed(3), x: +m.x.toFixed(2), z: +m.z.toFixed(2), yaw: +(m.yaw * 57.2958).toFixed(1), S: +m.S.toFixed(4), clock: BL.clock(), way: BL.way, faults: BL.faults.slice(0, 3) }; };
 """
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required'])

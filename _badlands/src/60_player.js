@@ -35,6 +35,9 @@ function tryStep(dx, dz) {
 }
 
 BL.tryStep = tryStep;
+/* the middle the near things are reckoned from: a round number, moved along when you have left it behind */
+BL.org = { x: 0, z: 0, n: 0 };
+BL.orgStep = () => { const o = BL.org, k = me.S > 3 ? 1024 : 64; if (o.n > 0 && Math.max(Math.abs(me.x - o.x), Math.abs(me.z - o.z)) < k * .8) return; o.x = Math.round(me.x / k) * k; o.z = Math.round(me.z / k) * k; o.n = Math.abs(o.n) + 1; U.uOrg.value.set(o.x, 0, o.z); if (U.uTile) U.uWide.value.forEach((w, i) => U.uTile.value[i].set(fract(o.x / w), fract(o.z / w))); };
 BL.playerStep = (dt, xrHead) => {
   const sz = SIZES[me.size];
   /* the head */
@@ -60,7 +63,7 @@ BL.playerStep = (dt, xrHead) => {
   if (BL.jumped || dt <= 0) { me.y = g; BL.jumped = false; } else me.y += (g - me.y) * (1 - Math.exp(-dt * (g > me.y ? 14 : 5) * (S > 6 ? .25 : 1)));
   me.y = Math.max(me.y, W.ground(me.x, me.z, 2) + Math.min(.11, .4 * sz.eye) - eyeH);
   /* the room is set into the world so that the head stands over that spot */
-  { const c = Math.cos(me.yaw), s = Math.sin(me.yaw), hx = head.p.x * S, hz = head.p.z * S; rig.position.set(me.x - (hx * c + hz * s), me.y + me.up, me.z - (-hx * s + hz * c)); rig.quaternion.setFromAxisAngle(UPY, me.yaw); rig.updateMatrix(); rig.matrixWorld.copy(rig.matrix); rig.matrixWorldNeedsUpdate = true; }
+  { const c = Math.cos(me.yaw), s = Math.sin(me.yaw), hx = head.p.x * S, hz = head.p.z * S; BL.orgStep(); rig.position.set(me.x - (hx * c + hz * s) - BL.org.x, me.y + me.up, me.z - (-hx * s + hz * c) - BL.org.z); rig.quaternion.setFromAxisAngle(UPY, me.yaw); rig.updateMatrix(); rig.matrixWorld.copy(rig.matrix); rig.matrixWorldNeedsUpdate = true; }
   eyeP.set(me.x, me.y + me.up + eyeH, me.z);
   /* the shell: dark between two places, blinders while the ground rushes by */
   me.veil = Math.max(0, me.veil - dt * 1.6); const fast = me.comfort && BL.xr && me.size !== 'giant' ? clamp((me.speed / S - 9) / 40) * .85 : 0; me.tunnel += (fast - me.tunnel) * (dt > 0 ? 1 - Math.exp(-dt * 5) : 1);

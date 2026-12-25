@@ -38,12 +38,12 @@ BL.castStep = (r, cam, back, all) => {
   const on = casts.on && U.uSun.value.y > .012 && U.uSunCol.value.y > 1e-5; U.uCastOn.value = on ? 1 : 0; if (!on && casts.made) return; casts.made = true;     /* drawn once even in the dark: a sheet that was never drawn cannot be read at all */
   const L = U.uSun.value, A = casts.px / 2, xr = r.xr.enabled, ac = r.autoClear; _r.set(L.z, 0, -L.x).normalize(); _u2.crossVectors(L, _r).normalize();
   r.xr.enabled = false; r.autoClear = false; const big = BL.me.S > 3 ? 1 : 0;
-  for (let k = 0; k < 4; k++) { if (!all && (k === 2 && BL.frameN % 2 || k === 3 && BL.frameN % 6 !== 1)) continue; if (big && k < 2 && !all) continue; const R = casts.R[k], t = 2 * R / A, a = Math.round(cam.dot(_r) / t) * t, b = Math.round(cam.dot(_u2) / t) * t, D = k < 3 ? 420 : 1500, c = cam.dot(L);
+  for (let k = 0; k < 4; k++) { if (!all && (k === 1 && BL.frameN % 2 || k === 2 && BL.frameN % 4 !== 1 || k === 3 && BL.frameN % 12 !== 3)) continue; if (big && k < 2 && !all) continue; const R = casts.R[k], t = 2 * R / A, a = Math.round(cam.dot(_r) / t) * t, b = Math.round(cam.dot(_u2) / t) * t, D = k < 3 ? 420 : 1500, c = cam.dot(L);
     const m = U.uCastM.value[k].set(_r.x / R, _r.y / R, _r.z / R, -a / R, _u2.x / R, _u2.y / R, _u2.z / R, -b / R, -L.x / (2 * D), -L.y / (2 * D), -L.z / (2 * D), .5 + c / (2 * D), 0, 0, 0, 1); U.uCastV.value.copy(m); U.uCastK.value = k; U.uCastT.value.setComponent(k, t);
     casts.rt.viewport.set(cq[k][0] * A, cq[k][1] * A, A, A); casts.rt.scissor.copy(casts.rt.viewport); r.setRenderTarget(casts.rt); r.clear(false, true, false); r.render(casts.scene, casts.cam[k]); }
   r.setRenderTarget(back); r.autoClear = ac; r.xr.enabled = xr; };
 /* the vertex end of a thing that throws a shadow */
 GLSL.cast = `
-uniform mat4 uCastV; uniform float uCastK; vec4 toCast(vec3 P){ vec3 q = (uCastV * vec4(P, 1.)).xyz; return vec4(q.xy, clamp(q.z, 0., 1.) * 2. - 1., 1.); }`;
+uniform vec3 uOrg; uniform mat4 uCastV; uniform float uCastK; vec4 toCast(vec3 P){ vec3 q = (uCastV * vec4(P, 1.)).xyz; return vec4(q.xy, clamp(q.z, 0., 1.) * 2. - 1., 1.); }`;
 /* a mesh that is drawn for the light only. ks: in which of the four squares */
 BL.caster = (geo, vert, frag, uniforms, ks, side) => { const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader: frag || 'void main(){ gl_FragColor = vec4(1.); }', side: side === undefined ? THREE.DoubleSide : side, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 2 })); m.frustumCulled = false; m.layers.disableAll(); for (const k of ks) m.layers.enable(k); casts.scene.add(m); return m; };
