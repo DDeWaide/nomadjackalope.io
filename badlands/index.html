@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jackalope in the Badlands: an early look</title>
+<meta name="description" content="A real piece of the South Dakota badlands at the height of a hare, with the sun and moon going round. For a VR headset, or a screen.">
+<meta name="theme-color" content="#14110d">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/krampusnacht/icon.png">
+<style>
+html,body{margin:0;height:100%;background:#14110d;color:#f1e6cf;overflow:hidden;font-family:Georgia,"Iowan Old Style","Times New Roman",serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
+#page{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding:0 20px max(26px,env(safe-area-inset-bottom));box-sizing:border-box;text-align:center;background:linear-gradient(180deg,rgba(20,17,13,.62) 0%,rgba(20,17,13,0) 28%,rgba(20,17,13,0) 46%,rgba(20,17,13,.9) 84%);pointer-events:none;transition:opacity .4s}
+#page>*{pointer-events:auto}
+h1{position:absolute;top:max(3vh,18px);left:0;right:0;margin:0;padding:0 16px;font:700 clamp(32px,5.6vw,68px)/1.05 Georgia,serif;letter-spacing:.01em;color:#f4d9a0;text-shadow:0 2px 18px rgba(0,0,0,.75)}
+h1 small{display:block;font:italic 400 clamp(15px,1.9vw,22px)/1.35 Georgia,serif;color:#eadcbd;margin-top:10px}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+button{font:700 clamp(19px,2.3vw,26px)/1 Georgia,serif;color:#fff6e2;background:linear-gradient(180deg,#8a5a2b,#5e3a17);border:2px solid #d2a862;border-radius:12px;padding:15px 30px 17px;cursor:pointer;box-shadow:0 5px 22px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,238,200,.35)}
+button:hover{background:linear-gradient(180deg,#a36c35,#6d451c)}button:focus-visible{outline:3px solid #ffe7b0;outline-offset:3px}
+button.alt{background:rgba(34,27,19,.86);font-weight:400;font-size:clamp(16px,1.7vw,20px);padding:14px 20px}
+button[hidden]{display:none}button:disabled{opacity:.55;cursor:default}
+#note{margin:0;max-width:62ch;font-size:clamp(15px,1.5vw,18px);line-height:1.4;color:#e2d3b1}
+#how2{margin:0;max-width:92ch;font-size:clamp(13px,1.25vw,16px);line-height:1.45;color:#cdbb95}
+#log{margin:0;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#e6b866;max-width:110ch;user-select:text}
+body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body.look #page>*{pointer-events:none}
+#away{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;text-align:center;background:#14110d}body.in #away{display:flex}#away h2{margin:0;font:700 clamp(26px,4.2vw,48px)/1.1 Georgia,serif;color:#f4d9a0}#away p{margin:0;max-width:52ch;font-size:clamp(16px,1.6vw,20px);line-height:1.45;color:#e2d3b1}
+#keys{position:fixed;left:16px;right:16px;bottom:12px;margin:0;font-size:14px;line-height:1.4;color:#f1e6cf;opacity:0;transition:opacity .4s;text-shadow:0 1px 5px #000,0 0 2px #000;pointer-events:none}body.look #keys{opacity:.85}
+#hud{position:fixed;left:50%;top:14px;transform:translateX(-50%);margin:0;padding:10px 18px;border-radius:12px;background:rgba(24,19,14,.78);border:1px solid rgba(214,190,140,.5);font:17px/1.45 Georgia,serif;color:#f6ead0;white-space:pre;pointer-events:none;max-width:92vw;overflow:hidden}#hud[hidden]{display:none}body:not(.look) #hud{display:none}
+@media (prefers-reduced-motion:reduce){#page,#keys{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Badlands country seen from close to the ground"></canvas>
+<main id="page">
+  <h1>Jackalope in the Badlands<small>An early look: the real ground, the light of a whole day, and what grows there</small></h1>
+  <div class="row"><button id="vr" hidden disabled>Enter VR</button><button id="look" class="alt" disabled>Look around on this screen</button></div>
+  <p id="note">Reading the map ...</p>
+  <p id="how2">In the headset: the left stick moves you where you look, the right stick turns you, and pushed up or down it turns the clock. Right trigger runs, A stands you tall, B goes to the next place, X stops the clock, Y changes your size. The left stick pressed shows the numbers.</p>
+  <p id="log" hidden></p>
+</main>
+<section id="away"><h2>The badlands are open in the headset</h2><p id="how">Waiting for the headset's first look.</p><button id="leave" class="alt">Leave VR</button></section>
+<pre id="hud" hidden></pre>
+<p id="keys">WASD to move, mouse to look, Shift runs, C creeps, Space stands you tall, [ and ] turn the clock, P stops it, 1 to 8 go places, B the next place, G changes your size, Q and E turn, N shows the numbers, M the music, Esc for the front page</p>
+<audio id="mus" loop preload="none" data-src=""></audio>
+<script src="/krampusnacht/three.min.js"></script>
+<script src="game.js?v=9523d41f"></script>
+</body>
+</html>

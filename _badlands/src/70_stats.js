@@ -1,0 +1,50 @@
+/* ---------- What the machine really does: the numbers, one recorded minute, and the small sign that speaks ----------
+   Left stick pressed (N on a keyboard): the numbers. Left trigger there (R): record one minute. The last recordings stand on the front page. */
+const meter = BL.meter = { on: false, ring: new Float32Array(240), i: 0, n: 0, cpu: 0, show: 0, rate: 72, rec: null, log: [], frames: 0, last: 0, win: [], mark: 0, wait: 6, bad: 0, good: 0, view: 1, flatR: 1 };
+try { meter.log = JSON.parse(localStorage.getItem('bl:log') || '[]'); } catch (e) { }
+const pct = (a, p) => a.length ? a[Math.min(a.length - 1, a.length * p | 0)] : 0;
+function meterSum(list) { const a = Float32Array.from(list).sort(), s = a.reduce((x, y) => x + y, 0), step = 1000 / meter.rate; let miss = 0; for (const v of a) miss += Math.max(0, Math.round(v / step) - 1); return { fps: a.length ? 1000 * a.length / s : 0, p95: pct(a, .95), worst: a.length ? a[a.length - 1] : 0, miss: a.length ? 100 * miss / (a.length + miss) : 0 }; }
+/* the graphics chip's own clock, where the browser lets a page read it: every seventh frame is timed */
+const chip = { ext: undefined, q: null, wait: [], ms: 0 };
+BL.chipOn = () => { const gl = BL.gl; if (chip.ext === undefined) chip.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2') || null; if (!chip.ext || BL.frameN % 7 || chip.wait.length > 3) return; chip.q = gl.createQuery(); gl.beginQuery(chip.ext.TIME_ELAPSED_EXT, chip.q); };
+BL.chipOff = () => { if (!chip.q) return; BL.gl.endQuery(chip.ext.TIME_ELAPSED_EXT); chip.wait.push(chip.q); chip.q = null; };
+const chipRead = () => { const gl = BL.gl; while (chip.wait.length && gl.getQueryParameter(chip.wait[0], gl.QUERY_RESULT_AVAILABLE)) { const q = chip.wait.shift(), bad = gl.getParameter(chip.ext.GPU_DISJOINT_EXT), ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); if (bad || !(ms > .05 && ms < 400)) continue; chip.ms += (ms - chip.ms) * (chip.ms ? .15 : 1); if (meter.rec) meter.rec.gpu.push(ms); } };
+/* When frames are missed, each eye's picture is drawn a little smaller for a while: the gentlest way to keep the motion smooth */
+const VIEWS = [1, .88, .76, .66, .56];
+BL.sharpen = pose => { const want = VIEWS[meter.view - 1] || 1; if (want === 1 && !meter.shrunk) return; meter.shrunk = want < 1; for (const v of pose.views) v.requestViewportScale && v.requestViewportScale(want); };
+BL.stats = (dt, xf) => {
+  if (chip.ext) chipRead(); const now = performance.now(), gap = meter.last ? now - meter.last : 0; meter.last = now; meter.cpu += ((now - (BL.t0 || now)) - meter.cpu) * .05; if (gap <= 0 || gap > 1000) return;
+  const s = BL.xr; meter.rate = s ? s.frameRate || 72 : 60; meter.ring[meter.i] = gap; meter.i = (meter.i + 1) % meter.ring.length; meter.n = Math.min(meter.n + 1, meter.ring.length); meter.frames++; const inf = BL.renderer.info.render;
+  if (meter.rec) { const r = meter.rec; r.g.push(gap); r.cpu += now - BL.t0; r.calls = Math.max(r.calls, inf.calls); r.tris = Math.max(r.tris, inf.triangles); if (now - r.t > 60000) BL.recordEnd(); }
+  /* the governor looks at two seconds at a time */
+  meter.win.push(gap); if (now - meter.mark < 2000) return; const q = meterSum(meter.win); meter.win = []; meter.mark = now; if (BL.q.get('fix')) return;
+  if (s) { if (meter.wait > 0) { meter.wait -= 2; return; } if (q.miss > 8) { meter.good = 0; if (++meter.bad >= 2 && meter.view < VIEWS.length) { meter.bad = 0; meter.wait = 4; meter.view++; } } else { meter.bad = 0; if (q.miss < 1 && ++meter.good >= 15 && meter.view > 1 && (!chip.ms || chip.ms < 600 / meter.rate)) { meter.good = 0; meter.wait = 6; meter.view--; } } }
+  else { const ms = 1000 / Math.max(1, q.fps), r0 = meter.flatR; if (ms > 26) meter.flatR = Math.max(.45, r0 * .85); else if (ms < 14 && r0 < 1) meter.flatR = Math.min(1, r0 * 1.1); if (meter.flatR !== r0) BL.size(); }
+};
+BL.record = () => { meter.rec = { t: performance.now(), g: [], gpu: [], cpu: 0, calls: 0, tris: 0 }; BL.say('Recording one minute', 3); };
+BL.recordEnd = () => { const r = meter.rec, q = meterSum(r.g); meter.rec = null; const L = BL.renderer.xr.getBaseLayer && BL.renderer.xr.getBaseLayer(), dbg = BL.gl.getExtension('WEBGL_debug_renderer_info');
+  const o = { build: BL.stamp, when: new Date().toISOString().slice(0, 16), where: BL.xr ? 'headset' : 'screen', way: BL.way, rate: meter.rate, fps: +q.fps.toFixed(1), p95: +q.p95.toFixed(1), worst: +q.worst.toFixed(1), missed: +q.miss.toFixed(2), cpu: +(r.cpu / Math.max(1, r.g.length)).toFixed(2), calls: r.calls, tris: r.tris, tier: BL.tier.id, view: VIEWS[meter.view - 1], size: me.size,
+    gpu: r.gpu.length ? +(r.gpu.reduce((x, y) => x + y, 0) / r.gpu.length).toFixed(1) : null, gpu95: r.gpu.length ? +pct(Float32Array.from(r.gpu).sort(), .95).toFixed(1) : null, eye: L ? (L.framebufferWidth || L.textureWidth || 0) + 'x' + (L.framebufferHeight || L.textureHeight || 0) : BL.renderer.domElement.width + 'x' + BL.renderer.domElement.height,
+    card: dbg ? String(BL.gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)).slice(0, 80) : '', ua: navigator.userAgent.replace(/^.*?\((.*?)\).*?(OculusBrowser\/[\d.]+)?.*$/, '$1 $2').slice(0, 90) };
+  meter.log.unshift(o); meter.log.length = Math.min(meter.log.length, 6); try { localStorage.setItem('bl:log', JSON.stringify(meter.log)); } catch (e) { } BL.pageLog && BL.pageLog(); BL.buzz(.6, 120); BL.say(`One minute: ${o.fps} of ${o.rate} a second, ${o.missed} % missed`, 6); };
+BL.numbers = () => { const inf = BL.renderer.info.render, q = meterSum(Array.from(meter.ring.subarray(0, meter.n))), rec = meter.rec, last = meter.log[0];
+  return [`${q.fps.toFixed(0)} of ${meter.rate} frames a second`, `Missed ${q.miss.toFixed(1)} %, slowest ${q.worst.toFixed(1)} ms`, `Processor ${meter.cpu.toFixed(1)} ms, graphics chip ${chip.ms ? chip.ms.toFixed(1) + ' ms' : 'not told'}`, `${inf.calls} draw calls, ${Math.round(inf.triangles / 1000)} k triangles`,
+    `Quality ${BL.tier.id}` + (BL.xr ? `, picture ${Math.round((VIEWS[meter.view - 1] || 1) * 100)} %, ${BL.way} way` : `, picture ${Math.round(meter.flatR * 100)} %`), `${BL.clock()}, sun ${sky.sunEl.toFixed(0)}\u00b0, ${Math.round((me.y + W.base) * 3.28084)} ft` + (me.onTrail ? ', on the trail' : ''),
+    rec ? `Recording: ${Math.max(0, 60 - (performance.now() - rec.t) / 1000 | 0)}` : last ? `Last minute: ${last.fps} a second, ${last.missed} % missed` : BL.xr ? 'Left trigger: record one minute' : 'R: record one minute', 'build ' + BL.stamp]; };
+
+/* ---------- the sign: one line that fades, or the numbers. In a headset it hangs before the chest; on a screen it is part of the page ---------- */
+const sign = { text: '', until: -1, drawn: '', at: 0, a: 0, cv: document.createElement('canvas') }; sign.cv.width = 1024; sign.cv.height = 512; sign.g = sign.cv.getContext('2d');
+sign.tex = new THREE.CanvasTexture(sign.cv); sign.tex.colorSpace = THREE.NoColorSpace; sign.tex.minFilter = THREE.LinearFilter; sign.tex.generateMipmaps = false;
+sign.mesh = new THREE.Mesh(new THREE.PlaneGeometry(.84, .42), new THREE.MeshBasicMaterial({ map: sign.tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 })); sign.mesh.renderOrder = 1990; sign.mesh.frustumCulled = false; sign.mesh.visible = false; rig.add(sign.mesh);
+BL.say = (text, secs = 2.5) => { sign.text = text; sign.until = BL.now + secs; };
+function signDraw(lines) { const g = sign.g, Wd = 1024, Hd = 512, many = lines.length > 1, fs = many ? 38 : 50, lh = fs * 1.42, bh = lines.length * lh + 44; g.clearRect(0, 0, Wd, Hd); g.font = `${fs}px Georgia, "Times New Roman", serif`; g.textBaseline = 'middle';
+  let bw = 0; for (const l of lines) bw = Math.max(bw, g.measureText(l).width); bw = Math.min(Wd - 16, bw + 72); const x0 = (Wd - bw) / 2, y0 = (Hd - bh) / 2;
+  g.fillStyle = 'rgba(24,19,14,.82)'; g.beginPath(); g.roundRect ? g.roundRect(x0, y0, bw, bh, 26) : g.rect(x0, y0, bw, bh); g.fill(); g.strokeStyle = 'rgba(214,190,140,.55)'; g.lineWidth = 3; g.stroke();
+  lines.forEach((l, i) => { g.fillStyle = i === 0 ? '#f6ead0' : '#dccba6'; g.textAlign = many ? 'left' : 'center'; g.fillText(l, many ? x0 + 36 : Wd / 2, y0 + 22 + lh * (i + .5), bw - 60); }); sign.tex.needsUpdate = true; }
+BL.signStep = dt => {
+  const on = meter.on || BL.now < sign.until, key = !on ? '' : meter.on ? 'n' + Math.floor(BL.now * 2) : sign.text; sign.a += ((on ? 1 : 0) - sign.a) * (dt > 0 ? 1 - Math.exp(-dt * 8) : 1);
+  const lines = !on ? null : meter.on ? BL.numbers() : [sign.text];
+  if (BL.xr) { const m = sign.mesh, S = me.S; m.visible = sign.a > .02; m.material.opacity = sign.a; if (m.visible) { if (lines && key !== sign.drawn && BL.now - sign.at > .1) { signDraw(lines); sign.drawn = key; sign.at = BL.now; }
+      const yw = head.body, c = Math.cos(yw), s = Math.sin(yw), x = meter.on ? .46 : 0, y = meter.on ? -.16 : -.2, z = meter.on ? -1.05 : -1.25; m.position.set((head.p.x + x * c + z * s) * S, (head.p.y + y) * S, (head.p.z - x * s + z * c) * S); m.rotation.set(-.12, yw, 0, 'YXZ'); m.scale.setScalar(S); } }
+  else { sign.mesh.visible = false; if (BL.hud && key !== sign.shown) { sign.shown = key; BL.hud(lines); } }
+};
