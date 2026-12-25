@@ -44,7 +44,7 @@ A web game goes in as a packaged web app that starts straight into VR. The tool 
 | Meta's content rules | **the open question.** They exclude "excessively violent content", naming the glorification of gore and dismemberment, and anything about the abuse of children. Krampusnacht has flying limbs, and children go into a sack, although nobody hurts them. Expect to need a tame version (no severed parts, less blood) or to send in Fliegenpilz alone first |
 | Store pictures: logo on a transparent ground, cover art without extra text, screenshots, trailer up to 2 minutes. Little blood in them | open |
 | Developer account and organization, app page, release channel for testers | open, Damon's own |
-| Credits for the instruments (VSCO 2 CE and FluidR3) and both warnings inside the app | done, on the front page; the VR rooms need them too, because a package never shows the front page |
+| Credits for the instruments (VSCO 2 CE and FluidR3) and both warnings inside the app | done: on the front page, and inside the headset too, because a package never shows the front page. The warnings stand on the plate that asks for the view, the credits in the pause menu |
 
 ### What only Damon can do
 
