@@ -16,6 +16,8 @@ Yes, by opening the page in the headset's own browser. What each view asks of a 
 | Krampusnacht, village, first person | 291 / 1,230,000 | 123 / 583,000 |
 | Krampusnacht, a house, first person | 55 / 214,000 | 55 / 170,000 |
 
+The fullest moments the test players met on this tier after the night's work, in god mode or first person: the forest 239 draws / 615,000 triangles, the village 115 / 610,000, a house 141 / 585,000, the flight 229 / 818,000. Only the flight lies above the plan.
+
 These are counts from a test machine. **No headset chip has drawn any of it.** How many pictures a second it makes, and how warm the headset gets, only a headset can say: left stick pressed shows the numbers, the trigger on that plate records a minute.
 
 How it is done: `src/46_light.js`, `src/fp/light.js`, `src/kn/zz_light.js`. Full shapes near the eyes, light ones farther off, nothing behind the player. Tier `high` (a PC) never uses them.
@@ -52,12 +54,14 @@ An early build made the headset say "this page isn't responding". On tier `mid` 
 
 | Tier `mid`, no chip, at full speed / slowed down five times | Before | Now |
 | --- | --- | --- |
-| Longest stretch in which the page does not answer | 0.9 s / 5.3 s | 0.1 s / 0.7 s |
-| Such stretches over 0.15 s | 13 / 54 | 0 / 30 |
-| He may go in after | 15 s / 48 s, both boxes | 3.9 s / 13 s, the first box |
-| Both boxes are packed after | 15 s / 48 s | 13 s / 40 s |
+| Longest stretch in which the page does not answer | 0.9 s / 5.3 s | 0.1 s / 0.8 s |
+| Such stretches over 0.15 s | 13 / 54 | 0 / 31 |
+| He may go in after | 15 s / 48 s, both boxes | 3.5 s / 18 s, the first box |
+| Both boxes are packed after | 15 s / 48 s | 9.9 s / 41 s |
 | Numbers the page keeps (arrays) | 93 MB | 57 MB |
 | Pictures and shapes on the chip | 462 MB | 443 MB |
+
+The longest one left is the moment a night in Krampusnacht begins (the sound is built, the village set back); while the boxes are packed none is longer than 0.1 s / 0.4 s, before it was 0.9 s / 5.3 s.
 
 These come from a test machine, not from a headset. The first four lines count only the page's own work, with a chip put in its place that does nothing; slowed down five times is a guess at a Quest 3. The last two lines were counted with a chip made of software. How long a headset's own chip takes over the shaders at the first visit, nobody knows yet: they are sent all together and waited for beside the page, or one by one where the browser cannot tell when they are done. `FAKE=1 python3 _vr/test/alone.py OUT.json 'q=mid' 5` measures it again.
 
