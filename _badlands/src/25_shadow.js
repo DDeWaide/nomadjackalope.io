@@ -10,7 +10,10 @@ float castTap(int k, vec3 q, vec2 o){ vec2 u = (clamp(q.xy + o, -.994, .994) * .
 float castIn(int k, vec3 P, vec3 n){ vec3 q = (uCastM[k] * vec4(P + n * uCastT[k] * 1.6, 1.)).xyz; const float t = 4. / CASTPX * 1.15; q.z -= .00006; return (castTap(k, q, vec2(0.)) * 2. + castTap(k, q, vec2(t, t * .4)) + castTap(k, q, vec2(-t * .4, t)) + castTap(k, q, vec2(-t, -t * .4)) + castTap(k, q, vec2(t * .4, -t))) / 6.; }
 float castFar(int k, vec3 P){ vec3 q = (uCastM[k] * vec4(P, 1.)).xyz; return q.z < 1. ? max(abs(q.x), abs(q.y)) : 9.; }
 float castLit(vec3 P, vec3 n){ float a = 1.; if (uCastOn > .5){ int k = 4; float m = 9.; for (int i = 3; i >= 0; i--){ float f = castFar(i, P); if (f < .97){ k = i; m = f; } } if (k < 4){ a = castIn(k, P, n); if (k == 3) a = mix(a, 1., smoothstep(.80, .97, m)); else if (m > .86) a = mix(a, castIn(k + 1, P, n), (m - .86) / .11); } } return a; }
-float sunLit(vec3 P, vec3 n){ float a = hillLit(P); if (a > .003) a *= veilLit(P) * castLit(P, n); return a; }`;
+float sunLit(vec3 P, vec3 n){ float a = hillLit(P); if (a > .003) a *= veilLit(P) * castLit(P, n); return a; }
+/* the same with a single look, for the many corners of the grass */
+float castOne(vec3 P){ if (uCastOn > .5) for (int k = 0; k < 4; k++) if (castFar(k, P) < .95){ vec3 q = (uCastM[k] * vec4(P + vec3(0., uCastT[k] * 1.6, 0.), 1.)).xyz; q.z -= .00006; return castTap(k, q, vec2(0.)); } return 1.; }
+float sunOne(vec3 P){ float a = hillLit(P); if (a > .003) a *= veilLit(P) * castOne(P); return a; }`;
 /* light on a surface: the sun or the moon, and the shade's own light. open: how much of the sky the spot can see */
 uni('uLocal', new THREE.Vector4()); uni('uVisit', 0); uni('uGlowP', new THREE.Vector4(0, 0, 0, 1)); uni('uGlowC', new V3()); uni('uBeam', new THREE.Vector4(0, 0, 1, 0)); uni('uBeamC', new V3()); uni('uOrbs', [0, 1, 2, 3].map(() => new THREE.Vector4(0, -999, 0, .01))); uni('uOrbC', [0, 1, 2, 3].map(() => new V3())); uni('uSong', new THREE.Vector4()); uni('uPress', new THREE.Vector4(0, 0, 1, 0)); uni('uWash', new THREE.Vector4()); uni('uLift', new THREE.Vector4(0, 0, 1, 0));
 /* the light of the visitors: the great stone's own, its beam with rings running outward, four small lights that go about, and the ring of a song */

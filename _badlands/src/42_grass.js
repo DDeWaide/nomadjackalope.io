@@ -27,7 +27,7 @@ void main(){ float h; vec2 p = spot(h); float d = distance(p, uCamP.xz); gl_Posi
   vB = vec3(aT.x, t, kind); float shape = kind > 1.5 ? (t > .70 ? 2.2 + 3.4 * sin(min(1., (t - .70) / .30) * 3.1416) : 1.) : (1. - pow(t, 1.8) * .85); w = max(w * shape, d * .00036 * shape); float g = groundAt(p, d); vec3 to = normalize(vec3(uCamP.x - p.x, 0., uCamP.z - p.y)), own = vec3(-dir.y, 0., dir.x), sd = normalize(mix(own, vec3(to.z, 0., -to.x) * (dot(own, vec3(to.z, 0., -to.x)) < 0. ? -1. : 1.), .55)); q += sd * aT.x * w; vP = vec3(p.x, g - .006, p.y) + q;
   ${cast ? 'gl_Position = toCast(vP); }' : `
   float dry = step(.30 + .55 * uSeason * (.35 + .9 * n2) * (kind > 1.5 ? .4 : 1.), fract(aB.z * 13.3 + r1 * .8)); vec3 gr = mix(vec3(.085, .135, .034), vec3(.155, .190, .072), r2), st = mix(vec3(.50, .40, .21), vec3(.36, .27, .14), r2), c = mix(gr, st, dry); if (kind > 1.5 && t > .7) c = mix(vec3(.60, .47, .25), vec3(.44, .28, .16), r1); vC = c * mix(.42, 1.22, t) * (.82 + .36 * r1);
-  vec3 f = normalize(vec3(dir.x, .9, dir.y)), v = normalize(vP - uCamP); float lit = sunLit(vP + vec3(0., .012, 0.), vec3(0., 1., 0.)), thru = pow(max(dot(v, uSun), 0.), 4.); float open = mix(.30, 1., smoothstep(0., .75, t)) * mix(1., .72, M.r);
+  vec3 f = normalize(vec3(dir.x, .9, dir.y)), v = normalize(vP - uCamP); float lit = sunOne(vP + vec3(0., .012, 0.)), thru = pow(max(dot(v, uSun), 0.), 4.); float open = mix(.30, 1., smoothstep(0., .75, t)) * mix(1., .72, M.r);
   vL = uSunCol * lit * (.42 * max(dot(f, uSun), 0.) + .30 * uSun.y + .16 + thru * vec3(1.05, 1.0, .55) * 1.1) + max(uAmb[0] + uAmb[2] * .75, vec3(0.)) * open + glowOn(vP, vec3(0., 1., 0.)) * (.35 + .65 * open); gl_Position = toRel(vec3(gRel.x, g - .006, gRel.y) + q); }`}`;
 const bladeFrag = () => `precision highp float; varying vec3 vP, vC, vL, vB;` + GLSL.air() + `void main(){ vec3 c = vC; float s = abs(vB.x), far = clamp(fwidth(vB.x) * 1.2, 0., 1.);
   if (vB.z > 1.5 && vB.y > .70){ float k = fract(vB.y * 58. + (vB.x > 0. ? .5 : 0.) - s * .55), w = .30 + .70 * smoothstep(1., .15, k); if (s > mix(w, .8, far)) discard; c *= mix(.62 + .75 * smoothstep(.0, .55, k) * (1. - .4 * s), 1., far); } else { float r = vB.x * 5.; c *= mix((.80 + .20 * smoothstep(0., .18, s)) * (.93 + .07 * sin(r * 6.2831853)) * (vB.x > 0. ? 1.05 : .93), 1., far); }
@@ -88,9 +88,9 @@ function garden() { const G = {}, R = dice(77), rs = () => R() * 2 - 1, grn = L3
 
 BL.stages.push(['Sowing the grass', async () => {
   const T = BL.tier, high = T.id === 'high', b = T.blades, q = T.grass, bf = bladeFrag(); uni('uThin', 1); const n = k => Math.max(4, Math.round(k * (.4 + .6 * q)));
-  lawn({ geo: bladeGeo(n(40), n(13), 4, 1, 3), wide: 1, R: 8.5, max: 330, ring: [-2, -1, 7, 8.5], vert: bladeVert(1), frag: bf, order: 30, cast: high ? bladeVert(1, true) : null });
-  lawn({ geo: bladeGeo(n(40), n(6), 2, 1, 4), wide: 1, R: b * .5, max: 1500, ring: [7, 8.5, b * .5 - 2.5, b * .5], vert: bladeVert(1), frag: bf, order: 31 });
-  lawn({ geo: bladeGeo(n(92), n(3), 1, 2, 5), wide: 2, R: b, max: 1500, ring: [b * .5 - 2.5, b * .5, b * .78, b], vert: bladeVert(2), frag: bf, order: 32 }); await BL.breath();
+  lawn({ geo: bladeGeo(n(66), n(13), 4, 1, 3), wide: 1, R: 8.5, max: 330, ring: [-2, -1, 7, 8.5], vert: bladeVert(1), frag: bf, order: 30, cast: high ? bladeVert(1, true) : null });
+  lawn({ geo: bladeGeo(n(76), n(7), 2, 1, 4), wide: 1, R: b * .5, max: 1900, ring: [7, 8.5, b * .5 - 2.5, b * .5], vert: bladeVert(1), frag: bf, order: 31 });
+  lawn({ geo: bladeGeo(n(200), n(3), 1, 2, 5), wide: 2, R: b, max: 1900, ring: [b * .5 - 2.5, b * .5, b * .78, b], vert: bladeVert(2), frag: bf, order: 32 }); await BL.breath();
   lawn({ geo: stoneGeo(n(46), 1, 6), wide: 1, R: 7, max: 260, ring: [-2, -1, 5.6, 7], vert: stoneVert(), frag: stoneFrag(), order: 33, side: THREE.FrontSide, cast: high ? stoneVert(true) : null });
   lawn({ geo: stoneGeo(n(40), 0, 6), wide: 1, R: high ? 20 : 12, max: 1300, ring: [5.6, 7, high ? 15 : 9, high ? 20 : 12], vert: stoneVert(), frag: stoneFrag(), order: 34, side: THREE.FrontSide }); await BL.breath();
   const G = garden(), low = (x, z) => W.trailAt(x, z) < .7 || cov(x, z, 1) > .3, bl = { vert: bloomVert(), frag: bloomFrag(), order: 35, batch: 1500, redo: 5, cast: { vert: bloomCast(), ks: [0, 1] }, own: {} };

@@ -15,13 +15,13 @@ def serve():
 def main():
     out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); args = sys.argv[2:]; w, h = 1280, 720
     if args and 'x' in args[0] and '=' not in args[0]: w, h = map(int, args.pop(0).split('x'))
-    s = serve(); base = f'http://127.0.0.1:{s.server_address[1]}/badlands/?hold=1&shots=1&fresh=1&fix=1&dome=512&'
+    s = serve(); base = f'http://127.0.0.1:{s.server_address[1]}/badlands/?hold=1&shots=1&fresh=1&fix=1&'
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio', '--disable-gpu-watchdog', '--disable-gpu-process-crash-limit'])
         for a in args:
             name, rest = a.split('=', 1); q, _, js = rest.partition('@'); pg = b.new_page(viewport={'width': w, 'height': h}); msgs = []
             pg.on('console', lambda m: msgs.append(m.text[:1500]) if m.type in ('error', 'warning') else None); pg.on('pageerror', lambda e: msgs.append('PAGE ERROR ' + str(e)[:1500]))
-            t0 = time.time(); pg.goto(base + q); pg.wait_for_function('window.BL && (BL.ready || BL.dead)', timeout=240000); t1 = time.time()
+            t0 = time.time(); pg.goto(base + q + '&dome=512'); pg.wait_for_function('window.BL && (BL.ready || BL.dead)', timeout=240000); t1 = time.time()
             if pg.evaluate('BL.dead || ""'): print(name, 'DEAD:', pg.evaluate('BL.dead')); print('\n'.join(msgs[:12])); pg.close(); continue
             if js: pg.evaluate(js)
             url = pg.evaluate('(() => { BL.tick(1 / 60); BL.settle(); BL.tick(1 / 60); return document.getElementById("c").toDataURL("image/jpeg", .9); })()'); t2 = time.time(); (out / f'{name}.jpg').write_bytes(base64.b64decode(url.split(',', 1)[1]))

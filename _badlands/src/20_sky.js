@@ -4,7 +4,7 @@
 const V3 = THREE.Vector3;
 const U = BL.u = {};                                     /* uniforms every material shares */
 const uni = (k, v) => (U[k] = { value: v });
-const sky = BL.sky = { hours: 18.9, doy: 140, year: new Date().getFullYear(), rate: 30, paused: false, sunEl: 0, sunAz: 0, moonEl: 0, phase: 0, cloud: .42, storm: 0, flash: 0, rush: 0, dim: 1, shownAt: -9 };   /* rate: game seconds to the real second; 30 makes a day last 48 minutes */
+const sky = BL.sky = { lit: 1, litTo: 1, hours: 18.9, doy: 140, year: new Date().getFullYear(), rate: 30, paused: false, sunEl: 0, sunAz: 0, moonEl: 0, phase: 0, cloud: .42, storm: 0, flash: 0, rush: 0, dim: 1, shownAt: -9 };   /* rate: game seconds to the real second; 30 makes a day last 48 minutes */
 
 /* where the sun stands: day of the year, hours on the local clock, place. The clock is Mountain time, an hour ahead in summer */
 const tzOf = doy => doy >= 69 && doy < 307 ? -6 : -7;
@@ -52,7 +52,8 @@ vec3 skyAt(vec3 d){ return textureLod(tSkyV, skyUV(d), 0.).rgb; }
 /* what the shade is lit by: the whole sky, and the sunlit land throwing its own light back */
 vec3 ambOn(vec3 n){ return max(uAmb[0] + uAmb[1] * n.x + uAmb[2] * n.y + uAmb[3] * n.z, uAmb[0] * .18) + uFlash * vec3(.55, .62, .85) * (.6 + .4 * n.y); }
 vec3 film(vec3 c){ c = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * c; c = (c * (c + .0245786) - .000090537) / (c * (.983729 * c + .4329510) + .238081); return clamp(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * c, 0., 1.); }
-vec3 out8(vec3 c){ c = pow(film(c * uExpo), vec3(.4545)); return c + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; }
+/* the film's foot is too dark for a headset, whose black is grey: what lies in the shade is raised a little before it is developed */
+vec3 out8(vec3 c){ c *= uExpo; float l = dot(c, vec3(.2126, .7152, .0722)); c *= 1. + 1.25 * exp(-l * 13.); c = pow(film(c), vec3(.4545)); return c + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; }
 /* distance: the air takes some of the light and gives its own. Far land goes blue by day and gold toward a low sun */
 vec3 leave(vec3 col, vec3 P){ vec3 v = P - uCamP; float d = length(v); vec3 T = exp(-d * uHaze * vec3(.75, 1., 1.45)); vec3 h = v / max(d, .001); h.y = max(h.y, 0.) * .5 + .012; return out8(col * T + skyAt(normalize(h)) * (1. - T)); }`;
 /* Kilometres from the middle of the map a chip's numbers step by a quarter of a millimetre, and with your nose at a blade of grass that is a point of the
@@ -113,6 +114,10 @@ const turn = h => { while (h >= 24) { h -= 24; sky.doy = sky.doy % 365 + 1; } wh
 BL.setTime = h => { turn(h); sky.shownAt = BL.now; sky.rush = .5; };
 BL.clock = () => { const h = Math.floor(sky.hours), m = Math.floor((sky.hours - h) * 60), d = new Date(Date.UTC(sky.year, 0, sky.doy)); return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' am' : ' pm') + '  ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
 
+/* the very last light is red as an ember, and nothing but red. An eye sees it milder than that, since the glow all round the sun comes with it */
+const warmed = (t, g, b) => { t[1] = Math.max(t[1], t[0] * g); t[2] = Math.max(t[2], t[0] * b); return t; };
+/* does the sun, or the moon, reach the place where you stand? A walk toward it over the land */
+const sunSeen = () => { const s = U.uSun.value; if (s.y <= .001 || !W.ground) return true; let t = 6; for (let i = 0; i < 26; i++) { const x = eyeP.x + s.x * t, z = eyeP.z + s.z * t, y = eyeP.y + s.y * t; if (y > 420 || Math.abs(x) > W.hx || Math.abs(z) > W.hz) return true; if (W.ground(x, z, 2) > y + .5 + t * .004) return false; t *= 1.26; } return true; };
 /* directions the shade's light is gathered from */
 const ROUND = []; for (let i = 0; i < 14; i++) { const y = .04 + .94 * (i + .5) / 14, a = i * 2.39996323, r = Math.sqrt(1 - y * y); ROUND.push({ d: new V3(r * Math.cos(a), y, r * Math.sin(a)), c: [0, 0, 0], at: -1 }); }
 const sunL = { d: sunDir, c: [0, 0, 0] }, moonL = { d: moonDir, c: [0, 0, 0] }, LUM = c => c[0] * .2126 + c[1] * .7152 + c[2] * .0722; let roundAt = 0;
@@ -125,7 +130,7 @@ BL.skyStep = dt => {
   /* strengths at the top of the air. The moon is drawn many times stronger than life, or a screen could not show its light */
   const I = 20 * sky.dim, mi = .0105 * Math.pow(lit, 1.6) * sstep(-3, 3, m.el); sunL.c = [I, I * .97, I * .93]; moonL.c = [mi * .80, mi * .90, mi * 1.12]; U.uSunD.value.copy(sunDir); U.uMoonD.value.copy(moonDir); U.uSunI.value.set(...sunL.c); U.uMoonI.value.set(...moonL.c);
   const over = sstep(.25, 1, sky.storm), night = U.uNight.value = 1 - sstep(-14, -4, s.el), tr = air.trans(air.eye, sunDir.y + .0025, [0, 0, 0]), up = sstep(-.9, .3, s.el), tm = air.trans(air.eye, moonDir.y, [0, 0, 0]);
-  const sc = tmpC.set(sunL.c[0] * tr[0], sunL.c[1] * tr[1], sunL.c[2] * tr[2]).multiplyScalar(up * (1 - .93 * over) / Math.PI);
+  warmed(tr, .43, .13); const sc = tmpC.set(sunL.c[0] * tr[0], sunL.c[1] * tr[1], sunL.c[2] * tr[2]).multiplyScalar(up * (1 - .93 * over) / Math.PI);
   /* one light at a time: the sun while it is up, then the moon */
   if (up > 0) { U.uSun.value.copy(sunDir); U.uSunCol.value.copy(sc); sky.lightEl = s.el; } else { U.uSun.value.copy(moonDir); U.uSunCol.value.set(moonL.c[0] * tm[0], moonL.c[1] * tm[1], moonL.c[2] * tm[2]).multiplyScalar(sstep(0, 5, m.el) * (1 - .95 * over) / Math.PI); sky.lightEl = m.el; } sky.byMoon = up <= 0;
   /* the shade's light: a few of the directions are looked at anew each frame, all of them when time jumps */
@@ -133,12 +138,17 @@ BL.skyStep = dt => {
   { const A = U.uAmb.value, w = 2 * Math.PI / ROUND.length / Math.PI, cv = 1 - .35 * sky.cloud; for (const v of A) v.set(0, 0, 0); let sk = [0, 0, 0]; for (const r of ROUND) { const g = LUM(r.c), c = r.c.map(v => mix(v, g * 1.02, .22 + .6 * over) * (1 + .25 * sky.cloud) * (1 - .45 * over)); for (let i = 0; i < 3; i++) { const q = 'xyz'[i]; A[0][q] += c[i] * w * .25; A[1][q] += c[i] * w * .5 * r.d.x; A[2][q] += c[i] * w * .5 * r.d.y; A[3][q] += c[i] * w * .5 * r.d.z; sk[i] += c[i] * w * r.d.y; } }
     const fl = [.00062 * night, .00080 * night, .00118 * night], L = U.uSunCol.value, sy = Math.max(U.uSun.value.y, 0), al = [.30, .255, .19]; for (let i = 0; i < 3; i++) { const q = 'xyz'[i]; A[0][q] += fl[i]; A[2][q] += fl[i] * .5; const g = al[i] * (L[q] * sy * .85 + sk[i]); A[0][q] += g * .5; A[2][q] -= g * .5; } sky.skyE = LUM(sk); }
   /* the eye opens as the light goes: wide at night, narrow at noon, and never quite all the way */
-  { const L = U.uSunCol.value, y = .32 * (LUM([L.x, L.y, L.z]) * Math.max(U.uSun.value.y, .30) + sky.skyE) + .00055, want = .36 / Math.pow(y, .86) * mix(1, .62, sstep(-3, -12, s.el)); sky.expo = dt <= 0 || !sky.expo ? want : sky.expo * Math.pow(want / sky.expo, 1 - Math.exp(-dt * (sky.rush > 0 ? 9 : 2.5))); U.uExpo.value = sky.expo; }
+  /* and it follows what it sees: a bright sky before you makes the land dark, and in the shadow of a hill it opens again */
+  if (dt <= 0 || BL.frameN % 9 === 0) sky.litTo = sunSeen() ? 1 : 0; sky.lit = dt <= 0 ? sky.litTo : sky.lit + (sky.litTo - sky.lit) * (1 - Math.exp(-dt * 1.1));
+  { let hs = 0, hw = 0; const f = BL.view ? BL.view.f : null; for (const r of ROUND) { const c = f ? Math.max(0, r.d.x * f.x + r.d.y * f.y + r.d.z * f.z) : 1, w = .06 + c * c; hs += w * LUM(r.c); hw += w; } hs /= hw;
+    const L = U.uSunCol.value, y = .32 * (LUM([L.x, L.y, L.z]) * Math.max(U.uSun.value.y, .30) * mix(.25, 1, sky.lit) + sky.skyE) + .22 * hs + .00055, want = .40 / Math.pow(y, .86) * mix(1, .62, sstep(-3, -12, s.el)); sky.expo = dt <= 0 || !sky.expo ? want : sky.expo * Math.pow(want / sky.expo, 1 - Math.exp(-dt * (sky.rush > 0 ? 9 : 2.5))); U.uExpo.value = sky.expo; }
   if (skyU) { skyU.uDiscs.value.set(1 - .97 * over, .16 * (.35 + .65 * lit) * (1 - .97 * over) / Math.max(.02, U.uExpo.value * .022), .0022 * lit * (1 - over) * sstep(-3, 6, m.el) * night, 0); }
   sky.flash = Math.max(0, sky.flash - dt * 5 * (sky.flash > .3 ? 1.6 : 1)); U.uFlash.value = sky.flash * sky.flash * .5 / Math.max(.05, U.uExpo.value);
   /* the turning of the stars: true sidereal time for this place */
   { const D = jd + 2440587.5 - 2451545, L = ((18.697374558 + 24.06570982441908 * D) % 24) / 24 * 2 * Math.PI + W.lon * DEG, sl = Math.sin(L), cl = Math.cos(L), sp = Math.sin(W.lat * DEG), cp = Math.cos(W.lat * DEG); U.uStar.value.set(-sl, cl, 0, cp * cl, cp * sl, sp, sp * cl, sp * sl, -cp); }
   U.uT.value = BL.now; if (starPts) { starPts.visible = night > .02; starPts.material.uniforms.uPx.value = BL.xr ? 1.15 : BL.renderer.getPixelRatio() * .9; }
 };
+/* for tests: how bright the sky is in the directions looked at */
+BL.skyRound = () => ROUND.map(r => LUM(r.c));
 /* the sky's own picture, drawn anew each frame */
 BL.skyPress = () => press.run(viewP, sky.viewTo, null);
