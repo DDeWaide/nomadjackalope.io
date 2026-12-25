@@ -18,9 +18,9 @@
       fog = new T.Mesh(g, m); fog.frustumCulled = false; fog.renderOrder = 6.5; fog.matrixAutoUpdate = false; fog.userData.vkR = -1; fog.name = 'w2 mist'; }
     /* dry stalks: they stand all year, and carry the snow on their heads */
     { const g = mk(), A = col(0x6a4e2c), D = col(0xa88654); for (let i = 0; i < 3; i++) { const a = i * 2.2 + q(.6), h = q(.55, .92), x = Math.sin(a) * .05, z = Math.cos(a) * .05, X = x + Math.sin(a) * h * .12, Z = z + Math.cos(a) * h * .12; stick(g, [[x, -.03, z], [x + (X - x) * .4, h * .5, z + (Z - z) * .4], [X, h, Z]], .0050, .0030, 4, A, D); for (let k = 0; k < 10; k++) { const e = k * 2.4, r = Math.sqrt(k / 10) * .085 + .008, tx = X + Math.cos(e) * r, tz = Z + Math.sin(e) * r, ty = h + .075 - r * .35; stick(g, [[X, h, Z], [tx, ty, tz]], .0020, .0014, 3, D); lathe2(g, tx, ty, tz, [[.0150, -.003], [.003, .010]], 5, () => D); } }
-      W.ring('umbel', fin(g), 1.7, 1, 7.6, W.putOn(.52, .06, .8, 1.25, .08, (x, z) => 1.2 - .7 * W.kit.mask(x, z, 2)), { flex: .5, winter: 1 }); }
+      W.ring('umbel', fin(g), 1.7, 1, 6.8, W.putOn(.54, .06, .8, 1.25, .08, (x, z) => 1.2 - .7 * W.kit.mask(x, z, 2)), { flex: .5, winter: 1 }); }
     /* drifts: only with the snow */
-    { const g = mk(), S = [.80, .87, .98]; lump(g, 0, 0, 0, 1, .26, 2, S, 1.3, .55); lump(g, .8, -.03, .3, .55, .24, 1, S, 1.6, .5); const G2 = fin(g, true); W.ring('drift', G2, 1.9, 1, 8.8, (o, h) => { if (h > .72 || !W.kit.clearOf(o.x, o.z, -.1) || Math.hypot(o.x - FIRE.x, o.z - FIRE.z) < 2.2) return false; o.s = q(.22, .85); o.y = -.03; const v = q(.95, 1.05); o.r = o.g = o.b = v; }, { winter: -1 }); }
+    { const g = mk(), S = [.80, .87, .98]; lump(g, 0, 0, 0, 1, .26, 2, S, 1.3, .55); lump(g, .8, -.03, .3, .55, .24, 1, S, 1.6, .5); const G2 = fin(g, true); W.ring('drift', G2, 1.9, 1, 7.6, (o, h) => { if (h > .72 || !W.kit.clearOf(o.x, o.z, -.1) || Math.hypot(o.x - FIRE.x, o.z - FIRE.z) < 2.2) return false; o.s = q(.22, .85); o.y = -.03; const v = q(.95, 1.05); o.r = o.g = o.b = v; }, { winter: -1 }); }
     seed = keep; W.all.push(fall, fog);
   }
   /* icicles along the eaves; they grow with the frost */
