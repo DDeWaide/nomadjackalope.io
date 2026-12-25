@@ -12,16 +12,24 @@ VR.order = () => { let a = VR.want || VR.q.get('first'); if (!a) try { a = local
 VR.packBoth = async () => { const [a, b] = VR.order(); if (!VR.light()) { await VR.pack('fp'); await VR.pack('kn'); return; } VR.which && VR.which(false); await VR.pack(a); VR.later = b; try { await VR.pack(b); } finally { VR.later = null; } };
 /* a long maker, step by step (slowly() in build.py puts the steps in). t: { gen, done } */
 VR.slowly = async (t, ...a) => { if (!VR.light()) return; const g = t.gen(...a); let r, t0 = performance.now(); for (;;) { r = g.next(); if (r.done) break; if (performance.now() - t0 > 4) { await VR.breath(); t0 = performance.now(); } } t.done = { v: r.value }; };
+/* Large pictures are unpacked by a helper beside the page. In the page itself the last step, turning ten million points upside down, held everything up for a tenth of a second, for each of them */
+if (VR.pickTier().id !== 'high' && window.createImageBitmap && window.Worker) {
+  const own = window.createImageBitmap.bind(window), wait = new Map(); let n = 0, w = null; const back = () => { w = null; for (const q of wait.values()) own(q.b, q.o).then(q.ok, q.no); wait.clear(); };
+  try { w = new Worker(URL.createObjectURL(new Blob(['onmessage = async e => { const [k, b, o] = e.data; try { const m = await createImageBitmap(b, o); postMessage([k, m], [m]); } catch (x) { postMessage([k, null]); } };'], { type: 'text/javascript' }))); w.onerror = back; w.onmessage = e => { const [k, m] = e.data, q = wait.get(k); if (!q) return; wait.delete(k); if (m) q.ok(m); else own(q.b, q.o).then(q.ok, q.no); }; } catch (e) { w = null; }
+  window.createImageBitmap = (b, ...a) => !w || !(b instanceof Blob) || a.length !== 1 ? own(b, ...a) : new Promise((ok, no) => { const k = ++n; wait.set(k, { ok, no, b, o: a[0] }); w.postMessage([k, b, a[0]]); });
+}
 /* any other maker that stops at every yield */
 VR.steps = async g => { let t0 = performance.now(); for (const _ of g) if (performance.now() - t0 > 4) { await VR.breath(); t0 = performance.now(); } };
 /* what first person needs early (vkFirst.early) is made one thing after the other; warmGame waits for it */
 VR.oneByOne = L => { L.flatMap = async function (f) { const out = []; for (const e of this.slice()) { out.push(...[].concat(f(e) || [])); await VR.breath(); } return out; }; };
 /* The noise that repeats itself, of which both games paint their pictures (fbmTile): the same numbers to the last digit, but the corners of its
    four grids are looked up instead of reckoned four times for every point */
+VR.noiseTab = {};   /* and whole pictures of it, 256 by 256, made in helpings before the first game paints (makeTextures in build.py); the second game finds them there */
+VR.noiseFirst = async f0 => { if (VR.light()) for (const f of [8, 16, 6, 24]) if (!VR.noiseTab[f]) { const t = new Float64Array(65536); await VR.steps((function* () { for (let y = 0; y < 256; y++) { for (let x = 0; x < 256; x++) t[y << 8 | x] = f0(x, y, f); if (y % 8 === 7) yield; } })()); VR.noiseTab[f] = t; } };
 VR.tileNoise = (hash2, slow) => {
   const all = new Map(), grids = f => { let L = all.get(f); if (!L) { L = []; for (let o = 0, F = f; o < 4; o++, F *= 2) { const a = new Float64Array(F * F); for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) a[y * F + x] = hash2(x + o * 131, y); L.push(a); } all.set(f, L); } return L; }; let f1 = 0, L1 = null;
   return (x, y, f) => {
-    if (!(f >= 1 && f <= 64) || f !== Math.floor(f)) return slow(x, y, f); if (f !== f1) { L1 = grids(f); f1 = f; } let s = 0, a = .5, F = f;
+    const t = VR.noiseTab[f]; if (t && x === (x | 0) && y === (y | 0)) return t[(y & 255) << 8 | x & 255]; if (!(f >= 1 && f <= 64) || f !== Math.floor(f)) return slow(x, y, f); if (f !== f1) { L1 = grids(f); f1 = f; } let s = 0, a = .5, F = f;
     for (let o = 0; o < 4; o++) { const A = L1[o], c = 256 / F, u = x / c, v = y / c, xi = Math.floor(u), yi = Math.floor(v), q = u - xi, r = v - yi, i = q * q * (3 - 2 * q), j = r * r * (3 - 2 * r), X_ = (xi | 0) % F, Y_ = (yi | 0) % F, X = X_ < 0 ? X_ + F : X_, Y = Y_ < 0 ? Y_ + F : Y_, X1 = X + 1 === F ? 0 : X + 1, y0 = Y * F, y1 = (Y + 1 === F ? 0 : Y + 1) * F, h = A[y0 + X], k = A[y1 + X], m = h + (A[y0 + X1] - h) * i, n = k + (A[y1 + X1] - k) * i; s += a * (m + (n - m) * j); F *= 2; a *= .5; }
     return s;
   };
@@ -36,14 +44,16 @@ VR.letIn = () => { const S = VR.state; return VR.light() && (S.fp.ok || S.kn.ok)
    So every helping is drawn once with a dry pen that only notes what it would have drawn with, and those shaders go along with the others.
    For all tiers. ?dry=0 leaves it out; test/alone.py counts the shaders that still come as a surprise. */
 { const f0 = VR.brew; VR.brew = async (id, sc, list, lights, cam, rt, tell) => {
+  /* where the browser cannot say whether a shader is done (no KHR_parallel_shader_compile) the first question waits for all of them at once. A headset on its own then gets them one by one, with a breath after each */
+  const one = VR.light(), ask = one && !VR.gl.getExtension('KHR_parallel_shader_compile'), touch = async () => { for (const p of [...VR.renderer.info.programs]) if (!p.vkSeen) { p.vkSeen = 1; p.getUniforms(); await VR.breath(); } };
   const done = new Set(), bare = { traverseVisible: f => sc.traverseVisible(f) }; if (VR.q.get('dry') !== '0') for (let i = 0; i < list.length; i += 12) {
     const part = list.slice(i, i + 12), up = [], cull = part.map(o => o.frustumCulled), got = []; for (const l of lights) l.layers.enable(11); for (const o of part) { o.layers.enable(11); o.frustumCulled = false; let p = o; while (p) { if (!p.visible) { up.push(p); p.visible = true; } p = p.parent; } }
     aside(id, rt, r => { const pen = r.renderBufferDirect; r.renderBufferDirect = (c, s, g, m, o) => { const k = [m.uuid, m.side, m.alphaTest > 0, !!m.map, !!m.alphaMap, o.isSkinnedMesh ? 3 : o.isInstancedMesh ? o.instanceColor ? 2 : 1 : 0, !!s].join(); if (!done.has(k)) { done.add(k); got.push([m, o, !!s, m.side, m.map, m.alphaMap, m.alphaTest]); } }; try { r.shadowMap.needsUpdate = true; r.render(sc, cam); } finally { r.renderBufferDirect = pen; } });
     for (const o of up) o.visible = false; part.forEach((o, k) => { o.layers.disable(11); o.frustumCulled = cull[k]; });
-    for (const [m, o, s, side, map, alphaMap, alphaTest] of got) aside(id, rt, r => { const was = { side: m.side, map: m.map, alphaMap: m.alphaMap, alphaTest: m.alphaTest }; Object.assign(m, { side, map, alphaMap, alphaTest }); r.compile({ traverse: f => f(Object.create(o, { material: { value: m } })), traverseVisible() { } }, cam, s ? sc : bare); Object.assign(m, was); });
+    for (const [m, o, s, side, map, alphaMap, alphaTest] of got) { aside(id, rt, r => { const was = { side: m.side, map: m.map, alphaMap: m.alphaMap, alphaTest: m.alphaTest }; Object.assign(m, { side, map, alphaMap, alphaTest }); r.compile({ traverse: f => f(Object.create(o, { material: { value: m } })), traverseVisible() { } }, cam, s ? sc : bare); Object.assign(m, was); }); if (ask) await touch(); }
     for (const l of lights) l.layers.disable(11); await VR.breath();
   }
-  await f0(id, sc, list, lights, cam, rt, tell);
+  await f0(id, sc, list, lights, cam, rt, tell); if (one) await touch();
 }; }
 
 /* ---------- What was only needed for making goes back ----------

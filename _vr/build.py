@@ -16,7 +16,7 @@ def paused(*steps):
 def painted(code):
     """The same for the little pictures each game paints for itself: one at a time."""
     m = re.search(r'\nfunction makeTextures\(\) \{\n.*?\n\}\n', code, re.S); body = m.group(0)
-    new = body.replace('function makeTextures', 'async function makeTextures', 1).replace('\n  TX.', '\n  await VR.breath(); TX.').replace('\n  { ', '\n  await VR.breath(); { ')
+    new = body.replace('function makeTextures() {', 'async function makeTextures() { await VR.noiseFirst(fbmTile);', 1).replace('\n  TX.', '\n  await VR.breath(); TX.').replace('\n  { ', '\n  await VR.breath(); { ')
     return swap(code[:m.start()] + new + code[m.end():], ' makeTextures(); ', ' await makeTextures(); ')
 
 def slowly(name, edits=(), auto=None):
