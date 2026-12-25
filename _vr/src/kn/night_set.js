@@ -24,7 +24,7 @@ void main(){ vec3 N = normalize(vN), to = cameraPosition - vP; float far = lengt
   float sh = shade_(vP + N * .04, .003, 1.4), fm = max(dot(N, uSun), 0.); vec4 nv = vknAt(vP + N * .05) * lamp;
   vec3 L = uHL * vknLit(nv, N) * .92 + uHM * uMoonC * uFl.x * (.045 * (.5 + .5 * N.y) + .8 * pow(fm, 8.) * sh); { vec3 d = vec3(5.4, .9, 2.8) - vP; float r2 = dot(d, d); L += uHF * uFl.z * 2.6 / (1. + r2 * .42) * clamp(dot(N, d) / sqrt(r2 + .01) * .75 + .25, 0., 1.); }
   for (int i = 0; i < 4; i++) { vec3 d = uPL[i].xyz - vP; float r2 = dot(d, d); L += uHF * uPL[i].w * .8 / (1. + r2 * .9) * clamp(dot(N, d) / sqrt(r2 + .001) * .7 + .3, 0., 1.); }
-  vec3 c = C * L + gl * (uHL * vknShine(nv, N, E, sp) * .55 + uHM * uMoonC * pow(max(dot(N, normalize(uSun + E)), 0.), sp) * sh * .5) + (kd > 5.5 ? vec3(.10, .16, .28) * pow(1. - max(dot(N, E), 0.), 2.) * (.4 + nv.w * .6) : vec3(.0));
+  vec3 c = vknSnow(C * L, max(sn, fr)) + gl * (uHL * vknShine(nv, N, E, sp) * .55 + uHM * uMoonC * pow(max(dot(N, normalize(uSun + E)), 0.), sp) * sh * .5) + (kd > 5.5 ? vec3(.10, .16, .28) * pow(1. - max(dot(N, E), 0.), 2.) * (.4 + nv.w * .6) : vec3(.0));
   c = mix(c, uFoot * 1.05 + uHL * nv.w * .035, uNight.x * (1. - exp(-far * .021)) * .75); gl_FragColor = vec4(c, 1.); }` }); m.name = more.name || 'night'; m.userData.vr = { grow: false }; return m; };
 
 /* a heap of parts, sorted into squares of the village so that what is behind him is not drawn */
