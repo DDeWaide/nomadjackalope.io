@@ -22,7 +22,7 @@ void main(){ vec3 N = normalize(vN), to = cameraPosition - vP; float far = lengt
   float n1 = texture2D(uNoise, vP.xz * 1.9 + vP.y).g, n2 = texture2D(uNoise, vP.xz * 7.1 + vP.y * 3.).b, up = N.y + (n1 - .5) * .55 + (n2 - .5) * .25, sn = vK.y * smoothstep(.62, .78, up), fr = vK.y * smoothstep(.05, .75, up) * .30 * (.4 + n2); C = mix(C, vec3(.70, .74, .84), max(sn, fr)); gl = mix(gl, .10, sn);
   float lamp = uFl.y * (1. - texture2D(uKM, (vP.xz - uER.xy) * uER.zw).r); for (int i = 0; i < 8; i++) { if (uDim[i].w < .01) continue; float d = length(vP.xz - uDim[i].xy); lamp *= 1. - uDim[i].w * smoothstep(uDim[i].z, uDim[i].z * .72, d); }
   float sh = shade_(vP + N * .04, .003, 1.4), fm = max(dot(N, uSun), 0.); vec4 nv = vknAt(vP + N * .05) * lamp;
-  vec3 L = uHL * vknLit(nv, N) * .92 + uHM * uMoonC * uFl.x * (.075 * (.5 + .5 * N.y) + .55 * fm * fm * sh); { vec3 d = vec3(5.4, .9, 2.8) - vP; float r2 = dot(d, d); L += uHF * uFl.z * 2.6 / (1. + r2 * .42) * clamp(dot(N, d) / sqrt(r2 + .01) * .75 + .25, 0., 1.); }
+  vec3 L = uHL * vknLit(nv, N) * .92 + uHM * uMoonC * uFl.x * (.045 * (.5 + .5 * N.y) + .8 * pow(fm, 8.) * sh); { vec3 d = vec3(5.4, .9, 2.8) - vP; float r2 = dot(d, d); L += uHF * uFl.z * 2.6 / (1. + r2 * .42) * clamp(dot(N, d) / sqrt(r2 + .01) * .75 + .25, 0., 1.); }
   for (int i = 0; i < 4; i++) { vec3 d = uPL[i].xyz - vP; float r2 = dot(d, d); L += uHF * uPL[i].w * .8 / (1. + r2 * .9) * clamp(dot(N, d) / sqrt(r2 + .001) * .7 + .3, 0., 1.); }
   vec3 c = C * L + gl * (uHL * vknShine(nv, N, E, sp) * .55 + uHM * uMoonC * pow(max(dot(N, normalize(uSun + E)), 0.), sp) * sh * .5) + (kd > 5.5 ? vec3(.10, .16, .28) * pow(1. - max(dot(N, E), 0.), 2.) * (.4 + nv.w * .6) : vec3(.0));
   c = mix(c, uFoot * 1.05 + uHL * nv.w * .035, uNight.x * (1. - exp(-far * .021)) * .75); gl_FragColor = vec4(c, 1.); }` }); m.name = more.name || 'night'; m.userData.vr = { grow: false }; return m; };
@@ -33,14 +33,14 @@ class VkNBatch {
   frame(x, y, z, r = 0) { this.m.makeRotationY(r).setPosition(x, y, z); return this; }
   /* geometry, place in the frame, turn, colour, kind: 0 wood along y, 1 wood along x, 2 cloth, 3 iron, 4 straw, 5 glazed, 6 ice, 7 burning */
   add(g, x, y, z, rx, ry, rz, c, k, sx = 1, sy = sx, sz = sx, snow = this.snow) {
-    _q.setFromEuler(_e.set(rx, ry, rz)); const M4 = vkNM.compose(_v.set(x, y, z), _q, vkNS.set(sx, sy, sz)).premultiply(this.m), e = M4.elements, key = Math.floor(e[12] / this.cell) + ',' + Math.floor(e[14] / this.cell); let b = this.at.get(key); if (!b) this.at.set(key, b = { P: [], N: [], C: [], O: [], K: [], I: [], n: 0 });
+    _q.setFromEuler(_e.set(rx, ry, rz)); const M4 = VkNM.compose(_v.set(x, y, z), _q, VkNS.set(sx, sy, sz)).premultiply(this.m), e = M4.elements, key = Math.floor(e[12] / this.cell) + ',' + Math.floor(e[14] / this.cell); let b = this.at.get(key); if (!b) this.at.set(key, b = { P: [], N: [], C: [], O: [], K: [], I: [], n: 0 });
     const P = g.attributes.position.array, N = g.attributes.normal.array, n = g.attributes.position.count, I = g.index ? g.index.array : null, v0 = b.n, det = M4.determinant() < 0; const cr = Math.sqrt((c >> 16) / 255), cg = Math.sqrt((c >> 8 & 255) / 255), cb = Math.sqrt((c & 255) / 255), j = 1 + (Math.random() - .5) * .16;
     for (let i = 0; i < n; i++) { const a = i * 3, X = P[a], Y = P[a + 1], Z = P[a + 2]; b.P.push(e[0] * X + e[4] * Y + e[8] * Z + e[12], e[1] * X + e[5] * Y + e[9] * Z + e[13], e[2] * X + e[6] * Y + e[10] * Z + e[14]); let nx = N[a] / sx, ny = N[a + 1] / sy, nz = N[a + 2] / sz; _n.set(nx, ny, nz).applyQuaternion(_q); nx = this.m.elements[0] * _n.x + this.m.elements[8] * _n.z; nz = this.m.elements[2] * _n.x + this.m.elements[10] * _n.z; ny = _n.y; const l = 1 / (Math.hypot(nx, ny, nz) || 1); b.N.push(nx * l, ny * l, nz * l); b.O.push(X * sx + v0 % 97 * .13, Y * sy + v0 % 53 * .21, Z * sz, 0); b.C.push(Math.min(1, cr * j), Math.min(1, cg * j), Math.min(1, cb * j), 1); b.K.push(k, this.id, snow); }
     if (I) for (let i = 0; i < I.length; i += 3) b.I.push(v0 + I[i], v0 + I[det ? i + 2 : i + 1], v0 + I[det ? i + 1 : i + 2]); else for (let i = 0; i < n; i++) b.I.push(v0 + i); b.n += n; this.tris += (I ? I.length : n) / 3; return this;
   }
   build(root, mat) { for (const b of this.at.values()) { const g = new T.BufferGeometry(), A = (k, a, s, C_ = Float32Array, nm) => g.setAttribute(k, new T.BufferAttribute(new C_(a), s, nm)); A('position', b.P, 3); A('normal', b.N, 3); A('aO', b.O, 4); A('aC', b.C, 4); A('aK', b.K, 3); g.setIndex(new T.BufferAttribute(new Uint32Array(b.I), 1)); g.computeBoundingSphere(); const m = new T.Mesh(g, mat); m.name = 'night'; m.matrixAutoUpdate = false; m.castShadow = false; root.add(m); } this.at.clear(); }
 }
-const vkNM = new T.Matrix4(), vkNS = V();
+const VkNM = new T.Matrix4(), VkNS = V();
 /* plain shapes, unit size, with edges that catch the light */
 const VkNGeo = {
   box: null, made: {},
