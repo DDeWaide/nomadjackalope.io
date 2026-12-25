@@ -96,7 +96,8 @@ const _spot = {};
 /* prairie dog towns: a mound to most squares of 7.5 m, each a low ring of dug earth with a hole in the middle. o.mound: 1 on the dug earth, falling to 0 round it */
 const MC = 7.5; W.moundAt = (i, j) => { const h = hash12(i + 131, j + 57), a = hash12(i + 71, j + 13), b = hash12(i + 17, j + 91); return h > .74 ? null : { x: (i + .2 + .6 * a) * MC, z: (j + .2 + .6 * b) * MC, R: .75 + .65 * fract(h * 7.3), H: .15 + .24 * fract(h * 13.7) }; };
 W.townAt = (x, z) => 1 - bil4(W.mk, W.w, W.h, (x + W.hx) / W.cell - .5, (z + W.hz) / W.cell - .5, 3);
-W.spot = (x, z, lod = 2, o = _spot) => {
+/* tx, if given: as on a sheet of ground whose dots are that wide, without what is finer (see land() below) */
+W.spot = (x, z, lod = 2, o = _spot, tx = 0) => {
   const e = clamp(Math.min(W.hx - Math.abs(x), W.hz - Math.abs(z)) / 256), hf = e >= 1 ? 0 : bil(W.F, W.far_w, W.far_h, (x + W.fx) / W.far_cell - .5, (z + W.fx) / W.far_cell - .5);
   const fx = (x + W.hx) / W.cell - .5, fz = (z + W.hz) / W.cell - .5; o.e = e; o.h0 = e <= 0 ? hf : mix(hf, cub(W.G, W.gw, W.gh, (x + W.hx) / W.GC - .5, (z + W.hz) / W.GC - .5), e);
   o.grass = bil4(W.cov, W.w, W.h, fx, fz, 0); o.wash = bil4(W.cov, W.w, W.h, fx, fz, 1); o.jun = bil4(W.cov, W.w, W.h, fx, fz, 2);
@@ -104,10 +105,10 @@ W.spot = (x, z, lod = 2, o = _spot) => {
   const nz = W.wob(x, z), bed = sstep(.30, .62, o.wash + (nz - .5) * .16), gap = 1 - sstep(10, 30, o.trail), wd = 1.5 + 28 * gap; o.bed = bed; o.gap = gap; o.nz = nz; o.sod = sstep(.43, .49, o.grass + (nz - .5) * .2 + (vnoise(x * .9, z * .9) - .5) * .06); o.pool = sstep(.80, .92, o.wash) * sstep(.45, .65, o.size);
   o.town = 1 - bil4(W.mk, W.w, W.h, fx, fz, 3); o.mound = 0; o.dug = 0; if (o.town > .02) { const m = W.moundAt(Math.floor(x / MC), Math.floor(z / MC)), t = sstep(.25, .5, o.town); if (m) { const r = Math.hypot(x - m.x, z - m.z); o.mound = t * sstep(m.R * 1.35, m.R * .6, r); o.dug = t * (m.H * sstep(m.R, m.R * .16, r) - (m.H + .42) * sstep(.13, .075, r)); } }
   o.h = o.dug + o.h0 + e * (-(.35 + 2 * o.size) * bed - .3 * o.pool + W.lift * sstep(-wd, wd, o.sd) + .5 * o.sod); o.rough = 0;
-  if (lod > 0 && e > 0) { const lx = (x + W.hx) / 4 - .5, lz = (z + W.hz) / 4 - .5, nx = bilN(W.L, W.lw, W.lh, lx, lz, 2, 0) * 2.00787 - 1.00787, nn = bilN(W.L, W.lw, W.lh, lx, lz, 2, 1) * 2.00787 - 1.00787, ny = Math.sqrt(Math.max(1 - nx * nx - nn * nn, .04)); let gx = -nx / ny, gz = -nn / ny; const sl = Math.hypot(gx, gz);
+  if (lod > 0 && e > 0 && tx < 1.8) { const lx = (x + W.hx) / 4 - .5, lz = (z + W.hz) / 4 - .5, nx = bilN(W.L, W.lw, W.lh, lx, lz, 2, 0) * 2.00787 - 1.00787, nn = bilN(W.L, W.lw, W.lh, lx, lz, 2, 1) * 2.00787 - 1.00787, ny = Math.sqrt(Math.max(1 - nx * nx - nn * nn, .04)); let gx = -nx / ny, gz = -nn / ny; const sl = Math.hypot(gx, gz);
     const rough = sstep(.30, .62, sl) * (1 - o.sod) * (1 - bed) * sstep(4, 14, o.trail) * e; o.rough = rough;
-    if (rough > .002) { let a = stepAt(o.h0 + W.bend(x, z)); for (let k = 0; k < (lod > 1 ? 3 : 2); k++) { const l = Math.hypot(gx, gz) + 1e-6, dx = -gz / l, dz = gx / l, r = rill(x, z, dx, dz, RL[k], 7 + k * 13); a += RA[k] * (r.h - .64); gx += dx * r.s * RA[k]; gz += dz * r.s * RA[k]; } o.h += rough * a; } }
-  if (lod > 1) o.h += ((vnoise(x * 2.3, z * 2.3) - .5) * .09 + (vnoise(x * 7.1, z * 7.1) - .5) * .035) * (1 - .6 * o.sod * e) * (1 - o.pool);
+    if (rough > .002) { let a = stepAt(o.h0 + W.bend(x, z)); for (let k = 0; k < (lod > 1 ? 3 : 2); k++) { const fade = tx ? sstep(2, 4.5, RL[k] / tx) : 1; if (fade <= 0) break; const l = Math.hypot(gx, gz) + 1e-6, dx = -gz / l, dz = gx / l, r = rill(x, z, dx, dz, RL[k], 7 + k * 13); a += fade * RA[k] * (r.h - .64); gx += dx * r.s * RA[k]; gz += dz * r.s * RA[k]; } o.h += rough * a; } }
+  if (lod > 1) o.h += ((vnoise(x * 2.3, z * 2.3) - .5) * .09 * (tx ? sstep(2, 4, .43 / tx) : 1) + (vnoise(x * 7.1, z * 7.1) - .5) * .035 * (tx ? sstep(2, 4, .14 / tx) : 1)) * (1 - .6 * o.sod * e) * (1 - o.pool);
   return o;
 };
 W.ground = (x, z, lod = 2) => W.spot(x, z, lod).h;

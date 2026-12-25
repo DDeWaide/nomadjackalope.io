@@ -54,8 +54,8 @@ const duoIn = A => { const c = duo.can && A.cameras.length === 2 ? duoFrom(A.cam
 const duoOut = () => { if (!duo.on) return; duo.on = false; duoSet(false); duo.was.cameras = duo.was.blEyes; duo.was = null; };
 
 /* ---- the eyes' own picture, and how large it is ---- */
-const sized = BL.sized = { on: false, k: .86, top: 1, fix: 0, rt: null, sc: null, cam: null, q: null, limit: .60, mark: 0, n: 0, miss: 0, calm: 0, low: 1, w: 0, h: 0, sw: 0, sh: 0 };
-BL.sizeStart = () => { const q = BL.q.get('size'); sized.on = (!BL.own && BL.tier.id === 'high' && q !== '0') || !!(q && +q); sized.fix = q && +q > 0 && +q <= 1 ? +q : 0; sized.k = sized.fix || Math.min(sized.k, .86);     /* it begins a little smaller, so that the first look is smooth */ sized.n = sized.miss = sized.calm = 0; sized.mark = performance.now(); sized.low = 1; return sized.on; };
+const sized = BL.sized = { on: false, k: .86, top: 1, fix: 0, rt: null, sc: null, cam: null, q: null, limit: .60, mark: 0, n: 0, miss: 0, calm: 0, low: 1, w: 0, h: 0, sw: 0, sh: 0, avg: 0, from: 0, gpu0: 0, avg0: 0, at: 0, hold: 0, vain: 0 };
+BL.sizeStart = () => { const q = BL.q.get('size'); sized.on = (!BL.own && BL.tier.id === 'high' && q !== '0') || !!(q && +q); sized.fix = q && +q > 0 && +q <= 1 ? +q : 0; sized.k = sized.fix || Math.min(sized.k, .86);     /* it begins a little smaller, so that the first look is smooth */ sized.n = sized.miss = sized.calm = sized.avg = sized.from = sized.hold = sized.vain = 0; sized.limit = .60; sized.mark = performance.now(); sized.low = 1; return sized.on; };
 BL.sizeEnd = () => { if (sized.rt) { sized.rt.dispose(); sized.rt = null; } };
 const sizeMake = (w, h) => { BL.sizeEnd(); const T = THREE, r = BL.renderer, rt = sized.rt = new T.WebGLRenderTarget(w, h, { samples: 4, depthBuffer: true, stencilBuffer: false, generateMipmaps: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, colorSpace: r.outputColorSpace }); rt.isXRRenderTarget = true; r.properties.get(rt).__ignoreDepthValues = true; sized.w = w; sized.h = h;
   if (!sized.q) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, uS: { value: new T.Vector4(1, 1, 1, 1) }, uK: { value: 0 } }, vertexShader: 'in vec3 position; out vec2 vU; void main(){ vU = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }',
@@ -71,8 +71,15 @@ const sizeOut = to => { const r = BL.renderer, u = sized.q.material.uniforms, xr
 BL.sizePace = (gap, now, js, gpu, rate) => { const z = sized, beat = 1000 / rate; if (!z.on || z.fix) return; z.n++; z.miss += Math.max(0, Math.round(gap / beat) - 1); if (now - z.mark < 500) return; const miss = z.miss / Math.max(1, z.n + z.miss), room = z.limit * beat; z.mark = now; z.n = z.miss = 0; let t = z.top;
   /* the card starts while the page is still sending, so about a quarter of the page's time is not lost (measured on the RTX 3090: done = card + .75 page). A third of
      the card's time does not shrink with the picture: shadows, sheets of ground, corners */
-  js *= .75; if (gpu) t = z.k * Math.sqrt(Math.max(.1, ((room - js) / gpu - .35) / .65)); if (miss > .12) { z.calm = 0; t = Math.min(t, z.k * .93); if (gpu && js + gpu < room) z.limit = Math.max(.42, z.limit - .015); } else z.calm++;
-  if (t < z.k * .985) z.k = Math.max(.6, t, z.k * .86); else if (z.calm > 5 && t > z.k * 1.01) z.k = Math.min(z.top, t, z.k * 1.025); z.low = Math.min(z.low, z.k); };
+  js *= .75; if (gpu) t = z.k * Math.sqrt(Math.max(.1, ((room - js) / gpu - .35) / .65)); if (miss > .12) { z.calm = 0; t = Math.min(t, z.k * .93); if (gpu && js + gpu < room) z.limit = Math.max(.42, z.limit - .015); } else if (++z.calm > 20) z.limit = Math.min(.60, z.limit + .005);
+  z.avg += (miss - z.avg) * .25; if (z.hold && gpu && js + gpu > .74 * beat) z.hold = 0;
+  /* Is it any use? Damon's visit of December 25 (RTX 3090): the picture went down to 60 % and stayed there, while the card needed 4 to 5 ms at any size, all of it for
+     corners, and just as many beats were missed. So once the picture is a tenth smaller and three seconds have gone by, it is asked whether the card's time or the misses came
+     down with it. If neither did, the misses come from somewhere else: the whole picture is given back and left alone for a minute and a half, the next time twice as long */
+  if (now < z.hold) { z.k = Math.min(z.top, z.k * 1.05); z.from = 0; return; }
+  if (z.from && z.k > z.from * .985) z.from = 0;
+  if (z.from && z.k < z.from * .9) { if (!z.at) z.at = now; else if (now - z.at > 3000) { const use = gpu && z.gpu0 && gpu < z.gpu0 * .93 || z.avg < z.avg0 * .6; z.at = 0; if (use) { z.from = z.k; z.gpu0 = gpu; z.avg0 = z.avg; } else { z.vain++; z.from = 0; z.hold = now + 90000 * Math.min(4, 2 ** (z.vain - 1)); return; } } } else z.at = 0;
+  if (t < z.k * .985) { if (!z.from) { z.from = z.k; z.gpu0 = gpu; z.avg0 = Math.max(z.avg, miss * .5); z.at = 0; } if (!z.at || !gpu || js + gpu > .6 * beat) z.k = Math.max(.6, t, z.k * .86); } else if (z.calm > 5 && t > z.k * 1.01) z.k = Math.min(z.top, t, z.k * 1.025); z.low = Math.min(z.low, z.k); };
 /* a picture for a headset. A: its pair of cameras; to: its own picture; draw: the walk */
 BL.headDraw = (A, to, draw, pair = true) => { const small = sizeIn(to, A.cameras), two = pair && duoIn(A); try { draw(two); } finally { if (two) duoOut(); } if (small) sizeOut(to); return two; };
 /* the card may start on what it has been given. Not on a headset's own chip */

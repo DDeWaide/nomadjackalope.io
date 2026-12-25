@@ -25,7 +25,7 @@ python3 _badlands/build.py                  # always: writes badlands/index.html
 The bakes run in the order of their numbers, and only when something in them changes:
 
 - `01` when the elevation tiles change. `03` washes, grass, juniper, rim, horizon. `05` wears the measured ground down to a 2 m grid. Then `04` places and `11` pinnacles, which ask the finished ground.
-- `06` surfaces of the ground, `07` sprigs, `08` animals, `09` stars, `10` finds. These stand alone. `08_beasts.py name --add` puts a new animal behind the ones already baked.
+- `06` surfaces of the ground, `07` sprigs, `08` animals, `09` stars, `10` finds. These stand alone. `08_beasts.py name --add` puts a new animal behind the ones already baked, `08_beasts.py name --only` makes one anew and leaves the others byte for byte.
 
 They need numpy, scipy, opencv, pillow, pyproj and gcc. `build.py` needs node for a syntax check. Three.js r160 is the copy in `../krampusnacht/`.
 
@@ -38,6 +38,7 @@ Comments in `src/` are `/* */` only: a `//` in the middle of a long line silentl
 - **In the page**: x is east, z is south, in metres from the middle of the grid; y is height above 700 m. `W.ground(x, z)` in `src/10_world.js` and `land()` in its shader hold the same sums, so the feet and the picture agree.
 - **What the map cannot hold** is worn or added by rule: gullies, knife ridges, ledges, wash beds, sod benches, prairie dog mounds, pinnacles on the sharp crests.
 - **Climbing**: a jackalope gets up anything. The steeper it is, the slower it goes, down to about half a metre a second on a wall. The green trail is the quick way onto the plateau.
+- Who stands on the ground stands on the ground as it is drawn (`W.drawn` in `30_ground.js`): far off the triangles are wide, and the drawn ground lies up to half a metre off the true one.
 - Near things are reckoned from a middle that moves along with you (`BL.org`, `uOrg`). Kilometres from the middle of the map a chip's numbers are too coarse, and a blade of grass at your nose would tremble.
 
 ## The page
@@ -52,7 +53,7 @@ Comments in `src/` are `/* */` only: a `//` in the middle of a long line silentl
 
 - **On a PC with a headset** (`17_eyes.js`, measured on Damon's machine): the page's time and the card's time add up, and once a picture comes late Link gives every second beat only. So both eyes are drawn in one walk, into a picture of their own that gets smaller before one is missed.
 - **In a headset's own browser** the setting `solo` is used (`SOLO` in `10_world.js`, the table in `90_main.js`): about 0.35 million triangles an eye instead of 2, one surface's grain on the ground instead of eight, plainer rock and far trees, two looks into the shadow sheets instead of five, and the chip's own sheets drawn by turns. The rules that draw less when frames are missed (`70_stats.js`, checked by `test/pace.py`) come on top. `?q=solo` shows it anywhere, `?q=mid` gives the older, heavier setting.
-- The page keeps a small diary of its speed in the browser, one line for each minute in a headset, last four visits (`localStorage`, `bl:diary`). It stays on that machine. One recorded minute also lands on the front page.
+- The page keeps a small diary of its speed in the browser, one line for each minute in a headset, last four visits (`localStorage`, `bl:diary`). It stays on that machine. The front page shows it, with the recorded minutes, under *My sessions*, in letters large enough to photograph in a headset. Players see that button only once they have recorded a minute; a test address shows it after any visit.
 
 ### Address line
 
@@ -72,6 +73,7 @@ python3 _badlands/test/emu.py /tmp/eyes.jpg "STICK('left', 0, -1); await F(40); 
 python3 _badlands/test/pair.py /tmp/pair 900x420 "a=place=4&t=11"     # both eyes in one walk against one after the other
 python3 _badlands/test/soak.py 12           # the trail, a wall, and a long simulated walk through all four seasons
 python3 _badlands/test/pace.py              # the rules that draw less
+node _badlands/test/size.mjs                # the rule that makes the eyes' picture smaller on a PC, only while that helps
 ```
 `test/cost.js` is pasted into the open page on a real PC and says what a picture costs there.
 The others need Playwright and Chrome, and draw in software. They show that the page runs and what it draws. They cannot show how it feels in a headset.

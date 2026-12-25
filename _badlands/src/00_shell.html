@@ -34,6 +34,7 @@ button[hidden],#send[hidden]{display:none}#send{display:inline-flex;align-items:
 #note{margin:0;max-width:62ch;font-size:clamp(15px,1.5vw,18px);line-height:1.4;color:#e2d3b1}
 #how2{margin:0;max-width:92ch;font-size:clamp(13px,1.25vw,16px);line-height:1.45;color:#cdbb95}
 #log{margin:0;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#e6b866;max-width:110ch;user-select:text}
+#visits{position:fixed;inset:0;overflow:auto;box-sizing:border-box;padding:16px 24px 28px;background:#14110d;color:#f1e6cf}#visits[hidden],body.in #visits,body.look #visits{display:none}#visits header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:6px}#visits h2{margin:0 auto 0 0;font:700 26px/1.2 Georgia,serif;color:#f4d9a0}#visits header button{font-size:17px;padding:10px 18px}#visits h3{margin:14px 0 3px;font:700 17px/1.3 Georgia,serif;color:#e6b866}#visits table{border-collapse:collapse;font:17px/1.4 Georgia,serif;font-variant-numeric:tabular-nums lining-nums}#visits th,#visits td{padding:1px 18px 1px 0;text-align:left;white-space:nowrap}#visits th{font-weight:400;color:#cdbb95}#visits td:nth-child(2){font-weight:700;color:#fff6e2}#visits p{margin:4px 0;font-size:16px;line-height:1.4;color:#e2d3b1}
 body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body.look #page>*{pointer-events:none}
 #away{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;text-align:center;background:#14110d}body.in #away{display:flex}#away h2{margin:0;font:700 clamp(26px,4.2vw,48px)/1.1 Georgia,serif;color:#f4d9a0}#away p{margin:0;max-width:52ch;font-size:clamp(16px,1.6vw,20px);line-height:1.45;color:#e2d3b1}
 #keys{position:fixed;left:16px;right:16px;bottom:12px;margin:0;font-size:14px;line-height:1.4;color:#f1e6cf;opacity:0;transition:opacity .4s;text-shadow:0 1px 5px #000,0 0 2px #000;pointer-events:none}body.look #keys{opacity:.85}
@@ -46,13 +47,14 @@ body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body
 <canvas id="c" tabindex="0" aria-label="Badlands country seen from close to the ground"></canvas>
 <main id="page">
   <h1>Jackalope in the Badlands<small>The real ground, the light of a whole day and a whole year, and whoever lives there</small></h1>
-  <div class="row"><button id="vr" hidden disabled>Enter VR</button><button id="look" class="alt" disabled>Look around on this screen</button><a id="send" class="alt" hidden>Send to my Meta Quest</a></div>
+  <div class="row"><button id="vr" hidden disabled>Enter VR</button><button id="look" class="alt" disabled>Look around on this screen</button><a id="send" class="alt" hidden>Send to my Meta Quest</a><button id="mine" class="alt" hidden>My sessions</button></div>
   <div class="row when" role="group" aria-label="Season"><button data-day="140" aria-pressed="false">Late May</button><button data-day="209" aria-pressed="false">July</button><button data-day="283" aria-pressed="false">October</button><button data-day="359" aria-pressed="false">Christmas</button></div>
   <p id="note">Reading the map ...</p>
   <p id="how2">In the headset: the left stick moves you where you look, the right stick turns you, and pushed up or down it turns the clock; hold the right grip too, and the days go by, into fall and snow. Right trigger runs, A stands you tall, B goes to the next place, X stops the clock, Y changes your size, the left trigger opens your field book. You can climb anything, but the steeper it is, the slower you go. For the lights, follow the green trail up onto the table, or go straight to the seventh place, and wait a moment.</p>
   <p id="log" hidden></p>
 </main>
 <section id="away"><h2>The badlands are open in the headset</h2><p id="how">Waiting for the headset's first look.</p><button id="leave" class="alt">Leave VR</button></section>
+<section id="visits" aria-label="My sessions" hidden><header><h2>My sessions</h2><button id="copy" class="alt">Copy as text</button><button id="shut" class="alt">Back</button></header><div id="told"></div></section>
 <div id="book" hidden></div>
 <pre id="hud" hidden></pre>
 <p id="keys">WASD to move, mouse to look, Shift runs, C creeps, Space stands you tall, [ and ] turn the clock, with Shift the days, K the next season, P stops the clock, 1 to 9 go places, B the next place, G changes your size, L opens your field book, T calls a storm, Q and E turn, N shows the numbers, M the music, Esc for the front page</p>
