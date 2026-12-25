@@ -15,6 +15,8 @@ const make = () => {
 const wear = on => { /* on: seen by others; off: seen by himself */
   if (kr && kr.vk) { for (const k of ['skin', 'fig', 'fur', 'sack', 'ghost']) kr.vk[k].m.visible = on; kr.chain.visible = on; } M.fur.uniforms.uShells.value = on || !me.n ? VkFur : me.n; if (me.rigs) for (const r of me.rigs) r.show(!on); if (me.chain) { me.chain.visible = !on; for (const t of me.trail) t.m.visible = false; } };
 vkFirst.mouth = me.mouth; vkFirst.on = false;
+/* all of it is made and drawn once while the chest is being packed: it stands in the scene, so the warm-up finds it there */
+vkFirst.early.push(w => { if (w === 'out') { if (!me.root) { make(); wear(true); } if (!VkLand.root) VkLand.make(); } return []; });
 vkFirst.view = p => { if (p !== 'first' && vkFirst.on !== null) { vkFirst.on = me.on = false; if (kr) wear(true); } };
 
 /* a blow goes where he looks. Whoever stands behind him is not aimed at; what the blow then reaches is the game's affair */
@@ -26,11 +28,11 @@ vkFirst.by.play = {
   enter() { vkFirst.on = me.on = true; me.wait = 2; me.place = undefined; rope.fresh = 1; if (!me.root) make(); wear(false); },
   leave() { vkFirst.on = me.on = false; wear(true); },
   input(i, H, dt) {
-    vkS.goal = null; if (G.mode !== 'play') { In.x = In.z = In.atk = 0; me.next = 0; return; } In.x = i.mx; In.z = i.mz; In.atk = 0; for (const h of H) if (h.grip) me.by = h.i;
+    vkS.goal = null; if (G.mode !== 'play') { In.x = In.z = In.atk = 0; me.next = 0; return; } In.x = i.mx; In.z = i.mz; In.atk = 0; let hold = i.act2, hit = i.act; for (const h of H) { if (h.grip) { me.by = h.i; hold = 1; } if (h.trig) hit = 1; }
     /* he faces where he looks; while he strikes, the one he strikes at pulls a little */
     const A = K.atk, front = VR.me.yaw + Math.PI, q = A && (A.kid && !A.done ? A.kid : A.foe && A.foe.st !== 'dead' && A.foe.st !== 'held' ? A.foe : null); K.rot = front; if (q) { const d = vkTurnTo(Math.atan2(q.x - K.x, q.z - K.z) - front); if (Math.abs(d) < 1.3 || A.kid) K.rot = front + d * .85; }
-    let go = 0, sx = 0, sz = 0; if (i.swing) { const h = i.swing.h, l = VR.me.flat, side = i.swing.v.x * -l.z + i.swing.v.z * l.x; go = 1; me.by = h; const k = clamp(side * .10, -.8, .8); sx = -l.z * k; sz = l.x * k; } else if (i.act || (i.actHeld && !A)) { go = 1; const h = i.act && H[0].trig && !H[1].trig ? 0 : i.act ? 1 : me.held++ & 1; if (!A && me.arm[h]) me.arm[h].kick = 1; }
-    if (go) { if (!A) strike(sx, sz); else if (A.t > A.a.dur * .5) me.next = 1; } else if (me.next && !A) strike(0, 0); if (i.act2) take();
+    let go = 0, sx = 0, sz = 0; if (i.swing) { const h = i.swing.h, l = VR.me.flat, side = i.swing.v.x * -l.z + i.swing.v.z * l.x; go = 1; me.by = h; const k = clamp(side * .10, -.8, .8); sx = -l.z * k; sz = l.x * k; } else if (hit || ((i.actHeld || H[0].trigNow || H[1].trigNow) && !A)) { go = 1; const h = hit ? (H[0].trig && !H[1].trig ? 0 : 1) : me.held++ & 1; if (!A && me.arm[h]) me.arm[h].kick = 1; }
+    if (go) { if (!A) strike(sx, sz); else if (A.t > A.a.dur * .5) me.next = 1; } else if (me.next && !A) strike(0, 0); if (hold) take();
   },
   pose(o, dt) {
     const hy = VR.me.yaw - me.was, now = G.room || null; let turn = 0; if (me.wait > 0) { if (--me.wait === 0) turn = 1; me.place = now; } else if (me.place !== now) { me.place = now; turn = 1; }
@@ -54,9 +56,9 @@ vkFirst.by.play = {
     }
     for (const r of me.rigs) for (let k = 0; k < r.meshes.length; k++) { const a = r.meshes[k].userData.arm; if (a !== undefined) r.gone[k] = me.arm[a].on ? 0 : 1; }
     /* the sack: its mouth on his left shoulder, the rest on his back. It grows as the game's own does */
-    { const S = me.sack, z = (kr.sackS || .5), pop = Math.sin((kr.sackPop || 0) * Math.PI * 3) * (kr.sackPop || 0) * .16, w = z * .60, run = Math.min(1, Math.hypot(K.vx, K.vz) / 7); beside(S.position, -.37 - z * .03, -.29 + Math.sin(U.uTime.value * 11) * .012 * run, .02); S.rotation.set(-1.02 + Math.sin(U.uTime.value * 11 + 1) * .03 * run, me.body, .10, 'YXZ'); S.scale.set(w * (1 + pop), w * (1 - pop), w * (1 + pop)); S.updateMatrixWorld(true); }
+    { const S = me.sack, z = (kr.sackS || .5), pop = Math.sin((kr.sackPop || 0) * Math.PI * 3) * (kr.sackPop || 0) * .16, w = z * .52, run = Math.min(1, Math.hypot(K.vx, K.vz) / 7); beside(S.position, -.38 - z * .05, -.33 + Math.sin(U.uTime.value * 11) * .012 * run, -.05); S.rotation.set(-1.02 + Math.sin(U.uTime.value * 11 + 1) * .03 * run, me.body, .10, 'YXZ'); S.scale.set(w * (1 + pop), w * (1 - pop), w * (1 + pop)); S.updateMatrixWorld(true); }
     /* the chain at his left wrist */
-    { const A = me.arm[0], R_ = rope, c = me.chain; c.visible = A.on; if (A.on) { p0.set(0, -.158, .085).applyMatrix4(A.fore.matrixWorld); const bx = me.x - R_.bx, bz = me.z - R_.bz; R_.bx = me.x; R_.bz = me.z; if (R_.fresh || p0.distanceTo(R_.p[0]) > 1.5) { R_.fresh = 0; for (let i = 0; i < N_; i++) { R_.p[i].set(p0.x, p0.y - i * GAP, p0.z); R_.o[i].copy(R_.p[i]); } } const g = 9.8 * Math.min(dt, .03) ** 2; for (let i = 1; i < N_; i++) { const p = R_.p[i], o = R_.o[i]; p.x += bx; p.z += bz; o.x += bx; o.z += bz; p1.copy(p); p.x += (p.x - o.x) * .975; p.y += (p.y - o.y) * .975 - g; p.z += (p.z - o.z) * .975; o.copy(p1); } R_.p[0].copy(p0); R_.o[0].copy(p0);
+    { const A = me.arm[0], R_ = rope, c = me.chain; c.visible = A.on; if (A.on) { p0.set(0, -.130, .060).applyMatrix4(A.fore.matrixWorld); const bx = me.x - R_.bx, bz = me.z - R_.bz; R_.bx = me.x; R_.bz = me.z; if (R_.fresh || p0.distanceTo(R_.p[0]) > 1.5) { R_.fresh = 0; for (let i = 0; i < N_; i++) { R_.p[i].set(p0.x, p0.y - i * GAP, p0.z); R_.o[i].copy(R_.p[i]); } } const g = 9.8 * Math.min(dt, .03) ** 2; for (let i = 1; i < N_; i++) { const p = R_.p[i], o = R_.o[i]; p.x += bx; p.z += bz; o.x += bx; o.z += bz; p1.copy(p); p.x += (p.x - o.x) * .975; p.y += (p.y - o.y) * .975 - g; p.z += (p.z - o.z) * .975; o.copy(p1); } R_.p[0].copy(p0); R_.o[0].copy(p0);
       for (let k = 0; k < 5; k++) for (let i = 1; i < N_; i++) { const a = R_.p[i - 1], b = R_.p[i]; p1.copy(b).sub(a); const l = p1.length() || 1e-4, e = (l - GAP) / l; if (i === 1) b.addScaledVector(p1, -e); else { a.addScaledVector(p1, e * .5); b.addScaledVector(p1, -e * .5); } }
       for (let i = 0; i < N_ - 1; i++) { const a = R_.p[i], b = R_.p[i + 1]; dy.copy(a).sub(b).normalize(); dx.set(1, 0, .2); dz.crossVectors(dx, dy).normalize(); dx.crossVectors(dy, dz); m4.makeBasis(dx, dy, dz); qa.setFromRotationMatrix(m4); qb.setFromAxisAngle(p2.set(0, 1, 0), i % 2 * 1.45 + .2); qa.multiply(qb); m4.compose(p1.copy(a).add(b).multiplyScalar(.5), qa, one3); c.setMatrixAt(i, m4); } c.instanceMatrix.needsUpdate = true; } }
   }
