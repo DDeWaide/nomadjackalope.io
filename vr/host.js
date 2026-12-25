@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'c79d7776', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '08a07af3', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -1650,9 +1650,10 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
     }
 
     /* --- once a frame --- */
-    listen(p, turn) {
+    /* nine numbers for the browser's sound, and each costs a thirtieth of a millisecond: a third of them in every picture, all of them only at the start */
+    listen(p, turn, all) {
       const L = this.c.listener; if (turn) { qy.setFromAxisAngle(UPY, seen.yaw); qh.copy(qy).multiply(headR.q); } else qh.copy(headR.q); fwd.set(0, 0, -1).applyQuaternion(qh); upv.set(0, 1, 0).applyQuaternion(qh); if (!isFinite(p.x + p.y + p.z + fwd.x)) return;
-      if (L.positionX) { L.positionX.value = p.x; L.positionY.value = p.y; L.positionZ.value = p.z; L.forwardX.value = fwd.x; L.forwardY.value = fwd.y; L.forwardZ.value = fwd.z; L.upX.value = upv.x; L.upY.value = upv.y; L.upZ.value = upv.z; } else { L.setPosition(p.x, p.y, p.z); L.setOrientation(fwd.x, fwd.y, fwd.z, upv.x, upv.y, upv.z); }
+      const k = this.turnNo = ((this.turnNo || 0) + 1) % 3; if (L.positionX) { if (all || k === 0) { L.positionX.value = p.x; L.positionY.value = p.y; L.positionZ.value = p.z; } if (all || k === 1) { L.forwardX.value = fwd.x; L.forwardY.value = fwd.y; L.forwardZ.value = fwd.z; } if (all || k === 2) { L.upX.value = upv.x; L.upY.value = upv.y; L.upZ.value = upv.z; } } else { L.setPosition(p.x, p.y, p.z); L.setOrientation(fwd.x, fwd.y, fwd.z, upv.x, upv.y, upv.z); }
     }
     step(dt) {
       const t = this.c.currentTime, L = this.list, F = this.fixed, G = ears.game[this.id] || NONE; this.u = VR.S || 1; this.eye.copy(VR.u.vrHead.value); if (this.open) this.listen(this.eye, true); else if (!VR.xr) this.listen(eyeRig.copy(headR.p), false);
@@ -1663,7 +1664,7 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
 
     /* --- in and out of the open views --- */
     wire(open) {
-      const S = this.snd, c = this.c, t = c.currentTime, G = ears.game[this.id] || NONE, box = S.vrBox || S.out; if (open) { this.open = true; this.first = VR.persp === 'first'; this.u = VR.S || 1; this.eye.copy(VR.u.vrHead.value); this.listen(this.eye, true); this.bus = this.gain(0, S.out); this.bus.gain.setValueAtTime(0, t); this.bus.gain.linearRampToValueAtTime(1, t + .8); }
+      const S = this.snd, c = this.c, t = c.currentTime, G = ears.game[this.id] || NONE, box = S.vrBox || S.out; if (open) { this.open = true; this.first = VR.persp === 'first'; this.u = VR.S || 1; this.eye.copy(VR.u.vrHead.value); this.listen(this.eye, true, true); this.bus = this.gain(0, S.out); this.bus.gain.setValueAtTime(0, t); this.bus.gain.linearRampToValueAtTime(1, t + .8); }
       /* the game's three busses: what has no place of its own, the voice, and what runs all the time */
       const B = this.B = open ? { fx: this.head, vox: this.head, bed: this.gain(0) } : this.B; if (open && G.open) G.open(this, B); for (const k of ['fx', 'vox', 'bed']) if (S[k]) { try { S[k].disconnect(open ? box : B[k].g || B[k]); } catch (e) { } S[k].connect(open ? B[k].g || B[k] : box); }
       const m = S.duck || S.song; try { m.disconnect(open ? S.out : this.tune); } catch (e) { } m.connect(open ? this.tune : S.out); if (open) return;
