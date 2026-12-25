@@ -19,6 +19,14 @@ def painted(code):
     new = body.replace('function makeTextures', 'async function makeTextures', 1).replace('\n  TX.', '\n  await VR.breath(); TX.')
     return swap(code[:m.start()] + new + code[m.end():], ' makeTextures(); ', ' await makeTextures(); ')
 
+def leaks(code, parts):
+    """A function declared inside a block of a part file still takes over a name outside of it (old JavaScript), so a helper called
+    "step" would silently replace the game's own step. Names are compared here before that can happen."""
+    names = lambda s, pat: {m.group(1) for m in re.finditer(pat, s, re.M)}
+    own = names(code, r'^(?:async )?function\*?\s+(\w+)') | names(code, r'^var\s+(\w+)'); bad = []
+    for f in parts: bad += [f'{f.name}: {n}' for n in sorted(names(f.read_text(encoding='utf-8'), r'(?:^[ \t]+|[;{}][ \t]*)(?:async )?function\*?\s+(\w+)') & own)]
+    assert not bad, 'these helpers would replace functions of the game, rename them: ' + ', '.join(bad)
+
 def game(gid, folder, base, adapter, swaps):
     src = ROOT / folder / 'src'
     shell = (src / '00_shell.html').read_text(encoding='utf-8')
@@ -28,7 +36,7 @@ def game(gid, folder, base, adapter, swaps):
     code = '\n'.join(f.read_text(encoding='utf-8') for f in sorted(src.glob('0*.js')))
     for s in swaps: code = s(code) if callable(s) else swap(code, *s)
     ad = (SRC / adapter); extra = ad.read_text(encoding='utf-8') if ad.exists() else 'return {};'
-    parts = sorted((SRC / gid).glob('*.js')); extra = swap(extra, '/* @parts */', '\n'.join(f.read_text(encoding='utf-8') for f in parts))
+    parts = sorted((SRC / gid).glob('*.js')); leaks(code + extra, parts); extra = swap(extra, '/* @parts */', '\n'.join(f.read_text(encoding='utf-8') for f in parts))
     js = (f'/* built by _vr/build.py from {folder}/src and _vr/src/{adapter}. Do not edit */\n'
           f'VR_GAMES.{gid} = {{ base: {json.dumps(base)}, names: {json.dumps(NAMES)}, shell: {json.dumps({"css": css, "html": html})},\n'
           f'run: function (VR, VR_ENV, {", ".join(NAMES)}) {{\n{code}\n/* ================= the VR adapter ================= */\n{extra}\n}} }};\n')

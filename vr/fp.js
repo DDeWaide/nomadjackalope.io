@@ -1912,7 +1912,7 @@ const vkSoftEdge = x => x * F.lat > 0 ? x * Math.min(1, Math.max(0, (TUNE.latMax
   function enter() {
     if (!arms) make(); S.on = 0; S.act = null; S.real = S.next = S.again = S.away = S.stuck = 0; S.body = K.rot; U.uNearF.value = 1; body(1); for (const A of arms) forest.scene.add(...A.all); forest.scene.add(axeG, beard, ...woods, ...boles.map(b => b.m)); boleT = 0; if (man.n.back !== lap) { S.back = man.n.back; man.n.back = lap; } In.go = In.to = null;
   }
-  function leave() { S.on = 0; U.uNearF.value = 0; body(0); if (arms) { for (const A of arms) A.all.forEach(m => m.removeFromParent()); axeG.removeFromParent(); beard.removeFromParent(); woods.forEach(m => m.removeFromParent()); boles.forEach(b => b.m.removeFromParent()); } if (S.back) { man.n.back = S.back; S.back = null; } In.x = In.z = In.axe = 0; In.creep = false; }
+  function leaveMan() { S.on = 0; U.uNearF.value = 0; body(0); if (arms) { for (const A of arms) A.all.forEach(m => m.removeFromParent()); axeG.removeFromParent(); beard.removeFromParent(); woods.forEach(m => m.removeFromParent()); boles.forEach(b => b.m.removeFromParent()); } if (S.back) { man.n.back = S.back; S.back = null; } In.x = In.z = In.axe = 0; In.creep = false; }
 
   /* --- where his eyes are. A step goes with the stick at once; a pull to a tree or a push from a stone comes softly --- */
   function pose(o, dt) {
@@ -2007,7 +2007,7 @@ const vkSoftEdge = x => x * F.lat > 0 ? x * Math.min(1, Math.max(0, (TUNE.latMax
   { const add0 = Ropes.add; Ropes.add = function (a, b, sag, w) { if (!VR.im) return add0.call(this, a, b, sag, w); if (S.on && arms && vw_play() && a.distanceToSquared(man.n.handR.getWorldPosition(a5)) < 1e-6 && arms[0].hand.visible) a.setFromMatrixPosition(arms[0].hand.matrixWorld); const c = camera.position, x = c.x, y = c.y, z = c.z; c.copy(VR.me.eye); add0.call(this, a, b, sag, w); c.set(x, y, z); }; }
   function vw_play() { return VR.persp === 'first' && G.mode === 'play'; }
 
-  vkFirst.by = vkFirst.by || {}; vkFirst.by.play = { enter, leave, pose, hands, input };
+  vkFirst.by = vkFirst.by || {}; vkFirst.by.play = { enter, leave: leaveMan, pose, hands, input };
   /* made and drawn once while the title still says packing, so that the first step into the wood does not stall */
   vkFirst.early = vkFirst.early || []; vkFirst.early.push(w => { if (w !== 'wood') return []; if (!arms) make(); boles.forEach(b => { b.m.count = 1; }); return [...arms.flatMap(a => a.all), axeG, beard, ...woods, ...boles.map(b => b.m)]; });
 }
@@ -3074,14 +3074,14 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
   }
 
   function enter() { if (!W.rich) return; make(); W.on = true; for (const m of W.all) forest.scene.add(m); W.px = W.pz = 1e9; }
-  function leave() { W.on = false; for (const m of W.all) m.removeFromParent(); }
-  function step(dt) {
+  function leaveWoods() { W.on = false; for (const m of W.all) m.removeFromParent(); }
+  function stepWoods(dt) {
     if (!W.on) return; const x = K.x, z = K.z; UU.uW2P.value.set(x, K.y, z, 0); for (const r of W.rings) r.move(x, z);
     /* his boots stir the leaves: a kick every three quarters of a step */
     const d = Math.hypot(x - W.px, z - W.pz); if (d > 3) { W.px = x; W.pz = z; } else if (d > .62) { const l = d || 1, sx = -(z - W.pz) / l * .13 * W.side, sz = (x - W.px) / l * .13 * W.side; UU.uW2K.value[W.kick].set(x + sx + (x - W.px) * .25, z + sz + (z - W.pz) * .25, U.uTime.value, clamp(Math.hypot(K.vx, K.vz) / 4, .35, 1.3)); W.kick = (W.kick + 1) % 4; W.side = -W.side; W.px = x; W.pz = z; }
   }
   W.make = make; W.q = q; W.kit = { mk, vert, fin, blade, leaf2, stick, lump, lathe2, col, lerp3, high, mask, clearOf };
-  { const P = vkFirst.by.play, e0 = P.enter, l0 = P.leave, h0 = P.hands; P.enter = () => { W.rich = VR.tier.id === 'high'; e0(); enter(); }; P.leave = () => { l0(); leave(); }; P.hands = (H, dt) => { h0(H, dt); step(dt); }; }
+  { const P = vkFirst.by.play, e0 = P.enter, l0 = P.leave, h0 = P.hands; P.enter = () => { W.rich = VR.tier.id === 'high'; e0(); enter(); }; P.leave = () => { l0(); leaveWoods(); }; P.hands = (H, dt) => { h0(H, dt); stepWoods(dt); }; }
   vkFirst.early.push(w => { W.rich = VR.tier.id === 'high'; if (w !== 'wood' || !W.rich) return []; make(); for (const r of W.rings) r.move(0, 9); return W.all; });
 }
 
