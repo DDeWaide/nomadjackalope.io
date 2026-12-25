@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '81b38182', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'fff17e69', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -655,7 +655,8 @@ VR.uiStep = dt => {
    holes, so nothing is painted twice. Two lists of corners come out of it, each made once:
      needles  position, normal, aD (its dye: the square root of half the colour; the fourth number is 1 for snow), uv, aC (the middle of the twig), aB
      snow     the same; aC is the place on the spine out of which the corner grows as snow falls
-   aB: x how high the bough leaves the trunk, y its own number 0..1, z how much snow must have fallen before some of it stays, w how far out (0..1).
+   aB: x how high the bough leaves the trunk, y the way it points (0..1), which is its own number as well,
+       z how much snow must have fallen before some of it stays (-1: the dark inside), w how far out (0..1).
    lod: 2 close by, 1 a few steps off, 0 far, 3 farthest. PC only: nobody calls it on the lighter tiers. */
 VR.firs = (() => {
   const TAU = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ss = (a, b, v) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); };
@@ -773,8 +774,8 @@ VR.firs = (() => {
   /* the trunk, for trees that have none of their own */
   function wood(N, s, n) { if (!s.trunk) return; const h = s.h, far_ = n < 4, H_ = h * .92, r0 = h * .026 + .05, flat = s.lod === 2, snow = N.S; N.b = [0, 0, 0, 0]; let pv = null; for (const t of far_ ? [0, 1] : [0, .04, .3, 1]) { const y = H_ * t - (t ? 0 : .5), R0 = mix(r0, h * .006, t) * (t === 0 ? 1.35 : 1), ro = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, c = Math.cos(a), e = Math.sin(a), k = .75 + .5 * (i * 5 % 3) / 2; if (snow) snow.push(0); ro.push(N.v(c * R0, y, e * R0, c, .1, e, .055 * k, .036 * k, .024 * k, c * R0, y, e * R0, 0, flat ? .5 : i * .7, flat ? .5 : y * .4)); } if (pv) for (let i = 0; i < n; i++) { const b = (i + 1) % n; N.t(pv[i], ro[i], pv[b]); N.t(pv[b], ro[i], ro[b]); } pv = ro; } }
   /* A whole tree. s: h height, w half width at the foot over the height, low where the first boughs start, rows how many storeys, full how many
-     boughs in the lowest one, lod, seed, bare 0..1 how many boughs carry nothing, every: far off only every so-manieth bough is made, tips a list of [x y z f] that must have a bough each.
-     Gives { needles, snow, boughs }: two geometries and the list the boughs were made from; with one: 1 a single geometry, all */
+     boughs in the lowest one, lod, seed, bare 0..1 how many boughs carry nothing, trunk: 1 with a trunk, tips a list of [x y z f] that must have a bough each.
+     Gives { needles, snow, boughs }: two geometries and the list the boughs were made from; with one: 1, and for the two far kinds, a single geometry, all */
   function tree(s) {
     const r = dice(s.seed || 1), h = s.h, lod = LOD[s.lod], far_ = !!lod.leaf, N = new Heap(), W = new Heap(), list = [], rows = s.rows, low = s.low === undefined ? .13 : s.low, bare = s.bare === undefined ? .1 : s.bare; let az = r(TAU);
     for (let t = 0; t < rows; t++) { const f = t / (rows - 1), n = Math.max(3, Math.round(mix(s.full, s.few || 4, Math.pow(f, .8)))), gap = h * .75 / rows; az += 2.4; for (let i = 0; i < n; i++) { const g = cl(f + r(-.38, .38) / rows, 0, 1), len = h * mix(s.w, .052, Math.pow(g, .86)); list.push({ f: g, y: h * mix(low + .07, .955, g), a: az + i / n * TAU + r(-.24, .24), L: len * r(.80, 1.10) * (g < .10 ? r(.82, 1) : 1), rise: mix(r(.02, .14), r(.45, .85), ss(.80, 1, g)), droop: mix(r(.46, .72), r(.16, .34), ss(.62, 1, g)), bend: r(-.13, .13), hw: mix(r(.30, .37), .42, ss(.7, 1, g)), k: mix(.74, 1.10, g) }); } }
@@ -820,17 +821,21 @@ VR.firs = (() => {
   }
   /* the shader's part. aI: its own number, how freely its boughs differ from the shape, how much snow has been shaken off, 1 if it carries candles at its tips (2: and has no far shape).
      level: 0 close by .. 3 farthest. near: the name of a number above .5 while things right before the eyes give way. Works on p, a corner in the tree's own space, and N */
-  const HEAD = 'attribute vec3 aC; attribute vec4 aB, aD, aI; varying vec3 vDy; varying vec2 vFd; varying float vSn; uniform vec4 uFirE, uFirL; uniform vec2 uFirG;';
-  const bend = (level, o = {}) => { const snow = o.snow || '1.', near = level < 2 && o.near; return `float hb_ = fract(aB.y * 7.31 + aI.x * 13.7), hd_ = fract(hb_ * 5.7); vDy = aD.rgb * aD.rgb * 2.; vSn = aD.a; vec3 fi_ = instanceMatrix[3].xyz; float sc_ = length(instanceMatrix[1].xyz);
+  const HEAD = '\n#ifdef USE_INSTANCING\n#define FIR_IM instanceMatrix\n#else\n#define FIR_IM modelMatrix /* a plain mesh: what is felled or thrown, and the warm-up */\n#endif\nattribute vec3 aC; attribute vec4 aB, aD, aI; varying vec3 vDy; varying vec2 vFd; varying float vSn; uniform vec4 uFirE, uFirL; uniform vec2 uFirG;';
+  const bend = (level, o = {}) => { const snow = o.snow || '1.', near = level < 2 && o.near; return `float hb_ = fract(aB.y * 7.31 + aI.x * 13.7), hd_ = fract(hb_ * 5.7); vDy = aD.rgb * aD.rgb * 2.; vSn = aD.a; vec3 fi_ = FIR_IM[3].xyz; float sc_ = length(FIR_IM[1].xyz);
 { vec3 de_ = uFirE.xyz - fi_; de_.y = max(de_.y - 4.35 * sc_, 0.); float ds_ = length(de_) / max(sc_, .001), all_ = step(aI.w, 1.5); vec3 md_ = (vec3(uFirL.x, uFirL.z, uFirG.x) + vec3(uFirL.y, uFirL.w, uFirG.y)) * .5;
 /* close by, bough after bough changes over, each quickly. Further off grain after grain. The finer one stays until the plainer one is there, so no hole opens */
-${level < 2 ? 'float b_ = clamp((clamp((ds_ - uFirL.x) / (uFirL.y - uFirL.x), 0., 1.) - hd_ * .85) / .15, 0., 1.);' : ''} vFd = ${['vec2(smoothstep(.5, 1., b_), 1.)', 'vec2(clamp((clamp((ds_ - md_.y) / (uFirL.w - md_.y), 0., 1.) - hd_ * .85) / .15, 0., 1.) * all_, smoothstep(0., .5, b_))', 'vec2(smoothstep(md_.z, uFirG.y, ds_), smoothstep(uFirL.z, md_.y, ds_))', 'vec2(0., smoothstep(uFirG.x, md_.z, ds_))'][level]}; ${level === 2 && o.last ? 'vFd.x = 0.;' : ''} }
+${level < 2 ? 'float b_ = clamp((clamp((ds_ - uFirL.x) / (uFirL.y - uFirL.x), 0., 1.) - hd_ * .85) / .15, 0., 1.);' : ''} vFd = ${['vec2(smoothstep(.5, 1., b_), 1.)', 'vec2(clamp((clamp((ds_ - md_.y) / (uFirL.w - md_.y), 0., 1.) - hd_ * .85) / .15, 0., 1.) * all_, smoothstep(0., .5, b_))', 'vec2(smoothstep(md_.z, uFirG.y, ds_), smoothstep(uFirL.z, md_.y, ds_))', 'vec2(0., smoothstep(uFirG.x, md_.z, ds_))'][level]}; 
+#ifndef USE_INSTANCING
+vFd = vec2(0., 1.);
+#endif
+}
 { float ln_ = 1. + (hb_ - .55) * .34 * aI.y, tw_ = (hd_ - .5) * .46 * aI.y, k1_ = cos(tw_), k2_ = sin(tw_); mat2 mt_ = mat2(k1_, k2_, -k2_, k1_) * ln_; float up_ = (1. - ${snow} * (1. - .5 * aI.z)) * .055 * aI.y;
 #define FIR_BEND(q) q.xz = mt_ * q.xz; q.y = aB.x + (q.y - aB.x) * mix(1., ln_, .7) + dot(q.xz, q.xz) * up_;
 FIR_BEND(p)
 vec3 cc_ = aC; FIR_BEND(cc_) float of_ = smoothstep(hd_ * .86, hd_ * .86 + .14, aI.z), g_ = ${o.snow ? `smoothstep(aB.z, aB.z + .62, ${snow} * 1.06)` : '1.'} * (1. - min(aI.w, 1.) * smoothstep(.80, .90, aB.w)) * (1. - smoothstep(.75, 1., of_));
 ${level > 1 ? 'vSn *= g_; p = mix(cc_, p, g_); }' : `if (vSn > .5) { g_ = (g_ - .10) / .90; if (g_ < .02) p = cc_; else { vec3 d_ = p - cc_; p = cc_ + d_ * vec3(pow(g_, .6), g_, pow(g_, .6)); p.y -= of_ * of_ * 1.5; } }
-${near && !level ? `/* a bough that points at his face ends an arm's length before it: it is shorter, never cut open. So he can stand at the trunk. The dark inside goes back to the trunk as well */ if (${near} > .5) { vec3 m0_ = instanceMatrix[0].xyz, m1_ = instanceMatrix[1].xyz, m2_ = instanceMatrix[2].xyz, e_ = cameraPosition - fi_; e_ = vec3(dot(m0_, e_) / dot(m0_, m0_), dot(m1_, e_) / dot(m1_, m1_), dot(m2_, e_) / dot(m2_, m2_)); float D_ = length(e_.xz) + .001, q_;
+${near && !level ? `/* a bough that points at his face ends an arm's length before it: it is shorter, never cut open. So he can stand at the trunk. The dark inside goes back to the trunk as well */ if (${near} > .5) { vec3 m0_ = FIR_IM[0].xyz, m1_ = FIR_IM[1].xyz, m2_ = FIR_IM[2].xyz, e_ = cameraPosition - fi_; e_ = vec3(dot(m0_, e_) / dot(m0_, m0_), dot(m1_, e_) / dot(m1_, m1_), dot(m2_, e_) / dot(m2_, m2_)); float D_ = length(e_.xz) + .001, q_;
 if (aB.z < -.5) q_ = smoothstep(1.2, 2.1, D_ * sc_); else { float az_ = aB.y * 6.2831853; vec2 dr_ = mt_ * vec2(cos(az_), sin(az_)) / ln_; float s_ = dot(e_.xz, dr_), of2_ = length(vec2(e_.x * dr_.y - e_.z * dr_.x, e_.y - aB.x + .12 + .22 * max(s_, 0.))), R_ = .88 / sc_, L_ = 5.8 * mix(.36, .06, pow(clamp(aB.x / 5.8 * 1.325 - .265, 0., 1.), .86)) * ln_;
 q_ = mix(clamp((s_ - sqrt(max(R_ * R_ - of2_ * of2_, 0.))) / L_, 0., 1.), 1., max(smoothstep(R_ * .98, R_ * 1.22, of2_), 1. - smoothstep(.12, .45, s_ / D_))); }
 vec3 r_ = vec3(0., aB.x, 0.); p = q_ < .05 ? r_ : r_ + (p - r_) * q_; }` : ''} }`}

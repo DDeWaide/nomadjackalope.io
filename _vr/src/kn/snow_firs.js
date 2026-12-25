@@ -36,7 +36,11 @@ vec3 lit_(vec3 P, vec3 N, vec3 C, float sn, float out_, vec3 own) { vec3 to = ca
   const mat = (name, vert, frag, o = {}) => { const m = new T.ShaderMaterial({ side: o.side === undefined ? T.DoubleSide : o.side, alphaToCoverage: !!o.holes, uniforms: { ...Stage.u, ...F.u, ...(F.X ? F.X.u : {}) }, vertexShader: vert, fragmentShader: frag }); m.name = name; if (o.vr) m.userData.vr = o.vr; return m; };
   /* the crowds */
   function crowdMat(name, l, body, o) { const [a, b, c, d] = VkLand.EDGE.map(v => v.toFixed(2)), V_ = 'varying highp vec3 vP; varying vec3 vN; varying vec2 vNu; varying float vOu, vD;';
-    return mat(name, `${FIR.HEAD} uniform float uNearF; ${V_} void main(){ vec3 p = position; ${FIR.bend(l, { near: 'uNearF' })} vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.); vP = w.xyz; vN = mat3(modelMatrix) * mat3(instanceMatrix) * normal; vNu = uv; vOu = aB.w; vD = length(max(max(vec2(${a}, ${c}) - w.xz, w.xz - vec2(${b}, ${d})), 0.)); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    return mat(name, `${FIR.HEAD} uniform float uNearF; ${V_} void main(){ vec3 p = position; ${FIR.bend(l, { near: 'uNearF' })} mat4 wm_ = modelMatrix;
+#ifdef USE_INSTANCING
+wm_ = modelMatrix * instanceMatrix;
+#endif
+vec4 w = wm_ * vec4(p, 1.); vP = w.xyz; vN = mat3(wm_) * normal; vNu = uv; vOu = aB.w; vD = length(max(max(vec2(${a}, ${c}) - w.xz, w.xz - vec2(${b}, ${d})), 0.)); gl_Position = projectionMatrix * viewMatrix * w; }`,
       `${FIR.FHEAD} ${V_} uniform sampler2D uFirT, uFirB; ${LIT} void main(){ ${FIR.sift('grain_(gl_FragCoord.xy)')} float a_ = 1., star_ = vSn; vec3 N = normalize(vN), C; ${body} gl_FragColor = vec4(lit_(vP, N, C, star_, vD, vec3(0.)), a_); }`, o); }
   /* the things that stand in the village. aB: which thing, its bough, 1 where close by something finer takes over, how far out. aL: the light the painter gave this
      bough, and how warm it was. near: 1 for that finer part */
