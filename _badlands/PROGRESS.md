@@ -37,7 +37,7 @@ Damon ran through the first build on his PC, partly with the headset: "a really 
 
 - Damon has seen the lights and the Christmas mode, and liked both. No numbers from the headset have come back since build 8887470b, so whether it now keeps 72 pictures a second is not known.
 - The "Send to my Meta Quest" links follow Meta's documentation. Nobody has tried them yet.
-- Speed in a Quest's own browser: not measured.
+- Speed in a Quest's own browser: not measured. On Christmas morning Damon tried it there; a setting of its own was built for it the same hour (0.7 million triangles for both eyes, the page's own work about 2 ms a picture on the test machine). It was looked at in all seasons, at night and at all three sizes, and walked through the year without errors, all in software-drawn Chrome and the emulated Quest 3.
 - Nobody has listened to the sounds in the game.
 
 ### Not in yet

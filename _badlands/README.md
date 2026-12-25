@@ -51,7 +51,7 @@ Comments in `src/` are `/* */` only: a `//` in the middle of a long line silentl
 ### Speed
 
 - **On a PC with a headset** (`17_eyes.js`, measured on Damon's machine): the page's time and the card's time add up, and once a picture comes late Link gives every second beat only. So both eyes are drawn in one walk, into a picture of their own that gets smaller before one is missed.
-- **In a headset's own browser** there are fewer plants, shorter ranges and coarser shadows, and the rules that draw less when frames are missed (`70_stats.js`, checked by `test/pace.py`).
+- **In a headset's own browser** the setting `solo` is used (`SOLO` in `10_world.js`, the table in `90_main.js`): about 0.35 million triangles an eye instead of 2, one surface's grain on the ground instead of eight, plainer rock and far trees, two looks into the shadow sheets instead of five, and the chip's own sheets drawn by turns. The rules that draw less when frames are missed (`70_stats.js`, checked by `test/pace.py`) come on top. `?q=solo` shows it anywhere, `?q=mid` gives the older, heavier setting.
 - The page keeps a small diary of its speed in the browser, one line for each minute in a headset, last four visits (`localStorage`, `bl:diary`). It stays on that machine. One recorded minute also lands on the front page.
 
 ### Address line
