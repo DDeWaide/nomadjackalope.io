@@ -99,14 +99,16 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
     new Ring('shrub', shrubGeo(), mBit, 1.6, 1, 6.4, putOn(.76, .05, 1, 1.7, .08, mossy), { flex: .8 });
     new Ring('moss', mossGeo(), mBit, 1.4, 1, 5.6, putOn(.84, .0, .8, 1.7, .12, mossy)); new Ring('twig', twigGeo(), mBit, .95, 1, 4.7, putBit(.76, .7, 1.5, .10, .004)); new Ring('cone', coneGeo(), mBit, 1.1, 1, 4.6, putBit(.62, .9, 1.35, .25, .02));
     new Ring('stone', stoneGeo(), mBit, 1.7, 1, 6.8, (o, h) => { if (h > .62 || cam_(o.x, o.z) || !clearOf(o.x, o.z, .12)) return false; o.s = q() * q() * .15 + .035; o.sy = q(.7, 1.1); o.rx = q(-.2, .2); o.y = -o.s * .2; const v = q(.75, 1.1); o.r = o.g = o.b = v; }, { winter: 1 });
-    new Ring('bonnet', bonnetGeo(), mBit, 1.7, 1, 5.4, putOn(.52, .0, .8, 1.5, .1, shade));
+    new Ring('bonnet', bonnetGeo(), mBit, 1.7, 1, 4.6, putOn(.54, .0, .8, 1.5, .1, shade));
     W.all.push(...W.rings.map(r => r.m)); seed = keep;
   }
 
+  /* small toadstools, glass balls, garlands and the old drifts that have not grown yet are not drawn while they sleep */
+  let dorm = null; const sleepers = all => { if (!dorm) dorm = vkInst.filter(t => (t.src.parent === forest.scene || t.m.parent === forest.scene) && (t.src.geometry.attributes.aT || t.src.material === M.drift)).map(t => { const a = t.src.geometry.attributes.aT; let lo = 9; if (a) for (let i = 0; i < t.src.count; i++) lo = Math.min(lo, a.getX(i)); return [t.src, a ? lo : .25, !a]; }); const g = Math.max(U.uTrip.value, U.uXmas.value), s = U.uSnow.value; for (const e of dorm) e[0].visible = all || (e[2] ? s : g) > e[1]; };
   function enterWoods() { if (!W.rich) return; makeWoods(); W.on = true; for (const m of W.all) forest.scene.add(m); W.px = W.pz = 1e9; }
-  function leaveWoods() { W.on = false; for (const m of W.all) m.removeFromParent(); }
+  function leaveWoods() { if (W.on) sleepers(true); W.on = false; for (const m of W.all) m.removeFromParent(); }
   function stepWoods(dt) {
-    if (!W.on) return; const x = K.x, z = K.z; UU.uW2P.value.set(x, K.y, z, 0); const sn = U.uSnow.value; for (const r of W.rings) { const on = r.w < 0 ? sn > .28 : r.w > 0 || sn < .74; r.m.visible = on; if (on) r.move(x, z); } /* what lies under the snow is not drawn at all */
+    if (!W.on) return; const x = K.x, z = K.z; UU.uW2P.value.set(x, K.y, z, 0); const sn = U.uSnow.value; for (const r of W.rings) { const on = r.w < 0 ? sn > .28 : r.w > 0 || sn < .74; r.m.visible = on; if (on) r.move(x, z); } /* what lies under the snow is not drawn at all */ sleepers(false);
     /* his boots stir the leaves: a kick every three quarters of a step */
     const d = Math.hypot(x - W.px, z - W.pz); if (d > 3) { W.px = x; W.pz = z; } else if (d > .62) { const l = d || 1, sx = -(z - W.pz) / l * .13 * W.side, sz = (x - W.px) / l * .13 * W.side; UU.uW2K.value[W.kick].set(x + sx + (x - W.px) * .25, z + sz + (z - W.pz) * .25, U.uTime.value, clamp(Math.hypot(K.vx, K.vz) / 4, .35, 1.3)); W.kick = (W.kick + 1) % 4; W.side = -W.side; W.px = x; W.pz = z; }
   }
