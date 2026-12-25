@@ -331,7 +331,7 @@ SignalScene.prototype.drawKnob = function (g) {
     for (let k = 0; k < 12; k++) { const b = a * 1.02 + k * 0.5236, s = Math.sin(b); if (s > 0) R(g, cx + Math.cos(b) * (q[2] / 2), q[1] + q[3] - 3 + s * 3, 1, 9, '#5a5450'); }
   }
 };
-SignalScene.prototype.wrapFor = function (text) { return this.lines[text] || (this.lines[text] = wrapTxt(text, 'mono', this.P[2] - 14)); };
+SignalScene.prototype.wrapFor = function (text) { return this.lines[text] || (this.lines[text] = wrapTxt(text, 'mono', this.P[2] - 14, 1)); };      // a pixel of air between the letters, or the double strike closes them up
 // The text display: the last verdict, or what is coming through.
 SignalScene.prototype.drawPanel = function (g) {
   const st = this.st, q = this.P, T = this.room, x = q[0] + 7, w = q[2] - 14, lk = st.lock >= 0 ? st.stations[st.lock] : null, nt = st.note, bad = nt && nt.kind === 'bad';
@@ -356,9 +356,9 @@ SignalScene.prototype.drawPanel = function (g) {
   let seen = 0;
   lines.forEach((l, i) => {                                            // struck twice so thin type holds on a small screen; his own words turn to red marker, letter by letter
     const c = clamp(upto - seen, 0, l.length);
-    if (c > 0) for (let k = 0; k < 2; k++) txt(g, l.slice(0, c), x + k, ty + i * lh, 'mono', '#ff4a5c');
-    if (c < l.length) for (let k = 0; k < 2; k++) txt(g, l.slice(c), x + c * 8 + k, ty + i * lh, 'mono', col);
-    if (red >= 1) { const lw = l.length * 8; for (let u = 0; u < lw; u += 2) R(g, x + u, ty + i * lh + 14 + Math.round(Math.sin(u * 0.2 + i)), 3, 1, '#ff4a5c'); }
+    if (c > 0) for (let k = 0; k < 2; k++) txt(g, l.slice(0, c), x + k, ty + i * lh, 'mono', '#ff4a5c', { sp: 1 });
+    if (c < l.length) for (let k = 0; k < 2; k++) txt(g, l.slice(c), x + c * 9 + k, ty + i * lh, 'mono', col, { sp: 1 });
+    if (red >= 1) { const lw = l.length * 9; for (let u = 0; u < lw; u += 2) R(g, x + u, ty + i * lh + 14 + Math.round(Math.sin(u * 0.2 + i)), 3, 1, '#ff4a5c'); }
     seen += l.length;
   });
   if (red >= 1) txt(g, 'THAT IS ME.', x + w, q[1] + q[3] - 22, 'hand', '#ff4a5c', { align: 'r', outline: T.glass });

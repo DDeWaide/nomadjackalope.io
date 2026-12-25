@@ -180,7 +180,7 @@
   };
 
   // ---- content -------------------------------------------------------------------------------------
-  const width = (s, f) => (ds().txtW || ds().HOOKS.maText.txtW)(s, f), wrap = (s, f, w) => (ds().wrapTxt || ds().HOOKS.maText.wrapTxt)(s, f, w);
+  const width = (s, f, sp) => (ds().txtW || ds().HOOKS.maText.txtW)(s, f, sp), wrap = (s, f, w, sp) => (ds().wrapTxt || ds().HOOKS.maText.wrapTxt)(s, f, w, sp);
   function common(def, cfg, thoughts, bad) {
     const E = ds().EPISODE, F = def.facts || [];
     if (F.length !== 3) bad.push('facts: ' + F.length + ' listed, 3 expected');
@@ -260,12 +260,12 @@
     S.forEach((s) => {
       if (S.filter((q) => q.id === s.id).length > 1) bad.push('station id used twice: ' + s.id);
       if (width(s.head, 'ui') + width('CLEAR', 'ui') + 10 > w || width('LOGGED: ' + s.head, 'ui') > w) bad.push('head does not fit: ' + s.head);
-      [s.text, s.debunk].filter(Boolean).forEach((t) => { const l = wrap(t, 'mono', w); if (l.length > 5) bad.push('text needs ' + l.length + ' lines, 5 fit: ' + t); l.forEach((q) => fits(bad, 'a word on the display', q, 'mono', w)); });
+      [s.text, s.debunk].filter(Boolean).forEach((t) => { const l = wrap(t, 'mono', w, 1); if (l.length > 5) bad.push('text needs ' + l.length + ' lines, 5 fit: ' + t); l.forEach((q) => { if (width(q, 'mono', 1) > w) bad.push('a word too long for the display: ' + q); }); });
     });
     const at = c.factAt || {}, ids = Object.keys(at);
     if (ids.length !== 3) bad.push('factAt: ' + ids.length + ' entries, 3 expected');
     ids.forEach((id) => { const s = S.find((q) => q.id === id); if (!s) bad.push('factAt points at no station: ' + id); else if (s.debunk) bad.push('factAt points at his own voice: ' + id); if ((def.facts || []).indexOf(at[id]) < 0) bad.push('factAt ' + id + ' points at fact ' + at[id] + ', which this level does not own'); });
-    if (!c.idle || wrap(c.idle, 'mono', w).length > 4) bad.push('idle is missing or too long'); if (!c.done || wrap(c.done, 'head', w).length > 3) bad.push('done is missing or too long');
+    if (!c.idle || wrap(c.idle, 'mono', w, 1).length > 4) bad.push('idle is missing or too long'); if (!c.done || wrap(c.done, 'head', w).length > 3) bad.push('done is missing or too long');
     return bad;
   };
 })();
