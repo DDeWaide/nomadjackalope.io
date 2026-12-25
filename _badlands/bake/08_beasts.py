@@ -1,5 +1,5 @@
-"""The animals: each a set of bones with muscle and hair laid over them.   python3 _badlands/bake/08_beasts.py [name,name] [PREVIEW.jpg]
-Writes badlands/data/beasts.bin and beasts.json. Every four-footed one has the same 27 bones in the same order, so one way of walking fits all."""
+"""The animals: each a set of bones with muscle and hair laid over them.   python3 _badlands/bake/08_beasts.py [name,name] [--add] [PREVIEW.jpg]
+--add: those named are new and the last in the list; they are put behind the ones already baked. Writes badlands/data/beasts.bin and beasts.json. Every four-footed one has the same 27 bones in the same order, so one way of walking fits all."""
 import json, pathlib, sys, time
 import numpy as np
 from PIL import Image
@@ -139,12 +139,23 @@ def visitor():                                  # the ones who come down: tall, 
         for a, b, p in (((.050, 2.285, -.028), (.060, 2.400, -.150), .0080), (m[2], (.235, 2.540, .055), .0078), (m[3], (.140, 2.745, .030), .0070), ((.120, 2.440, -.006), (.110, 2.560, -.130), .0068), (m[4], (.290, 2.820, -.060), .0055)): h = tuple((np.array(a) + b) / 2 + np.array([.010, .006, .0])); c.cone(a, h, p, p * .7, .003, I['head'], L, gloss=.9); c.cone(h, b, p * .7, .0016, .002, I['head'], L, gloss=.9)
     c.both(horn); return c, J, .0095, (14000, 4000, 900), dict(step=.4, high=1.1)
 
-KIND = dict(visitor=visitor, bison=bison, calf=calf, coyote=dog, lion=cat, porcupine=porky, pdog=pdog, hare=hare, ram=ram, prong=prong)
+def ferret():                                   # the black-footed ferret: a long thing in a mask. It lives in the towns at night, and nowhere else on earth but in such towns
+    J = dict(root=(0, .098, .150), spine=(0, .110, .040), chest=(0, .098, -.080), neck=(0, .104, -.150), head=(0, .124, -.200), jaw=(0, .112, -.207), tail1=(0, .094, .205), tail2=(0, .074, .265), tail3=(0, .060, .315), FL1=(.024, .080, -.100), FL2=(.029, .053, -.086), FL3=(.026, .028, -.100), FL4=(.026, .010, -.100), HL1=(.027, .088, .150), HL2=(.035, .056, .122), HL3=(.031, .026, .162), HL4=(.031, .010, .150), earL=(.0200, .1410, -.190)); c = clay()
+    buff, back, pale, dk = (214, 184, 138), (178, 142, 100), (240, 226, 198), (40, 31, 28); bk = (0, -.2, 1)
+    c.cone((0, .094, -.085), (0, .106, .040), .033, .036, .03, I['chest'], buff, hair=.008, flow=bk); c.cone((0, .106, .040), (0, .094, .150), .036, .035, .03, I['spine'], buff, hair=.008, flow=bk); c.egg((0, .094, .168), (.0320, .0350, .0420), .02, I['root'], buff, hair=.008, flow=bk); c.egg((0, .119, .030), (.024, .021, .110), .02, I['spine'], back, hair=.009, flow=bk); c.egg((0, .070, .030), (.022, .014, .110), .015, I['spine'], pale, hair=.006, flow=bk)
+    c.cone((0, .096, -.100), (0, .118, -.185), .031, .0250, .02, I['neck'], (228, 204, 164), hair=.007, flow=(0, -.3, 1)); c.egg((0, .1255, -.2060), (.0245, .0205, .0290), .010, I['head'], (236, 220, 190), hair=.005, flow=(0, .3, 1)); c.egg((0, .1180, -.2330), (.0140, .0120, .0155), .008, I['head'], (238, 226, 204), hair=.0025, flow=(0, .3, 1)); c.egg((0, .1210, -.2480), (.0046, .0036, .003), .002, I['head'], (22, 18, 18), gloss=.7); c.cone((0, .110, -.205), (0, .1085, -.2320), .0125, .0070, .005, I['jaw'], pale, hair=.003, flow=(0, 0, 1))
+    c.both(lambda: (c.egg((.0135, .1295, -.2235), (.0125, .0100, .0115), .0016, I['head'], (22, 17, 16), hair=.0025, flow=(.4, .2, 1)), c.egg((.0205, .1435, -.1900), (.0085, .0100, .0042), .003, I['earL'], (226, 204, 168), turn=(-.1, .5, -.3), hair=.003, flow=(0, 1, 0)))); c.egg((0, .1335, -.2215), (.0120, .0066, .0085), .0016, I['head'], (22, 17, 16), hair=.0025, flow=(0, .3, 1)); eye(c, (.0142, .1300, -.2315), .0044, .0012)
+    c.both(lambda: (c.cone((.024, .078, -.098), J['FL2'], .0165, .0115, .010, I['FL1'], (150, 116, 84), hair=.005), leg(c, J, 'FL', (.0108, .0076, .0064), dk, (.004, .002), None, .006, 'paw', dk), c.cone((.026, .082, .146), J['HL2'], .0240, .0150, .014, I['HL1'], buff, hair=.006), leg(c, J, 'HL', (.0135, .0082, .0068), dk, (.004, .002), None, .007, 'paw', dk)))
+    c.cone((0, .096, .185), J['tail2'], .0150, .0120, .016, I['tail1'], buff, hair=.010); c.cone(J['tail2'], (0, .055, .335), .0120, .0055, .006, I['tail2'], dk, hair=.014)
+    return c, J, .0017, (4600, 1400, 300), dict(step=.13, high=.098)
+
+KIND = dict(visitor=visitor, bison=bison, calf=calf, coyote=dog, lion=cat, porcupine=porky, pdog=pdog, hare=hare, ram=ram, prong=prong, ferret=ferret)
 if __name__ == '__main__':
-    want = sys.argv[1].split(',') if len(sys.argv) > 1 and '.' not in sys.argv[1] else list(KIND); blob = b''; meta = {}; pics = []
+    want = sys.argv[1].split(',') if len(sys.argv) > 1 and '.' not in sys.argv[1] else list(KIND); blob = b''; meta = {}; pics = []; add = '--add' in sys.argv
+    if add: blob = (OUT / 'beasts.bin').read_bytes(); meta = json.loads((OUT / 'beasts.json').read_text())['kinds']; assert not set(want) & set(meta) and list(KIND) == list(meta) + want
     for k in want:
         t = time.time(); c, J, st, cnt, m = KIND[k](); hi = c.mesh(st, cnt, nb=27, floor=True, pad=st * 4); scale = float(max(np.abs(x['v']).max() for x in hi) * 1.001); L = []
         for x in hi: vb, n, fb, q = pack(x, scale); L.append(dict(at=len(blob), n=n, idx=len(blob) + len(vb), m=q)); blob += vb + fb; blob += b'\0' * (-len(blob) % 4)
         meta[k] = dict(m, scale=scale, joints=[[round(float(v), 4) for v in j] for j in joints(J)], lod=L); pics.append(picture(hi[0], pad=1.05)); print(k, [x['n'] for x in L], 'points, %.0f s' % (time.time() - t), flush=True)
-    if len(want) == len(KIND): (OUT / 'beasts.bin').write_bytes(blob); (OUT / 'beasts.json').write_text(json.dumps(dict(bones=B, parent=PAR, kinds=meta), separators=(',', ':'))); print('beasts.bin', len(blob) // 1024, 'KB')
+    if add or len(want) == len(KIND): (OUT / 'beasts.bin').write_bytes(blob); (OUT / 'beasts.json').write_text(json.dumps(dict(bones=B, parent=PAR, kinds=meta), separators=(',', ':'))); print('beasts.bin', len(blob) // 1024, 'KB')
     if sys.argv[-1].endswith('.jpg'): Image.fromarray(np.vstack(pics)).save(sys.argv[-1], quality=88)
