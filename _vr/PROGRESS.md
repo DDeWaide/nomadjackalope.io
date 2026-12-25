@@ -31,7 +31,7 @@ He played the first round in the headset, first person above all, and called it 
 
 | What he said | Cause | What was done |
 | --- | --- | --- |
-| The flying was choppy and stuttered | The course was kept as 1500 points and took its direction from the nearest one, so the sleigh turned by about a degree every fourth frame, and whoever sat in it got every jump in his eyes. His card had time to spare | `fp/00_course.js` works out the same curve without corners. The jumps of speed fell from 5.4 to 0.18 metres a second. Hills of air are gentler on the bench, the edges of the way are soft, every step is a whole number of the headset's beats (`VR.even`), and a PC draws shadows for every picture (they had dropped to every third) |
+| The flying was choppy and stuttered | The course was kept as 1500 points and took its direction from the nearest one, so the sleigh turned by about a degree every fourth frame, and whoever sat in it got every jump in his eyes. (It said here that his card had time to spare. In the headset it had not: see the third round) | `fp/00_course.js` works out the same curve without corners. The jumps of speed fell from 5.4 to 0.18 metres a second. Hills of air are gentler on the bench, the edges of the way are soft, every step is a whole number of the headset's beats (`VR.even`), and a PC draws shadows for every picture (they had dropped to every third) |
 | The flight's graphics could be much better | | Village, forest, mill, river and mountains below (`fp/land2.js`), sleigh, harness, reindeer with fur, gloves and presents (`fp/sled2.js`, `sled2_deer.js`), aurora with depth, clouds, moon, hoops, sparks (`fp/sky2.js`) |
 | Krampus's chain needs a longer reach | The flat game's reach is an arm's length for someone seen from above | It flies 7.5 metres, in first person only (`kn/chain.js`). The game's rule of taking a child is the same |
 | The attacks looked weird | The game moved one arm while he held another, and hits had no place | Every blow starts and ends in his own hands, hits land at the weapon, villagers fall away from the blow (`kn/blows.js`) |
@@ -42,6 +42,47 @@ He played the first round in the headset, first person above all, and called it 
 - All of the new richness is for tier `high`, a PC. Tier `mid`, the headset alone, draws the light version.
 - Each session now leaves one line for every game, place and view in the browser (`localStorage` `vr:diary`): pictures a second, missed, the card's and the processor's time. The next session's sharpness follows from it on a PC (0.75 to 1.2).
 - `build.py` refuses helpers in the part files that would replace a function of the game: a `function step()` inside a block did, and the forest stood still until it was found. Shaders that do not compile land in `VR.faults`.
+
+## The third round: 72 pictures a second in the headset
+
+Damon recorded a minute of Fliegenpilz in the headset, over Link: 39 pictures a second instead of 72, for as long as he played. The measurements before that were
+made without a headset and one picture after another, and that is not how a headset takes them.
+
+- Chrome begins a picture only when the last one has been handed over, and the runtime then keeps or misses the beat as a whole. One miss, and Link gives every second
+  beat only, for a while. What decides is the page's own time and the card's time **together**: up to about 8.6 of the 13.9 ms every picture arrived, from about 11 ms on none did.
+- The recorder (`vr:diary`) now keeps, for every game, place and view: how many beats each picture took, when it was really finished, and how sharp it was.
+
+| In the headset, god mode | Pictures a second before | After the first repair | Page, card |
+| --- | --- | --- | --- |
+| Fliegenpilz, forest | 37 | 39 | 3.7, 7.8 ms |
+| Fliegenpilz, flight | not played | 72, none missed | 3.4, 5.2 ms |
+| Fliegenpilz, moon and end | not played | 72, none missed | 3.0, 4.0 ms |
+| Krampusnacht, village | not measured | 50 | 2.8, 4.1 ms |
+| Krampusnacht, houses | not measured | 57 | 1.8, 3.0 ms |
+
+What was done, all of it only on a PC, none of it to be seen:
+
+| What | Where | What it gives |
+| --- | --- | --- |
+| The card starts on the first things while the page still sends the rest (`gl.flush` every 36 draws) | `12_host.js` | a picture is finished 2 ms sooner |
+| No shader is looked up twice in one picture (33 times before) | `48_warm.js`, `VR.sortKinds` | 0.5 ms of the page's time |
+| Both eyes in one walk through the scene: everything is sent once, as two copies | `12_pair.js` | a third of the page's time |
+| The sky is painted last, the forest floor after what stands on it; the floor's snow is only worked out while there is snow; no shadow is looked up on sides turned from the light | `13_view.js`, `fp/zz_fast.js`, `12_host.js` | a fifth of the card's time in the forest |
+| The eyes are drawn into a picture of their own, which gets smaller when the card is busy, and larger again | `47_size.js` | no missed pictures |
+
+One picture from the start until the card is done, both eyes at the headset's 4128 by 2272, one every 13.9 ms, on the RTX 3090 without a headset (`test/cost.js`). In the headset it takes half as long again:
+
+| | At the start of the evening | Now |
+| --- | --- | --- |
+| Forest, first person | 9.1 ms | 6.0 ms |
+| Forest, god mode | 9.7 ms | 6.1 ms |
+| Village, first person | 8.5 ms | 6.1 ms |
+| Village, god mode | 6.6 ms | 5.8 ms |
+| A house | 7.6 ms | 4.8 ms |
+
+What costs and what does not: corners are nearly free on such a card (the reindeers' coats, 192,000 triangles, 0.08 ms), painted points are not (the forest floor 1.7 of 5.7 ms, the sky 0.6).
+
+Checked: thirteen scenes drawn both ways and compared point by point (`test/pair.js`): the same picture but for highlights on glossy things. The test players finish in all views. An emulated PC with a headset.
 
 ## Decisions made without Damon, for his review
 
@@ -57,6 +98,7 @@ He played the first round in the headset, first person above all, and called it 
 | In god mode whatever stands within 0.9 m of the eyes dissolves (0.4 m in the flight and in the houses), on a PC only. In first person chips, drops and sparks shrink away before they reach the face | The village's gate and the crowns of the trees stood right before the eyes; things that fly at the eyes are hard to bear | `near` in `VR.place`, `softBits` in `13_view.js` |
 | The eight houses have a ceiling, a front wall and a door in first person only | The chest is looked into from above | `kn/shells.js` |
 | Snow fields, firs and mountains all round the village, more firs round the forest, both only outside the chest | The flat games' worlds end just out of the picture | `kn/land.js`, `fp/first.js` |
+| On a PC the picture gets less sharp, down to 60 % in each direction, before a picture is missed | A missed picture makes Link drop to half the pictures at once, and that hurts the eyes. A little less sharp is hardly seen | `?size=0`, `47_size.js` |
 | The player is scaled, not the world, by moving each eye's position | A scale on the camera's parent breaks lights and sizes in Three.js 160 (measured) | no reason to |
 | Fliegenpilz's forest is shown at 18 units to the metre, the flight at 46 | The woodsman stands about 10 cm tall | `view()` in `20_fp.js` |
 | The lid is a window into the game's sky, as far away as a real sky, with a skyline the flat games do not have (firs, mountains) | Depth behind the miniature; the flat games hid this with haze | `vkLand` in `20_fp.js`, `sky()` in `30_kn.js` |
@@ -121,4 +163,4 @@ Sustained, both eyes at 2704 by 2736 with one shadow pass. At 72 pictures a seco
 ## How to look at it
 
 - Left stick pressed: the numbers, with the graphics chip's own time where the browser tells it. Trigger on that plate: record one minute; the result also stands on the front page. That line is what a next round of tuning needs.
-- `python3 _vr/test/look.py`, `emu.py`, `bots.py fp|rash|fly|kn|wreck`: see the top of each file. `_vr/test/xr/` holds whole visits for the emulated headset: menu, first person, walking, turning, both hands, pause, back to the chest, and `throw.js`, which lets presents go over chimneys with the real trigger.
+- `python3 _vr/test/look.py`, `emu.py`, `bots.py fp|rash|fly|kn|wreck`: see the top of each file. `cost.js` is for a real PC: paste it into the page. `_vr/test/xr/` holds whole visits for the emulated headset: menu, first person, walking, turning, both hands, pause, back to the chest, and `throw.js`, which lets presents go over chimneys with the real trigger.
