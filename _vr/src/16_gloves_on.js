@@ -1,0 +1,83 @@
+/* ---------- The showman's hands: how they hold, move and see their light ----------
+   Two gloves (16_gloves.js, painted by 16_gloves_paint.js) at the places of the player's own hands, in god mode, at the chest and in the
+   parlour. In first person the heroes have hands of their own, and these stay away. Tier high only; two draws.
+   A hand sits on the headset's grip pose: the palm round the handle, the thumb along it. The stick and the pointer lie on the pointing ray,
+   which leaves the fist at about 45 degrees on a Quest controller, just where a forefinger points. The poses below were worked out for that:
+   fingertips on the wood, the lantern's ring over the forefinger. Nothing here changes how lantern, stick or pointer move. */
+{
+  const T = THREE, rad = Math.PI / 180, TILT = .42, CT = Math.cos(TILT), SF = Math.sin(TILT);
+  /* 24 numbers: the thumb's turn (a vector, degrees), its two joints; for each finger three bends and a spread; where in the hand the grip pose lies (mm) */
+  const HOLD = {
+    stick: { at: [3.6, -16, -15.1, 5.9, 3, 15.1, 11, 6, 8.6, 54, 76, 50, -14, 80, 72, 30, -14, 85, 82, 52, -14, 12, 72, -28], trig: [0, 2, 0, 0, 6, -.8, 39.4, 25.3, 7.2, 1, 1, 2, 0, 1, 1, 2], grip: [0, 1, -1, 1, 5, 0, 1, 2, 0, 3, 5, 6, 0, 4, 5, 8, 0, 4, 6, 9], idle: [0, 0, 0, 0, 0, -9, -5, -3, 0], loose: [-3, -7, 7, -3, -4] },
+    lamp: { at: [-5.2, 1.1, -7.1, 17.8, 27.2, 76, 66, 36, 5, 56, 74, 40, -1, 52, 72, 40, -3, 47, 66, 36, -4, -11.3, 92.6, -28], trig: [0, 0, 0, 2, 5, 0, 8, 12, 0, 1, 2, 2], grip: [0, 0, 0, 0, 3, 0, 2, 2, 0, 5, 9, 8, 0, 8, 12, 10, 0, 10, 14, 12], idle: [0], loose: [-2, -5, 5, -3, -5] },
+    rod: { at: [-4.2, -11, -15.7, 3, 5, 5, 34.8, 21.7, 0, 18, 88, 52, 8, 22, 88, 36, -3, 20, 84, 33, -5, 6, 72, -29], trig: [0, 1, 0, 2, 10, 1, 9, 9, 0, 2, 2, 2], grip: [0, 0, 0, 0, 2, 0, 2, 2, 0, 4, 2, 4, 0, 16, 4, 8, 0, 20, 4, 10], idle: [0, 0, 0, 0, 0, -5, -4, -2, 0], loose: [-2, -4, 4, -2, -3] },
+    free: { at: [6, 12, -4, 12, 16, 20, 26, 12, 1, 27, 32, 16, 0, 32, 36, 18, -1, 35, 36, 18, -2, 6, 72, -29], trig: [0, 0, 0, 0, 0, 22, 40, 24, 0], grip: [4, 8, -4, 10, 18, 0, 0, 0, 0, 40, 50, 26, 0, 40, 50, 26, 0, 40, 48, 26], idle: [0], loose: [0] } };
+  const N = 24, GL = VR.gloves = { h: null, HOLD, show: [0, 0] };
+
+  /* a hand's own space (metres) to a right hand's grip pose; the left one is seen in a mirror */
+  const gripOf = (m, gx, gy, gz, side) => { const x = gx * .001, y = gy * .001, z = gz * .001, e = m.elements; e[0] = 0; e[1] = -SF; e[2] = CT; e[4] = 0; e[5] = -CT; e[6] = -SF; e[8] = side; e[9] = e[10] = 0; e[12] = -z * side; e[13] = SF * x + CT * y; e[14] = -CT * x + SF * y; e[3] = e[7] = e[11] = 0; e[15] = 1; return m; };
+
+  GL.make = () => {
+    const S = VR.gloveShape(), paint = VR.glovePaint(S.F), geo = new T.BufferGeometry(), F32 = (a, n) => new T.Float32BufferAttribute(a, n); GL.S = S;
+    geo.setAttribute('position', F32(S.P, 3)); geo.setAttribute('normal', F32(S.N, 3)); geo.setAttribute('aF', F32(S.AF, 4)); geo.setAttribute('aW', F32(S.AW, 3)); geo.setAttribute('aX', F32(S.AX, 3)); geo.setAttribute('aS', F32(S.AS, 4)); geo.setIndex(S.I); geo.boundingSphere = new T.Sphere(new V3(0, .02, -.02), .23);
+    GL.J = S.F.map(f => f.p.map(p => new V3(...p).multiplyScalar(.001))); GL.A = S.F.map(f => f.ax.map(a => new V3(...a))); GL.R = S.F.map(f => [f.r[0], f.r[2], f.r[4], f.r[5]].map(r => r * .001)); S.P = S.N = S.AF = S.AW = S.AX = S.AS = S.I = null;
+    GL.h = [0, 1].map(i => { const m = new T.Mesh(geo, paint()); m.name = 'glove'; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 64.2; m.userData.vkR = -1; rigS.add(m); return { i, side: i ? 1 : -1, m, u: m.material.uniforms, cur: new Float32Array(N), want: new Float32Array(N), fresh: true, inv: new M4(), wr: new V3(), shut: 0, pull: 0, idle: 0, loose: 0 }; });
+  };
+
+  const _g = new M4(), _p = [0, 1, 2, 3].map(() => new V3()), _q1 = new Q4(), _q2 = new Q4(), _q3 = new Q4(), _qs = new Q4(), _w = new V3(), _w2 = new V3(), _w3 = new V3(), _ax = new V3(), ZED = new V3(0, 0, 1), body = { yaw: 0, set: false };
+  /* the bones in this pose, as capsules for the shades */
+  const PALM = [[-13, 17, 1, 11.6, -25.5, 90, 2.5, 10.4], [11, 17, 1, 12, 27, 84, 1, 10]];
+  const bones = H => {
+    const a = H.cur, C = H.u.uC.value, A = H.u.uA.value; let o = 0;
+    { const x = a[0], y = a[1], z = a[2], l = Math.hypot(x, y, z); H.u.uT.value.set(l > 1e-3 ? x / l : 1, l > 1e-3 ? y / l : 0, l > 1e-3 ? z / l : 0, l * rad); } A[1] = a[3] * rad; A[2] = a[4] * rad; for (let k = 0; k < 16; k++) A[4 + k] = a[5 + k] * rad;
+    for (let f = 0; f < 5; f++) {
+      const J = GL.J[f], X = GL.A[f], R = GL.R[f], k = f * 4; if (f) { _q1.setFromAxisAngle(ZED, A[k + 3]); _q1.multiply(_qs.setFromAxisAngle(X[0], A[k])); } else { const t = H.u.uT.value; _ax.set(t.x, t.y, t.z); _q1.setFromAxisAngle(_ax, t.w); }
+      _q2.setFromAxisAngle(X[1], A[k + 1]).premultiply(_q1); _q3.setFromAxisAngle(X[2], A[k + 2]).premultiply(_q2); _p[0].copy(J[0]); _p[1].copy(J[1]).sub(J[0]).applyQuaternion(_q1).add(_p[0]); _p[2].copy(J[2]).sub(J[1]).applyQuaternion(_q2).add(_p[1]); _p[3].copy(J[3]).sub(J[2]).applyQuaternion(_q3).add(_p[2]);
+      for (let s = 0; s < 3; s++) { const p = _p[s], q = _p[s + 1]; C[o++] = p.x; C[o++] = p.y; C[o++] = p.z; C[o++] = R[s]; C[o++] = q.x; C[o++] = q.y; C[o++] = q.z; C[o++] = R[s + 1]; }
+    }
+    for (const p of PALM) for (let k = 0; k < 8; k++) C[o++] = p[k] * .001;
+    return o;
+  };
+  const rodIn = (H, o, m, z0, z1, r) => { const C = H.u.uC.value; if (!r) { C[o + 3] = 0; return; } _w.set(0, 0, z0).applyMatrix4(m).applyMatrix4(H.inv); C[o] = _w.x; C[o + 1] = _w.y; C[o + 2] = _w.z; C[o + 3] = r; _w.set(0, 0, z1).applyMatrix4(m).applyMatrix4(H.inv); C[o + 4] = _w.x; C[o + 5] = _w.y; C[o + 6] = _w.z; C[o + 7] = r; };
+  /* where the arm would come from: shoulder and elbow, guessed from the head. The sleeve goes that way, the glove bends at the wrist */
+  const wrist = (H, dt) => {
+    const c = Math.cos(body.yaw), s = Math.sin(body.yaw), x = H.side * .19; _w.set(headR.p.x + x * c + .03 * s, headR.p.y - .27, headR.p.z - x * s + .03 * c); _w2.setFromMatrixPosition(H.m.matrix); _w3.copy(_w2).sub(_w); const l = Math.max(.02, _w3.length()), h = Math.sqrt(Math.max(.0004, .29 * .29 - l * l * .25)); _w3.divideScalar(l);
+    _ax.set(H.side * .42 * c + .30 * s, -1, -H.side * .42 * s + .30 * c); _ax.addScaledVector(_w3, -_ax.dot(_w3)).normalize(); _w.addScaledVector(_w3, l * .5).addScaledVector(_ax, h); _w.applyMatrix4(H.inv).normalize();   /* the elbow, from the wrist, in the hand's space */
+    let a = Math.acos(vrClamp(-_w.y, -1, 1)); _ax.set(-_w.z, 0, _w.x); const n = _ax.length() || 1; a = .92 * Math.tanh(a / .92); _ax.multiplyScalar(a / n); if (H.fresh) H.wr.copy(_ax); else H.wr.lerp(_ax, 1 - Math.exp(-dt * 13)); a = H.wr.length(); const u = H.u.uW.value; if (a > 1e-4) u.set(H.wr.x / a, H.wr.y / a, H.wr.z / a, a); else u.set(1, 0, 0, 0);
+  };
+
+  /* the light where he stands */
+  const light = { sky: new T.Color(), low: new T.Color(), amb: new T.Color(), warm: new T.Color(), moon: 0 }, mixC = (c, r, g, b, r2, g2, b2, k) => c.setRGB(r + (r2 - r) * k, g + (g2 - g) * k, b + (b2 - b) * k), flame = new V3(), sun = new V3(.40, .80, .50).normalize();
+  const lights = god => {
+    const L = light, g = VR.cur; if (god) { const n = g && g.first && g.first.lamp ? vrClamp(g.first.lamp() * 1.1) : 1; mixC(L.sky, .58, .64, .74, .125, .170, .270, n); mixC(L.low, .20, .17, .13, .030, .036, .052, n); mixC(L.amb, .05, .045, .04, .012, .012, .016, n); L.warm.setRGB(1, .56, .24); L.moon = 1 - .25 * n; }
+    else { const U = Rm && Rm.uniforms, i = U && U.cIn ? U.cIn.value : null; L.sky.setRGB(.050, .046, .052); L.low.setRGB(.030, .020, .014); if (i) { L.low.r += i.x * .022; L.low.g += i.y * .022; L.low.b += i.z * .022; } L.amb.setRGB(.030, .020, .013); L.warm.setRGB(1, .58, .27); L.moon = 0; }
+  };
+  const lit = (H, god) => {
+    const u = H.u, L = light, inv = H.inv, Q = u.uQ.value; u.uSky.value.copy(L.sky); u.uLow.value.copy(L.low); u.uAmb.value.copy(L.amb); u.uWarm.value.copy(L.warm); u.uMoonK.value = L.moon; u.uE.value.copy(headR.p).applyMatrix4(inv); u.uUp.value.set(0, 1, 0).transformDirection(inv);
+    /* the moon stands still in the world while he turns */
+    { const c = Math.cos(-seen.yaw), s = Math.sin(-seen.yaw); u.uMoon.value.set(sun.x * c + sun.z * s, sun.y, -sun.x * s + sun.z * c).transformDirection(inv); }
+    Q[3] = Q[7] = u.uL.value.w = 0;
+    if (god && lamp.g.visible) { flame.set(0, LAMP_FLAME - .017, 0).applyMatrix4(lamp.g.matrix); _w.setFromMatrixPosition(H.m.matrix).sub(flame); const l = _w.length() || 1, hood = vrStep(.50, .86, -_w.dot(lamp.d) / l); flame.applyMatrix4(inv); u.uL.value.set(flame.x, flame.y, flame.z, lamp.u.uK.value * 3.1 * (1 - .60 * hood)); }
+    if (!god) { const U = Rm && Rm.uniforms, f = U && U.uFl ? U.uFl.value : null, cand = U && U.cCand ? U.cCand.value.x / 3.3 : 1, up = U && U.cLamp ? U.cLamp.value.x / 6 : .7; _w.set(H.side * .72, .47, .34).applyMatrix4(inv); Q[0] = _w.x; Q[1] = _w.y; Q[2] = _w.z; Q[3] = 1.15 * cand; _w.set(0, 1.50, .92).applyMatrix4(inv); Q[4] = _w.x; Q[5] = _w.y; Q[6] = _w.z; Q[7] = 2.3 * up; }
+  };
+
+  const NOISE = Float32Array.from({ length: N }, (_, i) => .55 + (i * .377) % 1 * .8);
+  VR.gloveStep = dt => {
+    if (!GL.h) return; const god = VR.im && VR.persp === 'god' && VR.stage, away = VR.persp === 'first'; let any = false;
+    for (let i = 0; i < 2; i++) { const h = hands[i], L = lamp.g.visible && lamp.hand === i; GL.show[i] = !away && (L || h.g.visible) ? L ? 'lamp' : h.stick && h.stick.visible ? 'stick' : h.wand && h.wand.visible ? 'rod' : 'free' : 0; if (GL.show[i]) any = true; if (h.wand) h.wand.position.z = GL.show[i] === 'rod' ? -.0815 : .03; }
+    if (any) { lights(god); const y = yawOf(headR.q); let d = y - body.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (!body.set) { body.yaw = y; body.set = true; } else if (Math.abs(d) > .5) body.yaw += (d - Math.sign(d) * .5) * (1 - Math.exp(-dt * 5)); }
+    for (const H of GL.h) {
+      const k = GL.show[H.i]; H.m.visible = !!k; if (!k) { H.fresh = true; continue; }
+      const h = hands[H.i], q = hand3[H.i], P = HOLD[k], gp = VR.xr && h.src && h.src.gamepad, b = gp && !h.src.hand ? gp.buttons : null, e = 1 - Math.exp(-dt * 24), E = H.fresh ? 1 : e, W = H.want, C = H.cur;
+      /* trigger and grip as far as they are pressed; and what his fingers only rest on, for the controllers that know */
+      const on = (n, d) => b && b[n] ? b[n].value : d, felt = n => !!(b && b[n] && (b[n].touched || b[n].pressed)); H.pull += (on(0, q.trigNow) - H.pull) * E; H.shut += (on(1, q.gripNow) - H.shut) * E; H.idle += ((b && !felt(0) ? 1 : 0) - H.idle) * E * .7; H.loose += ((b && !(felt(3) || felt(4) || felt(5) || felt(2)) ? 1 : 0) - H.loose) * E * .7;
+      const t = VR.now, br = Math.sin(t * 1.55 + H.i * .8);
+      for (let n = 0; n < N; n++) { let v = P.at[n] + (P.trig[n] || 0) * H.pull + (P.grip[n] || 0) * H.shut + (P.idle[n] || 0) * H.idle * (1 - H.pull) + (P.loose[n] || 0) * H.loose; if (n < 21) v += (Math.sin(t * NOISE[n] + n * 2.1 + H.i * 1.3) * .55 + Math.sin(t * NOISE[n] * 2.3 + n) * .25 + br * .30) * (k === 'free' ? 1.5 : 1); W[n] = v; C[n] += (v - C[n]) * E; }
+      gripOf(_g, C[21], C[22], C[23], H.side); H.m.matrix.compose(q.rp, q.rq, ONE).multiply(_g); H.m.matrixWorldNeedsUpdate = true; H.inv.copy(H.m.matrix).invert();
+      const o = bones(H); if (k === 'stick') rodIn(H, o, h.g.matrix, .125, -.24, .0098); else if (k === 'rod') rodIn(H, o, h.g.matrix, .046, -.20, .0078); else rodIn(H, o, null, 0, 0, 0);
+      wrist(H, dt); lit(H, god); H.fresh = false;
+    }
+  };
+  { const init0 = VR.init; VR.init = c => { init0(c); if (VR.tier.id === 'high' && VR.q.get('gloves') !== '0') try { GL.make(); } catch (e) { GL.h = null; VR.fault('gloves', e); } }; }
+  { const step0 = VR.viewStep; VR.viewStep = dt => { step0(dt); VR.gloveStep(dt); }; }
+}
