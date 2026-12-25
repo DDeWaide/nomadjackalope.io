@@ -13,6 +13,8 @@ float castLit(vec3 P, vec3 n){ float a = 1.; if (uCastOn > .5){ int k = 4; float
 float sunLit(vec3 P, vec3 n){ float a = hillLit(P); if (a > .003) a *= veilLit(P) * castLit(P, n); return a; }
 /* the same with a single look, for the many corners of the grass */
 float castOne(vec3 P){ if (uCastOn > .5) for (int k = 0; k < 4; k++) if (castFar(k, P) < .95){ vec3 q = (uCastM[k] * vec4(P + vec3(0., uCastT[k] * 1.6, 0.), 1.)).xyz; q.z -= .00006; return castTap(k, q, vec2(0.)); } return 1.; }
+/* and with two, for leaves: they are so many, one behind the other, that nobody could tell */
+float castTwo(vec3 P, vec3 n){ if (uCastOn > .5) for (int k = 0; k < 4; k++) if (castFar(k, P) < .95){ vec3 q = (uCastM[k] * vec4(P + n * uCastT[k] * 1.6, 1.)).xyz; const float t = 4. / CASTPX * .75; q.z -= .00006; return (castTap(k, q, vec2(t, t * .5)) + castTap(k, q, vec2(-t, -t * .5))) * .5; } return 1.; }
 float sunOne(vec3 P){ float a = hillLit(P); if (a > .003) a *= veilLit(P) * castOne(P); return a; }`;
 /* light on a surface: the sun or the moon, and the shade's own light. open: how much of the sky the spot can see */
 uni('uLocal', new THREE.Vector4()); uni('uVisit', 0); uni('uGlowP', new THREE.Vector4(0, 0, 0, 1)); uni('uGlowC', new V3()); uni('uBeam', new THREE.Vector4(0, 0, 1, 0)); uni('uBeamC', new V3()); uni('uOrbs', [0, 1, 2, 3].map(() => new THREE.Vector4(0, -999, 0, .01))); uni('uOrbC', [0, 1, 2, 3].map(() => new V3())); uni('uSong', new THREE.Vector4()); uni('uPress', new THREE.Vector4(0, 0, 1, 0)); uni('uWash', new THREE.Vector4()); uni('uLift', new THREE.Vector4(0, 0, 1, 0));

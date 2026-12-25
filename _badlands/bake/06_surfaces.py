@@ -21,12 +21,15 @@ def crumbs(r, Z, a, count, lo, hi, tint, spread=.12, lump=.35, mask=None, sink=.
     m = len(S); rad = lo * (hi / lo) ** (r.random(m) ** 1.7); S[:, :2] = xy; S[:, 3] = rad * r.uniform(.8, 1.25, m); S[:, 4] = rad * r.uniform(.65, 1.0, m); S[:, 5] = rad * r.uniform(.5, .85, m); S[:, 6] = r.random(m) * 6.283
     S[:, 2] = Z[xy[:, 1].astype(int), xy[:, 0].astype(int)] - S[:, 5] * sink; pal = np.array(tint, float) / 255; k = r.integers(0, len(pal), m); S[:, 7:10] = pal[k] * r.normal(1, spread, (m, 1)); S[:, 10] = np.arange(m) + 2; S[:, 11] = r.random(m) * fl; S[:, 12] = lump; S[:, 13] = r.random(m)
     ID = np.zeros((n, n), np.int64); stones(Z, a, ID, S[np.argsort(rad)], N, True); return ID
+def even(a, s, most=1.):
+    """takes the slow light and dark out of a square, or the eye finds the repeat from a hill away. s: what counts as slow, in pixels"""
+    l = a.mean(2) if a.ndim == 3 else a; f = np.fft.fftfreq(n); g = np.exp(-2 * (np.pi * s) ** 2 * (f[:, None] ** 2 + np.fft.rfftfreq(n)[None] ** 2)); low = np.fft.irfft2(np.fft.rfft2(l) * g, s=(n, n)); return a * ((l.mean() / low) ** most)[..., None] if a.ndim == 3 else a - most * (low - low.mean())
 def popcorn(r, big=1500, small=11000, tint=(203, 191, 168)):
     """height in pixels and colour: lumps the size of a thumb, cracked into crumbs"""
-    w = warp(r, 60, 9) + warp(r, 14, 3.2); d, i, _ = cells(n, big, r, w); rnd = r.random(big)[i]; wide = .7 + 2.4 * smooth(noise(n, 170, r, 3), -.5, .6)
+    w = warp(r, 60, 9) + warp(r, 14, 3.2); d, i, _ = cells(n, big, r, w); rnd = r.random(big)[i]; wide = .7 + 1.7 * smooth(noise(n, 170, r, 3), -.5, .6)
     d2, i2, _ = cells(n, small, r, warp(r, 20, 4)); r2 = r.random(small)[i2]; lump = noise(n, 26, r, 4)
     z = 5.2 * smooth(d, 0, 9) * (.55 + .6 * rnd) + 1.9 * smooth(d2, 0, 3.4) * (.4 + .9 * r2) + 2.0 * lump + .7 * noise(n, 6, r, 3); z -= 5.5 * (1 - smooth(d, wide * .25, wide)); z -= 1.4 * (1 - smooth(d2, .2, 1.3)) * (r2 > .4)
-    c = full(tint) * (1 + .10 * (rnd - .5) + .07 * (r2 - .5) + .05 * lump + .035 * noise(n, 4, r, 2))[..., None]; c *= (1 - .30 * (1 - smooth(d, 0, wide * 1.4)))[..., None]; return z, c
+    c = full(tint) * (1 + .10 * (rnd - .5) + .07 * (r2 - .5) + .05 * lump + .035 * noise(n, 4, r, 2))[..., None]; c *= (1 - .22 * (1 - smooth(d, 0, wide * 1.4)))[..., None]; return z, c
 t0 = time.time()
 r = np.random.default_rng(1); z, c = popcorn(r); z = z.astype(np.float64); crumbs(r, z, c, 9000, 1.3, 6.5, [(206, 194, 172), (196, 182, 158), (212, 204, 186), (184, 172, 152)], mask=smooth(noise(n, 120, r, 3), -.6, .5)); H['crust'], A['crust'] = z, c
 # ---- mud: plates a hand to a foot wide, their rims lifted a little, hair cracks on top, crumbs fallen into the gaps
@@ -56,12 +59,12 @@ dry = [(204, 186, 138), (190, 172, 126), (172, 158, 122), (150, 138, 110), (134,
 for cnt, zt in ((2600, 6), (2600, 11), (2200, 16)): straw(r, z, c, cnt, 40, 210, .8, 1.9, dry, zt)
 straw(r, z, c, 700, 30, 120, .8, 1.7, [(116, 126, 72), (134, 138, 84), (98, 110, 66)], 18); H['thatch'], A['thatch'] = z, c
 # ---- wall: thin beds that stick out and hold back, runnels the rain has cut down across them, popcorn over all. Rows run down the face
-r = np.random.default_rng(6); z0, c0 = popcorn(r, 900, 9000, (150, 150, 150)); row = np.arange(n); bed = np.zeros(n); y = 0
+r = np.random.default_rng(6); z0, c0 = popcorn(r, 3600, 15000, (150, 150, 150)); row = np.arange(n); bed = np.zeros(n); y = 0
 while y < n: t = int(r.choice([14, 22, 36, 60, 90], p=[.25, .27, .24, .16, .08])); bed[y:y + t] = r.uniform(-1, 1); y += t
 wob = noise(n, 200, r, 4) * 7 + noise(n, 40, r, 3) * 2.2; yw = (np.arange(n)[:, None] + wob) % n; yi = yw.astype(int); bd = np.convolve(np.r_[bed[-8:], bed, bed[:8]], np.ones(5) / 5, 'same')[8:-8]; B = bd[yi]
 def tall(sx, sy, o=4): s = noise(n, sx, r, o); k = int(sy / sx); f = np.fft.rfft2(r.standard_normal((n, n))); fy = np.fft.fftfreq(n)[:, None] * sy; fx = np.fft.rfftfreq(n)[None] * sx; q = sum(np.fft.irfft2(f * np.exp(-((np.hypot(fx, fy) / 2 ** a - .55) / .3) ** 2), s=(n, n)) / (1.7 ** a) * 2 ** 0 for a in range(o)); return q / q.std() * .5
 run = 1 - np.abs(tall(74, 520)) * 1.5; run = np.clip(run, -1, 1); fine = 1 - np.abs(tall(26, 210)) * 1.4; fine = np.clip(fine, -1, 1)
-z = 7.5 * B - 9.5 * smooth(run, .55, 1.) - 4.2 * smooth(fine, .6, 1.) + 3.2 * noise(n, 120, r, 4) + .75 * z0; c = c0 * (1 + .16 * B + .05 * noise(n, 60, r, 3))[..., None]; c *= (1 - .30 * smooth(run, .6, 1.) - .16 * smooth(fine, .65, 1.))[..., None]; lam = np.sin(yw * .42 + 2 * noise(n, 90, r, 3)) * .5; c *= (1 + .045 * lam)[..., None]; z += .8 * lam; H['wall'], A['wall'] = z, c
+gut = blur(smooth(run, .25, 1.), 6.5); vein = blur(smooth(fine, .45, 1.), 3.0); z = 3.4 * blur(B, 1.2) - 13 * gut - 3.4 * vein + 4.4 * noise(n, 110, r, 4) + 2.2 * noise(n, 26, r, 3) + .80 * z0; c = (c0 * .55 + c0.mean() * .45) * (1 + .10 * B + .04 * noise(n, 60, r, 3))[..., None]; c *= (1 - .10 * gut - .05 * vein)[..., None]; lam = np.sin(yw * .42 + 2 * noise(n, 90, r, 3)) * .5; c *= (1 + .045 * lam)[..., None]; z += .8 * lam; H['wall'], A['wall'] = z, c
 # ---- slab: sandstone, bedded, pitted, split along its joints
 r = np.random.default_rng(7); d, i, _ = cells(n, 34, r, warp(r, 170, 26) + warp(r, 30, 5)); rnd = r.random(34)[i]; tilt = (np.mgrid[0:n, 0:n][0] * .16 + noise(n, 240, r, 3) * 30); lam = np.sin(tilt * .55) * .5 + .3 * np.sin(tilt * 1.31 + 1); pits = smooth(noise(n, 13, r, 3), .55, 1.1)
 z = 12 * smooth(d, 0, 7) + 5 * (rnd - .5) + 3.4 * noise(n, 150, r, 5) + 1.5 * lam + .8 * noise(n, 4, r, 2) - 4.2 * pits; c = full((196, 180, 150)) * (1 + .12 * (rnd - .5) + .10 * lam + .07 * noise(n, 90, r, 4) + .06 * noise(n, 2.6, r, 1))[..., None]; lich = smooth(noise(n, 60, r, 4), .75, 1.2); c = c * (1 - .55 * lich[..., None]) + full((150, 140, 108)) * .55 * lich[..., None]; c *= (.5 + .5 * smooth(d, .5, 5))[..., None] * (1 - .22 * pits[..., None]); z = z.astype(np.float64); crumbs(r, z, c, 1800, 1.2, 4, [(190, 174, 146), (170, 154, 128)]); H['slab'], A['slab'] = z, c
@@ -70,6 +73,7 @@ r = np.random.default_rng(8); z, c = popcorn(r, 1500, 10000, (96, 80, 64)); z = 
 for cnt, zt in ((5200, 6), (5200, 12)): straw(r, z, c, cnt, 9, 34, .9, 1.9, [(134, 98, 66), (112, 82, 58), (150, 116, 78), (92, 72, 54), (124, 112, 84)], zt, curve=.5)
 straw(r, z, c, 260, 60, 260, 1.4, 4.2, [(140, 126, 110), (112, 98, 84), (158, 148, 134)], 14, curve=.6); crumbs(r, z, c, 260, 3.0, 4.6, [(92, 104, 126), (74, 82, 100), (110, 96, 84)], .12, .05, None, .3, 0); H['duff'], A['duff'] = z, c
 meta, skin, rel = {}, [], []
+for k, q in dict(crust=70, mud=150, gravel=90, silt=120, thatch=80, slab=170, duff=80).items(): A[k] = even(A[k], q); H[k] = even(H[k], q, .8)
 for k in names:
     z = H[k].astype(np.float32); z -= np.median(z); lo, hi = np.percentile(z, (.1, 99.9)); mm = 1000 * size[k] / n; c = A[k].astype(np.float32).clip(0, 1); occ = np.clip(1 - (np.clip(blur(z, 3) - z, 0, 9) * .055 + np.clip(blur(z, 10) - z, 0, 16) * .03), .35, 1); c = c * occ[..., None]
     meta[k] = dict(size=size[k], deep=round(float(hi - lo) * mm / 1000, 4), mean=[round(float(v), 4) for v in (c ** 2.2).mean((0, 1))]); skin.append((c * 255).round().clip(0, 255).astype(np.uint8)); rel.append((np.clip((z - lo) / (hi - lo), 0, 1) * 255).round().astype(np.uint8)); print(k, meta[k])
