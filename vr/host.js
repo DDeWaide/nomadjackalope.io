@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '7575f841', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '9a4cd496', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -935,6 +935,8 @@ VR.recast = g => {
     tri(a, b, c) { const p = at(a); u.copy(at(b)).sub(p); v.copy(at(c)).sub(p); w.crossVectors(u, v); let s = 0; for (const i of [a, b, c]) s += w.dot(nr(i)); s < 0 ? ix.push(a, c, b) : ix.push(a, b, c); },
     done() { const o = new THREE.BufferGeometry(); for (const k of names) o.setAttribute(k, new THREE.Float32BufferAttribute(d[k], A[k].itemSize)); o.setIndex(ix); return o; } };
 };
+/* inside the world the whole lens is full of picture, so its edge is drawn more coarsely than beside the chest */
+{ const step0 = VR.viewStep; let was = ''; VR.viewStep = dt => { step0(dt); if (!VR.xr || !VR.light()) { was = ''; return; } const now = VR.im + '/' + VR.level; if (now === was) return; was = now; VR.renderer.xr.setFoveation(Math.min(1, Math.max(VR.im ? .85 : 0, VR.tier.fov) + (VR.level ? steps[VR.level].fov : 0))); }; }
 
 /* ---------- Before the first look: every shader compiled and every picture sent to the chip ----------
    The first time something is drawn the headset would stop for it. So everything in a game's worlds is prepared while the title
