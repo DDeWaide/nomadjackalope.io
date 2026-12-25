@@ -69,7 +69,7 @@
     for (let i = 0; i < 4; i++) { const q = T_[FOUR[i]], n = Math.floor(q.phase / TAU); if (n === fly.beat[i]) continue; fly.beat[i] = n; const P = i < 2 ? E.near : E.far, k = clamp(fly.v / 13, .25, 1) * (E.first ? 1 : .7); E.tone('gallop', dice(3) | 0, P, .22 * k * dice(.7, 1), dice(.9, 1.15), dice(.04)); if (dice() < .72) E.play(Snd.buf.sfx && bell(), P, .13 * k * dice(.5, 1.1), dice(.95, 1.12), dice(.10)); }
   };
   /* one of the five recorded harness bells, cut out of the long tape once */
-  const bells = []; const bell = () => { if (!bells.length) { const b = Snd.buf.sfx, r = b.sampleRate; for (let i = 0; i < 5; i++) { const [at, d] = CLIPS.sfx['bell_' + i], n = d * r | 0, q = new AudioBuffer({ numberOfChannels: 1, length: n, sampleRate: r }), y = q.getChannelData(0), x = b.getChannelData(0), o = at * r | 0; for (let j = 0; j < n; j++) y[j] = x[o + j] * Math.min(1, (n - j) / 900); bells.push(q); } } return bells[dice(5) | 0]; };
+  const bells = []; const bell = () => { if (!bells.length) { const b = Snd.buf.sfx; if (!b) return null; /* not there yet */ const r = b.sampleRate; for (let i = 0; i < 5; i++) { const [at, d] = CLIPS.sfx['bell_' + i], n = d * r | 0, q = new AudioBuffer({ numberOfChannels: 1, length: n, sampleRate: r }), y = q.getChannelData(0), x = b.getChannelData(0), o = at * r | 0; for (let j = 0; j < n; j++) y[j] = x[o + j] * Math.min(1, (n - j) / 900); bells.push(q); } } return bells[dice(5) | 0]; };
 
   A.game.fp = {
     open(e, B) {

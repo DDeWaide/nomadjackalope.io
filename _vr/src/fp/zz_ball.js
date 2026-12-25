@@ -8,7 +8,7 @@
   const HUT = { x: -5.6, z: -5, c: C(.55), s: S(.55) }, LAMP = [HUT.x + HUT.c * -1.5 + HUT.s * 1.27, 1.80, HUT.z + HUT.s * 1.5 + HUT.c * 1.27];
 
   /* ---------- how it is painted: the game's own paint, with the shapes of the host in it ---------- */
-  const sun = new T.Color(), airU = { uSbA: { value: new T.Color() }, uSbW: { value: new T.Vector4(0, .4, .6, 0) } };
+  const airU = { uSbA: { value: new T.Color() }, uSbW: { value: new T.Vector4(0, .4, .6, 0) } };
   const shaped = (m, o, body) => { const p = painted(m, o), f0 = p.onBeforeCompile, k0 = p.__key || (() => ''); p.onBeforeCompile = function (s, r) { f0.call(this, s, r); Object.assign(s.uniforms, VR.u); if (body) { if (!s.vertexShader.includes('#include <beginnormal_vertex>')) console.warn('VR: snowball without a normal'); s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', body); } }; p.customProgramCacheKey = () => 'sb' + (body ? 1 : 0) + k0.call(p); p.alphaToCoverage = false; p.userData.vr = { cut: false }; return p; };
   const LAMPU = 'uniform vec4 vrLamp, vrLampC;', HAZE = 'snow_ = 0.;';
   const paint = {
@@ -73,7 +73,7 @@
     scoop(x, z, w, dry) { Stamps.add(x, z, w, w, 0, 3, dry ? .6 : .85); if (dry) puff(A.set(x, floor(x, z) + .05, z), 5, 1.2, .034, null); }, rustle(x, y, z) { Snd.play('step', { snow: 0, v: .9, x }); },
     palm(h, r, p, q) { const k = h.i ? 1 : -1; q.copy(h.q); p.set(-k * .007, -.017, -.010).applyQuaternion(h.q).add(h.p); q.multiply(k > 0 ? qR : qL); },
     skin(i) { return arms ? lists[i] || (lists[i] = [[arms[i], (i ? -1 : 1) * .8, -.2, -.45]]) : null; },
-    fresh() { if (arms) for (const m of arms) m.matrixWorld.copy(m.matrix); const h = U.uHaze.value, l = h.r * .3 + h.g * .59 + h.b * .11; sun.copy(U.uSunC.value); airU.uSbA.value.setRGB(mix(h.r, l, .35) * 1.15 + sun.r * .20, mix(h.g, l, .35) * 1.15 + sun.g * .20, mix(h.b, l, .35) * 1.15 + sun.b * .20); airU.uSbW.value.set(FIRE.x, .8, FIRE.z, .75); } };
+    fresh() { if (arms) for (const m of arms) m.matrixWorld.copy(m.matrix); /* powder is lit like the snow on the ground: half of the sun, all of the sky */ const a = sun.intensity * .17, b = hemi.intensity * .30, c = sun.color, h = hemi.color, g = hemi.groundColor; airU.uSbA.value.setRGB(c.r * a + (h.r * .7 + g.r * .3) * b, c.g * a + (h.g * .7 + g.g * .3) * b, c.b * a + (h.b * .7 + g.b * .3) * b); airU.uSbW.value.set(FIRE.x, .8, FIRE.z, .75); } };
   vkFirst.early.push(w => w === 'wood' && SN && SN.early ? SN.early(vkFirst.snow) : []);
 
   /* one line about it, once in an evening, when the snow has come and nothing else is being said */
