@@ -157,6 +157,13 @@ Land land(vec2 p, float tx){ Land o; o.e = edgeIn(p); float hf = o.e >= 1. ? 0. 
    Sheets of ground, the hills' shadows, the sky's colours and the clouds are all made this way. Plain WebGL, so it can draw into
    layers and slices; Three.js is told to forget what it knew when the press is done ---------- */
 const press = BL.press = { on: false };
+/* Sums without an answer. A power or a root of something below nought, the direction of nothing, an arc of more than one: a PC's card mostly gives some number and nobody notices.
+   A headset's own chip says "not a number" and paints the point black, whatever lies behind it. Seen on the first morning a Quest 3 ran the Christmas games without a PC: black
+   discs over the chimneys, half a sky gone. It takes no more than one minus one coming out a hair below nought. So on such a chip every shader gets these with an answer.
+   ?sums=0 leaves them as they are, ?sums=1 puts them in on any machine. test/nan.py looks for such points */
+const SUMS = ['float', 'vec2', 'vec3', 'vec4'].map(t => `${t} blPow_(${t} a, ${t} b){ return pow(max(abs(a), ${t}(1e-30)), b); } ${t} blRoot_(${t} a){ return sqrt(max(a, ${t}(0.))); } ${t} blArc_(${t} a){ return acos(clamp(a, ${t}(-1.), ${t}(1.))); } ${t} blArs_(${t} a){ return asin(clamp(a, ${t}(-1.), ${t}(1.))); } ${t} blUnit_(${t} a){ return ${t === 'float' ? 'sign(a)' : 'a * inversesqrt(max(dot(a, a), 1e-30))'}; }`).join('\n') + '\n' + [['pow', 'blPow_'], ['sqrt', 'blRoot_'], ['acos', 'blArc_'], ['asin', 'blArs_'], ['normalize', 'blUnit_']].map(([a, b]) => `#undef ${a}\n#define ${a} ${b}`).join('\n') + '\n';
+BL.sums = t => { if (!/^\s*#version 300 es/.test(t) || !/\b(pow|sqrt|acos|asin|normalize)\s*\(/.test(t)) return t; let i = t.indexOf('\n') + 1; for (const m of t.matchAll(/^[ \t]*#extension[^\n]*\n/gm)) i = Math.max(i, m.index + m[0].length); return t.slice(0, i) + 'precision highp float;\nprecision highp int;\n' + SUMS + t.slice(i); };
+BL.safeSums = gl => { const q = BL.q.get('sums'); if (q === '0' || !(BL.own || q)) return; const src = gl.shaderSource.bind(gl); gl.shaderSource = (s, t) => src(s, BL.sums(t)); };
 press.init = () => { const gl = BL.gl; gl.getExtension('EXT_color_buffer_float'); gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); press.an = gl.getExtension('EXT_texture_filter_anisotropic'); press.vao = gl.createVertexArray(); };
 press.head = '#version 300 es\nprecision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler3D;\nin vec2 vUv;\n';
 press.program = (frag) => { const gl = BL.gl, mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('press: ' + gl.getShaderInfoLog(o) + '\n' + s.split('\n').slice(0, 4).join('\n')); return o; };
@@ -2021,7 +2028,7 @@ BL.signStep = dt => {
   ask().then(v => { can = v; quest(v); BL.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; quest(v); BL.pageStep(); })); setInterval(BL.pageStep, 500); }
 
 /* ---------- The engine: one renderer, the headset, the loop, the start ---------- */
-BL.stamp = '1efb73ac'; BL.far = 40000; BL.stages = BL.stages || []; BL.drawn = { calls: 0, tris: 0 }; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
+BL.stamp = 'ffd5479d'; BL.far = 40000; BL.stages = BL.stages || []; BL.drawn = { calls: 0, tris: 0 }; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
 /* What each machine is asked to carry. ?q=low|mid|high forces one, ?scale= sets the sharpness in a headset */
 BL.pickTier = () => {
   const ua = navigator.userAgent, quest = /Quest|OculusBrowser|Pico|Wolvic/i.test(ua), phone = /Android|iPhone|iPad/i.test(ua) && !quest, id = BL.q.get('q') || (quest ? 'solo' : phone ? 'low' : 'high');
@@ -2032,7 +2039,7 @@ BL.pickTier = () => {
 };
 BL.init = canvas => {
   BL.tier = BL.pickTier();
-  const r = BL.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: false, preserveDrawingBuffer: !!BL.q.get('shots') }); BL.gl = r.getContext();
+  const r = BL.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: false, preserveDrawingBuffer: !!BL.q.get('shots') }); BL.gl = r.getContext(); BL.safeSums(BL.gl);
   /* some shaders read more than 16 pictures, part of them where the corners are placed and part where the points are coloured. The chip allows that. Three.js counts them together and would write a warning 13 times a frame, which costs half a millisecond */
   r.capabilities.maxTextures = BL.gl.getParameter(BL.gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS);
   /* a shader that does not compile leaves a hole in the world without a word: it is noted with the other faults */

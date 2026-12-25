@@ -10,7 +10,7 @@ BL.pickTier = () => {
 };
 BL.init = canvas => {
   BL.tier = BL.pickTier();
-  const r = BL.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: false, preserveDrawingBuffer: !!BL.q.get('shots') }); BL.gl = r.getContext();
+  const r = BL.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: false, preserveDrawingBuffer: !!BL.q.get('shots') }); BL.gl = r.getContext(); BL.safeSums(BL.gl);
   /* some shaders read more than 16 pictures, part of them where the corners are placed and part where the points are coloured. The chip allows that. Three.js counts them together and would write a warning 13 times a frame, which costs half a millisecond */
   r.capabilities.maxTextures = BL.gl.getParameter(BL.gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS);
   /* a shader that does not compile leaves a hole in the world without a word: it is noted with the other faults */

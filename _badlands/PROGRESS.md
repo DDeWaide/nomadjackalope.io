@@ -33,6 +33,7 @@ Damon ran through the first build on his PC, partly with the headset: "a really 
 - "A bighorn sheep that had tiny legs running around": the one that leads a herd was never told to get up. If it was resting when the herd left, it ran all the way lying down. True for bison and pronghorn too. Nobody goes anywhere lying down now.
 - Animals on steep walls keep their legs more upright, and stand on the ground as it is drawn, not as it is reckoned: with the headset's few triangles that was up to half a metre apart at forty metres, more farther off. Measured against the chip's own sheets: 1 cm off on average now.
 - The bighorn has sturdier legs, a heavier neck, a white rump and the white line down the back of every leg.
+- Black dots, seen the same morning in the Christmas games: the Quest's own chip paints a point black when a sum has no answer, where a PC's card gives some number. `test/nan.py` watches all 138 shaders in 23 scenes and finds no such point here. In case the chip rounds differently, every shader on a headset alone gets such sums with an answer (`BL.sums` in `15_press.js`); the picture is the same.
 
 ### Checked, and how
 
