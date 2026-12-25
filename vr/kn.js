@@ -1840,7 +1840,7 @@ void main(){ highp float x = vQ_.x, y = vQ_.y; float n = texture2D(uNoise, vec2(
 { const p0 = vkPrepare; vkPrepare = async tell => { await p0(tell); await vkShells.build(rooms); }; const c0 = VkWorld.cull; VkWorld.cull = function (o) { c0.call(this, o); vkShells.tick(); }; }
 
 return {
-  id: 'kn', title: 'Krampusnacht', first: vkFirst, G, K, In, U, Snd, Wreck, Stage, village, rooms, VkWorld, vkS, get foes() { return foes; }, get loose() { return loose; }, get scn() { return scene; }, get kr() { return kr; },
+  id: 'kn', title: 'Krampusnacht', first: vkFirst, get bits() { return Bits.all; }, G, K, In, U, Snd, Wreck, Stage, village, rooms, VkWorld, vkS, get foes() { return foes; }, get loose() { return loose; }, get scn() { return scene; }, get kr() { return kr; },
   test: { eval: c => VR.q.get('hold') ? eval(c) : 0, run(n, dt = 1 / 45) { for (let i = 0; i < n; i++) guard(() => step(dt)); } },
   async load(tell) {
     const names = ['village', ...Array.from({ length: 8 }, (_, i) => 'room' + i)], tick0 = Files.tick; Files.tick = function () { tick0.call(this); tell && tell(Math.min(.8, this.done / Math.max(40, this.total) * .8)); }; const shapes = names.map(n => VkWorld.get(n)); shapes.push(VkWorld.img('leaf.webp'), VkWorld.img('peaks.webp'), ...VkSides.flatMap(n => [VkWorld.img(n + '_s.webp'), VkWorld.img(n + '_sl.webp'), VkWorld.img(n + '_k.webp')])); shapes.forEach(p => p.catch(() => { }));
