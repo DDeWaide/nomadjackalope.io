@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'f6e4cf84', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '298fa1d9', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -122,11 +122,12 @@ VR.patch = (s, m) => {
   Object.assign(s.uniforms, VR.u, o.grade ? look.uniforms : {}); if (VR.shadeHW && m.lights !== false && !m.isRawShaderMaterial) s.fragmentShader = '#define VR_SHADE\n' + s.fragmentShader;
   const dots = /gl_PointSize/.test(s.vertexShader) || !!m.isPointsMaterial; s.vertexShader = (o.cut ? VR_DECL : '') + s.vertexShader.replace(vrMain, 'void vr_main_(){') + VR_VERT(o.cut, hw, o.cut && o.grow, dots);
   if (o.cut || o.grade || o.see || (VR.pairs && (dots || !hw))) s.fragmentShader = s.fragmentShader.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw, dots);
+  if (VR.lab) s.fragmentShader = VR.lab(s.fragmentShader, m);   /* for measuring: _vr/test/cost.js, TRY() */
 };
 /* A shader's name must be the same before and after the patch, or Three.js compiles it twice. So the name a game gives its
    material is caught here, and the patch's own part always stands in front of it. */
 { const P = THREE.Material.prototype;
-  const keyOf = function () { const m = this, base = m.__key ? m.__key.call(m) : (m.__obc || m.onBeforeCompile).toString(); return VR.eyes || m.__vr ? 'vr|' + (m.__vr || VR.lookId) + JSON.stringify(VR.optOf(m)) + base : base; };
+  const keyOf = function () { const m = this, base = m.__key ? m.__key.call(m) : (m.__obc || m.onBeforeCompile).toString(); return VR.eyes || m.__vr ? 'vr|' + (VR.lab ? VR.lab.id : '') + (m.__vr || VR.lookId) + JSON.stringify(VR.optOf(m)) + base : base; };
   Object.defineProperty(P, 'customProgramCacheKey', { configurable: true, get() { return keyOf; }, set(f) { this.__key = f; } });
   P.onBuild = function () { if (!VR.eyes || this.isMeshDepthMaterial || this.isMeshDistanceMaterial || this.__vr) return; const f = this.onBeforeCompile; this.__vr = VR.lookId; this.__obc = f; this.onBeforeCompile = function (s, r) { f.call(this, s, r); VR.patch(s, this); }; };
 }
@@ -302,7 +303,7 @@ VR.init = canvas => {
   VR.tier = VR.pickTier(); VR.startShades();
   const r = VR.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: true, preserveDrawingBuffer: !!VR.q.get('shots') }); VR.gl = r.getContext();
   /* a shader that does not compile leaves a hole in the world without a word: it is noted with the other faults */
-  r.debug.onShaderError = (gl, p, vs, fs) => { const of = (s, k) => { const l = (gl.getShaderInfoLog(s) || '').trim(); if (!l) return ''; const m = /ERROR: \d+:(\d+)/.exec(l), src = gl.getShaderSource(s).split('\n'); return k + ': ' + l.split('\n')[0] + (m ? ' in: ' + (src[m[1] - 1] || '').trim().slice(0, 160) : ''); }; VR.fault('shader', new Error(of(vs, 'vertex') || of(fs, 'fragment') || gl.getProgramInfoLog(p) || 'link')); };
+  r.debug.onShaderError = (gl, p, vs, fs) => { const of = (s, k) => { const l = (gl.getShaderInfoLog(s) || '').split('\n').filter(x => /ERROR/.test(x)).join('\n').trim(); if (!l) return ''; const m = /ERROR: \d+:(\d+)/.exec(l), src = gl.getShaderSource(s).split('\n'); return k + ': ' + l.split('\n')[0] + (m ? ' in: ' + (src[m[1] - 1] || '').trim().slice(0, 160) : ''); }; VR.fault('shader', new Error(of(vs, 'vertex') || of(fs, 'fragment') || gl.getProgramInfoLog(p) || 'link')); };
   VR.clipHW = VR.testClip(VR.gl); VR.startPairs(VR.gl); r.resetState(); r.setClearColor(0x000000, 0);
   r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.autoUpdate = false; r.xr.enabled = true; r.xr.setReferenceSpaceType('local-floor'); r.xr.setFramebufferScaleFactor(VR.tier.scale); r.info.autoReset = false;
   { const sm = r.shadowMap, draw = sm.render.bind(sm); sm.render = (l, sc, c) => { VR.shadeMaps(l); const a = r.info.render, c0 = a.calls, t0 = a.triangles; const two = duo.on; VR.clipOn(false); if (two) { VR.duoClip(false); duo.on = false; } if (!VR.thin) c.layers.enable(10); draw(l, sc, c); c.layers.disable(10); if (two) { VR.duoClip(true); duo.on = true; } VR.clipOn(VR.eyes); VR.shadowInfo = { calls: a.calls - c0, tris: a.triangles - t0 }; }; }

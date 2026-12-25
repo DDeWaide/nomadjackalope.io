@@ -76,11 +76,12 @@ VR.patch = (s, m) => {
   Object.assign(s.uniforms, VR.u, o.grade ? look.uniforms : {}); if (VR.shadeHW && m.lights !== false && !m.isRawShaderMaterial) s.fragmentShader = '#define VR_SHADE\n' + s.fragmentShader;
   const dots = /gl_PointSize/.test(s.vertexShader) || !!m.isPointsMaterial; s.vertexShader = (o.cut ? VR_DECL : '') + s.vertexShader.replace(vrMain, 'void vr_main_(){') + VR_VERT(o.cut, hw, o.cut && o.grow, dots);
   if (o.cut || o.grade || o.see || (VR.pairs && (dots || !hw))) s.fragmentShader = s.fragmentShader.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw, dots);
+  if (VR.lab) s.fragmentShader = VR.lab(s.fragmentShader, m);   /* for measuring: _vr/test/cost.js, TRY() */
 };
 /* A shader's name must be the same before and after the patch, or Three.js compiles it twice. So the name a game gives its
    material is caught here, and the patch's own part always stands in front of it. */
 { const P = THREE.Material.prototype;
-  const keyOf = function () { const m = this, base = m.__key ? m.__key.call(m) : (m.__obc || m.onBeforeCompile).toString(); return VR.eyes || m.__vr ? 'vr|' + (m.__vr || VR.lookId) + JSON.stringify(VR.optOf(m)) + base : base; };
+  const keyOf = function () { const m = this, base = m.__key ? m.__key.call(m) : (m.__obc || m.onBeforeCompile).toString(); return VR.eyes || m.__vr ? 'vr|' + (VR.lab ? VR.lab.id : '') + (m.__vr || VR.lookId) + JSON.stringify(VR.optOf(m)) + base : base; };
   Object.defineProperty(P, 'customProgramCacheKey', { configurable: true, get() { return keyOf; }, set(f) { this.__key = f; } });
   P.onBuild = function () { if (!VR.eyes || this.isMeshDepthMaterial || this.isMeshDistanceMaterial || this.__vr) return; const f = this.onBeforeCompile; this.__vr = VR.lookId; this.__obc = f; this.onBeforeCompile = function (s, r) { f.call(this, s, r); VR.patch(s, this); }; };
 }
