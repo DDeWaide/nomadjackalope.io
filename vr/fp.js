@@ -5552,6 +5552,11 @@ if (VR.light()) {
   vkFirst.early.push(() => { const g = forest.scene.children.find(o => o.material === M.ground); if (g && VR.tier.id === 'high') g.renderOrder = 800; return []; });
 }
 
+/* ---------- A present never lands where he cannot get at it ----------
+   Some presents fall out of a tree with the tree, and now and then one came to lie in the middle of a boulder: he walked up to the stone and stood
+   there. (A test player did so for eleven minutes.) It rolls off to the side it was nearer to. */
+{ const hide0 = hide; hide = (x, z) => { for (let n = 0; n < 4; n++) { let free = true; for (const q of forest.solids) { const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz), r = q.r + .62; if (d >= r - .001) continue; free = false; const a = d > .02 ? Math.atan2(dz, dx) : n * 2.4; x = q.x + Math.cos(a) * r; z = q.z + Math.sin(a) * r; } if (free) break; } return hide0(x, z); }; }
+
 /* ---------- The camp fire of Fliegenpilz ----------
    The flames under the pot burn in the round (17_fire.js), in autumn as in the winter of the trip. The logs, the coals and the steam over
    the kettle are those of woods2_camp.js; its flat tongues, its glow and its sparks give way. In the trip the flames change colour from
