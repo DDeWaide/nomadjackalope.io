@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'ad0a280f', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '841997f5', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -83,37 +83,52 @@ const VR_GROW = `
 /* flakes, leaves and sparks: none so close to the face that both eyes have to chase it */
 const VR_NEAR = `  { float n_ = smoothstep(.30, .62, distance(vrP, (vrBox * vec4(cameraPosition, 1.)).xyz)); gl_PointSize *= n_; if (n_ < .05) gl_Position = vec4(2., 2., 2., 1.); }
 `;
-const VR_VERT = (cut, hw, grow, dots) => `
+/* One walk for both eyes (12_pair.js) has one camera, and it stands between them. But what shines, what turns to the eye and what is seen through a
+   window looks different to each eye, and that is half of what makes it real. So in every shader that asks where the camera is, it is his left eye
+   in the left half of the picture and his right eye in the right half. A shader that sees to it by itself (it knows vrEyeL) is left alone. */
+const VR_EYEV = `uniform highp vec4 vrEyeL, vrEyeR;
+highp float vrEyeX(){ return vrEyeL.w > .5 ? (VR_COPY == 1 ? vrEyeR.z : vrEyeL.z) : 0.; }
+highp vec3 vrCam_(){ return cameraPosition - vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * vrEyeX(); }
+#define cameraPosition vrCam_()
+`, VR_EYEF = `uniform highp vec2 vrHalf; uniform highp vec3 vrOff;
+highp vec3 vrCam_(){ return cameraPosition + (gl_FragCoord.x > vrHalf.x ? vrOff : -vrOff); }
+#define cameraPosition vrCam_()
+`;
+const VR_VERT = (cut, hw, grow, dots, mark, two, lit) => `
+${two ? '#undef cameraPosition' : ''}
 ${hw ? `out highp float gl_ClipDistance[${VR.pairs ? 6 : 5}];` : ''}
-${VR.pairs ? 'uniform highp vec4 vrEyeL, vrEyeR;' + (dots || !hw ? ' varying highp float vrEye_;' : '') : ''}
+${VR.pairs ? (two ? '' : 'uniform highp vec4 vrEyeL, vrEyeR;') + (mark ? ' varying highp float vrEye_;' : '') : ''}
 void main(){ vr_main_();
 ${cut ? `  { highp vec4 c_ = gl_Position; highp vec3 v_ = vec3((c_.x + projectionMatrix[2][0] * c_.w) / projectionMatrix[0][0], (c_.y + projectionMatrix[2][1] * c_.w) / projectionMatrix[1][1], -c_.w);
     vrW = v_ * mat3(viewMatrix) + cameraPosition; vrP = (vrBox * vec4(vrW, 1.)).xyz; }
   ${grow ? VR_GROW : ''}
 ${dots ? VR_NEAR : ''}  ${hw ? 'gl_ClipDistance[0] = vrWin.x - vrP.x; gl_ClipDistance[1] = vrWin.x + vrP.x; gl_ClipDistance[2] = vrWin.y - vrP.z; gl_ClipDistance[3] = vrWin.y + vrP.z; gl_ClipDistance[4] = vrP.y - vrWin.z;' : ''}` : `${hw ? 'for (int i_ = 0; i_ < 5; i_++) gl_ClipDistance[i_] = 1.;' : ''}`}
-${VR.pairs ? VR_DUO(dots || !hw, hw) : ''}}`;
+${VR.pairs ? VR_DUO(mark, hw, lit) : ''}}`;
 /* the giant's lantern (14_lamp.js). What a thing is made of is not known here any more, only how it looks in the dark: its hue is taken from
    that, and the darker it is the more the lantern brings out. Which way it faces is read from its neighbours */
 const VR_LAMP = o => o.cut && !o.add && VR.tier && VR.tier.id === 'high';
 const VR_LAMPED = `  if (vrLampC.w > 0.) { vec3 l_ = vrLamp.xyz - vrW, n_ = normalize(cross(dFdx(vrW), dFdy(vrW)) + 1e-9), q_ = gl_FragColor.rgb; n_ *= sign(dot(n_, cameraPosition - vrW)); float d_ = length(l_), r_ = d_ / vrLamp.w, m_ = max(q_.r, max(q_.g, q_.b));
     gl_FragColor.rgb += mix(q_ / (m_ + .012), vec3(1.), .30) * vrLampC.rgb * sqrt(max(m_, 0.) + .0012) * max(1. - m_, 0.) * vrLampC.w * clamp(dot(n_, l_) / d_ * .66 + .34, 0., 1.) * 6. * smoothstep(5.4, .8, r_) / (1. + 1.1 * r_ * r_); }`;
-const VR_FRAG = (o, look, hw, dots) => `
-${VR.pairs && (dots || !hw) ? 'uniform highp vec2 vrHalf; varying highp float vrEye_;' : ''}
+/* what comes very near the giant's eyes gives way, on a PC */
+const VR_CLOSE = o => o.cut && o.near !== false && VR.tier && VR.tier.id === 'high';
+const VR_FRAG = (o, look, hw, mark, two) => `
+${VR.pairs && mark ? (two ? '' : 'uniform highp vec2 vrHalf;') + ' varying highp float vrEye_;' : ''}
 ${o.cut ? 'uniform vec4 vrWin; uniform float vrDim, vrNear, vrNearLo, vrGrain; uniform vec4 vrHaze; varying highp vec3 vrP; varying highp vec3 vrW;' : ''}
 ${o.see ? 'uniform vec3 vrHead; uniform vec4 vrHero;' : ''}
 ${VR_LAMP(o) ? 'uniform vec4 vrLamp, vrLampC;' : ''}
 ${o.grade ? look.glsl : ''}
 void main(){
-${VR.pairs && (dots || !hw) ? '  if (vrHalf.y > .5 && (gl_FragCoord.x > vrHalf.x) != (vrEye_ > .5)) discard;   /* a flake at the inner edge of one eye must not reach into the other */' : ''}
+${VR.pairs && mark ? '  if (vrHalf.y > .5 && (gl_FragCoord.x > vrHalf.x) != (vrEye_ > .5)) discard;   /* a flake at the inner edge of one eye must not reach into the other */' : ''}
 ${o.cut && !hw ? '  if (abs(vrP.x) > vrWin.x || abs(vrP.z) > vrWin.y || vrP.y < vrWin.z) discard;' : ''}
 ${o.see ? `  if (vrHero.w > 0.) { vec3 a_ = vrHero.xyz - vrHead, b_ = vrW - vrHead; float t_ = dot(a_, b_) / dot(a_, a_); if (t_ < .985 && t_ > .1 && vrW.y > vrHero.y - .65) { float r_ = length(b_ - a_ * t_) / (vrHero.w * (.35 + .65 * t_)); if (r_ < 1.) { float k_ = smoothstep(.62, 1., r_) * smoothstep(.985, .97, t_) + smoothstep(.97, .985, t_); if (k_ < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .001) discard; } } }` : ''}
-${o.cut && o.near !== false && VR.tier && VR.tier.id === 'high' ? '  if (vrNear > 0.) { float d_ = distance(vrW, cameraPosition) / (vrNear * mix(vrNearLo, 1., smoothstep(2.6, 4.4, vrW.y))); if (d_ < 1. && smoothstep(.62, 1., d_) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + vrGrain) + .001) discard; }\n' : ''}  vr_main_();
+${VR_CLOSE(o) ? `  float close_ = 1.; if (vrNear > 0.) { float d_ = distance(vrW, cameraPosition) / (vrNear * mix(vrNearLo, 1., smoothstep(2.6, 4.4, vrW.y))); ${o.add || o.fade ? 'close_ = smoothstep(.62, 1., d_); if (close_ < .004) discard;' /* light, smoke and glass fade; as a pattern of holes they would look like a sieve */ : 'if (d_ < 1. && smoothstep(.62, 1., d_) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + vrGrain) + .001) discard;'} }\n` : ''}  vr_main_();
 ${o.front ? '  if (vrPre > .5) return;' : ''}
 ${o.cut ? `  float e_ = min(vrWin.x - abs(vrP.x), vrP.z > 0. ? (vrWin.y - vrP.z) * 3.4 : (vrWin.y + vrP.z)${o.add ? ' * .45' : ' + 9. * vrHaze.w'}); e_ = smoothstep(0., vrWin.w, e_); e_ *= e_ * (3. - 2. * e_);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, vrHaze.rgb, vrHaze.w * ${o.add ? '0.' : 'smoothstep(-vrWin.y + .20, -vrWin.y + .01, vrP.z) * (1. - .72 * smoothstep(.06, .30, vrP.y))'});   /* the mist lies low: the top of a tall tree stands out of it, dark like the woods painted behind */` : ''}
 ${VR_LAMP(o) ? VR_LAMPED : ''}
 ${o.grade ? '  gl_FragColor.rgb = vrGrade(max(gl_FragColor.rgb, 0.));' : ''}
 ${o.cut ? `  gl_FragColor.rgb *= e_ * vrDim; ${o.fade ? 'gl_FragColor.a *= e_;' : ''}` : ''}
+${VR_CLOSE(o) && (o.add || o.fade) ? (o.prem ? '  gl_FragColor *= close_;' : o.fade ? '  gl_FragColor.a *= close_;' : '  gl_FragColor.rgb *= close_;') : ''}
 #ifdef OPAQUE
   gl_FragColor.a = 1.;   /* on his own table the headset shows the room through anything less than solid */
 #endif
@@ -122,21 +137,27 @@ const vrMain = /void\s+main\s*\(\s*(void)?\s*\)\s*\{/;
 VR.patch = (s, m) => {
   if (s.vertexShader.includes('vr_main_')) return;
   const o = VR.optOf(m), look = VR.look[VR.lookId] || VR.look.host, hw = !!VR.clipHW;
-  if (m.blending === THREE.AdditiveBlending) o.add = true; if (m.transparent && m.blending !== THREE.AdditiveBlending) o.fade = true;
+  if (m.blending === THREE.AdditiveBlending) o.add = true; if (m.transparent && m.blending !== THREE.AdditiveBlending) o.fade = true; if (o.fade && (m.blending === THREE.CustomBlending || m.premultipliedAlpha)) o.prem = true;
   if (!vrMain.test(s.vertexShader) || !vrMain.test(s.fragmentShader)) { console.warn('VR: no main in', m.type, m.name); return; }
+  /* does it see to the two eyes by itself? If not, and if it asks where the camera is, it gets the answer for each eye */
+  const knows = /\bvrEye[LR]\b/.test(s.vertexShader + s.fragmentShader) || Object.keys(s.uniforms).some(k => k !== 'vrEyeL' && s.uniforms[k] === VR.u.vrEyeL), two = VR.pairs && !knows;
   Object.assign(s.uniforms, VR.u, o.grade ? look.uniforms : {}); if (VR.shadeHW && m.lights !== false && !m.isRawShaderMaterial) s.fragmentShader = '#define VR_SHADE\n' + s.fragmentShader;
   if (o.front) VR.frontPatch(s, m);
   /* Three.js tells only the first half of a shader that the thing has bones. A villager's second half wants to know it too: his wounds and the snow on his hat hang on it */
   if (s.skinning && m.isShaderMaterial && s.fragmentShader.includes('#ifdef USE_SKINNING')) s.fragmentShader = '#define USE_SKINNING\n' + s.fragmentShader;
-  const dots = /gl_PointSize/.test(s.vertexShader) || !!m.isPointsMaterial; s.vertexShader = (o.cut ? VR_DECL : '') + s.vertexShader.replace(vrMain, 'void vr_main_(){') + VR_VERT(o.cut, hw, o.cut && o.grow, dots);
-  if (o.cut || o.grade || o.see || (VR.pairs && (dots || !hw))) s.fragmentShader = s.fragmentShader.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw, dots);
+  const dots = /gl_PointSize/.test(s.vertexShader) || !!m.isPointsMaterial, mark = dots || !hw || (!VR.firstCorner && /\bflat\s+(varying|out)\b/.test(s.vertexShader)), ahead = (txt, raw, add) => txt.startsWith(raw) ? raw + add + txt.slice(raw.length) : add + txt;
+  let v = s.vertexShader.replace(vrMain, 'void vr_main_(){'), f = s.fragmentShader; const lit = two && v.includes('vViewPosition = - mvPosition.xyz;');
+  if (two) v = ahead(v.replace('vec3 eyeHere(){ vec3 t = modelViewMatrix[3].xyz;', 'vec3 eyeHere(){ vec3 t = modelViewMatrix[3].xyz; t.x += vrEyeX();'), VR_RAWV, VR_EYEV);
+  s.vertexShader = (o.cut ? VR_DECL : '') + v + VR_VERT(o.cut, hw, o.cut && o.grow, dots, mark, two, lit);
+  if (o.cut || o.grade || o.see || (VR.pairs && mark)) f = f.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw, mark, two);
+  s.fragmentShader = two && (mark || f.includes('cameraPosition')) ? ahead(f, VR_RAWF, VR_EYEF) : f;
   VR.blockPatch(s);
   if (VR.lab) s.fragmentShader = VR.lab(s.fragmentShader, m);   /* for measuring: _vr/test/cost.js, TRY() */
 };
 /* A shader's name must be the same before and after the patch, or Three.js compiles it twice. So the name a game gives its
    material is caught here, and the patch's own part always stands in front of it. */
 { const P = THREE.Material.prototype;
-  const keyOf = function () { const m = this, base = m.__key ? m.__key.call(m) : (m.__obc || m.onBeforeCompile).toString(); return VR.eyes || m.__vr ? 'vr|' + (VR.lab ? VR.lab.id : '') + (m.__vr || VR.lookId) + JSON.stringify(VR.optOf(m)) + base : base; };
+  const keyOf = function () { const m = this, base = m.__key ? m.__key.call(m) : (m.__obc || m.onBeforeCompile).toString(); return VR.eyes || m.__vr ? 'vr|' + (VR.lab ? VR.lab.id : '') + (m.__vr || VR.lookId) + JSON.stringify(VR.optOf(m)) + m.blending + (m.transparent ? 't' : '') + base : base; };
   Object.defineProperty(P, 'customProgramCacheKey', { configurable: true, get() { return keyOf; }, set(f) { this.__key = f; } });
   P.onBuild = function () { if (!VR.eyes || this.isMeshDepthMaterial || this.isMeshDistanceMaterial || this.__vr) return; const f = this.onBeforeCompile; this.__vr = VR.lookId; this.__obc = f; this.onBeforeCompile = function (s, r) { f.call(this, s, r); VR.patch(s, this); }; };
 }
@@ -502,7 +523,7 @@ VR.tick = (dt, xf = null) => {
   else { const up = VR.mode === 'doors' || VR.mode === 'boot' ? 1 : VR.mode === 'opening' || VR.mode === 'closing' ? 1 - opening.t : 0; flatHead.up += (up - flatHead.up) * (dt > .09 ? 1 : 1 - Math.exp(-dt * 4)); const lk = VR.view_ && VR.view_.look || 0; flatHead.lk = (flatHead.lk || 0) + (lk - (flatHead.lk || 0)) * (1 - Math.exp(-dt * 1.4)); headR.p.set(flatHead.x, flatHead.y, flatHead.z + .28 * flatHead.up + .16 * flatHead.lk); _m.lookAt(headR.p, _a.set(flatHead.tx, flatHead.ty + .44 * flatHead.up + .24 * flatHead.lk, flatHead.tz), UPY); headR.q.setFromRotationMatrix(_m); }
   VR.input && VR.input(dt, xf);
   /* the game's step and every off-screen picture it draws: before the eyes, never between them */
-  const g = VR.cur; r.xr.enabled = false; VR.eyes = false; r.setRenderTarget(null); if (g && VR.mode === 'play') g.step(dt); if (!VR.blind) VR.offscreen && VR.offscreen(dt); r.setRenderTarget(null);
+  const g = VR.cur; r.xr.enabled = false; VR.eyes = false; r.setRenderTarget(null); if (g && VR.mode === 'play') g.step(VR.storm ? dt * VR.storm.pace : dt); /* nobody strikes him while the storm is thick */ if (!VR.blind) VR.offscreen && VR.offscreen(dt); r.setRenderTarget(null);
   /* which part of the world the chest frames */
   const scene = g && VR.stage ? g.scene() : lobby, v = VR.view_ || (VR.view_ = { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 }); if (g && VR.stage) g.view(v); else Object.assign(v,  { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 });
   const cut = scene !== seen.scene; if (cut) { if (rig.parent !== scene) scene.add(rig); seen.scene = scene; vw.cut = 1; } if (cut || VR.frameN % 144 === 0) VR.sortKinds([scene]); const kS = cut || v.snap ? 1 : 1 - Math.exp(-dt * 3.2);
@@ -536,10 +557,13 @@ VR.warm = scene => { VR.eyes = true; try { VR.renderer.compile(scene, vrCam); } 
 const duo = { on: false, now: false, shaders: new WeakSet(), programs: new WeakSet(), cam: new THREE.PerspectiveCamera(), list: [], was: null, m: new M4(), odd: 0 };
 duo.cam.matrixAutoUpdate = false; duo.cam.viewport = new THREE.Vector4(); duo.list.push(duo.cam);
 VR.u.vrEyeL = { value: new THREE.Vector4(1, 0, 0, 0) };      /* for each eye: how wide it sees, how far off its middle, how far it stands from between the eyes; the last number says whether there are two */
-VR.u.vrEyeR = { value: new THREE.Vector4(1, 0, 0, 0) }; VR.u.vrHalf = { value: new THREE.Vector2() };
+VR.u.vrEyeR = { value: new THREE.Vector4(1, 0, 0, 0) }; VR.u.vrHalf = { value: new THREE.Vector2() }; VR.u.vrOff = { value: new THREE.Vector3() };   /* from between the eyes to the right one, in the world */
 VR.pairs = false;
 VR.startPairs = gl => {
   if (VR.own || VR.q.get('pair') === '0' || (VR.tier.id !== 'high' && !VR.q.get('pair'))) return; VR.pairs = true;
+  /* Windows gives a value that is flat over a triangle to its first corner, OpenGL to its last. Chrome bridges that with a step in between which loses the
+     clip planes: whatever had a flat value (the chest, the table, the candles, his gloves) hung over into the other eye. So the first corner it is */
+  { const X = gl.getExtension('WEBGL_provoking_vertex'); VR.firstCorner = !!X; if (X) X.provokingVertexWEBGL(X.FIRST_VERTEX_CONVENTION_WEBGL); }
   const G = {}; for (const k of ['shaderSource', 'attachShader', 'useProgram', 'drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'vertexAttribDivisor']) G[k] = gl[k].bind(gl);
   /* a crowd counts in pairs now: numbers 0 and 1 are both the first of it */
   gl.shaderSource = (s, src) => { if (src.includes('VR_COPY')) { duo.shaders.add(s); src = src.replace(/gl_InstanceID/g, '(gl_InstanceID >> 1)').replace(/VR_COPY/g, '(gl_InstanceID & 1)'); } G.shaderSource(s, src); };
@@ -553,9 +577,9 @@ VR.startPairs = gl => {
   gl.vertexAttribDivisor = (l, d) => G.vertexAttribDivisor(l, duo.now ? d * 2 : d);
 };
 /* the last step of every vertex shader. projectionMatrix belongs to the camera between the eyes; what lies on the far plane (a sky) has no two sides */
-const VR_DUO = (mark, hw) => `  { highp vec4 c_ = gl_Position; bool b_ = VR_COPY == 1; ${mark ? 'vrEye_ = b_ ? 1. : 0.; ' : ''}${hw ? 'gl_ClipDistance[5] = 1.;' : ''}
+const VR_DUO = (mark, hw, lit) => `  { highp vec4 c_ = gl_Position; bool b_ = VR_COPY == 1; ${mark ? 'vrEye_ = b_ ? 1. : 0.; ' : ''}${hw ? 'gl_ClipDistance[5] = 1.;' : ''}
     if (vrEyeL.w > .5) { highp vec4 e_ = b_ ? vrEyeR : vrEyeL; highp float x_ = (c_.x + projectionMatrix[2][0] * c_.w) / projectionMatrix[0][0] + (c_.z < c_.w * .9999999 ? e_.z : 0.);
-      c_.x = (e_.x * x_ - e_.y * c_.w + (b_ ? c_.w : -c_.w)) * .5; gl_Position = c_; ${hw ? 'gl_ClipDistance[5] = b_ ? c_.x : -c_.x;' : ''} }
+      c_.x = (e_.x * x_ - e_.y * c_.w + (b_ ? c_.w : -c_.w)) * .5; gl_Position = c_; ${hw ? 'gl_ClipDistance[5] = b_ ? c_.x : -c_.x;' : ''}${lit ? ' vViewPosition.x -= e_.z;' : ''} }
     else if (b_) gl_Position = vec4(2., 2., 2., 1.); }
 `;
 /* the camera that stands for both: between the eyes, looking their way. Nothing, if these two cannot be drawn in one walk */
@@ -564,11 +588,11 @@ VR.duoFrom = (l, r) => {
   if (!u || !v || v.x !== u.x + u.z || u.z !== v.z || u.y !== v.y || u.w !== v.w || Math.abs(a[5] - b[5]) > 1e-4 * a[5] || Math.abs(a[9] - b[9]) > 1e-4 || Math.abs(e[0] - 1) > 2e-6 || Math.abs(e[5] - 1) > 2e-6 || !(d > 0) || Math.abs(e[13]) > .01 * d || Math.abs(e[14]) > .01 * d) return null;
   const c = duo.cam, h = d / 2, p = c.projectionMatrix.copy(l.projectionMatrix).elements; p[0] = Math.min(a[0], b[0]); p[8] = 0; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
   c.matrixWorld.copy(l.matrixWorld).multiply(duo.m.makeTranslation(h, 0, 0)); c.matrixWorldInverse.copy(c.matrixWorld).invert(); c.near = l.near; c.far = l.far; c.layers.mask = l.layers.mask | r.layers.mask; c.viewport.set(u.x, u.y, u.z * 2, u.w);
-  VR.u.vrEyeL.value.set(a[0], a[8], h, 1); VR.u.vrEyeR.value.set(b[0], b[8], -h, 1); VR.u.vrHalf.value.set(u.x + u.z, 1); return c;
+  VR.u.vrEyeL.value.set(a[0], a[8], h, 1); VR.u.vrEyeR.value.set(b[0], b[8], -h, 1); VR.u.vrHalf.value.set(u.x + u.z, 1); VR.u.vrOff.value.setFromMatrixColumn(c.matrixWorld, 0).normalize().multiplyScalar(h); return c;
 };
 /* around the one render() call of a picture. A: Three.js's own pair of eye cameras, already where they belong */
 VR.duoIn = A => { const c = A.cameras.length === 2 ? VR.duoFrom(A.cameras[0], A.cameras[1]) : null; if (!c) return false; duo.was = A; A.vrEyes = A.cameras; A.cameras = duo.list; duo.on = true; VR.duoClip(true); return true; };
-VR.duoOut = () => { if (!duo.on) return; duo.on = false; VR.duoClip(false); if (duo.was) { duo.was.cameras = duo.was.vrEyes; duo.was = null; } VR.u.vrEyeL.value.w = VR.u.vrEyeR.value.w = 0; VR.u.vrHalf.value.y = 0; };
+VR.duoOut = () => { if (!duo.on) return; duo.on = false; VR.duoClip(false); if (duo.was) { duo.was.cameras = duo.was.vrEyes; duo.was = null; } VR.u.vrEyeL.value.w = VR.u.vrEyeR.value.w = 0; VR.u.vrHalf.value.y = 0; VR.u.vrOff.value.set(0, 0, 0); };
 VR.duoClip = on => { if (!VR.clipHW) return; const gl = VR.gl; on ? gl.enable(VR.clipHW.CLIP_DISTANCE0_WEBGL + 5) : gl.disable(VR.clipHW.CLIP_DISTANCE0_WEBGL + 5); };
 
 /* ---------- Three ways to be there: beside the chest, as a giant over the world, or in it with the hero's own eyes ----------
@@ -607,8 +631,8 @@ const putView = p => {
   const g = VR.cur, w = VR.u.vrWin.value; if (vw.part && vw.part.leave) vw.part.leave(); vw.part = null; VR.persp = p; VR.im = p === 'chest' ? 0 : 1; VR.u.vrNear.value = 0; VR.wide = VR.im ? { high: 5, mid: 3.4, low: 2.6 }[VR.tier.id] || 3 : 1; VR.turn = 0; vw.cut = 1; vw.zoom = 1; vw.y = null; vw.body = 0; seat.ready = false;
   VR.im ? w.set(1e4, 1e4, -1e4, .052) : w.set(WIN.x, WIN.z, WIN.y0, .052); if (g && g.first && g.first.view) g.first.view(p); if (!VR.im) { dome.removeFromParent(); hand3.forEach(h => h.grp.removeFromParent()); }
 };
-/* changes the view behind a short darkness, or at once */
-VR.setPersp = (p, now, then) => { if (!VIEWS[p]) return; if (now) { vw.to = null; vw.veil = 0; putView(p); then && then(); return; } vw.to = p; vw.then = then || null; };
+/* changes the view behind the storm (52_storm.js) or a short darkness, or at once */
+VR.setPersp = (p, now, then) => { if (!VIEWS[p]) return; if (now) { vw.to = null; vw.veil = 0; if (VR.storm) VR.storm.on = false; putView(p); then && then(); return; } if (!vw.to && VR.storm && VR.stage) VR.storm.begin(VR.persp || 'chest', p); vw.to = p; vw.then = then || null; };
 VR.rememberView = (id, p) => { try { localStorage.setItem(viewKey(id), p); } catch (e) { } };
 
 const yawOf = q => { _v1.set(0, 0, -1).applyQuaternion(q); return Math.atan2(-_v1.x, -_v1.z); };
@@ -659,9 +683,11 @@ VR.plainEyes = { pose(o, dt, g) { const K = g.K; o.x = K.x; o.y = (K.y || 0) + (
 VR.viewStep = dt => {
   if (!shell.visible) VR.veilTint.set(0, 0, 0);   /* the veil is black unless somebody says otherwise while it closes (fp/zz_alone.js) */
   /* the darkness between two views */
-  if (vw.to) { vw.veil = Math.min(1, vw.veil + dt * 3.4); if (vw.veil >= 1) { const p = vw.to, f = vw.then; vw.to = vw.then = null; putView(p); f && f(); } } else vw.veil = Math.max(0, vw.veil - dt * 2.4);
+  const st = VR.storm && VR.storm.on ? VR.storm : null; if (st) vw.veil = st.step(dt, vw.veil, !!vw.to); else if (vw.to) vw.veil = Math.min(1, vw.veil + dt * 3.4); else vw.veil = Math.max(0, vw.veil - dt * 2.4);
+  if (vw.to && vw.veil >= 1) { const p = vw.to, f = vw.then; vw.to = vw.then = null; putView(p); f && f(); }
+  if (VR.storm) VR.storm.show && VR.storm.show(vw.veil);
   const o = vw.o, one = VR.persp === 'first', u = shell.material.uniforms, on = VR.im && VR.stage; vw.blind += ((one && VR.comfort && VR.mode === 'play' && o.move > .5 ? vrClamp(.35 + o.move * .12, 0, .92) : 0) - vw.blind) * (1 - Math.exp(-dt * 5)); vw.hurt += ((on ? o.hurt || 0 : 0) - vw.hurt) * (1 - Math.exp(-dt * 9));
-  u.uV.value = Math.max(vw.veil, on ? o.dim || 0 : 0); u.uB.value = vw.blind; u.uH.value = vw.hurt; shell.visible = u.uV.value > .004 || vw.blind > .02 || vw.hurt > .02; shell.position.copy(headR.p); shell.quaternion.copy(headR.q);
+  u.uV.value = Math.max(st ? 0 : vw.veil, on ? o.dim || 0 : 0); u.uB.value = vw.blind; u.uH.value = vw.hurt; shell.visible = u.uV.value > .004 || vw.blind > .02 || vw.hurt > .02; shell.position.copy(headR.p); shell.quaternion.copy(headR.q);
   if (ui.menuOn && document.pointerLockElement) document.exitPointerLock();
   if (!on) return; dome.position.copy(VR.me.eye); dome.updateMatrix(); dome.matrixWorldNeedsUpdate = true;
   /* the signs follow him, but not every turn of the head */
@@ -1257,7 +1283,7 @@ VR.uiStep = dt => {
    The flame itself: every spot of the bed has a height of its own that wanders slowly, so tongues stand beside each other; the rising
    air bends them the more the higher they are, and tears their tips off. The noise picture is looked at once or twice a step, not
    more than twelve steps, fewer from afar and fewer when the flame fills the view, long ones where there is no flame. The bonfire from
-   two metres away: 22 million looks for both eyes at 2064 x 2272.
+   two metres away: about 25 million looks for both eyes at 2064 x 2272, counted on paper, not on a card.
    One draw for all flames of a place, one more for their sparks and their smoke. Both games use it (kn/fire.js, fp/zz_fire.js); only on
    a strong computer. Colours are those of the finished picture. */
 VR.fire = (() => {
@@ -2516,7 +2542,7 @@ VR.order = () => { let a = VR.want || VR.q.get('first'); if (!a) try { a = local
   /* a timer of nought comes back after four milliseconds, as long as the helping before it; a letter to oneself comes back at once, after whatever else was waiting */
   const post = new MessageChannel(), who = []; post.port1.onmessage = () => { const f = who.shift(); if (f) go(f); };
   VR.breath = () => new Promise(ok => { who.push(ok); post.port2.postMessage(0); }); VR.nap = ms => new Promise(ok => setTimeout(() => go(ok), ms)); }
-VR.packBoth = async () => { const [a, b] = VR.order(); if (!VR.light()) { await VR.pack('fp'); await VR.pack('kn'); return; } VR.which && VR.which(false); await VR.pack(a); VR.later = b; try { await VR.pack(b); } finally { VR.later = null; } };
+VR.packBoth = async () => { const [a, b] = VR.order(); if (!VR.light()) { await VR.pack('fp'); await VR.pack('kn'); return; } VR.which && VR.which(false); await VR.pack(a); VR.later = b; try { await VR.pack(b); } finally { VR.later = null; VR.noiseTab = {}; } };
 /* a long maker, step by step (slowly() in build.py puts the steps in). t: { gen, done } */
 VR.slowly = async (t, ...a) => { if (!VR.light()) return; const g = t.gen(...a); let r, t0 = performance.now(); for (;;) { r = g.next(); if (r.done) break; if (performance.now() - t0 > 4) { await VR.breath(); t0 = performance.now(); } } t.done = { v: r.value }; };
 /* Large pictures are unpacked by a helper beside the page. In the page itself the last step, turning ten million points upside down, held everything up for a tenth of a second, for each of them */
@@ -2586,9 +2612,14 @@ VR.leanDrop = a => {
 /* now: all of them in helpings, after a game has been packed. Otherwise a few in a picture, a quarter of a minute after they went up */
 VR.leanAll = async () => { const L = VR.lean; let t0 = performance.now(); for (const a of L.up.slice()) { VR.leanBall(a); if (performance.now() - t0 > 6) { await VR.breath(); t0 = performance.now(); } } while (L.up.length) { VR.leanDrop(L.up.pop()); if (performance.now() - t0 > 6) { await VR.breath(); t0 = performance.now(); } } };
 VR.leanStep = () => { const L = VR.lean; if (!L.up.length || VR.frameN % 30) return; const t = performance.now(); { let n = 0; for (const a of L.up) if (!a.vkBall && a.vkAs === 'position') { VR.leanBall(a); if (++n > 2) return; } } for (let n = 0; n < 3 && L.up.length && t - L.up[0].vkUp > 15000; n++) VR.leanDrop(L.up.shift()); };
-/* A figure with bones needs a ball round it, for the order of drawing. Three.js bends every one of its corners for that; here the ball of the
-   shape goes along with each bone and one ball is laid round all of them */
-VR.boneBall = () => { const S = new THREE.Sphere(), M = new THREE.Matrix4(); THREE.SkinnedMesh.prototype.computeBoundingSphere = function () { const g = this.geometry, k = this.skeleton, B = this.boundingSphere || (this.boundingSphere = new THREE.Sphere()); if (!g.boundingSphere) g.computeBoundingSphere(); B.makeEmpty(); for (let i = 0; i < k.bones.length; i++) { M.multiplyMatrices(k.bones[i].matrixWorld, k.boneInverses[i]).multiply(this.bindMatrix).premultiply(this.bindMatrixInverse); B.union(S.copy(g.boundingSphere).applyMatrix4(M)); } }; };
+/* A figure with bones needs a box and a ball round it, to leave it out when it is behind him and for the order of drawing. Three.js bends every
+   one of its corners for that. Here each bone has the box of its own corners, found once, and only those boxes are turned */
+VR.boneBall = () => {
+  const M = new THREE.Matrix4(), X = new THREE.Box3(), W = new THREE.Box3(), of = new WeakMap(), P = THREE.SkinnedMesh.prototype;
+  const parts = g => { let L = of.get(g); if (L) return L; L = []; const p = g.attributes.position, s = g.attributes.skinIndex; for (let i = 0; i < p.count; i++) { const b = s.getX(i), x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = L[b] || (L[b] = [x, y, z, x, y, z]); if (x < q[0]) q[0] = x; else if (x > q[3]) q[3] = x; if (y < q[1]) q[1] = y; else if (y > q[4]) q[4] = y; if (z < q[2]) q[2] = z; else if (z > q[5]) q[5] = z; } of.set(g, L); return L; };
+  const box = (m, out) => { const k = m.skeleton; out.makeEmpty(); parts(m.geometry).forEach((q, b) => { X.min.set(q[0], q[1], q[2]); X.max.set(q[3], q[4], q[5]); M.multiplyMatrices(k.bones[b].matrixWorld, k.boneInverses[b]).multiply(m.bindMatrix).premultiply(m.bindMatrixInverse); out.union(X.applyMatrix4(M)); }); return out; };
+  P.computeBoundingBox = function () { box(this, this.boundingBox || (this.boundingBox = new THREE.Box3())); }; P.computeBoundingSphere = function () { box(this, W).getBoundingSphere(this.boundingSphere || (this.boundingSphere = new THREE.Sphere())); };
+};
 { const f0 = VR.init; VR.init = c => { f0(c); VR.leanStart(); if (VR.light()) VR.boneBall(); if (VR.light()) VR.lampWanted = false; /* the lantern would hang there without lighting anything: its light is for a PC (10_patch.js) */ }; }
 { const f0 = VR.warmGame; VR.warmGame = async (g, tell) => { if (VR.light() && g.first && g.first.ready) await g.first.ready(); await f0(g, tell); if (VR.lean.on) await VR.leanAll(); }; }
 { const f0 = VR.viewStep; VR.viewStep = dt => { f0(dt); if (VR.lean.on && VR.mode === 'play') VR.leanStep(); }; }
@@ -2598,6 +2629,49 @@ VR.leanPics = L => {
     const w = im.width, h = im.height; VR.lean.n++; VR.lean.bytes += w * h * 4; if (VR.lean.trap) { Object.defineProperty(t, 'needsUpdate', { configurable: true, set(v) { if (v) { VR.lean.asked.push('picture ' + (t.name || w + 'x' + h)); t.version++; t.source.needsUpdate = true; } } }); continue; } if (im.close) im.close(); t.source.data = { width: w, height: h }; }
 };
 { const f0 = VR.warmGame; VR.warmGame = async (g, tell) => { await f0(g, tell); if (VR.lean.on && g.first && g.first.lean) g.first.lean(); }; }
+
+/* ---------- The storm out of the chest ----------
+   How one gets from the parlour into the little world, and from one pair of eyes into another. When the doors stand open and he goes in, the
+   snow (or the leaves) of the little world rises out of the chest, comes round him from all sides and closes; where it was thickest it parts
+   again, and he stands inside. On the way out it is drawn back into the chest. Everything moves round him, never he himself, so the stomach has
+   nothing to say against it: the world changes behind a mist that is the same all round. ?storm=0 brings back the plain short darkness.
+   The clock is the veil of 13_view.js: 0 to 1 while it closes, 1 to 2 while it parts. */
+VR.storm = (() => {
+  const T = THREE, off = VR.q.get('storm') === '0', N = VR.light() ? 220 : 760, st = { on: false, s: 0, hold: 0, from: 0, to: 0, pace: 1, leaf: 0 }; if (off) return { on: false, begin() { }, step() { }, pace: 1 };
+  /* what each world is made of: two colours of mist (below, above), the flakes' colour, leaves or not. Written as they are seen, without a grade */
+  const LOOK = { kn: [[.150, .185, .285], [.060, .080, .150], [.80, .88, 1.0]], leaves: [[.62, .42, .17], [.80, .62, .34], [1.0, .62, .18]], snow: [[.36, .34, .58], [.20, .20, .42], [.92, .92, 1.0]] };
+  const u = { uS: { value: 0 }, uFrom: { value: 0 }, uTo: { value: 0 }, uHead: { value: new T.Vector3() }, uA: { value: new T.Color() }, uB: { value: new T.Color() }, uC: { value: new T.Color() }, uLeaf: { value: 0 }, uEmber: { value: 0 }, uV: { value: 0 } };
+  /* the mist: closes and parts in banks, and stays where it is when the head turns */
+  const mist = new T.Mesh(new T.SphereGeometry(.17, 40, 24), VR.raw(new T.ShaderMaterial({ side: T.BackSide, transparent: true, depthTest: false, depthWrite: false, uniforms: u, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec3 vD; uniform vec3 uA, uB; uniform float uV, uS;
+      float bank(vec3 p, float w){ vec3 q = p + .55 * sin(p.yzx * 1.9 + vec3(w, -w * .7, w * .4)); q += .30 * sin(q.zxy * 4.3 + vec3(-w * 1.3, w, 2.)); q += .15 * sin(q.yzx * 9.1 + vec3(3., w * 1.9, -w)); return .5 + .5 * sin(q.x * 2.1 + 1.3 * sin(q.y * 2.7) + q.z * 1.7); }
+      void main(){ vec3 d = normalize(vD); float w = uS * 1.6, b = bank(d * 1.35, w) * .72 + bank(d.zxy * 3.1 + 4., w * 1.5) * .28, a = smoothstep(b * .60 - .02, b * .60 + .40, uV * 1.05);
+        vec3 c = mix(uA, uB, clamp(d.y * .8 + .5, 0., 1.)) * (1. + .34 * (b - .5) * (1. - .75 * uV)); gl_FragColor = vec4(c, a); }` })));
+  /* the flakes, in metres round him. aR: four dice; the place is a sum of them and of the clock, so nothing has to be moved by the page */
+  const q = new T.PlaneGeometry(2, 2), g = new T.InstancedBufferGeometry(), D = new Float32Array(N * 4); g.setIndex(q.index); g.setAttribute('position', q.attributes.position); for (let i = 0; i < D.length; i++) D[i] = Math.random(); g.setAttribute('aR', new T.InstancedBufferAttribute(D, 4)); g.instanceCount = N;
+  const bits = new T.Mesh(g, VR.raw(new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, uniforms: u, vertexShader: `attribute vec4 aR; uniform vec3 uHead, uC; uniform float uS, uFrom, uTo, uLeaf, uEmber; varying vec2 vU; varying vec4 vC; varying float vK;
+      vec3 ring(float s){ float a = aR.y * 6.2832 + (.9 + 1.2 * aR.z) * s * 1.25, r = mix(.50, 3.1, pow(aR.w, 1.4)); r *= mix(mix(2.6, 1., uFrom), 1., smoothstep(0., .9, s)) * (1. + (1. - uTo) * .55 * max(s - 1., 0.)); return uHead + vec3(cos(a) * r, (fract(aR.x * 7.3) - .5) * (.7 + r * .85) + .28 * (s - 1.), sin(a) * r); }
+      vec3 box(){ return vec3((aR.y - .5) * 1.05, .02 + .16 * aR.w, (aR.z - .5) * .74); }   /* where it lies in the chest */
+      vec3 at(float s){ vec3 p = ring(s); if (uFrom > .5 && s < 1.) { float k = clamp((s - aR.x * .42) / .58, 0., 1.), e = k * k * (3. - 2. * k); p = mix(box(), p, e); p.y += .42 * sin(3.1416 * e) * (.4 + aR.w); } if (uTo > .5 && s > 1.) { float k = clamp((s - 1.04 - aR.x * .38) / .52, 0., 1.), e = k * k * (3. - 2. * k); p = mix(p, box(), e); p.y += .30 * sin(3.1416 * e); } return p; }
+      void main(){ vec3 p = at(uS), v = at(uS + .02) - p; float in_ = uFrom > .5 ? smoothstep(aR.x * .42, aR.x * .42 + .10, uS) : smoothstep(aR.x * .45, aR.x * .45 + .30, uS), out_ = uTo > .5 ? 1. - smoothstep(1.50 + aR.x * .38, 1.58 + aR.x * .38, uS) : 1. - smoothstep(1.20 + .45 * aR.x, 1.50 + .45 * aR.x, uS);
+        vec4 c = modelViewMatrix * vec4(p, 1.); vec3 w = (modelViewMatrix * vec4(v, 0.)).xyz; float S = length(modelViewMatrix[0].xyz), dist = length(c.xyz) / S, hot = step(.955, fract(aR.w * 13.7)) * uEmber, sz = mix(mix(.0045, .012, aR.w * aR.z), mix(.016, .034, aR.z), uLeaf) * mix(1., .6, hot);
+        vec2 d = normalize(w.xy + vec2(1e-5, 0.)), n = vec2(-d.y, d.x); float turn = aR.x * 40. + uS * (3. + 7. * aR.y), flip = mix(1., cos(turn * 1.7), uLeaf); if (uLeaf > .5) { d = vec2(cos(turn), sin(turn)); n = vec2(-d.y, d.x); }
+        c.xy += (d * position.x * (sz + (1. - uLeaf) * min(length(w.xy) / S * mix(.18, .42, aR.x), .034)) + n * position.y * sz * mix(1., .62 * flip, uLeaf)) * S; gl_Position = projectionMatrix * c;
+        vU = position.xy; vK = hot; float near = smoothstep(.16, .42, dist); vC = vec4(uLeaf > .5 ? mix(mix(vec3(.93, .60, .10), vec3(.86, .30, .06), smoothstep(.35, .75, aR.y)), vec3(.62, .10, .05), step(.86, aR.y)) * (.62 + .38 * abs(flip)) : mix(uC, vec3(1., .52, .14), hot), in_ * out_ * near * mix(.92, 1., uLeaf)); if (vC.a < .004) gl_Position = vec4(2., 2., 2., 1.); }`,
+    fragmentShader: `varying vec2 vU; varying vec4 vC; varying float vK; uniform float uLeaf; void main(){ float a; vec3 c = vC.rgb; if (uLeaf > .5) { float x = vU.x, h = pow(max(1. - x * x, 0.), .8) * (.86 + .14 * sin(x * 21.)), e = abs(vU.y) - h; a = smoothstep(.05, -.05, e); c *= 1. - .30 * smoothstep(.10, .02, abs(vU.y)) - .10 * smoothstep(.12, .0, abs(fract(x * 3. + abs(vU.y)) - .5)); } else { float d = length(vU); a = smoothstep(1., .15, d); a *= mix(1., 1.3, vK); }
+      a = min(a * vC.a, 1.); if (a < .004) discard; gl_FragColor = vec4(c, a); }` })));
+  for (const [m, name, order] of [[bits, 'storm', 1990], [mist, 'storm, mist', 2001]]) { m.name = name; m.renderOrder = order; m.frustumCulled = false; m.visible = false; m.material.userData.vr = false; m.userData.vkR = -1; rigS.add(m); }
+  /* two gusts that pass each other from ear to ear */
+  let air = null; const blow = (long) => { const G = VR.cur, S = G && G.Snd, c = S && S.ctx; if (!c || c.state !== 'running' || !(S.fx || S.out)) return; try {
+    if (!air) { air = c.createBuffer(1, c.sampleRate * 2.3 | 0, c.sampleRate); const y = air.getChannelData(0); let a = 0, b = 0; for (let i = 0; i < y.length; i++) { const w = Math.random() * 2 - 1; a = .985 * a + .12 * w; b = .90 * b + .32 * w; y[i] = (a + b) * .30; } }
+    const t = c.currentTime; for (const k of [-1, 1]) { const n = c.createBufferSource(), f = c.createBiquadFilter(), e = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null; n.buffer = air; n.loop = true; f.type = 'bandpass'; f.Q.value = .9; f.frequency.setValueAtTime(k < 0 ? 240 : 420, t); f.frequency.exponentialRampToValueAtTime(k < 0 ? 1500 : 2300, t + .52); f.frequency.exponentialRampToValueAtTime(k < 0 ? 330 : 520, t + long);
+      e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(k < 0 ? .62 : .34, t + .46); e.gain.exponentialRampToValueAtTime(.0001, t + long); n.connect(f); f.connect(e); if (p) { p.pan.setValueAtTime(-.75 * k, t); p.pan.linearRampToValueAtTime(.75 * k, t + long); e.connect(p); p.connect(S.fx || S.out); } else e.connect(S.fx || S.out); n.start(t, Math.random()); n.stop(t + long + .05); n.onended = () => { n.disconnect(); f.disconnect(); e.disconnect(); p && p.disconnect(); }; } } catch (e) { VR.fault('storm', e); } };
+  return Object.assign(st, {
+    begin(from, to) { const G = VR.cur, id = G ? G.id : 'kn', leaf = id === 'fp' && G.G && !(G.G.winter > .35) && G.G.mode === 'play', L = LOOK[id === 'kn' ? 'kn' : leaf ? 'leaves' : 'snow']; st.on = true; st.s = 0; st.hold = .07; u.uFrom.value = from === 'chest' ? 1 : 0; u.uTo.value = to === 'chest' ? 1 : 0; u.uA.value.setRGB(...L[0]); u.uB.value.setRGB(...L[1]); u.uC.value.setRGB(...L[2]); u.uLeaf.value = leaf ? 1 : 0; u.uEmber.value = id === 'kn' ? 1 : 0; blow(1.75); VR.buzz && VR.buzz(.22, 420, true); },
+    /* veil: 0 open, 1 closed; closing: whether it still closes. Gives back the veil after this picture */
+    step(dt, veil, closing) { if (closing) { veil = Math.min(1, veil + dt * 1.75); st.s = veil; } else if (st.hold > 0) st.hold -= Math.min(dt, .034); else { veil = Math.max(0, veil - Math.min(dt, .05) * .98); st.s = 2 - veil; } if (!closing && veil <= 0) st.on = false; st.pace = Math.max(1e-3, 1 - vrStep(.40, .85, veil)); return veil; },
+    show(veil) { bits.visible = mist.visible = st.on; if (!st.on) { st.pace = 1; return; } u.uS.value = st.s; u.uV.value = st.s < 1 ? vrStep(.28, 1, st.s) : 1 - vrStep(1, 1.62, st.s); mist.visible = u.uV.value > .002; u.uHead.value.copy(headR.p); mist.position.copy(headR.p); } });
+})();
 
 /* ---------- A plate that does not stand in the picture ----------
    At an ending the world is the thing to look at. As long as a game has set VR.aside = { mid, half, stay }, a plate that comes by itself

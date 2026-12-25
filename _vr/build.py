@@ -53,6 +53,7 @@ def game(gid, folder, base, adapter, swaps):
     for m in re.finditer(r'.{0,16}yield\* \w+G\(', code): assert 'VR.light()) yield*' in m.group(0), 'a step version passes by whatever a part file has put round the plain function, so a PC must not get it: ' + m.group(0)
     ad = (SRC / adapter); extra = ad.read_text(encoding='utf-8') if ad.exists() else 'return {};'
     parts = sorted((SRC / gid).glob('*.js')); leaks(code + extra, parts); extra = swap(extra, '/* @parts */', '\n'.join(f.read_text(encoding='utf-8') for f in parts))
+    extra = extra.replace('await new Promise(ok => setTimeout(ok, 0));', 'await VR.breath();')   # a second game that is being packed waits there while he plays the first (51_alone.js)
     js = (f'/* built by _vr/build.py from {folder}/src and _vr/src/{adapter}. Do not edit */\n'
           f'VR_GAMES.{gid} = {{ base: {json.dumps(base)}, names: {json.dumps(NAMES)}, shell: {json.dumps({"css": css, "html": html})},\n'
           f'run: function (VR, VR_ENV, {", ".join(NAMES)}) {{\n{code}\n/* ================= the VR adapter ================= */\n{extra}\n}} }};\n')

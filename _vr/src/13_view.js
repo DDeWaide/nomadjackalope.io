@@ -34,8 +34,8 @@ const putView = p => {
   const g = VR.cur, w = VR.u.vrWin.value; if (vw.part && vw.part.leave) vw.part.leave(); vw.part = null; VR.persp = p; VR.im = p === 'chest' ? 0 : 1; VR.u.vrNear.value = 0; VR.wide = VR.im ? { high: 5, mid: 3.4, low: 2.6 }[VR.tier.id] || 3 : 1; VR.turn = 0; vw.cut = 1; vw.zoom = 1; vw.y = null; vw.body = 0; seat.ready = false;
   VR.im ? w.set(1e4, 1e4, -1e4, .052) : w.set(WIN.x, WIN.z, WIN.y0, .052); if (g && g.first && g.first.view) g.first.view(p); if (!VR.im) { dome.removeFromParent(); hand3.forEach(h => h.grp.removeFromParent()); }
 };
-/* changes the view behind a short darkness, or at once */
-VR.setPersp = (p, now, then) => { if (!VIEWS[p]) return; if (now) { vw.to = null; vw.veil = 0; putView(p); then && then(); return; } vw.to = p; vw.then = then || null; };
+/* changes the view behind the storm (52_storm.js) or a short darkness, or at once */
+VR.setPersp = (p, now, then) => { if (!VIEWS[p]) return; if (now) { vw.to = null; vw.veil = 0; if (VR.storm) VR.storm.on = false; putView(p); then && then(); return; } if (!vw.to && VR.storm && VR.stage) VR.storm.begin(VR.persp || 'chest', p); vw.to = p; vw.then = then || null; };
 VR.rememberView = (id, p) => { try { localStorage.setItem(viewKey(id), p); } catch (e) { } };
 
 const yawOf = q => { _v1.set(0, 0, -1).applyQuaternion(q); return Math.atan2(-_v1.x, -_v1.z); };
@@ -86,9 +86,11 @@ VR.plainEyes = { pose(o, dt, g) { const K = g.K; o.x = K.x; o.y = (K.y || 0) + (
 VR.viewStep = dt => {
   if (!shell.visible) VR.veilTint.set(0, 0, 0);   /* the veil is black unless somebody says otherwise while it closes (fp/zz_alone.js) */
   /* the darkness between two views */
-  if (vw.to) { vw.veil = Math.min(1, vw.veil + dt * 3.4); if (vw.veil >= 1) { const p = vw.to, f = vw.then; vw.to = vw.then = null; putView(p); f && f(); } } else vw.veil = Math.max(0, vw.veil - dt * 2.4);
+  const st = VR.storm && VR.storm.on ? VR.storm : null; if (st) vw.veil = st.step(dt, vw.veil, !!vw.to); else if (vw.to) vw.veil = Math.min(1, vw.veil + dt * 3.4); else vw.veil = Math.max(0, vw.veil - dt * 2.4);
+  if (vw.to && vw.veil >= 1) { const p = vw.to, f = vw.then; vw.to = vw.then = null; putView(p); f && f(); }
+  if (VR.storm) VR.storm.show && VR.storm.show(vw.veil);
   const o = vw.o, one = VR.persp === 'first', u = shell.material.uniforms, on = VR.im && VR.stage; vw.blind += ((one && VR.comfort && VR.mode === 'play' && o.move > .5 ? vrClamp(.35 + o.move * .12, 0, .92) : 0) - vw.blind) * (1 - Math.exp(-dt * 5)); vw.hurt += ((on ? o.hurt || 0 : 0) - vw.hurt) * (1 - Math.exp(-dt * 9));
-  u.uV.value = Math.max(vw.veil, on ? o.dim || 0 : 0); u.uB.value = vw.blind; u.uH.value = vw.hurt; shell.visible = u.uV.value > .004 || vw.blind > .02 || vw.hurt > .02; shell.position.copy(headR.p); shell.quaternion.copy(headR.q);
+  u.uV.value = Math.max(st ? 0 : vw.veil, on ? o.dim || 0 : 0); u.uB.value = vw.blind; u.uH.value = vw.hurt; shell.visible = u.uV.value > .004 || vw.blind > .02 || vw.hurt > .02; shell.position.copy(headR.p); shell.quaternion.copy(headR.q);
   if (ui.menuOn && document.pointerLockElement) document.exitPointerLock();
   if (!on) return; dome.position.copy(VR.me.eye); dome.updateMatrix(); dome.matrixWorldNeedsUpdate = true;
   /* the signs follow him, but not every turn of the head */

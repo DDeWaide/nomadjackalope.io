@@ -35,11 +35,23 @@ if (VR.light()) {
     R_.forEach((r, b) => { P.set(r.p, v * 3); N.set(r.q, v * 3); C.set(r.c, v * 3); A.set(r.k, v * 2); for (let q = 0; q < r.n; q++) { B[(v + q) * 4] = b; W[(v + q) * 4] = 255; } for (const x of r.i) I[i++] = v + x; v += r.n; });
     const h = new T.BufferGeometry(), at = (k, a, s, n) => h.setAttribute(k, new T.BufferAttribute(a, s, n)); at('position', P, 3); at('normal', N, 3); at('color', C, 3); at('aK', A, 2); at('skinIndex', B, 4); at('skinWeight', W, 4, true); h.setIndex(new T.BufferAttribute(I, 1)); return h;
   };
+  /* what falls and rolls when a room is wrecked is made lighter one thing at a time (vkPrepare does it again, and finds it done) */
+  { const p0 = vkPrepare, light = g => { vkThin(g, .045); vkLean(g); }; vkPrepare = async f => { for (const [k, L] of [['bauble', XC], ['bulb', [0xffb040, 0xff4a2a, 0x4ac86a, 0xffd070, 0x5a9aff]], ['bough', [undefined]], ['sprig', [undefined]]]) for (const c of L) { light(chunk(k, c)); await VR.breath(); } return p0(f); }; }
+  /* --- the first moment of a night ---
+     Three things made the page stop there: the echo of the village, two seconds of noise that dies away, reckoned grain by grain; the footprints of the
+     evening, looked up one by one; and what both left lying about. The echo is made here beforehand (the graph below is Snd.build of the flat game,
+     word for word), the footprints are remembered, for they are the same every night */
+  let echo = null; const hall = function* () { const n = 105600, L = []; /* 48000 times 2.2 */ for (let k = 0; k < 2; k++) { const d = new Float32Array(n); let y = 0; for (let i = 0; i < n; i++) { const t = i / n; y += (Math.random() * 2 - 1 - y) * mix(.5, .08, t); d[i] = y * Math.pow(1 - t, 3); if (i % 8000 === 7999) yield; } L.push(d); } echo = L; };
+  { const b0 = Snd.build; Snd.build = function () {
+    const c = this.ctx, L = echo; if (!L) return b0.call(this); echo = null; const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 9; lim.attack.value = .003; lim.release.value = .16; lim.connect(c.destination); const low = c.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 190; low.gain.value = 3.5; low.connect(lim); const hi = c.createBiquadFilter(); hi.type = 'highshelf'; hi.frequency.value = 6500; hi.gain.value = -2; hi.connect(low);
+    this.out = this.gain(1, hi); this.fx = this.gain(.95, this.out); this.bed = this.gain(.8, this.out); this.song = this.gain(.85, this.out); const r = c.sampleRate, ir = c.createBuffer(2, Math.floor(r * 2.2), r); L.forEach((d, k) => { if (r === 48000) { ir.copyToChannel(d, k); return; } const q = ir.getChannelData(k), z = 48000 / r; for (let i = 0; i < q.length; i++) q[i] = d[i * z | 0]; }); const rv = c.createConvolver(); rv.buffer = ir; rv.connect(this.gain(.7, this.out)); this.wet = this.gain(1, rv); }; }
+  { let kept = null; const t0 = VkN.tread; VkN.tread = function () { const q = village.surf && village.surf.q; if (!q) return; if (!kept) { const n = q.length; t0.call(this); kept = q.slice(n).map(e => e.slice()); return; } for (const e of kept) q.push(e.slice()); }; }
+  const evening = () => { const q = village.surf && village.surf.q; if (!q) return; const n = q.length; VkN.tread(); q.length = n; };
   vkFirst.ready = async () => {
     let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 4) { await VR.breath(); t0 = performance.now(); } };
     for (const P of PARTS.people) for (const k of ['hips', 'torso', 'head', 'upA', 'foA', 'thigh', 'shin']) { const g = P[k]; if (!g) continue; few0(g, k === 'head' ? .024 : .032); await rest(); vkThin(g, .11); vkThin(g, .085); await rest(); vkLean(g); await rest(); }
     for (const k of ['mouth', 'fork', 'torch', 'axe', 'lamp', 'stump']) { const g = PARTS[k]; if (!g) continue; few0(g, k === 'mouth' ? .024 : .032); await rest(); vkThin(g, .11); vkThin(g, .085); vkLean(g); await rest(); }
     for (const q of redo) { const L = []; for (let i = 0; i < q.meshes.length; i++) { const m = q.meshes[i], c = q.o.few && q.o.few(m, i); L.push(c ? few0(m.geometry, c) : m.geometry); await rest(); } const old = q.r.m.geometry, g = vkMerge(L, q.o.extra); if (q.key) { VkSkins.set(q.key, g); made.set(g, q.meshes.map(m => m.geometry)); } for (const r of all) if (r.m.geometry === old) r.m.geometry = g; old.dispose(); await rest(); }
-    all.length = redo.length = 0; await VR.steps(vkFirst.armsG()); await VR.steps(VkLand.steps()); await VR.steps(vkFirst.far());
+    all.length = redo.length = 0; await VR.steps(vkFirst.armsG()); await VR.steps(VkLand.steps()); await VR.steps(vkFirst.far()); await VR.steps(hall()); evening(); await VR.breath();
   };
 }

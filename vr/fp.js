@@ -1697,17 +1697,19 @@ varying vec3 vS; uniform vec3 uHazeS, uSunV; uniform float uHazeK, uVil, uSink;
 vec3 vkAu(vec3 n){ float h = max(n.y, 0.); vec3 c = mix(vec3(.86, .40, .115), vec3(.60, .27, .12), smoothstep(0., .14, h)); c = mix(c, vec3(.30, .20, .19), smoothstep(.08, .34, h)); c = mix(c, vec3(.075, .095, .16), smoothstep(.26, .72, h));
   float s = max(dot(n, uSunV), 0.); return c + vec3(1., .46, .12) * pow(s, 7.) * .42 + vec3(1.5, .85, .36) * pow(s, 90.) * .75 + vec3(2.2, 1.6, .9) * smoothstep(.9990, .9994, s); }
 /* one row of firs, drooping bough over bough. How much of the sky they cover at bearing a, height e */
-float vkFirs(float a, float e, float f, float k, float am){ float x = a * f + k, c = smoothstep(.0011, -.0011, e - am * (.16 + .10 * textureLod(uNoise, vec2(a * 1.7 + k, .4), 0.).g)), d = .0011 * f;
-  for (int i = 0; i < 2; i++) { float s = float(i) * .5, id = floor(x + s), q = fract(x + s) - .5; vec2 r = textureLod(uNoise, vec2(id * .1373 + k, .31 + k + s), 0.).rg; r = clamp((r - .5) * 1.9 + .5, 0., 1.); float H = am * (.34 + .86 * r.x), y = e / H, t = y * (6. + 5. * r.y); if (y > 1.) continue; float w = pow(1. - y, .82) * (.27 + .10 * r.y) * mix(1., .52, fract(t)) * smoothstep(-.02, .10, y + .08) + .006; c = max(c, smoothstep(d, -d, abs(q + (r.y - .5) * .34) - w)); }
+float vkFirs(float a, float e, float f, float k, float am){ if (e > am * 1.22) return 0.; float x = a * f + k, c = smoothstep(.0011, -.0011, e - am * (.16 + .10 * textureLod(uNoise, vec2(a * 1.7 + k, .4), 0.).g)), d = .0011 * f;
+  for (int i = 0; i < 2; i++) { float s = float(i) * .5, id = floor(x + s), q = fract(x + s) - .5; vec2 r = textureLod(uNoise, vec2(id * .1373 + k, .31 + k + s), 0.).rg; r = clamp((r - .5) * 1.9 + .5, 0., 1.); float H = am * (.34 + .86 * r.x), y = e / H; if (y > 1.) continue; q += (r.y - .5) * .34;
+    /* a dozen boughs and more on either side, none as long as the next, each hanging a little, with a frayed edge */
+    float o = q > 0. ? .43 : 0., t = y * (10. + 7. * r.y) + o + abs(q) * 1.6, n = fract(sin(floor(t) * 12.99 + id * 7.7 + o * 31. + k) * 4375.5), w = pow(1. - y, .86) * (.23 + .10 * r.y) * (.62 + .46 * n) * mix(1., .30, sqrt(fract(t))) * smoothstep(-.02, .08, y + .08) + .004 + (textureLod(uNoise, vec2(id * .37 + q * 2.3, y * 5.1 + k), 0.).b - .5) * .060 * (1. - y); c = max(c, smoothstep(d, -d, abs(q) - w)); }
   return c; }
 float vkTri(float x){ return 1. - abs(fract(x) * 2. - 1.); }
 float vkRidge(float a){ float n = textureLod(uNoise, vec2(a * .13, .21), 0.).g; return .035 + .150 * vkTri(a * .83 + .31 + n * .5) * (.55 + .7 * n) + .070 * vkTri(a * 1.91 + .67) + .034 * vkTri(a * 4.3 + .13 + n) + .013 * vkTri(a * 10.7) + .006 * vkTri(a * 27.); }
 vec3 vkLand(vec3 c, vec3 n, float day, float trip){
   if (uSink > .6) return c; float a = atan(n.x, -n.z), e = n.y + uSink; vec3 hz = uHazeS;
   if (uVil > .5) { for (int i = 0; i < 2; i++) { float fi = float(i), o = fi * 2.3 + 3.1, f = 1. + .4 * fi, k = 1.08 - .44 * fi, h = vkRidge(a * f + o) * k; if (e > h + .002) continue; float h2 = vkRidge(a * f + o + .011) * k, up = clamp(e / h, 0., 1.), g = textureLod(uNoise, vec2(a * 4.6 * f + fi + e * 1.3 * sign(h2 - h), e * 1.15), 0.).g, g2 = textureLod(uNoise, vec2(a * 11.3, e * 6.), 0.).b; float lit = smoothstep(-.30, .42, clamp((h2 - h) * 34., -.6, .6) + (g - .5) * 1.25 + (g2 - .5) * .45); vec3 sn = mix(vec3(.040, .068, .19), vec3(.36, .46, .76), lit) * mix(.35, 1., up * up); sn = mix(sn, sn * (.55 + 1.3 * pal(a * .35 + e * 1.2 - uTime * .02)), .5 * trip); c = mix(c, mix(hz, sn, smoothstep(.0, .75, up) * (.80 + .16 * fi)), smoothstep(.0012, -.0012, e - h)); } }
-  vec3 dk = mix(vec3(.006, .012, .034), vec3(.085, .04, .016), day);
+  vec3 dk = mix(vec3(.006, .012, .034), vec3(.062, .050, .021), day);
   float ft = smoothstep(.075, -.01, e) * .55;
-  c = mix(c, mix(hz, dk, .36), vkFirs(a, e, 46., .0, .086)); c = mix(c, mix(hz, dk, .62), vkFirs(a, e, 29., 3.7, .108)); c = mix(c, mix(hz, dk, .86) * (1. + .5 * trip * pal(a * 2. + uTime * .03)), vkFirs(a, e + .012, 17., 7.3, .140)); c = mix(c, hz, ft);
+  c = mix(c, mix(hz, dk, .36 - .08 * day), vkFirs(a, e, 46., .0, .086)); c = mix(c, mix(hz, dk, .62 - .14 * day), vkFirs(a, e, 29., 3.7, .108)); c = mix(c, mix(hz, dk, .86 - .22 * day) * (1. + .5 * trip * pal(a * 2. + uTime * .03)), vkFirs(a, e + .012, 17., 7.3, .140)); c = mix(c, hz, ft);
   return c; }
 `;
 function vkMakeSky() {
@@ -1842,11 +1844,14 @@ const vkSoftEdge = x => x * F.lat > 0 ? x * Math.pow(Math.min(1, Math.max(0, (TU
     const p = [], n = [], u = [], c = [], ix = []; for (const g of L) { const b = p.length / 3, P = g.attributes; for (let i = 0; i < P.position.count; i++) { p.push(P.position.getX(i), P.position.getY(i), P.position.getZ(i)); n.push(P.normal.getX(i), P.normal.getY(i), P.normal.getZ(i)); u.push(P.uv.getX(i), P.uv.getY(i)); if (P.color) c.push(P.color.getX(i), P.color.getY(i), P.color.getZ(i)); else c.push(1, 1, 1); } for (let i = 0; i < g.index.count; i++) ix.push(b + g.index.getX(i)); }
     const G2 = new T.BufferGeometry(); G2.setAttribute('position', new T.Float32BufferAttribute(p, 3)); G2.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); G2.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); G2.setAttribute('color', new T.Float32BufferAttribute(c, 3)); G2.setIndex(ix); return G2;
   };
-  /* wool: red is the height of a stitch, green says where the pattern's second colour goes */
-  const wool = () => canvasTex(256, 256, (g, w) => {
+  /* wool: red is the height of a stitch, green says where the pattern's second colour goes, blue and alpha how steep it is there. The slope has to come
+     out of the picture: taken from the neighbouring points of the screen it makes the mittens glitter at every turn of the head */
+  const wool = () => { const c = canvasTex(256, 256, (g, w) => {
     g.fillStyle = '#1c0000'; g.fillRect(0, 0, w, w); const n = 8, c = w / n; g.lineCap = 'round';
     for (let y = -1; y <= n; y++) for (let x = 0; x < n; x++) { const row = (y + n) % n, two = row === 2 ? x % 2 === 0 : row === 3 ? 1 : row === 4 ? x % 2 === 1 : row === 6 ? x % 4 === 1 : 0; for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { g.strokeStyle = `rgb(${[120, 190, 250][k]},${two ? 255 : 0},0)`; g.lineWidth = c * [.46, .32, .15][k]; g.beginPath(); g.moveTo((x + .5) * c + s * c * .06, (y + 1.02) * c); g.lineTo((x + .5) * c + s * c * .30, (y + .18) * c); g.stroke(); } }
-  }, { data: true });
+  }, { data: true }).image, n = 256, d = c.getContext('2d').getImageData(0, 0, n, n).data, o = new Uint8Array(n * n * 4), at = (x, y, k) => d[((n - 1 - (y + n) % n) * n + (x + n) % n) * 4 + k];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) o.set([at(x, y, 0), at(x, y, 1), 127.5 + (at(x + 1, y, 0) - at(x - 1, y, 0)) * .5, 127.5 + (at(x, y + 1, 0) - at(x, y - 1, 0)) * .5], (y * n + x) * 4);
+    const t = new T.DataTexture(o, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = T.NoColorSpace; t.needsUpdate = true; return t; };
   const knit = { uMa: { value: new T.Color(0x5b5a55) }, uMb: { value: new T.Color(0xd9cdb4) } }, KA = new T.Color(0x55575a), KB = new T.Color(0x14452a), KC = new T.Color(0xd2c4a6), KD = new T.Color(0xf4f1ea);
   let knitM = null, arms = null, beard = null, axeG = null, woods = null;
 
@@ -1857,7 +1862,7 @@ const vkSoftEdge = x => x * F.lat > 0 ? x * Math.pow(Math.min(1, Math.max(0, (TU
   const make = () => { for (const _ of makeG()); };
   /* in steps, so that a headset on its own can breathe in between (zz_alone.js) */
   function* makeG() {
-    const keep = seed; knitM = painted(new T.MeshLambertMaterial({ map: wool(), vertexColors: true }), { uniforms: knit, fHead: 'uniform vec3 uMa, uMb;', fColor: '{ vec4 k_ = texture2D(map, vMapUv); diffuseColor.rgb = mix(uMa, uMb, smoothstep(.3, .7, k_.g)) * mix(.30, 1.12, k_.r); }', fNormal: '{ vec2 e_ = vec2(.012, 0.); float h0_ = texture2D(map, vMapUv).r; vec3 dx_ = dFdx(vWP), dy_ = dFdy(vWP); float hx_ = dFdx(h0_), hy_ = dFdy(h0_); vec3 n0_ = normalize(vWN) * (gl_FrontFacing ? 1. : -1.); vec3 r1_ = cross(dy_, n0_), r2_ = cross(n0_, dx_); float dt_ = dot(dx_, r1_); vec3 gr_ = sign(dt_) * (hx_ * r1_ + hy_ * r2_); vec3 nw_ = normalize(abs(dt_) * n0_ - gr_ * .0035); normal = normalize(mat3(viewMatrix) * nw_); }', rim: .8, hue: .06, tint: .02, wave: .08, fGlow: 'outgoingLight += diffuseColor.rgb * .05;' });
+    const keep = seed; knitM = painted(new T.MeshLambertMaterial({ map: wool(), vertexColors: true }), { uniforms: knit, fHead: 'uniform vec3 uMa, uMb; vec4 kw_; float wq_;', fColor: '{ kw_ = texture2D(map, vMapUv); vec2 f_ = fwidth(vMapUv) * 8.; wq_ = 1. - smoothstep(.20, .60, max(f_.x, f_.y)); /* how large a stitch still is */ diffuseColor = vec4(mix(uMa, uMb, mix(kw_.g, smoothstep(.3, .7, kw_.g), wq_)) * mix(.30, 1.12, kw_.r), 1.); }', fNormal: '{ vec3 dx_ = dFdx(vWP), dy_ = dFdy(vWP); vec2 s_ = (kw_.ba - .5) * 256. * wq_; float hx_ = dot(s_, dFdx(vMapUv)), hy_ = dot(s_, dFdy(vMapUv)); vec3 n0_ = normalize(vWN) * (gl_FrontFacing ? 1. : -1.); vec3 r1_ = cross(dy_, n0_), r2_ = cross(n0_, dx_); float dt_ = dot(dx_, r1_); vec3 gr_ = sign(dt_) * (hx_ * r1_ + hy_ * r2_); vec3 nw_ = normalize(abs(dt_) * n0_ - gr_ * .0035); normal = normalize(mat3(viewMatrix) * nw_); }', rim: .8, hue: .06, tint: .02, wave: .08, fGlow: 'outgoingLight += diffuseColor.rgb * .05;' });
     const wrinkle = (g, amp) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), r = 1 + (Math.sin(y * 74 + Math.sin(a * 2 + y * 20) * 1.6) * .6 + Math.sin(y * 41 + a * 3) * .4) * amp; p.setXYZ(i, x * r, y, z * r); } g.computeVertexNormals(); return g; };
     const coat = L => { const b = new Batch(); for (const [g, m] of L) b.add('coat', g, m, 0xffffff, { exact: 1 }); return b.geo('coat'); }, ribs = () => { const g = lathe([[.044, -.045], [.053, -.035], [.056, -.01], [.055, .03], [.05, .06]], 40), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = 1 + Math.sin(Math.atan2(z, x) * 20) * .045; p.setXYZ(i, x * r, p.getY(i), z * r); u.setXY(i, u.getX(i) * 4, .97 + u.getY(i) * .01); } g.computeVertexNormals(); return white(g); };
     const put = (g, m) => { const o = new T.Mesh(g, m); o.frustumCulled = false; o.matrixAutoUpdate = false; o.castShadow = false; o.receiveShadow = true; o.userData.vkR = -1; return o; };
@@ -2325,7 +2330,7 @@ const vkOff = { x: 0, z: 0 };
     const q = new T.InstancedBufferGeometry(); q.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); q.setIndex([0, 1, 2, 0, 2, 3]); const P = new Float32Array(A.length * 4), Q = new Float32Array(A.length * 4); A.forEach((v, i) => { P.set(v, i * 4); Q.set([i & 1, (i >> 1) & 1, R(.8, 1.15), R()], i * 4); }); q.setAttribute('aP', new T.InstancedBufferAttribute(P, 4)); q.setAttribute('aQ', new T.InstancedBufferAttribute(Q, 4)); q.instanceCount = A.length;
     const m = new T.ShaderMaterial({ uniforms: smallU({ ...Lu, uHaze: U.uHaze, uT: { value: sprites() } }), vertexShader: SMALL_GLSL + `attribute vec4 aP, aQ; varying vec3 vU, vP, vR, vF; varying float vS; void main(){ vec3 f = cameraPosition - aP.xyz; f.y = 0.; f = normalize(f); vec3 r = vec3(f.z, 0., -f.x); vP = aP.xyz + r * position.x * aP.w * .25 * aQ.z + vec3(0., position.y * aP.w * 1.1475, 0.); vR = r; vF = f; vU = vec3(position.x, position.y, aQ.w); vS = aQ.x + 2. * aQ.y; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
       fragmentShader: SMALL_GLSL + FAR_H + `uniform sampler2D uT, uNoise; varying vec3 vU, vP, vR, vF; varying float vS;
-        void main(){ if (vU.y > .97) discard; /* else the foot of the picture above shows as a thin line over the tip */ float s = floor(vS + .5), fl = vU.z > .5 ? -1. : 1.; vec2 u = vec2((vU.x * fl * .5 + .5) * .5 + .5 * mod(s, 2.), vU.y * .5 + .5 * floor(s * .5)); u.x = clamp(u.x, .5 * mod(s, 2.) + .004, .5 * mod(s, 2.) + .496); vec4 t = texture2D(uT, u); float a = (t.a - .30) / max(fwidth(t.a), .02) + .5; if (a < .05) discard; vec3 al = t.rgb / max(t.a, .05); al *= al;
+        void main(){ if (vU.y > .97) discard; /* else the foot of the picture above shows as a thin line over the tip */ float s = floor(vS + .5), fl = vU.z > .5 ? -1. : 1.; vec2 u = vec2((vU.x * fl * .5 + .5) * .5 + .5 * mod(s, 2.), vU.y * .5 + .5 * floor(s * .5)); u.x = clamp(u.x, .5 * mod(s, 2.) + .004, .5 * mod(s, 2.) + .496); vec4 t = texture2D(uT, u, .5); float a = (t.a - .30) / max(fwidth(t.a), .02) + .5; if (a < .05) discard; t = texture2D(uT, u, 1.1); /* snow and needles a little softer than the outline: sharper than the points of the screen they would only glitter */ vec3 al = t.rgb / max(t.a, .05); al *= al;
           vec3 n = normalize(vR * vU.x * 1.1 + vF * .75 + vec3(0., .55, 0.)); float l = max(dot(n, MOON), 0.), dn = mix(.38, 1., smoothstep(.0, .55, vU.y)); vec3 c = al * (vec3(.10, .15, .34) * dn + vec3(.62, .74, 1.05) * l * 1.05) * mix(.8, 1.15, vU.z);
           float q = texture2D(uNoise, vP.xz * .0031 + uTime * .0016).g; c += al * mix(vec3(.10, .85, .55), vec3(.70, .22, .92), smoothstep(.38, .62, q)) * .16 * uTrip * uGent; float d = length(vP - cameraPosition), k = 1. - exp(-pow(d / 330., 1.35)); gl_FragColor = vec4(mix(c, vkLhz(), k), clamp(a, 0., 1.)); }` });
     m.alphaToCoverage = true; m.name = 'woods'; m.userData.vr = { cut: false }; const o = LA.woods = new T.Mesh(q, m); o.frustumCulled = false; o.userData.vkR = -1; o.visible = false; village.scene.add(o); LA.trees = A.length;
@@ -3121,11 +3126,12 @@ vec3 s2Env(vec3 r, float ro){ float y = r.y, a = atan(r.x, r.z + 1e-4) * .15915;
     /* wool of his sleeves and coat */
     SM.wool = mk(lamb({ normalMap: TX.cloth_n }), { rim: .12, fColor: 'diffuseColor.rgb *= mix(.24, .82, texture2D(normalMap, vNormalMapUv).b);', fNormal: '{ vec3 q_ = texture2D(normalMap, vNormalMapUv).xyz; normal = normalize(normalize(vNormal) * faceDirection + (tbn[0] * (q_.x * 2. - 1.) + tbn[1] * (q_.y * 2. - 1.)) * 1.2); }', fGlow: '{ vec3 N_ = s2N(normal); float f_ = pow(1. - abs(dot(N_, vd_)), 3.); outgoingLight += diffuseColor.rgb * (s2Lamp(vWP, N_) * 1.1 + .06 * uFly) + diffuseColor.rgb * f_ * 1.1; }' }); SM.wool.color = M.coat.color;
     /* gloves knitted of thick wool: rows of stitches, dull, with a little fuzz at the edge */
-    SM.knit = mk(lamb(), { rim: .03, vHead: 'varying vec3 vON;', vBody: 'vON = normal;', fHead: 'varying vec3 vON; float kn_ = 0.; float s2Knit(vec2 p){ p *= vec2(205., 240.); float a = abs(fract(p.x) - .5), v = fract(p.y - a * 1.7), h = (1. - (2. * v - 1.) * (2. * v - 1.)) * smoothstep(0., .13, a) * smoothstep(.5, .40, a); return mix(h, .42, smoothstep(.30, .80, fwidth(p.y))); }',
-      fColor: '{ vec3 w_ = pow(abs(normalize(vON)), vec3(5.)); w_ /= w_.x + w_.y + w_.z; kn_ = s2Knit(vLP.zy) * w_.x + s2Knit(vLP.zx) * w_.y + s2Knit(vLP.xy) * w_.z; float n_ = texture2D(uNoise, vLP.xy * 2.1 + vLP.z * 1.7).g; diffuseColor.rgb *= (.30 + .95 * kn_) * (.70 + .55 * n_); }', fNormal: 'normal = normalize(mat3(viewMatrix) * s2Bump(s2N(normal), kn_, .0015));',
+    SM.knit = mk(lamb(), { rim: .03, vHead: 'varying vec3 vON;', vBody: 'vON = normal;', fHead: 'varying vec3 vON; float kn_ = 0.; float s2Knit(vec2 p){ p *= vec2(205., 240.); float a = abs(fract(p.x) - .5), v = fract(p.y - a * 1.7), h = (1. - (2. * v - 1.) * (2. * v - 1.)) * smoothstep(0., .13, a) * smoothstep(.5, .40, a); return h; } vec3 s2Kw; float s2Kt(vec3 p){ return s2Knit(p.zy) * s2Kw.x + s2Knit(p.zx) * s2Kw.y + s2Knit(p.xy) * s2Kw.z; } float kf_ = 1.;',
+      fColor: '{ vec3 w_ = pow(abs(normalize(vON)), vec3(5.)); s2Kw = w_ / (w_.x + w_.y + w_.z); vec3 f_ = fwidth(vLP) * 240.; kf_ = 1. - smoothstep(.13, .46, max(f_.x, max(f_.y, f_.z))); kn_ = mix(.42, s2Kt(vLP), kf_); float n_ = texture2D(uNoise, vLP.xy * 2.1 + vLP.z * 1.7).g; diffuseColor.rgb *= (.30 + .95 * kn_) * (.70 + .55 * n_); }', /* each point asks for the wool beside it itself: differences between points of the screen come in blocks of four, and glitter */
+      fNormal: '{ vec3 nw_ = s2N(normal), dx_ = dFdx(vWP), dy_ = dFdy(vWP), r1_ = cross(dy_, nw_), r2_ = cross(nw_, dx_), ox_ = dFdx(vLP) * .5, oy_ = dFdy(vLP) * .5; float dt_ = dot(dx_, r1_); normal = normalize(mat3(viewMatrix) * normalize(abs(dt_) * nw_ - sign(dt_) * ((s2Kt(vLP + ox_) - s2Kt(vLP - ox_)) * r1_ + (s2Kt(vLP + oy_) - s2Kt(vLP - oy_)) * r2_) * .0015 * kf_)); }',
       fGlow: '{ vec3 N_ = s2N(normal); float f_ = pow(1. - abs(dot(N_, vd_)), 2.6); outgoingLight += diffuseColor.rgb * (s2Lamp(vWP, N_) * 1.15 + .08 * uFly + f_ * .60); }' });
     /* straps: the reins and all harness */
-    SM.strap = mk(phong({ side: T.DoubleSide }), { fColor: '{ float n_ = texture2D(uNoise, vLU * vec2(.4, 2.6)).g; diffuseColor.rgb *= .62 + .7 * n_; float e_ = abs(fract(vLU.x) - .5); float d_ = smoothstep(.1, .5, sin(vLU.y * 520.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.85, .72, .42), smoothstep(.045, .02, abs(e_ - .36)) * d_ * .8); }', fNormal: 'normal = normalize(mat3(viewMatrix) * s2Bump(s2N(normal), texture2D(uNoise, vLU * vec2(1., 9.)).b, .0012));', fGlow: SHINE('.28', '.05', '1.2', '.09') });
+    SM.strap = mk(phong({ side: T.DoubleSide }), { fColor: '{ float n_ = texture2D(uNoise, vLU * vec2(.4, 2.6)).g; diffuseColor.rgb *= .62 + .7 * n_; float e_ = abs(fract(vLU.x) - .5); float w_ = max(.0325, fwidth(vLU.x) * .8), d_ = mix(smoothstep(.1, .5, sin(vLU.y * 520.)), .42, smoothstep(.9, 2.2, fwidth(vLU.y) * 520.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.85, .72, .42), smoothstep(w_ * 1.4, w_ * .6, abs(e_ - .36)) * .0325 / w_ * d_ * .8); }', fNormal: 'normal = normalize(mat3(viewMatrix) * s2Bump(s2N(normal), texture2D(uNoise, vLU * vec2(1., 9.)).b, .0012));', fGlow: SHINE('.28', '.05', '1.2', '.09') });
     /* wrapping paper: a print for each present, chosen by the numbers in uv; ribbon is satin */
     SM.paper = mk(phong({ side: T.DoubleSide }), { rim: .2, fColor: `{ if (vLU.x > 5.) { float t_ = texture2D(uNoise, vec2(vLU.y * .7, vLU.x * 9.)).g; diffuseColor.rgb *= .30 + .55 * t_; } else { float id_ = floor(vLU.y * .25 + .001); vec2 q_ = vec2(vLU.x, vLU.y - id_ * 4.) * 13., c_ = fract(q_ + vec2(floor(mod(q_.y, 2.)) * .5, 0.)) - .5; float a_ = atan(c_.y, c_.x), r_ = length(c_), k_ = 0.; vec3 k2_ = vec3(.86, .60, .22);
       if (id_ < .5) k_ = smoothstep(.02, -.02, r_ - .20 - .10 * cos(a_ * 5. + 1.57)); else if (id_ < 1.5) { k_ = smoothstep(.40, .44, abs(fract((q_.x + q_.y) * .42) - .5) * 2.) * .9; k2_ = vec3(.72, .66, .52); } else if (id_ < 2.5) { k_ = max(smoothstep(.05, .02, abs(c_.x) + step(.34, r_)), max(smoothstep(.05, .02, abs(dot(c_, vec2(.5, .866))) + step(.34, r_)), smoothstep(.05, .02, abs(dot(c_, vec2(.5, -.866))) + step(.34, r_)))); k2_ = vec3(.80, .86, .95); } else if (id_ < 3.5) { k_ = smoothstep(.20, .17, r_); k2_ = vec3(.55, .025, .03); } else { vec2 p_ = abs(fract(q_ * .36) - .5) * 2.; k_ = max(smoothstep(.80, .84, p_.x), smoothstep(.80, .84, p_.y)) * .55; }
@@ -5546,14 +5552,19 @@ if (VR.light()) {
   vkFirst.early.push(() => { const g = forest.scene.children.find(o => o.material === M.ground); if (g && VR.tier.id === 'high') g.renderOrder = 800; return []; });
 }
 
+/* ---------- A present never lands where he cannot get at it ----------
+   Some presents fall out of a tree with the tree, and now and then one came to lie in the middle of a boulder: he walked up to the stone and stood
+   there. (A test player did so for eleven minutes.) It rolls off to the side it was nearer to. */
+{ const hide0 = hide; hide = (x, z) => { for (let n = 0; n < 4; n++) { let free = true; for (const q of forest.solids) { const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz), r = q.r + .62; if (d >= r - .001) continue; free = false; const a = d > .02 ? Math.atan2(dz, dx) : n * 2.4; x = q.x + Math.cos(a) * r; z = q.z + Math.sin(a) * r; } if (free) break; } return hide0(x, z); }; }
+
 /* ---------- The camp fire of Fliegenpilz ----------
    The flames under the pot burn in the round (17_fire.js), in autumn as in the winter of the trip. The logs, the coals and the steam over
    the kettle are those of woods2_camp.js; its flat tongues, its glow and its sparks give way. In the trip the flames change colour from
-   the foot up, and stay flames. The light of the fire on the snow is turned down to what an eye can stand: it glows, it is not paper. */
+   the foot up, and stay flames. (Nearly all of their own orange goes then: mixed with the trip's blue and green it made them grey.) The light of the fire on the snow is turned down to what an eye can stand: it glows, it is not paper. */
 {
   const rich = () => !!(VR.tier && VR.tier.id === 'high'); let f = null;
   const HEAD = 'uniform float uTrip, uGent; vec3 fiPal(float t) { return .5 + .5 * cos(6.2832 * (t + vec3(0., .33, .67))); }',
-    HEAT = 'float tr_ = uTrip * uTrip * uGent; if (tr_ > .01) { float m_ = max(c.r, max(c.g, c.b)); vec3 r_ = fiPal(uTime * .07 + y * .75 + .05); r_ = r_ / max(r_.r, max(r_.g, r_.b)); c = mix(c, mix(r_, vec3(1., .96, .86), smoothstep(.75, 1.05, m_) * .55) * m_, tr_ * .72); }';
+    HEAT = 'float tr_ = uTrip * uTrip * uGent; if (tr_ > .01) { float m_ = max(c.r, max(c.g, c.b)); vec3 r_ = fiPal(uTime * .07 + y * .75 + .05); r_ = r_ / max(r_.r, max(r_.g, r_.b)); c = mix(c, mix(r_, vec3(1., .96, .86), smoothstep(.75, 1.05, m_) * .55) * m_, tr_ * .95); }';
   /* the candles on trees and in lanterns: the same drop as in the other game (kn/zz_wick.js), smaller when he is close, coloured by the trip and never white paper */
   const DROP = `vec2 p = vec2(vU.x * 2. - 1., vU.y); float t = uTime + vS.x * 31., le = (sin(t * 2.1) + .5 * sin(t * 5.3) + .4 * sin(t * 1.3 + vS.x * 9.)) * .07, S = 0., Y = 0.; vec2 q = vec2(p.x * .4, p.y - .06) / .86;
         if (abs(q.x) < .40) for (int i = 0; i < 8; i++) { float k = (float(i) + .5) / 8., r = .014 + .262 * sqrt(k) * pow(1. - k, .8), w = q.x - le * k * k, u = q.y - k, g = exp(-w * w / (r * r) - u * u / .0096) * mix(.6, 1., smoothstep(0., .22, k)) * mix(1., .62, smoothstep(.75, 1., k)); S += g; Y += g * k; }
@@ -5617,6 +5628,363 @@ vkFirst.lamp = () => G.mode === 'play' || G.mode === 'launch' ? clamp((G.winter 
     if (s.fire <= 0 && Math.hypot(p.x - FIRE.x, p.z - FIRE.z) < .8 && p.y < f + 2) { s.fire = .5; VR.buzzHand(i, .3, 60); Bits.burst(1, A.copy(p), 9, 1.8, { s: .02, t: 1.4, c: 0xffa040 }); }
     if (s.sled <= 0 && sleigh.root.parent === scene && Math.hypot(p.x - sleigh.root.position.x, p.z - sleigh.root.position.z) < 1.3 && p.y < sleigh.root.position.y + 1.7) { s.sled = 1.1; VR.buzzHand(i, .4, 40); Snd.play('bells', { v: .5 }); }
     if (s.him <= 0 && Math.hypot(p.x - K.x, p.z - K.z) < .45 && p.y > K.y + .2 && p.y < K.y + 2) { s.him = 3; VR.buzzHand(i, .5, 60); Snd.play('grunt', { v: .5 }); puff(A.copy(p), 5, 1, .03, FALL); }
+  };
+}
+
+/* ---------- The Christmas trimmings of the forest, close up: their shapes ----------
+   The flat game hangs cards, plain balls and flat flames in its forest. Close by, in god mode and first person on a PC, these stand in
+   their places: swags of fir sprigs wound round a rope, with a red ribbon, cones, berries and a little snow; candles of wax on tin
+   clips; caps, loops and threads for the glass balls; slices of dried orange; gilded stars. All that is solid is ONE still heap of
+   corners. What of it is drawn, and how finely, is decided by a list of its triangles that is written anew when the eyes have moved
+   (zz_trim3_hang.js). Every corner knows where it grows from, so the game's own numbers let it swell out of the forest as before.
+   Corners: position, normal, aD (dye: the square root of half the colour; last: how near a candle is, 0..1),
+     aK (the Christmas it needs, its kind + 16 * how it takes part, how far down a swag it hangs + the number of the swag, a number of its own),
+     aA (the point it grows from and hangs on, and how freely it hangs), aJ (the tree it sits on, x z, and how high up in the tree's own size), uv */
+const vkTrim = { made: false, ropes: [], dressed: [], tops: [], old: [], rich() { return !!(VR.tier && VR.tier.id === 'high'); } };
+{
+  const FIR = VR.firs, mx = FIR.mix, cl = FIR.cl, st = FIR.ss, vn = FIR.vn, S = Math.sin, C = Math.cos;
+  /* kinds of stuff, for the shader. PART: 0 swag close by, 1 swag from afar, 2 a small thing close by, 3 a small thing from afar, 4 always */
+  const NEEDLE = 0, SNOW = 1, CLOTH = 2, WAX = 3, METAL = 4, SLICE = 5, WOOD = 6, GLOSS = 7, THREAD = 8, RIND = 9;
+  const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross_ = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, sum = (...L) => { const o = [0, 0, 0]; for (let i = 0; i < L.length; i += 2) for (let c = 0; c < 3; c++) o[c] += L[i][c] * L[i + 1]; return o; };
+
+  class Heap {
+    constructor() { this.L = { P: [3, Float32Array, 'position'], N: [4, Int8Array, 'normal'], D: [4, Uint8Array, 'aD'], K: [4, Float32Array, 'aK'], A: [4, Float32Array, 'aA'], J: [3, Float32Array, 'aJ'], U: [2, Float32Array, 'uv'] }; this.cap = 65536; for (const k in this.L) this[k] = new this.L[k][1](this.cap * this.L[k][0]); this.I = new Uint32Array(this.cap * 3); this.n = this.m = 0; this.parts = []; this.berries = []; this.lights = null; this.q = { t: 0, kind: 0, part: 4, m: 0, s: 0, a: [0, 0, 0], h: 0, j: [0, 0, 0] }; }
+    more() { this.cap *= 2; for (const k in this.L) { const o = this[k]; this[k] = new o.constructor(o.length * 2); this[k].set(o); } }
+    /* p place, n which way it faces, c colour, u w: where on its picture */
+    v(p, n, c, u = 0, w = 0) {
+      if (this.n === this.cap) this.more(); const q = this.q, i = this.n++, a = i * 3, b = i * 4, x = p[0], y = p[1], z = p[2], l = 127 / (Math.hypot(n[0], n[1], n[2]) || 1); let g = 0; if (this.lights) { for (const e of this.lights) { const X = x - e[0], Z = z - e[2]; let d = X * X + Z * Z; if (d < .3) { const Y = y - e[1]; g += Math.exp(-(d + Y * Y) * 16); } } if (g > 1) g = 1; }
+      this.P[a] = x; this.P[a + 1] = y; this.P[a + 2] = z; this.N[b] = n[0] * l; this.N[b + 1] = n[1] * l; this.N[b + 2] = n[2] * l; this.D[b] = cl(Math.sqrt(Math.max(c[0], 0) / 2)) * 255; this.D[b + 1] = cl(Math.sqrt(Math.max(c[1], 0) / 2)) * 255; this.D[b + 2] = cl(Math.sqrt(Math.max(c[2], 0) / 2)) * 255; this.D[b + 3] = g * 255;
+      this.K[b] = q.t; this.K[b + 1] = q.kind + q.part * 16; this.K[b + 2] = q.m; this.K[b + 3] = q.s; this.A[b] = q.a[0]; this.A[b + 1] = q.a[1]; this.A[b + 2] = q.a[2]; this.A[b + 3] = q.h; this.J[a] = q.j[0]; this.J[a + 1] = q.j[1]; this.J[a + 2] = q.j[2]; this.U[i * 2] = u; this.U[i * 2 + 1] = w; return i;
+    }
+    t(a, b, c) { if (this.m + 3 > this.I.length) { const o = this.I; this.I = new Uint32Array(o.length * 2); this.I.set(o); } this.I[this.m++] = a; this.I[this.m++] = b; this.I[this.m++] = c; }
+    f(a, b, c, d) { this.t(a, b, c); this.t(a, c, d); }
+    set(o) { Object.assign(this.q, o); return this; }
+    /* round: every corner since v0 faces the way its triangles do (from i0 on), outward from c */
+    smooth(v0, i0, c) { const P = this.P, A = new Float32Array((this.n - v0) * 3); for (let i = i0; i < this.m; i += 3) { const a = this.I[i] * 3, b = this.I[i + 1] * 3, d = this.I[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[a], vy = P[d + 1] - P[a + 1], vz = P[d + 2] - P[a + 2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; if (x * (P[a] - c[0]) + y * (P[a + 1] - c[1]) + z * (P[a + 2] - c[2]) < 0) { x = -x; y = -y; z = -z; } for (const e of [a, b, d]) { const k = e - v0 * 3; A[k] += x; A[k + 1] += y; A[k + 2] += z; } } for (let i = v0; i < this.n; i++) { const k = (i - v0) * 3, l = 127 / (Math.hypot(A[k], A[k + 1], A[k + 2]) || 1); for (let e = 0; e < 3; e++) this.N[i * 4 + e] = A[k + e] * l; } }
+    /* one thing: its middle, the Christmas it needs, what it is close by and from afar. small: it changes over sooner than a swag. far may say with cut(): what comes now is left out beyond 17 metres */
+    cut() { this.end = this.m; }
+    part(c, t, near, far, small) { const a = this.m; this.q.part = small ? 2 : 0; if (near) near(); const b = this.m; this.q.part = small ? 3 : 1; this.end = -1; if (far) far(); this.parts.push([c[0], c[1], c[2], t, a, b, this.m, small ? 1 : 0, this.end < 0 ? this.m : this.end]); }
+    always(c, t, f) { const a = this.m; this.q.part = 4; f(); this.parts.push([c[0], c[1], c[2], t, a, a, this.m, 2, this.m]); }
+    geo() { const g = new T.BufferGeometry(); for (const k in this.L) { const [s, A, name] = this.L[k]; g.setAttribute(name, new T.BufferAttribute(this[k].slice(0, this.n * s), s, A !== Float32Array)); this[k] = null; } return g; }
+  }
+
+  /* --- plain helpers --- */
+  /* something turned on a lathe round an upright line at c. prof: [radius, height, normal out, normal up, colour, v]; null starts a new skin */
+  function turned(H, c, prof, n, wob) { let pv = null; for (const q of prof) { if (!q) { pv = null; continue; } const [r, y, no, nu, col, v = 0] = q, row = []; if (r < 1e-5) row.push(H.v([c[0], c[1] + y, c[2]], [0, nu, 0], col, .5, v)); else for (let i = 0; i < n; i++) { const a = i / n * TAU, k = wob ? 1 + wob(a, y) : 1; row.push(H.v([c[0] + C(a) * r * k, c[1] + y, c[2] + S(a) * r * k], [C(a) * no, nu, S(a) * no], col, i / n, v)); }
+      if (pv) for (let i = 0; i < n; i++) { const e = (i + 1) % n; if (pv.length === 1) H.t(pv[0], row[i], row[e]); else if (row.length === 1) H.t(pv[i], row[0], pv[e]); else H.f(pv[i], row[i], row[e], pv[e]); } pv = row; } }
+  /* a box along three directions of its own (half lengths x y z) */
+  function block(H, c, x, y, z, col) { for (const [a, b, n, s] of [[x, y, z, 1], [x, y, z, -1], [y, z, x, 1], [y, z, x, -1], [z, x, y, 1], [z, x, y, -1]]) { const o = add(c, n, s), N = [n[0] * s, n[1] * s, n[2] * s]; H.f(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => H.v(add(add(o, a, i), b, j), N, col))); } }
+  /* a thread: two thin strips, crossed */
+  function thread(H, a, b, w, col) { H.q.kind = THREAD; const d = unit(add(b, a, -1)), s = unit(Math.abs(d[1]) > .9 ? cross_(d, [1, 0, 0]) : cross_(d, [0, 1, 0])), u = cross_(s, d); for (const e of [s, u]) H.f(H.v(add(a, e, -w), e, col), H.v(add(a, e, w), e, col), H.v(add(b, e, w), e, col), H.v(add(b, e, -w), e, col)); }
+  const ICO = (() => { const g = (1 + Math.sqrt(5)) / 2, V_ = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]].map(unit); return [V_, [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1]]; })();
+  function bead(H, c, r, col) { const b = H.n; for (const n of ICO[0]) H.v(add(c, n, r), n, col); for (let i = 0; i < 60; i += 3) H.t(b + ICO[1][i], b + ICO[1][i + 1], b + ICO[1][i + 2]); }
+
+  /* --- fir --- */
+  const GREEN = [.022, .066, .042], YOUNG = [.058, .142, .072];
+  /* one twig: a folded strip that carries the painted brush of needles (VR.firs.sprig), and a second one across it. o: away from the rope */
+  function twig(H, p, d, o, l, w, hang, tone, young, fold, over) {
+    H.q.kind = NEEDLE; const n = unit(add(o, d, -dot(o, d))), s = cross_(d, n), v0 = 1 - Math.min(1, l / .40), at = t => { const q = add(p, d, l * t); q[1] -= hang * l * t * t; return q; }, dye = (t, e) => { const y = young * t, k = tone * mx(.50, 1.18, t) * e; return [mx(GREEN[0], YOUNG[0], y) * k, mx(GREEN[1], YOUNG[1], y) * k, mx(GREEN[2], YOUNG[2], y) * k]; };
+    const lay = (a, b, es, W, drop, lean) => [0, 1].map(t => { const q = at(t * 1.02); return es.map(e => H.v(add(add(q, a, W * e), b, e ? -W * drop : 0), add(n, a, e * lean), dye(t, e ? 1.12 : .82), .5 + e * .5, t ? 1 : v0)); }), join = ([a, b]) => { for (let i = 0; i + 1 < a.length; i++) { H.t(a[i + 1], a[i], b[i]); H.t(a[i + 1], b[i], b[i + 1]); } };
+    join(lay(s, n, fold ? [-1, 0, 1] : [-1, 1], w, fold ? .24 : 0, .8)); if (over) join(lay(n, s, [-1, 1], w * .82, 0, .5)); return [s, at];
+  }
+  /* a spruce cone, hanging along d: a dark core and five rows of scales, their edges pale */
+  function cone_(H, c, d, l, r, rnd, frost) {
+    H.q.kind = WOOD; const x = unit(Math.abs(d[1]) > .9 ? cross_(d, [1, 0, 0]) : cross_(d, [0, 1, 0])), z = cross_(d, x), A0 = [.060, .030, .014], A1 = frost ? [.70, .68, .66] : [.36, .225, .125], at = (t, a, k) => add(add(add(c, d, l * t), x, C(a) * k), z, S(a) * k), out = a => add([x[0] * C(a), x[1] * C(a), x[2] * C(a)], z, S(a)), fat = t => r * Math.pow(Math.max(S(Math.PI * cl(t * .86 + .13)), 0), .62);
+    { const a = [], b = []; const top = H.v(at(0, 0, 0), [-d[0], -d[1], -d[2]], A0), end = H.v(at(1, 0, 0), d, A0); for (let i = 0; i < 5; i++) { const e = i / 5 * TAU; a.push(H.v(at(.22, e, r * .66), out(e), A0)); b.push(H.v(at(.68, e, r * .60), out(e), A0)); } for (let i = 0; i < 5; i++) { const e = (i + 1) % 5; H.t(top, a[i], a[e]); H.f(a[i], b[i], b[e], a[e]); H.t(b[i], end, b[e]); } }
+    for (let j = 0; j < 6; j++) for (let i = 0; i < 5; i++) { const t = .06 + j * .145, a = (i + j * .5) / 5 * TAU + rnd(-.1, .1), w = .66, t1 = t + .24, R1 = fat(t + .13) * 1.10, N = add(out(a), d, .55), p = H.v(at(t, a, fat(t) * .52), N, A0), e = H.v(at(t + .14, a - w, R1 * .93), N, [.165, .095, .048]), g = H.v(at(t + .14, a + w, R1 * .93), N, [.165, .095, .048]), f = H.v(at(t1, a, R1 * 1.06), N, A1); H.t(p, e, g); H.t(e, f, g); }
+  }
+  /* a small cushion of snow that lies along t: l long, w wide, h high */
+  function cushion(H, c, t, l, w, h, rnd, n) {
+    H.q.kind = SNOW; const v0 = H.n, i0 = H.m, s = unit([-t[2], 0, t[0]]), sd = rnd(50), rows = n > 6 ? [[1, -.25], [.90, .38], [.52, .84]] : [[1, -.15], [.66, .74]]; let pv = null; const col = (y) => [0, 1, 2].map(e => mx(FIR.LOW[e], mx(FIR.RIM[e], FIR.SKY[e], cl(y * 1.3)), st(-.25, .25, y)));
+    for (const [k, y] of rows) { const row = []; for (let i = 0; i < n; i++) { const a = i / n * TAU + sd, q = .62 + .76 * vn(C(a) * 1.9 + sd, S(a) * 1.9 + sd), x = C(a) * l * k * q, z = S(a) * w * k * q; const p = add(add(c, t, x), s, z); p[1] += y * h * (.75 + .5 * vn(x * 30 + sd, z * 30)) - (z * z) / w * .85 - (x * x) / l * .10 - (y < 0 ? .012 : 0); row.push(H.v(p, sum(t, C(a) * k, s, S(a) * k * 1.2, [0, 1, 0], .25 + y), col(y), y, 0)); } if (pv) for (let i = 0; i < n; i++) { const e = (i + 1) % n; H.f(pv[i], row[i], row[e], pv[e]); } pv = row; }
+    const top = H.v(add(c, [0, h, 0]), [0, 1, 0], col(1), 1, 0); for (let i = 0; i < n; i++) H.t(pv[i], top, pv[(i + 1) % n]); H.smooth(v0, i0, add(c, [0, 1, 0], -h * .6));
+  }
+
+  /* --- things that hang and stand --- */
+  const TIN = [.78, .47, .165], BRASS = [1.0, .62, .20], CREAM = [.80, .70, .50], RED = [.46, .016, .012];
+  /* a candle on its clip. b: the twig it is clipped to. Its flame stands at b + .118 */
+  function candle(H, b, red, far, turn, sd) {
+    const W = red ? RED : CREAM; if (far) { H.q.kind = WAX; turned(H, b, [[.0145, -.012, 1, 0, W, 0], [.0125, .108, 1, .2, W, 1]], 3); return; }
+    H.q.kind = METAL; const x = [C(turn), 0, S(turn)], z = [-S(turn), 0, C(turn)]; for (const e of [-1, 1]) block(H, add(add(b, x, e * .0075), [0, 1, 0], -.018), sum(x, .0014, [0, 1, 0], -e * .0004), sum([0, 1, 0], .022, x, e * .0028), sum(z, .0062), TIN);
+    turned(H, b, [[.012, .003, 0, 1, TIN], [.0225, .004, -.15, 1, TIN], [.0320, .0112, -.75, .7, TIN]], 12, (a, y) => y > .008 ? .055 * C(a * 6) : 0); turned(H, b, [[.0150, .004, 1, 0, TIN], [.0146, .021, 1, .1, TIN]], 7);
+    H.q.kind = WAX; const run = (a, y) => y > .03 && y < .104 ? .16 * Math.pow(Math.max(0, vn(C(a) * 1.6 + sd, S(a) * 1.6 + sd) - .45) * 1.8, 1.5) : 0;
+    turned(H, b, [[.0126, .008, 1, 0, W, 0], [.0124, .060, 1, 0, W, .45], [.0118, .100, 1, .1, W, .92], [.0108, .1055, .5, .85, W, 1], [.0066, .1035, -.6, .8, W, 1], [0, .1010, 0, 1, W, 1]], 8, run);
+    H.q.kind = THREAD; turned(H, b, [[.0016, .100, 1, 0, [.02, .012, .008]], [.0010, .1165, 1, 0, [.05, .02, .01]]], 3);
+  }
+  /* the cap of a glass ball, its wire loop and the thread it hangs on. a: the twig, c: the middle of the ball, r: how big it is */
+  function cap(H, a, c, r, far, sd) {
+    const k = Math.max(.24 * r, .013), y0 = r * .955, h = k * .62; H.q.kind = METAL; if (far) { H.cut(); turned(H, c, [[k, y0, 1, .3, BRASS], [0, y0 + h * 1.5, 0, 1, BRASS]], 4); return; }
+    turned(H, c, [[k * 1.10, y0 - .001, .9, -.3, BRASS], [k * .98, y0 + h * .30, 1, 0, BRASS], [k * .94, y0 + h, 1, .2, BRASS], null, [k * .94, y0 + h, .2, 1, BRASS], [0, y0 + h * 1.18, 0, 1, BRASS]], 8, (A, y) => y < y0 ? .07 * C(A * 4) : 0);
+    const R0 = k * .52, m = [c[0], c[1] + y0 + h * 1.1 + R0 * .8, c[2]], x = [C(sd * 6.3), 0, S(sd * 6.3)], z = [-x[2], 0, x[0]], w = .0014; let pv = null; for (let i = 0; i <= 7; i++) { const e = i / 7 * TAU, o = sum(x, C(e), [0, 1, 0], S(e)), row = [H.v(add(add(m, o, R0), z, -w), o, BRASS), H.v(add(add(m, o, R0), z, w), o, BRASS)]; if (pv) H.f(pv[0], row[0], row[1], pv[1]); pv = row; }
+    thread(H, add(m, [0, 1, 0], R0), add(a, [0, 1, 0], .004), .0011, [.55, .05, .04]);
+  }
+  /* a dried slice of orange on a thread. uv: from its middle, 1 at the rind */
+  function slice(H, a, r, yaw, sd, far) {
+    const c = add(a, [0, 1, 0], -.040 - r), X = [C(yaw), 0, S(yaw)], Z = [-S(yaw), 0, C(yaw)], th = .0055, at = (k, e, z) => add(add(add(c, X, C(e) * k * r), [0, 1, 0], S(e) * k * r), Z, z + r * .13 * k * k * S(2 * e + sd * 9) + r * .05 * k * S(5 * e + sd * 31)), W = [1, 1, 1];
+    if (far) { H.q.kind = SLICE; const n = 8, m = H.v(c, Z, W, 0, 0), row = []; for (let i = 0; i < n; i++) { const e = i / n * TAU; row.push(H.v(at(1.03, e, 0), Z, W, C(e) * 1.02, S(e) * 1.02)); } for (let i = 0; i < n; i++) H.t(m, row[i], row[(i + 1) % n]); return; }
+    const n = 15, k = .945; for (const s of [1, -1]) { H.q.kind = SLICE; const N = [Z[0] * s, 0, Z[2] * s], m = H.v(add(c, Z, th * s * .7), N, W, 0, 0), row = []; for (let i = 0; i < n; i++) { const e = i / n * TAU; row.push(H.v(at(k, e, th * s), N, W, C(e) * k, S(e) * k)); } for (let i = 0; i < n; i++) H.t(m, row[i], row[(i + 1) % n]); }
+    H.q.kind = RIND; const O = [.60, .175, .012]; let pv = null, first = null; for (let i = 0; i <= n; i++) { const e = i / n * TAU, o = sum(X, C(e), [0, 1, 0], S(e)); const row = [[k, th, .8], [1, 0, 0], [k, -th, -.8]].map(([q, z, w]) => H.v(at(q, e, z), add(o, Z, w), O, i / n * 7, z)); if (pv) { H.f(pv[0], row[0], row[1], pv[1]); H.f(pv[1], row[1], row[2], pv[2]); } pv = row; first = first || row; }
+    thread(H, add(c, [0, 1, 0], r * .84), add(a, [0, 1, 0], .004), .0011, [.62, .45, .20]);
+  }
+  /* a gilded star with fourteen points, to be looked at from every side. It sits on the leader of its tree */
+  function star(H, c, R0) {
+    H.q.kind = METAL; const G_ = [1.0, .60, .17], d3 = .5774, L = [[[0, 1, 0], 1.18], [[0, -1, 0], .74], [[1, 0, 0], 1], [[-1, 0, 0], 1], [[0, 0, 1], 1], [[0, 0, -1], 1]]; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) L.push([[x * d3, y * d3, z * d3], .60]);
+    for (const [d, k] of L) { const x = unit(Math.abs(d[1]) > .9 ? [1, 0, 0] : cross_(d, [0, 1, 0])), y = cross_(d, x), tip = add(c, d, R0 * k), b = .150 * R0 * (k < .7 ? .92 : 1), o = add(c, d, R0 * .13), P = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => add(add(o, x, i * b), y, j * b)); for (let i = 0; i < 4; i++) { const p = P[i], q = P[(i + 1) % 4]; let n = unit(cross_(add(q, p, -1), add(tip, p, -1))); if (dot(n, add(add(p, q), c, -2)) < 0) n = [-n[0], -n[1], -n[2]]; const T_ = t => [G_[0] * t, G_[1] * t, G_[2] * t]; H.t(H.v(p, n, T_(.72)), H.v(q, n, T_(.72)), H.v(tip, n, T_(1.12))); } }
+    turned(H, add(c, [0, 1, 0], -R0 * .62), [[R0 * .085, 0, 1, .2, G_], [R0 * .15, -R0 * .52, 1, .2, G_]], 8);
+  }
+
+  /* a straw star on a thread: sixteen rays of split straw, laced together with a red thread */
+  function straw(H, a, r, yaw, sd, far) {
+    const c = add(a, [0, 1, 0], -.030 - r), X = [C(yaw), 0, S(yaw)], Z = [-S(yaw), 0, C(yaw)], ray = (e, k, w, z) => { const d = sum(X, C(e), [0, 1, 0], S(e)), o = sum(X, -S(e), [0, 1, 0], C(e)), g = .86 + .3 * vn(e * 7 + sd * 50, sd), A = [.74 * g, .50 * g, .165 * g], c0 = add(c, Z, z), m = add(c0, d, r * k * .64); H.t(H.v(add(c0, o, -w * .4), Z, A), H.v(add(m, o, w), Z, A), H.v(add(c0, d, r * k), Z, A)); H.t(H.v(add(c0, o, w * .4), Z, A), H.v(add(m, o, -w), Z, A), H.v(add(c0, d, r * k), Z, A)); };
+    H.q.kind = WOOD; if (far) { for (let i = 0; i < 8; i++) { const e = i / 8 * TAU, d = sum(X, C(e), [0, 1, 0], S(e)), o = sum(X, -S(e), [0, 1, 0], C(e)), A = [.74, .50, .165]; H.t(H.v(add(c, o, -.007), Z, A), H.v(add(c, o, .007), Z, A), H.v(add(c, d, r * (i % 2 ? .8 : 1)), Z, A)); } return; }
+    for (let i = 0; i < 8; i++) ray(i / 8 * TAU, 1, .0062, .0008); for (let i = 0; i < 8; i++) ray((i + .5) / 8 * TAU, .74, .0046, -.0008);
+    H.q.kind = THREAD; let pv = null; for (let i = 0; i <= 16; i++) { const e = i / 16 * TAU, k = i % 2 ? .27 : .33, z = i % 2 ? .003 : -.003, d = sum(X, C(e), [0, 1, 0], S(e)), row = [H.v(add(add(c, d, r * k - .0013), Z, z), d, [.50, .015, .015]), H.v(add(add(c, d, r * k + .0013), Z, z), d, [.50, .015, .015])]; if (pv) H.f(pv[0], row[0], row[1], pv[1]); pv = row; }
+    thread(H, add(c, [0, 1, 0], r * .97), add(a, [0, 1, 0], .004), .0011, [.50, .03, .03]);
+  }
+  /* where two swags meet on a post: a tuft of fir, and a red bow with two tails on either side. o: the way to the fire */
+  function knot(H, p, o, rnd, far) {
+    const y = [0, 1, 0], x = cross_(y, o), RED_ = [.50, .012, .014]; for (let i = 0, n = far ? 9 : 34; i < n; i++) { const e = i * 2.39996, d = unit(sum(o, C(e), x, S(e), y, rnd(-1.25, .30))); twig(H, add(add(p, d, .05), y, rnd(-.05, .03)), d, unit(add(y, d, .6)), rnd(.17, .27) * (far ? 1.1 : 1), FIR.REACH * (far ? 1.5 : 1.05), rnd(.05, .30), rnd(.75, 1.15), rnd() < .7 ? rnd(.25, 1) : 0, far ? 0 : 1, far ? 0 : 1); }
+    for (const s of [1, -1]) { const O = [o[0] * s, 0, o[2] * s], c = add(add(p, O, .158), y, -.045), n = far ? 4 : 11; H.q.kind = CLOTH;
+      for (const e of [-1, 1]) { let pv = null; const w = unit(sum(O, .62, y, .72, x, e * .25)); for (let i = 0; i <= n; i++) { const t = i / n, a = Math.PI * t, m = add(sum(x, e * .150 * Math.pow(S(a), .75), y, .052 * S(2 * a) + .018 * S(a), O, .030 * S(a) + (t > .5 ? -.008 : .008)), c), N = unit(sum(y, C(2 * a) >= 0 ? .7 : -.7, x, e * S(a) * .7, O, .55)), k = .030 * (.55 + .45 * S(a)); const row = [H.v(add(m, w, -k), N, RED_, 0, t * .4), H.v(add(m, w, k), N, RED_, 1, t * .4)]; if (pv) H.f(pv[0], row[0], row[1], pv[1]); pv = row; }
+        /* a tail: it hangs in waves, its end cut like a swallow's */
+        pv = null; const L = rnd(.30, .40), n2 = far ? 2 : 6, ph = rnd(6); for (let i = 0; i <= n2; i++) { const t = i / n2, m = add(sum(x, e * (.012 + .085 * t + .012 * S(t * 7 + ph)), y, -.012 - L * t, O, .012 + .020 * S(t * 9 + ph) * t + .03 * t), c), W = unit(sum(x, 1, O, .5 * S(t * 6 + ph), y, e * .16)), N = unit(sum(O, 1, y, .3 * C(t * 9 + ph), x, -.4 * S(t * 6 + ph))), k = .025, row = [H.v(add(m, W, -k), N, RED_, 0, t * L), H.v(add(m, W, k), N, RED_, 1, t * L)]; if (i === n2) { const cut = H.v(add(m, y, .028), N, RED_, .5, t * L); H.t(pv[0], row[0], cut); H.t(pv[0], cut, pv[1]); H.t(pv[1], cut, row[1]); } else if (pv) H.f(pv[0], row[0], row[1], pv[1]); pv = row; } }
+      if (!far) bead(H, add(c, O, .012), .027, RED_); }
+  }
+  /* --- one swag. R: a b sag t0 t1 (as in the game), no: its number, posts: it hangs on the posts of the camp --- */
+  function swag(H, R) {
+    const rnd = FIR.dice(4100 + R.no * 131), { a, b, sag } = R, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz) * (1 + 2.6 * (sag * sag) / (dx * dx + dz * dz)), hz = Math.hypot(dx, dz), side = [-dz / hz, 0, dx / hz], at = q => [a.x + dx * q, a.y + dy * q - sag * 4 * q * (1 - q), a.z + dz * q];
+    const frame = q => { const t = unit([dx, dy - sag * 4 * (1 - 2 * q), dz]), u = cross_(side, t); if (u[1] < 0) for (let i = 0; i < 3; i++) u[i] = -u[i]; return { p: at(q), t, s: side, u }; }, body = q => mx(.70, 1, st(0, .16, Math.min(q, 1 - q)));
+    /* what every corner at q has to know */
+    const here = (q, s) => { const p = at(q); H.set({ t: mx(R.t0, R.t1, q), m: R.no + 4 * q * (1 - q) * .96, s, a: p, h: 0, j: [0, 0, R.posts ? p[1] * .3 : 0] }); return p; }, round = (F, e) => sum(F.s, C(e), F.u, S(e));
+    const steps = Math.ceil(Math.hypot(dx, dy, dz) / .15), np = Math.max(3, Math.round(L / .70)), turn0 = rnd(TAU), twist = L / .62, tone0 = rnd(.95, 1.12); H.lights = R.lit;
+    const ribbon = (q0, q1, step) => { const n = Math.max(2, Math.round((q1 - q0) * twist * step)); let pv = null; for (let i = 0; i <= n; i++) { const q = mx(q0, q1, i / n), F = frame(q), e = turn0 + q * twist * TAU, o = round(F, e), g = sum(F.s, -S(e), F.u, C(e)), rho = (.122 + .022 * vn(q * L * 2.7, R.no * 3.1)) * body(q), h = unit(sum(F.t, .62, g, TAU * rho)), w = unit(cross_(h, o)), c = add(F.p, o, rho); c[1] -= .010 * (1 - o[1]); here(q, .3); H.q.kind = CLOTH; const row = [-1, 1].map(k => H.v(add(c, w, k * .0245), add(o, w, k * .25), [.50, .012, .014], k * .5 + .5, q * L)); if (pv) H.f(pv[0], row[0], row[1], pv[1]); pv = row; } };
+    const rope = (q0, q1, n, k = 1) => { let pv = null; for (const q of [q0, q1]) { const F = frame(q), row = []; here(q, .5); H.q.kind = WOOD; for (let i = 0; i < n; i++) { const o = round(F, i / n * TAU); row.push(H.v(add(F.p, o, (k > 1 ? .063 : .027) * body(q)), o, k > 1 ? [.012, .022, .011] : [.034, .040, .020], i / n, q * L)); } if (pv) for (let i = 0; i < n; i++) { const e = (i + 1) % n; H.f(pv[i], row[i], row[e], pv[e]); } pv = row; } };
+    /* sprigs all the way round, tips forward, the way such a garland is wound. A third lies close to the rope and hides it. Those close by have side shoots */
+    const needles = (q0, q1, n, big, near) => { for (let i = 0; i < n; i++) { const q = cl(mx(q0, q1, (i + rnd()) / n), .004, .996), F = frame(q), e = (i * 2.39996 + rnd(-.35, .35)) % TAU, o = round(F, e), k = body(q), al = i % 3 ? rnd(.48, .98) : rnd(.12, .42), d = unit(sum(F.t, C(al), o, S(al))), l = rnd(.150, .245) * k * big, w = FIR.REACH * rnd(.74, .96) * (near ? 1 : 1.95), dn = rnd(.04, .26) + .12 * Math.max(0, -o[1]), tone = tone0 * rnd(.74, 1.24) * mx(.72, 1.1, S(e) * .5 + .5), y = rnd() < .72 ? rnd(.25, 1) : 0; here(q, rnd()); const [sd, along] = twig(H, add(F.p, o, i % 3 ? .012 : .030), d, o, l, w, dn, tone, y, near, near);
+      if (near && l > .165) for (const s of [-1, 1]) { if (rnd() < .22) continue; const t = rnd(.20, .58); twig(H, along(t), unit(sum(d, .78, sd, s * rnd(.52, .74), o, rnd(-.10, .28))), o, l * rnd(.36, .54), w * .84, dn, tone * rnd(.9, 1.15), rnd(), 0, 0); } } };
+    for (let k = 0; k < np; k++) {
+      const q0 = k / np, q1 = (k + 1) / np, qm = (q0 + q1) / 2, l = L / np;
+      H.part(at(qm), mx(R.t0, R.t1, q0), () => {
+        rope(q0, q1, 5); needles(q0, q1, Math.round(l * (R.posts ? 90 : 66)), 1, 1); ribbon(q0, q1, 22);
+        /* cones, one or two, and berries in small bunches */
+        for (let j = 0; j < 2; j++) { if (rnd() < .22) continue; const q9 = mx(q0, q1, (j + rnd(.15, .85)) / 2) * steps, w9 = q9 % 7, q = cl((q9 - w9 + (w9 < 3 ? rnd(1.25, 1.75) : rnd(4.35, 5.75))) / steps, .01, .99), F = frame(q), e = rnd(3.35, 6.05), o = round(F, e), d = unit(sum(o, .60, [0, -1, 0], .55, F.t, rnd(-.4, .4))), n = rnd() < .45 ? 2 : 1; for (let i = 0; i < n; i++) { here(q, rnd()); cone_(H, add(add(F.p, o, .135 * body(q)), F.t, i * .046), unit(add(d, F.t, i ? .60 : -.15)), rnd(.092, .128), rnd(.024, .030), rnd, rnd() < .35); } }
+        /* the berries themselves are drawn with the glass (zz_trim2_paint.js): round, for two triangles each. Here are only their stalks */
+        for (let j = 0; j < 2; j++) { if (rnd() < .2) continue; const q = mx(q0, q1, rnd(.05, .95)), F = frame(q), e = rnd(-.6, 3.7), o = round(F, e), c = add(F.p, o, mx(.142, .108, st(.2, .8, S(e))) * body(q)), n = 3 + (rnd() * 4 | 0), p = here(q, rnd()); for (let i = 0; i < n; i++) { const w = i * 2.4 + rnd(.5), g = .008 + .0085 * Math.sqrt(i), r = rnd(.0105, .0150), x = add(add(add(c, F.t, C(w) * g * 1.25), sum(F.s, -S(e), F.u, C(e)), S(w) * g * 1.25), o, rnd(-.006, .010)); thread(H, add(F.p, o, .07 * body(q)), x, .0011, [.13, .10, .045]); H.berries.push([x, r, H.q.t, H.q.m, rnd(), rnd() < .8 ? [.52, .012, .012] : [.66, .050, .014], H.q.j.slice()]); } void p; }
+        for (let j = 0; j < 5; j++) { if (rnd() < .18) continue; const q = mx(q0, q1, (j + rnd(.1, .9)) / 5), F = frame(q), z = rnd(-.075, .075), l = rnd() < .4 ? rnd(.075, .125) : rnd(.032, .066); here(q, rnd()); cushion(H, add(add(F.p, F.u, (.098 - z * z * 7) * body(q)), F.s, z), unit(add(F.t, F.s, rnd(-.5, .5))), l, rnd(.028, .052), rnd(.026, .046), rnd, 9); }
+      }, () => { rope(q0, q1, 4, 1.5); ribbon(q0, q1, 6); needles(q0, q1, Math.round(l * 17), 1.26, 0); H.cut(); needles(q0, q1, Math.round(l * 25), 1.20, 0); const q = mx(q0, q1, rnd(.2, .8)), F = frame(q); here(q, rnd()); cushion(H, add(F.p, F.u, .10 * body(q)), F.t, rnd(.10, .17), .055, .046, rnd, 6); });
+    }
+    H.lights = null; return { at, L };
+  }
+  Object.assign(vkTrim, { Heap, swag, candle, cap, slice, star, straw, knot, dice: FIR.dice, KINDS: { NEEDLE, SNOW, CLOTH, WAX, METAL, SLICE, WOOD, GLOSS, THREAD, RIND } });
+}
+
+/* ---------- The Christmas trimmings of the forest: how they are painted ----------
+   Three shaders. The solid things go through the game's own painted(), so snow, haze, the trip's wandering colours and the lantern are those of
+   everything else. A glass ball is a small sheet turned to the eye, on which every point finds the ball by itself: it is perfectly round, each eye
+   sees its own reflections, and it costs two triangles. What glass, gold and berries reflect is worked out: sky, firs, snow with the light of
+   the camp on it, the fire and candles. The flames are those of the village (kn/zz_wick.js): slim, blue at the foot, bright in their hearts. */
+{
+  const FIRE_ = `vec2(${FIRE.x.toFixed(2)}, ${FIRE.z.toFixed(2)})`;
+  vkTrim.u = { uTrW: { value: new T.Vector4() }, uTrE: { value: new T.Vector4(0, 9, 0, 0) }, uTrL: { value: new T.Vector4(4.9, 5.9, 3.3, 4.1) }, uTrB: { value: null }, uTrT: { value: [0, 1, 2, 3].map(() => new T.Vector4()) }, uTrEl: VR.u.vrEyeL, uTrEr: VR.u.vrEyeR };
+
+  /* --- how they move. j: the tree they sit on (x z, and how high up in its own size); 0 0: the posts. w: the number of a swag + how far down it hangs --- */
+  const MOVE = `
+uniform vec4 uTrW, uTrE, uTrT[4]; uniform float uNearF;
+/* what somebody has just touched (zz_trim4_touch.js): how it swings at a */
+vec2 trTouch(vec3 a, float k){ vec3 p = a - uTrT[0].xyz, q = a - uTrT[2].xyz; return uTrT[1].xy * exp(-dot(p, p) * uTrT[0].w * k) + uTrT[3].xy * exp(-dot(q, q) * uTrT[2].w * k); }
+vec3 trMove(vec3 a, vec3 j, float w){ /* the tree sways as painted() makes it sway */
+  float own = abs(j.x) + abs(j.y) < .001 ? 3.33 : 1., b = (.012 + uTrip * uTrip * .05 * uGent) * j.z, p = uTime * (.9 + uTrip * .5) + j.x * .23 + j.y * .19;
+  vec3 o = vec3(sin(p) * b + sin(p * 2.3 + j.z * own) * b * .3, sin(uTime * .8 + length(j.xy) * .22) * uTrip * uTrip * uGent * j.z * own * .035, cos(p * .8) * b * .7);
+  float n = floor(w), m = (w - n) * 1.0417; if (m > .001) { /* a swag swings in the wind, most in its middle */ float s = n * 2.4 + dot(a.xz, vec2(.21, .17)); vec2 g = uTrW.xy * (.55 + .30 * sin(uTime * 1.25 + s) + .15 * sin(uTime * 2.9 + s * 1.7)); o.xz += (g * .17 + vec2(sin(uTime * .83 + s), cos(uTime * .71 + s * 1.3)) * .012) * m; o.xz += trTouch(a, 1.) * .34 * sqrt(m); o.y += (dot(g, g) * .03 + .006 * sin(uTime * 1.7 + s)) * m; } else o.xz += trTouch(a, 1.5) * .035;
+  if (uNearF > .5 && own < 2.) { /* boughs end an arm's length before his face (17_firs.js), and so does what hangs on them */ float d = distance(cameraPosition, a); if (d < .92) { vec2 t = j.xy - a.xz; float l = length(t) + .001; o.xz += t / l * min(l, (.92 - d) * 1.25); } }
+  return o; }
+vec3 trHang(vec3 p, vec3 a, float s){ float t = uTime * (1.7 + s * .8) + s * 40.; vec2 e = uTrW.xy * .20 * (.6 + .4 * sin(t * .37)) + vec2(sin(t), cos(t * .83 + s * 9.)) * (.018 + .030 * uTrW.z + .045 * uTrip * uTrip * uGent) + trTouch(a, 1.); vec3 d = p - a; d.xz -= e * d.y; d.y *= 1. - .5 * dot(e, e); return a + d; }
+`, EYE = `(cameraPosition - (uTrEl.w > .5 ? (${VR.pairs ? 'VR_COPY == 1' : 'false'} ? uTrEr.z : uTrEl.z) : 0.) * vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]))`;
+
+  /* --- what a shiny thing at p sees when it looks along r --- */
+  const ENV = `
+/* one row of firs on the edge of sight: how high they stand at a, f of them all round */
+float trRow(float a, float f, float lo, float hi, float s){ float x = a * f + s, q = abs(fract(x) - .5) * 2., n = texelFetch(uNoise, ivec2(int(mod(floor(x) * 17. + s * 31., 256.)), 77), 0).r; return mix(lo, hi, n) * (1. - q) + lo * .35; }
+/* w: how much of all this one point of the picture takes in. Whatever is finer is blurred, or the glass would glitter like sand */
+#define TRL(k) max(log2((k) * 256. * w), 0.)
+vec3 trEnv(vec3 p, vec3 r, float w){ w = max(w, .0008);
+  float tr = uTrip * uTrip * uGent, e = r.y, a = atan(r.z, r.x) * .1591549, win = smoothstep(.15, .6, uSnow); vec3 snow = mix(uSunC * vec3(.05, .035, .015), uSunC * .72 + uHaze * .9, win);
+  vec3 c = mix(uHaze * 3.2 + uSunC * .10, uHaze * .7 + vec3(.002, .004, .012), smoothstep(-.02, .55, e));
+  if (tr > .01) { float b = textureLod(uNoise, vec2(a * 2. + uTime * .006, .18), TRL(.4)).g; c += pal(a * 3. + e * 1.2 + uTime * .05) * tr * smoothstep(.45, .85, b + .3 - abs(e - .45) * .7) * smoothstep(.02, .2, e) * .26; }
+  { float k = dot(r, uSunD); c += (uSunC * 2.4 + .12) * smoothstep(.9962 - w * .05, .9990, k) + uSunC * .22 * pow(max(k, 0.), 24.); }
+  { /* the ground, with the light of candles and fire on it, hollows and shadows */ float k = min(max(p.y, .3) / max(-e, .02), 30.), kw = k * w * (1. + min(k, 12.) / max(p.y, .5)); vec3 g = p + r * k; float l = textureLod(uLF, (g.xz - uLFr.xy) / uLFr.zw, 0.).r, n = textureLod(uNoise, g.xz * .11, max(log2(kw * 28.), 0.)).g, n2 = textureLod(uNoise, g.xz * .37, max(log2(kw * 95.), 0.)).b; vec2 q = g.xz - ${FIRE_};
+    c = mix(c, snow * (.22 + 1.05 * smoothstep(.28, .72, n * .7 + n2 * .3)) * mix(.30, 1., smoothstep(-1., -.30, e)) + uWarm * l * l * .8 * uLFOn + vec3(1., .40, .10) * .85 * exp(-dot(q, q) * .045), smoothstep(.015, -.03, e)); }
+  { /* the firs all round: a pale row far off, a dark one close by with snow on its boughs */ float d = max(w * .8, .008), h = trRow(a, 41., .10, .27, .3), s = textureLod(uNoise, vec2(a * 13., e * 4. + .2), TRL(4.)).b; c = mix(c, mix(uHaze * 1.5, snow * .55, smoothstep(.46, .64, s) * win), smoothstep(d, -d, e - h) * smoothstep(-.05, -.02, e));
+    h = trRow(a, 15., .20, .66, .7); s = textureLod(uNoise, vec2(a * 7., e * 3.1 + a * 2.), TRL(3.1)).b * .65 + textureLod(uNoise, vec2(a * 19., e * 7.), TRL(7.)).g * .35; c = mix(c, mix(vec3(.004, .010, .008) + uHaze * .12, snow * .85, smoothstep(.45, .60, s) * win), smoothstep(d, -d, e - h) * smoothstep(-.17, -.13, e + .05 * s)); }
+  { vec3 F = vec3(${FIRE_}, .75).xzy - p; float d = length(F), k = acos(clamp(dot(r, F / d), -1., 1.)) * d; c += vec3(2.9, 1.10, .20) * smoothstep(.62, .16, k) + vec3(.9, .30, .06) * .30 * exp(-k * k * .8); }
+  if (uXmas > .05 && w < .09 && e > -.12 && e < .42) { /* candles on the trees round about */ vec2 g = vec2(a * 40., e * 11.), i = floor(g); vec4 h = texelFetch(uNoise, ivec2(mod(i * vec2(7., 13.) + 64., 256.)), 0); vec2 f = fract(g) - .5 - (h.gb - .5) * .5; c += mix(vec3(2.4, 1.05, .26), pal(h.g * 3. + uTime * .13) * 2., tr * .5) * smoothstep(.20, .05, length(f * vec2(1., .9))) * step(.80, h.r) * smoothstep(.1, .7, uXmas) * smoothstep(.09, .03, w); }
+  return c; }
+`;
+
+  /* --- everything solid --- */
+  vkTrim.solid = () => {
+    const VAR = ' varying vec3 vTd; varying vec2 vTu, vTf; varying vec4 vTk;', m = painted(new T.MeshLambertMaterial({ side: T.DoubleSide }), { uniforms: { ...vkTrim.u, uNearF: U.uNearF }, rim: .14, hue: .55, tint: .17, sat: .34,
+      vHead: 'attribute vec4 aD, aK, aA; attribute vec3 aJ; uniform vec4 uTrL;' + VAR + MOVE,
+      vBody: `{ int q_ = int(aK.y + .5), k_ = q_ & 15, w_ = q_ >> 4; float g_ = smoothstep(aK.x, aK.x + .05, uXmas); g_ *= 1. + .14 * sin(g_ * 3.1416); if (k_ == 1) g_ *= smoothstep(.22, .95, uSnow); vec3 a_ = aA.xyz;
+        vTf = vec2(0., 1.); if (w_ < 4) { vec2 r_ = w_ < 2 ? uTrL.xy : uTrL.zw; float n_ = clamp((r_.y - distance(a_, uTrE.xyz)) / (r_.y - r_.x), 0., 1.); vTf = (w_ & 1) == 0 ? vec2(0., n_) : vec2(n_, 1.); if (vTf.y <= vTf.x) g_ = 0.; }
+        transformed = a_ + (transformed - a_) * g_; if (aA.w > 1.5) { /* what is flat turns on its thread */ float t_ = sin(uTime * (.23 + .2 * aK.w) + aK.w * 40.) * .7, c_ = cos(t_), s_ = sin(t_); mat2 M_ = mat2(c_, s_, -s_, c_); transformed.xz = a_.xz + M_ * (transformed.xz - a_.xz); objectNormal.xz = M_ * objectNormal.xz; }
+        if (aA.w > .5) transformed = trHang(transformed, a_, aK.w); transformed += trMove(a_, aJ, aK.z); vTd = aD.rgb * aD.rgb * 2.; vTu = uv; vTk = vec4(float(k_), aD.w, aK.x, aK.w); }`,
+      fHead: VAR + ' uniform sampler2D uTrB;' + ENV,
+      fColor: `{ float i_ = ign(gl_FragCoord.xy); if (i_ < vTf.x || i_ >= vTf.y) discard; } int kd_ = int(vTk.x + .5); float thin_ = 0.; vec4 tb_ = texture2D(uTrB, vTu); float ta_ = (tb_.a - .40) / max(fwidth(tb_.a), .0001) + .5; diffuseColor.rgb = vTd;
+        if (kd_ == 0) { if (ta_ <= .02) discard; cov_ *= clamp(ta_, 0., 1.); float l_ = tb_.r / max(tb_.a, .2); diffuseColor.rgb = vTd * mix(.22, 2.1, l_); snow_ = smoothstep(.02, .30, uSnow) * smoothstep(.45, .95, l_) * clamp(normalize(vWN).y * .6 + .55, 0., 1.) * .24; }
+        else if (kd_ == 1) { float n1_ = textureLod(uNoise, vWP.xz * .9 + vWP.y * .7, 0.).g, n2_ = textureLod(uNoise, vWP.xz * 3.1 - vWP.y * 2.3, 0.).b; diffuseColor.rgb = vTd * (.86 + .18 * n1_ + .12 * n2_); }
+        else if (kd_ == 2) { /* a red ribbon with a woven rib and a thread of gold along each edge */ float e_ = abs(vTu.x * 2. - 1.), f_ = smoothstep(2.6, .7, distance(vWP, cameraPosition)); diffuseColor.rgb = vTd * (1. - .16 * f_ * (.5 + .5 * sin(vTu.y * 1700.)) - .22 * textureLod(uNoise, vTu * vec2(.10, 1.3), 0.).g); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62, .36, .09), smoothstep(.70, .78, e_) * smoothstep(.97, .90, e_)); }
+        else if (kd_ == 5) { /* dried orange: ten segments, their skins, the white under the rind */ float r_ = length(vTu), f_ = atan(vTu.y, vTu.x) * 1.5915494 + vTk.w * 10., w_ = (.5 - abs(fract(f_) - .5)) * .628 * r_, p_ = textureLod(uNoise, vec2(f_ * .61, r_ * .16 + floor(f_) * .31), 0.).b, b_ = textureLod(uNoise, vTu * .31 + vTk.w * 3., 0.).g;
+          float sk_ = max(smoothstep(.036, .012, w_) * .8, smoothstep(.12, .06, r_)), pi_ = smoothstep(.79, .85, r_ + (b_ - .5) * .06), ri_ = smoothstep(.925, .950, r_); vec3 c_ = mix(vec3(.62, .170, .008), vec3(.96, .47, .055), clamp(p_ * 1.5 - .35 + (b_ - .5) * .6, 0., 1.)); c_ = mix(c_, vec3(.92, .62, .27), sk_); c_ = mix(c_, vec3(.88, .64, .32), pi_); c_ = mix(c_, vec3(.66, .240, .016), ri_);
+          diffuseColor.rgb = c_ * mix(.70, 1.06, smoothstep(.30, .62, b_)); thin_ = (1. - ri_) * mix(1., .50, max(pi_, sk_ * .7)); }
+        else if (kd_ == 9) diffuseColor.rgb = vTd * (.72 + .5 * textureLod(uNoise, vTu * vec2(.9, 9.), 0.).b);`,
+      fNormal: `{ vec3 N_ = normalize(vWN); if ((kd_ == 0 || kd_ == 2 || kd_ == 4 || kd_ == 5) && dot(N_, cameraPosition - vWP) < 0.) N_ = -N_; if (kd_ == 1) { vec2 q1_ = textureLod(uNoise, vWP.xz * .83 + vWP.y * vec2(.61, -.37), 0.).gb - .5, q2_ = textureLod(uNoise, vWP.xz * 3.7 + vWP.y * vec2(-2.9, 2.3), 0.).gb - .5; N_ = normalize(N_ + vec3(q1_.x * .5 + q2_.x * .4, 0., q1_.y * .5 + q2_.y * .4)); } else if (kd_ == 5) N_ = normalize(N_ + vec3(textureLod(uNoise, vTu * .9, 0.).gb - .5, 0.).xzy * .5); normal = normalize(mat3(viewMatrix) * N_); }`,
+      fGlow: `{ float tr_ = uTrip * uTrip * uGent, on_ = smoothstep(vTk.z + .03, vTk.z + .11, uXmas) * (.90 + .10 * sin(uTime * 6.3 + vTk.z * 90.) * sin(uTime * 4.1 + vWP.x * 3.)); vec3 fi_ = mix(vec3(1., .44, .12), pal(vTk.z * 9. + uTime * .13), tr_ * .40), w2_ = normalize(normal * mat3(viewMatrix)); outgoingLight += diffuseColor.rgb * fi_ * vTk.y * on_ * .62; float nv_ = clamp(abs(dot(w2_, vd_)), 0., 1.), fr_ = pow(1. - nv_, 5.); vec3 r2_ = reflect(-vd_, w2_); float rw_ = length(fwidth(r2_));
+        if (kd_ == 4) { vec3 E_ = trEnv(vWP, r2_, rw_); outgoingLight = E_ * mix(vTd, vec3(1.), fr_) * 1.55 + outgoingLight * .28 + vTd * fi_ * on_ * .035; }
+        else if (kd_ == 3) { /* wax: the flame shines down into it */ float y_ = clamp(vTu.y, 0., 1.); outgoingLight += mix(vTd, vec3(1., .52, .20), .30) * fi_ * on_ * (.07 + 1.25 * pow(y_, 5.)); }
+        else if (kd_ == 5) { /* light that comes through from behind */ vec3 F_ = vec3(${FIRE_}, .8).xzy - vWP; float d_f = length(F_); vec3 L_ = vec3(1., .38, .11) * 11. / pow(d_f, 1.5) * clamp(-dot(F_ / d_f, w2_), 0., 1.) * .32 + uSunC * clamp(-dot(uSunD, w2_), 0., 1.) * .9 + uHaze * .8 + fi_ * on_ * (.10 + vTk.y * .8); outgoingLight += diffuseColor.rgb * diffuseColor.rgb * L_ * thin_ * 1.5; }
+        else if (kd_ == 7) { outgoingLight += trEnv(vWP, r2_, rw_) * (.045 + .8 * fr_); }
+        else if (kd_ == 2) { float s_ = pow(1. - nv_, 2.); outgoingLight += diffuseColor.rgb * (uRim * 1.2 + fi_ * vTk.y * on_) * s_; }
+        else if (kd_ == 1) { float g_ = textureLod(uNoise, vWP.xz * 3.9 + vWP.y * 2.7, 0.).r; outgoingLight += step(.965, g_) * (uSunC * .7 + fi_ * vTk.y * on_) * smoothstep(3.5, .8, distance(vWP, cameraPosition)); } }` });
+    m.name = 'trimmings'; m.alphaToCoverage = true; vkTrim.u.uTrB.value = VR.firs.sprig(); return m;
+  };
+
+  /* --- glass balls. aP: where the thread is tied, and the radius. aQ: the Christmas it needs, the swag, how far below hangs its middle, its number. aR: colour and kind. Berries are the smallest of them --- */
+  vkTrim.glass = () => {
+    const VAR = ' varying vec4 vBc, vBq; varying vec3 vBe, vBf, vBg; varying vec4 vBs;', m = painted(new T.MeshBasicMaterial(), { uniforms: { ...vkTrim.u, uNearF: U.uNearF }, rim: 0, hue: .45, tint: .10, sat: .34, vHead: 'attribute vec4 aP, aQ, aR; attribute vec3 aJ, aF, aG; uniform vec4 uTrEl, uTrEr;' + VAR + MOVE, vBody: 'vec3 objectNormal = vec3(0., 1., 0.);',
+      vWorld: `{ float g_ = smoothstep(aQ.x, aQ.x + .08, uXmas); g_ *= 1. + .18 * sin(g_ * 3.1416); float r_ = aP.w * g_; vec3 c_ = trHang(aP.xyz - vec3(0., aQ.z * g_, 0.), aP.xyz, aQ.w) + trMove(aP.xyz, aJ, aQ.y), e_ = ${EYE}, D_ = c_ - e_; float d_ = max(length(D_), .001); vec3 f_ = D_ / d_, R_ = normalize(cross(f_, vec3(.0013, 1., .0017))), U_ = cross(R_, f_); float k_ = r_ * r_ / d_, h_ = r_ * sqrt(max(1. - k_ / d_, .02)) * 1.05;
+        wp_ = vec4(e_ + f_ * (d_ - k_) + (R_ * position.x + U_ * position.y) * 2. * h_, 1.); if (g_ < .02) wp_ = vec4(0., -90., 0., 1.); vBc = vec4(c_, max(r_, .0001)); vBe = e_; vBq = aR; vBf = aF; vBg = aG; vec2 t_ = aJ.xy - aP.xz; vBs = vec4(aQ.w, abs(aJ.x) + abs(aJ.y) < .001 ? vec2(0.) : t_ / max(length(t_), .01), aQ.x); }`,
+      fHead: VAR + ENV,
+      fColor: `vec3 bD_ = normalize(vWP - vBe), bO_ = vBe - vBc.xyz; float bB_ = dot(bO_, bD_), bE_ = length(bO_ - bD_ * bB_) / vBc.w, bA_ = clamp((1. - bE_) / max(fwidth(bE_), .0001) + .5, 0., 1.); if (bA_ < .02) discard; cov_ *= bA_; vec3 bN_ = normalize(bO_ + bD_ * (-bB_ - sqrt(max(1. - bE_ * bE_, 0.)) * vBc.w)), bP_ = vBc.xyz + bN_ * vBc.w;`,
+      fGlow: `{ int fi_ = int(vBq.w + .5); float y_ = bN_.y, w_ = sqrt(max(1. - y_ * y_, 0.)), tu_ = vBs.x * 44. + .5 * sin(uTime * .31 + vBs.x * 40.), an_ = atan(bN_.z, bN_.x) + tu_, pa_ = 0., sa_ = 0.; vec3 N_ = bN_, co_ = mix(vec3(dot(vBq.rgb, vec3(.33))), vBq.rgb, .94), pc_ = vec3(.72, .80, .94);
+        if (fi_ == 1) { /* painted by hand: a zigzag between two lines, and dots */ float q_ = an_ * 1.5915494, z_ = abs(fract(q_) - .5) * 2.; pa_ = smoothstep(.034, .016, abs(y_ - (z_ - .5) * .30)); pa_ = max(pa_, smoothstep(.018, .007, abs(abs(y_) - .29))); pa_ = max(pa_, smoothstep(.050, .030, length(vec2((fract(q_ * 2.) - .5) * .314 * w_, abs(y_) - .385)))); }
+        else if (fi_ == 2) { /* ribbed like a melon */ N_ = normalize(bN_ + normalize(vec3(-bN_.z, 0., bN_.x) + .0001) * cos(an_ * 12.) * .20 * w_); }
+        else if (fi_ == 3) { /* sugared from above */ float n_ = textureLod(uNoise, vec2(an_ * .33, y_ * .5 + vBs.x), 0.).g; pa_ = smoothstep(.02, .30, y_ - .16 + (n_ - .5) * .9); sa_ = pa_; }
+        else if (fi_ == 4) { /* a pit pressed into its side, with folds that throw the light about */ vec3 A_ = vec3(cos(tu_), .04, -sin(tu_)); A_ = normalize(A_); float c_ = dot(bN_, A_); if (c_ > .74) { vec3 s_ = bN_ - A_ * c_; float q_ = length(s_) / .6726, p_ = atan(s_.y, dot(s_, vec3(-A_.z, 0., A_.x))); N_ = normalize(A_ - s_ * 1.9 + cross(A_, s_) * cos(p_ * 9.) * 1.5); co_ = mix(vec3(.86, .60, .22), vec3(.80, .82, .86), smoothstep(.55, .60, q_)) * mix(1., .45, smoothstep(.93, 1., q_)); } }
+        float nv_ = clamp(dot(N_, -bD_), 0., 1.), fr_ = .05 + .95 * pow(1. - nv_, 5.), lf_ = textureLod(uLF, (bP_.xz - uLFr.xy) / uLFr.zw, 0.).r; vec3 ref_ = reflect(bD_, N_); float rw_ = length(fwidth(ref_)); vec3 E_ = trEnv(bP_, ref_, rw_), li_ = uSunC * clamp(dot(bN_, uSunD), 0., 1.) * .75 + uHaze * 1.2 + uWarm * lf_ * lf_ * uLFOn * .8; float tr_ = uTrip * uTrip * uGent;
+        { /* the tree it hangs on stands behind it, and is seen all along its rim */ float w_ = dot(ref_.xz, vBs.yz), n_ = textureLod(uNoise, vec2(atan(ref_.z, ref_.x) * .9, ref_.y * 1.7 + vBs.x * 9.), max(log2(1.7 * 256. * rw_), 0.)).b; E_ = mix(E_, mix(vec3(.006, .014, .008), (uSunC * .5 + uHaze * .6), smoothstep(.46, .62, n_) * smoothstep(.15, .6, uSnow)) + uWarm * lf_ * lf_ * uLFOn * .06, smoothstep(.12, .55, w_)); }
+        { /* the one who looks stands in the middle of it, dark */ vec3 v_ = ref_ + bD_; E_ *= mix(.40, 1., smoothstep(.05, .17, length(vec2(length(v_.xz), min(v_.y, 0.) * .35 + max(v_.y, 0.))))); }
+        { /* the two candles next to it, where they really are */ vec3 fi2_ = mix(vec3(3.4, 1.65, .46), pal(vBs.x * 3. + uTime * .13) * 2.4 + .3, tr_ * .5) * smoothstep(vBs.w + .02, vBs.w + .12, uXmas); for (int i = 0; i < 2; i++) { vec3 L_ = i == 0 ? vBf : vBg; float l2_ = dot(L_, L_); if (l2_ < .001) continue; L_ = vBc.xyz + L_ - bP_; l2_ = length(L_); L_ /= l2_; vec3 q_ = ref_ - L_; float k_ = length(q_ * vec3(1., .55, 1.)) * l2_; E_ += fi2_ * (smoothstep(.030 + rw_ * l2_ * .5, .012, k_) * 1.6 + .10 * exp(-k_ * k_ * 220.)); li_ += fi2_ * .16 * max(dot(bN_, L_), 0.) / (1. + l2_ * l2_ * 9.); } }
+        outgoingLight = E_ * (co_ * 1.45 + fr_ * .75) + co_ * (.022 + li_ * .30 + uTrip * .10); outgoingLight = mix(outgoingLight, pc_ * (li_ + uTrip * .05) + E_ * .06 + sa_ * step(.95, textureLod(uNoise, vec2(an_ * 1.9, y_ * 2.7), 0.).r) * E_ * 1.5, pa_ * .90);
+        if (fi_ == 5) { /* a berry: lacquered, with a dry dark eye */ float ey_ = smoothstep(.90, .95, dot(bN_, normalize(vec3(cos(tu_), -.35, -sin(tu_))))); outgoingLight = mix(vBq.rgb, vec3(.035, .018, .012), ey_) * (li_ * 1.2 + .014 + uTrip * .05) + E_ * (.045 + .5 * pow(1. - nv_, 4.)); } }` });
+    m.name = 'glass balls'; m.alphaToCoverage = true; return m;
+  };
+
+  /* --- flames. aP: the foot of the flame and how high it is. aS: the Christmas it needs, its number, its swag, how high it stands over what carries it --- */
+  vkTrim.flame = () => {
+    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: smallU({ uTrW: vkTrim.u.uTrW, uTrE: vkTrim.u.uTrE, uTrT: vkTrim.u.uTrT, uTrEl: vkTrim.u.uTrEl, uTrEr: vkTrim.u.uTrEr, uNearF: U.uNearF, uTrF: Post.fin.uniforms.uFade }), vertexShader: SMALL_GLSL + `
+attribute vec4 aP, aS; attribute vec3 aJ; uniform vec4 uTrEl, uTrEr; varying vec2 vQ, vV; varying vec4 vB; varying vec4 vO; ${MOVE}
+void main(){ vQ = vV = vec2(0.); vB = vO = vec4(0.); float on = smoothstep(aS.x, aS.x + .06, uXmas); if (on < .03) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  vec3 p = aP.xyz; p += trMove(p - vec3(0., aS.w, 0.), aJ, aS.z); float s = aS.y * 6.2832, t = uTime; vec3 eye = ${EYE}; float far = distance(eye, p);
+  /* the wind, and the trembling that no flame is without */
+  vec2 le = uTrW.xy * (.20 + .20 * sin(t * 1.3 + p.x * .9 + p.z * .7)) + vec2(sin(t * 2.1 + s) + .5 * sin(t * 5.3 + s * 3.), cos(t * 1.7 + s * 2.) + .5 * sin(t * 4.7 + s)) * .035; float gu = length(le); le /= 1. + gu * .9;
+  /* it flares when it is lit. From afar it is drawn a little larger, or the lights of a whole tree would be lost */
+  float h = aP.w * mix(1., 2.3, smoothstep(2.5, 14., far)) * (.93 + .07 * sin(t * 7.7 + s) * sin(t * 5.1 + s * 1.7) + .02 * sin(t * 17. + s * 4.)) * (1. - .30 * min(gu, 1.)) * on * (1. + .5 * sin(on * 3.1416)); h = max(h, far * .0046 * on);
+  vec3 E = normalize(eye - p - vec3(0., h * .4, 0.)), R = normalize(vec3(E.z, 0., -E.x) + vec3(.0001, 0., 0.)), U_ = cross(E, R); float r = max(h * 1.05, far * .0100 * on); vec2 q = position.xy * 2.; vV = q; vQ = q * r / h + vec2(0., .42 * U_.y);
+  vB = vec4(0., U_.y, le.x * R.x + le.y * R.z, le.x * U_.x + le.y * U_.z); vO = vec4(on, aS.y, smoothstep(.030, .012, h / far), 0.); gl_Position = projectionMatrix * viewMatrix * vec4(p + vec3(0., h * .42, 0.) + (R * q.x + U_ * q.y) * r, 1.); }`,
+      fragmentShader: SMALL_GLSL + `uniform float uTrF; varying vec2 vQ, vV; varying vec4 vB; varying vec4 vO;
+void main(){ float v = dot(vV, vV); if (v > 1.) discard; float S = 0., Y = 0., tr = uTrip * uTrip * uGent; vec2 q = vQ;
+  /* eight soft drops of light along a bent line: how high they sit, how wide and how bright they are */
+  if (abs(q.x) < .29 + abs(vB.z) && q.y < 1.15) for (int i = 0; i < 8; i++) { float t = (float(i) + .5) / 8., r = .012 + .240 * sqrt(t) * pow(1. - t, .8), r2 = r * r, g; vec2 d = q - vB.xy * (t * 1.05 - .05) - vB.zw * t * t, a = normalize(vB.xy + vB.zw * 2. * t + vec2(0., .0001)); float u = dot(d, a), w = d.x * a.y - d.y * a.x; g = exp(-w * w / r2 - u * u / mix(r2, .0096, vB.y * vB.y)) * mix(.62, 1., smoothstep(0., .22, t)) * mix(1., .62, smoothstep(.75, 1., t)); S += g; Y += g * t; }
+  float y = Y / max(S, .001), I = 1. - exp(-S * S * 1.7), hot = smoothstep(.55, 1.55, S); vec3 c = mix(vec3(1., .40, .07), vec3(1., .74, .27), smoothstep(.20, .95, S)); c = mix(c, vec3(1., .95, .74), hot * smoothstep(.14, .36, y) * smoothstep(1., .62, y)); c = mix(vec3(.09, .24, .95) * .85, c, smoothstep(.08, .22, y));
+  /* in the trip each burns in a colour of its own, and it wanders. The heart stays bright */
+  vec3 rb = pal(vO.y * 3. + uTime * .13); rb /= max(rb.r, max(rb.g, rb.b)); c = mix(c, mix(rb, vec3(1.), .12) * max(c.r, max(c.g, c.b)), tr * .72 * (1. - hot * smoothstep(.10, .3, y) * .55));
+  if (vO.z < .9) { /* the dark cone round the wick, and its glowing end */ vec2 d = (q - vB.xy * .13) / vec2(.050, .085); float dk = exp(-dot(d, d)) * (1. - vO.z); c *= 1. - .62 * dk; I *= 1. - .30 * dk; float wy = q.y / max(vB.y, .3), wk = smoothstep(.026, .012, abs(q.x - vB.z * wy * wy)) * smoothstep(-.10, -.06, wy) * smoothstep(.150, .118, wy) * (1. - vO.z); c = mix(c, mix(vec3(.022, .014, .010), vec3(1., .36, .06), smoothstep(.075, .13, wy)), wk * .85); I = max(I, wk); }
+  float ha = (exp(-v * 5.) - .0067) * .26, f = vO.x * (1. - uTrF); gl_FragColor = vec4((c * I + mix(vec3(1., .50, .16), rb, tr * .6) * ha * (1. - I * .7)) * f, I * .88 * f); }` });
+    m.name = 'trim flames'; m.userData.vr = { grade: false, add: true }; return m;
+  };
+}
+
+/* ---------- The Christmas trimmings of the forest: hung where the game hangs them ----------
+   The game decides where every candle, ball, garland and star is, in which colour, and at which Christmas (aT, uXmas) it comes. It is only
+   watched while it does so; its dice fall as they always did. In god mode and first person its own cards, balls and flames then stay away
+   (in the chest they are as they were), and three draws take the place of five: everything solid, the glass, the flames. A wish of the
+   forest's floor: before the first mushroom none of it is there. PC only (tier high). */
+{
+  const TR = vkTrim, KH = 4 / 5.8, BIG_ = BIGTREE.h / 5.8;
+  { const r0 = Decor.rope; Decor.rope = function (a, b, sag, t0, t1, fl) { const i0 = this.b.length, f0 = fl.length; r0.call(this, a, b, sag, t0, t1, fl); if (TR.rich()) TR.ropes.push({ a: a.clone(), b: b.clone(), sag, t0, t1, no: TR.ropes.length + 1, posts: sag === .9, balls: this.b.slice(i0), fires: fl.slice(f0) }); }; }
+  { const d0 = dressTree; dressTree = function (tips, m, t, fl, k = 1) { const i0 = Decor.b.length, f0 = fl.length; d0(tips, m, t, fl, k); if (TR.rich()) TR.dressed.push({ tips: tips.map(q => V(q[0], q[1], q[2]).applyMatrix4(m)), e: m.elements.slice(), big: k > 1.2, balls: Decor.b.slice(i0), fires: fl.slice(f0) }); }; }
+  { const b0 = Decor.build; Decor.build = function (sc) { const n = sc.children.length; if (TR.rich()) TR.tops = this.s.slice(); b0.call(this, sc); if (TR.rich()) TR.old = sc.children.slice(n); }; }
+
+  /* --- built once, while the title says "packing", with breaths in between --- */
+  async function hang() {
+    if (TR.made || !TR.rich() || !TR.ropes.length) return; const H = new TR.Heap(), B = [], F_ = [], rnd = VR.firs.dice(2512), hexes = new Map(), dye = h => { let c = hexes.get(h); if (!c) { const k = new T.Color(h); hexes.set(h, c = [k.r, k.g, k.b]); } return c; }, KINDS = [0, 0, 1, 0, 4, 2, 0, 1, 3, 0, 4, 1, 0, 2];
+    let kn = 0; const glass = (a, r, t, w, hangs, j, col, s) => { const c = [a[0], a[1] - hangs, a[2]]; H.set({ t, m: w, s, a, h: 1, j }); H.part(c, t, () => TR.cap(H, a, c, r, 0, s), () => TR.cap(H, a, c, r, 1, s), 1); B.push([a, r, t, w, hangs, s, dye(col), KINDS[kn++ % KINDS.length], j]); };
+    const light = (a, up, t, w, j, red, s) => { const b = [a[0], a[1] + up, a[2]], turn = rnd(TAU); H.set({ t, m: w, s, a, h: 0, j }); H.part(b, t, () => TR.candle(H, b, red, 0, turn, s * 9), () => TR.candle(H, b, red, 1), 1); F_.push([[b[0], b[1] + .118, b[2]], rnd(.078, .096), t, s, w, up + .118, j]); };
+    const orange = (a, low, r, t, w, j, s) => { const b = [a[0], a[1] - low, a[2]], yaw = rnd(TAU); H.set({ t, m: w, s, a, h: 2, j }); H.part([b[0], b[1] - r, b[2]], t, () => TR.slice(H, b, r, yaw, s, 0), () => TR.slice(H, b, r, yaw, s, 1), 1); };
+    const strawy = (a, r, t, w, j, s) => { const yaw = rnd(TAU); H.set({ t, m: w, s, a, h: 2, j }); H.part([a[0], a[1] - r, a[2]], t, () => TR.straw(H, a, r, yaw, s, 0), () => TR.straw(H, a, r, yaw, s, 1), 1); };
+    /* garlands: the swag itself, candles on it, balls and slices of orange under it */
+    for (const R of TR.ropes) {
+      const ax = R.a.x, az = R.a.z, dx = R.b.x - ax, dz = R.b.z - az, l2 = dx * dx + dz * dz, code = (x, z) => { const q = clamp(((x - ax) * dx + (z - az) * dz) / l2); return R.no + 4 * q * (1 - q) * .96; }, tie = p => [0, 0, R.posts ? p[1] * .3 : 0];
+      R.lit = R.fires.map(f => [f.x, f.y + .15, f.z]); const W = TR.swag(H, R); for (const f of R.fires) { const p = [f.x, f.y - .1, f.z]; light(p, .108, f.t, code(f.x, f.z), tie(p), 1, rnd()); }
+      for (const b of R.balls) { const p = [b[0], b[1] + .16, b[2]], r = b[3] * .84; glass(p, r, b[4], code(b[0], b[2]), .195 + r, tie(p), b[5], rnd()); }
+      { const n = Math.ceil(R.a.distanceTo(R.b) / .15); for (let i = 7; i < n - 3; i += 7) { const q = i / n, p = W.at(q); orange(p, .150, rnd(.052, .064), mix(R.t0, R.t1, q) + .055, code(p[0], p[2]), tie(p), rnd()); } }
+      await VR.breath();
+    }
+    for (const [x, r, t, m, s, c, j] of H.berries) B.push([x, r, t, m, 0, s, c, 5, j]);
+    /* a tuft and a bow on every post that carries a garland */
+    { const seen = new Map(); for (const R of TR.ropes) if (R.posts) for (const [p, t] of [[R.a, R.t0], [R.b, R.t1]]) { const k = Math.round(p.x * 50) + ',' + Math.round(p.z * 50); if (!seen.has(k) || seen.get(k)[1] > t) seen.set(k, [p, t]); } for (const [p, t] of seen.values()) { const P = [p.x, p.y, p.z], l = Math.hypot(p.x, p.z), o = [-p.x / l, 0, -p.z / l], sd = p.x * 77 | 0; H.set({ t, m: 0, s: rnd(), a: P, h: 0, j: [0, 0, p.y * .3] }); H.part(P, t, () => TR.knot(H, P, o, TR.dice(sd), 0), () => TR.knot(H, P, o, TR.dice(sd + 1), 1)); } }
+    /* dressed trees: a candle on every second bough, on the others glass, and now and then a slice of orange */
+    for (const D of TR.dressed) { await VR.breath(); const e = D.e, k = D.big ? BIG_ : Math.hypot(e[4], e[5], e[6]) * KH; D.tips.forEach((p, i) => { const a = [p.x, p.y, p.z], j = [e[12], e[14], (p.y - e[13]) / k], s = rnd(); if (i % 2 === 0) { const f = D.fires[i / 2]; light(a, .010, f.t, 0, j, 0, s); return; } const b = D.balls[(i - 1) / 2], r = b[3] * .78; if ((i >> 1) % 8 === 5) strawy(a, rnd(.075, .095), b[4], 0, j, s); else if ((i >> 1) % 4 === 2) orange(a, 0, rnd(.056, .070) * (D.big ? 1.15 : 1), b[4], 0, j, s); else glass(a, r, b[4], 0, .046 + r, j, b[5], s); }); }
+    for (const [x, y, z, r, t] of TR.tops) { const D = TR.dressed.find(d => Math.hypot(d.e[12] - x, d.e[14] - z) < .01), k = D ? D.big ? BIG_ : Math.hypot(D.e[4], D.e[5], D.e[6]) * KH : 1; H.set({ t, m: 0, s: rnd(), a: [x, y - r * .9, z], h: 0, j: D ? [x, z, (y - D.e[13]) / k] : [0, 0, 0] }); H.always([x, y, z], t, () => TR.star(H, [x, y, z], r)); }
+    await VR.breath();
+    /* the two candles closest to each ball: it mirrors them */
+    for (const b of B) { const [a, , , , low] = b, y = a[1] - low; let d1 = 4, d2 = 4, f1 = null, f2 = null; for (const f of F_) { const X = f[0][0] - a[0], Z = f[0][2] - a[2]; let d = X * X + Z * Z; if (d > 4) continue; d += (f[0][1] + .04 - y) ** 2; if (d < d1) { d2 = d1; f2 = f1; d1 = d; f1 = f; } else if (d < d2) { d2 = d; f2 = f; } } for (const f of [f1, f2]) b.push(f ? [f[0][0] - a[0], f[0][1] + .04 - y, f[0][2] - a[2]] : [0, 0, 0]); }
+    TR.balls = new Float32Array(B.filter(b => b[7] !== 5).flatMap(([a, r, t, , low]) => [a[0], a[1] - low, a[2], r, t])); await VR.breath();
+    /* the three meshes */
+    const g = H.geo(), all = TR.src = H.I.slice(0, H.m), CAP = Math.min(all.length, 72000 * 3), idx = TR.idx = new T.BufferAttribute(new Uint32Array(CAP), 1); idx.setUsage(T.DynamicDrawUsage); g.setIndex(idx); g.boundingSphere = new T.Sphere(V(), 1e4); TR.parts = H.parts; TR.stats = { corners: H.n, tris: H.m / 3, parts: H.parts.length, balls: B.length, flames: F_.length }; idx.array.set(all.subarray(0, 900)); g.setDrawRange(0, 900); await VR.breath();
+    const quads = (list, L) => { const q = new T.InstancedBufferGeometry(), pl = new T.PlaneGeometry(1, 1); q.index = pl.index; q.setAttribute('position', pl.attributes.position); for (const [k, n, f] of L) { const A = new Float32Array(list.length * n); list.forEach((o, i) => A.set(f(o), i * n)); q.setAttribute(k, new T.InstancedBufferAttribute(A, n)); } q.instanceCount = list.length; q.boundingSphere = new T.Sphere(V(), 1e4); return q; };
+    const put = (geo, mat, name, order) => { const m = new T.Mesh(geo, mat); m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = false; m.renderOrder = order; m.userData.vkR = -1; m.userData.vk = 1; forest.scene.add(m); return m; };
+    TR.solidM = put(g, TR.solid(), 'trimmings', 0); TR.solidM.receiveShadow = true;
+    TR.glassM = put(quads(B, [['aP', 4, o => [...o[0], o[1]]], ['aQ', 4, o => [o[2], o[3], o[4], o[5]]], ['aR', 4, o => [...o[6], o[7]]], ['aJ', 3, o => o[8]], ['aF', 3, o => o[9]], ['aG', 3, o => o[10]]]), TR.glass(), 'glass balls', 0);
+    TR.flameM = put(quads(F_, [['aP', 4, o => [...o[0], o[1]]], ['aS', 4, o => [o[2], o[3], o[4], o[5]]], ['aJ', 3, o => o[6]]]), TR.flame(), 'trim flames', 6);
+    /* the game's own flames: those that burn all year first, so that the rest can stay away */
+    const F0 = forest.scene.children.find(o => o.geometry && o.geometry.isInstancedBufferGeometry && o.geometry.attributes.aS && o.geometry.attributes.aS.itemSize === 3 && /vS\.y > \.5/.test(o.material.fragmentShader || ''));
+    if (F0) { const G2 = F0.geometry, P = G2.attributes.aP, Q = G2.attributes.aS, n = G2.instanceCount, L = [...Array(n).keys()].sort((a, b) => (Q.getZ(a) < 0 ? 0 : 1) - (Q.getZ(b) < 0 ? 0 : 1) || a - b), p = P.array.slice(), q = Q.array.slice(); let keep = 0; L.forEach((i, k) => { for (let c = 0; c < 4; c++) P.array[k * 4 + c] = p[i * 4 + c]; for (let c = 0; c < 3; c++) Q.array[k * 3 + c] = q[i * 3 + c]; if (q[i * 3 + 2] < 0) keep++; }); P.needsUpdate = Q.needsUpdate = true; TR.fl0 = { m: F0, g: G2, n, keep }; TR.halo = forest.scene.children.filter(o => o !== F0 && o.geometry === G2); } else console.warn('VR: the old flames were not found');
+    /* the lumps of snow that woods3_snow.js laid along the old garlands: last in their list, so that they can be left out */
+    { const m = vkF3.snow; if (m) { const G2 = m.geometry, A = G2.attributes.aH, I = G2.index.array, a = [], b = []; for (let i = 0; i < I.length; i += 3) (A.getW(I[i]) > 0 ? b : a).push(I[i], I[i + 1], I[i + 2]); if (b.length) { const J = new I.constructor(I.length); J.set(a); J.set(b, a.length); G2.setIndex(new T.BufferAttribute(J, 1)); TR.snow0 = { g: G2, n: a.length }; } } }
+    /* lumps of snow on the tips of boughs stand where the candles do. The firs' shader takes snow away from the outermost part of a dressed bough (aB.w, 17_firs.js): on those trees the lumps count as outermost now, on all others nothing changes */
+    { const done = new Set(); for (const o of forest.scene.children) { const A = o.geometry && /fir/.test(o.name) && o.geometry.attributes.aB, D = A && o.geometry.attributes.aD; if (!A || !D || done.has(A)) continue; done.add(A); let k = 0; for (let i = 0; i < A.count; i++) if (D.getW(i) > .5 && Math.abs(A.getW(i) - .8) < 1e-5) { A.setW(i, .96); k++; } if (k) A.needsUpdate = true; } }
+    TR.first = Math.min(...H.parts.map(p => p[3])); TR.made = true;
+  }
+  { const L = vkFirst.land, l0 = L.load; L.load = async function () { await l0.call(L); try { await hang(); } catch (e) { console.error('VR trimmings', e); } }; }
+
+  /* --- which triangles: written anew when his eyes have moved a step or turned a little, or Christmas has. What lies behind him is left out --- */
+  const eye = V(1e9, 0, 0), way = V(); let xm = -1, then = 0;
+  const choose = (E, W) => {
+    const x = U.uXmas.value; if (E.distanceToSquared(eye) < .3 && Math.abs(x - xm) < .025 && way.dot(W) > .966) return; eye.copy(E); way.copy(W); xm = x; const D = TR.idx.array, A = TR.src, L = TR.u.uTrL.value, M = .95; let n = 0;
+    for (const p of TR.parts) { if (p[3] > x + .03) continue; const X = p[0] - E.x, Y = p[1] - E.y, Z = p[2] - E.z, d = Math.sqrt(X * X + Y * Y + Z * Z), k = p[7]; if (d > 1.6 && X * W.x + Y * W.y + Z * W.z < d * .22 - .8) continue; /* 77 degrees and its own width */ let a = p[4], b = p[6]; if (k < 2) { if (d >= (k ? L.w : L.y) + M && d <= 17) a = p[5]; else if (d <= (k ? L.z : L.x) - M) b = p[5]; else if (d > 17) { a = p[5]; b = p[8]; } } if (n + b - a > D.length) continue; for (let i = a; i < b; i++) D[n++] = A[i]; }
+    TR.idx.clearUpdateRanges(); TR.idx.addUpdateRange(0, n); TR.idx.needsUpdate = true; TR.solidM.geometry.setDrawRange(0, n); TR.now = n / 3;
+  };
+  const dress = im => {
+    for (const m of TR.old) m.visible = !im; if (TR.fl0) { TR.fl0.g.instanceCount = im ? TR.fl0.keep : TR.fl0.n; TR.fl0.m.visible = !im || TR.fl0.keep > 0; for (const m of TR.halo) m.visible = !im; } if (TR.snow0) TR.snow0.g.setDrawRange(0, im ? TR.snow0.n : Infinity);
+    const on = im && U.uXmas.value > TR.first; TR.solidM.visible = TR.glassM.visible = TR.flameM.visible = on; if (!on) return;
+    const E = VR.u.vrHead.value, a = VR.airOf('fp'), w = a.wind || 0, L = TR.u.uTrL.value, near = VR.persp === 'god' ? 6.6 : 5.0; if (L.x !== near) { L.set(near, near * 1.2, near * .67, near * .83); xm = -1; } TR.u.uTrE.value.set(E.x, E.y, E.z, 0); TR.u.uTrW.value.set(-Math.sin(a.from) * w, -Math.cos(a.from) * w, w, 0); choose(E, VR.me.look); const t = U.uTime.value; TR.feel(clamp(t - then, 0, .1)); then = t;
+  };
+  { const c0 = vkCull; vkCull = function (o, sc) { if (TR.made && sc === forest.scene) dress(!!VR.im); c0(o, sc); }; }
+  vkFirst.early.push(w => { if (w === 'wood' && TR.made) TR.solidM.visible = TR.glassM.visible = TR.flameM.visible = true; return []; });
+}
+
+/* ---------- The Christmas trimmings of the forest answer when they are touched ----------
+   In god mode the tip of the hazel stick and the foot of the lantern (15_touch.js), in first person his own hands. A glass ball swings on its
+   thread and rings, each a little higher or lower; a garland sways, rustles and lets go of some snow. All of it is in the shaders already
+   (trMove, trHang): here only four numbers change, where it was touched and which way and how hard it is swinging. Nothing of it counts. */
+{
+  const TR = vkTrim, T4 = TR.u.uTrT.value, S = [0, 1].map(() => ({ ball: -1, swag: null, wait: 0, t: 9, x: 0, z: 0, fall: 5 })), at = V(), DOWN = V(0, -.3, 0); let tings = null, L4 = null;
+  /* a thin glass, struck: four partials that die away, the high ones first */
+  const ting = (x, y, z, v, n) => {
+    const N = VR.soundAt && VR.soundAt(x, y, z, { v, ref: 1.8, hold: 1 }); if (!N || !N.context) return; const c = N.context; if (!tings) tings = [2350, 2790, 3140, 3520, 4180].map(f => { const m = c.sampleRate * .8 | 0, b = c.createBuffer(1, m, c.sampleRate), D = b.getChannelData(0); for (const [k, a, d] of [[1, .50, 7], [2.32, .30, 11], [4.25, .16, 19], [6.63, .07, 34]]) if (f * k < 17000) for (let i = 0; i < m; i++) { const t = i / c.sampleRate; D[i] += Math.sin(6.28318 * f * k * t) * a * Math.exp(-t * d) * Math.min(1, t * 2500) * .5; } return b; });
+    const s = c.createBufferSource(); s.buffer = tings[n % 5]; s.playbackRate.value = .94 + (n * .618 % 1) * .14; s.connect(N); s.start(); };
+  const swing = (s, i, p, v, k, fall) => { const l = Math.hypot(v.x, v.z) || 1, a = Math.min(1, .35 + l * .16) * k; T4[i * 2].set(p.x, p.y, p.z, fall); s.x = v.x / l * a; s.z = v.z / l * a; s.t = 0; };
+  const probe = (s, i, t, dt) => {
+    s.wait -= dt; const p = t.p, G4 = TR.balls; if (p.y > 9 || p.y < .1) { s.ball = -1; s.swag = null; return; } let b = -1; for (let j = 0, e = G4.length; j < e; j += 5) { const x = p.x - G4[j], y = p.y - G4[j + 1], z = p.z - G4[j + 2], r = G4[j + 3] + .13; if (x * x + y * y + z * z < r * r && G4[j + 4] < U.uXmas.value - .05) { b = j; break; } }
+    if (b >= 0 && b !== s.ball && s.wait <= 0) { s.wait = .09; at.set(G4[b], G4[b + 1] + .15, G4[b + 2]); swing(s, i, at, t.v, .62, 5); ting(G4[b], G4[b + 1], G4[b + 2], .20 + Math.min(.25, t.spd * .05), b / 5); VR.buzzHand(i, .22, 14); } s.ball = b;
+    let g = null; if (b < 0) for (const R of L4) { const q = clamp(((p.x - R.a.x) * R.dx + (p.z - R.a.z) * R.dz) / R.l2), x = p.x - R.a.x - R.dx * q, z = p.z - R.a.z - R.dz * q, y = p.y - mix(R.a.y, R.b.y, q) + R.sag * 4 * q * (1 - q); if (x * x + y * y + z * z < .085 && mix(R.t0, R.t1, q) < U.uXmas.value - .05) { g = R; break; } }
+    if (g && (g !== s.swag || t.spd > 2.5) && s.wait <= 0) { s.wait = .28; swing(s, i, p, t.v, 1, .8); VR.buzzHand(i, .3, 26); Snd.play('step', { snow: .4, v: .5 }); if (U.uSnow.value > .45) Bits.burst(2, at.copy(p), 9, .8, { s: .028, t: 1.1, dir: DOWN, wide: .8 }); } s.swag = g;
+  };
+  TR.feel = dt => {
+    if (!L4) L4 = TR.ropes.filter(R => R.posts).map(R => { const dx = R.b.x - R.a.x, dz = R.b.z - R.a.z; return { ...R, dx, dz, l2: dx * dx + dz * dz }; }); const god = VR.persp === 'god';
+    for (let i = 0; i < 2; i++) { const s = S[i], t = god ? VR.touch && VR.touch[i] : VR.hand3[i]; if (t && t.on && G.mode === 'play') probe(s, i, t, dt); else { s.ball = -1; s.swag = null; } s.t += dt; const k = s.t > 5 ? 0 : Math.sin(s.t * 7.2) * Math.exp(-s.t * 1.25); T4[i * 2 + 1].set(s.x * k, s.z * k, 0, 0); }
   };
 }
 

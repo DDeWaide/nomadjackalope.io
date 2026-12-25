@@ -9,7 +9,7 @@ VR.order = () => { let a = VR.want || VR.q.get('first'); if (!a) try { a = local
   /* a timer of nought comes back after four milliseconds, as long as the helping before it; a letter to oneself comes back at once, after whatever else was waiting */
   const post = new MessageChannel(), who = []; post.port1.onmessage = () => { const f = who.shift(); if (f) go(f); };
   VR.breath = () => new Promise(ok => { who.push(ok); post.port2.postMessage(0); }); VR.nap = ms => new Promise(ok => setTimeout(() => go(ok), ms)); }
-VR.packBoth = async () => { const [a, b] = VR.order(); if (!VR.light()) { await VR.pack('fp'); await VR.pack('kn'); return; } VR.which && VR.which(false); await VR.pack(a); VR.later = b; try { await VR.pack(b); } finally { VR.later = null; } };
+VR.packBoth = async () => { const [a, b] = VR.order(); if (!VR.light()) { await VR.pack('fp'); await VR.pack('kn'); return; } VR.which && VR.which(false); await VR.pack(a); VR.later = b; try { await VR.pack(b); } finally { VR.later = null; VR.noiseTab = {}; } };
 /* a long maker, step by step (slowly() in build.py puts the steps in). t: { gen, done } */
 VR.slowly = async (t, ...a) => { if (!VR.light()) return; const g = t.gen(...a); let r, t0 = performance.now(); for (;;) { r = g.next(); if (r.done) break; if (performance.now() - t0 > 4) { await VR.breath(); t0 = performance.now(); } } t.done = { v: r.value }; };
 /* Large pictures are unpacked by a helper beside the page. In the page itself the last step, turning ten million points upside down, held everything up for a tenth of a second, for each of them */
@@ -79,9 +79,14 @@ VR.leanDrop = a => {
 /* now: all of them in helpings, after a game has been packed. Otherwise a few in a picture, a quarter of a minute after they went up */
 VR.leanAll = async () => { const L = VR.lean; let t0 = performance.now(); for (const a of L.up.slice()) { VR.leanBall(a); if (performance.now() - t0 > 6) { await VR.breath(); t0 = performance.now(); } } while (L.up.length) { VR.leanDrop(L.up.pop()); if (performance.now() - t0 > 6) { await VR.breath(); t0 = performance.now(); } } };
 VR.leanStep = () => { const L = VR.lean; if (!L.up.length || VR.frameN % 30) return; const t = performance.now(); { let n = 0; for (const a of L.up) if (!a.vkBall && a.vkAs === 'position') { VR.leanBall(a); if (++n > 2) return; } } for (let n = 0; n < 3 && L.up.length && t - L.up[0].vkUp > 15000; n++) VR.leanDrop(L.up.shift()); };
-/* A figure with bones needs a ball round it, for the order of drawing. Three.js bends every one of its corners for that; here the ball of the
-   shape goes along with each bone and one ball is laid round all of them */
-VR.boneBall = () => { const S = new THREE.Sphere(), M = new THREE.Matrix4(); THREE.SkinnedMesh.prototype.computeBoundingSphere = function () { const g = this.geometry, k = this.skeleton, B = this.boundingSphere || (this.boundingSphere = new THREE.Sphere()); if (!g.boundingSphere) g.computeBoundingSphere(); B.makeEmpty(); for (let i = 0; i < k.bones.length; i++) { M.multiplyMatrices(k.bones[i].matrixWorld, k.boneInverses[i]).multiply(this.bindMatrix).premultiply(this.bindMatrixInverse); B.union(S.copy(g.boundingSphere).applyMatrix4(M)); } }; };
+/* A figure with bones needs a box and a ball round it, to leave it out when it is behind him and for the order of drawing. Three.js bends every
+   one of its corners for that. Here each bone has the box of its own corners, found once, and only those boxes are turned */
+VR.boneBall = () => {
+  const M = new THREE.Matrix4(), X = new THREE.Box3(), W = new THREE.Box3(), of = new WeakMap(), P = THREE.SkinnedMesh.prototype;
+  const parts = g => { let L = of.get(g); if (L) return L; L = []; const p = g.attributes.position, s = g.attributes.skinIndex; for (let i = 0; i < p.count; i++) { const b = s.getX(i), x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = L[b] || (L[b] = [x, y, z, x, y, z]); if (x < q[0]) q[0] = x; else if (x > q[3]) q[3] = x; if (y < q[1]) q[1] = y; else if (y > q[4]) q[4] = y; if (z < q[2]) q[2] = z; else if (z > q[5]) q[5] = z; } of.set(g, L); return L; };
+  const box = (m, out) => { const k = m.skeleton; out.makeEmpty(); parts(m.geometry).forEach((q, b) => { X.min.set(q[0], q[1], q[2]); X.max.set(q[3], q[4], q[5]); M.multiplyMatrices(k.bones[b].matrixWorld, k.boneInverses[b]).multiply(m.bindMatrix).premultiply(m.bindMatrixInverse); out.union(X.applyMatrix4(M)); }); return out; };
+  P.computeBoundingBox = function () { box(this, this.boundingBox || (this.boundingBox = new THREE.Box3())); }; P.computeBoundingSphere = function () { box(this, W).getBoundingSphere(this.boundingSphere || (this.boundingSphere = new THREE.Sphere())); };
+};
 { const f0 = VR.init; VR.init = c => { f0(c); VR.leanStart(); if (VR.light()) VR.boneBall(); if (VR.light()) VR.lampWanted = false; /* the lantern would hang there without lighting anything: its light is for a PC (10_patch.js) */ }; }
 { const f0 = VR.warmGame; VR.warmGame = async (g, tell) => { if (VR.light() && g.first && g.first.ready) await g.first.ready(); await f0(g, tell); if (VR.lean.on) await VR.leanAll(); }; }
 { const f0 = VR.viewStep; VR.viewStep = dt => { f0(dt); if (VR.lean.on && VR.mode === 'play') VR.leanStep(); }; }

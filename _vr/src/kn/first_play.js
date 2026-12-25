@@ -4,7 +4,7 @@
 const beside = (out, r, u, f) => { const c = Math.cos(me.body), s = Math.sin(me.body), e = VR.me.eye; return out.set(e.x + r * c - f * s, e.y + u, e.z - r * s - f * c); };
 /* in steps, so that a headset on its own can breathe in between (zz_alone.js) */
 const makeG = function* () {
-  const n = me.n = { high: 16, mid: 11, low: 8 }[VR.tier ? VR.tier.id : 'mid'] || 11, A = me.arm = [vkArm(-1), vkArm(1)], skin = [], gear = [], fur = [], sack = []; me.root = 1; A.forEach((a, i) => { for (const [l, q] of [[a.skin, skin], [a.gear, gear], [a.fur, fur]]) for (const m of l) { m.userData.arm = i; m.userData.fig = 1; q.push(m); } });
+  const n = me.n = { high: 16, mid: 11, low: 8 }[VR.tier ? VR.tier.id : 'mid'] || 11, A = [vkArm(-1)], skin = [], gear = [], fur = [], sack = []; yield; A.push(vkArm(1)); me.arm = A; me.root = 1; yield; A.forEach((a, i) => { for (const [l, q] of [[a.skin, skin], [a.gear, gear], [a.fur, fur]]) for (const m of l) { m.userData.arm = i; m.userData.fig = 1; q.push(m); } });
   /* the sack over the left shoulder: the same cloth the others see */
   const S = me.sack = G3(scene); S.name = 'his sack'; kr.sack.updateMatrixWorld(true); for (const m of kr.sack.children) if (m.isMesh && m.geometry.attributes.aK && !kr.ghosts.includes(m)) { const q = new T.Mesh(m.geometry, m.material); q.position.copy(m.position); q.quaternion.copy(m.quaternion); q.scale.copy(m.scale); q.userData.fig = 1; S.add(q); (m.material === M.sack ? sack : gear).push(q); }
   /* his own legs, seen from above */

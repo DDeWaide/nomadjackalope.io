@@ -103,6 +103,8 @@ Tried, measured and taken out again: keeping the shadows of what stands still fr
 
 @@HELPERS@@
 
+**Fliegenpilz, the Christmas trimmings from an arm's length** (first person and god mode, PC; `fp/zz_trim1_make.js`, `zz_trim2_paint.js`, `zz_trim3_hang.js`). The saw-blade cards of the garlands are swags of fir wound round a rope, with a red ribbon, cones, berries, a little snow, and a bow on every post. Candles have wax, a wick and a tin clip, and the small flame of the village's candles; they still light up one after the other and change colour in the trip. The balls are glass that mirrors the woods, the fire and the two candles next to it, for each eye. New on the trees: dried slices of orange with the light in them, straw stars, gilded stars of fourteen points. Everything hangs where the game hangs it and moves with the tree or the wind; what was a candle or a ball still is one, except that three balls in eight are now an orange slice or a straw star. It takes three draws instead of five and about 35,000 triangles at most, fewer than the old balls had.
+
 ## Decisions made without Damon, for his review
 
 | Decision | Why | How to undo |
