@@ -3145,11 +3145,12 @@ vec4 w = wm_ * vec4(p, 1.); vP = w.xyz; vN = mat3(wm_) * normal; vNu = vSn > .5 
       `${FIR.FHEAD} ${V_} uniform sampler2D uFirT, uFirB; ${LIT} void main(){ ${FIR.sift('grain_(gl_FragCoord.xy)')} float a_ = 1., star_ = vSn; vec3 N = normalize(vN), C; ${body} gl_FragColor = vec4(lit_(vP, N, C, star_, vD, vec3(0.)), a_); }`, o); }
   /* the things that stand in the village. aB: which thing, its bough, 1 where close by something finer takes over, how far out. aL: the light the painter gave this
      bough, and how warm it was. near: 1 for that finer part */
-  const thingMat = (name, near, body, o) => mat(name, `attribute vec3 aC; attribute vec4 aB, aD, aL; uniform highp sampler2D uLut; uniform vec4 uShed, uFirE; varying vec3 vDy; varying float vSn; varying vec2 vFd; varying highp vec3 vP; varying vec3 vN; varying vec2 vNu; varying float vOu; varying vec4 vL; ${VK_FOLD}
+  const thingMat = (name, near, body, o) => mat(name, `attribute vec3 aC; attribute vec4 aB, aD, aL; uniform highp sampler2D uLut; uniform float uF3; uniform vec4 uShed, uFirE; varying vec3 vDy; varying float vSn; varying vec2 vFd; varying highp vec3 vP; varying vec3 vN; varying vec2 vNu; varying float vOu; varying vec4 vL; ${VK_SETTLE} ${VK_FOLD}
 void main(){ vec3 p = position; int id = int(aB.x + .5); vDy = aD.rgb * aD.rgb * 2.; vSn = aD.a; vN = normal; vNu = vSn > .5 ? uv + aB.y * vec2(17.3, 9.1) : uv; vOu = aB.w; vL = vec4(aL.rgb * aL.rgb * 4., aL.a); vec4 st = texelFetch(uLut, ivec2(id & 511, 0), 0); bool top = uTop.x > .5 && id == int(uTop.x + .5);
   float n_ = aB.z > .5 ? distance(aC, uFirE.xyz) + (fract(aB.y * 7.31) - .5) * 1.1 : 9.; n_ = ${near === 1 ? '1. - smoothstep(4.25, 4.42, n_)' : near ? 'smoothstep(0., .5, uShed.y)' : `max(1. - smoothstep(4.08, 4.25, n_), id == ${GREAT} ? smoothstep(.5, 1., uShed.y) : 0.)`}; /* each bough changes over at a distance of its own */ vFd = ${near ? 'vec2(0., n_)' : 'vec2(n_, 1.)'}; if ((!top && st.x > .5) || ${near ? 'n_ < .002' : 'n_ > .998'}) { gl_Position = vec4(0., 0., -9., 1.); return; }
   if (vSn > .5 && id == ${GREAT}) { float o_ = smoothstep(aB.y * .9, aB.y * .9 + .1, uShed.x); if (o_ > 0.) { p = mix(p, aC, smoothstep(.55, 1., o_)); p.y -= o_ * o_ * 2.2; if (o_ > .995) { gl_Position = vec4(0., 0., -9., 1.); return; } } }
   if (top) { float a = uTop.y, c = cos(a), s = sin(a); p.xy = vec2(uTop.z + (p.x - uTop.z) * c + p.y * s, -(p.x - uTop.z) * s + p.y * c); p.y = max(p.y, .02) * uTop.w; } else p.x += st.z * clamp(p.y * .8, .3, 2.2);
+  if (uF3 > 1.5) { vkFold(p, id & 511); vkSettle(p); }
   vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`, `${FIR.FHEAD} varying highp vec3 vP; varying vec3 vN; varying vec2 vNu; varying float vOu; varying vec4 vL; uniform sampler2D uFirT, uFirB; ${LIT} void main(){ ${FIR.sift('grain_(gl_FragCoord.xy)')} float a_ = 1.; vec3 N = normalize(vN), C; ${body} vec3 own = vL.rgb * vL.a * vL.a * mix(.55, .30, vSn); gl_FragColor = vec4(lit_(vP, N, C, vSn, 0., own), a_); }`, { ...o, vr: { grow: false } });
 
   /* --- the trees that are things --- */
@@ -3188,7 +3189,9 @@ void main(){ vec3 p = position; int id = int(aB.x + .5); vDy = aD.rgb * aD.rgb *
   };
   const eye = V(); let shed = 0;
   F.show = () => {
-    const on = !!VR.im && !G.room && rich(); if (on && !F.root) F.make(); F.u.uF3.value = on ? 1 : 0; if (!F.root) return; F.root.visible = on; if (!on) return; eye.copy(VR.u.vrHead.value); F.u.uNearF.value = VR.persp === 'first' ? 1 : 0; const X = F.X; if (X.due(eye, VR.me.look)) X.sort(F.S, eye, VR.me.look);
+    /* in the chest the great tree and the little ones have real boughs too; what stands at the edge of the set stays the set's own there */
+    const on = !G.room && rich() && (!!VR.im || !!F.root && VR.stage), box = on && !VR.im; if (on && !F.root) F.make(); F.u.uF3.value = on ? box ? 2 : 1 : 0; if (!F.root) return; F.root.visible = on; if (!on) return; eye.copy(VR.u.vrHead.value); F.u.uNearF.value = VR.persp === 'first' && !box ? 1 : 0; const X = F.X;
+    if (box) { if (!F.box) for (const C of X.L) for (const m of C.all) m.visible = false; X.u.uFirE.value.set(eye.x, eye.y, eye.z, 0); } else if (F.box || X.due(eye, VR.me.look)) X.sort(F.S, eye, VR.me.look); F.box = box;
     { const t = F.tree, dx = eye.x - t.x, dz = eye.z - t.z, d = Math.hypot(dx, dz) + .01, far = Math.hypot(d, Math.max(eye.y - 6, 0)); F.u.uShed.value.y = clamp((far - 26) / 2.5); F.great.visible = far < 28.5; F.plain.visible = far > 26; /* from the giant's place it is 20: bough by bough it costs him nothing, and the plain one looked like shelves */
       for (const m of F.close) { const c = m.userData.c; m.visible = Math.hypot(eye.x - c[0], Math.max(eye.y - 6, 0), eye.z - c[1]) < 6.8 && ((c[0] - t.x) * dx + (c[1] - t.z) * dz) / 2.6 / d > -.38; /* what is behind the trunk is hidden */ } }
     /* the great tree lets go of its snow, a little with every blow */
@@ -3196,7 +3199,7 @@ void main(){ vec3 p = position; int id = int(aB.x + .5); vDy = aD.rgb * aD.rgb *
   };
   { const s2 = VkSky.step; VkSky.step = () => { s2(); F.show(); }; }
   /* the cards of these trees are not drawn while the real boughs stand there */
-  { const i0 = Stage.init; Stage.init = function () { i0.call(this); if (!rich()) return; const a = 'int id = int(aP.w + .5);', no = '{ gl_Position = vec4(0., 0., -9., 1.); return; }'; for (const [m, when] of [[VkWorld.mats.leaf, '!(aU.x > .499 && aU.y < .448)'], [VkWorld.mats.set, `aU.z * 65535. > ${DATA.village.things.length + 10}.5`]]) { if (!m.vertexShader.includes(a)) { console.warn('VR: the set has changed'); continue; } m.uniforms.uF3 = F.u.uF3; m.vertexShader = 'uniform float uF3;\n' + m.vertexShader.replace(a, `${a} if (uF3 > .5 && ${when}) ${no}`); } }; }
+  { const i0 = Stage.init; Stage.init = function () { i0.call(this); if (!rich()) return; const a = 'int id = int(aP.w + .5);', no = '{ gl_Position = vec4(0., 0., -9., 1.); return; }'; for (const [m, when] of [[VkWorld.mats.leaf, '!(aU.x > .499 && aU.y < .448) && (uF3 < 1.5 || (id & 511) > 0)'], [VkWorld.mats.set, `uF3 < 1.5 && aU.z * 65535. > ${DATA.village.things.length + 10}.5`]]) { if (!m.vertexShader.includes(a)) { console.warn('VR: the set has changed'); continue; } m.uniforms.uF3 = F.u.uF3; m.vertexShader = 'uniform float uF3;\n' + m.vertexShader.replace(a, `${a} if (uF3 > .5 && ${when}) ${no}`); } }; }
   vkFirst.early.push(w => { if (w === 'out' && rich()) { F.make(); F.root.visible = true; for (const C of F.X.L) for (const m of C.all) { m.count = Math.max(1, m.count); m.visible = true; } } return []; });
 }
 
