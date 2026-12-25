@@ -20,12 +20,13 @@ const vkF3 = { made: false, src: [], X: null, big: null, shade: null };
     /* needles: grey, with a dusting on what looks up */
     const teeth = t => `{ float t_ = ${t}, up_ = gl_FrontFacing ? 1. : 0.; diffuseColor.rgb = vDy * mix(.40, 2.0, t_) * mix(.45, 1.1, up_); snow_ = up_ * smoothstep(.02, .30, uSnow) * (.16 + .5 * smoothstep(.35, .75, t_)) * smoothstep(.25, .9, vOu + t_ * .3) * .55; }`;
     /* close by: the brushes are the only thing with holes, and no wider than a needle is long */
-    make('sprigs', T.DoubleSide, { leafy: 1, rim: .10, vHead, fHead: fHead + ' uniform sampler2D uFirB;', vBody: body(0),
+    make('sprigs', T.DoubleSide, { rim: .10, vHead, fHead: fHead + ' uniform sampler2D uFirB;', vBody: body(0),
       fColor: `${SIFT} { vec4 t_ = texture2D(uFirB, vNu); float a_ = (t_.a - .40) / max(fwidth(t_.a), .0001) + .5; if (a_ <= .02) discard; cov_ *= clamp(a_, 0., 1.); float l_ = t_.r / max(t_.a, .2), up_ = clamp(normalize(vWN).y * .6 + .55, 0., 1.); diffuseColor.rgb = vDy * mix(.25, 2.1, l_); snow_ = smoothstep(.02, .30, uSnow) * smoothstep(.45, .95, l_) * up_ * .30; }`, fNormal: 'normal = normalize(vNormal);' });
     make('snow', T.FrontSide, { rim: .16, tint: .2, vHead, fHead, vBody: body(0), fColor: SIFT + GRAIN, fNormal: LUMPS });
     /* a few steps off, far, farthest: needles and snow in one. The inner side of a cushion is never seen */
     make('mid', T.DoubleSide, { rim: .12, vHead, fHead: fHead + ' uniform sampler2D uFirT;', vBody: body(1), fColor: `${SIFT} if (vSn > .5) { if (!gl_FrontFacing) discard; ${GRAIN} } else ${teeth('texture2D(uFirT, vNu * 1.7).r')}`, fNormal: `normal = normalize(vNormal); if (vSn > .5) ${LUMPS}` });
-    for (const l of [2, 3]) make(['', '', 'far', 'last'][l], T.DoubleSide, { rim: .12, vHead, fHead, vBody: body(l), fColor: `${SIFT} if (vSn > .5) { if (!gl_FrontFacing) discard; diffuseColor.rgb = vDy * .98; } else ${teeth('.45')}`, fNormal: 'normal = normalize(vNormal);' });
+    for (const l of [2, 3]) make(['', '', 'far', 'last'][l], T.DoubleSide, { rim: .12, vHead, fHead, vBody: body(l), fColor: `${SIFT} { ${FIR.STAR('vWP', 'vWN', 'texture2D(uNoise, vWP.xz * .55 + vWP.y * .43).g')} diffuseColor.rgb = mix(gr_, wh_, sn_); snow_ = (gl_FrontFacing ? 1. - sn_ : 0.) * smoothstep(.02, .30, uSnow) * .16 * smoothstep(.25, .9, vOu); }`,
+      fNormal: 'normal = normalize(vNormal); if (gl_FrontFacing) normal = normalize(normal + normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))) * .60);' });
     for (const k in M_) M_[k].alphaToCoverage = k === 'sprigs'; return M_;
   }
 
@@ -34,7 +35,7 @@ const vkF3 = { made: false, src: [], X: null, big: null, shade: null };
   const tipsOf = kind => { const [h, w] = KIND[kind]; return geos.near.boughs.map(b => { const p = FIR.spine(b, .955, [0, 0, 0]); return [p[0] * w, p[1] * h, p[2] * w]; }); };
   { const s0 = spruce; spruce = function (B, x, y, z, h, o) { const tips = s0(B, x, y, z, h, o); if (!busy) return tips;
       if (h === 4) { const L = tipsOf('keep'), used = new Set(); return tips.map(q => { let b = -1, bd = 1e9; L.forEach((p, i) => { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 * 2 + (p[2] - q[2]) ** 2; if (d < bd && !used.has(i)) { bd = d; b = i; } }); used.add(b); return b < 0 ? q : [...L[b], q[3]]; }); }
-      if (h === BIGTREE.h) { const s = { h: H0, w: .34, low: .07, rows: 24, full: 12, few: 5, seed: 8, load: .86, tips: tips.map(q => [q[0] / BIG, q[1] / BIG, q[2] / BIG, q[3]]) }; bigG = { near: FIR.tree({ ...s, lod: 2 }), mid: FIR.tree({ ...s, lod: 1, one: 1 }) }; delete B.b.fir; }
+      if (h === BIGTREE.h) { const s = { h: H0, w: .34, low: .07, rows: 21, full: 10, few: 5, seed: 8, load: .92, tips: tips.map(q => [q[0] / BIG, q[1] / BIG, q[2] / BIG, q[3]]) }; bigG = { near: FIR.tree({ ...s, lod: 2 }), mid: FIR.tree({ ...s, lod: 1, one: 1 }) }; delete B.b.fir; }
       return tips; }; }
   { const b0 = buildForest; buildForest = function () { busy = rich(); if (busy) geos = { near: FIR.tree({ ...SHAPE, lod: 2 }), mid: FIR.tree({ ...SHAPE, lod: 1, one: 1 }), far: FIR.tree({ ...SHAPE, lod: 0, one: 1 }), last: FIR.tree({ ...SHAPE, lod: 3, one: 1 }) }; b0(); busy = false; if (rich()) f3setup(); }; }
 
@@ -45,7 +46,7 @@ const vkF3 = { made: false, src: [], X: null, big: null, shade: null };
     const X = F.X = new FIR.Crowds(total, [40, total, total, total]), P = f3mats(X.u), G_ = geos, L = X.L;
     X.mesh('fir snow, near', G_.near.snow, P.snow, L[0]); X.mesh('fir sprigs, near', G_.near.needles, P.sprigs, L[0]); X.mesh('firs', G_.mid.all, P.mid, L[1]); X.mesh('firs, far', G_.far.all, P.far, L[2]); X.mesh('firs, farthest', G_.last.all, P.last, L[3]); for (const C of L) for (const m of C.all) sc.add(m);
     /* the plainest shape throws the shadows of all */
-    { const C = F.shade = X.slots(total), g = new T.BufferGeometry(); g.setAttribute('position', G_.far.all.attributes.position); g.index = G_.far.all.index; const m = new T.InstancedMesh(g, M.fir, 1); m.instanceMatrix = C.m; m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false; m.layers.set(10); m.matrixAutoUpdate = false; m.userData.vkR = -1; m.userData.vk = 1; m.name = 'fir shade'; C.all = [m]; sc.add(m); }
+    { const C = F.shade = X.slots(total), g = new T.BufferGeometry(); g.setAttribute('position', G_.far.all.attributes.position); g.index = G_.far.all.index; /* 250 triangles each */ const m = new T.InstancedMesh(g, M.fir, 1); m.instanceMatrix = C.m; m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false; m.layers.set(10); m.matrixAutoUpdate = false; m.userData.vkR = -1; m.userData.vk = 1; m.name = 'fir shade'; C.all = [m]; sc.add(m); }
     /* the tree in the camp: its own shape, with a bough under every candle */
     { const p = F.bigAt = forest.big.position, C = F.big = X.slots(1); mat4(p.x, p.y, p.z, 0, 0, 0, BIG).toArray(C.m.array, 0); C.a.setXYZW(0, 0, 0, 0, 2); X.mesh('camp fir snow, near', bigG.near.snow, P.snow, C); X.mesh('camp fir sprigs', bigG.near.needles, P.sprigs, C); X.mesh('camp fir', bigG.mid.all, P.mid, C).castShadow = true; for (const m of C.all) { m.count = 1; sc.add(m); } }
     F.made = true; geos = bigG = null;
