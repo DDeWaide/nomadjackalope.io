@@ -7,16 +7,16 @@
   const Lu = { uVA: { value: null }, uVB: { value: null }, uSN: { value: null }, uTexel: { value: 1 / 2048 }, uOpen: { value: 0 } };
 
   /* --- one tile of snow: the slope of drifts and wind ripples in red and green, their height in blue --- */
-  function snowTile() {
+  async function snowTile(rest) {
     const S = 512, src = TX.noise.image.getContext('2d').getImageData(0, 0, 256, 256).data, H = new Float32Array(S * S), M_ = 1.0;
     const nz = (x, y, c) => { const X = Math.floor(x), Y = Math.floor(y), a = x - X, b = y - Y, x0 = X & 255, x1 = (X + 1) & 255, y0 = (Y & 255) << 8, y1 = ((Y + 1) & 255) << 8, p = src[(y0 + x0) * 4 + c], q = src[(y0 + x1) * 4 + c], r = src[(y1 + x0) * 4 + c], s = src[(y1 + x1) * 4 + c]; return (p + (q - p) * a + (r - p) * b + (p - q - r + s) * a * b) / 255; };
     for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) {
       const l = nz(x * .5, y * .5, 1), w = nz(x * .5 + 77, y * .5 + 31, 1), ph = TAU * (6 * x / S + 4 * y / S) + w * 7.5, rp = Math.sin(ph), k = Math.max(0, Math.min(1, (nz(x * .5 + 140, y * .5 + 90, 1) - .36) * 4.2));
-      H[i] = .62 * l + .085 * k * (1 - Math.pow(Math.abs(rp), .75)) + .05 * nz(x, y, 2) + .018 * nz(x * 2, y * 2, 2);
+      H[i] = .62 * l + .085 * k * (1 - Math.pow(Math.abs(rp), .75)) + .05 * nz(x, y, 2) + .018 * nz(x * 2, y * 2, 2); if (x === 0 && y % 48 === 47) await rest();
     }
     const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), d = g.createImageData(S, S), p = d.data, k = S / 16 / 2 / .9 * 127 * M_;
     for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { const a = H[y * S + ((x + 1) & 511)] - H[y * S + ((x - 1) & 511)], b = H[((y + 1) & 511) * S + x] - H[((y - 1) & 511) * S + x]; p[i * 4] = 128 + a * k; p[i * 4 + 1] = 128 + b * k; p[i * 4 + 2] = H[i] * 330; p[i * 4 + 3] = 255; }
-    g.putImageData(d, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.NoColorSpace; t.anisotropy = rich() ? 8 : 2; return t;
+    await rest(); g.putImageData(d, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.NoColorSpace; t.anisotropy = rich() ? 8 : 2; return t;
   }
 
   /* --- shared by everything white: the light of the northern lights on a slope, and crystals that catch the moon --- */
@@ -56,25 +56,26 @@
 
   /* --- the two maps of the valley: what is trodden, frozen or in the dark, and where warm light lies --- */
   const HALF = 190; let cA = null, cB = null, one = 1; const X = v => (v + HALF) * one;
-  function maps(old) {
+  async function maps(old, rest) {
     const S = rich() ? 2048 : 1024, mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; }; one = S / (2 * HALF); Lu.uTexel.value = 1 / S;
     cA = mk(); cB = mk(); const a = cA.getContext('2d'), b = cB.getContext('2d'); a.imageSmoothingQuality = 'high'; a.drawImage(old, 0, 0, S, S); b.fillStyle = '#000'; b.fillRect(0, 0, S, S); b.globalCompositeOperation = 'lighter'; a.globalCompositeOperation = 'lighter';
     const L = course.L;
     /* lamps: a pool of light round each foot */
     const lamps = LA.lamps = []; village.scene.traverse(o => { if (o.isInstancedMesh && o.material === M.glow) { const m = new T.Matrix4(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); lamps.push([m.elements[12], m.elements[14]]); } } });
     for (const [x, z] of lamps) { const r = 6.4 * one, q = b.createRadialGradient(X(x), X(z), 0, X(x), X(z), r); q.addColorStop(0, 'rgba(255,0,0,.95)'); q.addColorStop(.10, 'rgba(255,0,0,.72)'); q.addColorStop(.34, 'rgba(255,0,0,.27)'); q.addColorStop(1, 'rgba(255,0,0,0)'); b.fillStyle = q; b.fillRect(X(x) - r, X(z) - r, r * 2, r * 2); }
+    await rest();
     /* windows: each throws its own shape, with the cross of its frame, a few steps out over the snow */
     for (const h of village.houses) {
       const o = LA.styles[h.k]; b.save(); b.translate(X(h.x), X(h.z)); b.rotate(-h.ry); b.scale(one, one);
       const beam = (x, z, a, w = 1) => { b.save(); b.translate(x, z); b.rotate(-a); const q = b.createLinearGradient(0, .3, 0, 5.2); q.addColorStop(0, 'rgba(0,255,0,.92)'); q.addColorStop(.35, 'rgba(0,255,0,.55)'); q.addColorStop(1, 'rgba(0,255,0,0)'); b.fillStyle = q; for (const [e, al] of [[0, .45], [.10, .40], [.20, .28]]) { b.globalAlpha = al; for (const s of [-1, 1]) { b.beginPath(); b.moveTo(s * .02, .3); b.lineTo(s * (.36 + e * .5) * w, .3); b.lineTo(s * (1.15 + e * 1.6) * w, 5.2); b.lineTo(s * (.20 - e * .8), 5.2); b.fill(); } } b.globalAlpha = 1; b.restore(); };
       for (const s of [-1, 1]) { for (const e of [-1, 1]) beam(e * o.w * .31, s * o.d / 2, s > 0 ? 0 : Math.PI); for (const e of [-1, 1]) beam(s * o.w / 2, e * o.d * .26, s * Math.PI / 2); } b.restore();
-    } b.filter = 'none';
+    } b.filter = 'none'; await rest();
     /* ruts of many sleighs along the lane, and prints from door to door */
     b.strokeStyle = 'rgba(0,0,255,.62)'; b.lineCap = 'round'; for (const [off, ph, w] of [[-.55, 0, .16], [.55, 0, .16], [-1.5, 1.7, .13], [-.5, 1.7, .13], [.7, 3.1, .12], [1.7, 3.1, .12]]) { b.lineWidth = Math.max(1, w * one); b.beginPath(); for (let i = 0; i <= 900; i++) { const p = course.at(i / 900 * L), q = Math.sin(i / 3 * .35) * 3 + off + Math.sin(i * .031 + ph) * .7; b[i ? 'lineTo' : 'moveTo'](X(p.x + p.rx * q), X(p.z + p.rz * q)); } b.stroke(); }
-    b.fillStyle = 'rgba(0,0,255,.85)'; const step_ = (x, z, a, s) => { b.beginPath(); b.ellipse(X(x + Math.cos(a) * s * .17), X(z - Math.sin(a) * s * .17), .10 * one + .35, .19 * one + .3, -a, 0, TAU); b.fill(); }, walk = P => { let s = 1; for (let i = 1; i < P.length; i++) { const A = P[i - 1], B = P[i], l = Math.hypot(B[0] - A[0], B[1] - A[1]), a = Math.atan2(B[0] - A[0], B[1] - A[1]); for (let d = 0; d < l; d += .74) { step_(A[0] + (B[0] - A[0]) * d / l, A[1] + (B[1] - A[1]) * d / l, a, s = -s); } } };
+    await rest(); b.fillStyle = 'rgba(0,0,255,.85)'; const step_ = (x, z, a, s) => { b.beginPath(); b.ellipse(X(x + Math.cos(a) * s * .17), X(z - Math.sin(a) * s * .17), .10 * one + .35, .19 * one + .3, -a, 0, TAU); b.fill(); }, walk = P => { let s = 1; for (let i = 1; i < P.length; i++) { const A = P[i - 1], B = P[i], l = Math.hypot(B[0] - A[0], B[1] - A[1]), a = Math.atan2(B[0] - A[0], B[1] - A[1]); for (let d = 0; d < l; d += .74) { step_(A[0] + (B[0] - A[0]) * d / l, A[1] + (B[1] - A[1]) * d / l, a, s = -s); } } };
     const bow = (x0, z0, x1, z1, k) => { const P = [], dx = x1 - x0, dz = z1 - z0; for (let i = 0; i <= 10; i++) { const t = i / 10, w = Math.sin(t * Math.PI) * k + Math.sin(t * 9) * .25; P.push([x0 + dx * t - dz * .1 * w, z0 + dz * t + dx * .1 * w]); } return P; };
     for (const h of village.houses) { const o = LA.styles[h.k], c = Math.cos(h.ry), q = Math.sin(h.ry), D = o.d / 2 + .9, dx = h.x + q * D, dz = h.z + c * D, p = course.at(h.s + R(-6, 6)); walk(bow(dx, dz, p.x, p.z, R(-1, 1))); const n = village.houses[(h.i + 1) % village.houses.length]; if (Math.hypot(n.x - h.x, n.z - h.z) < 26) { const e = n.ry, E = LA.styles[n.k].d / 2 + .9; walk(bow(dx, dz, n.x + Math.sin(e) * E, n.z + Math.cos(e) * E, R(-1.4, 1.4))); } walk(bow(h.x + c * o.w, h.z - q * o.w, h.x + c * (o.w + R(5, 11)) + q * R(-6, 6), h.z - q * (o.w + R(5, 11)) + c * R(-6, 6), R(-1, 1))); }
-    LA.draw = (f) => f(a, b, X, one);
+    await rest(); LA.draw = (f) => f(a, b, X, one);
     const tex = c => { const t = new T.CanvasTexture(c); t.colorSpace = T.NoColorSpace; t.flipY = false; t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.anisotropy = rich() ? 8 : 2; return t; }; Lu.uVA.value = tex(cA); Lu.uVB.value = tex(cB);
   }
 
@@ -332,7 +333,7 @@
   LA.styles = [{ w: 4.6, d: 5.6, h: 2.7, r: 3.5 }, { w: 5, d: 5, h: 2.5, r: 3.9 }, { w: 4.3, d: 6.2, h: 3.1, r: 3.2 }, { w: 4.8, d: 5.2, h: 2.8, r: 3.6 }];
   LA.load = async () => { /* in short steps: the page goes on drawing in between */
     const rest = async () => { const s = seed; await VR.breath(); seed = s; }, T_ = LA.took = []; let last = performance.now(); const tick = () => { const n = performance.now(); T_.push(Math.round(n - last)); last = n; };
-    const keep = seed, g = village.ground, probe = { uniforms: {}, vertexShader: '#include <common>', fragmentShader: '#include <common> ht_ * 0.20)' }; g.material.onBeforeCompile(probe); Lu.uSN.value = snowTile(); tick(); await rest(); maps(probe.uniforms.uVM.value.image); tick(); await rest(); paints(); g.material = LA.ground(); swap(); tick();
+    const keep = seed, g = village.ground, probe = { uniforms: {}, vertexShader: '#include <common>', fragmentShader: '#include <common> ht_ * 0.20)' }; g.material.onBeforeCompile(probe); Lu.uSN.value = await snowTile(rest); tick(); await rest(); await maps(probe.uniforms.uVM.value.image, rest); tick(); await rest(); paints(); await rest(); g.material = LA.ground(); swap(); tick(); await rest();
     if (rich()) { river(); church(); await rest(); houses(); tick(); await rest(); mills(); lamps(); farm(); folk(); tick(); await rest(); LA.keep = [[village.foot.x, village.foot.z, 13], ...LA.mills.map(m => [m[0], m[2], 8]), ...LA.barns.map(m => [m[0], m[2], 12])]; hamlets(); fields(); groves(); halos(); tick(); await rest(); mountains(); tick(); await rest(); woods(); tick(); }
     seed = keep;
   };

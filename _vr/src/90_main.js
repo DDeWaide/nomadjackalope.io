@@ -6,5 +6,5 @@ VR.busy = true;   /* the packing has the page to itself */
   document.getElementById('c').addEventListener('webglcontextlost', e => { e.preventDefault(); VR.dead = 'The graphics chip ran out of memory or was reset. Please load the page again.'; });
   await VR.furnish(); VR.mode = 'doors'; VR.ready = true; if (VR.q.get('hold')) { VR.hold = true; return; }
   for (const f of ['700 20px "UnifrakturCook"', '20px "Fondamento"', '700 20px "Grenze Gotisch"', '20px "IM Fell English"', 'italic 20px "IM Fell English"', 'italic 20px "Fondamento"']) document.fonts.load(f).catch(() => { });
-  const one = VR.q.get('game'); if (one) { await VR.pack(one); VR.busy = false; VR.choose(one); return; } await VR.pack('fp'); await VR.pack('kn'); VR.busy = false; VR.squeeze.done();
+  const one = VR.q.get('game'); if (one) { await VR.pack(one); VR.busy = false; VR.choose(one); return; } await VR.packBoth(); VR.busy = false; VR.squeeze.done();
 })();

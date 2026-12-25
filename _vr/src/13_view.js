@@ -22,8 +22,8 @@ const dome = new THREE.Mesh(new THREE.SphereGeometry(1400, 64, 40), new THREE.Me
 dome.frustumCulled = false; dome.renderOrder = 900;   /* after everything solid: most of it is hidden, and what is hidden is not painted */
  dome.visible = false; dome.userData.vkR = -1; dome.name = 'dome';
 /* a shell close round the head: darkness between two views, blinders while the world rushes by, red when he is struck */
-const shell = new THREE.Mesh(new THREE.SphereGeometry(.16, 40, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, uniforms: { uV: { value: 0 }, uB: { value: 0 }, uH: { value: 0 }, uR: { value: new THREE.Vector2(.80, .55) } },
-  vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 vD; uniform float uV, uB, uH; uniform vec2 uR; void main(){ float c = -normalize(vD).z, e = smoothstep(uR.x, uR.y, c), r = smoothstep(.93, .60, c) * uH; float a = max(uV, max(e * uB, r * .75)); gl_FragColor = vec4(vec3(.42, .01, .0) * r * (1. - uV) * (1. - e * uB), a); }' }));
+const shell = new THREE.Mesh(new THREE.SphereGeometry(.16, 40, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, uniforms: { uV: { value: 0 }, uB: { value: 0 }, uH: { value: 0 }, uVc: { value: VR.veilTint = new V3() }, uR: { value: new THREE.Vector2(.80, .55) } },
+  vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 vD; uniform float uV, uB, uH; uniform vec3 uVc; uniform vec2 uR; void main(){ float c = -normalize(vD).z, e = smoothstep(uR.x, uR.y, c), r = smoothstep(.93, .60, c) * uH; float a = max(uV, max(e * uB, r * .75)); gl_FragColor = vec4(vec3(.42, .01, .0) * r * (1. - uV) * (1. - e * uB) + uVc * uV / max(a, .001), a); }' }));
 shell.material.userData.vr = false; VR.raw(shell.material); shell.renderOrder = 2000; shell.frustumCulled = false; shell.visible = false; rigS.add(shell);
 
 const viewKey = id => 'vr:view:' + id;
@@ -84,6 +84,7 @@ VR.place = (g, v, dt, scene) => {
 VR.plainEyes = { pose(o, dt, g) { const K = g.K; o.x = K.x; o.y = (K.y || 0) + (g.id === 'kn' ? 2.35 : 1.62); o.z = K.z; o.move = 0; } };
 
 VR.viewStep = dt => {
+  if (!shell.visible) VR.veilTint.set(0, 0, 0);   /* the veil is black unless somebody says otherwise while it closes (fp/zz_alone.js) */
   /* the darkness between two views */
   if (vw.to) { vw.veil = Math.min(1, vw.veil + dt * 3.4); if (vw.veil >= 1) { const p = vw.to, f = vw.then; vw.to = vw.then = null; putView(p); f && f(); } } else vw.veil = Math.max(0, vw.veil - dt * 2.4);
   const o = vw.o, one = VR.persp === 'first', u = shell.material.uniforms, on = VR.im && VR.stage; vw.blind += ((one && VR.comfort && VR.mode === 'play' && o.move > .5 ? vrClamp(.35 + o.move * .12, 0, .92) : 0) - vw.blind) * (1 - Math.exp(-dt * 5)); vw.hurt += ((on ? o.hurt || 0 : 0) - vw.hurt) * (1 - Math.exp(-dt * 9));

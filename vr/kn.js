@@ -399,11 +399,11 @@ function kidParts(v) {
     if (v.cap) { a(tube([V(0, .235, 0), V(.01, .36, -.02), V(.05, .47, -.09), V(.11, .46, -.17), V(.13, .35, -.2)], t => .148 * Math.pow(1 - t, .65) + .012, 20, 14), v.cap); a(new T.TorusGeometry(.145, .034, 8, 22), 0xf6efe0, 0, .245, 0, Math.PI / 2 - .12); a(ball(.048, 8), 0xf6efe0, .13, .32, -.2); } else for (const e of [-1, 1]) { a(tube([V(e * .13, .16, -.03), V(e * .2, .08, -.02), V(e * .2, -.06, .02)], t => .042 * (1 - t * .5) * (1 + .22 * Math.sin(t * 18)), 16, 8), v.hair); a(rbox(.08, .035, .03, .01), 0xb0141b, e * .195, .0, .0); } });
   P.arm = part((B, a) => { a(cyl(.05, .058, .2, 9), g, 0, -.09, 0); a(new T.TorusGeometry(.05, .014, 6, 14), 0xf6efe0, 0, -.18, 0, Math.PI / 2); a(ball(.036, 8), v.skin, 0, -.215, 0); for (let i = 0; i < 3; i++) a(cyl(.01, .011, .045, 5), v.skin, (i - 1) * .018, -.255, .005); }); P.leg = part((B, a) => { a(cyl(.038, .045, .16, 8), v.skin, 0, -.07, 0); a(rbox(.075, .06, .15, .028), 0x8c4a36, 0, -.16, .025); }); return P;
 }
-function makeFigureParts() {
+function* makeFigurePartsG() {
   // Behind a roof or a tree he shows as a woven silhouette; hidden children show in gold
   M.ghost = new T.ShaderMaterial({ depthFunc: T.GreaterDepth, depthWrite: false, uniforms: { uC: { value: V(.3, .025, .015) } }, vertexShader: 'void main(){ vec4 c = modelViewMatrix * vec4(position, 1.); c.z += .7; gl_Position = projectionMatrix * c; }', fragmentShader: 'uniform vec3 uC; void main(){ if (mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.) < .5) discard; gl_FragColor = vec4(uC, 1.); }' }); M.ghostKid = M.ghost.clone(); M.ghostKid.uniforms.uC.value = V(1., .62, .16);
-  for (let i = 0; i < 12; i++) { const f = i % 2 === 1; PARTS.people.push(personParts({ sex: f ? 'f' : 'm', coat: COATS[(i * 3) % 8], skirt: [0x7a2b34, 0x2f4d68, 0x6b5232, 0x39603a, 0x54365e][i % 5], skin: SKIN[i % 4], hair: [0x3a2618, 0x8a8078, 0x6b4526, 0xb48a4a, 0xd8d4cc][i % 5], pants: [0x4a3b2e, 0x2c2f38, 0x5e4a34][i % 3], vest: [0xc9a25a, 0xe4dcc8, 0x6d2a2a, 0x7d8a6a][i % 4], scarf: [0xa8191f, 0xd9b35c, 0x22513e, 0xe4dcc8][(i >> 1) % 4], hat: (i >> 1) % (f ? 3 : 4), beard: (i >> 1) % 3, cape: i % 4 === 0 })); }
-  const g = [0xe9e2d2, 0xb9cbe0, 0xd9a9a0, 0xe8d29a, 0xc4d6bd]; for (let i = 0; i < 9; i++) PARTS.kids.push(kidParts({ gown: g[i % 5], skin: SKIN[i % 4], hair: [0x6b4526, 0xb48a4a, 0x3a2618, 0x9c5a2a][i % 4], cap: i % 3 === 2 ? 0 : [0xa8191f, 0x22513e, 0x2d4470, 0xb98435][i % 4] }));
+  for (let i = 0; i < 12; i++) { yield; const f = i % 2 === 1; PARTS.people.push(personParts({ sex: f ? 'f' : 'm', coat: COATS[(i * 3) % 8], skirt: [0x7a2b34, 0x2f4d68, 0x6b5232, 0x39603a, 0x54365e][i % 5], skin: SKIN[i % 4], hair: [0x3a2618, 0x8a8078, 0x6b4526, 0xb48a4a, 0xd8d4cc][i % 5], pants: [0x4a3b2e, 0x2c2f38, 0x5e4a34][i % 3], vest: [0xc9a25a, 0xe4dcc8, 0x6d2a2a, 0x7d8a6a][i % 4], scarf: [0xa8191f, 0xd9b35c, 0x22513e, 0xe4dcc8][(i >> 1) % 4], hat: (i >> 1) % (f ? 3 : 4), beard: (i >> 1) % 3, cape: i % 4 === 0 })); }
+  const g = [0xe9e2d2, 0xb9cbe0, 0xd9a9a0, 0xe8d29a, 0xc4d6bd]; for (let i = 0; i < 9; i++) yield, PARTS.kids.push(kidParts({ gown: g[i % 5], skin: SKIN[i % 4], hair: [0x6b4526, 0xb48a4a, 0x3a2618, 0x9c5a2a][i % 4], cap: i % 3 === 2 ? 0 : [0xa8191f, 0x22513e, 0x2d4470, 0xb98435][i % 4] }));
   PARTS.mouth = part((B, a) => { a(ball(.04, 9), 0x1a0406, 0, 0, 0, 0, 0, 0, 1, 1, .45, { k: SKINK }); a(rbox(.05, .012, .012, .004), 0xf1e6cc, 0, .026, .012); a(ball(.022, 7), 0xa0303a, 0, -.02, .008, 0, 0, 0, 1, .5, .5, { k: SKINK }); });
   PARTS.stump = part((B, a) => { a(ball(.088, 11), 0x8e0a10, 0, 0, 0, 0, 0, 0, 1, .55, 1); a(ball(.052, 9), 0xc4323a, 0, .03, 0, 0, 0, 0, 1, .6, 1); a(cyl(.024, .024, .07, 8), 0xf3e6d0, 0, .055, 0); for (let i = 0; i < 5; i++) a(cone(.018, .07, 5), 0x8e0a10, Math.cos(i * 1.26) * .06, .03, Math.sin(i * 1.26) * .06, .4 * Math.sin(i * 2), 0, .4 * Math.cos(i * 3)); });
   PARTS.fork = part((B, a) => { a(cyl(.022, .024, 1.9, 8), 0x8a6240, 0, 0, .3, Math.PI / 2); a(cyl(.032, .026, .16, 9), 0x7d8088, 0, 0, 1.2, Math.PI / 2); a(tube([V(-.15, 0, 1.36), V(-.12, 0, 1.28), V(0, 0, 1.25), V(.12, 0, 1.28), V(.15, 0, 1.36)], .017, 16, 7), 0x7d8088); for (const x of [-.15, 0, .15]) a(tube([V(x, 0, x ? 1.34 : 1.25), V(x * 1.04, .015, 1.5), V(x * .95, 0, 1.74)], t => .016 * (1 - t) + .003, 12, 7), 0xb5bac4); });
@@ -411,9 +411,11 @@ function makeFigureParts() {
   PARTS.lamp = part((B, a) => { a(new T.TorusGeometry(.05, .009, 6, 16), 0x4a4644, 0, -.3, .02, 0, Math.PI / 2); a(cone(.075, .08, 6), 0x4a4644, 0, -.39, .02); a(cyl(.052, .062, .13, 6), [0xffc46a, 2.1], 0, -.49, .02, 0, 0, 0, 1, 1, 1, { k: GLOW }); a(cyl(.072, .072, .03, 6), 0x4a4644, 0, -.57, .02); for (let i = 0; i < 6; i++) a(cyl(.007, .007, .15, 5), 0x4a4644, Math.cos(i * 1.047) * .063, -.49, .02 + Math.sin(i * 1.047) * .063); });
   PARTS.axe = part((B, a) => { a(tube([V(0, -.27, -.14), V(0, -.26, .2), V(0, -.28, .5), V(0, -.27, .72)], .025, 14, 8), 0x8a6240); const s = new T.Shape(); s.moveTo(0, .05); s.lineTo(.12, .07); s.quadraticCurveTo(.2, .1, .27, .19); s.quadraticCurveTo(.33, 0, .27, -.17); s.quadraticCurveTo(.2, -.09, .12, -.06); s.lineTo(0, -.05); s.lineTo(-.06, -.045); s.lineTo(-.06, .045); const g3 = new T.ExtrudeGeometry(s, { depth: .02, bevelEnabled: true, bevelThickness: .012, bevelSize: .008, bevelSegments: 2 }); g3.translate(0, 0, -.01); a(g3, 0xb5bac4, 0, -.27, .62, 0, Math.PI / 2, -Math.PI / 2); });
   // shelter shading, from each figure standing with its arms at its sides
-  PARTS.people.forEach((P, i) => { const b = new Body(i); b.root.scale.setScalar(1); b.root.updateMatrixWorld(true); const seen = new Set(), l = []; b.root.traverse(m => { if (m.isMesh && m.geometry !== PARTS.mouth && !seen.has(m.geometry)) { seen.add(m.geometry); l.push({ g: m.geometry, m: m.matrixWorld }); } }); bakeAO(l); });
-  PARTS.kids.forEach(P => { const l = [[P.body, mat4(0, .42, 0)], [P.head, mat4(0, .82, 0)], [P.arm, mat4(.15, .74, 0, 0, 0, .25)], [P.leg, mat4(.07, .22, 0)]]; bakeAO(l.map(([g, m]) => ({ g, m })), .045); });
+  for (const [i, P] of PARTS.people.entries()) { yield; const b = new Body(i); b.root.scale.setScalar(1); b.root.updateMatrixWorld(true); const seen = new Set(), l = []; b.root.traverse(m => { if (m.isMesh && m.geometry !== PARTS.mouth && !seen.has(m.geometry)) { seen.add(m.geometry); l.push({ g: m.geometry, m: m.matrixWorld }); } }); bakeAO(l); }
+  for (const P of PARTS.kids) { yield; const l = [[P.body, mat4(0, .42, 0)], [P.head, mat4(0, .82, 0)], [P.arm, mat4(.15, .74, 0, 0, 0, .25)], [P.leg, mat4(.07, .22, 0)]]; bakeAO(l.map(([g, m]) => ({ g, m })), .045); }
 }
+var makeFigureParts_ = { gen: makeFigurePartsG, done: null };
+function makeFigureParts(...a_) { if (makeFigureParts_.done) { const v = makeFigureParts_.done.v; makeFigureParts_.done = null; return v; } const g_ = makeFigurePartsG(...a_); let r_; do r_ = g_.next(); while (!r_.done); return r_.value; }
 const G3 = (p, x = 0, y = 0, z = 0) => { const g = new T.Group(); g.position.set(x, y, z); if (p) p.add(g); return g; };
 const mesh = (geo, p, mat = M.figure, cast = true) => { const m = new T.Mesh(geo, mat); m.castShadow = cast; p.add(m); return m; };
 
@@ -703,11 +705,13 @@ const cols = () => G.room ? G.room.col : village.col;
 /* Ground he can really walk: flood-filled from the way in. He can never be anywhere else, so no gap between
    two pieces of furniture can swallow him, however hard he lunges. */
 const NAV = new Map(), CELL = .2;
-function survey(room) {
+function* surveyG(room) {
   const was = G.room; G.room = room; const x0 = room ? -room.W / 2 - 1 : -27, z0 = room ? -room.D / 2 - 1 : -21, nx = Math.ceil((room ? room.W + 2 : 54) / CELL), nz = Math.ceil((room ? room.D + 4 : 42) / CELL), ok = new Uint8Array(nx * nz), list = room ? room.col : village.col;
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const o = { x: x0 + i * CELL, z: z0 + j * CELL, hit: 0 }, x = o.x, z = o.z; collide(list, o, .52); ok[j * nx + i] = Math.hypot(o.x - x, o.z - z) < .02 ? 1 : 0; }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (i === 0 && j % 8 === 0) yield; const o = { x: x0 + i * CELL, z: z0 + j * CELL, hit: 0 }, x = o.x, z = o.z; collide(list, o, .52); ok[j * nx + i] = Math.hypot(o.x - x, o.z - z) < .02 ? 1 : 0; }
   const q = [Math.round(((room ? room.D / 2 - .9 : 9.6) - z0) / CELL) * nx + Math.round(-x0 / CELL)], open = new Uint8Array(nx * nz); open[q[0]] = 1; while (q.length) { const k = q.pop(), i = k % nx, j = k / nx | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b, m = v * nx + u; if (u >= 0 && v >= 0 && u < nx && v < nz && ok[m] && !open[m]) { open[m] = 1; q.push(m); } } } G.room = was; NAV.set(room, { x0, z0, nx, nz, open, ok, ok0: ok.slice(), open0: open.slice() });
 }
+var survey_ = { gen: surveyG, done: null };
+function survey(...a_) { if (survey_.done) { const v = survey_.done.v; survey_.done = null; return v; } const g_ = surveyG(...a_); let r_; do r_ = g_.next(); while (!r_.done); return r_.value; }
 function reopen(room, c) { // something came down: let him walk where it stood
   const n = NAV.get(room), R_ = (c.t === 'c' ? c.r : Math.hypot(c.hw, c.hd)) + .8, list = cols(), i0 = Math.max(0, Math.floor((c.x - R_ - n.x0) / CELL)), i1 = Math.min(n.nx - 1, Math.ceil((c.x + R_ - n.x0) / CELL)), j0 = Math.max(0, Math.floor((c.z - R_ - n.z0) / CELL)), j1 = Math.min(n.nz - 1, Math.ceil((c.z + R_ - n.z0) / CELL)), near_ = list.filter(q => Math.hypot(q.x - c.x, q.z - c.z) < R_ + 1 + (q.t === 'c' ? q.r : Math.hypot(q.hw, q.hd))), q = [];
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const m = j * n.nx + i; if (n.ok[m]) { if (n.open[m]) q.push(m); continue; } const o = { x: n.x0 + i * CELL, z: n.z0 + j * CELL, hit: 0 }, x = o.x, z = o.z; collide(near_, o, .52); if (Math.hypot(o.x - x, o.z - z) < .02) n.ok[m] = 1; }
@@ -1098,7 +1102,7 @@ async function boot() {
   try {
     if (!window.THREE) throw new Error('The 3D library did not load. Check the connection and open the page again.'); await tell('Lighting the candles', .03); renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance', stencil: false }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.outputColorSpace = T.LinearSRGBColorSpace; $('view').addEventListener('webglcontextlost', e => { e.preventDefault(); G.run = false; $('hud').classList.remove('on'); $('title').hidden = false; $('start').hidden = true; $('loading').hidden = false; $('load').hidden = true; $('loadmsg').textContent = 'The phone ran short of memory and dropped the picture. Close other apps, then open the page again.'; }); camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 160); camera.rotation.x = -PITCH; scene = new T.Scene();
     const names = ['Hanging the ornaments', 'Letting the snow settle', 'Setting the tables', 'Stoking the fires', 'Bolting the doors']; Files.tell = f => { bar(.05 + f * .7); $('loadmsg').textContent = names[Math.min(names.length - 1, f * names.length | 0)]; }; const plan = Files.json('stage.json'), behind = plan.then(d => n => n === 'village' ? d.village.cs : d.rooms[+n.slice(4)].cs, () => () => 0), pics = async n => { const a = [`${n}.webp`, `${n}_l.webp`, `${n}_h.webp`, `${n}_e.png`, `${n}_b.webp`].map(f => Files.img(f)); if ((await behind)(n)) a.push(Files.img(`${n}_c.webp`), Files.img(`${n}_ch.webp`)); return Promise.all(a); }; const jobs = [plan, pics('village'), Files.img('fire_big.jpg'), Files.img('fire_torch.jpg')], rj = Array.from({ length: 8 }, (_, i) => pics('room' + i)); const [data, vi, fb, ft] = await Promise.all(jobs), ri = await Promise.all(rj); DATA = data; const snd = Snd.load(); window.KNSND = snd;
-    await tell('Waking Krampus', .8); await makeTextures(); makeMaterials(); await VR.breath(); makeFigureParts(); await tell('Waking Krampus', .88); await VR.breath(); Stamps.init(); await VR.breath(); Bodies.init(); await VR.breath(); Post.init(); await VR.breath(); openPlaces(); await VR.breath(); village.img = vi; rooms.forEach((r, i) => r.img = ri[i]); Stage.init(); await VR.breath(); Bits.init(); await VR.breath(); fire = new Fire(fb, ft); await VR.breath(); makeAmbience(); await VR.breath(); kr = new Krampus(); await VR.breath(); kr.to(scene); for (const r of [null, ...rooms]) { survey(r); await VR.breath(); } Wreck.init(); for (const r of rooms) { fillRoom(r); await VR.breath(); } resize(); await VR.breath(); place(null); await VR.breath(); K.y = groundH(K.x, K.z); await VR.breath(); populate(); await tell('Waking Krampus', .95);
+    await tell('Waking Krampus', .8); await makeTextures(); makeMaterials(); await VR.breath(); await VR.slowly(makeFigureParts_); makeFigureParts(); await tell('Waking Krampus', .88); await VR.breath(); Stamps.init(); await VR.breath(); Bodies.init(); await VR.breath(); Post.init(); await VR.breath(); openPlaces(); await VR.breath(); village.img = vi; rooms.forEach((r, i) => r.img = ri[i]); await VR.slowly(VkN.slow); Stage.init(); await VR.breath(); Bits.init(); await VR.breath(); fire = new Fire(fb, ft); await VR.breath(); makeAmbience(); await VR.breath(); kr = new Krampus(); await VR.breath(); kr.to(scene); for (const r of [null, ...rooms]) { await VR.slowly(survey_, r); survey(r); await VR.breath(); } Wreck.init(); for (const r of rooms) { fillRoom(r); await VR.breath(); } resize(); await VR.breath(); place(null); await VR.breath(); K.y = groundH(K.x, K.z); await VR.breath(); populate(); await tell('Waking Krampus', .95);
     G.mode = 'title'; if (!window.KNTEST) { const f = new Foe('torch', 0, 0); for (const r of [rooms[0], null]) { place(r); step(.001); draw(.001); } f.b.root.removeFromParent(); for (const q of foes) q.b.root.removeFromParent(); foes = []; const L = hang(new Body(0).root, 0, V(), V(), {}); loose.pop(); scene.add(L.o); Bodies.stamp(village, L.o, 1.5); Bodies.clear(village); rooms.forEach(r => r.kids.forEach(k => k.st = 'play')); populate(); await Promise.race([snd, new Promise(r => setTimeout(r, 9000))]); } // draw everything once, so nothing has to be prepared mid-fight
     $('title').classList.remove('boot'); $('loading').hidden = true; $('start').hidden = false; howTo(); if (!PHONE) $('start').focus({ preventScroll: true }); if (hud.saved) $('start').textContent = 'Back to the night'; if (!window.KNTEST) requestAnimationFrame(t => { lastT = t; frame(t); }); G.ready = true;
   } catch (e) { $('loadmsg').textContent = /WebGL/i.test(e.message) ? 'This browser could not start 3D graphics. Try another browser or turn on hardware acceleration.' : e.message; $('load').hidden = true; console.error(e); }
@@ -2389,14 +2393,16 @@ const VkN = { dark: .86, lamps: [], parts: [], root: null, near: null,
     /* snow in lamp light stays snow: cream to soft gold where it is bright, blue-grey where the light runs out, never the brown of dim orange */
     + 'vec3 vknSnow(vec3 c, float k) { float l = dot(c, vec3(.30, .59, .11)), b = smoothstep(.015, .22, l); return mix(c, l * mix(vec3(.80, .93, 1.24), vec3(1.10, 1.0, .82), b) * (1. + .22 * b), k * mix(.86, .56, b)); } '
     + 'float vknLit(vec4 v, vec3 N) { return max(dot(N, v.xyz), 0.) * .82 + v.w * .16; } float vknShine(vec4 v, vec3 N, vec3 E, float p) { float l = length(v.xyz); return l < .001 ? 0. : l * pow(max(dot(N, normalize(v.xyz / l + E)), 0.), p); }\n',
-  volume() {
+  /* in steps for a headset on its own (VR.slowly, asked for by build.py), in one go for everybody else */
+  slow: { gen: () => VkN.volumeG(), done: null }, volume() { if (this.slow.done) { this.slow.done = null; return; } for (const _ of this.volumeG()); },
+  * volumeG() {
     const X = 108, Y = 11, Z = 90, st = .5, x0 = -27, y0 = 0, z0 = -25, D = new Float32Array(X * Y * Z * 4), L = this.lamps = DATA.village.lamps.map(l => ({ x: l[0], y: l[1], z: l[2], k: l[3], r: l[4] })); const H = village.houses.map(h => ({ x: h.x, z: h.z, c: Math.cos(h.r), s: Math.sin(h.r), w: h.w / 2 - .35, d: h.d / 2 - .35 }));
     /* does the way from a to b lead through a house? */
     const shut = (h, ax, az, bx, bz) => { const f = (x, z) => [(x - h.x) * h.c - (z - h.z) * h.s, (x - h.x) * h.s + (z - h.z) * h.c], a = f(ax, az), b = f(bx, bz); let t0 = 0, t1 = 1; for (const [p, d, m] of [[a[0], b[0] - a[0], h.w], [a[1], b[1] - a[1], h.d]]) { if (Math.abs(d) < 1e-6) { if (Math.abs(p) > m) return false; continue; } let u = (-m - p) / d, v = (m - p) / d; if (u > v) { const q = u; u = v; v = q; } t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 >= t1) return false; } return true; };
-    for (const l of L) { const R_ = l.r * 1.15, near_ = H.filter(h => Math.hypot(h.x - l.x, h.z - l.z) < R_ + 5), i0 = Math.max(0, Math.ceil((l.x - R_ - x0) / st)), i1 = Math.min(X - 1, Math.floor((l.x + R_ - x0) / st)), k0 = Math.max(0, Math.ceil((l.z - R_ - z0) / st)), k1 = Math.min(Z - 1, Math.floor((l.z + R_ - z0) / st));
+    for (const l of L) { yield; const R_ = l.r * 1.15, near_ = H.filter(h => Math.hypot(h.x - l.x, h.z - l.z) < R_ + 5), i0 = Math.max(0, Math.ceil((l.x - R_ - x0) / st)), i1 = Math.min(X - 1, Math.floor((l.x + R_ - x0) / st)), k0 = Math.max(0, Math.ceil((l.z - R_ - z0) / st)), k1 = Math.min(Z - 1, Math.floor((l.z + R_ - z0) / st));
       for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) { const dx = l.x - x0 - i * st, dz = l.z - z0 - k * st, h2 = dx * dx + dz * dz; if (h2 > R_ * R_) continue; if (near_.some(h => shut(h, l.x, l.z, x0 + i * st, z0 + k * st))) continue;
         for (let j = 0; j < Y; j++) { const dy = l.y - y0 - j * st, q = h2 + dy * dy, w = 1 - q / (R_ * R_); if (w <= 0) continue; const d = Math.sqrt(q + .02), a = l.k * w * w / (1 + q * .85), o = (k * X * Y + j * X + i) * 4; D[o] += dx / d * a; D[o + 1] += dy / d * a; D[o + 2] += dz / d * a; D[o + 3] += a; } } }
-    const F = new Uint16Array(D.length); for (let i = 0; i < D.length; i++) F[i] = D[i] ? T.DataUtils.toHalfFloat(D[i]) : 0; const t = new T.Data3DTexture(F, X, Y, Z); t.format = T.RGBAFormat; t.type = T.HalfFloatType; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = t.wrapT = t.wrapR = T.ClampToEdgeWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
+    const F = new Uint16Array(D.length); for (let i = 0; i < D.length; i++) { if (i % 60000 === 0) yield; F[i] = D[i] ? T.DataUtils.toHalfFloat(D[i]) : 0; } const t = new T.Data3DTexture(F, X, Y, Z); t.format = T.RGBAFormat; t.type = T.HalfFloatType; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = t.wrapT = t.wrapR = T.ClampToEdgeWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
     this.u.uNV.value = t; const S = [X, Y, Z]; this.u.uNS.value.set(1 / (X * st), 1 / (Y * st), 1 / (Z * st)); this.u.uNR.value.set(x0 - st / 2, y0 - st / 2, z0 - st / 2); return S;
   },
   /* how dark it is this moment: not in a room, and dawn takes it away */
@@ -4402,6 +4408,35 @@ if (vkYou.on) {
   vkFirst.early.push(w => { if (w === 'out') setup(); return []; });
 }
 
+/* ---------- What a headset on its own does differently while the village is packed ---------- */
+if (VR.light()) {
+  vkFirst.lean = () => VR.leanPics(Object.values(TX));   /* painted once, never again */
+  /* a picture goes to the chip and is packed there without the page waiting for an answer (squeeze.soon in 11_squeeze.js) */
+  vkUpload = async t => { const im = t.image, w = im.width, h = im.height; t.needsUpdate = true; renderer.initTexture(t); await VR.breath(); if (t.vk.o.pic && VR.squeeze) await VR.squeeze.soon(t); if (t.vk.rec.blob !== undefined) { if (im.close) im.close(); t.image = { width: w, height: h }; } t.vk = null; return w * h; };
+
+  /* --- the people ---
+     Closing the needless edges of every arm, coat and hat (vkFewer) is the longest work in the whole village: it stood in the way for
+     seconds when Krampus and the first villagers were made, and once more for every new face in the middle of the night. So a body is put
+     together from its full parts first. The parts are made lighter here, one after the other with a breath between, for all twelve
+     villagers and whatever they carry, and then each body gets its lighter skin */
+  const few0 = vkFewer, all = [], redo = [], made = new WeakMap(); let late = null;
+  vkFewer = (g, err) => late && !VkFew.has(g.uuid + err) ? (late.push(g), g) : few0(g, err);
+  { const R0 = VkRig; VkRig = class extends R0 { constructor(key, meshes, mat, o = {}) { const was = late, mine = late = vkS.ready ? null : []; super(key, meshes, mat, o); late = was; if (key && !made.has(this.m.geometry)) made.set(this.m.geometry, meshes.map(m => m.geometry)); if (!vkS.ready) all.push(this); if (mine && mine.length) redo.push({ r: this, key, meshes, o }); } }; }
+  /* a villager far off: his parts on a coarse grid. zz_light.js asks for it */
+  vkS.far = g => {
+    const L = made.get(g); if (!L) return null; const R_ = L.map(q => vkThin(q, .085)); let nv = 0, ni = 0; for (const r of R_) { nv += r.n; ni += r.i.length; } const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), A = new Float32Array(nv * 2), B = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4), I = new Uint16Array(ni); let v = 0, i = 0;
+    R_.forEach((r, b) => { P.set(r.p, v * 3); N.set(r.q, v * 3); C.set(r.c, v * 3); A.set(r.k, v * 2); for (let q = 0; q < r.n; q++) { B[(v + q) * 4] = b; W[(v + q) * 4] = 255; } for (const x of r.i) I[i++] = v + x; v += r.n; });
+    const h = new T.BufferGeometry(), at = (k, a, s, n) => h.setAttribute(k, new T.BufferAttribute(a, s, n)); at('position', P, 3); at('normal', N, 3); at('color', C, 3); at('aK', A, 2); at('skinIndex', B, 4); at('skinWeight', W, 4, true); h.setIndex(new T.BufferAttribute(I, 1)); return h;
+  };
+  vkFirst.ready = async () => {
+    let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 4) { await VR.breath(); t0 = performance.now(); } };
+    for (const P of PARTS.people) for (const k of ['hips', 'torso', 'head', 'upA', 'foA', 'thigh', 'shin']) { const g = P[k]; if (!g) continue; few0(g, k === 'head' ? .024 : .032); await rest(); vkThin(g, .11); vkThin(g, .085); await rest(); vkLean(g); await rest(); }
+    for (const k of ['mouth', 'fork', 'torch', 'axe', 'lamp', 'stump']) { const g = PARTS[k]; if (!g) continue; few0(g, k === 'mouth' ? .024 : .032); await rest(); vkThin(g, .11); vkThin(g, .085); vkLean(g); await rest(); }
+    for (const q of redo) { const L = []; for (let i = 0; i < q.meshes.length; i++) { const m = q.meshes[i], c = q.o.few && q.o.few(m, i); L.push(c ? few0(m.geometry, c) : m.geometry); await rest(); } const old = q.r.m.geometry, g = vkMerge(L, q.o.extra); if (q.key) { VkSkins.set(q.key, g); made.set(g, q.meshes.map(m => m.geometry)); } for (const r of all) if (r.m.geometry === old) r.m.geometry = g; old.dispose(); await rest(); }
+    all.length = redo.length = 0;
+  };
+}
+
 /* ---------- Snow in the hand, in the village (18_snowball.js) ----------
    What the snow looks like in this night's light, how his claws hold it, and what the village says to a snowball: roofs and firs let go of their
    snow, things knock and tinkle, a villager looks round, children giggle behind the shutters, Krampus growls at the giant. It is all look and
@@ -4689,6 +4724,25 @@ vec3 sbLit(vec3 P, vec3 N, vec3 C) { return C * (sbMoon(N) * 1.18 + vec3(.014, .
     Object.defineProperty(q, 'geometry', { get: () => m.geometry, set() { }, configurable: true, enumerable: true }); m.add(q); };
 }
 
+/* ---------- A night that was broken off ----------
+   Fliegenpilz keeps the forest by itself. Krampusnacht forgot the night as soon as the chest was shut or the page was closed. The flat
+   game can go on with a night that somebody hands to it (begin0 and hud.saved: the hour, his strength, how many children are left in
+   which house), but nobody ever did. So the night is written down here every few seconds, as vr:krampusnacht-night, and thrown away
+   when it is over. The host asks vkFirst.keep (45_flow.js): has() and tell(), and says before start() whether he wants it back: want. */
+{
+  const NAME = 'krampusnacht-night', HOURS = ['at midnight', 'at one o’clock', 'at two o’clock', 'at three o’clock', 'at four o’clock', 'at five o’clock'], NUM = 'no,one,two,three,four,five,six,seven,eight,nine,ten,eleven,twelve,thirteen,fourteen,fifteen,sixteen'.split(','); let since = 0;
+  const read = () => { try { const s = JSON.parse(localStorage.getItem(NAME) || 'null'), whole = n => Number.isInteger(n) && n >= 0; if (s && s.t > 3 && s.t < NIGHT - 5 && s.hp > 0 && whole(s.kills) && Array.isArray(s.kids) && s.kids.length === rooms.length && s.kids.every(whole) && s.kids.some(n => n)) return s; } catch (e) { } return null; };
+  const drop = () => { try { localStorage.removeItem(NAME); } catch (e) { } };
+  const left = () => rooms.map(r => { let n = 0; for (const k of r.kids) if (k.st !== 'gone') n++; return n; });
+  const write = () => { if (G.mode !== 'play' && G.mode !== 'pause' || G.hp <= 0 || !(G.t > 8 || G.kids)) return; since = 0; try { localStorage.setItem(NAME, JSON.stringify({ t: Math.round(G.t * 10) / 10, hp: Math.max(1, Math.round(G.hp)), kills: G.kills, kids: left() })); } catch (e) { } };
+  const keep = vkFirst.keep = { want: 0, fresh: 0, has: () => !!read(), tell() { const s = read(); if (!s) return ''; const n = KIDS_TOTAL - s.kids.reduce((a, b) => a + b, 0); return `You left ${HOURS[Math.min(5, Math.floor(s.t / NIGHT * 6))]}, with ${NUM[n] || n} ${n === 1 ? 'child' : 'children'} in the sack`; } };
+  { const f0 = begin0; begin0 = () => { if (G.mode !== 'title') return; const s = keep.want ? read() : null; keep.want = 0; if (!s) drop(); hud.saved = s; f0(); if (s) say('The night goes on', `${KIDS_TOTAL - G.kids} still out there`); }; }
+  { const f0 = finish; finish = kind => { drop(); f0(kind); }; }
+  { const f0 = pause; pause = () => { f0(); write(); }; }
+  { const f0 = quit; quit = () => { write(); f0(); }; }
+  { const f0 = step; step = dt => { f0(dt); if ((since += dt) > 4) { since = 0; write(); } }; }
+}
+
 /* The giant's lantern (14_lamp.js) burns all night and fades as the morning comes */
 vkFirst.lamp = () => G.room ? .8 : clamp(1 - Post.fin.uniforms.uDawn.value * 1.4);
 
@@ -4721,7 +4775,7 @@ vkFirst.lamp = () => G.room ? .8 : clamp(1 - Post.fin.uniforms.uDawn.value * 1.4
   };
 
   /* --- the people. After a long night there are dozens: those behind him are left out, those farther off have a third of the corners, and only near ones throw a shadow --- */
-  const far = new Map(), light = g => { let h = far.get(g); if (!h) { h = VR.fewer(g, .085, 'skinIndex'); h.boundingSphere = g.boundingSphere; far.set(g, h); } return h; }; let swapped = false;
+  const far = new Map(), light = g => { let h = far.get(g); if (!h) { h = vkS.far && vkS.far(g) || VR.fewer(g, .085, 'skinIndex'); h.boundingSphere = g.boundingSphere; far.set(g, h); } return h; }; let swapped = false;
   const figs0 = vkFigures; vkFigures = () => {
     figs0(); if (!open()) { if (swapped) { swapped = false; for (const r of VkFigs.values()) if (r.full) r.m.geometry = r.full; } return; } swapped = true; const e = VR.me.eye;
     for (const [f, r] of VkFigs) { if (!r.m.visible) continue; const M_ = f.b.root.matrixWorld.elements, d = Math.hypot(M_[12] - e.x, M_[14] - e.z), full = r.full || (r.full = r.m.geometry), want = d > 7.5 ? light(full) : full; if (r.m.geometry !== want) r.m.geometry = want; r.m.visible = d < 46 && sees(M_[12], M_[13] + .9, M_[14], 1.6); if (r.c) r.c.visible = d < 9; }
