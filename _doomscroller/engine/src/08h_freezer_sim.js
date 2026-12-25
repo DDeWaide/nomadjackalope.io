@@ -47,7 +47,7 @@ function stepFreezer(lv, st, inp, dt, def) {
   const t0 = b.t;
   b.t += dt;
   if (b.state === 'down') { stepFreezerDown(st, b, p, t0, dt); return; }
-  stepFreezerAir(st, b, dt);
+  stepFreezerAir(st, b, dt, (lv.toss || TOSS).g);
   if (b.hp < b.was) { b.was = b.hp; frzGo(b, 'hurt'); }                       // damageBoss made it idle: first it has to take that in
   const ph = b.ph, f = [1, 1.12, 1.24][ph];
 
@@ -153,9 +153,15 @@ function frzShake(st, b, p, ph, f) {
   return last + 0.42 + 0.5;
 }
 // Whatever is in the air already: words sink to their lane, icicles let go, peas thaw.
-function stepFreezerAir(st, b, dt) {
+function stepFreezerAir(st, b, dt, g) {
   for (let i = 0; i < st.shots.length; i++) {
     const s = st.shots[i];
+    if (s.type === 'paper' && !s.aim) {                              // NOW means now: with the lid stuck open his arm reaches it from the far wall too
+      s.aim = 1;
+      const dx = b.x - s.x, T = Math.abs(dx) / 210;
+      if (b.state === 'dizzy' && dx * s.vx > 0 && Math.abs(dx) > 62) { s.vx = dx / T; s.vy = (b.y - FRZ_H * 0.7 - s.y) / T - g * T / 2; }
+      continue;
+    }
     if (s.lane !== undefined) s.y += clamp(s.lane - s.y, -165 * dt, 165 * dt);
     else if (s.type === 'icicle') {
       if (s.wait > 0) { s.wait -= dt; if (s.wait <= 0) { s.y = FRZ_ROOF; emit(st, 'letgo', s.x, s.y); } continue; }

@@ -352,7 +352,7 @@ SignalScene.prototype.drawPanel = function (g) {
   R(g, x, y + 13, w, 1, T.soft);
   if (lk && !nt && !st.done) R(g, x, y + 13, Math.round(w * Math.min(1, lk.clear / SIG_READ)), 2, lk.clear >= SIG_READ ? GOLD : T.trace);
   if (st.done) { lines.forEach((l, i) => txt(g, l, q[0] + q[2] / 2, y + 28 + i * 26, 'head', maBlink(3) ? '#ffffff' : T.fg, { align: 'c' })); g.restore(); return; }
-  const lh = lines.length > 5 ? 15 : 17, n = lines.join('').length, upto = Math.floor(n * red), ty = y + 20;
+  const lh = lines.length > 4 ? 14 : (lines.length > 3 ? 15 : 17), n = lines.join('').length, upto = Math.floor(n * red), ty = y + 20;
   let seen = 0;
   lines.forEach((l, i) => {                                            // struck twice so thin type holds on a small screen; his own words turn to red marker, letter by letter
     const c = clamp(upto - seen, 0, l.length);
