@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'c688ccd1', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'ed09fbe3', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -1200,7 +1200,7 @@ tone.dice = s => { let a = (s * 2654435761) >>> 0; return (lo = 1, hi) => { a = 
   const add = (y, x, k = 1, at = 0) => { const o = at * SR | 0; for (let i = 0; i < x.length && i + o < y.length; i++) y[i + o] += x[i] * k; return y; };
 
   /* --- what goes on and on: played with changing speed and colour, so that nobody hears where it begins again --- */
-  H.noise = [2, i => { const R = tone.dice(11 + i), y = T(10.7 + i * 1.9); let a = 0, b = 0, c = 0; for (let j = 0; j < y.length; j++) { const w = R(-1, 1); a = .99765 * a + w * .0990460; b = .96300 * b + w * .2965164; c = .57000 * c + w * 1.0526913; y[j] = a + b + c + w * .1848; } return level(ring(y, SR * .3 | 0), .2); }];
+  H.noise = [2, i => { const R = tone.dice(11 + i), y = T(10.7 + i * 1.9); let a = 0, b = 0, c = 0; for (let j = 0; j < y.length; j++) { const w = R(-1, 1); a = .99765 * a + w * .0990460; b = .96300 * b + w * .2965164; c = .57000 * c + w * 1.0526913; y[j] = a + b + c + w * .1848; } for (let k = 0; k < 2; k++) { let s = 0; for (let j = 0; j < y.length; j++) { s += (y[j] - s) * .0165; y[j] -= s; } } /* nothing below what an ear in the open would notice */ return level(ring(y, SR * .3 | 0), .2); }];
   /* dry flakes that settle by the thousand */
   H.hush = [1, () => { const R = tone.dice(21), y = T(8.3); for (let j = 0; j < 9500; j++) { const a = Math.pow(R(), 5); hit(y, R(8.2), R(3600, 9500), R(.0004, .0017), a * .6 + .03, R(6)); } return level(ring(y, SR * .2 | 0), .06); }];
   /* leaves: whole twigs of them at a time, dry and light */
@@ -1417,9 +1417,9 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
     windOn() { this.W = [0, 1, 2].map(i => { const P = this.fix(0, 0, 0, { ref: 1e9 }); return { P, V: this.voice(P, i < 2 ? 'lowpass' : 'bandpass', { take: i, rate: [1, .87, 1.06][i], hz: 300, q: [.6, .6, 2][i] }) }; }); this.flute = this.voice(this.W[2].P, 'bandpass', { take: 1, rate: 1.21, hz: 600, q: 14 }); }
     /* k: how much of it there is. high: 0 at the foot of a wall, 1 over the roofs. dull: 0 outside, 1 behind walls. put(W): sets the three places by hand */
     windStep(t, k, high, dull = 0, put) {
-      const W = this.W, A = this.air, e = this.eye, R_ = 14 * this.u, a = ears.gust(t), b = ears.gust(t - 1.3), h = ears.gust(t - .6), from = A.from = .6 + 1.1 * (slow(t / 47, 9) - .5); A.wind = a * k; if (!W) return;
+      const W = this.W, A = this.air, e = this.eye, R_ = 14 * this.u, a = ears.gust(t), b = ears.gust(t - 1.3), h = ears.gust(t - .6), from = A.from = .6 + 1.1 * (slow(t / 47, 9) - .5); A.wind = a * (k > 0 ? 1 - .8 * dull : 0); if (!W) return;
       if (put) put(W); else for (let i = 0; i < 3; i++) { const P = W[i].P, q = from + [0, 2.5, .5][i], y = i === 0 ? .12 : i === 1 ? .05 : .30 + 1.1 * (1 - high); P.x = e.x + Math.sin(q) * R_; P.z = e.z + Math.cos(q) * R_; P.y = e.y + y * R_; }
-      const L = k * (1 - .55 * dull), D = 1 - .5 * dull; W[0].V.set(L * (.10 + .62 * a * a + .10 * high), (190 + 620 * a) * D); W[1].V.set(L * (.08 + .50 * b * b + .08 * high), (170 + 480 * b) * D); W[2].V.set(L * (1 - dull) * (.05 + .40 * h) * (.35 + .65 * high), 520 + 780 * h, .8 + .8 * h); this.flute.set(L * (1 - dull) * Math.max(0, h - .45) * .55 * (.3 + .7 * high), 470 + 420 * h + 60 * Math.sin(t * .7), 14);
+      const L = k * (1 - .55 * dull), D = 1 - .5 * dull; W[0].V.set(L * (.05 + .66 * a * a + .07 * high), (230 + 640 * a) * D); W[1].V.set(L * (.04 + .54 * b * b + .06 * high), (210 + 500 * b) * D); W[2].V.set(L * (1 - dull) * (.05 + .40 * h) * (.35 + .65 * high), 520 + 780 * h, .8 + .8 * h); this.flute.set(L * (1 - dull) * Math.max(0, h - .45) * .55 * (.3 + .7 * high), 470 + 420 * h + 60 * Math.sin(t * .7), 14);
     }
 
     /* --- god mode: the lantern in his free hand (14_lamp.js). Its ring creaks once in every hard swing, and the flame flutters in the draught --- */

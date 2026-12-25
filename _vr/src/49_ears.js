@@ -108,9 +108,9 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
     windOn() { this.W = [0, 1, 2].map(i => { const P = this.fix(0, 0, 0, { ref: 1e9 }); return { P, V: this.voice(P, i < 2 ? 'lowpass' : 'bandpass', { take: i, rate: [1, .87, 1.06][i], hz: 300, q: [.6, .6, 2][i] }) }; }); this.flute = this.voice(this.W[2].P, 'bandpass', { take: 1, rate: 1.21, hz: 600, q: 14 }); }
     /* k: how much of it there is. high: 0 at the foot of a wall, 1 over the roofs. dull: 0 outside, 1 behind walls. put(W): sets the three places by hand */
     windStep(t, k, high, dull = 0, put) {
-      const W = this.W, A = this.air, e = this.eye, R_ = 14 * this.u, a = ears.gust(t), b = ears.gust(t - 1.3), h = ears.gust(t - .6), from = A.from = .6 + 1.1 * (slow(t / 47, 9) - .5); A.wind = a * k; if (!W) return;
+      const W = this.W, A = this.air, e = this.eye, R_ = 14 * this.u, a = ears.gust(t), b = ears.gust(t - 1.3), h = ears.gust(t - .6), from = A.from = .6 + 1.1 * (slow(t / 47, 9) - .5); A.wind = a * (k > 0 ? 1 - .8 * dull : 0); if (!W) return;
       if (put) put(W); else for (let i = 0; i < 3; i++) { const P = W[i].P, q = from + [0, 2.5, .5][i], y = i === 0 ? .12 : i === 1 ? .05 : .30 + 1.1 * (1 - high); P.x = e.x + Math.sin(q) * R_; P.z = e.z + Math.cos(q) * R_; P.y = e.y + y * R_; }
-      const L = k * (1 - .55 * dull), D = 1 - .5 * dull; W[0].V.set(L * (.10 + .62 * a * a + .10 * high), (190 + 620 * a) * D); W[1].V.set(L * (.08 + .50 * b * b + .08 * high), (170 + 480 * b) * D); W[2].V.set(L * (1 - dull) * (.05 + .40 * h) * (.35 + .65 * high), 520 + 780 * h, .8 + .8 * h); this.flute.set(L * (1 - dull) * Math.max(0, h - .45) * .55 * (.3 + .7 * high), 470 + 420 * h + 60 * Math.sin(t * .7), 14);
+      const L = k * (1 - .55 * dull), D = 1 - .5 * dull; W[0].V.set(L * (.05 + .66 * a * a + .07 * high), (230 + 640 * a) * D); W[1].V.set(L * (.04 + .54 * b * b + .06 * high), (210 + 500 * b) * D); W[2].V.set(L * (1 - dull) * (.05 + .40 * h) * (.35 + .65 * high), 520 + 780 * h, .8 + .8 * h); this.flute.set(L * (1 - dull) * Math.max(0, h - .45) * .55 * (.3 + .7 * high), 470 + 420 * h + 60 * Math.sin(t * .7), 14);
     }
 
     /* --- god mode: the lantern in his free hand (14_lamp.js). Its ring creaks once in every hard swing, and the flame flutters in the draught --- */

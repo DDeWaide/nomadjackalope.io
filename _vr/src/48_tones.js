@@ -19,7 +19,7 @@ tone.dice = s => { let a = (s * 2654435761) >>> 0; return (lo = 1, hi) => { a = 
   const add = (y, x, k = 1, at = 0) => { const o = at * SR | 0; for (let i = 0; i < x.length && i + o < y.length; i++) y[i + o] += x[i] * k; return y; };
 
   /* --- what goes on and on: played with changing speed and colour, so that nobody hears where it begins again --- */
-  H.noise = [2, i => { const R = tone.dice(11 + i), y = T(10.7 + i * 1.9); let a = 0, b = 0, c = 0; for (let j = 0; j < y.length; j++) { const w = R(-1, 1); a = .99765 * a + w * .0990460; b = .96300 * b + w * .2965164; c = .57000 * c + w * 1.0526913; y[j] = a + b + c + w * .1848; } return level(ring(y, SR * .3 | 0), .2); }];
+  H.noise = [2, i => { const R = tone.dice(11 + i), y = T(10.7 + i * 1.9); let a = 0, b = 0, c = 0; for (let j = 0; j < y.length; j++) { const w = R(-1, 1); a = .99765 * a + w * .0990460; b = .96300 * b + w * .2965164; c = .57000 * c + w * 1.0526913; y[j] = a + b + c + w * .1848; } for (let k = 0; k < 2; k++) { let s = 0; for (let j = 0; j < y.length; j++) { s += (y[j] - s) * .0165; y[j] -= s; } } /* nothing below what an ear in the open would notice */ return level(ring(y, SR * .3 | 0), .2); }];
   /* dry flakes that settle by the thousand */
   H.hush = [1, () => { const R = tone.dice(21), y = T(8.3); for (let j = 0; j < 9500; j++) { const a = Math.pow(R(), 5); hit(y, R(8.2), R(3600, 9500), R(.0004, .0017), a * .6 + .03, R(6)); } return level(ring(y, SR * .2 | 0), .06); }];
   /* leaves: whole twigs of them at a time, dry and light */

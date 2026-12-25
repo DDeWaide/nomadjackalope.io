@@ -64,8 +64,8 @@
     /* the ear that is turned into the wind hears more of it, and the other lies in the lee of his head */
     const m = VR.me.yaw, r = sleigh.root.rotation.y, side = Math.sin(m + Math.PI - r); for (let i = 0; i < 2; i++) { const e = E.rush[i], face = clamp(.62 + (i ? 1 : -1) * side * .48, .14, 1.1), k = w * face; if (Math.abs(k - e.v) > .004) { e.v = k; e.g.gain.setTargetAtTime(k, t, .10); e.lp.frequency.setTargetAtTime(420 + 2900 * Math.min(1.2, w) * face, t, .12); } }
   };
-  const teamStep = t => {
-    const T_ = G.team, up = !wood() || G.mode === 'launch'; if (!up || !T_ || T_.length < 6) return; const a = T_[0].root.position, b = T_[1].root.position, c = T_[4].root.position, d = T_[5].root.position; NEAR.set((a.x + b.x) / 2, (a.y + b.y) / 2 + .8, (a.z + b.z) / 2); FAR_.set((c.x + d.x) / 2, (c.y + d.y) / 2 + .8, (c.z + d.z) / 2); if (!E.rich || G.mode === 'title') return;
+  let lean = 0; const teamStep = t => {
+    const T_ = G.team, up = !wood() || G.mode === 'launch'; if (!up || !T_ || T_.length < 6) return; const a = T_[0].root.position, b = T_[1].root.position, c = T_[4].root.position, d = T_[5].root.position; NEAR.set((a.x + b.x) / 2, (a.y + b.y) / 2 + .8, (a.z + b.z) / 2); FAR_.set((c.x + d.x) / 2, (c.y + d.y) / 2 + .8, (c.z + d.z) / 2); if (!E.rich || G.mode === 'title') return; { const s = Math.abs(In.x) > .5 ? Math.sign(In.x) : 0; if (s !== lean) { lean = s; if (s) for (let i = 0; i < 3; i++) E.play(Snd.buf.sfx && bell(), i ? E.near : E.far, dice(.08, .16), dice(.9, 1.1), i * dice(.05, .13)); } }
     for (let i = 0; i < 4; i++) { const q = T_[[0, 1, 4, 5][i]], n = Math.floor(q.phase / TAU); if (n === fly.beat[i]) continue; fly.beat[i] = n; const P = i < 2 ? E.near : E.far, k = clamp(fly.v / 13, .25, 1) * (E.first ? 1 : .7); E.tone('gallop', dice(3) | 0, P, .22 * k * dice(.7, 1), dice(.9, 1.15), dice(.04)); if (dice() < .72) E.play(Snd.buf.sfx && bell(), P, .13 * k * dice(.5, 1.1), dice(.95, 1.12), dice(.10)); }
   };
   /* one of the five recorded harness bells, cut out of the long tape once */
@@ -80,6 +80,8 @@
       /* the herds: a soft snort here and there. At the rail and on the rope they wear bells */
       E.often(5, 13, () => { if (!wood() || G.mode !== 'play') return 5; const L = DEER.list.filter(d => !d.gone && Math.hypot(d.x - K.x, d.z - K.z) < 26); if (!L.length) return 6; const d = L[dice(L.length) | 0], tame = d.st === 'rail' || d.st === 'lead'; cur = spot(d.x, d.y + 1.3, d.z, 2.6, 1, d.root.position, 1.3); curP = null; Snd.clip('sfx', 'grunt_0', { v: dice(.05, .10), rate: dice(1.15, 1.5) }); if (tame) E.play(bell(), curP, .10, dice(.9, 1.1), dice(.3)); cur = curP = null; });
       E.often(3, 8, () => { if (!wood() || !G.deer || !E.rich) return 6; const d = DEER.list.filter(d => d.st === 'rail')[dice(G.deer) | 0]; if (d) E.play(Snd.buf.sfx && bell(), E.take(d.x, d.y + 1.2, d.z, { ref: 2.4 }), dice(.04, .10), dice(.9, 1.1)); });
+      /* the sleigh works in its joints, more when he leans on a rein, and then the team shakes its bells */
+      E.often(2.4, 7, () => { if (wood() && G.mode !== 'launch' || G.mode === 'end' || !E.rich) return 4; const p = sleigh.root.position; E.tone('creak', 3, E.take(p.x, p.y + .5, p.z, { ref: 2, who: p, up: .5 }), dice(.03, .07) * (1 + Math.abs(In.x)), dice(.8, 1.15)); });
     },
     close() { const B = Snd.beds; if (E && E.sneak && B.sneak) { try { B.sneak.disconnect(E.round); } catch (x) { } B.sneak.connect(Snd.bed); E.sneak = 0; } if (E && E.magic) { const m = E.magic; setTimeout(() => m.disconnect(), 3000); } },
     step(e, dt, t) {
@@ -92,7 +94,7 @@
       if (B.sneak && !E.sneak) { E.sneak = 1; try { B.sneak.disconnect(Snd.bed); } catch (x) { } B.sneak.connect(E.round); }
       E.tune.gain.setTargetAtTime(w ? (one ? .80 : .90) * (G.sneak ? .8 : 1) : .86 + .14 * fly.hush, t, .5); if (!E.made) return; E.fireS.set(play ? .40 : 0); if (!E.rich) return;
       /* before the flight begins the wind is in the crowns; up there it is his own */
-      E.windStep(t, play ? (one ? .26 : .32) : !w && !one ? .16 * (1 - fly.hush) : 0, one ? .55 : .9); const g = A.gust(t), h = A.gust(t - 1.3), q = play ? (one ? .20 : .24) : 0; E.leafS[0].set(q * (1 - snow) * (.75 + .5 * g)); E.leafS[1].set(q * .8 * (1 - snow) * (.75 + .5 * h)); E.snowS[0].set(q * 1.1 * snow * (.5 + .8 * g)); E.snowS[1].set(q * .9 * snow * (.5 + .8 * h));
+      E.windStep(t, play ? (one ? .26 : .32) : !w && !one ? .16 * (1 - fly.hush) : 0, one ? .55 : .9); const g = A.gust(t), h = A.gust(t - 1.3), q = play ? (one ? .20 : .24) : 0; E.leafS[0].set(q * (1 - snow) * (.36 + 1.0 * g)); E.leafS[1].set(q * .8 * (1 - snow) * (.36 + 1.0 * h)); E.snowS[0].set(q * 1.1 * snow * (.28 + 1.05 * g)); E.snowS[1].set(q * .9 * snow * (.28 + 1.05 * h));
       E.leaf.set(play ? (1 - snow) * (.05 + .55 * A.gust(t - .4)) : 0); E.hush.set(play ? .05 * sstep(.35, .9, snow) : 0); E.simmer.set(play ? .42 : 0); E.sledS.set(play && G.mode === 'play' && hasSled() && !K.behind ? .50 * clamp(Math.hypot(K.vx, K.vz) / 8) : 0);
       let bd = 1e9, bp = null; const ex = E.eye.x, ez = E.eye.z; if (play) for (let i = 0; i < streamPts.length; i++) { const p = streamPts[i], d = (p.x - ex) * (p.x - ex) + (p.z - ez) * (p.z - ez); if (d < bd) { bd = d; bp = p; } } if (bp) { BROOK.x += (bp.x - BROOK.x) * .35; BROOK.z += (bp.z - BROOK.z) * .35; BROOK.y = groundH(bp.x, bp.z); } E.water.set(play ? .85 * (1 - sstep(.45, .8, snow)) : 0);
       for (const r of E.rush) { const k = !w || G.mode === 'launch' ? 1 : 0; r.s.set(k * .42); r.n.set(k * .55, 520 + 500 * Math.min(1.3, fly.w)); r.lo.set(k * .62, 90 + 60 * fly.w); r.f.set(k * 2.4); }
