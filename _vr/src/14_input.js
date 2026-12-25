@@ -11,7 +11,7 @@ const boxHit = (o, d) => {
 };
 const hands = [0, 1].map(() => ({ src: null, on: false, m: new M4(), p: new V3(), d: new V3(0, 0, -1), was: {}, g: new THREE.Group(), side: '' }));
 const flatIn = { keys: {}, x: .5, y: .5, down: 0, click: 0, alt: 0, drag: null };
-let aimHand = 1; const ray0 = { o: new V3(), d: new V3() }, rayW = { o: new V3(), d: new V3() };
+let aimHand = 1, aimWant = 1; const ray0 = { o: new V3(), d: new V3() }, rayW = { o: new V3(), d: new V3() };
 
 /* the pointer: a birch wand with a brass tip, and a thread of light to what it touches */
 const wandMat = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color() } }, vertexShader: 'attribute vec3 color; varying vec3 vC, vN, vV; void main(){ vC = color; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying vec3 vC, vN, vV; void main(){ vec3 n = normalize(vN); float d = .34 + .5 * max(dot(n, normalize(vec3(.4, .8, .5))), 0.) + .25 * max(n.x, 0.); float s = pow(max(dot(reflect(-normalize(vV), n), normalize(vec3(.3, .75, .55))), 0.), 24.); gl_FragColor = vec4(vC * d + vec3(1., .82, .5) * s * step(.5, vC.r) * .6, 1.); }' });
@@ -28,6 +28,7 @@ hands.forEach(h => { h.g.add(makeWand()); h.g.visible = false; h.g.matrixAutoUpd
 
 VR.buzz = (k = .5, ms = 40, all = false) => { for (const h of hands) { if (!h.src || !h.src.gamepad || (!all && h !== hands[aimHand])) continue; const a = h.src.gamepad.hapticActuators; if (a && a[0] && a[0].pulse) try { a[0].pulse(Math.min(1, k), ms); } catch (e) { } } };
 
+VR.buzzHand = (i, k = .5, ms = 40) => { const h = hands[i], a = h && h.on && h.src && h.src.gamepad && h.src.gamepad.hapticActuators; if (a && a[0] && a[0].pulse) try { a[0].pulse(Math.min(1, k), ms); } catch (e) { } };
 const edge = (h, k, v) => { const w = h.was[k]; h.was[k] = v; return v && !w; };
 VR.input = (dt, xf) => {
   inp.mx = inp.mz = 0; inp.act = inp.act2 = inp.pick = inp.pause = 0; inp.actHeld = inp.act2Held = 0; inp.ray = null; let trig = 0, ray = null, grips = 0, rs = [0, 0], ls = [0, 0];
@@ -38,10 +39,10 @@ VR.input = (dt, xf) => {
       h.m.fromArray(pose.transform.matrix).premultiply(xrToRig); h.p.setFromMatrixPosition(h.m); h.d.set(0, 0, -1).transformDirection(h.m); h.g.matrix.copy(h.m); h.g.matrixWorldNeedsUpdate = true;
       const h3 = hand3[hands.indexOf(h)], gs = s.gripSpace && xf.getPose(s.gripSpace, ref); if (gs) _m3.fromArray(gs.transform.matrix).premultiply(xrToRig); else _m3.copy(h.m); _m3.decompose(h3.rp, h3.rq, _v1); h3.ro.copy(h.p); h3.rd.copy(h.d); { const G = s.gamepad, b = k => !!(G && G.buttons[k] && (G.buttons[k].value > .55 || G.buttons[k].pressed)); VR.hold3(h3, true, dt, b(0), s.hand ? b(0) : b(1)); h3.seen = VR.frameN; }
       const gp = s.gamepad; if (!gp) return; const b = k => (gp.buttons[k] ? gp.buttons[k].value > .55 || gp.buttons[k].pressed : false), ax = gp.axes.length > 3 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0] || 0, gp.axes[1] || 0], me = hands.indexOf(h);
-      if (h === hands[0]) ls = ax; else rs = ax; /* bare hands have one button, the pinch: the right one is the trigger, the left one the grip */ const bare = !!s.hand && me === 0 && list.length > 1, t = !bare && b(0), g = bare ? b(0) : b(1); if (edge(h, 't', t)) { aimHand = me; trig = 1; } if (t) inp.actHeld = 1; if (edge(h, 'g', g)) inp.act2 = 1; if (g) { inp.act2Held = 1; grips++; }
+      if (h === hands[0]) ls = ax; else rs = ax; /* bare hands have one button, the pinch: the right one is the trigger, the left one the grip */ const bare = !!s.hand && me === 0 && list.length > 1, t = !bare && b(0), g = bare ? b(0) : b(1); if (edge(h, 't', t)) { aimHand = aimWant = me; trig = 1; } if (t) inp.actHeld = 1; if (edge(h, 'g', g)) inp.act2 = 1; if (g) { inp.act2Held = 1; grips++; }
       if (edge(h, 'a', b(4))) inp.act = 1; if (b(4)) inp.actHeld = 1; if (edge(h, 'b', b(5))) inp.pause = 1; if (edge(h, 's', b(3))) VR.on && VR.on('stick', me);
     });
-    if (!hands[aimHand].on) aimHand = hands[1].on ? 1 : 0; const h = hands[aimHand]; if (h.on) ray = { o: h.p, d: h.d };
+    /* a controller that was lost and is found again points again */ if (hands[aimWant].on) aimHand = aimWant; else if (!hands[aimHand].on) aimHand = hands[1].on ? 1 : 0; const h = hands[aimHand]; if (h.on) ray = { o: h.p, d: h.d };
     hand3.forEach(q => { if (q.on && q.seen !== VR.frameN) VR.hold3(q, false, dt, 0, 0); }); hands.forEach(q => { q.g.visible = q.on && (!VR.im || VR.persp === 'god' || ui.menuOn); }); const pick = VR.im && hands[0].on ? ls : Math.hypot(...ls) > Math.hypot(...rs) ? ls : rs, l = Math.hypot(...pick), dz = .16; inp.both = grips > 1 && !VR.im; inp.ls = ls; inp.rs = rs;
     if (!inp.both && l > dz) { const k = Math.min(1, (l - dz) / (1 - dz)) / l; inp.mx = pick[0] * k; inp.mz = pick[1] * k; }
   } else {
@@ -53,7 +54,7 @@ VR.input = (dt, xf) => {
   /* what the pointer touches: a panel first, then the miniature's ground */
   let far = 1.4, over = null; if (ray) { over = VR.uiHit ? VR.uiHit(ray, trig) : null; if (over) far = over.t; else if (VR.stage && VR.persp !== 'first') { const t = boxHit(ray.o, ray.d); if (t) { far = t; inp.ray = rayW; rayW.o.copy(ray.o).applyMatrix4(VR.toWorld); rayW.d.copy(ray.d).transformDirection(VR.toWorld); } } }
   if (trig && !over) { if (inp.ray && Math.hypot(inp.mx, inp.mz) < .1) inp.pick = 1; else inp.act = 1; } if (over) { inp.act = inp.pick = 0; }
-  const show = xf && ray && (over || inp.ray); beam.visible = bead.visible = !!show; if (show) { const h = hands[aimHand]; beam.matrixAutoUpdate = false; beam.matrix.copy(h.m).scale(_s.set(1, 1, far)); beam.matrixWorldNeedsUpdate = true; bead.position.copy(ray.o).addScaledVector(ray.d, far); const on = !!(over || (inp.ray && inp.on)); bead.scale.setScalar(on && !over ? 2.3 : 1); beam.material.uniforms.uA.value = on ? .95 : .5; if (on && !beadOn.v && !over) VR.buzz(.16, 14); beadOn.v = on; }
+  const show = xf && ray && (over || inp.ray); beam.visible = bead.visible = !!show; if (show) { const h = hands[aimHand]; beam.matrixAutoUpdate = false; bead.position.copy(ray.o).addScaledVector(ray.d, far); if (h.stick && h.stick.visible) { /* the thread starts at the tip of the giant's stick */ _b.copy(STICK.tip).applyMatrix4(h.m); _a.copy(bead.position).sub(_b); const l = _a.length(); if (far < STICK.long + .06) beam.visible = false; else beam.matrix.compose(_b, _q.setFromUnitVectors(_v1.set(0, 0, -1), _a.divideScalar(l)), _s.set(1, 1, l)); } else beam.matrix.copy(h.m).scale(_s.set(1, 1, far)); beam.matrixWorldNeedsUpdate = true; const on = !!(over || (inp.ray && inp.on)); bead.scale.setScalar(on && !over ? 2.3 : 1); beam.material.uniforms.uA.value = on ? .95 : .5; if (on && !beadOn.v && !over) VR.buzz(.16, 14); beadOn.v = on; }
   if (inp.both && xf) VR.arrange && VR.arrange(dt, ls, rs); else if (VR.arranging) VR.arrange && VR.arrange(0, null, null);
   inp.on = false; if (VR.mode === 'play' && VR.cur && !inp.both) { if (VR.im) VR.viewInput(inp, dt, ls, rs); else VR.cur.input(inp); } if (inp.pause) VR.on && VR.on('pause');
 };

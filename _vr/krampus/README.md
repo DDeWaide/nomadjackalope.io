@@ -13,6 +13,9 @@ The flat game is one picture taken from one direction. Here the same models are 
 | `*_k.webp` | Which thing owns each spot of page A (red), and where a thing hides the set (green). Exact values, lossless |
 | `leaf.webp` | Fir boughs and sprigs, with holes |
 | `peaks.webp` | The mountains, fir ridges and hamlet behind the village |
+| `night.bin` | Every cobble (5,918) and icicle (683) of the village's own model, for the walk through it on a strong graphics card. Made by `python3 _vr/krampus/night.py vr/kn/night.bin` from the models that `setup.sh` fetches |
+
+`_vr/src/kn/trim1_at.js` (where every bauble, bow, candle, bulb, garland and wreath hangs) comes from the same generators: copy `gen/finery.js` into the work folder's `gen/` and run `node gen/finery.js OUT.js` there.
 
 ## Rebuild from nothing
 

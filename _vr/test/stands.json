@@ -1,0 +1,1006 @@
+{
+ "fp": {
+  "MeshLambertMaterial": {
+   "n": 22,
+   "t": 193990,
+   "at": "the flight, god mode"
+  },
+  "MeshPhongMaterial": {
+   "n": 2,
+   "t": 1056,
+   "at": "the flight, first person"
+  },
+  "ShaderMaterial": {
+   "n": 26,
+   "t": 46804,
+   "at": "the flight, first person"
+  },
+  "bark": {
+   "n": 3,
+   "t": 13526,
+   "at": "the camp, god mode"
+  },
+  "barn": {
+   "n": 3,
+   "t": 7932,
+   "at": "the flight, god mode"
+  },
+  "breath": {
+   "n": 1,
+   "t": 168,
+   "at": "the camp, god mode"
+  },
+  "bridge": {
+   "n": 2,
+   "t": 6366,
+   "at": "the flight, god mode"
+  },
+  "camp fir": {
+   "n": 1,
+   "t": 18665,
+   "at": "the camp, god mode"
+  },
+  "camp fir, first": {
+   "n": 1,
+   "t": 18665,
+   "at": "the camp, god mode"
+  },
+  "church": {
+   "n": 3,
+   "t": 11286,
+   "at": "the flight, god mode"
+  },
+  "cloth": {
+   "n": 1,
+   "t": 2972,
+   "at": "the camp, god mode"
+  },
+  "cloud heaps": {
+   "n": 1,
+   "t": 463300,
+   "at": "under the moon"
+  },
+  "cloud sea": {
+   "n": 1,
+   "t": 246440,
+   "at": "under the moon"
+  },
+  "coals": {
+   "n": 1,
+   "t": 6852,
+   "at": "the camp, god mode"
+  },
+  "deer antlers": {
+   "n": 1,
+   "t": 58912,
+   "at": "the camp, god mode"
+  },
+  "deer brass": {
+   "n": 1,
+   "t": 34528,
+   "at": "the winter forest, first person"
+  },
+  "deer coat": {
+   "n": 1,
+   "t": 191576,
+   "at": "the camp, god mode"
+  },
+  "deer hair": {
+   "n": 1,
+   "t": 243360,
+   "at": "the flight, first person"
+  },
+  "deer leather": {
+   "n": 1,
+   "t": 26112,
+   "at": "the winter forest, first person"
+  },
+  "deer wet": {
+   "n": 1,
+   "t": 32032,
+   "at": "the camp, god mode"
+  },
+  "dome": {
+   "n": 1,
+   "t": 4992,
+   "at": "the camp, god mode"
+  },
+  "far firs": {
+   "n": 1,
+   "t": 3520,
+   "at": "the camp, first person"
+  },
+  "fir": {
+   "n": 1,
+   "t": 2928,
+   "at": "the flight, god mode"
+  },
+  "fir snow, far": {
+   "n": 1,
+   "t": 279744,
+   "at": "the winter forest, first person"
+  },
+  "fire": {
+   "n": 1,
+   "t": 14,
+   "at": "the camp, god mode"
+  },
+  "firs": {
+   "n": 1,
+   "t": 143775,
+   "at": "the winter forest, god mode"
+  },
+  "firs, far": {
+   "n": 1,
+   "t": 240408,
+   "at": "the camp, first person"
+  },
+  "firs, far, first": {
+   "n": 1,
+   "t": 240408,
+   "at": "the camp, first person"
+  },
+  "firs, farthest": {
+   "n": 1,
+   "t": 15904,
+   "at": "the winter forest, first person"
+  },
+  "firs, first": {
+   "n": 1,
+   "t": 143775,
+   "at": "the winter forest, god mode"
+  },
+  "flames": {
+   "n": 1,
+   "t": 168,
+   "at": "the camp, god mode"
+  },
+  "folk": {
+   "n": 2,
+   "t": 61344,
+   "at": "on the way to the moon"
+  },
+  "fused": {
+   "n": 29,
+   "t": 246232,
+   "at": "the camp, god mode"
+  },
+  "glass balls": {
+   "n": 1,
+   "t": 3012,
+   "at": "the winter forest, first person"
+  },
+  "glove": {
+   "n": 1,
+   "t": 17738,
+   "at": "the winter forest, god mode"
+  },
+  "grove": {
+   "n": 4,
+   "t": 121276,
+   "at": "the flight, god mode"
+  },
+  "halos": {
+   "n": 1,
+   "t": 416,
+   "at": "the flight, god mode"
+  },
+  "hamlet": {
+   "n": 4,
+   "t": 6728,
+   "at": "on the way to the moon"
+  },
+  "hand": {
+   "n": 2,
+   "t": 11336,
+   "at": "the flight, first person"
+  },
+  "hedge": {
+   "n": 2,
+   "t": 53482,
+   "at": "the flight, god mode"
+  },
+  "his body": {
+   "n": 1,
+   "t": 29758,
+   "at": "the flight, first person"
+  },
+  "his hair": {
+   "n": 1,
+   "t": 34638,
+   "at": "the winter forest, first person"
+  },
+  "house glow": {
+   "n": 4,
+   "t": 528,
+   "at": "the flight, god mode"
+  },
+  "house pane": {
+   "n": 4,
+   "t": 496,
+   "at": "on the way to the moon"
+  },
+  "house snow": {
+   "n": 4,
+   "t": 108384,
+   "at": "the flight, god mode"
+  },
+  "house wallc": {
+   "n": 4,
+   "t": 672,
+   "at": "the flight, god mode"
+  },
+  "house wood": {
+   "n": 4,
+   "t": 207240,
+   "at": "the flight, god mode"
+  },
+  "icicles": {
+   "n": 1,
+   "t": 4480,
+   "at": "the camp, god mode"
+  },
+  "isles": {
+   "n": 1,
+   "t": 54752,
+   "at": "under the moon"
+  },
+  "lamp": {
+   "n": 3,
+   "t": 35044,
+   "at": "the flight, god mode"
+  },
+  "lantern": {
+   "n": 1,
+   "t": 7044,
+   "at": "the winter forest, god mode"
+  },
+  "lantern glow": {
+   "n": 1,
+   "t": 288,
+   "at": "the winter forest, god mode"
+  },
+  "lit fir": {
+   "n": 3,
+   "t": 24412,
+   "at": "on the way to the moon"
+  },
+  "made of agaricS": {
+   "n": 1,
+   "t": 102960,
+   "at": "the camp, god mode"
+  },
+  "made of bark": {
+   "n": 4,
+   "t": 6624,
+   "at": "the camp, god mode"
+  },
+  "made of berry": {
+   "n": 1,
+   "t": 52000,
+   "at": "the camp, god mode"
+  },
+  "made of birch": {
+   "n": 2,
+   "t": 56592,
+   "at": "the camp, god mode"
+  },
+  "made of gift": {
+   "n": 2,
+   "t": 4112,
+   "at": "the camp, god mode"
+  },
+  "made of glow": {
+   "n": 2,
+   "t": 8432,
+   "at": "under the moon, first person"
+  },
+  "made of ground": {
+   "n": 1,
+   "t": 57800,
+   "at": "the camp, god mode"
+  },
+  "made of holly": {
+   "n": 1,
+   "t": 350,
+   "at": "the camp, god mode"
+  },
+  "made of leather": {
+   "n": 1,
+   "t": 1728,
+   "at": "the camp, first person"
+  },
+  "made of matte": {
+   "n": 5,
+   "t": 3025,
+   "at": "the winter forest, god mode"
+  },
+  "made of metal": {
+   "n": 1,
+   "t": 464,
+   "at": "the camp, first person"
+  },
+  "made of plant": {
+   "n": 2,
+   "t": 5160,
+   "at": "the camp, god mode"
+  },
+  "made of stone": {
+   "n": 1,
+   "t": 10800,
+   "at": "the camp, god mode"
+  },
+  "made of stream": {
+   "n": 1,
+   "t": 220,
+   "at": "the camp, god mode"
+  },
+  "made of toy": {
+   "n": 5,
+   "t": 3308,
+   "at": "the camp, god mode"
+  },
+  "made of twig": {
+   "n": 2,
+   "t": 9504,
+   "at": "the camp, god mode"
+  },
+  "made of vbulb": {
+   "n": 8,
+   "t": 69370,
+   "at": "on the way to the moon"
+  },
+  "made of vdress": {
+   "n": 4,
+   "t": 13392,
+   "at": "the flight, god mode"
+  },
+  "made of vwallL": {
+   "n": 4,
+   "t": 768,
+   "at": "the flight, god mode"
+  },
+  "made of woodIn": {
+   "n": 2,
+   "t": 10352,
+   "at": "the winter forest, first person"
+  },
+  "matte": {
+   "n": 2,
+   "t": 3358,
+   "at": "the camp, god mode"
+  },
+  "metal": {
+   "n": 1,
+   "t": 1756,
+   "at": "the camp, god mode"
+  },
+  "mill": {
+   "n": 4,
+   "t": 7740,
+   "at": "the flight, god mode"
+  },
+  "mountains": {
+   "n": 1,
+   "t": 38016,
+   "at": "the flight, god mode"
+  },
+  "orchard": {
+   "n": 2,
+   "t": 126720,
+   "at": "the flight, god mode"
+  },
+  "sheep": {
+   "n": 2,
+   "t": 19220,
+   "at": "the flight, god mode"
+  },
+  "snow lying": {
+   "n": 1,
+   "t": 60674,
+   "at": "the winter forest, first person"
+  },
+  "snowman": {
+   "n": 2,
+   "t": 7424,
+   "at": "the flight, god mode"
+  },
+  "sparks": {
+   "n": 1,
+   "t": 48,
+   "at": "the camp, god mode"
+  },
+  "stone": {
+   "n": 2,
+   "t": 12090,
+   "at": "the camp, god mode"
+  },
+  "toy": {
+   "n": 1,
+   "t": 2464,
+   "at": "the camp, god mode"
+  },
+  "traces": {
+   "n": 1,
+   "t": 4480,
+   "at": "the flight, god mode"
+  },
+  "trim flames": {
+   "n": 1,
+   "t": 1132,
+   "at": "the winter forest, first person"
+  },
+  "trimmings": {
+   "n": 1,
+   "t": 48914,
+   "at": "the winter forest, god mode"
+  },
+  "w birch leaves": {
+   "n": 1,
+   "t": 44880,
+   "at": "the camp, first person"
+  },
+  "w bonnet": {
+   "n": 1,
+   "t": 19600,
+   "at": "the camp, first person"
+  },
+  "w cone": {
+   "n": 1,
+   "t": 15800,
+   "at": "the camp, first person"
+  },
+  "w falling": {
+   "n": 1,
+   "t": 1950,
+   "at": "the camp, first person"
+  },
+  "w fern": {
+   "n": 1,
+   "t": 39690,
+   "at": "the camp, first person"
+  },
+  "w grass": {
+   "n": 1,
+   "t": 24192,
+   "at": "the camp, first person"
+  },
+  "w leaves far": {
+   "n": 1,
+   "t": 20111,
+   "at": "the camp, first person"
+  },
+  "w leaves near": {
+   "n": 1,
+   "t": 45000,
+   "at": "the camp, first person"
+  },
+  "w maple": {
+   "n": 1,
+   "t": 24624,
+   "at": "the camp, first person"
+  },
+  "w mist": {
+   "n": 1,
+   "t": 40,
+   "at": "the camp, first person"
+  },
+  "w moss": {
+   "n": 1,
+   "t": 26244,
+   "at": "the camp, first person"
+  },
+  "w shrub": {
+   "n": 1,
+   "t": 28188,
+   "at": "the camp, first person"
+  },
+  "w stone": {
+   "n": 1,
+   "t": 14580,
+   "at": "the camp, first person"
+  },
+  "w twig": {
+   "n": 1,
+   "t": 13673,
+   "at": "the camp, first person"
+  },
+  "w umbel": {
+   "n": 1,
+   "t": 34992,
+   "at": "the camp, first person"
+  },
+  "wall": {
+   "n": 2,
+   "t": 58632,
+   "at": "the flight, god mode"
+  },
+  "wild": {
+   "n": 3,
+   "t": 8672,
+   "at": "the camp, first person"
+  },
+  "wild air": {
+   "n": 1,
+   "t": 528,
+   "at": "the winter forest, god mode"
+  },
+  "wood": {
+   "n": 1,
+   "t": 25014,
+   "at": "the camp, god mode"
+  },
+  "woodIn": {
+   "n": 1,
+   "t": 1250,
+   "at": "the camp, god mode"
+  },
+  "woods": {
+   "n": 1,
+   "t": 17600,
+   "at": "the flight, god mode"
+  }
+ },
+ "kn": {
+  "ShaderMaterial": {
+   "n": 6,
+   "t": 1158,
+   "at": "the village, first person"
+  },
+  "a child in the sack": {
+   "n": 2,
+   "t": 20676,
+   "at": "on the ledge, first person"
+  },
+  "a face at the window": {
+   "n": 1,
+   "t": 9296,
+   "at": "the village, first person"
+  },
+  "breath": {
+   "n": 1,
+   "t": 160,
+   "at": "the village, god mode"
+  },
+  "candle flames": {
+   "n": 1,
+   "t": 366,
+   "at": "the village, god mode"
+  },
+  "chosen": {
+   "n": 1,
+   "t": 12660,
+   "at": "house 7, first person"
+  },
+  "coals, bonfire": {
+   "n": 1,
+   "t": 2631,
+   "at": "the village, god mode"
+  },
+  "coals, hearth": {
+   "n": 1,
+   "t": 2466,
+   "at": "house 1, god mode"
+  },
+  "cobble": {
+   "n": 3,
+   "t": 327140,
+   "at": "the long walk home"
+  },
+  "creep": {
+   "n": 1,
+   "t": 84,
+   "at": "the village, god mode"
+  },
+  "debris": {
+   "n": 1,
+   "t": 3966,
+   "at": "the village, first person"
+  },
+  "dome": {
+   "n": 1,
+   "t": 4992,
+   "at": "the village, god mode"
+  },
+  "eyes": {
+   "n": 1,
+   "t": 6080,
+   "at": "the village, god mode"
+  },
+  "field": {
+   "n": 1,
+   "t": 25400,
+   "at": "the village, god mode"
+  },
+  "finery, far": {
+   "n": 1,
+   "t": 42860,
+   "at": "the long walk home"
+  },
+  "finery, near": {
+   "n": 1,
+   "t": 17856,
+   "at": "the village, first person"
+  },
+  "firs that are things": {
+   "n": 1,
+   "t": 35808,
+   "at": "the village, god mode"
+  },
+  "firs, far": {
+   "n": 1,
+   "t": 13970,
+   "at": "the village, god mode"
+  },
+  "firs, farthest": {
+   "n": 1,
+   "t": 68912,
+   "at": "the village, god mode"
+  },
+  "flames": {
+   "n": 1,
+   "t": 504,
+   "at": "house 4, god mode"
+  },
+  "foe": {
+   "n": 13,
+   "t": 291818,
+   "at": "the village, first person"
+  },
+  "folk, first": {
+   "n": 14,
+   "t": 301114,
+   "at": "the village, first person"
+  },
+  "garlands, far": {
+   "n": 1,
+   "t": 41400,
+   "at": "the village, god mode"
+  },
+  "garlands, near": {
+   "n": 1,
+   "t": 9512,
+   "at": "the village, first person"
+  },
+  "ghost": {
+   "n": 2,
+   "t": 4846,
+   "at": "house 4, god mode"
+  },
+  "glove": {
+   "n": 1,
+   "t": 17738,
+   "at": "the village, god mode"
+  },
+  "glow": {
+   "n": 1,
+   "t": 9110,
+   "at": "the village, god mode"
+  },
+  "hiding places": {
+   "n": 1,
+   "t": 21542,
+   "at": "house 7, god mode"
+  },
+  "his body": {
+   "n": 1,
+   "t": 16860,
+   "at": "the village, first person"
+  },
+  "his chain": {
+   "n": 1,
+   "t": 3520,
+   "at": "the village, first person"
+  },
+  "his fell": {
+   "n": 1,
+   "t": 51744,
+   "at": "the village, first person"
+  },
+  "his gear": {
+   "n": 1,
+   "t": 6916,
+   "at": "the village, first person"
+  },
+  "his hands": {
+   "n": 1,
+   "t": 22004,
+   "at": "the village, first person"
+  },
+  "his lantern": {
+   "n": 1,
+   "t": 205,
+   "at": "the long walk home"
+  },
+  "his sack": {
+   "n": 1,
+   "t": 806,
+   "at": "the village, first person"
+  },
+  "his staff": {
+   "n": 1,
+   "t": 540,
+   "at": "the long walk home"
+  },
+  "home firs": {
+   "n": 1,
+   "t": 27940,
+   "at": "the long walk home"
+  },
+  "home firs, far": {
+   "n": 1,
+   "t": 37760,
+   "at": "the long walk home"
+  },
+  "home flakes": {
+   "n": 1,
+   "t": 230,
+   "at": "on the ledge, first person"
+  },
+  "home land": {
+   "n": 1,
+   "t": 194293,
+   "at": "the long walk home"
+  },
+  "home lights": {
+   "n": 1,
+   "t": 3462,
+   "at": "the long walk home"
+  },
+  "home mist": {
+   "n": 1,
+   "t": 7928,
+   "at": "the long walk home"
+  },
+  "home smoke": {
+   "n": 1,
+   "t": 288,
+   "at": "the long walk home"
+  },
+  "home village": {
+   "n": 1,
+   "t": 24792,
+   "at": "the long walk home"
+  },
+  "house cut": {
+   "n": 2,
+   "t": 40064,
+   "at": "house 2, first person"
+  },
+  "house cut~": {
+   "n": 2,
+   "t": 2976,
+   "at": "house 7, first person"
+  },
+  "house ice": {
+   "n": 1,
+   "t": 4,
+   "at": "house 1, god mode"
+  },
+  "house solid": {
+   "n": 2,
+   "t": 259644,
+   "at": "house 3, first person"
+  },
+  "house solid~": {
+   "n": 2,
+   "t": 38028,
+   "at": "house 3, first person"
+  },
+  "house stars": {
+   "n": 1,
+   "t": 2080,
+   "at": "the village, god mode"
+  },
+  "house web": {
+   "n": 2,
+   "t": 1160,
+   "at": "house 1, first person"
+  },
+  "ice": {
+   "n": 1,
+   "t": 122112,
+   "at": "the village, god mode"
+  },
+  "icicles": {
+   "n": 1,
+   "t": 19824,
+   "at": "the long walk home"
+  },
+  "inst": {
+   "n": 4,
+   "t": 14988,
+   "at": "the village, first person"
+  },
+  "jackdaws": {
+   "n": 1,
+   "t": 187,
+   "at": "the long walk home"
+  },
+  "kid": {
+   "n": 3,
+   "t": 54490,
+   "at": "house 5, first person"
+  },
+  "krampus fur": {
+   "n": 1,
+   "t": 16830,
+   "at": "the village, god mode"
+  },
+  "krampus gear": {
+   "n": 1,
+   "t": 2570,
+   "at": "the village, god mode"
+  },
+  "krampus sack": {
+   "n": 1,
+   "t": 806,
+   "at": "the village, god mode"
+  },
+  "krampus skin": {
+   "n": 1,
+   "t": 4190,
+   "at": "the village, god mode"
+  },
+  "lantern": {
+   "n": 1,
+   "t": 7044,
+   "at": "the village, god mode"
+  },
+  "lantern glow": {
+   "n": 1,
+   "t": 288,
+   "at": "the village, god mode"
+  },
+  "night": {
+   "n": 12,
+   "t": 225328,
+   "at": "the village, god mode"
+  },
+  "old firs": {
+   "n": 1,
+   "t": 47955,
+   "at": "the long walk home"
+  },
+  "poles": {
+   "n": 1,
+   "t": 768,
+   "at": "the village, god mode"
+  },
+  "props": {
+   "n": 1,
+   "t": 8271,
+   "at": "house 5, god mode"
+  },
+  "rest": {
+   "n": 1,
+   "t": 122,
+   "at": "the long walk home"
+  },
+  "ribbons": {
+   "n": 1,
+   "t": 12230,
+   "at": "the village, god mode"
+  },
+  "robin": {
+   "n": 1,
+   "t": 396,
+   "at": "the long walk home"
+  },
+  "rope and patches": {
+   "n": 1,
+   "t": 352,
+   "at": "the long walk home"
+  },
+  "sack": {
+   "n": 1,
+   "t": 6016,
+   "at": "the long walk home"
+  },
+  "shell": {
+   "n": 1,
+   "t": 5716,
+   "at": "house 2, first person"
+  },
+  "shrine": {
+   "n": 1,
+   "t": 2136,
+   "at": "the long walk home"
+  },
+  "snow": {
+   "n": 1,
+   "t": 3200,
+   "at": "the village, god mode"
+  },
+  "soft": {
+   "n": 1,
+   "t": 10,
+   "at": "house 1, first person"
+  },
+  "spark": {
+   "n": 1,
+   "t": 4,
+   "at": "house 4, god mode"
+  },
+  "sparks": {
+   "n": 1,
+   "t": 108,
+   "at": "the village, god mode"
+  },
+  "the far woods": {
+   "n": 1,
+   "t": 166932,
+   "at": "the long walk home"
+  },
+  "the great tree": {
+   "n": 1,
+   "t": 109250,
+   "at": "the village, god mode"
+  },
+  "the woods": {
+   "n": 1,
+   "t": 116920,
+   "at": "the long walk home"
+  },
+  "tile": {
+   "n": 77,
+   "t": 116582,
+   "at": "the village, god mode"
+  },
+  "tool": {
+   "n": 3,
+   "t": 25472,
+   "at": "the village, god mode"
+  },
+  "town": {
+   "n": 1,
+   "t": 2,
+   "at": "house 1, first person"
+  },
+  "yard": {
+   "n": 1,
+   "t": 28841,
+   "at": "house 5, god mode"
+  },
+  "yard firs": {
+   "n": 1,
+   "t": 18204,
+   "at": "house 2, god mode"
+  },
+  "yard firs, far": {
+   "n": 1,
+   "t": 8640,
+   "at": "house 1, god mode"
+  },
+  "yard firs, middle": {
+   "n": 1,
+   "t": 14356,
+   "at": "house 1, god mode"
+  },
+  "yard ground": {
+   "n": 1,
+   "t": 9180,
+   "at": "house 1, god mode"
+  },
+  "yard halo": {
+   "n": 1,
+   "t": 4308,
+   "at": "house 1, god mode"
+  },
+  "yard smoke": {
+   "n": 1,
+   "t": 198,
+   "at": "house 1, god mode"
+  },
+  "yard snow": {
+   "n": 1,
+   "t": 2600,
+   "at": "house 1, god mode"
+  },
+  "yard village": {
+   "n": 2,
+   "t": 22402,
+   "at": "house 7, god mode"
+  }
+ }
+}

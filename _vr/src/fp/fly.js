@@ -4,10 +4,11 @@
    In first person nothing in his view rolls or pitches. The sleigh leans round him, by eight degrees at the most. */
 vkFirst.by = vkFirst.by || {};
 const vkRiding = () => VR.persp === 'first', VK_LEAN = .14, vkUpY = V(0, 1, 0), vkZ1 = V(0, 0, 1), vkLim = (x, a) => clamp(x, -a, a), vkSoft = (v, a, b) => Math.sign(v) * clamp((Math.abs(v) - a) / (b - a)), vkEase = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const vkTierN = (h, m, l) => VR.tier.id === 'high' ? h : VR.tier.id === 'mid' ? m : l, vkHill = () => vkRiding() ? .55 : VR.im ? .7 : .45 * vkEase(7, 0, F.alt);
+const vkTierN = (h, m, l) => VR.tier.id === 'high' ? h : VR.tier.id === 'mid' ? m : l, vkHill = () => vkRiding() ? .42 : VR.im ? .7 : .45 * vkEase(7, 0, F.alt);
 
 /* --- the game's own path, tamed for someone who sits in it: lower hills of air, no barrel roll --- */
-{ const at0 = sleighAt; sleighAt = (d, o) => { const q = at0(d, o); q.y -= hump(F.s + d) * (1 - vkHill()) + (VR.im ? 0 : 1.4); if (vkRiding()) { q.roll = vkLim(F.roll, VK_LEAN); q.pitch = vkLim(q.pitch, VK_LEAN); q.rot += F.v * .028 - vkLim(F.v * .012, .09); q.y -= F.alt * .6; } return q; }; }
+const vkBow = (x, a) => a * Math.tanh(x / a), vkSl0 = {}, vkSl1 = {}, vkSlope = s => (course.at(s + .8, vkSl1).y - course.at(s - .8, vkSl0).y + (hump(s + .8) - hump(s - .8)) * vkHill()) / 1.6;   /* leans to a limit and never knocks against it */
+{ const at0 = sleighAt; sleighAt = (d, o) => { const q = at0(d, o); q.y -= hump(F.s + d) * (1 - vkHill()) + (VR.im ? 0 : 1.4); if (vkRiding()) { q.roll = vkBow(F.roll, VK_LEAN); q.pitch = vkBow(-Math.atan(vkSlope(F.s + d) + (F.vy || 0) * .03) * .8, VK_LEAN); q.rot += F.v * .028 - vkLim(F.v * .012, .09); q.y -= F.alt * .6; } return q; }; }
 { const h0 = hopY; hopY = t => vkRiding() && t < 2.34 ? h0(t) * .45 : h0(t); }
 { const l0 = stepLaunch; stepLaunch = dt => { l0(dt); if (vkRiding() && G.mode === 'launch') sleigh.root.rotation.x = vkLim(sleigh.root.rotation.x, VK_LEAN); }; }
 
@@ -19,7 +20,7 @@ const vkH = V(), vkR = V(), vkSpot = { x: 0, y: 0, z: 0, rot: 0, pitch: 0, roll:
 function vkRound(s) { /* s metres along the oval. 0 is its nearest point, flying to the right */
   const O = vkOval, l = ((s % O.L) + O.L) % O.L; let a = 0, b = 160; while (b - a > 1) { const m = a + b >> 1; if (O.T[m] > l) b = m; else a = m; } const th = (a + (l - O.T[a]) / (O.T[b] - O.T[a])) / 160 * TAU;
   const X = Math.sin(th) * O.a, D = 31 - Math.cos(th) * O.b, dx = Math.cos(th) * O.a, dd = Math.sin(th) * O.b, w = 1 / Math.hypot(dx, dd), q = vkSpot;
-  q.x = Mn.c.x + vkH.x * D + vkR.x * X; q.z = Mn.c.z + vkH.z * D + vkR.z * X; q.y = Mn.c.y + 6 + Math.sin(th * 2 + .4) * 1.3; q.rot = Math.atan2(vkR.x * dx + vkH.x * dd, vkR.z * dx + vkH.z * dd); q.pitch = -Math.cos(th * 2 + .4) * 2.6 * w; q.roll = -.16; return q;
+  q.x = Mn.c.x + vkH.x * D + vkR.x * X; q.z = Mn.c.z + vkH.z * D + vkR.z * X; q.y = Mn.c.y + (VR.im ? 5.1 : 6) + Math.sin(th * 2 + .4) * 1.3; q.rot = Math.atan2(vkR.x * dx + vkH.x * dd, vkR.z * dx + vkH.z * dd); q.pitch = -Math.cos(th * 2 + .4) * 2.6 * w; q.roll = -.16; return q;
 }
 const vkOn = d => vkRound(vkOn.s + d); vkOn.s = 0;
 { const m0 = stepMoon; stepMoon = dt => {
@@ -31,7 +32,7 @@ const vkOn = d => vkRound(vkOn.s + d); vkOn.s = 0;
 const vkAir = { go: 0, k: 0, o: V(), r: V(1, 0, 0), f: V(0, 0, 1), jingle: 1 }, vkC0 = {}, vkM4 = new T.Matrix4();
 const vkQuad = (n, make) => { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [k, size, f] of make) { const a = new Float32Array(n * size); for (let i = 0; i < n; i++) a.set(f(i), i * size); g.setAttribute(k, new T.InstancedBufferAttribute(a, size)); } g.instanceCount = n; return g; };
 const vkFree = (g, m, order) => { const o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = order; o.userData.vkR = -1; o.userData.halo = 1; return o; };
-let vkStreaks = null, vkBanks = null, vkPerch = null, vkGlit = null, vkSeaW = null, vkBeams = null; const vkHoops = [], vkNext = [null, null, null], vkFar = [0, 0, 0];
+let vkStreaks = null, vkBanks = null, vkGlit = null, vkBeams = null; const vkHoops = [], vkNext = [null, null, null], vkFar = [0, 0, 0];
 
 /* flakes and small stars that stand still in the air and are drawn long by his speed */
 function vkMakeStreaks() {
@@ -56,14 +57,12 @@ function vkMakeBanks() {
     for (let i = 0; i < side; i++) { const s = (k + R()) * segL(), c = course.at(s), l = R(19, 46) * (i % 2 ? -1 : 1), r = R(6, 11), x = c.x + c.rx * l, z = c.z + c.rz * l, g = vilH(x, z); L.push([x, g + r * .45 + R(1, 9), z, r, g, R(), .5, 0]); } }
   L.sort((a, b) => (b[7] > 0) - (a[7] > 0)); const hill = L.filter(l => l[7] > 0).length;
   vkBanks = vkFree(vkQuad(L.length, [['aP', 4, i => L[i].slice(0, 4)], ['aQ', 4, i => L[i].slice(4, 8)]]), vkPuffMat(10), 9); vkBanks.visible = false; vkBanks.userData.all = L.length; vkBanks.userData.hill = hill; village.scene.add(vkBanks);
-  /* and one small cloud to stand on, from which the end is seen */
-  const Q = [[0, -.55, 0, .95], [.9, -.62, -.3, .8], [-.85, -.6, -.42, .85], [.3, -.66, -1.05, .9], [-.5, -.7, -1.3, .8], [.6, -.6, .75, .8], [-.6, -.62, .7, .8], [1.5, -.8, -.9, .8], [-1.5, -.8, -.8, .8]]; vkPerch = vkFree(vkQuad(Q.length, [['aP', 4, i => Q[i]], ['aQ', 4, () => [-99, R(), .9, 0]]]), vkPuffMat(.7), 10); vkPerch.material.uniforms.uFade.value = 1; vkPerch.visible = false; village.scene.add(vkPerch);
 }
 
 /* two bands of glitter that the runners leave in the air */
 const VK_TR = 56, vkTr = { P: new Float32Array(VK_TR * 6), last: V(1e9, 0, 0), a: V(), b: V() };
 function vkMakeGlitter() {
-  const g = new T.BufferGeometry(), n = VK_TR * 4, E = new Float32Array(n * 3), ix = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aT', new T.BufferAttribute(new Float32Array(n * 3), 3)); for (let r = 0; r < 2; r++) for (let i = 0; i < VK_TR; i++) for (let e = 0; e < 2; e++) { const v = (r * VK_TR + i) * 2 + e; E[v * 3] = e * 2 - 1; E[v * 3 + 1] = i / (VK_TR - 1); E[v * 3 + 2] = r; if (i < VK_TR - 1 && e === 0) ix.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); } g.setAttribute('aE', new T.BufferAttribute(E, 3)); g.setIndex(ix);
+  const g = new T.BufferGeometry(), n = VK_TR * 4, E = new Float32Array(n * 3), ix = []; for (const k of ['position', 'aT']) g.setAttribute(k, new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage)); for (let r = 0; r < 2; r++) for (let i = 0; i < VK_TR; i++) for (let e = 0; e < 2; e++) { const v = (r * VK_TR + i) * 2 + e; E[v * 3] = e * 2 - 1; E[v * 3 + 1] = i / (VK_TR - 1); E[v * 3 + 2] = r; if (i < VK_TR - 1 && e === 0) ix.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); } g.setAttribute('aE', new T.BufferAttribute(E, 3)); g.setIndex(ix);
   vkGlit = vkFree(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: smallU({ uK: { value: 0 }, uGo: { value: 0 } }),
     vertexShader: SMALL_GLSL + 'attribute vec3 aT, aE; varying vec3 vE; void main(){ vE = aE; vec3 P = position, e = P - cameraPosition; P.y -= aE.y * aE.y * 1.5; P += normalize(cross(aT + vec3(0., 0., 1e-4), e)) * aE.x * mix(.05, .55, sqrt(aE.y)); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }',
     fragmentShader: SMALL_GLSL + 'uniform sampler2D uNoise; uniform float uK, uGo; varying vec3 vE; void main(){ float x = abs(vE.x), a = vE.y, s = a * 22. - uGo; vec3 p = pal(a * .7 + vE.z * .33 - uTime * .08); float core = exp(-x * x * 5.) * exp(-a * 5.) * .34; float g = texture2D(uNoise, vec2(s * .11, vE.x * .13 + vE.z * .5)).r, tw = .5 + .5 * sin(uTime * 5. + g * 90.); float gl = smoothstep(.62, .80, g) * (1. - x * x) * exp(-a * 1.3) * (.35 + .65 * tw); gl_FragColor = vec4((mix(vec3(1., .74, .36), p, .5 * uTrip) * core * .55 + (vec3(.6) + p) * gl * 1.15) * uK * smoothstep(1., .8, a), 1.); }' }), 11); vkGlit.visible = false; village.scene.add(vkGlit);
@@ -92,16 +91,10 @@ function vkFlyLoad() {
   { const m = M.deer, f0 = m.onBeforeCompile, k0 = m.__key || (() => ''); m.onBeforeCompile = function (s, r) { f0.call(this, s, r); const a = s.fragmentShader; s.fragmentShader = a.replace('float l_ = dot(outgoingLight', 'outgoingLight += vec3(.50, .64, 1.15) * pow(1. - abs(dot(n_, vd_)), 2.1) * clamp(n_.y * .7 + .5, 0., 1.) * uFly * .85;\n  float l_ = dot(outgoingLight'); if (a === s.fragmentShader) console.warn('VR: no moonlight on the reindeer'); }; m.__key = m.customProgramCacheKey = () => 'vkdeer' + k0.call(m); }
   village.scene.traverse(o => { const m = o.material; if (m && m.uniforms && m.uniforms.uFar && m.vertexShader.includes('smoothstep(1.5, 5., z)')) { m.vertexShader = 'uniform float uNr, uBm;\n' + m.vertexShader.replace('smoothstep(1.5, 5., z)', 'smoothstep(uNr * .3, uNr, z) * uBm'); m.uniforms.uNr = { value: 5 }; m.uniforms.uBm = { value: 1 }; vkBeams = o; } }); if (!vkBeams) console.warn('VR: no beams over the chimneys found');
   vkMakeStreaks(); vkMakeBanks(); vkMakeGlitter(); vkMakeHoops();
-  vkSeaMake(); vkSeat.arms = [vkArm(-1), vkArm(1)]; vkSeat.ropes = [vkMakeRope(), vkMakeRope()];
+  vkSeat.arms = [vkArm(-1), vkArm(1)]; vkSeat.ropes = [vkMakeRope(), vkMakeRope()];
   /* one of each thing he will hold stands hidden in both worlds, so that their shaders are ready before he needs them */
   for (const sc of [forest.scene, village.scene]) { const k = new T.Group(); k.visible = false; k.add(vkArm(1), present(0), vkMakeRope()); k.traverse(o => { o.userData.vkR = -1; }); sc.add(k); }
 }
-/* the sea of cloud, for eyes that stand over it and not before a window: far wider, and thin at its edges */
-function vkSeaMake() { const a = vkSea.material, m = new T.ShaderMaterial({ transparent: true, uniforms: a.uniforms, vertexShader: a.vertexShader, fragmentShader: a.fragmentShader.replace('gl_FragColor = vec4(c, 1.);', 'gl_FragColor = vec4(c, smoothstep(.65, .42, abs(vR.x)) * smoothstep(.50, .34, abs(vR.z)));') }); vkSeaW = vkFree(vkSea.geometry, m, -5); vkSeaW.matrixAutoUpdate = false; vkSeaW.visible = false; village.scene.add(vkSeaW); }
-function vkSeaAt(o) {
-  const k = 170, s = sleigh.root.position, yaw = Mn.sh ? Math.atan2(-Mn.dir.x, -Mn.dir.z) : o.yaw, c = Math.cos(yaw), n = Math.sin(yaw), x = (Mn.sh ? Mn.c.x : s.x) - n * 48, z = (Mn.sh ? Mn.c.z : s.z) - c * 48; vkM4.makeRotationY(yaw); vkM4.scale(_v.set(k, k * .42, k)); vkM4.setPosition(x, Mn.sh ? Mn.c.y - 13 : s.y - 17, z); vkSeaW.matrix.copy(vkM4); vkSeaW.matrixWorldNeedsUpdate = true; if (!Mn.sh) vkSea.material.uniforms.uOff.value.set((x * c - z * n) / k, (x * n + z * c) / k);
-}
-
 /* once a frame in every view, after the game's step */
 { const d0 = draw; draw = dt => { d0(dt); if (!vkStreaks) return; const on = scene === village.scene && (G.mode === 'fly' || G.mode === 'moon' || G.mode === 'end'); vkStreaks.visible = vkBanks.visible = vkGlit.visible = on; if (on) vkFlyDraw(dt); }; }
 function vkFlyDraw(dt) {
@@ -127,7 +120,7 @@ function vkBend(a, h, side, c, s, e) { /* right of him is (-c, 0, s), ahead (s, 
 }
 /* a rein: hand, guide on the sleigh's nose, harness. It hangs, and pulls straight when he does */
 const VK_RN = 22, VK_RS = 6; function vkMakeRope() {
-  const g = new T.BufferGeometry(), n = VK_RN * VK_RS, ix = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3).fill(.577), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); for (let i = 0; i < VK_RN - 1; i++) for (let j = 0; j < VK_RS; j++) { const a = i * VK_RS + j, b = i * VK_RS + (j + 1) % VK_RS; ix.push(a, a + VK_RS, b, b, a + VK_RS, b + VK_RS); } g.setIndex(ix);
+  const g = new T.BufferGeometry(), n = VK_RN * VK_RS, ix = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3).fill(.577), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); for (let i = 0; i < VK_RN - 1; i++) for (let j = 0; j < VK_RS; j++) { const a = i * VK_RS + j, b = i * VK_RS + (j + 1) % VK_RS; ix.push(a, a + VK_RS, b, b, a + VK_RS, b + VK_RS); } g.setIndex(ix);
   if (!M.vkrein) { M.vkrein = painted(new T.MeshLambertMaterial({ vertexColors: true, color: 0x9c2c1a, side: T.DoubleSide }), { rim: .7, hue: .1, tint: .02, fGlow: 'outgoingLight += diffuseColor.rgb * .22;' }); M.vkrein.userData.vr = { cut: false, grow: false }; } const m = new T.Mesh(g, M.vkrein); m.frustumCulled = false; m.userData.vkR = -1; return m;
 }
 function vkRope(m, a, b, c, s1, s2) {
@@ -141,7 +134,7 @@ function vkRope(m, a, b, c, s1, s2) {
 const vkSeat = { yaw: null, frame: -9, steer: 0, step: 0, hot: null, sh: 0, quick: 0, cx: 0, at: V(), arms: null, ropes: null }, vkHand = [0, 1].map(() => ({ on: false, rest: 0, grow: 0, m: null })), vkFall = [];
 const vkHideMan = off => man.root.traverse(m => { if (m.isMesh && m.name !== 'shade' && m.layers.mask & 1) m.visible = !off; });
 function vkShowArms(on) { const Z = vkSeat; if (Z.arms) for (const a of Z.arms) a.visible = on; if (Z.ropes) for (const r of Z.ropes) r.visible = on; if (!on) for (const h of vkHand) { h.on = false; if (h.m) h.m.visible = false; } }
-const vkSitDown = () => { const Z = vkSeat; if (VR.frameN - Z.frame > 3) { Z.yaw = null; Z.cx = 0; } Z.steer = 0; vkHideMan(true); vkShowArms(true); }, vkStandUp = () => { vkHideMan(false); vkShowArms(false); if (vkPerch) vkPerch.visible = false; };
+const vkSitDown = () => { const Z = vkSeat; if (VR.frameN - Z.frame > 3) { Z.yaw = null; Z.cx = 0; } Z.steer = 0; vkHideMan(true); vkShowArms(true); }, vkStandUp = () => { vkHideMan(false); vkShowArms(false); };
 function vkBench(o, dt, head) { /* his eyes over the bench. They turn with the course, slowly, and never lean */
   const Z = vkSeat, s = sleigh.root, r = s.rotation.y; if (Z.yaw === null) { Z.yaw = head; o.cut = 1; } { let d = head - Z.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > .6) { Z.yaw = head; o.cut = 1; } else Z.yaw += d * (1 - Math.exp(-2.4 * dt)); } Z.frame = VR.frameN; o.x = s.position.x - Math.sin(r) * .4; o.y = s.position.y + 2.12; o.z = s.position.z - Math.cos(r) * .4; o.yaw = Z.yaw + Math.PI - VR.turn; o.s = 1; o.turn = 0; o.move = 0; o.dim = 0; Z.at.set(o.x, o.y, o.z);
 }
@@ -149,11 +142,11 @@ vkFirst.by.launch = { enter() { vkSitDown(); vkSeat.yaw = null; if (VR.xr && VR.
   pose(o, dt) { vkBench(o, dt, Math.PI); if (Lq.t < .8) o.dim = 1 - vkEase(.1, .8, Lq.t); if (Lq.t > 7.4) o.dim = vkEase(7.4, 7.9, Lq.t); } };
 vkFirst.by.fly = { enter() { vkSitDown(); if (F.t < .5) vkSeat.yaw = null; hint('Pull the reins to steer. Hold the trigger for a present, and let go inside a gold hoop.', 'ride', 10); }, leave: vkStandUp, hands: (H, dt) => vkHands(H, dt),
   pose(o, dt) { const c = course.at(F.s + 5, vkC0); vkBench(o, dt, Math.atan2(c.tx, c.tz)); if (F.t < .9) o.dim = 1 - vkEase(.1, .9, F.t); village.aim.visible = false; for (const g of F.gifts) if (g.own && !g.end) g.m.scale.setScalar(mix(.46, 1.25, clamp(g.t / g.T * 1.3))); },
-  input(i, H) { const s = clamp((i.sx || 0) + vkSeat.steer, -1, 1); In.x = Math.abs(s) < .05 ? 0 : s; In.z = 0; F.want = null; if ((i.act && !H[0].trig && !H[1].trig) || (i.act2 && !H[0].grip && !H[1].grip)) vkSeat.quick = 1; } };
+  input(i, H, dt) { const s = vkSeat.ease = (vkSeat.ease || 0) + (clamp((i.sx || 0) + vkSeat.steer, -1, 1) - (vkSeat.ease || 0)) * (1 - Math.exp(-7 * (dt || .014))); /* eight reindeer do not turn at once */ In.x = vkSoftEdge(Math.abs(s) < .05 ? 0 : s); In.z = 0; F.want = null; if ((i.act && !H[0].trig && !H[1].trig) || (i.act2 && !H[0].grip && !H[1].grip)) vkSeat.quick = 1; } };
 vkFirst.by.moon = vkFirst.by.end = { enter() { vkSeat.sh = 0; if (!Mn.sh) vkSitDown(); }, leave: vkStandUp, input() { In.x = In.z = 0; },
-  pose(o, dt) { const Z = vkSeat; if (!Mn.sh) { vkBench(o, dt, Mn.rot); if (Mn.t > 4.6) o.dim = vkEase(4.6, 5.15, Mn.t); Z.sh = 0; return; }
-    /* from a cloud of his own he sees himself fly past */
-    if (Z.sh !== 1) { Z.sh = 1; vkStandUp(); VR.turn = 0; o.cut = 1; } o.x = Mn.c.x + vkH.x * 11.5; o.z = Mn.c.z + vkH.z * 11.5; o.y = Mn.c.y + 3.1 + Math.sin(U.uTime.value * .5) * .04; o.yaw = Math.atan2(-vkH.x, -vkH.z); o.s = 1; o.turn = 1; o.move = 0; o.dim = G.mode === 'moon' && Mn.t < 1 ? 1 - vkEase(.1, 1, Mn.t) : 0; vkPerch.visible = true; vkPerch.material.uniforms.uAt.value.set(o.x, o.y - 1.62, o.z); },
+  pose(o, dt) { const Z = vkSeat; if (!Mn.sh) { vkBench(o, dt, Mn.rot); if (Mn.t > 4.6 && !vkNb.mist) o.dim = vkEase(4.6, 5.15, Mn.t); Z.sh = 0; return; }
+    /* the mist opens, and from a cloud of his own he sees himself fly past */
+    if (Z.sh !== 1) { Z.sh = 1; vkStandUp(); VR.turn = 0; o.cut = vkNb.mist ? 0 : 1; } o.x = Mn.c.x + vkH.x * 11.5; o.z = Mn.c.z + vkH.z * 11.5; o.y = Mn.c.y + 5.1 + Math.sin(U.uTime.value * .5) * .04; o.yaw = Math.atan2(-vkH.x, -vkH.z); o.s = 1; o.turn = 1; o.move = 0; o.dim = G.mode === 'moon' && Mn.t < 1 && !vkNb.mist ? 1 - vkEase(.1, 1, Mn.t) : 0; },
   hands(H, dt) { if (!Mn.sh) vkHands(H, dt); else if (vkSeat.arms) { const y = VR.me.yaw + Math.PI; for (let k = 0; k < 2; k++) { vkSeat.arms[k].visible = H[k].on; vkBend(vkSeat.arms[k], H[k], k ? 1 : -1, Math.cos(y), Math.sin(y), VR.me.eye); } } } };
 
 /* a present waits in the hand while the trigger is held, and goes where the game's own rule sends it when he lets go */
@@ -175,7 +168,7 @@ function vkHands(H, dt) {
   const raw = l && r ? vkSoft((xl + xr) * .5, .06, .26) - vkSoft(back, .06, .26) : l ? vkSoft(xl + .22, .08, .30) : r ? vkSoft(xr - .22, .08, .30) : 0; Z.steer = damp(Z.steer, fly ? clamp(raw, -1, 1) : 0, 9, dt); const st = Math.round(Math.abs(Z.steer) * 3); if (st > Z.step) VR.buzz(.14 + .1 * st, 16, true); Z.step = st;
   const hot = fly && vkNext[0] ? chimneyIn(aimAt()) : null; if (hot && hot !== Z.hot) VR.buzz(.45, 34, true); Z.hot = hot;
   /* the reins, with this frame's hands */
-  const m = sleigh.root.matrixWorld; for (let k = 0; k < 2; k++) { const p = Z.ropes[k], q = k ? 1 : -1, d = G.team && G.team[k]; p.visible = !!d && H[k].on; if (!p.visible) continue; const pull = clamp(q * Z.steer); vkPA.copy(H[k].p); vkPB.set(-q * .34, 1.70, 1.5).applyMatrix4(m); vkPC.set(q * .1, .22, .55).applyMatrix4(d.n.body.matrixWorld); const near = clamp(1 - vkPA.distanceTo(vkPB) / 1.75); vkRope(p, vkPA, vkPB, vkPC, mix(.05 + near * .5 + (vkHand[k].on ? .1 : 0), .01, pull), mix(.15 + .03 * Math.sin(U.uTime.value * 6 + k), .03, pull)); }
+  const m = sleigh.root.matrixWorld; for (let k = 0; k < 2; k++) { const p = Z.ropes[k], q = k ? 1 : -1, d = G.team && G.team[k]; p.visible = !!d && H[k].on; if (!p.visible) continue; const pull = clamp(q * Z.steer); vkPA.copy(H[k].p); (vkS2.on ? vkPB.set(-q * .30, 1.477, 1.622) : vkPB.set(-q * .34, 1.70, 1.5)).applyMatrix4(m); (vkS2.on ? vkPC.set(q * .085, .345, .10) : vkPC.set(q * .1, .22, .55)).applyMatrix4(d.n.body.matrixWorld); const near = clamp(1 - vkPA.distanceTo(vkPB) / 1.75); vkRope(p, vkPA, vkPB, vkPC, mix(.05 + near * .5 + (vkHand[k].on ? .1 : 0), .01, pull), mix(.15 + .03 * Math.sin(U.uTime.value * 6 + k), .03, pull)); }
 }
 /* as a giant: the sleigh flies an arm's length before his chest, close enough to look into, with the valley under it.
    His eyes are 2.05 m behind the point that is set here, and 1.5 m above it */

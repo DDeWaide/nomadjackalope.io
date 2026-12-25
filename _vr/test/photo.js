@@ -1,0 +1,6 @@
+/* A photograph with a camera of one's own, for the title pictures (vr/cards/) and for looking at things from anywhere.
+   PHOTO([x, y, z], [x, y, z] it looks at, angle): draws the world of the running game as it is this moment, without the player's hands, plates and lantern.
+   With look.py: look.py OUT.png "$(cat _vr/test/photo.js); ...; PHOTO(...); SNAP('card')" 1192 910 'q=high&hold=1&room=0' */
+window.PHOTO = (p, t, fov = 40, w = innerWidth, h = innerHeight) => {
+  const r = VR.renderer, sc = VR.cur.scene(), c = window.PCAM = window.PCAM || new THREE.PerspectiveCamera(), rig = rigS, was = rig.visible, n = VR.u.vrNear.value, l = VR.u.vrLampC.value.w; c.fov = fov; c.aspect = w / h; c.near = .05; c.far = 4000; c.position.set(...p); c.lookAt(...t); c.updateProjectionMatrix(); c.updateMatrixWorld(true); c.layers.mask = vrCam.layers.mask;
+  rig.visible = false; r.setPixelRatio(1); r.setSize(w, h, false); VR.eyeH = h; VR.lookId = VR.cur.id; VR.eyes = true; VR.u.vrNear.value = 0; VR.u.vrLampC.value.w = 0; r.setRenderTarget(null); r.info.reset(); VR.clipOn(false); r.shadowMap.needsUpdate = true; r.render(sc, c); VR.eyes = false; rig.visible = was; VR.u.vrNear.value = n; VR.u.vrLampC.value.w = l; return [w, h, r.info.render.calls]; };

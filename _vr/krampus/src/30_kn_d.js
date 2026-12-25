@@ -49,7 +49,7 @@ const VkFigs = new Map(); /* foe -> rig */
 { const F0 = Foe; Foe = class extends F0 { constructor(...a) { super(...a); const l = [], b = this.b; b.root.traverse(m => { if (m.isMesh) l.push(m); }); const r = new VkRig('foe' + b.k % PARTS.people.length + this.kind, l, VkM.foe, { name: 'foe', cast: .11, few: m => m.parent === b.head ? .024 : .032 }); r.wet = new Float32Array(l.length); r.soaks = [l.indexOf(b.mT), l.indexOf(b.mH)]; VkFigs.set(this, r); const so = b.soak.bind(b); b.soak = () => { so(); for (const i of r.soaks) if (i >= 0) r.wet[i] = 1; }; } }; }
 /* children: one mesh, and one more in gold where furniture hides them */
 const VkKids = new Map();
-{ const K0 = Kid; Kid = class extends K0 { constructor(...a) { super(...a); const l = []; this.root.traverse(m => { if (m.isMesh && !this.ghosts.includes(m)) l.push(m); }); this.ghosts.forEach(vkOff); const r = new VkRig('kid' + this.v, l, M.figure, { name: 'kid', cast: .09 }), g = new VkRig('kid' + this.v, l, M.ghostKid, { name: 'ghost', order: -5, skel: r.skel, quiet: 1 }); VkKids.set(this, [r, g]); } }; }
+{ const K0 = Kid; Kid = class extends K0 { constructor(...a) { super(...a); const l = []; this.root.traverse(m => { if (m.isMesh && !this.ghosts.includes(m)) l.push(m); }); this.ghosts.forEach(vkOff); const r = new VkRig('kid' + this.v, l, VkM.kid || M.figure, { name: 'kid', cast: .09, extra: [['aPat', 2]] }), g = new VkRig('kid' + this.v, l, M.ghostKid, { name: 'ghost', order: -5, skel: r.skel, quiet: 1 }); VkKids.set(this, [r, g]); } }; }
 /* Krampus */
 const VkFur = 9;
 { const Kr0 = Krampus; Krampus = class extends Kr0 { constructor() { super(); const skin = [], fig = [], fur = [], sack = [];

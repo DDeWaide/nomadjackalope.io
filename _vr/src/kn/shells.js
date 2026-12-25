@@ -11,8 +11,10 @@ const vkShells = (() => {
   /* aQ: metres along and across the grain, what it is, and a number of its own. aL: light of lamps, fire and night */
   const VERT = `attribute vec4 aC, aL, aQ; varying vec3 vC_, vL_; varying highp vec3 vP_; varying highp vec4 vQ_; varying vec3 vN;
 void main(){ vC_ = aC.rgb; vL_ = aL.rgb; vQ_ = aQ; vN = normal; vP_ = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
+  /* on a strong computer the roof and the front wall stand in the light of kn/rooms2.js: hearth, lanterns, moon, and the dark between them */
+  const rich = VR.tier && VR.tier.id === 'high' && typeof VkR2 !== 'undefined', dim = rich ? VkR2.LIGHT : '';
   const HASH = 'float hs(float n){ return fract(sin(n * 12.9898) * 43758.5453); }';
-  const FRAG = `varying vec3 vC_, vL_; varying highp vec3 vP_; varying highp vec4 vQ_; varying vec3 vN; uniform sampler2D uNoise; uniform vec3 uFl, uHL, uHF, uHM; uniform vec4 uPL[4]; ${HASH}
+  const FRAG = `varying vec3 vC_, vL_; varying highp vec3 vP_; varying highp vec4 vQ_; varying vec3 vN; uniform sampler2D uNoise; uniform vec3 uFl, uHL, uHF, uHM; uniform vec4 uPL[4]; ${HASH} ${dim}
 void main(){ vec3 A = vC_, add = vec3(0.), l = vL_; highp float u = vQ_.x, v = vQ_.y; float k = vQ_.z, s = floor(vQ_.w * 256. + .5) / 256.; /* the same number for every pixel, or the hash of it sparkles */ vec4 g = texture2D(uNoise, vec2(u * .05, v * 1.9) + s * 7.3), m = texture2D(uNoise, vec2(u, v) * .31 + s * 3.1), f = texture2D(uNoise, vec2(u, v) * 2.7 + s); float fv = min(fwidth(v), 1.), fu = min(fwidth(u), 1.);
   if (k < .5) { float st = texture2D(uNoise, vec2(u, v) * .083 + s * 1.7).g; A *= (.86 + .24 * m.g) * (.94 + .12 * f.b) * mix(vec3(.80, .74, .62), vec3(1.08, 1.07, 1.05), smoothstep(.28, .62, st)); float cr = smoothstep(.045, .0, abs(m.b - .5)) * smoothstep(.55, .75, m.g); A *= 1. - .22 * cr; }
   else if (k < 1.5) { A *= (.66 + .66 * g.g) * (1. - .42 * smoothstep(.40, .30, g.b)) * (.93 + .14 * f.b); }
@@ -24,6 +26,7 @@ void main(){ vec3 A = vC_, add = vec3(0.), l = vL_; highp float u = vQ_.x, v = v
   else if (k < 6.5) { add = A * 1.9 * uFl.y; A = vec3(0.); }
   else { A *= .50 + .62 * (.5 + .5 * sin(v * 46. + 1.4 * sin(u * 2.2 + s))); }
   vec3 N = normalize(vN), tl = vec3(0.), dl = vec3(vP_.x < 0. ? -2.42 : 2.42, 2.46, 5.34) - vP_; float ql = dot(dl, dl); if (k < 5.9 || k > 6.9) l.x += .50 * (.30 + .70 * max(dot(N, dl) / sqrt(ql + .001), 0.)) / (1. + 2.6 * ql) * smoothstep(9., 4., ql); vec3 c = A * (uHL * l.x * uFl.y + uHF * l.y * uFl.z + uHM * l.z * uFl.x) + add; for (int i = 0; i < 4; i++) { vec3 d = uPL[i].xyz - vP_; float q = dot(d, d); tl += uHF * uPL[i].w / (1. + q * .9) * clamp(dot(N, d) / sqrt(q + .001) * .7 + .3, 0., 1.); }
+  ${rich ? 'if (uR2On > .5) { float hm = clamp(max(c.r - .55, 0.) * 3., 0., 1.), q1, q2; vec3 E = normalize(cameraPosition - vP_); c = mix(c * r2mood(vP_) * .62 + A * r2fire(vP_, N, E, 0., q1) * .60 + A * r2lamp(vP_, N, E, 0., q2) * .16, c, k > 5.5 && k < 6.5 ? 1. : k > 2.5 && k < 3.5 ? .85 : hm); }' : ''}
   gl_FragColor = vec4(c + A * tl * .5, 1.); }`;
   /* the village beyond the door, painted on one flat piece in metres: snow rising to a row of small houses, firs behind them */
   const TOWN = `varying highp vec4 vQ_; uniform sampler2D uNoise; uniform vec3 uFl; ${HASH}
@@ -32,7 +35,7 @@ void main(){ highp float x = vQ_.x, y = vQ_.y; float n = texture2D(uNoise, vec2(
   { float t = x / 2.35, i = floor(t), h = hs(i + 3.), f = (t - i - .5) * 2.35 + (h - .5) * .4, w = .62 + .22 * h, b = y0 - .12, wh = .62 + .25 * hs(i * 1.7), rh = .72 + .22 * h, q = y - b, top = wh + rh * (1. - abs(f) / (w + .14)); if (q > 0. && q < top && abs(f) < w + .14) { bool ro = q > wh + .02 + (.04 * n2); if (ro) { c = vec3(.17, .235, .43) * (.72 + .45 * n); c = mix(c, vec3(.34, .44, .72), smoothstep(.16, .05, top - q)); } else if (abs(f) < w) { c = vec3(.030, .024, .030) * (.7 + .6 * n2); vec2 g = vec2(f / .42, (q - .34) / .13), e = abs(fract(g.x) - .5) * vec2(1., 0.); float on = smoothstep(.30, .24, e.x) * smoothstep(1.15, .9, abs(g.y)) * step(.22, hs(i * 5. + floor(g.x) + 9.)); c += vec3(1.75, .80, .22) * on * (.86 + .14 * uFl.y); } } }
   if (y < y0 + .05 * n2) { float d = smoothstep(y0, -.8, y); c = mix(vec3(.15, .21, .40), vec3(.21, .29, .52), d) * (.78 + .34 * n) * (.9 + .2 * n2); float t = x / 2.35, i = floor(t), f = (t - i - .5) * 2.35; c += vec3(.55, .25, .07) * exp(-f * f * 2.2) * smoothstep(y0 - .8, y0, y) * step(.22, hs(i * 5. + 9.)); }
   if (c.x < 0.) discard; gl_FragColor = vec4(c * uFl.x, 1.); }`;
-  const mats = () => { if (mat) return; const S = (name, o, vr) => { const m = new T.ShaderMaterial(Object.assign({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U } }, o)); m.name = name; m.userData.vr = vr; return m; };
+  const mats = () => { if (mat) return; const S = (name, o, vr) => { const m = new T.ShaderMaterial(Object.assign({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, ...(rich ? VkR2.u : {}) } }, o)); m.name = name; m.userData.vr = vr; return m; };
     mat = S('shell', {}, { grow: false }); town = S('town', { fragmentShader: TOWN }, { grow: false });
     /* halos turn to the eye, a pool of light lies on the floor. aQ.xy: -1 to 1, z: 0 halo, 1 pool. aL.x: half a halo's size */
     soft = S('soft', { transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: 'attribute vec4 aC, aL, aQ; varying vec3 vC_, vq; void main(){ vC_ = aC.rgb; vq = aQ.xyz; vec4 c = viewMatrix * vec4(position, 1.); if (aQ.z < .5) { c.xy += aQ.xy * aL.x; c.z += .14; } gl_Position = projectionMatrix * c; }',
@@ -112,3 +115,6 @@ void main(){ highp float x = vQ_.x, y = vQ_.y; float n = texture2D(uNoise, vec2(
 })();
 /* built when the game is packed, asked once a frame where the adapter asks what is in view: that happens also while the game rests */
 { const p0 = vkPrepare; vkPrepare = async tell => { await p0(tell); await vkShells.build(rooms); }; const c0 = VkWorld.cull; VkWorld.cull = function (o) { c0.call(this, o); vkShells.tick(); }; }
+/* The painted set takes the snow off its front edge under a roof, corner by corner, and only above a hand's breadth: a triangle that kept one corner
+   stretched toward the eye and stood in the room as a grey slab. Such corners sink under the floor instead, on every headset */
+{ const i0 = Stage.init; Stage.init = function () { i0.call(this); const m = this.mat, a = '|| p.y > 4.2)) { gl_Position = vec4(0., 0., -9., 1.); return; }'; if (m.vertexShader.includes(a)) m.vertexShader = m.vertexShader.replace(a, '|| p.y > 4.2)) p.y = -.7;'); else console.warn('VR: the rule for snow under a roof has changed'); }; }
