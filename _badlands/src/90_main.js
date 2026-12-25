@@ -10,6 +10,8 @@ BL.pickTier = () => {
 BL.init = canvas => {
   BL.tier = BL.pickTier();
   const r = BL.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: false, preserveDrawingBuffer: !!BL.q.get('shots') }); BL.gl = r.getContext();
+  /* some shaders read more than 16 pictures, part of them where the corners are placed and part where the points are coloured. The chip allows that. Three.js counts them together and would write a warning 13 times a frame, which costs half a millisecond */
+  r.capabilities.maxTextures = BL.gl.getParameter(BL.gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS);
   /* a shader that does not compile leaves a hole in the world without a word: it is noted with the other faults */
   r.debug.onShaderError = (gl, p, vs, fs) => { const of = (s, k) => { const l = (gl.getShaderInfoLog(s) || '').trim(); if (!l) return ''; const m = /ERROR: \d+:(\d+)/.exec(l), src = gl.getShaderSource(s).split('\n'); return k + ': ' + l.split('\n')[0] + (m ? ' in: ' + (src[m[1] - 1] || '').trim().slice(0, 160) : ''); }; BL.fault('shader', new Error(of(vs, 'vertex') || of(fs, 'fragment') || gl.getProgramInfoLog(p) || 'link')); };
   BL.startEyes(BL.gl); BL.startKick(r); r.resetState(); r.setClearColor(0x0b0a09, 1); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.xr.enabled = true; r.xr.setReferenceSpaceType('local-floor'); r.xr.setFramebufferScaleFactor(BL.tier.scale); r.info.autoReset = false; r.sortObjects = true;
