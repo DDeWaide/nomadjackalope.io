@@ -463,7 +463,7 @@ const vkHud = { kids: 0, total: 17, hp: 100, t: 0, say: null, hint: '', mode: 't
 const VkSides = ['village', ...Array.from({ length: 8 }, (_, i) => 'room' + i)];
 const vkText = id => { const e = $(id); return e ? e.textContent : ''; };
 /* what the player's own eyes and hands need. Filled by the files in _vr/src/kn/, used by 13_view.js */
-const vkFirst = {};
+const vkFirst = { early: [] };
 /* @parts */
 return {
   id: 'kn', title: 'Krampusnacht', first: vkFirst, G, K, In, U, Snd, Wreck, Stage, village, rooms, VkWorld, vkS, get foes() { return foes; }, get loose() { return loose; }, get scn() { return scene; }, get kr() { return kr; },
@@ -483,8 +483,8 @@ return {
   warm() {
     const o = {}, see = () => { this.view(o); vkDraw(.016); this.view(o); for (const m of Bits.all) m.count = Math.max(1, m.count); vkStars.count = Math.max(1, vkStars.count); };
     return [
-      { go: () => { place(null); K.x = 0; K.z = 3; G.snap = 1; const F = ['fork', 'torch', 'axe'].map((k, i) => new Foe(k, i * 1.4 - 1.4, 1)); for (const k of [0, 1, 2, 3]) Bits.burst(k, V(0, 1, 3), V(0, 1, 0), 3, 1, 1, .05); { const q = new Body(0).root; q.position.set(1, 1, 3); scene.add(q); hang(q, 0, V(), V()); } Bodies.stamp(village, new Body(1).root, 1.5); Stamps.add(G.surf, 0, 3, 1, 1, 0, 3, .5); wallMark(0, 1, 3, .5); for (const t of trails) for (let i = 0; i < 4; i++) t.step(.001, 1, V(i * .1, 1, 3), V(i * .1, 1.5, 3)); for (let i = 0; i < 3; i++) step(.016); see(); } },
-      { go: () => { place(rooms[0]); K.x = 0; K.z = 3; G.snap = 1; Bodies.stamp(rooms[0], new Body(2).root, 1.5); Stamps.add(G.surf, 0, 2, 1, 1, 0, 3, .5); wallMark(0, 1, 2, .5); step(.016); see(); } },
+      { go: () => { place(null); K.x = 0; K.z = 3; G.snap = 1; const F = ['fork', 'torch', 'axe'].map((k, i) => new Foe(k, i * 1.4 - 1.4, 1)); for (const k of [0, 1, 2, 3]) Bits.burst(k, V(0, 1, 3), V(0, 1, 0), 3, 1, 1, .05); { const q = new Body(0).root; q.position.set(1, 1, 3); scene.add(q); hang(q, 0, V(), V()); } Bodies.stamp(village, new Body(1).root, 1.5); Stamps.add(G.surf, 0, 3, 1, 1, 0, 3, .5); wallMark(0, 1, 3, .5); for (const t of trails) for (let i = 0; i < 4; i++) t.step(.001, 1, V(i * .1, 1, 3), V(i * .1, 1.5, 3)); for (let i = 0; i < 3; i++) step(.016); see(); }, extra: () => vkFirst.early.flatMap(f => f('out') || []) },
+      { go: () => { place(rooms[0]); K.x = 0; K.z = 3; G.snap = 1; Bodies.stamp(rooms[0], new Body(2).root, 1.5); Stamps.add(G.surf, 0, 2, 1, 1, 0, 3, .5); wallMark(0, 1, 2, .5); step(.016); see(); }, extra: () => vkFirst.early.flatMap(f => f('in') || []) },
       { last: 1, go: () => { reset(); G.mode = 'title'; populate(); G.snap = 1; vkS.end = null; vkS.goal = null; vkS.say = null; vkS.hint = ''; step(.016); see(); } }
     ];
   },

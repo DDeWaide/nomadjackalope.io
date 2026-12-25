@@ -196,7 +196,7 @@ function vkTap(ray, spot) { /* tap() of the flat game with a ray in place of a s
 let vkReady = 0, vkYaw = null, vkZoom = 0, vkStage = 0; const vkNo = { n: 0, of: 0 }, vkFwd = V(); const vkTxt = id => { const e = $(id), f = e.firstChild; return f ? f.textContent : ''; };
 const vkCount = { wood: { n: 0, of: 8, plus: 0, done: false }, deer: { n: 0, of: 8, plus: 0, done: false }, gift: { n: 0, of: 12, plus: 0, done: false }, mush: { n: 0, of: 12, plus: 0, done: false } };
 /* what the player's own eyes and hands need. Filled by the files in fp/, used by 13_view.js */
-const vkFirst = {};
+const vkFirst = { early: [] };
 /* @parts */
 return {
   id: 'fp', title: 'Fliegenpilz',
@@ -223,8 +223,8 @@ return {
   step(dt) { step(dt); draw(dt); if (VR.frameN % 600 === 0) save(); U.uBend.value.set(0, 0); U.uSeen.value.z = 0; const eh = VR.eyeH || 1700; for (const s of [flakes, leaves, flakesF]) { s.material.uniforms.uPx.value = eh; s.geometry.setDrawRange(0, s.geometry.attributes.position.count * VR.flakes | 0); } vkSky.uniforms.uVil.value = scene === forest.scene ? 0 : 1; if (scene !== forest.scene) vkHalo(); shafts.material.uniforms.uK.value *= .55; const st = Math.min(4, G.mush / 3 | 0); if (st > vkStage) vkZoom = 3.4; vkStage = st; vkZoom = Math.max(0, vkZoom - dt); },
   /* every world and every state, seen once before play */
   warm() { const o = { x: 0, y: 0, z: 0, yaw: 0, s: 20 }; return [
-    { extra: () => VR.plain(forest.scene) },
-    { go: () => { G.team = DEER.list.slice(0, 8); F.s = 20; G.mode = 'fly'; scene = village.scene; DEER.to(scene); Bits.to(scene); scene.add(sleigh.root, Ropes.mesh); if (man.root.parent !== sleigh.root) sleigh.root.add(man.root); this.view(o); }, extra: () => [...VR.plain(village.scene), ...[0, 1, 2, 3, 4].map(k => present(k))] },
+    { extra: () => [...VR.plain(forest.scene), ...vkFirst.early.flatMap(f => f('wood') || [])] },
+    { go: () => { G.team = DEER.list.slice(0, 8); F.s = 20; G.mode = 'fly'; scene = village.scene; DEER.to(scene); Bits.to(scene); scene.add(sleigh.root, Ropes.mesh); if (man.root.parent !== sleigh.root) sleigh.root.add(man.root); this.view(o); }, extra: () => [...VR.plain(village.scene), ...[0, 1, 2, 3, 4].map(k => present(k)), ...vkFirst.early.flatMap(f => f('sky') || [])] },
     { last: 1, go: () => { G.mode = 'title'; reset(); G.mode = 'title'; vkYaw = null; } }]; },
   scene: () => scene, sun: () => scene === forest.scene ? sun : moonL, sky: () => vkSky,
   input(i) {
