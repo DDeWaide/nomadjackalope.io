@@ -19,3 +19,5 @@ The player's room is a stiff frame (`rigS`, metres). Only its place, turn and sc
 What a view needs beyond the game's own things is made before play and drawn once while the title still says "packing": push a function into `first.early`. It gets the name of the place (`wood sky` or `out in`), makes what is missing and returns the meshes that are not in that scene yet. They are taken out of the scene again afterwards.
 
 Sound: in the two open views everything is heard from its place (`_vr/src/49_ears.js`, and `zz_ears.js` in both games). `VR.soundAt(x, y, z, opts)` gives a place in the world to connect a sound to, or null; `VR.airOf(id).wind` says how hard it blows this moment, so that things can sway with the gust he hears.
+
+**What the giant's hands do (god mode, PC).** `first.lamp()` says how brightly the lantern burns here (0: it stays away). `first.touch(t, i, dt)` is called for each hand with the tip of its stick or the lantern's foot: `t.p t.v t.spd` in the world, `t.fresh` when it has just come, `t.lamp`. Answer with the game's own tracks, bits and sounds and `VR.buzzHand(i, strength, ms)`; never change what counts in the game.

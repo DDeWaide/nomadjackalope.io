@@ -80,9 +80,27 @@ One picture from the start until the card is done, both eyes at the headset's 41
 | Village, god mode | 6.6 ms | 5.8 ms |
 | A house | 7.6 ms | 4.8 ms |
 
-What costs and what does not: corners are nearly free on such a card (the reindeers' coats, 192,000 triangles, 0.08 ms), painted points are not (the forest floor 1.7 of 5.7 ms, the sky 0.6).
+What costs and what does not: painted points cost most (the forest floor 1.0 of 5.7 ms, the sky 0.3), then the page's own work (about 18 thousandths of a millisecond for every draw, on both sides of the browser). Corners cost little: half a million triangles fewer brought 0.1 to 0.4 ms.
 
 Checked: thirteen scenes drawn both ways and compared point by point (`test/pair.js`): the same picture but for highlights on glossy things. The test players finish in all views. An emulated PC with a headset.
+
+## The night after (Dec 24 to 25, 2026)
+
+"Keep refining and making this amazing, I have to sleep a while." Everything here is on the test address only. **He has not seen any of it in a headset yet.**
+
+| New | Where |
+| --- | --- |
+| **God mode, a lantern.** By night the hand that does not point carries a storm lantern. It swings by its own weight, and what its flame comes near gets warm and bright. On or off in the pause menu. Costs nothing that can be measured | `14_lamp.js`, last lines of `10_patch.js` |
+| **God mode, a hazel stick, and a world that answers.** Its tip and the lantern's foot draw grooves in snow and leaves; trees and roofs let go of their snow, things knock and tinkle, villagers shrink back, hidden children laugh, reindeer and Krampus complain, and the hand feels it. Nothing breaks, nothing counts | `15_touch.js`, `kn/zz_touch.js`, `fp/zz_touch.js` |
+| **Shadows** are compared by the graphics chip itself: four looks instead of sixteen, none on sides turned from the light, soft at the edge of the sun's picture | `10_shade.js` |
+| **Houses**: the shadows that the furniture throws in the fire's light come from a small floor plan drawn once in every picture. 7.4 ms became 5.8, the picture is the same | `kn/rooms2.js`, `R2S` |
+| What stands too close to the giant's eyes fades with a grain that changes in every picture, so it looks like a veil and not like dots | `10_patch.js`, `vrGrain` |
+| The recorder notes what was new when a picture hung for a tenth of a second (shaders, pictures, things, memory). Two such hangs of 0.3 s in his second session are not explained yet | `50_stats.js`, `stops` |
+| The test players run on a real card in the page itself: all of them in half a minute instead of an hour | `test/bots_page.js`, `TRY()` in `test/cost.js` |
+
+Tried, measured and taken out again: keeping the shadows of what stands still from one picture to the next (the whole shadow pass is only 0.3 ms); twins of heavy shapes with fewer triangles, made in a worker (3 % at best; commit `HEAD~` of "slim twins taken out again").
+
+@@HELPERS@@
 
 ## Decisions made without Damon, for his review
 
