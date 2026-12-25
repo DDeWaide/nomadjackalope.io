@@ -26,9 +26,12 @@ const vkTrim = { made: false, ropes: [], dressed: [], tops: [], old: [], rich() 
     t(a, b, c) { if (this.m + 3 > this.I.length) { const o = this.I; this.I = new Uint32Array(o.length * 2); this.I.set(o); } this.I[this.m++] = a; this.I[this.m++] = b; this.I[this.m++] = c; }
     f(a, b, c, d) { this.t(a, b, c); this.t(a, c, d); }
     set(o) { Object.assign(this.q, o); return this; }
-    /* one thing: its middle, the Christmas it needs, what it is close by and from afar. small: it changes over sooner than a swag */
-    part(c, t, near, far, small) { const a = this.m; this.q.part = small ? 2 : 0; if (near) near(); const b = this.m; this.q.part = small ? 3 : 1; if (far) far(); this.parts.push([c[0], c[1], c[2], t, a, b, this.m, small ? 1 : 0]); }
-    always(c, t, f) { const a = this.m; this.q.part = 4; f(); this.parts.push([c[0], c[1], c[2], t, a, a, this.m, 2]); }
+    /* round: every corner since v0 faces the way its triangles do (from i0 on), outward from c */
+    smooth(v0, i0, c) { const P = this.P, A = new Float32Array((this.n - v0) * 3); for (let i = i0; i < this.m; i += 3) { const a = this.I[i] * 3, b = this.I[i + 1] * 3, d = this.I[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[a], vy = P[d + 1] - P[a + 1], vz = P[d + 2] - P[a + 2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; if (x * (P[a] - c[0]) + y * (P[a + 1] - c[1]) + z * (P[a + 2] - c[2]) < 0) { x = -x; y = -y; z = -z; } for (const e of [a, b, d]) { const k = e - v0 * 3; A[k] += x; A[k + 1] += y; A[k + 2] += z; } } for (let i = v0; i < this.n; i++) { const k = (i - v0) * 3, l = 127 / (Math.hypot(A[k], A[k + 1], A[k + 2]) || 1); for (let e = 0; e < 3; e++) this.N[i * 4 + e] = A[k + e] * l; } }
+    /* one thing: its middle, the Christmas it needs, what it is close by and from afar. small: it changes over sooner than a swag. far may say with cut(): what comes now is left out beyond 17 metres */
+    cut() { this.end = this.m; }
+    part(c, t, near, far, small) { const a = this.m; this.q.part = small ? 2 : 0; if (near) near(); const b = this.m; this.q.part = small ? 3 : 1; this.end = -1; if (far) far(); this.parts.push([c[0], c[1], c[2], t, a, b, this.m, small ? 1 : 0, this.end < 0 ? this.m : this.end]); }
+    always(c, t, f) { const a = this.m; this.q.part = 4; f(); this.parts.push([c[0], c[1], c[2], t, a, a, this.m, 2, this.m]); }
     geo() { const g = new T.BufferGeometry(); for (const k in this.L) { const [s, A, name] = this.L[k]; g.setAttribute(name, new T.BufferAttribute(this[k].slice(0, this.n * s), s, A !== Float32Array)); this[k] = null; } return g; }
   }
 
@@ -44,7 +47,7 @@ const vkTrim = { made: false, ropes: [], dressed: [], tops: [], old: [], rich() 
   function bead(H, c, r, col) { const b = H.n; for (const n of ICO[0]) H.v(add(c, n, r), n, col); for (let i = 0; i < 60; i += 3) H.t(b + ICO[1][i], b + ICO[1][i + 1], b + ICO[1][i + 2]); }
 
   /* --- fir --- */
-  const GREEN = [.028, .074, .043], YOUNG = [.080, .165, .072];
+  const GREEN = [.022, .066, .042], YOUNG = [.058, .142, .072];
   /* one twig: a folded strip that carries the painted brush of needles (VR.firs.sprig), and a second one across it. o: away from the rope */
   function twig(H, p, d, o, l, w, hang, tone, young, fold, over) {
     H.q.kind = NEEDLE; const n = unit(add(o, d, -dot(o, d))), s = cross_(d, n), v0 = 1 - Math.min(1, l / .40), at = t => { const q = add(p, d, l * t); q[1] -= hang * l * t * t; return q; }, dye = (t, e) => { const y = young * t, k = tone * mx(.50, 1.18, t) * e; return [mx(GREEN[0], YOUNG[0], y) * k, mx(GREEN[1], YOUNG[1], y) * k, mx(GREEN[2], YOUNG[2], y) * k]; };
@@ -53,19 +56,19 @@ const vkTrim = { made: false, ropes: [], dressed: [], tops: [], old: [], rich() 
   }
   /* a spruce cone, hanging along d: a dark core and five rows of scales, their edges pale */
   function cone_(H, c, d, l, r, rnd, frost) {
-    H.q.kind = WOOD; const x = unit(Math.abs(d[1]) > .9 ? cross_(d, [1, 0, 0]) : cross_(d, [0, 1, 0])), z = cross_(d, x), A0 = [.060, .030, .014], A1 = frost ? [.70, .68, .66] : [.44, .255, .120], at = (t, a, k) => add(add(add(c, d, l * t), x, C(a) * k), z, S(a) * k), out = a => add([x[0] * C(a), x[1] * C(a), x[2] * C(a)], z, S(a)), fat = t => r * Math.pow(Math.max(S(Math.PI * cl(t * .86 + .13)), 0), .62);
+    H.q.kind = WOOD; const x = unit(Math.abs(d[1]) > .9 ? cross_(d, [1, 0, 0]) : cross_(d, [0, 1, 0])), z = cross_(d, x), A0 = [.060, .030, .014], A1 = frost ? [.70, .68, .66] : [.36, .225, .125], at = (t, a, k) => add(add(add(c, d, l * t), x, C(a) * k), z, S(a) * k), out = a => add([x[0] * C(a), x[1] * C(a), x[2] * C(a)], z, S(a)), fat = t => r * Math.pow(Math.max(S(Math.PI * cl(t * .86 + .13)), 0), .62);
     { const a = [], b = []; const top = H.v(at(0, 0, 0), [-d[0], -d[1], -d[2]], A0), end = H.v(at(1, 0, 0), d, A0); for (let i = 0; i < 5; i++) { const e = i / 5 * TAU; a.push(H.v(at(.22, e, r * .66), out(e), A0)); b.push(H.v(at(.68, e, r * .60), out(e), A0)); } for (let i = 0; i < 5; i++) { const e = (i + 1) % 5; H.t(top, a[i], a[e]); H.f(a[i], b[i], b[e], a[e]); H.t(b[i], end, b[e]); } }
-    for (let j = 0; j < 6; j++) for (let i = 0; i < 5; i++) { const t = .06 + j * .145, a = (i + j * .5) / 5 * TAU + rnd(-.1, .1), w = .66, t1 = t + .24, R1 = fat(t + .13) * 1.10, N = add(out(a), d, .55), p = H.v(at(t, a, fat(t) * .52), N, A0), e = H.v(at(t + .14, a - w, R1 * .93), N, [.20, .108, .048]), g = H.v(at(t + .14, a + w, R1 * .93), N, [.20, .108, .048]), f = H.v(at(t1, a, R1 * 1.06), N, A1); H.t(p, e, g); H.t(e, f, g); }
+    for (let j = 0; j < 6; j++) for (let i = 0; i < 5; i++) { const t = .06 + j * .145, a = (i + j * .5) / 5 * TAU + rnd(-.1, .1), w = .66, t1 = t + .24, R1 = fat(t + .13) * 1.10, N = add(out(a), d, .55), p = H.v(at(t, a, fat(t) * .52), N, A0), e = H.v(at(t + .14, a - w, R1 * .93), N, [.165, .095, .048]), g = H.v(at(t + .14, a + w, R1 * .93), N, [.165, .095, .048]), f = H.v(at(t1, a, R1 * 1.06), N, A1); H.t(p, e, g); H.t(e, f, g); }
   }
   /* a small cushion of snow that lies along t: l long, w wide, h high */
   function cushion(H, c, t, l, w, h, rnd, n) {
-    H.q.kind = SNOW; const s = unit([-t[2], 0, t[0]]), sd = rnd(50), rows = n > 6 ? [[1, -.25], [.90, .38], [.52, .84]] : [[1, -.15], [.66, .74]]; let pv = null; const col = (y) => [0, 1, 2].map(e => mx(FIR.LOW[e], mx(FIR.RIM[e], FIR.SKY[e], cl(y * 1.3)), st(-.25, .25, y)));
+    H.q.kind = SNOW; const v0 = H.n, i0 = H.m, s = unit([-t[2], 0, t[0]]), sd = rnd(50), rows = n > 6 ? [[1, -.25], [.90, .38], [.52, .84]] : [[1, -.15], [.66, .74]]; let pv = null; const col = (y) => [0, 1, 2].map(e => mx(FIR.LOW[e], mx(FIR.RIM[e], FIR.SKY[e], cl(y * 1.3)), st(-.25, .25, y)));
     for (const [k, y] of rows) { const row = []; for (let i = 0; i < n; i++) { const a = i / n * TAU + sd, q = .62 + .76 * vn(C(a) * 1.9 + sd, S(a) * 1.9 + sd), x = C(a) * l * k * q, z = S(a) * w * k * q; const p = add(add(c, t, x), s, z); p[1] += y * h * (.75 + .5 * vn(x * 30 + sd, z * 30)) - (z * z) / w * .85 - (x * x) / l * .10 - (y < 0 ? .012 : 0); row.push(H.v(p, sum(t, C(a) * k, s, S(a) * k * 1.2, [0, 1, 0], .25 + y), col(y), y, 0)); } if (pv) for (let i = 0; i < n; i++) { const e = (i + 1) % n; H.f(pv[i], row[i], row[e], pv[e]); } pv = row; }
-    const top = H.v(add(c, [0, h, 0]), [0, 1, 0], col(1), 1, 0); for (let i = 0; i < n; i++) H.t(pv[i], top, pv[(i + 1) % n]);
+    const top = H.v(add(c, [0, h, 0]), [0, 1, 0], col(1), 1, 0); for (let i = 0; i < n; i++) H.t(pv[i], top, pv[(i + 1) % n]); H.smooth(v0, i0, add(c, [0, 1, 0], -h * .6));
   }
 
   /* --- things that hang and stand --- */
-  const TIN = [.93, .70, .32], BRASS = [1.0, .62, .20], CREAM = [.80, .70, .50], RED = [.46, .016, .012];
+  const TIN = [.78, .47, .165], BRASS = [1.0, .62, .20], CREAM = [.80, .70, .50], RED = [.46, .016, .012];
   /* a candle on its clip. b: the twig it is clipped to. Its flame stands at b + .118 */
   function candle(H, b, red, far, turn, sd) {
     const W = red ? RED : CREAM; if (far) { H.q.kind = WAX; turned(H, b, [[.0145, -.012, 1, 0, W, 0], [.0125, .108, 1, .2, W, 1]], 3); return; }
@@ -77,7 +80,7 @@ const vkTrim = { made: false, ropes: [], dressed: [], tops: [], old: [], rich() 
   }
   /* the cap of a glass ball, its wire loop and the thread it hangs on. a: the twig, c: the middle of the ball, r: how big it is */
   function cap(H, a, c, r, far, sd) {
-    const k = Math.max(.24 * r, .013), y0 = r * .955, h = k * .62; H.q.kind = METAL; if (far) { turned(H, c, [[k, y0, 1, .3, BRASS], [0, y0 + h * 1.5, 0, 1, BRASS]], 4); return; }
+    const k = Math.max(.24 * r, .013), y0 = r * .955, h = k * .62; H.q.kind = METAL; if (far) { H.cut(); turned(H, c, [[k, y0, 1, .3, BRASS], [0, y0 + h * 1.5, 0, 1, BRASS]], 4); return; }
     turned(H, c, [[k * 1.10, y0 - .001, .9, -.3, BRASS], [k * .98, y0 + h * .30, 1, 0, BRASS], [k * .94, y0 + h, 1, .2, BRASS], null, [k * .94, y0 + h, .2, 1, BRASS], [0, y0 + h * 1.18, 0, 1, BRASS]], 8, (A, y) => y < y0 ? .07 * C(A * 4) : 0);
     const R0 = k * .52, m = [c[0], c[1] + y0 + h * 1.1 + R0 * .8, c[2]], x = [C(sd * 6.3), 0, S(sd * 6.3)], z = [-x[2], 0, x[0]], w = .0014; let pv = null; for (let i = 0; i <= 7; i++) { const e = i / 7 * TAU, o = sum(x, C(e), [0, 1, 0], S(e)), row = [H.v(add(add(m, o, R0), z, -w), o, BRASS), H.v(add(add(m, o, R0), z, w), o, BRASS)]; if (pv) H.f(pv[0], row[0], row[1], pv[1]); pv = row; }
     thread(H, add(m, [0, 1, 0], R0), add(a, [0, 1, 0], .004), .0011, [.55, .05, .04]);
@@ -122,19 +125,19 @@ const vkTrim = { made: false, ropes: [], dressed: [], tops: [], old: [], rich() 
     const here = (q, s) => { const p = at(q); H.set({ t: mx(R.t0, R.t1, q), m: R.no + 4 * q * (1 - q) * .96, s, a: p, h: 0, j: [0, 0, R.posts ? p[1] * .3 : 0] }); return p; }, round = (F, e) => sum(F.s, C(e), F.u, S(e));
     const np = Math.max(3, Math.round(L / .70)), turn0 = rnd(TAU), twist = L / .62, tone0 = rnd(.95, 1.12); H.lights = R.lit;
     const ribbon = (q0, q1, step) => { const n = Math.max(2, Math.round((q1 - q0) * twist * step)); let pv = null; for (let i = 0; i <= n; i++) { const q = mx(q0, q1, i / n), F = frame(q), e = turn0 + q * twist * TAU, o = round(F, e), g = sum(F.s, -S(e), F.u, C(e)), rho = (.122 + .022 * vn(q * L * 2.7, R.no * 3.1)) * body(q), h = unit(sum(F.t, .62, g, TAU * rho)), w = unit(cross_(h, o)), c = add(F.p, o, rho); c[1] -= .010 * (1 - o[1]); here(q, .3); H.q.kind = CLOTH; const row = [-1, 1].map(k => H.v(add(c, w, k * .0245), add(o, w, k * .25), [.50, .012, .014], k * .5 + .5, q * L)); if (pv) H.f(pv[0], row[0], row[1], pv[1]); pv = row; } };
-    const rope = (q0, q1, n, k = 1) => { let pv = null; for (const q of [q0, q1]) { const F = frame(q), row = []; here(q, .5); H.q.kind = WOOD; for (let i = 0; i < n; i++) { const o = round(F, i / n * TAU); row.push(H.v(add(F.p, o, .042 * k * body(q)), o, [.012, .022, .011], i / n, q * L)); } if (pv) for (let i = 0; i < n; i++) { const e = (i + 1) % n; H.f(pv[i], row[i], row[e], pv[e]); } pv = row; } };
+    const rope = (q0, q1, n, k = 1) => { let pv = null; for (const q of [q0, q1]) { const F = frame(q), row = []; here(q, .5); H.q.kind = WOOD; for (let i = 0; i < n; i++) { const o = round(F, i / n * TAU); row.push(H.v(add(F.p, o, (k > 1 ? .063 : .027) * body(q)), o, k > 1 ? [.012, .022, .011] : [.034, .040, .020], i / n, q * L)); } if (pv) for (let i = 0; i < n; i++) { const e = (i + 1) % n; H.f(pv[i], row[i], row[e], pv[e]); } pv = row; } };
     /* sprigs all the way round, tips forward, the way such a garland is wound. A third lies close to the rope and hides it. Those close by have side shoots */
     const needles = (q0, q1, n, big, near) => { for (let i = 0; i < n; i++) { const q = cl(mx(q0, q1, (i + rnd()) / n), .004, .996), F = frame(q), e = (i * 2.39996 + rnd(-.35, .35)) % TAU, o = round(F, e), k = body(q), al = i % 3 ? rnd(.48, .98) : rnd(.12, .42), d = unit(sum(F.t, C(al), o, S(al))), l = rnd(.150, .245) * k * big, w = FIR.REACH * rnd(.74, .96) * (near ? 1 : 1.95), dn = rnd(.04, .26) + .12 * Math.max(0, -o[1]), tone = tone0 * rnd(.74, 1.24) * mx(.72, 1.1, S(e) * .5 + .5), y = rnd() < .72 ? rnd(.25, 1) : 0; here(q, rnd()); const [sd, along] = twig(H, add(F.p, o, i % 3 ? .012 : .030), d, o, l, w, dn, tone, y, near, near);
       if (near && l > .165) for (const s of [-1, 1]) { if (rnd() < .22) continue; const t = rnd(.20, .58); twig(H, along(t), unit(sum(d, .78, sd, s * rnd(.52, .74), o, rnd(-.10, .28))), o, l * rnd(.36, .54), w * .84, dn, tone * rnd(.9, 1.15), rnd(), 0, 0); } } };
     for (let k = 0; k < np; k++) {
       const q0 = k / np, q1 = (k + 1) / np, qm = (q0 + q1) / 2, l = L / np;
       H.part(at(qm), mx(R.t0, R.t1, q0), () => {
-        rope(q0, q1, 5); needles(q0, q1, Math.round(l * (R.posts ? 84 : 62)), 1, 1); ribbon(q0, q1, 12);
+        rope(q0, q1, 5); needles(q0, q1, Math.round(l * (R.posts ? 90 : 66)), 1, 1); ribbon(q0, q1, 22);
         /* cones, one or two, and berries in small bunches */
         for (let j = 0; j < 2; j++) { if (rnd() < .22) continue; const q = mx(q0, q1, (j + rnd(.15, .85)) / 2), F = frame(q), e = rnd(3.35, 6.05), o = round(F, e), d = unit(sum(o, .60, [0, -1, 0], .55, F.t, rnd(-.4, .4))), n = rnd() < .45 ? 2 : 1; for (let i = 0; i < n; i++) { here(q, rnd()); cone_(H, add(add(F.p, o, .135 * body(q)), F.t, i * .046), unit(add(d, F.t, i ? .60 : -.15)), rnd(.092, .128), rnd(.024, .030), rnd, rnd() < .35); } }
         for (let j = 0; j < 2; j++) { if (rnd() < .25) continue; const q = mx(q0, q1, rnd(.05, .95)), F = frame(q), e = rnd(-.5, 3.6), o = round(F, e), c = add(F.p, o, mx(.150, .122, st(.2, .8, S(e))) * body(q)), n = 3 + (rnd() * 3 | 0); here(q, rnd()); thread(H, add(F.p, o, .05), c, .0022, [.10, .085, .035]); H.q.kind = GLOSS; for (let i = 0; i < n; i++) { const w = rnd(TAU), g = rnd(.012, .030); bead(H, add(add(add(c, F.t, C(w) * g), sum(F.s, -S(e), F.u, C(e)), S(w) * g), o, rnd(-.008, .012)), rnd(.0115, .0155), rnd() < .8 ? [.50, .010, .010] : [.62, .040, .012]); } }
         for (let j = 0; j < 5; j++) { if (rnd() < .18) continue; const q = mx(q0, q1, (j + rnd(.1, .9)) / 5), F = frame(q), z = rnd(-.075, .075), l = rnd() < .4 ? rnd(.075, .125) : rnd(.032, .066); here(q, rnd()); cushion(H, add(add(F.p, F.u, (.098 - z * z * 7) * body(q)), F.s, z), unit(add(F.t, F.s, rnd(-.5, .5))), l, rnd(.028, .052), rnd(.026, .046), rnd, 9); }
-      }, () => { rope(q0, q1, 4, 1.5); needles(q0, q1, Math.round(l * 40), 1.22, 0); ribbon(q0, q1, 6); const q = mx(q0, q1, rnd(.2, .8)), F = frame(q); here(q, rnd()); cushion(H, add(F.p, F.u, .10 * body(q)), F.t, rnd(.10, .17), .055, .046, rnd, 6); });
+      }, () => { rope(q0, q1, 4, 1.5); ribbon(q0, q1, 6); needles(q0, q1, Math.round(l * 17), 1.26, 0); H.cut(); needles(q0, q1, Math.round(l * 25), 1.20, 0); const q = mx(q0, q1, rnd(.2, .8)), F = frame(q); here(q, rnd()); cushion(H, add(F.p, F.u, .10 * body(q)), F.t, rnd(.10, .17), .055, .046, rnd, 6); });
     }
     H.lights = null; return { at, L };
   }
