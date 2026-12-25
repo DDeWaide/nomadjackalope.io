@@ -14,7 +14,7 @@ uniform vec4 uTrW, uTrE, uTrT[4]; uniform float uNearF;
 vec2 trTouch(vec3 a, float k){ vec3 p = a - uTrT[0].xyz, q = a - uTrT[2].xyz; return uTrT[1].xy * exp(-dot(p, p) * uTrT[0].w * k) + uTrT[3].xy * exp(-dot(q, q) * uTrT[2].w * k); }
 vec3 trMove(vec3 a, vec3 j, float w){ /* the tree sways as painted() makes it sway */
   float own = abs(j.x) + abs(j.y) < .001 ? 3.33 : 1., b = (.012 + uTrip * uTrip * .05 * uGent) * j.z, p = uTime * (.9 + uTrip * .5) + j.x * .23 + j.y * .19;
-  vec3 o = vec3(sin(p) * b + sin(p * 2.3 + j.z * own) * b * .3, sin(uTime * .8 + length(j.xy) * .22) * uTrip * uTrip * uGent * j.z * .035, cos(p * .8) * b * .7);
+  vec3 o = vec3(sin(p) * b + sin(p * 2.3 + j.z * own) * b * .3, sin(uTime * .8 + length(j.xy) * .22) * uTrip * uTrip * uGent * j.z * own * .035, cos(p * .8) * b * .7);
   float n = floor(w), m = (w - n) * 1.0417; if (m > .001) { /* a swag swings in the wind, most in its middle */ float s = n * 2.4 + dot(a.xz, vec2(.21, .17)); vec2 g = uTrW.xy * (.55 + .30 * sin(uTime * 1.25 + s) + .15 * sin(uTime * 2.9 + s * 1.7)); o.xz += (g * .17 + vec2(sin(uTime * .83 + s), cos(uTime * .71 + s * 1.3)) * .012) * m; o.xz += trTouch(a, 1.) * .34 * sqrt(m); o.y += (dot(g, g) * .03 + .006 * sin(uTime * 1.7 + s)) * m; } else o.xz += trTouch(a, 1.5) * .035;
   if (uNearF > .5 && own < 2.) { /* boughs end an arm's length before his face (17_firs.js), and so does what hangs on them */ float d = distance(cameraPosition, a); if (d < .92) { vec2 t = j.xy - a.xz; float l = length(t) + .001; o.xz += t / l * min(l, (.92 - d) * 1.25); } }
   return o; }
