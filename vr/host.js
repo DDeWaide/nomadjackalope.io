@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'd1d3da81', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'a863ced5', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -936,7 +936,7 @@ VR.gloveShape = () => {
       const k = GL.show[H.i]; H.m.visible = !!k; if (!k) { H.fresh = true; continue; }
       const h = hands[H.i], q = hand3[H.i], P = HOLD[k], gp = VR.xr && h.src && h.src.gamepad, b = gp && !h.src.hand ? gp.buttons : null, e = 1 - Math.exp(-dt * 24), E = H.fresh ? 1 : e, W = H.want, C = H.cur;
       /* trigger and grip as far as they are pressed; and what his fingers only rest on, for the controllers that know */
-      const on = (n, d) => b && b[n] ? b[n].value : d, felt = n => !!(b && b[n] && (b[n].touched || b[n].pressed)); H.pull += (on(0, q.trigNow) - H.pull) * E; H.shut += (on(1, q.gripNow) - H.shut) * E; H.idle += ((b && !felt(0) ? 1 : 0) - H.idle) * E * .7; H.loose += ((b && !(felt(3) || felt(4) || felt(5) || felt(2)) ? 1 : 0) - H.loose) * E * .7;
+      const on = (n, d) => b && b[n] ? b[n].value : d, felt = n => !!(b && b[n] && (b[n].touched || b[n].pressed)); H.pull += (on(0, q.trigNow) - H.pull) * E; H.shut += (on(1, q.gripNow) - H.shut) * E; H.idle += ((b && !felt(0) ? 1 : 0) - H.idle) * E * .7; H.loose += ((b && !(felt(3) || felt(4) || felt(5) || felt(2) || felt(6)) ? 1 : 0) - H.loose) * E * .7;
       const t = VR.now, br = Math.sin(t * 1.55 + H.i * .8);
       for (let n = 0; n < N; n++) { let v = P.at[n] + (P.trig[n] || 0) * H.pull + (P.grip[n] || 0) * H.shut + (P.idle[n] || 0) * H.idle * (1 - H.pull) + (P.loose[n] || 0) * H.loose; if (n < 21) v += (Math.sin(t * NOISE[n] + n * 2.1 + H.i * 1.3) * .55 + Math.sin(t * NOISE[n] * 2.3 + n) * .25 + br * .30) * (k === 'free' ? 1.5 : 1); W[n] = v; C[n] += (v - C[n]) * E; }
       gripOf(_g, C[21], C[22], C[23]).premultiply(fit(H, h, q, k === 'stick' || k === 'rod', dt)); { const e = _g.elements; if (H.side < 0) for (let n = 0; n < 16; n += 4) e[n] = -e[n]; } H.m.matrix.compose(q.rp, q.rq, ONE).multiply(_g); H.m.matrixWorldNeedsUpdate = true; H.inv.copy(H.m.matrix).invert();
