@@ -74,11 +74,11 @@
   let boleT = 0;
   function trunks() { /* which ones: looked up four times a second. Where they stand: every frame, for they shake and fall */
     if (--boleT < 0) { boleT = 18; for (const b of boles) { const A = b.src.instanceMatrix.array; b.on.length = 0; for (let i = 0; i < b.src.count && b.on.length < 8; i++) { const x = A[i * 16 + 12] - K.x, z = A[i * 16 + 14] - K.z; if (x * x + z * z < 42) b.on.push(i); } } }
-    for (const b of boles) { const A = b.src.instanceMatrix.array, B = b.m.instanceMatrix.array; b.on.forEach((i, j) => { for (let k = 0; k < 16; k++) B[j * 16 + k] = A[i * 16 + k]; }); b.m.count = b.on.length; b.m.visible = b.on.length > 0; b.m.instanceMatrix.needsUpdate = true; }
+    for (const b of boles) { const A = b.src.instanceMatrix.array, B = b.m.instanceMatrix.array; for (let j = 0; j < b.on.length; j++) for (let k = 0, i = b.on[j] * 16; k < 16; k++) B[j * 16 + k] = A[i + k]; b.m.count = b.on.length; b.m.visible = b.on.length > 0; b.m.instanceMatrix.needsUpdate = true; }
   }
 
   /* needles and leaves right before his eyes dissolve, so that he can stand under a spruce and see its trunk */
-  U.uNearF = { value: 0 }; { const p0 = painted; painted = function (m, o = {}) { return p0(m, o.leafy ? { ...o, fHead: (o.fHead || '') + ' uniform float uNearF;', fColor: (o.fColor || '') + ' if (uNearF > .5) { float n_e = length(vWP - cameraPosition); cov_ *= smoothstep(.62, 1.55, n_e); }' } : o); }; }
+  U.uNearF = { value: 0 }; { const p0 = painted; painted = function (m, o = {}) { return p0(m, o.leafy ? { ...o, fHead: (o.fHead || '') + ' uniform float uNearF;', fColor: (o.fColor || '') + ' if (uNearF > .5) { vec3 n_e = vWP - cameraPosition; cov_ *= max(smoothstep(1.10, 1.95, length(n_e)), smoothstep(-.80, -1.20, n_e.y)); }' } : o); }; }
 
   /* --- his body: without the head and the arms, which are the player's own. The shadow keeps them --- */
   function body(on) {
@@ -168,12 +168,14 @@
     if (!i.actHeld) In.axe = S.again && K.act ? 1 : 0;
   }
 
+  /* signs keep their direction but come within reading distance: they are drawn over everything, so near is right for both eyes */
+  const nearer = (p, d) => { const e = VR.me.eye; a1.set(p.x - e.x, p.y - e.y, p.z - e.z); const l = a1.length(); if (l > d) { a1.multiplyScalar(d / l); p.x = e.x + a1.x; p.y = e.y + a1.y; p.z = e.z + a1.z; } };
   /* signs where a man standing there would look for them */
   vkFirst.marks = r => {
     const e = VR.me.eye, bx = Math.sin(S.body), bz = Math.cos(S.body), t = r.tag;
     if (t) { if (r.cx === 'creep' && t.x === K.x && t.z === K.z) { t.x = e.x + bx * 2.3; t.z = e.z + bz * 2.3; t.y = e.y - .55; } else if (t.text === 'Chop') { const l = Math.hypot(e.x - t.x, e.z - t.z) || 1, q = .42; t.x += (e.x - t.x) / l * q; t.z += (e.z - t.z) / l * q; t.y = S.y + 1.78; } else if (Math.hypot(t.x - e.x, t.z - e.z) > .1) t.y = Math.min(t.y, S.y + 1.95); }
-    if (r.eye) { a1.set(r.eye.x - e.x, r.eye.y - e.y, r.eye.z - e.z); const l = a1.length(); if (l > 4.5) { a1.multiplyScalar(4.5 / l); r.eye.x = e.x + a1.x; r.eye.y = e.y + a1.y + .25; r.eye.z = e.z + a1.z; } }
-    if (r.ring) { r.ring.y = S.y + 1.18; }
+    if (r.ring) r.ring.y = S.y + 1.18;
+    if (t) nearer(t, 1.05); if (r.eye) { r.eye.y -= .5; nearer(r.eye, .95); } if (r.ring) nearer(r.ring, .72);
     return r;
   };
   /* the game's advice, for someone who has the axe in his own hand */
