@@ -1697,17 +1697,19 @@ varying vec3 vS; uniform vec3 uHazeS, uSunV; uniform float uHazeK, uVil, uSink;
 vec3 vkAu(vec3 n){ float h = max(n.y, 0.); vec3 c = mix(vec3(.86, .40, .115), vec3(.60, .27, .12), smoothstep(0., .14, h)); c = mix(c, vec3(.30, .20, .19), smoothstep(.08, .34, h)); c = mix(c, vec3(.075, .095, .16), smoothstep(.26, .72, h));
   float s = max(dot(n, uSunV), 0.); return c + vec3(1., .46, .12) * pow(s, 7.) * .42 + vec3(1.5, .85, .36) * pow(s, 90.) * .75 + vec3(2.2, 1.6, .9) * smoothstep(.9990, .9994, s); }
 /* one row of firs, drooping bough over bough. How much of the sky they cover at bearing a, height e */
-float vkFirs(float a, float e, float f, float k, float am){ float x = a * f + k, c = smoothstep(.0011, -.0011, e - am * (.16 + .10 * textureLod(uNoise, vec2(a * 1.7 + k, .4), 0.).g)), d = .0011 * f;
-  for (int i = 0; i < 2; i++) { float s = float(i) * .5, id = floor(x + s), q = fract(x + s) - .5; vec2 r = textureLod(uNoise, vec2(id * .1373 + k, .31 + k + s), 0.).rg; r = clamp((r - .5) * 1.9 + .5, 0., 1.); float H = am * (.34 + .86 * r.x), y = e / H, t = y * (6. + 5. * r.y); if (y > 1.) continue; float w = pow(1. - y, .82) * (.27 + .10 * r.y) * mix(1., .52, fract(t)) * smoothstep(-.02, .10, y + .08) + .006; c = max(c, smoothstep(d, -d, abs(q + (r.y - .5) * .34) - w)); }
+float vkFirs(float a, float e, float f, float k, float am){ if (e > am * 1.22) return 0.; float x = a * f + k, c = smoothstep(.0011, -.0011, e - am * (.16 + .10 * textureLod(uNoise, vec2(a * 1.7 + k, .4), 0.).g)), d = .0011 * f;
+  for (int i = 0; i < 2; i++) { float s = float(i) * .5, id = floor(x + s), q = fract(x + s) - .5; vec2 r = textureLod(uNoise, vec2(id * .1373 + k, .31 + k + s), 0.).rg; r = clamp((r - .5) * 1.9 + .5, 0., 1.); float H = am * (.34 + .86 * r.x), y = e / H; if (y > 1.) continue; q += (r.y - .5) * .34;
+    /* a dozen boughs and more on either side, none as long as the next, each hanging a little, with a frayed edge */
+    float o = q > 0. ? .43 : 0., t = y * (10. + 7. * r.y) + o + abs(q) * 1.6, n = fract(sin(floor(t) * 12.99 + id * 7.7 + o * 31. + k) * 4375.5), w = pow(1. - y, .86) * (.23 + .10 * r.y) * (.62 + .46 * n) * mix(1., .30, sqrt(fract(t))) * smoothstep(-.02, .08, y + .08) + .004 + (textureLod(uNoise, vec2(id * .37 + q * 2.3, y * 5.1 + k), 0.).b - .5) * .060 * (1. - y); c = max(c, smoothstep(d, -d, abs(q) - w)); }
   return c; }
 float vkTri(float x){ return 1. - abs(fract(x) * 2. - 1.); }
 float vkRidge(float a){ float n = textureLod(uNoise, vec2(a * .13, .21), 0.).g; return .035 + .150 * vkTri(a * .83 + .31 + n * .5) * (.55 + .7 * n) + .070 * vkTri(a * 1.91 + .67) + .034 * vkTri(a * 4.3 + .13 + n) + .013 * vkTri(a * 10.7) + .006 * vkTri(a * 27.); }
 vec3 vkLand(vec3 c, vec3 n, float day, float trip){
   if (uSink > .6) return c; float a = atan(n.x, -n.z), e = n.y + uSink; vec3 hz = uHazeS;
   if (uVil > .5) { for (int i = 0; i < 2; i++) { float fi = float(i), o = fi * 2.3 + 3.1, f = 1. + .4 * fi, k = 1.08 - .44 * fi, h = vkRidge(a * f + o) * k; if (e > h + .002) continue; float h2 = vkRidge(a * f + o + .011) * k, up = clamp(e / h, 0., 1.), g = textureLod(uNoise, vec2(a * 4.6 * f + fi + e * 1.3 * sign(h2 - h), e * 1.15), 0.).g, g2 = textureLod(uNoise, vec2(a * 11.3, e * 6.), 0.).b; float lit = smoothstep(-.30, .42, clamp((h2 - h) * 34., -.6, .6) + (g - .5) * 1.25 + (g2 - .5) * .45); vec3 sn = mix(vec3(.040, .068, .19), vec3(.36, .46, .76), lit) * mix(.35, 1., up * up); sn = mix(sn, sn * (.55 + 1.3 * pal(a * .35 + e * 1.2 - uTime * .02)), .5 * trip); c = mix(c, mix(hz, sn, smoothstep(.0, .75, up) * (.80 + .16 * fi)), smoothstep(.0012, -.0012, e - h)); } }
-  vec3 dk = mix(vec3(.006, .012, .034), vec3(.085, .04, .016), day);
+  vec3 dk = mix(vec3(.006, .012, .034), vec3(.062, .050, .021), day);
   float ft = smoothstep(.075, -.01, e) * .55;
-  c = mix(c, mix(hz, dk, .36), vkFirs(a, e, 46., .0, .086)); c = mix(c, mix(hz, dk, .62), vkFirs(a, e, 29., 3.7, .108)); c = mix(c, mix(hz, dk, .86) * (1. + .5 * trip * pal(a * 2. + uTime * .03)), vkFirs(a, e + .012, 17., 7.3, .140)); c = mix(c, hz, ft);
+  c = mix(c, mix(hz, dk, .36 - .08 * day), vkFirs(a, e, 46., .0, .086)); c = mix(c, mix(hz, dk, .62 - .14 * day), vkFirs(a, e, 29., 3.7, .108)); c = mix(c, mix(hz, dk, .86 - .22 * day) * (1. + .5 * trip * pal(a * 2. + uTime * .03)), vkFirs(a, e + .012, 17., 7.3, .140)); c = mix(c, hz, ft);
   return c; }
 `;
 function vkMakeSky() {
