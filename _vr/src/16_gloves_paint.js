@@ -19,7 +19,7 @@ VR.glovePaint = F => {
   const HAND = `const vec3 J[15] = vec3[15](${all('p')}); const vec3 AX[15] = vec3[15](${all('ax')}); const vec3 EE[15] = vec3[15](${all('e')}); const vec3 LT[5] = vec3[5](${F.map(f => v3([f.at[1], f.at[2], f.at[3] + f.r[5]])).join(', ')});`;
   const vertexShader = `
     attribute vec4 aF, aS; attribute vec3 aW, aX; uniform vec4 uA[5], uT, uW, uC[${NC * 2}], uL, uQ[2]; uniform vec3 uE, uUp;
-    varying vec3 vP, vN, vX, vY, vR, vM; varying vec4 vO; varying vec3 vS; varying vec2 vH; flat varying ivec2 vK; ${HAND}
+    varying vec3 vP, vN, vX, vY, vR, vM; varying vec4 vO, vS; varying vec2 vH; flat varying ivec2 vK; ${HAND}
     vec4 qa(vec3 a, float t){ return vec4(a * sin(t * .5), cos(t * .5)); }
     vec4 qm(vec4 a, vec4 b){ return vec4(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz)); }
     vec3 qr(vec4 q, vec3 v){ return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
@@ -34,41 +34,41 @@ VR.glovePaint = F => {
       if (aF.z > .001) { q2 = bend(g, aX, p2); p = mix(p1, p2, aF.z); if (dot(q, q2) < 0.) q2 = -q2; q = normalize(mix(q, q2, aF.z)); }
       else if (aF.z < -.5) { q2 = bend(g, aX, p2); p = p1 + p2 - position; q = qm(q2, q); }
       { vec4 w = qa(uW.xyz, uW.w * aF.w); p = qr(w, p); q = qm(w, q); }
-      vec3 n = qr(q, normal); vR = position; vM = normal; vX = qr(q, vec3(1., 0., 0.)); vY = qr(q, vec3(0., 1., 0.)); vN = n; vS = aS.xyz; vK = ivec2(int(aS.w + .5), f); p *= .001; vP = p;
+      vec3 n = qr(q, normal); vR = position; vM = normal; vX = qr(q, vec3(1., 0., 0.)); vY = qr(q, vec3(0., 1., 0.)); vN = n; vS = vec4(aS.xyz, aF.x); vK = ivec2(int(aS.w + .5), f); p *= .001; vP = p;
       float ao = 1.; for (int i = 0; i < ${NC}; i++) { vec4 a = uC[i * 2], b = uC[i * 2 + 1]; if (a.w <= 0.) continue; vec3 ba = b.xyz - a.xyz, pa = p - a.xyz; float t = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.), r = mix(a.w, b.w, t); vec3 d = ba * t - pa; float d2 = dot(d, d); ao *= 1. - clamp(dot(n, d) * inversesqrt(d2) * .85 + .15, 0., 1.) * min(r * r / d2, 1.) * .88; }
-      vec3 o = p + n * .003, l = uL.xyz - o; float L = length(l), s1 = 1., s2 = 1., s3 = 1.; if (uL.w > .003 && dot(l, n) > -.2 * L) s1 = shade(o, l / L, L, 5.);
+      vec3 o = p + n * .003, l = uL.xyz - o; float L = length(l), s1 = 1., s2 = 1., s3 = 1.; if (uL.w > .003 && dot(l, n) > -.2 * L) s1 = shade(o, l / L, L, 5.) * mix(1., .26, smoothstep(.48, .90, -dot(l, uUp) / L));   /* the lantern's own roof keeps its light from what is right above it */
       if (uQ[0].w > .003) { l = uQ[0].xyz - o; L = length(l); s2 = shade(o, l / L, L, 4.); } if (uQ[1].w > .003) { l = uQ[1].xyz - o; L = length(l); s3 = shade(o, l / L, L, 4.); }
       vO = vec4(ao, s1, s2, s3); vH = vec2(shade(o, uUp, 1., 1.6), aF.w); gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(p, 1.)); }`;
   const fragmentShader = `
-    uniform sampler2D uG; uniform vec4 uA[5], uL, uQ[2]; uniform vec3 uE, uUp, uMoon, uSky, uLow, uWarm, uAmb; uniform float uMoonK, uTime;
-    varying vec3 vP, vN, vX, vY, vR, vM; varying vec4 vO; varying vec3 vS; varying vec2 vH; flat varying ivec2 vK; ${HAND}
+    uniform sampler2D uG; uniform vec4 uA[5], uL, uQ[2]; uniform vec3 uE, uUp, uMoon, uSky, uLow, uWarm, uAmb; uniform float uMoonK, uRim;
+    varying vec3 vP, vN, vX, vY, vR, vM; varying vec4 vO, vS; varying vec2 vH; flat varying ivec2 vK; ${HAND}
     vec3 lamp(vec3 n, vec3 v, vec3 l, float ro, float f0, float wrap, out float sp){ float nl = dot(n, l), a = ro * ro; a *= a; vec3 h = normalize(l + v); float nh = max(dot(n, h), 0.), lh = max(dot(l, h), .1), d = nh * nh * (a - 1.) + 1.; sp = max(nl, 0.) * a / (d * d) * (f0 + (1. - f0) * pow(1. - lh, 5.)) / (lh * lh * (ro + .5) * 4.); return vec3(max(nl + wrap, 0.) / (1. + wrap)); }
     /* a seam d millimetres away: how high it stands, how steep it is */
     vec2 ridge(float d, float w){ float h = exp(-d * d / (w * w)); return vec2(h, -2. * d / (w * w) * h); }
     void main(){
       vec3 n = normalize(vN), v = normalize(uE - vP), X = vX, Y = vY, Z = cross(vX, vY), nr = normalize(vM), slope = vec3(0.), alb, tint = vec3(1.); int kind = vK.x, f = vK.y; if (!gl_FrontFacing) n = -n;
       float ro = .64, f0 = .04, groove = 0., thread = 0., wear = 0., alpha = 1., sheen = 0., ao = vO.x;
-      vec3 w = max(abs(nr) - .3, 0.); w /= w.x + w.y + w.z; vec3 r = vR; if (kind == 6 || kind == 5) r += 7.; vec4 a = texture2D(uG, r.yz * .040), b = texture2D(uG, r.xz * .040 + .37), c = texture2D(uG, r.xy * .040 + .71); vec4 big = texture2D(uG, r.xy * .0131 + r.z * .009);
+      vec3 w = max(abs(nr) - .3, 0.); w /= w.x + w.y + w.z; vec3 r = vR; if (kind == 6 || kind == 5) r += 7.; vec4 a = texture2D(uG, r.yz * .058), b = texture2D(uG, r.xz * .058 + .37), c = texture2D(uG, r.xy * .058 + .71); vec4 big = texture2D(uG, r.xy * .0131 + r.z * .009);
       vec3 gs = vec3(0., a.xy * 2. - 1.) * w.x + vec3(b.x * 2. - 1., 0., b.y * 2. - 1.) * w.y + vec3(c.xy * 2. - 1., 0.) * w.z; float gh = a.z * w.x + b.z * w.y + c.z * w.z, bl = big.w;
       if (kind == 0 || kind == 5 || kind == 6) {
-        float grit = .55; vec3 E = X, sd = vec3(0.);
+        float grit = .44; vec3 E = X, sd = vec3(0.);
         if (kind == 0) {
-          float s = vS.x, rr = max(length(vS.yz), 3.), ph = atan(vS.y, vS.z), ap = abs(ph), co = vS.z / rr; vec3 at = LT[f], e = EE[f * 3 + (s > at.y ? 2 : s > at.x ? 1 : 0)]; E = X * e.x + Y * e.y + Z * e.z; vec3 S = normalize(cross(n, E)) * (ph < 0. ? 1. : -1.); float fin = f == 0 ? smoothstep(at.x - 6., at.x + 6., s) : smoothstep(9., 18., s);
+          float s = vS.x, rr = max(length(vS.yz), 3.), ph = atan(vS.y, vS.z), ap = abs(ph), co = vS.z / rr; vec3 at = LT[f], e = EE[f * 3 + (s > at.y ? 2 : s > at.x ? 1 : 0)]; E = X * e.x + Y * e.y + Z * e.z; vec3 S = normalize(cross(n, E)) * (ph < 0. ? 1. : -1.); float pure = step(abs(vS.w - float(f)), .004) /* not where two fingers meet in one triangle */, fin = pure * (f == 0 ? smoothstep(at.x - 6., at.x + 6., s) : smoothstep(9., 18., s));
           /* creases across the joints: many fine ones on the back, fewer and deeper ones on the inside, where the leather is pushed together */
-          vec3 j = s - vec3(1., at.xy), q = exp(-j * j / vec3(38., 26., 20.)), bn = clamp(uA[f].xyz * .75, 0., 1.); if (f == 0) q.x = 0.; float back = smoothstep(-.15, .55, co), inn = smoothstep(.10, -.60, co), wob = 1.1 * sin(ph * 1.9 + float(f) * 2.1) + (bl - .5) * 9.;
-          float eb = dot(q, vec3(.7, 1., .8) * (1. - .62 * bn)) * back, ei = dot(q, vec3(.0, 1., .85) * (.55 + .6 * bn)) * inn, x1 = (s + wob) * 2.75, x2 = (s + wob * .6) * 1.55, c1 = .5 + .5 * cos(x1), c2 = .5 + .5 * cos(x2); c1 *= c1; c2 *= c2;
+          vec3 j = s - vec3(1., at.xy), q = exp(-j * j / vec3(38., 26., 20.)), bn = clamp(uA[f].xyz * .75, 0., 1.); if (f == 0) q.x = 0.; float back = smoothstep(-.15, .55, co), inn = smoothstep(.10, -.60, co), wob = 1.3 * sin(ph * 1.9 + float(f) * 2.1) + (bl - .5) * 15.; q *= pure;
+          float eb = dot(q, vec3(.7, 1., .8) * (1. - .62 * bn)) * back * smoothstep(.22, .62, bl), ei = dot(q, vec3(.0, 1., .85) * (.55 + .6 * bn)) * inn, x1 = (s + wob) * 2.75, x2 = (s + wob * .6) * 1.55, c1 = .5 + .5 * cos(x1), c2 = .5 + .5 * cos(x2); c1 *= c1; c2 *= c2;
           float dn = eb * c1 * .55 + ei * c2 * .9, dd = -eb * .55 * (.5 + .5 * cos(x1)) * sin(x1) * 2.75 - ei * .9 * (.5 + .5 * cos(x2)) * sin(x2) * 1.55; slope -= E * dd * .30; groove += dn * .75;
           wear += dot(q, vec3(.55, .9, .75)) * back * (.55 + .45 * bl) + smoothstep(at.z - 13., at.z, s) * .5; ro -= .07 * dot(q, bn) * back;
           /* a strip is sewn in along both sides of every finger: two seams, with thread */
           if (fin > 0.) { float s1 = f == 0 ? 1.55 : 1.02, s2 = f == 0 ? 9. : 2.12, d1 = (ap - s1) * rr, d2 = (ap - s2) * rr, d = abs(d1) < abs(d2) ? d1 : d2; vec2 k = ridge(d, .62); float end = fin * smoothstep(at.z - 1., at.z - 6., s); slope += S * k.y * .34 * end; groove += end * (exp(-pow(abs(d) - 1.15, 2.) * 5.) * .42); thread = end * smoothstep(.46, .26, abs(d)) * smoothstep(-.35, .15, cos(s * 2.75)); wear += k.x * end * .35; }
-          if (f == 0) { float d = s - (at.x - 13.) - 2.5 * sin(ph + .6); vec2 k = ridge(d, .7); float m = smoothstep(21., 15., rr) * smoothstep(-.2, .3, vO.x); slope += E * k.y * .34 * m; groove += m * exp(-pow(abs(d) - 1.2, 2.) * 5.) * .42; thread = max(thread, m * smoothstep(.46, .26, abs(d)) * smoothstep(-.35, .15, cos(ph * 14.))); }
+          if (f == 0) { float d = s - (at.x - 13.) - 2.5 * sin(ph + .6); vec2 k = ridge(d, .7); float m = pure * smoothstep(21., 15., rr); slope += E * k.y * .34 * m; groove += m * exp(-pow(abs(d) - 1.2, 2.) * 5.) * .42; thread = max(thread, m * smoothstep(.46, .26, abs(d)) * smoothstep(-.35, .15, cos(ph * 14.))); }
           /* down the outer edge of the hand, and twice round the hem */
           float pm = 1. - smoothstep(4., 14., s) * step(.5, float(f)); if (pm > 0.) { float d = vR.z + 3.5 + vR.y * .01, m = pm * smoothstep(.45, .8, nr.x) * step(0., vR.x) * smoothstep(-14., -9., vR.y); vec2 k = ridge(d, .62); slope += Z * k.y * .34 * m; groove += m * exp(-pow(abs(d) - 1.15, 2.) * 5.) * .42; thread = max(thread, m * smoothstep(.46, .26, abs(d)) * smoothstep(-.35, .15, cos(vR.y * 2.75)));
             float y = vR.y + 15.6; m = smoothstep(4., 2., abs(y)); k = ridge(y, .55); slope += Y * k.y * -.30 * m; groove += m * k.x * .5; thread = max(thread, m * smoothstep(.40, .22, abs(y)) * smoothstep(-.2, .3, cos(atan(vR.x, vR.z) * 62.))); }
           /* the palm: a few long folds that open and close with the fist, and a shine from years of handles */
           float palm = smoothstep(-.35, -.85, nr.z) * (1. - fin); if (palm > 0.) { float u = vR.y - 62. - vR.x * .22 + 5. * sin(vR.x * .05), t = vR.y - 74. + vR.x * .10 + 3. * sin(vR.x * .07 + 1.); vec2 k = ridge(u, .8), l = ridge(t, .7); slope -= Y * (k.y + l.y) * .30 * palm; groove += (k.x + l.x) * .6 * palm; wear += palm * .30 * bl; ro -= palm * .05; }
         } else if (kind == 5) { thread = smoothstep(.62, .42, abs(vS.y)) * smoothstep(-.35, .15, cos(vS.x * 2.75)); wear = .35; grit = .3; groove = smoothstep(.72, 1., abs(vS.y)) * .7; }
-        else { float d = abs(vS.y) - (vS.z - 1.35); if (vS.x > 45.) d = max(d, length(vec2(vS.x - 45.4, vS.y)) - 4.); vec2 k = ridge(d, .5); groove = k.x * .4 + smoothstep(.6, 1.4, d) * .35; thread = smoothstep(.42, .25, abs(d)) * smoothstep(-.35, .15, cos(vS.x * 2.75)); wear = .25 + smoothstep(.3, 1.2, d) * .4; }
+        else { float d = abs(vS.y) - (vS.z - 1.35); if (vS.x > 75.) d = max(d, length(vec2(vS.x - 75.4, vS.y)) - 4.); vec2 k = ridge(d, .5); groove = k.x * .4 + smoothstep(.6, 1.4, d) * .35; thread = smoothstep(.42, .25, abs(d)) * smoothstep(-.35, .15, cos(vS.x * 2.75)); wear = .25 + smoothstep(.3, 1.2, d) * .4; }
         slope += (X * gs.x + Y * gs.y + Z * gs.z) * grit * (1. - .5 * min(wear, 1.));
         wear = clamp(wear * (.55 + .9 * bl) + (gh - .55) * .25, 0., 1.); groove = clamp(groove + (.42 - gh) * .35, 0., 1.);
         /* dark brown calf, handled for thirty winters: the dye has gone from the knuckles, and dirt sits in the folds */
@@ -76,7 +76,7 @@ VR.glovePaint = F => {
       } else if (kind == 1) {
         float y = vS.x, t = vS.y, d = y + 26.2; vec2 k = ridge(d, .4); slope += Y * k.y * .25 + (X * gs.x + Y * gs.y) * .10; float st = smoothstep(.34, .16, abs(d)) * smoothstep(-.1, .3, cos(t * 82.)); alb = vec3(.64, .60, .52) * (.90 + .14 * bl) * (1. - .22 * k.x) * (1. - .16 * st); alb *= mix(1., .82, smoothstep(-21.6, -20.2, y) * bl); ro = .82; f0 = .03; ao *= mix(.42, 1., smoothstep(-31.5, -26., y)); sheen = .05;
       } else if (kind == 2) {
-        float y = vS.x; slope += (X * gs.x + Y * gs.y + Z * gs.z) * .5; alb = mix(vec3(.030, .0105, .0135), vec3(.050, .019, .021), bl) * (.75 + .5 * gh); ro = .9; f0 = .02; sheen = .32; alpha = smoothstep(-178., -92., y); alpha *= alpha; ao *= smoothstep(-29.8, -33., y) * .55 + .45;
+        float y = vS.x; slope += (X * gs.x + Y * gs.y + Z * gs.z) * .5; alb = mix(vec3(.030, .0095, .0120), vec3(.054, .018, .019), bl) * (.70 + .6 * gh); ro = .92; f0 = .02; sheen = .16; alpha = smoothstep(-178., -92., y); alpha *= alpha; ao *= smoothstep(-29.8, -33., y) * .55 + .45;
       } else if (kind == 3) {
         float y = vS.x, t = vS.y, m = y > -43.5 ? 1. : 0., q = m > .5 ? abs(y + 39.2) : (y + 46.2) * .8, x = t * 92. + q * 2.6, h = .5 + .5 * cos(x); slope += Y * sin(x) * (m > .5 ? sign(y + 39.2) : 1.) * .42 + normalize(cross(n, Y)) * sin(x) * -.42; alb = mix(vec3(.17, .085, .020), vec3(.66, .42, .13), h) * (.8 + .3 * bl); alb *= m > .5 ? 1. - .55 * smoothstep(.35, .05, q) : 1.; f0 = .42; tint = vec3(1., .74, .36); ro = .40 - .08 * h; ao *= .55 + .45 * h;
       } else if (kind == 7) { alb = vec3(.004, .002, .003); ro = 1.; f0 = 0.; ao = 0.;
@@ -88,9 +88,9 @@ VR.glovePaint = F => {
       if (uMoonK > .003) { dif += lamp(n, v, uMoon, ro, f0, wrap, sp) * uSky * uMoonK * sky; spe += uSky * sp * uMoonK * sky; }
       dif += (mix(uLow, uSky, smoothstep(-.8, 1., up)) * sky + uAmb) * ao;
       /* what a dull surface mirrors of the sky, and the thin bright edge */
-      float fr = pow(1. - nv, 5.), edge = pow(1. - nv, 3.2); vec3 rf = reflect(-v, n); spe += mix(uLow, uSky, smoothstep(-.5, .8, dot(rf, uUp))) * (f0 + (1. - f0) * fr * .5) * (1.15 - ro) * ao * sky * 1.6; spe += uSky * edge * (.10 + .20 * max(up, 0.)) * ao;
+      float fr = pow(1. - nv, 5.), edge = pow(1. - nv, 3.2); vec3 rf = reflect(-v, n); spe += mix(uLow, uSky, smoothstep(-.5, .8, dot(rf, uUp))) * (f0 + (1. - f0) * fr * .5) * (1.15 - ro) * ao * sky * 1.2; spe += uSky * edge * (.10 + .20 * max(up, 0.)) * ao * uRim;
       vec3 col = alb * dif * (1. - f0) + spe * tint * mix(1., .55, groove); col += alb * uSky * sheen * edge * 6. * ao + alb * uWarm * sheen * edge * uL.w * 2.;
       gl_FragColor = vec4(pow(col / (1. + col * .35), vec3(.4545)), alpha); }`;
-  const u = () => ({ uG: { value: grain }, uA: { value: new Float32Array(20) }, uT: { value: new THREE.Vector4(1, 0, 0, 0) }, uW: { value: new THREE.Vector4(1, 0, 0, 0) }, uC: { value: new Float32Array(NC * 8) }, uL: { value: new THREE.Vector4() }, uQ: { value: new Float32Array(8) }, uE: { value: new THREE.Vector3(0, 0, 1) }, uUp: { value: new THREE.Vector3(0, 0, 1) }, uMoon: { value: new THREE.Vector3(0, 0, 1) }, uSky: { value: new THREE.Color(.10, .14, .22) }, uLow: { value: new THREE.Color(.02, .02, .03) }, uWarm: { value: new THREE.Color(1, .56, .24) }, uAmb: { value: new THREE.Color(0, 0, 0) }, uMoonK: { value: 0 }, uTime: { value: 0 } });
+  const u = () => ({ uG: { value: grain }, uA: { value: new Float32Array(20) }, uT: { value: new THREE.Vector4(1, 0, 0, 0) }, uW: { value: new THREE.Vector4(1, 0, 0, 0) }, uC: { value: new Float32Array(NC * 8) }, uL: { value: new THREE.Vector4() }, uQ: { value: new Float32Array(8) }, uE: { value: new THREE.Vector3(0, 0, 1) }, uUp: { value: new THREE.Vector3(0, 0, 1) }, uMoon: { value: new THREE.Vector3(0, 0, 1) }, uSky: { value: new THREE.Color(.10, .14, .22) }, uLow: { value: new THREE.Color(.02, .02, .03) }, uWarm: { value: new THREE.Color(1, .56, .24) }, uAmb: { value: new THREE.Color(0, 0, 0) }, uMoonK: { value: 0 }, uRim: { value: 1 } });
   return () => { const m = new THREE.ShaderMaterial({ transparent: true, uniforms: u(), vertexShader, fragmentShader }); m.userData.vr = false; m.name = 'glove'; return m; };
 };
