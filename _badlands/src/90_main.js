@@ -44,7 +44,7 @@ BL.enter = async () => {
 
 /* ---------- what the keys and buttons ask for ---------- */
 BL.commands = dt => { const h = inp.hit;
-  if (inp.time) { BL.setTime(sky.hours + inp.time * dt * 2.2); BL.say(BL.clock(), 2.2); }
+  if (inp.time) { if (inp.days) BL.passDays(inp.time * dt * 24); else BL.setTime(sky.hours + inp.time * dt * 2.2); BL.say(BL.clock(), 2.2); } if (h.season) BL.nextSeason();
   if (h.pause) { sky.paused = !sky.paused; BL.say((sky.paused ? 'Time stands still: ' : 'Time runs again: ') + BL.clock(), 3); }
   if (h.size) { const ids = Object.keys(SIZES); BL.setSize(ids[(ids.indexOf(me.size) + 1) % ids.length]); BL.say(SIZES[me.size].name, 3.5); }
   if (h.place) BL.goPlace(h.place - 1); if (h.next) BL.goPlace(me.place + 1);

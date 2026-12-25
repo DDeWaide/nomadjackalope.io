@@ -78,7 +78,7 @@ BL.eyes = () => { const S = me.S, r = BL.renderer;
 
 /* ---------- keys, mouse, fingers, and the two controllers ---------- */
 const keys = {}, was = [{}, {}]; let dragging = false, touchN = 0, tLast = null;
-const KEYHIT = { KeyQ: 'turnL', KeyE: 'turnR', KeyP: 'pause', KeyG: 'size', KeyN: 'nums', KeyR: 'rec', KeyM: 'music', KeyB: 'next', KeyV: 'comfort', KeyH: 'help', KeyL: 'book', KeyT: 'storm' };
+const KEYHIT = { KeyQ: 'turnL', KeyE: 'turnR', KeyP: 'pause', KeyG: 'size', KeyN: 'nums', KeyR: 'rec', KeyM: 'music', KeyB: 'next', KeyV: 'comfort', KeyH: 'help', KeyL: 'book', KeyT: 'storm', KeyK: 'season' };
 addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; keys[e.code] = true; if (KEYHIT[e.code]) inp.hit[KEYHIT[e.code]] = true; if (BL.book && BL.book.open && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) { inp.hit[e.code === 'ArrowRight' ? 'pageR' : 'pageL'] = true; keys[e.code] = false; } if (/^Digit[1-9]$/.test(e.code)) inp.hit.place = +e.code.slice(5); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 BL.bindLook = cv => {
@@ -92,12 +92,12 @@ BL.buzz = (a, ms) => { const s = BL.xr; if (!s) return; for (const src of s.inpu
 const dead = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84;
 BL.input = () => {
   const k = keys; inp.mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0); inp.mz = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0); if (touchN >= 2) inp.mz = -1;
-  inp.run = !!(k.ShiftLeft || k.ShiftRight); inp.slow = !!k.KeyC; inp.stand = !!k.Space; inp.time = (k.BracketRight ? 1 : 0) - (k.BracketLeft ? 1 : 0);
+  inp.run = !!(k.ShiftLeft || k.ShiftRight); inp.slow = !!k.KeyC; inp.stand = !!k.Space; inp.time = (k.BracketRight ? 1 : 0) - (k.BracketLeft ? 1 : 0); inp.days = !!(k.ShiftLeft || k.ShiftRight) && inp.time !== 0;
   const s = BL.xr; if (!s) return;
   for (const src of s.inputSources) { const gp = src.gamepad; if (!gp || src.targetRayMode !== 'tracked-pointer') continue; const right = src.handedness !== 'left', w = was[right ? 1 : 0];
     const ax = gp.axes.length > 3 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0] || 0, gp.axes[1] || 0], b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), hit = i => { const d = b(i), h = d && !w[i]; w[i] = d; return h; };
     if (!right) { inp.mx = dead(ax[0]); inp.mz = dead(ax[1]); if (BL.book && BL.book.open) { if (Math.abs(ax[0]) > .6) { if (!w.leaf) { inp.hit[ax[0] > 0 ? 'pageR' : 'pageL'] = true; w.leaf = true; } } else if (Math.abs(ax[0]) < .3) w.leaf = false; inp.mx = inp.mz = 0; } if (hit(3)) inp.hit.nums = true; if (hit(4)) inp.hit.pause = true; if (hit(5)) inp.hit.size = true; if (hit(0)) inp.hit.rec = true; if (b(1)) inp.slow = true; }
     else { const x = ax[0], y = ax[1]; if (Math.abs(x) > .65 && Math.abs(x) > Math.abs(y)) { if (!w.turned) { inp.hit[x < 0 ? 'turnL' : 'turnR'] = true; w.turned = true; BL.buzz(.2, 14); } } else if (Math.abs(x) < .3) w.turned = false;
-      inp.time = Math.abs(y) > .35 && Math.abs(y) > Math.abs(x) ? -dead(y) : 0; if (b(0)) inp.run = true; if (b(4)) inp.stand = true; if (hit(5)) inp.hit.next = true; if (hit(3)) inp.hit.music = true; }
+      inp.time = Math.abs(y) > .35 && Math.abs(y) > Math.abs(x) ? -dead(y) : 0; if (b(1)) inp.days = true; if (b(0)) inp.run = true; if (b(4)) inp.stand = true; if (hit(5)) inp.hit.next = true; if (hit(3)) inp.hit.music = true; }
   }
 };
