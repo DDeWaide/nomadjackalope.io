@@ -86,7 +86,7 @@ Checked: thirteen scenes drawn both ways and compared point by point (`test/pair
 
 ## The night after (Dec 24 to 25, 2026)
 
-"Keep refining and making this amazing, I have to sleep a while." Everything here is on the test address only. **He has not seen any of it in a headset yet.**
+"Keep refining and making this amazing, I have to sleep a while." Everything here is on the test address only. **He played both games to a won end in god mode with it on the morning of Dec 25** (numbers further down); first person and the mountain with his own eyes he has not seen yet.
 
 | New | Where |
 | --- | --- |
@@ -205,10 +205,41 @@ Sustained, both eyes at 2704 by 2736 with one shadow pass. At 72 pictures a seco
 - The test players finish in first person too: 17 of 17 children, 40 of 40 chimneys, 56 logs, 8 reindeer, 12 mushrooms. In the wreck test nothing is left standing and every child is where it was, in both views.
 - In the emulated headset with `room=0` (the parlour takes seconds a picture in software): the question at the start, walking to where he looks, turning, chopping, steering, the pause menu, back to the chest, no errors.
 
+## The morning (Dec 25, 2026)
+
+His third session, build `49c636d7`, 14 minutes, god mode, both games won:
+
+| In the headset, god mode | The evening before | Now | Missed |
+| --- | --- | --- | --- |
+| Santa's forest | 39 pictures a second | 71.8 | 0.2 % |
+| Launch and flight | 72 | 72 | none |
+| Moon and end | 72 | 71.9, 71.3 | |
+| Village | 50 | 70.3 | 2.3 %, some of it from my own tests, which ran beside his first minute |
+| Houses | 57 | 71.2 | 1.1 % |
+| The long walk home | not played | 72 | none |
+
+What that session showed, and what was done:
+
+| Seen in his numbers | What it was | Now |
+| --- | --- | --- |
+| The picture stayed at 60 to 65 % of its size | Misses while the card seemed free lowered the upper limit of the size, and nothing ever raised it again | The limit starts at 60 %, single long hangs do not count, and it rises again after ten calm seconds (`47_size.js`) |
+| 464 ms standing still at his first step in the wood | The shader of the footprints was made at the first footprint | Made while packing, like one for the plates (`48_warm.js`, `20_fp.js`). A walk through both games finds no late shader |
+| The trip cost twice what it should | The parlour's kaleidoscope drew the whole scene a second time from above, though in god mode and first person nobody sees the walls | Not in those views: 278 draws became about 170, 5.1 million triangles 2.9 (`VR.offscreen` in `50_stats.js`) |
+| | Lumps of broken snow were pink like marshmallows | Lit like the snow they fall on (`kn/zz_crumbs.js`) |
+
+**"Can you make the kids look more eastern european? or from wherever Krampus is from."** Krampus comes from the Alps and is known as far as Hungary, so both: nine costumes between Tyrol and the high Tatra. The nightshirts and nightcaps are gone.
+
+- `kn/wee_wear.js`: clothes, shoes, toys, the colours each child may have, and three new things a figure can be made of (`ROSE` flowers printed or stitched with silk, `LOOM` woven stripes, `CURL` lamb's wool). The cross-stitch has three patterns now, the grown-ups' too. `kn/wee_hats.js`: hair, hats, kerchiefs, the crown of flowers.
+- Fair to dark hair, never grey; eyes blue, grey, green or brown; skin warmer than the grown-ups'.
+- `kn/wee_plain.js`: the same nine for a headset alone, about 5,000 triangles each with the flat game's faces. On a PC the shadows and the golden shape behind furniture come from there.
+- Up to 54,000 triangles for a child right before him (49,000 before). Three of them at arm's length in first person: the card needs 3.9 ms, 0.5 more than for an empty house.
+- The blanket hangs down from the hand now, wherever the arm points, and toys no longer look out through the boards of a box.
+- Checked: in every hiding place, in the sack, on the mountain; whole evenings in the emulated headset, 139 checks on the PC's tier and 106 on the headset's own, all right. Not seen in a headset.
+
 ## Open
 
 - **Whether god mode and first person run on a headset alone.** The light version is inside the plan's counts (at most 250 draws and 690,000 triangles for both eyes with shadows), but no headset chip has drawn it. See `STORE.md`.
-- Everything only a headset can tell about this second round, which nobody has seen in one yet: whether the flight is smooth now, how the chain and the blows feel, how dark the village is, comfort, sound balance. Damon played the first round in the headset, in first person, on December 24, 2026.
+- What only he can say: how the chain, the blows and the storm between the views feel, how dark the village is, comfort, how loud everything is. First person with everything that came in the night has not been played in a headset.
 - Whether the headset's browser changes the picture's size live (`requestViewportScale`). The emulator does not. If it does not either, the next visit starts smaller.
 - Quest 2 is over its own budget of 400,000 triangles; the lowest tier helps with sharpness and shadows only.
 - Passthrough (On my own table) was only checked as a picture: the chest is solid, the parlour is left out.
