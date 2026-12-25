@@ -1,6 +1,6 @@
 # Progress
 
-Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2026 Damon said to build straight through without stopping at the gates and to review later, and to make the graphics as good as they can be. **Nobody has seen this in a headset yet.** Everything below was checked in software rendering, in an emulated Quest 3 and on a desktop graphics card (RTX 3090).
+Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2026 Damon said to build straight through without stopping at the gates and to review later, and to make the graphics as good as they can be. Everything below was checked in software rendering, in an emulated Quest 3 and on a desktop graphics card (RTX 3090). Damon has played it once in a headset, that evening, through Chrome on his PC and Meta Horizon Link. The headset's own browser has not been tried.
 
 ## Where it stands (Dec 24, 2026)
 
@@ -9,6 +9,20 @@ Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2
 - **Fliegenpilz** is complete: woods, trip, winter, take-off, flight, and an ending over a sea of cloud in front of a great moon.
 - **Krampusnacht** is complete: the village and eight houses as real shapes with their Cycles pictures on them.
 - **The parlour, table and chest** are modelled and baked, all the way round: stove, window, tree with lit candles, dresser, coat, skis, Advent wreath, a Krampus mask.
+
+## After the first evening in a headset (Dec 24, 2026)
+
+| What he said | Cause | What was done |
+| --- | --- | --- |
+| "This page isn't responding" in the headset | Chrome and Edge on a PC offer the WebXR projection layer and never deliver it (Chromium 470685252, 579302690). Three.js takes it wherever it is offered | A PC gets the classic layer, a headset's own browser the newer one. `VR.enter` in `12_host.js`, test `_vr/test/way.py` |
+| He starts far too close to the chest | 0.92 m from its middle | 1.5 m |
+| The reindeer shatter as they fly from side to side at the end | They are drawn in parts, and the rule that folds trees away at the chest's walls took each part on its own | see `_vr/src/fp/fly.js` |
+| The flight's visuals and controls could be much better | One stick, and a sleigh 8 cm long | the ride from the bench, and a closer flight in the chest |
+| He wants to be in it, and to choose: first person or god mode | | Three views: `_vr/VIEWS.md` |
+
+- His PC had stepped down to the lowest quality although its card was nearly idle. The quality now steps down only when the graphics chip itself is late or cannot be asked. Each session leaves a short record in the browser (`localStorage` `vr:last`): frames a second, frames missed, chip and processor time.
+- Packing no longer makes the page stand still: on his PC 1.2 seconds in all instead of 17, never more than 0.3 seconds at once instead of 1.6. Shaders are compiled beside the page (`VR.brew`), the setup steps of both games take breaths (`paused` in `build.py`), and Enter VR opens when both are packed.
+- An error in one frame no longer stops the loop; it is written on the front page.
 
 ## Decisions made without Damon, for his review
 
