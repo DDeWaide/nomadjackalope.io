@@ -4219,7 +4219,7 @@ VkY.OWN = {
 vec3 sbWarm(vec3 P, vec3 N, float all) { float lamp = uFl.y * (1. - textureLod(uKM, (P.xz - uER.xy) * uER.zw, 0.).r); vec4 nv = vknAt(P + N * .10) * lamp; vec3 w = uHL * mix(max(dot(N, nv.xyz), 0.) * .78 + nv.w * (.07 + .05 * max(N.y, 0.)), length(nv.xyz) * .30 + nv.w * .12, all);
   { vec3 d = vec3(5.4, .9, 2.8) - P; float r2 = dot(d, d); w += uHF * uFl.z * 2.6 / (1. + r2 * .42) * mix(clamp(dot(N, d) / sqrt(r2 + .01) * .75 + .25, 0., 1.), .5, all); } for (int i = 0; i < 4; i++) { vec3 d = uPL[i].xyz - P; float r2 = dot(d, d); w += uHF * uPL[i].w * .8 / (1. + r2 * .9) * mix(clamp(dot(N, d) / sqrt(r2 + .001) * .7 + .3, 0., 1.), .5, all); } return w; }
 vec3 sbMoon(vec3 N) { float md = max(dot(N, uSun), 0.), up = N.y * .5 + .5; return uMoonC * uFl.x * mix(.34 * up + .82 * md * md, .36 * up + .80 * md * md, uNight.x); }
-vec3 sbLit(vec3 P, vec3 N, vec3 C) { return C * (sbMoon(N) + vec3(.010, .015, .030)) + vknSnow(C * sbWarm(P, N, 0.), 1.); }
+vec3 sbLit(vec3 P, vec3 N, vec3 C) { return C * (sbMoon(N) * 1.18 + vec3(.014, .021, .038)) + vknSnow(C * sbWarm(P, N, 0.) * 1.12, 1.); }
 `;
   const mat = (name, vertexShader, fragmentShader, o = {}) => { const m = new T.ShaderMaterial({ uniforms: { ...Stage.u, ...VkN.u, vrLamp: VR.u.vrLamp, vrLampC: VR.u.vrLampC }, vertexShader, fragmentShader, ...o }); m.name = name; m.userData.vr = { cut: false }; return m; };
   const paint = {
