@@ -36,6 +36,7 @@ Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2
 | A real swing of the arm strikes as well as the trigger does. In the woods a swing whose edge bites counts as the well-timed second press, so chopping by hand is quicker | It is the point of standing there. The rules and times are the flat game's | `fp/first.js`, `kn/first_play.js` |
 | On the bench: pulling a rein or the left stick steers, a held trigger holds a present, letting go inside a gold hoop throws it. No barrel roll and a gentler way down in first person | A roll with the eyes in it is the surest way to feel ill | `fp/fly.js` |
 | At the end the player leaves the bench and watches from a cloud. The team flies an oval, whole, inside the chest too | From the bench he would not see himself before the moon, and the old path ran through the chest's walls | `fp/fly.js` |
+| In god mode whatever stands within 0.9 m of the eyes dissolves (0.4 m in the flight and in the houses), on a PC only. In first person chips, drops and sparks shrink away before they reach the face | The village's gate and the crowns of the trees stood right before the eyes; things that fly at the eyes are hard to bear | `near` in `VR.place`, `softBits` in `13_view.js` |
 | The eight houses have a ceiling, a front wall and a door in first person only | The chest is looked into from above | `kn/shells.js` |
 | Snow fields, firs and mountains all round the village, more firs round the forest, both only outside the chest | The flat games' worlds end just out of the picture | `kn/land.js`, `fp/first.js` |
 | The player is scaled, not the world, by moving each eye's position | A scale on the camera's parent breaks lights and sizes in Three.js 160 (measured) | no reason to |
@@ -87,7 +88,8 @@ One eye, 851 by 910, the whole frame with the game's own work in it. The budget 
 | Krampusnacht, village | 2.7 ms, 196,000 | 3.1 ms, 865,000 | 3.1 ms, 899,000 |
 
 - 118 to 195 draw calls for one eye. No shader is compiled after packing, in any view; the first picture after a change of view takes 10 ms at most.
-- The test players finish in first person too: 17 of 17 children, 40 of 40 chimneys, 56 logs, 8 reindeer, 12 mushrooms.
+- The test players finish in first person too: 17 of 17 children, 40 of 40 chimneys, 56 logs, 8 reindeer, 12 mushrooms. In the wreck test nothing is left standing and every child is where it was, in both views.
+- In the emulated headset with `room=0` (the parlour takes seconds a picture in software): the question at the start, walking to where he looks, turning, chopping, steering, the pause menu, back to the chest, no errors.
 
 ## Open
 
