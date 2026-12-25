@@ -19,6 +19,7 @@ h1 small{display:block;font:italic 400 clamp(15px,1.9vw,22px)/1.35 Georgia,serif
 button{font:700 clamp(19px,2.3vw,26px)/1 Georgia,serif;color:#fff6e2;background:linear-gradient(180deg,#8a5a2b,#5e3a17);border:2px solid #d2a862;border-radius:12px;padding:15px 30px 17px;cursor:pointer;box-shadow:0 5px 22px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,238,200,.35)}
 button:hover{background:linear-gradient(180deg,#a36c35,#6d451c)}button:focus-visible{outline:3px solid #ffe7b0;outline-offset:3px}
 button.alt{background:rgba(34,27,19,.86);font-weight:400;font-size:clamp(16px,1.7vw,20px);padding:14px 20px}
+.when{gap:8px}.when button{font-weight:400;font-size:clamp(15px,1.5vw,18px);padding:9px 16px 10px;border-width:1px;border-radius:999px;background:rgba(34,27,19,.78);color:#e2d3b1;box-shadow:none}.when button[aria-pressed=true]{background:#d2a862;border-color:#f1d49a;color:#24190c}
 button[hidden]{display:none}button:disabled{opacity:.55;cursor:default}
 #note{margin:0;max-width:62ch;font-size:clamp(15px,1.5vw,18px);line-height:1.4;color:#e2d3b1}
 #how2{margin:0;max-width:92ch;font-size:clamp(13px,1.25vw,16px);line-height:1.45;color:#cdbb95}
@@ -31,20 +32,21 @@ body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body
 @media (prefers-reduced-motion:reduce){#page,#keys{transition:none}}
 </style>
 </head>
-<body data-music="audio/music.mp3?v=c5309239" data-lead="0.5" data-loop="205.714286">
+<body data-music="audio/music.mp3?v=8f058a00" data-lead="0.5" data-loop="205.714286">
 <canvas id="c" tabindex="0" aria-label="Badlands country seen from close to the ground"></canvas>
 <main id="page">
-  <h1>Jackalope in the Badlands<small>An early look: the real ground, the light of a whole day, and what grows there</small></h1>
+  <h1>Jackalope in the Badlands<small>The real ground, the light of a whole day and a whole year, and whoever lives there</small></h1>
   <div class="row"><button id="vr" hidden disabled>Enter VR</button><button id="look" class="alt" disabled>Look around on this screen</button></div>
+  <div class="row when" role="group" aria-label="Season"><button data-day="140" aria-pressed="false">Late May</button><button data-day="209" aria-pressed="false">July</button><button data-day="283" aria-pressed="false">October</button><button data-day="359" aria-pressed="false">Christmas</button></div>
   <p id="note">Reading the map ...</p>
-  <p id="how2">In the headset: the left stick moves you where you look, the right stick turns you, and pushed up or down it turns the clock. Right trigger runs, A stands you tall, B goes to the next place, X stops the clock, Y changes your size, the left trigger opens your field book. You can climb anything, but the steeper it is, the slower you go.</p>
+  <p id="how2">In the headset: the left stick moves you where you look, the right stick turns you, and pushed up or down it turns the clock; hold the right grip too, and the days go by, into fall and snow. Right trigger runs, A stands you tall, B goes to the next place, X stops the clock, Y changes your size, the left trigger opens your field book. You can climb anything, but the steeper it is, the slower you go.</p>
   <p id="log" hidden></p>
 </main>
 <section id="away"><h2>The badlands are open in the headset</h2><p id="how">Waiting for the headset's first look.</p><button id="leave" class="alt">Leave VR</button></section>
 <div id="book" hidden></div>
 <pre id="hud" hidden></pre>
-<p id="keys">WASD to move, mouse to look, Shift runs, C creeps, Space stands you tall, [ and ] turn the clock, P stops it, 1 to 8 go places, B the next place, G changes your size, L opens your field book, T calls a storm, Q and E turn, N shows the numbers, M the music, Esc for the front page</p>
+<p id="keys">WASD to move, mouse to look, Shift runs, C creeps, Space stands you tall, [ and ] turn the clock, with Shift the days, K the next season, P stops the clock, 1 to 9 go places, B the next place, G changes your size, L opens your field book, T calls a storm, Q and E turn, N shows the numbers, M the music, Esc for the front page</p>
 <script src="/krampusnacht/three.min.js"></script>
-<script src="game.js?v=c5309239"></script>
+<script src="game.js?v=8f058a00"></script>
 </body>
 </html>
