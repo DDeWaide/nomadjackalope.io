@@ -5681,7 +5681,7 @@ const vkTrim = { made: false, ropes: [], dressed: [], tops: [], old: [], rich() 
   function bead(H, c, r, col) { const b = H.n; for (const n of ICO[0]) H.v(add(c, n, r), n, col); for (let i = 0; i < 60; i += 3) H.t(b + ICO[1][i], b + ICO[1][i + 1], b + ICO[1][i + 2]); }
 
   /* --- fir --- */
-  const GREEN = [.028, .074, .043], YOUNG = [.080, .165, .072];
+  const GREEN = [.022, .066, .042], YOUNG = [.058, .142, .072];
   /* one twig: a folded strip that carries the painted brush of needles (VR.firs.sprig), and a second one across it. o: away from the rope */
   function twig(H, p, d, o, l, w, hang, tone, young, fold, over) {
     H.q.kind = NEEDLE; const n = unit(add(o, d, -dot(o, d))), s = cross_(d, n), v0 = 1 - Math.min(1, l / .40), at = t => { const q = add(p, d, l * t); q[1] -= hang * l * t * t; return q; }, dye = (t, e) => { const y = young * t, k = tone * mx(.50, 1.18, t) * e; return [mx(GREEN[0], YOUNG[0], y) * k, mx(GREEN[1], YOUNG[1], y) * k, mx(GREEN[2], YOUNG[2], y) * k]; };
@@ -5702,7 +5702,7 @@ const vkTrim = { made: false, ropes: [], dressed: [], tops: [], old: [], rich() 
   }
 
   /* --- things that hang and stand --- */
-  const TIN = [.93, .70, .32], BRASS = [1.0, .62, .20], CREAM = [.80, .70, .50], RED = [.46, .016, .012];
+  const TIN = [.78, .47, .165], BRASS = [1.0, .62, .20], CREAM = [.80, .70, .50], RED = [.46, .016, .012];
   /* a candle on its clip. b: the twig it is clipped to. Its flame stands at b + .118 */
   function candle(H, b, red, far, turn, sd) {
     const W = red ? RED : CREAM; if (far) { H.q.kind = WAX; turned(H, b, [[.0145, -.012, 1, 0, W, 0], [.0125, .108, 1, .2, W, 1]], 3); return; }
@@ -5840,7 +5840,7 @@ vec3 trEnv(vec3 p, vec3 r, float w){ w = max(w, .0008);
         else if (kd_ == 9) diffuseColor.rgb = vTd * (.72 + .5 * textureLod(uNoise, vTu * vec2(.9, 9.), 0.).b);`,
       fNormal: `{ vec3 N_ = normalize(vWN); if ((kd_ == 0 || kd_ == 2 || kd_ == 4 || kd_ == 5) && dot(N_, cameraPosition - vWP) < 0.) N_ = -N_; if (kd_ == 1) { vec2 q1_ = textureLod(uNoise, vWP.xz * .83 + vWP.y * vec2(.61, -.37), 0.).gb - .5, q2_ = textureLod(uNoise, vWP.xz * 3.7 + vWP.y * vec2(-2.9, 2.3), 0.).gb - .5; N_ = normalize(N_ + vec3(q1_.x * .5 + q2_.x * .4, 0., q1_.y * .5 + q2_.y * .4)); } else if (kd_ == 5) N_ = normalize(N_ + vec3(textureLod(uNoise, vTu * .9, 0.).gb - .5, 0.).xzy * .5); normal = normalize(mat3(viewMatrix) * N_); }`,
       fGlow: `{ float tr_ = uTrip * uTrip * uGent, on_ = smoothstep(vTk.z + .03, vTk.z + .11, uXmas) * (.90 + .10 * sin(uTime * 6.3 + vTk.z * 90.) * sin(uTime * 4.1 + vWP.x * 3.)); vec3 fi_ = mix(vec3(1., .44, .12), pal(vTk.z * 9. + uTime * .13), tr_ * .40), w2_ = normalize(normal * mat3(viewMatrix)); outgoingLight += diffuseColor.rgb * fi_ * vTk.y * on_ * .62; float nv_ = clamp(abs(dot(w2_, vd_)), 0., 1.), fr_ = pow(1. - nv_, 5.); vec3 r2_ = reflect(-vd_, w2_); float rw_ = length(fwidth(r2_));
-        if (kd_ == 4) { vec3 E_ = trEnv(vWP, r2_, rw_); outgoingLight = E_ * mix(vTd, vec3(1.), fr_) * 1.7 + outgoingLight * .35 + vTd * fi_ * on_ * .035; }
+        if (kd_ == 4) { vec3 E_ = trEnv(vWP, r2_, rw_); outgoingLight = E_ * mix(vTd, vec3(1.), fr_) * 1.55 + outgoingLight * .28 + vTd * fi_ * on_ * .035; }
         else if (kd_ == 3) { /* wax: the flame shines down into it */ float y_ = clamp(vTu.y, 0., 1.); outgoingLight += mix(vTd, vec3(1., .52, .20), .30) * fi_ * on_ * (.07 + 1.25 * pow(y_, 5.)); }
         else if (kd_ == 5) { /* light that comes through from behind */ vec3 F_ = vec3(${FIRE_}, .8).xzy - vWP; float d_f = length(F_); vec3 L_ = vec3(1., .38, .11) * 11. / pow(d_f, 1.5) * clamp(-dot(F_ / d_f, w2_), 0., 1.) * .32 + uSunC * clamp(-dot(uSunD, w2_), 0., 1.) * .9 + uHaze * .8 + fi_ * on_ * (.10 + vTk.y * .8); outgoingLight += diffuseColor.rgb * diffuseColor.rgb * L_ * thin_ * 1.5; }
         else if (kd_ == 7) { outgoingLight += trEnv(vWP, r2_, rw_) * (.045 + .8 * fr_); }
@@ -5878,7 +5878,7 @@ void main(){ vQ = vV = vec2(0.); vB = vO = vec4(0.); float on = smoothstep(aS.x,
   /* the wind, and the trembling that no flame is without */
   vec2 le = uTrW.xy * (.20 + .20 * sin(t * 1.3 + p.x * .9 + p.z * .7)) + vec2(sin(t * 2.1 + s) + .5 * sin(t * 5.3 + s * 3.), cos(t * 1.7 + s * 2.) + .5 * sin(t * 4.7 + s)) * .035; float gu = length(le); le /= 1. + gu * .9;
   /* it flares when it is lit. From afar it is drawn a little larger, or the lights of a whole tree would be lost */
-  float h = aP.w * mix(1., 1.9, smoothstep(2.5, 14., far)) * (.93 + .07 * sin(t * 7.7 + s) * sin(t * 5.1 + s * 1.7) + .02 * sin(t * 17. + s * 4.)) * (1. - .30 * min(gu, 1.)) * on * (1. + .5 * sin(on * 3.1416)); h = max(h, far * .0046 * on);
+  float h = aP.w * mix(1., 2.3, smoothstep(2.5, 14., far)) * (.93 + .07 * sin(t * 7.7 + s) * sin(t * 5.1 + s * 1.7) + .02 * sin(t * 17. + s * 4.)) * (1. - .30 * min(gu, 1.)) * on * (1. + .5 * sin(on * 3.1416)); h = max(h, far * .0046 * on);
   vec3 E = normalize(eye - p - vec3(0., h * .4, 0.)), R = normalize(vec3(E.z, 0., -E.x) + vec3(.0001, 0., 0.)), U_ = cross(E, R); float r = max(h * 1.05, far * .0100 * on); vec2 q = position.xy * 2.; vV = q; vQ = q * r / h + vec2(0., .42 * U_.y);
   vB = vec4(0., U_.y, le.x * R.x + le.y * R.z, le.x * U_.x + le.y * U_.z); vO = vec4(on, aS.y, smoothstep(.030, .012, h / far), 0.); gl_Position = projectionMatrix * viewMatrix * vec4(p + vec3(0., h * .42, 0.) + (R * q.x + U_ * q.y) * r, 1.); }`,
       fragmentShader: SMALL_GLSL + `uniform float uTrF; varying vec2 vQ, vV; varying vec4 vB; varying vec4 vO;

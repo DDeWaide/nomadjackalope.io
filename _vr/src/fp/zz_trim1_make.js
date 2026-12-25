@@ -47,7 +47,7 @@ const vkTrim = { made: false, ropes: [], dressed: [], tops: [], old: [], rich() 
   function bead(H, c, r, col) { const b = H.n; for (const n of ICO[0]) H.v(add(c, n, r), n, col); for (let i = 0; i < 60; i += 3) H.t(b + ICO[1][i], b + ICO[1][i + 1], b + ICO[1][i + 2]); }
 
   /* --- fir --- */
-  const GREEN = [.028, .074, .043], YOUNG = [.080, .165, .072];
+  const GREEN = [.022, .066, .042], YOUNG = [.058, .142, .072];
   /* one twig: a folded strip that carries the painted brush of needles (VR.firs.sprig), and a second one across it. o: away from the rope */
   function twig(H, p, d, o, l, w, hang, tone, young, fold, over) {
     H.q.kind = NEEDLE; const n = unit(add(o, d, -dot(o, d))), s = cross_(d, n), v0 = 1 - Math.min(1, l / .40), at = t => { const q = add(p, d, l * t); q[1] -= hang * l * t * t; return q; }, dye = (t, e) => { const y = young * t, k = tone * mx(.50, 1.18, t) * e; return [mx(GREEN[0], YOUNG[0], y) * k, mx(GREEN[1], YOUNG[1], y) * k, mx(GREEN[2], YOUNG[2], y) * k]; };
@@ -68,7 +68,7 @@ const vkTrim = { made: false, ropes: [], dressed: [], tops: [], old: [], rich() 
   }
 
   /* --- things that hang and stand --- */
-  const TIN = [.93, .70, .32], BRASS = [1.0, .62, .20], CREAM = [.80, .70, .50], RED = [.46, .016, .012];
+  const TIN = [.78, .47, .165], BRASS = [1.0, .62, .20], CREAM = [.80, .70, .50], RED = [.46, .016, .012];
   /* a candle on its clip. b: the twig it is clipped to. Its flame stands at b + .118 */
   function candle(H, b, red, far, turn, sd) {
     const W = red ? RED : CREAM; if (far) { H.q.kind = WAX; turned(H, b, [[.0145, -.012, 1, 0, W, 0], [.0125, .108, 1, .2, W, 1]], 3); return; }
