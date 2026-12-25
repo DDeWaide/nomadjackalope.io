@@ -1456,7 +1456,9 @@ BL.warm = () => sstep(95, 125, sky.doy) * (1 - sstep(272, 296, sky.doy)); BL.col
 const YEAR = [[140, 'Late May: flowers, and calves with the herd'], [209, 'Late July: the grass has cured, and storms build in the afternoon'], [283, 'October: low sun, long shadows'], [359, 'Christmas: snow on every ledge']], small = BL.small = { drift: [0, 0], flies: [], hops: [], prints: 0, last: 0, day: 0 };
 /* the days go by instead of the hours */
 BL.passDays = d => { small.day += d; const n = Math.trunc(small.day); if (n) { small.day -= n; sky.doy = ((sky.doy - 1 + n) % 365 + 365) % 365 + 1; sky.shownAt = BL.now; sky.rush = Math.max(sky.rush, .25); } };
-BL.nextSeason = () => { const i = YEAR.findIndex(y => y[0] > sky.doy + 1), y = YEAR[i < 0 ? 0 : i]; if (i < 0) sky.year++; sky.doy = y[0]; sky.rush = .5; me.veil = 1; BL.anew = true; weather.act = 'fair'; weather.t = 0; weather.s = 0; weather.wet = 0; weather.len = rnd(300, 600); BL.say(y[1], 5); };
+/* to another day of the year, with the sun about as high as it stands now and on the same side: five in the evening is broad day in July and night at Christmas */
+BL.toDay = d => { const el = (q, h) => heaven(q, h, W.lat, W.lon, tzOf(q), 0, 1).el, e0 = el(sky.doy, sky.hours), am = el(sky.doy, sky.hours + .05) > el(sky.doy, sky.hours - .05); sky.doy = d; if (e0 > -8) { let top = -90, noon = 12, best = 99, at = sky.hours; for (let h = 9; h < 16; h += .05) { const e = el(d, h); if (e > top) { top = e; noon = h; } } const to = Math.min(e0, top * .8); for (let h = am ? 3 : noon; h < (am ? noon : 23); h += .02) { const q = Math.abs(el(d, h) - to); if (q < best) { best = q; at = h; } } sky.hours = at; } sky.rush = .6; BL.anew = true; };
+BL.nextSeason = () => { const i = YEAR.findIndex(y => y[0] > sky.doy + 1), y = YEAR[i < 0 ? 0 : i]; if (i < 0) sky.year++; BL.toDay(y[0]); me.veil = 1; weather.act = 'fair'; weather.t = 0; weather.s = 0; weather.wet = 0; weather.len = rnd(300, 600); BL.say(y[1], 5); };
 
 /* ---- shapes ---- */
 /* a wing pair: x outward, z toward the tail. aW: side, how near the rim, whether it is the body */
@@ -1828,7 +1830,7 @@ BL.signStep = dt => {
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !BL.xr && !touch) document.body.classList.remove('look'); });
   const ask = async () => { if (!navigator.xr) return false; const v = await navigator.xr.isSessionSupported('immersive-vr').catch(() => false); vr.hidden = !v; return v; };
   /* which part of the year to come in at */
-  const days = [...document.querySelectorAll('.when button')], part = () => { const d = sky.doy, k = days.reduce((q, b) => { const e = x => { const v = Math.abs(x.dataset.day - d); return Math.min(v, 365 - v); }; return e(b) < e(q) ? b : q; }, days[0]); for (const b of days) { b.setAttribute('aria-pressed', b === k ? 'true' : 'false'); b.disabled = !BL.ready; } }; for (const b of days) b.onclick = () => { sky.doy = +b.dataset.day; sky.rush = .6; BL.anew = true; part(); if (BL.keep) BL.keep(); };
+  const days = [...document.querySelectorAll('.when button')], part = () => { const d = sky.doy, k = days.reduce((q, b) => { const e = x => { const v = Math.abs(x.dataset.day - d); return Math.min(v, 365 - v); }; return e(b) < e(q) ? b : q; }, days[0]); for (const b of days) { b.setAttribute('aria-pressed', b === k ? 'true' : 'false'); b.disabled = !BL.ready; } }; for (const b of days) b.onclick = () => { BL.toDay(+b.dataset.day); part(); if (BL.keep) BL.keep(); };
   BL.hud = lines => { hud.textContent = lines ? lines.join('\n') : ''; hud.hidden = !lines; };
   BL.pageStep = () => { lock(); part(); if (BL.dead) { note.textContent = BL.dead; vr.hidden = look.hidden = true; return; } if (bad) { note.textContent = bad; return; }
     note.textContent = !BL.ready ? (BL.loading || 'Reading the map') + ' ...' : can ? 'The land is ready. Put the headset on, then press Enter VR.' : can === false ? 'The land is ready. No headset was found: link one to this PC and load the page again, or look around on this screen.' : 'The land is ready.'; };
@@ -1840,7 +1842,7 @@ BL.signStep = dt => {
   ask().then(v => { can = v; BL.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; BL.pageStep(); })); setInterval(BL.pageStep, 500); }
 
 /* ---------- The engine: one renderer, the headset, the loop, the start ---------- */
-BL.stamp = '00a5400c'; BL.far = 40000; BL.stages = BL.stages || []; BL.drawn = { calls: 0, tris: 0 }; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
+BL.stamp = '3a49a623'; BL.far = 40000; BL.stages = BL.stages || []; BL.drawn = { calls: 0, tris: 0 }; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
 /* What each machine is asked to carry. ?q=low|mid|high forces one, ?scale= sets the sharpness in a headset */
 BL.pickTier = () => {
   const ua = navigator.userAgent, quest = /Quest|OculusBrowser|Pico|Wolvic/i.test(ua), phone = /Android|iPhone|iPad/i.test(ua) && !quest, id = BL.q.get('q') || (quest ? 'mid' : phone ? 'low' : 'high');
