@@ -86,7 +86,7 @@ const vkF3 = { made: false, src: [], X: null, big: null, shade: null };
     /* the painted boughs reach further out while they are green: from afar snow hides what they are made of */
     { const G = X.u.uFirG.value, g = 34 - 9 * clamp((U.uSnow.value - .3) / .5); if (Math.abs(G.x - g) > .4) { G.set(g, g + 5); F.dirty = true; }
       /* and they begin right behind the nearest: green, they are fuller than ours with teeth */
-      const E = X.E0 || (X.E0 = X.u.uFirL.value.clone()), w = clamp((U.uSnow.value - .15) / .4), z = mix(4.9, 9, w), kd = U.uXmas.value > .08 ? 1 : 0; if (Math.abs(E.z - z) > .15) { E.z = z; E.w = mix(6.3, 11.5, w); F.dirty = true; }
+      const E = X.E0 || (X.E0 = X.u.uFirL.value.clone()), w = clamp((U.uSnow.value - .15) / .4), z = mix(4.9, 10.2, w), kd = U.uXmas.value > .08 ? 1 : 0; if (Math.abs(E.z - z) > .15) { E.z = z; E.w = mix(5.4, 11.5, w); F.dirty = true; }
       /* trees with candles keep the shape that the candles hang on, but only once there are candles */
       for (const q of F.src) if (q.keep && q.dress !== kd) { q.dress = kd; F.dirty = true; } }
     const moved = ver !== ver0 || F.dirty, turned = X.due(eye, dir) || view0 !== VR.persp || Math.abs(S - ws) > .2 || (!dir && Math.abs(o.x - wx) + Math.abs(o.z - wz) > .4);
