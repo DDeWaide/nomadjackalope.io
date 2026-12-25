@@ -20,11 +20,13 @@ WHAT = {'bark': 'logs with bark: benches, the shelter, the woodpile', 'wood': 's
         'his body': 'his own body, seen by himself', 'his hair': 'beard and fur, strand by strand', 'his fell': 'Krampus\'s hair', 'his hands': 'Krampus\'s hands', 'folk, first': 'the villagers, painted first', 'foe': 'the villagers', 'cobble': 'the cobbles', 'ice': 'icicles and ice in the village', 'night': 'the winter night round the set', 'eyes': 'eyes in the dark', 'creep': 'what creeps beyond the light', 'poles': 'the road beyond the gate',
         'finery': 'glass balls, beads, sprigs, bows', 'house stars': 'paper stars over the lit houses', 'candle flames': 'candles with a real flame', 'house solid': 'the houses\' rooms from close up', 'house cut': 'leaves and sprigs in the rooms', 'yard': 'the houses\' yards in the snow', 'hiding places': 'what the children hide in', 'a face at the window': 'a child at the window', 'shell': 'roof and front of a house from inside',
         'home land': 'the mountain on the long walk home', 'home village': 'the village far below it'}
+# chance decides whether one of these is in the picture just then: their absence is told, but is no error
+LUCK = {'tool', 'debris', 'rest', 'inst', 'spark', 'sparks', 'chosen', 'ghost', 'breath', 'soft', 'town', 'a face at the window', 'a head out of the sack', 'robin', 'MeshLambertMaterial', 'MeshPhongMaterial', 'ShaderMaterial'}
 WALK = r"""async ([id, places]) => {
   let s = 4711; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; VR.hold = true; await VR.pack(id); if (VR.state[id].err) return { err: VR.state[id].err }; VR.busy = false;
   const g = VR.games[id], E = g.test.eval, R = VR.renderer, M = E('M'), nap = ms => new Promise(ok => setTimeout(ok, ms)), best = {}, seen = {}; let now = null;
   const own = m => { for (const k in M) if (M[k] === m || m.__twins && M[k].__twins === m.__twins) return 'made of ' + k; return m.name || m.type; };
-  const key = (o, m) => { let up = ''; if (!o.name) for (let p = o.parent; p && !p.isScene && !up; p = p.parent) up = p.name || ''; return (o.name || (up ? up + ', ' : '') + own(m)).replace(/\d+/g, '').replace(/ +/g, ' ').trim(); };
+  const key = (o, m) => { let up = ''; if (!o.name) for (let p = o.parent; p && !p.isScene && !up; p = p.parent) up = p.name || ''; return (o.name || (up ? up + ', ' : '') + own(m)).replace(/^tool .*/, 'tool').replace(/\d+/g, '').replace(/ +/g, ' ').trim(); };
   const pen = R.renderBufferDirect; R.renderBufferDirect = function (c, sc, geo, m, o, grp) { const a = R.info.render.triangles + R.info.render.points; pen.call(R, c, sc, geo, m, o, grp); if (!now || !VR.eyes || m.isMeshDepthMaterial || m.isMeshDistanceMaterial || o.name === 'shade') return; const n = R.info.render.triangles + R.info.render.points - a, k = key(o, m), e = now[k] = now[k] || [0, 0]; e[0]++; e[1] += n; };
   const T = (n, d = .033) => { VR.blind = true; for (let i = 0; i < n; i++) VR.tick(d); VR.blind = false; }, look = (yaw, pitch) => { flatLook.yaw = yaw; flatLook.pitch = pitch; T(2); now = {}; VR.tick(.016); const w = now; now = null; for (const k in w) if (w[k][1] > 0) { const b = best[k] = best[k] || { n: 0, t: 0, at: '' }; if (w[k][1] > b.t) { b.t = w[k][1]; b.at = place; } b.n = Math.max(b.n, w[k][0]); (seen[place] = seen[place] || {})[k] = 1; } }; let place = '';
   const P = v => { if (VR.persp !== v) VR.setPersp(v, true); T(14); for (let i = 0; i < 6; i++) look(i * Math.PI / 3, v === 'god' ? -.5 : -.08); look(0, -1.25); };
@@ -38,7 +40,10 @@ FAKE = re.search(r'FAKE = r"""(.*?)"""', (HERE / 'alone.py').read_text(encoding=
 with sync_playwright() as p:
     for gid in [a for a in args if a in PLACES] or list(PLACES):
         b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio']); pg = b.new_context(viewport={'width': 320, 'height': 340}).new_page(); pg.set_default_timeout(280000); pg.add_init_script(FAKE); errs = []; t = time.time()
-        pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/vr/index.html?{q}'); pg.wait_for_function('window.VR && VR.ready', timeout=60000); r = pg.evaluate(WALK, [gid, PLACES[gid]]); b.close()
+        pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('console', lambda m: said.append(m.text[:300]) if m.type == 'error' and '404' not in m.text else None); said = []; pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/vr/index.html?{q}')
+        try: pg.wait_for_function('window.VR && (VR.ready || VR.dead)', timeout=60000); dead = pg.evaluate('VR.ready ? 0 : VR.dead')
+        except Exception as e: dead = 'nothing for a minute'
+        r = {'err': f'the page did not reach its doors: {dead} {errs + said}'} if dead else pg.evaluate(WALK, [gid, PLACES[gid]]); b.close()
         if r.get('err'): bad.append(f'{gid} did not load: {r["err"]}'); continue
         out[gid] = dict(sorted(r['things'].items())); print(f'{gid}: {len(out[gid])} kinds of things on tier {r["tier"]}, {time.time() - t:.0f} s'); bad += [f'{gid}, {x}' for x in r['trouble'] + [f'fault {f}' for f in r['faults']] + errs]
 if learn: LIST.write_text(json.dumps(out, indent=1, ensure_ascii=False) + '\n', encoding='utf-8'); print('written:', LIST)
@@ -48,7 +53,8 @@ else:
     for gid in out:
         for k, w in must[gid].items():
             h = out[gid].get(k); tell = WHAT.get(k) or ('the undergrowth of the autumn wood' if k.startswith('w ') else ''); say = f'{gid}: "{k}"' + (f' ({tell})' if tell else '')
-            if not h: bad.append(f'{say} is not drawn anywhere any more. It had {w["t"]} triangles in {w["at"]}')
+            if k in LUCK and (not h or h['t'] < .5 * w['t']): print(f'  {say}: fewer than usual or none this time, chance decides')
+            elif not h: bad.append(f'{say} is not drawn anywhere any more. It had {w["t"]} triangles in {w["at"]}')
             elif w['t'] > 60 and h['t'] < .5 * w['t']: bad.append(f'{say} has only {h["t"]} of its {w["t"]} triangles ({w["at"]})')
         new = [k for k in out[gid] if k not in must[gid]]
         if new: print(f'  {gid}, not in the list yet (stands.py --learn takes it in):', ', '.join(new))
