@@ -10,6 +10,7 @@ VR.u = {
   vrWin: { value: new THREE.Vector4(WIN.x, WIN.z, WIN.y0, .052) },   /* half width, half depth, floor, width of the dark band */
   vrDim: { value: 1 },
   vrNear: { value: 0 },                       /* god mode: what stands this close to the eyes (world units) gives way */
+  vrGrain: { value: 0 },                      /* and the grain it gives way with, another one in every picture */
   vrHaze: { value: new THREE.Vector4(0, 0, 0, 0) },                 /* colour at the back wall before the grade, and how much */
 };
 VR.eyes = false; VR.clipHW = null; VR.lookId = 'host';
@@ -41,18 +42,25 @@ ${cut ? `  { highp vec4 c_ = gl_Position; highp vec3 v_ = vec3((c_.x + projectio
   ${grow ? VR_GROW : ''}
 ${dots ? VR_NEAR : ''}  ${hw ? 'gl_ClipDistance[0] = vrWin.x - vrP.x; gl_ClipDistance[1] = vrWin.x + vrP.x; gl_ClipDistance[2] = vrWin.y - vrP.z; gl_ClipDistance[3] = vrWin.y + vrP.z; gl_ClipDistance[4] = vrP.y - vrWin.z;' : ''}` : `${hw ? 'for (int i_ = 0; i_ < 5; i_++) gl_ClipDistance[i_] = 1.;' : ''}`}
 ${VR.pairs ? VR_DUO(dots || !hw, hw) : ''}}`;
+/* the giant's lantern (14_lamp.js). What a thing is made of is not known here any more, only how it looks in the dark: its hue is taken from
+   that, and the darker it is the more the lantern brings out. Which way it faces is read from its neighbours */
+const VR_LAMP = o => o.cut && !o.add && VR.tier && VR.tier.id === 'high';
+const VR_LAMPED = `  if (vrLampC.w > 0.) { vec3 l_ = vrLamp.xyz - vrW, n_ = normalize(cross(dFdx(vrW), dFdy(vrW)) + 1e-9), q_ = gl_FragColor.rgb; n_ *= sign(dot(n_, cameraPosition - vrW)); float d_ = length(l_), r_ = d_ / vrLamp.w, m_ = max(q_.r, max(q_.g, q_.b));
+    gl_FragColor.rgb += mix(q_ / (m_ + .012), vec3(1.), .30) * vrLampC.rgb * sqrt(max(m_, 0.) + .0012) * max(1. - m_, 0.) * vrLampC.w * clamp(dot(n_, l_) / d_ * .66 + .34, 0., 1.) * 6. * smoothstep(5.4, .8, r_) / (1. + 1.1 * r_ * r_); }`;
 const VR_FRAG = (o, look, hw, dots) => `
 ${VR.pairs && (dots || !hw) ? 'uniform highp vec2 vrHalf; varying highp float vrEye_;' : ''}
-${o.cut ? 'uniform vec4 vrWin; uniform float vrDim, vrNear; uniform vec4 vrHaze; varying highp vec3 vrP; varying highp vec3 vrW;' : ''}
+${o.cut ? 'uniform vec4 vrWin; uniform float vrDim, vrNear, vrGrain; uniform vec4 vrHaze; varying highp vec3 vrP; varying highp vec3 vrW;' : ''}
 ${o.see ? 'uniform vec3 vrHead; uniform vec4 vrHero;' : ''}
+${VR_LAMP(o) ? 'uniform vec4 vrLamp, vrLampC;' : ''}
 ${o.grade ? look.glsl : ''}
 void main(){
 ${VR.pairs && (dots || !hw) ? '  if (vrHalf.y > .5 && (gl_FragCoord.x > vrHalf.x) != (vrEye_ > .5)) discard;   /* a flake at the inner edge of one eye must not reach into the other */' : ''}
 ${o.cut && !hw ? '  if (abs(vrP.x) > vrWin.x || abs(vrP.z) > vrWin.y || vrP.y < vrWin.z) discard;' : ''}
 ${o.see ? `  if (vrHero.w > 0.) { vec3 a_ = vrHero.xyz - vrHead, b_ = vrW - vrHead; float t_ = dot(a_, b_) / dot(a_, a_); if (t_ < .985 && t_ > .1 && vrW.y > vrHero.y - .65) { float r_ = length(b_ - a_ * t_) / (vrHero.w * (.35 + .65 * t_)); if (r_ < 1.) { float k_ = smoothstep(.62, 1., r_) * smoothstep(.985, .97, t_) + smoothstep(.97, .985, t_); if (k_ < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .001) discard; } } }` : ''}
-${o.cut && VR.tier && VR.tier.id === 'high' ? '  if (vrNear > 0.) { float d_ = distance(vrW, cameraPosition) / vrNear; if (d_ < 1. && smoothstep(.62, 1., d_) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .001) discard; }\n' : ''}  vr_main_();
+${o.cut && VR.tier && VR.tier.id === 'high' ? '  if (vrNear > 0.) { float d_ = distance(vrW, cameraPosition) / vrNear; if (d_ < 1. && smoothstep(.62, 1., d_) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + vrGrain) + .001) discard; }\n' : ''}  vr_main_();
 ${o.cut ? `  float e_ = min(vrWin.x - abs(vrP.x), vrP.z > 0. ? (vrWin.y - vrP.z) * 3.4 : (vrWin.y + vrP.z)${o.add ? ' * .45' : ' + 9. * vrHaze.w'}); e_ = smoothstep(0., vrWin.w, e_); e_ *= e_ * (3. - 2. * e_);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, vrHaze.rgb, vrHaze.w * ${o.add ? '0.' : 'smoothstep(-vrWin.y + .20, -vrWin.y + .01, vrP.z)'});` : ''}
+${VR_LAMP(o) ? VR_LAMPED : ''}
 ${o.grade ? '  gl_FragColor.rgb = vrGrade(max(gl_FragColor.rgb, 0.));' : ''}
 ${o.cut ? `  gl_FragColor.rgb *= e_ * vrDim; ${o.fade ? 'gl_FragColor.a *= e_;' : ''}` : ''}
 #ifdef OPAQUE
@@ -65,7 +73,7 @@ VR.patch = (s, m) => {
   const o = VR.optOf(m), look = VR.look[VR.lookId] || VR.look.host, hw = !!VR.clipHW;
   if (m.blending === THREE.AdditiveBlending) o.add = true; if (m.transparent && m.blending !== THREE.AdditiveBlending) o.fade = true;
   if (!vrMain.test(s.vertexShader) || !vrMain.test(s.fragmentShader)) { console.warn('VR: no main in', m.type, m.name); return; }
-  Object.assign(s.uniforms, VR.u, o.grade ? look.uniforms : {});
+  Object.assign(s.uniforms, VR.u, o.grade ? look.uniforms : {}); if (VR.shadeHW && m.lights !== false && !m.isRawShaderMaterial) s.fragmentShader = '#define VR_SHADE\n' + s.fragmentShader;
   const dots = /gl_PointSize/.test(s.vertexShader) || !!m.isPointsMaterial; s.vertexShader = (o.cut ? VR_DECL : '') + s.vertexShader.replace(vrMain, 'void vr_main_(){') + VR_VERT(o.cut, hw, o.cut && o.grow, dots);
   if (o.cut || o.grade || o.see || (VR.pairs && (dots || !hw))) s.fragmentShader = s.fragmentShader.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw, dots);
 };

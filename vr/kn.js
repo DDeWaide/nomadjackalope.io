@@ -3563,6 +3563,9 @@ VkY.OWN = {
   }
 };
 
+/* The giant's lantern (14_lamp.js) burns all night and fades as the morning comes */
+vkFirst.lamp = () => G.room ? .8 : clamp(1 - Post.fin.uniforms.uDawn.value * 1.4);
+
 /* ---------- The village from inside, for a headset on its own (tiers mid and low) ----------
    In the two open views all of the village is in sight. The tiles that let the chest leave out what its window does not show are then
    only more draws, so they are joined into a dozen large pieces, and what lies behind the player is left out. The firs outside get
