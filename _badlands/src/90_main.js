@@ -1,17 +1,17 @@
 /* ---------- The engine: one renderer, the headset, the loop, the start ---------- */
-BL.stamp = '%STAMP%'; BL.far = 30000; BL.drawn = { calls: 0, tris: 0 }; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
+BL.stamp = '%STAMP%'; BL.far = 40000; BL.stages = BL.stages || []; BL.drawn = { calls: 0, tris: 0 }; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
 /* What each machine is asked to carry. ?q=low|mid|high forces one, ?scale= sets the sharpness in a headset */
 BL.pickTier = () => {
   const ua = navigator.userAgent, quest = /Quest|OculusBrowser|Pico|Wolvic/i.test(ua), phone = /Android|iPhone|iPad/i.test(ua) && !quest, id = BL.q.get('q') || (quest ? 'mid' : phone ? 'low' : 'high');
-  const t = { low: { n: 48, levels: 9, far: 32, ring: 128, trees: 5000, treeRange: 700, treeShade: 120, sage: 900, grass: 3000, grassR: 10, scale: 1, fov: 1, ratio: 1 },
-    mid: { n: 64, levels: 9, far: 32, ring: 128, trees: 11000, treeRange: 1000, treeShade: 200, sage: 2200, grass: 6500, grassR: 13, scale: 1.1, fov: .6, ratio: 1 },
-    high: { n: 96, levels: 9, far: 32, ring: 64, trees: 26000, treeRange: 1200, treeShade: 420, sage: 4200, grass: 20000, grassR: 20, scale: 1, fov: 0, ratio: 1.5 } }[id] || {}; t.id = id; if (BL.q.get('scale')) t.scale = +BL.q.get('scale'); return t;
+  const t = { low: { fine: 2, sheet: 512, n: 64, cell: .125, levels: 12, skin: 512, puff: 48, dome: 512, hill: 4, cast: 1024, blades: 14, grass: .25, trees: 4000, treeRange: 900, scale: 1, fov: 1, ratio: 1 },
+    mid: { fine: 2, sheet: 1024, n: 96, cell: .125, levels: 12, skin: 1024, puff: 64, dome: 1024, hill: 2, cast: 1024, blades: 20, grass: .45, trees: 11000, treeRange: 1200, scale: 1, fov: .6, ratio: 1 },
+    high: { fine: 4, sheet: 2048, n: 256, cell: .0625, levels: 13, skin: 1024, puff: 96, dome: 2048, hill: 1, cast: 2048, blades: 38, grass: 1, trees: 26000, treeRange: 2600, scale: 1, fov: 0, ratio: 1.5 } }[id] || {}; t.id = id; if (BL.q.get('scale')) t.scale = +BL.q.get('scale'); return t;
 };
 BL.init = canvas => {
   BL.tier = BL.pickTier();
-  const r = BL.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: true, alpha: false, preserveDrawingBuffer: !!BL.q.get('shots') }); BL.gl = r.getContext();
+  const r = BL.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: false, preserveDrawingBuffer: !!BL.q.get('shots') }); BL.gl = r.getContext();
   r.setClearColor(0x0b0a09, 1); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.xr.enabled = true; r.xr.setReferenceSpaceType('local-floor'); r.xr.setFramebufferScaleFactor(BL.tier.scale); r.info.autoReset = false; r.sortObjects = true;
-  BL.size(); addEventListener('resize', BL.size); r.setAnimationLoop(BL.loop);
+  press.init(); BL.size(); addEventListener('resize', BL.size); r.setAnimationLoop(BL.loop);
 };
 BL.size = () => { if (BL.xr) return; const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, BL.tier.ratio) * meter.flatR; BL.renderer.setPixelRatio(d); BL.renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
 
@@ -55,14 +55,14 @@ let lastT = 0, keptAt = 0; const hp = new V3(), hq = new Q4();
 BL.loop = (t, xf) => { const dt = Math.min(Math.max((t - lastT) / 1000, 0), .1); lastT = t; if (!BL.ready || BL.hold) return; try { BL.tick(dt, xf); } catch (e) { BL.fault('frame', e); BL.mend(); } };
 /* Three.js asks for the next frame after this one has come back, so an error in here would stop the headset for good. It is noted and the next frame has another try. */
 BL.fault = (where, e) => { const s = where + ': ' + String(e && e.message || e).trim().slice(0, 300); if (BL.faults.includes(s)) return; BL.faults.push(s); console.error(where, e); BL.pageLog && BL.pageLog(); };
-BL.mend = () => { BL.renderer.xr.enabled = true; chip.q = null; BL.mask.on = BL.faults.length < 3 && BL.mask.on; };
+BL.mend = () => { press.on = false; BL.renderer.resetState(); BL.renderer.xr.enabled = true; chip.q = null; casts.on = BL.faults.length < 3 && casts.on; };
 BL.tick = (dt, xf = null) => {
   const r = BL.renderer; BL.t0 = performance.now(); BL.frameN++; BL.now += dt; r.info.reset(); let xh = null; const eyeRT = r.getRenderTarget();
   if (xf) { const pose = xf.getViewerPose(r.xr.getReferenceSpace()); if (pose) { BL.heads++; BL.sharpen(pose); _m.fromArray(pose.transform.matrix).decompose(hp, hq, _s); if (!BL.seated()) BL.recentre(hp, hq); xh = { p: hp, q: hq }; } }
   BL.input(); BL.commands(dt); BL.playerStep(dt, xh); BL.skyStep(dt); U.uCamP.value.copy(eyeP);
-  BL.groundStep(eyeP); BL.plantStep(eyeP); if (BL.thingStep) BL.thingStep(dt); BL.signStep(dt);
-  /* the small map of plant shadows is drawn before the eyes, never between them */
-  BL.maskStep(r, eyeP, eyeRT);
+  BL.groundStep(eyeP); for (const f of BL.steps) f(dt); BL.signStep(dt);
+  /* what the chip draws for itself comes before the eyes, never between them */
+  const anew = BL.anew; BL.anew = false; press.begin(); BL.skyPress(); BL.hillStep(anew || sky.rush > 0); BL.cloudStep(dt, false); BL.sheetStep(eyeP, anew); press.end(eyeRT); BL.castStep(r, eyeP, eyeRT, anew);
   BL.eyes(); BL.chipOn(); r.render(BL.scene, cam); BL.chipOff(); BL.drawn.calls = r.info.render.calls; BL.drawn.tris = r.info.render.triangles;
   BL.stats(dt, xf); inp.hit = {}; if (BL.now - keptAt > 5) { keptAt = BL.now; BL.keep(); }
 };
@@ -73,8 +73,8 @@ BL.tick = (dt, xf = null) => {
   try { BL.init(cv); } catch (e) { console.error(e); BL.dead = 'This browser cannot draw 3D (WebGL 2). Open the page in Chrome or Edge on a PC with its graphics acceleration on, or in the Quest browser.'; BL.pageStep && BL.pageStep(); return; }
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); BL.dead = 'The graphics chip ran out of memory or was reset. Please load the page again.'; });
   try {
-    say('Reading the map'); await BL.loadWorld(say); BL.glsl(); const scene = BL.scene = new THREE.Scene(); scene.add(rig); BL.initSky(scene);
-    say('Raising the ground'); await BL.initGround(scene, say); say('Planting'); await BL.breath(); BL.initPlants(); if (BL.initThings) { say('Leaving things to find'); await BL.breath(); await BL.initThings(scene); }
+    say('Reading the map'); await BL.loadWorld(say); BL.glsl(); const scene = BL.scene = new THREE.Scene(); scene.add(rig); say('Lighting the sky'); await BL.breath(); await BL.initSky(scene); BL.initShade();
+    say('Raising the ground'); await BL.initGround(scene, say); for (const [t, f] of BL.stages) { say(t); await BL.breath(); await f(scene); }
     /* where and when: the address line, or where you last were, or the foot of the green trail on a May evening */
     const q = BL.q; let at = null; try { at = JSON.parse(localStorage.getItem('bl:at') || 'null'); } catch (e) { } if (q.get('fresh') || q.get('place') || q.get('at')) at = null;
     try { const s = q.get('size') || (at && at.size) || localStorage.getItem('bl:size'); if (s) BL.setSize(s, true); } catch (e) { } me.S = SIZES[me.size].eye / head.H;
@@ -82,11 +82,12 @@ BL.tick = (dt, xf = null) => {
     if (q.get('at')) { const a = q.get('at').split(',').map(Number); BL.goTo(a[0], a[1], a[2] || 0); } else if (at && at.v === 1) { BL.goTo(at.x, at.z, at.yaw); me.walked = at.walked || 0; } else { const i = (+q.get('place') || 1) - 1, p = W.places[i] || W.places[0]; me.place = i; BL.goTo(p.x, p.z, p.yaw); }
     if (q.get('yaw')) me.yaw = +q.get('yaw') * DEG; if (q.get('pitch')) flat.pitch = +q.get('pitch') * DEG;
     try { const o = JSON.parse(localStorage.getItem('bl:shed') || 'null'); if (o && o.tier === BL.tier.id && o.n > 0 && !q.get('fresh')) { meter.shed = Math.min(3, o.n | 0); BL.shed(meter.shed); } } catch (e) { } if (q.get('shed')) { meter.shed = +q.get('shed'); BL.shed(meter.shed); }
-    BL.mask.on = BL.tier.id !== 'low' && q.get('mask') !== '0';
-    BL.bindLook(cv); BL.playerStep(0, null); BL.skyStep(0); U.uCamP.value.copy(eyeP); BL.groundStep(eyeP); BL.plantStep(eyeP, true);
+    BL.bindLook(cv); BL.playerStep(0, null); BL.skyStep(0); U.uCamP.value.copy(eyeP); BL.groundStep(eyeP); BL.settle();
     say('Warming up'); await BL.breath(); BL.eyes(); r_compile();
   } catch (e) { console.error(e); BL.dead = 'The map could not be opened: ' + (e && e.message || e); BL.pageStep && BL.pageStep(); return; }
   BL.loading = ''; BL.ready = true; if (BL.q.get('hold')) BL.hold = true; BL.pageStep && BL.pageStep();
 })();
 function r_compile() { try { BL.renderer.compile(BL.scene, cam); } catch (e) { BL.fault('warm-up', e); } }
 addEventListener('pagehide', () => { if (BL.ready) BL.keep(); });
+/* everything round you made ready at once: at the start, and whenever a test asks */
+BL.settle = () => { for (const f of BL.steps) f(0, true); press.begin(); BL.skyPress(); BL.hillStep(true); BL.cloudStep(0, true); BL.sheetStep(eyeP, true); press.end(null); BL.castStep(BL.renderer, eyeP, null, true); BL.anew = false; };

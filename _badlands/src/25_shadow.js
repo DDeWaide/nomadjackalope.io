@@ -1,0 +1,40 @@
+/* ---------- Shadows. Three kinds, one after another: a hill's (over the whole map, long and soft at its far end), a cloud's, and that of
+   everything that stands on the ground, from a blade of grass by your nose to a juniper most of a kilometre off ---------- */
+GLSL.shade = `
+precision highp sampler2DShadow; uniform highp sampler2D tHill; uniform sampler2D tVeil; uniform vec4 uVeil; uniform highp sampler2DShadow tCast; uniform mat4 uCastM[4]; uniform vec4 uCastT; uniform float uCastOn;
+/* tHill: how high the shadow of the land stands over each spot, and how far off the hill is that throws it */
+float hillLit(vec3 P){ vec2 s = textureLod(tHill, (P.xz + HALF) / (2. * HALF), 0.).rg; float w = .30 + .0085 * s.g; return mix(1., smoothstep(-w, w, P.y - s.r + .1), edgeIn(P.xz)); }
+float veilLit(vec3 P){ vec2 q = (P.xz - uSun.xz / max(uSun.y, .14) * (P.y - 120.) - uVeil.xy) * uVeil.z + .5; return mix(1., textureLod(tVeil, q, 0.).r, uVeil.w); }
+float castTap(int k, vec3 q, vec2 o){ vec2 u = (clamp(q.xy + o, -.994, .994) * .5 + .5) * .5 + vec2(float(k & 1), float(k >> 1)) * .5; return textureLod(tCast, vec3(u, q.z), 0.); }
+float castIn(int k, vec3 P, vec3 n){ vec3 q = (uCastM[k] * vec4(P + n * uCastT[k] * 1.6, 1.)).xyz; const float t = 4. / CASTPX * 1.15; q.z -= .00006; return (castTap(k, q, vec2(0.)) * 2. + castTap(k, q, vec2(t, t * .4)) + castTap(k, q, vec2(-t * .4, t)) + castTap(k, q, vec2(-t, -t * .4)) + castTap(k, q, vec2(t * .4, -t))) / 6.; }
+float castLit(vec3 P, vec3 n){ if (uCastOn < .5) return 1.; for (int k = 0; k < 4; k++){ vec3 q = (uCastM[k] * vec4(P, 1.)).xyz; float m = max(abs(q.x), abs(q.y)); if (m < .97 && q.z < 1.){ float a = castIn(k, P, n); if (m > .86 && k < 3) a = mix(a, castIn(k + 1, P, n), (m - .86) / .11); else if (k == 3) a = mix(a, 1., smoothstep(.80, .97, m)); return a; } } return 1.; }
+float sunLit(vec3 P, vec3 n){ float a = hillLit(P); return a <= .003 ? 0. : a * veilLit(P) * castLit(P, n); }`;
+/* light on a surface: the sun or the moon, and the shade's own light. open: how much of the sky the spot can see */
+GLSL.lamp = `
+vec3 lampOn(vec3 alb, vec3 n, float lit, float open){ return alb * (uSunCol * max(dot(n, uSun), 0.) * lit + ambOn(n) * open); }`;
+const hills = BL.hills = { k: 0 }, casts = BL.casts = { on: true, scene: new THREE.Scene(), R: [6, 30, 150, 800], cam: [0, 1, 2, 3].map(k => { const c = new THREE.Camera(); c.layers.set(k); return c; }), n: 0 };
+BL.initShade = () => {
+  const T = BL.tier, w = W.lw / T.hill, h = W.lh / T.hill; hills.c = 4 * T.hill; hills.K = Math.ceil(Math.log2(4200 / hills.c)); hills.t = [0, 1, 2].map(() => { const x = press.texture({ w, h, f: 'RG32F' }); return { x, to: press.target([x]) }; }); uni('tHill', hills.t[2].x.T);
+  hills.a = press.program(`uniform sampler2D tFarH; uniform vec4 uD; uniform float uL; out vec4 o; void main(){ float d = uD.w * 1.5; vec2 s = uD.xy * uD.w / vec2(${(2 * W.hx).toFixed(1)}, ${(2 * W.hz).toFixed(1)}); float a = textureLod(tFarH, vUv + s * 1.5, uL).r - uD.z * d, b = textureLod(tFarH, vUv + s * 2.2, uL).r - uD.z * uD.w * 2.2; o = vec4(max(a, b), d, 0., 1.); }`);
+  hills.b = press.program(`uniform sampler2D tS; uniform vec4 uD; out vec4 o; void main(){ vec2 s = uD.xy * uD.w / vec2(${(2 * W.hx).toFixed(1)}, ${(2 * W.hz).toFixed(1)}), a = textureLod(tS, vUv, 0.).rg, q = vUv + s, b = textureLod(tS, q, 0.).rg; b.r -= uD.z * uD.w; b.g += uD.w; if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) b.r = -999.; o = vec4(b.r > a.r ? b : a, 0., 1.); }`);
+  const A = casts.px = T.cast * 2; GLSL.shade = GLSL.shade.replace(/CASTPX/g, A.toFixed(1)); const rt = casts.rt = new THREE.WebGLRenderTarget(A, A, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, format: THREE.RedFormat, type: THREE.UnsignedByteType, stencilBuffer: false }); const D = rt.depthTexture = new THREE.DepthTexture(A, A, THREE.UnsignedIntType); D.compareFunction = THREE.LessEqualCompare; D.minFilter = D.magFilter = THREE.LinearFilter;
+  rt.scissorTest = true; uni('tCast', D); uni('uCastM', [0, 1, 2, 3].map(() => new THREE.Matrix4())); uni('uCastT', new THREE.Vector4()); uni('uCastOn', 0); uni('uCastV', new THREE.Matrix4()); uni('uCastK', 0); casts.on = T.cast > 0 && BL.q.get('mask') !== '0'; if (T.id === 'low') casts.R = [4, 16, 80, 400];
+};
+/* the hills' shadow heights: each pass doubles how far toward the light it has looked. One pass a frame; the finished sheet is swapped in */
+BL.hillStep = all => { const s = U.uSun.value; do { if (hills.k === 0) { const h = Math.hypot(s.x, s.z) + 1e-5; hills.d = [s.x / h, s.z / h, Math.max(s.y, .003) / h]; } const d = hills.d, c = hills.c, k = hills.k;
+  if (k === 0) press.run(hills.a, hills.t[0].to, { uD: [d[0], d[1], d[2], c], uL: Math.log2(c / W.GC) }); else press.run(hills.b, hills.t[k & 1].to, { tS: hills.t[1 - (k & 1)].x, uD: [d[0], d[1], d[2], c * Math.pow(2, k - 1)] });
+  if (++hills.k > hills.K) { const f = (hills.K & 1), t = hills.t; [t[f], t[2]] = [t[2], t[f]]; U.tHill.value = t[2].x.T; hills.k = 0; if (all) return; } } while (all); };
+/* depth pictures from the light's side: four squares of one sheet, each wider than the last */
+const _r = new V3(), _u2 = new V3(), cq = [[0, 0], [1, 0], [0, 1], [1, 1]];
+BL.castStep = (r, cam, back, all) => {
+  const on = casts.on && U.uSun.value.y > .012 && U.uSunCol.value.y > 1e-5; U.uCastOn.value = on ? 1 : 0; if (!on) return; const L = U.uSun.value, A = casts.px / 2, xr = r.xr.enabled, ac = r.autoClear; _r.set(L.z, 0, -L.x).normalize(); _u2.crossVectors(L, _r).normalize();
+  r.xr.enabled = false; r.autoClear = false; const big = BL.me.S > 3 ? 1 : 0;
+  for (let k = 0; k < 4; k++) { if (!all && (k === 2 && BL.frameN % 2 || k === 3 && BL.frameN % 6 !== 1)) continue; if (big && k < 2 && !all) continue; const R = casts.R[k], t = 2 * R / A, a = Math.round(cam.dot(_r) / t) * t, b = Math.round(cam.dot(_u2) / t) * t, D = k < 3 ? 420 : 1500, c = cam.dot(L);
+    const m = U.uCastM.value[k].set(_r.x / R, _r.y / R, _r.z / R, -a / R, _u2.x / R, _u2.y / R, _u2.z / R, -b / R, -L.x / (2 * D), -L.y / (2 * D), -L.z / (2 * D), .5 + c / (2 * D), 0, 0, 0, 1); U.uCastV.value.copy(m); U.uCastK.value = k; U.uCastT.value.setComponent(k, t);
+    casts.rt.viewport.set(cq[k][0] * A, cq[k][1] * A, A, A); casts.rt.scissor.copy(casts.rt.viewport); r.setRenderTarget(casts.rt); r.clear(false, true, false); r.render(casts.scene, casts.cam[k]); }
+  r.setRenderTarget(back); r.autoClear = ac; r.xr.enabled = xr; };
+/* the vertex end of a thing that throws a shadow */
+GLSL.cast = `
+uniform mat4 uCastV; uniform float uCastK; vec4 toCast(vec3 P){ vec3 q = (uCastV * vec4(P, 1.)).xyz; return vec4(q.xy, clamp(q.z, 0., 1.) * 2. - 1., 1.); }`;
+/* a mesh that is drawn for the light only. ks: in which of the four squares */
+BL.caster = (geo, vert, frag, uniforms, ks, side) => { const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader: frag || 'void main(){ gl_FragColor = vec4(1.); }', side: side === undefined ? THREE.DoubleSide : side, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 2 })); m.frustumCulled = false; m.layers.disableAll(); for (const k of ks) m.layers.enable(k); casts.scene.add(m); return m; };

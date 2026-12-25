@@ -20,7 +20,7 @@ shell.renderOrder = 2000; shell.frustumCulled = false; shell.visible = false; ri
 
 BL.setSize = (id, now) => { if (!SIZES[id]) return; me.size = id; if (now) me.S = SIZES[id].eye / head.H; try { localStorage.setItem('bl:size', id); } catch (e) { } };
 /* stand somewhere at once. yaw in degrees, 0 looks north, 90 west */
-BL.goTo = (x, z, yawDeg) => { me.x = clamp(x, -W.hx + EDGE, W.hx - EDGE); me.z = clamp(z, -W.hz + EDGE, W.hz - EDGE); me.vx = me.vz = 0; me.y = W.ground(me.x, me.z, 1); if (yawDeg !== undefined) { me.yaw = yawDeg * DEG - head.yaw; } BL.jumped = true; };
+BL.goTo = (x, z, yawDeg) => { me.x = clamp(x, -W.hx + EDGE, W.hx - EDGE); me.z = clamp(z, -W.hz + EDGE, W.hz - EDGE); me.vx = me.vz = 0; me.y = W.ground(me.x, me.z, 1); if (yawDeg !== undefined) { me.yaw = yawDeg * DEG - head.yaw; } BL.jumped = BL.anew = true; };
 BL.goPlace = i => { const P = W.places, n = P.length; me.place = ((i % n) + n) % n; const p = P[me.place]; me.veil = 1; BL.goTo(p.x, p.z, p.yaw); BL.say(p.name, 3.5); };
 
 /* the seat: where the head was, and which way it looked, when the headset was put on */

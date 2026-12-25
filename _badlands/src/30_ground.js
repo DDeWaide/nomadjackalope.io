@@ -1,98 +1,95 @@
-/* ---------- The ground: fine rings that travel with you, and the far land built once ---------- */
-const ground = BL.ground = { levels: [], far: [], tris: 0 };
-/* height in feet, colour of the beds there. From the bottom: dark shale, the yellow mounds and their red top, grey-green clay, then the tan and cream banded walls (read off Damon's pictures) */
-const STRATA = [[2480, 112, 106, 96], [2560, 146, 136, 114], [2600, 196, 164, 96], [2636, 174, 118, 90], [2668, 170, 168, 148], [2720, 186, 178, 156], [2750, 198, 180, 150], [2800, 188, 166, 136], [2850, 204, 184, 154],
-  [2900, 184, 156, 128], [2950, 208, 190, 162], [3000, 214, 198, 172], [3050, 196, 174, 146], [3100, 220, 206, 182], [3180, 226, 216, 196], [3300, 232, 224, 208]];
-function strataTex() {
-  const a = new Uint8Array(256 * 4);
-  for (let i = 0; i < 256; i++) { const ft = (70 + 230 * (i + .5) / 256 + W.base) * 3.28084; let k = 0; while (k < STRATA.length - 2 && STRATA[k + 1][0] < ft) k++; const A = STRATA[k], B = STRATA[k + 1], t = sstep(0, 1, clamp((ft - A[0]) / (B[0] - A[0]))); for (let c = 0; c < 3; c++) a[i * 4 + c] = Math.round(mix(A[c + 1], B[c + 1], t)); a[i * 4 + 3] = 255; }
-  const t = new THREE.DataTexture(a, 256, 1, THREE.RGBAFormat, THREE.UnsignedByteType); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return t;
-}
-
-const groundFrag = () => `precision highp float;
-varying vec3 vP; varying float vH0, vLogZ; uniform sampler2D tNormal, tCover, tMarks, tStrata; uniform vec4 uHole, uInner; uniform float uLift, uBias, uSeason, uGrassR, uTreeR;
-uniform vec3 uClay, uGrassDry, uGrassGreen, uThatch, uSoil, uSilt, uMud, uTrail, uLitter, uWood, uCap, uBand;` + GLSL.noise + GLSL.where + GLSL.rough + GLSL.trail + GLSL.light + GLSL.mask + `
-float dsm(float a, float b, float x){ float t = clamp((x - a) / (b - a), 0., 1.); return 6. * t * (1. - t) / (b - a); }
-float crack(vec2 p){ vec2 i = floor(p), f = fract(p); float d1 = 9., d2 = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(float(x), float(y)); float d = length(g + vec2(hash12(i + g), hash12(i + g + 37.7)) - f); if (d < d1){ d2 = d1; d1 = d; } else if (d < d2) d2 = d; } return d2 - d1; }
-void main(){
-  vec2 p = vP.xz; vec2 q = abs(p - uHole.xy); if (uHole.z > 0. && max(q.x, q.y) < uHole.z) discard; if (uInner.z > 0. && abs(p.x) < uInner.x && abs(p.y) < uInner.y) discard;
-  float e = edgeIn(p), dist = distance(vP, uCamP); vec2 uv = muv(p), px = vec2(4. / (2. * HALF.x), 0.), pz = vec2(0., 4. / (2. * HALF.y));
-  vec3 nt = texture2D(tNormal, uv).rgb, cov = texture2D(tCover, uv).rgb * e, mk = texture2D(tMarks, uv).rgb;
-  vec3 n0 = vec3(nt.r * 2.00787 - 1.00787, 0., nt.g * 2.00787 - 1.00787); n0.y = sqrt(max(1. - n0.x * n0.x - n0.z * n0.z, .04));
-  if (e < 1.){ vec3 ng = normalize(cross(dFdx(vP), dFdy(vP))); if (ng.y < 0.) ng = -ng; n0 = normalize(mix(ng, n0, e)); }
-  vec2 g0 = -n0.xz / n0.y;
-  /* the same wash beds, rim and grass benches as the height function, here as slopes and colours */
-  float nz = nt.b, w = cov.g + (nz - .5) * .16, bed = smoothstep(.30, .62, w), D = .35 + 2. * mk.b, trail = trailD(p), gap = 1. - smoothstep(10., 30., trail), wd = 1.5 + 28. * gap, sd = (mk.r * 255. - 128.) * .25, gv = cov.r + (nz - .5) * .2, sod = smoothstep(.40, .50, gv);
-  vec2 cE = texture2D(tCover, uv + px).rg, cW = texture2D(tCover, uv - px).rg, cS = texture2D(tCover, uv + pz).rg, cN = texture2D(tCover, uv - pz).rg;
-  vec2 dWash = vec2(cE.g - cW.g, cS.g - cN.g) / 8., dGrass = vec2(cE.r - cW.r, cS.r - cN.r) / 8.;
-  vec2 g = g0 + e * (-D * dsm(.30, .62, w) * dWash + .7 * dsm(.40, .50, gv) * dGrass + uLift * dsm(-wd, wd, sd) * g0 / max(length(g0), .03));
-  /* hard beds that stand out as ledges, and gullies down every steep face: drawn in light and shade as far as the eye can tell them apart */
-  float rough = smoothstep(.36, .70, length(g0)) * (1. - sod) * (1. - bed) * smoothstep(4., 14., trail) * e, tq = vH0 / LAY + (nz - .5) * .7, fq = fract(tq), lay = floor(tq);
-  float far1 = 1. - smoothstep(1400., 3800., dist), far2 = 1. - smoothstep(110., 340., dist); vec2 fl = vec2(.7);
-  if (rough > .001 && far1 > 0.){ fl = flutes(p, g0); vec2 fx = flutes(p + vec2(.3, 0.), g0), fz = flutes(p + vec2(0., .3), g0);
-    g += rough * far1 * (LEDGE * (dsm(.3, .7, fq) - 1.) * g0 + (vec2(fx.x - fl.x, fz.x - fl.x) * FL1 + vec2(fx.y - fl.y, fz.y - fl.y) * FL2 * far2) / .3); }
-  vec3 n = normalize(vec3(-g.x, 1., -g.y)); float sl = degrees(atan(length(g)));
-  /* rock: the colour of its bed, and every bed a little its own; some carry a red-brown band */
-  float se = vH0 + (vnoise(p * .012) - .5) * 9., farB = 1. - smoothstep(5000., 9500., dist), lh = hash12(vec2(lay, 3.7)), lh2 = hash12(vec2(lay, 9.1));
-  vec3 rock = pow(texture2D(tStrata, vec2((se - 70.) / 230., .5)).rgb, vec3(2.2));
-  rock = mix(rock, uBand, step(.70, lh) * .7 * smoothstep(0., .08, fq) * (1. - smoothstep(.40, .50, fq)) * farB); rock *= 1. + farB * ((lh2 - .5) * .22 - .10 * smoothstep(.86, .97, fract(tq * 3. + nz * 2.)));
-  float st = smoothstep(13., 27., sl); vec3 bare = mix(mix(uClay, rock, .45), rock, st); bare *= mix(1., .82 + .26 * fl.x, rough * far1);
-  /* grass: far off the ground carries its colour; where the blades themselves stand, last year's thatch shows between them */
-  float gw = mix(.85, sod, e) * (1. - st), nearG = 1. - smoothstep(uGrassR * .55, uGrassR * .95, dist);
-  vec3 gcol = mix(uGrassDry, uGrassGreen, clamp(uSeason * (.7 + .6 * vnoise(p * .017)), 0., 1.)) * (.82 + .36 * vnoise(p * .31)); vec3 alb = mix(bare, mix(gcol, mix(uThatch, gcol, .72), nearG), gw);
-  /* washes: only the big ones lie bare; their banks show soil, their beds silt and, in the middle of a creek, mud */
-  float big = smoothstep(.10, .34, mk.b), bank = smoothstep(.16, .30, w) * (1. - bed); alb = mix(alb, uSoil, bank * .7 * e * big);
-  vec3 silt = mix(uSilt, uMud, smoothstep(.72, .95, w) * smoothstep(.45, .8, mk.b)) * (.9 + .2 * vnoise(p * 1.3)); alb = mix(alb, silt, bed * e * mix(.2, 1., big));
-  float tr = (1. - smoothstep(.16, .5, trail + (vnoise(p * 1.9) - .5) * .22)) * e * (1. - smoothstep(150., 420., dist)); alb = mix(alb, uTrail, tr * .85);
-  alb = mix(alb, uLitter, cov.b * .55); alb = mix(alb, uWood, cov.b * .85 * smoothstep(uTreeR * .7, uTreeR, dist));
-  float cap = e * (1. - smoothstep(.9, 2.2, abs(sd))) * (1. - gap); alb = mix(alb, uCap * (.85 + .3 * vnoise(vec2(p.x + p.y, vP.y * 6.) * .7)), cap * .85);
-  /* close to the nose: cracked clay in plates a hand wide, its popcorn crust, a lag of dark and pale pebbles, ripples in the silt */
-  float nf = 1. - smoothstep(6., 15., dist);
-  if (nf > 0.){ float dry = (1. - gw) * (1. - tr), clay = dry * (1. - bed * .5);
-    alb *= mix(1., .62, (1. - smoothstep(.02, .075, crack(p * mix(9., 5., bed) + nz * 3.))) * nf * clay);
-    vec2 u = mat2(.8, -.6, .6, .8) * p * 31., u2 = mat2(.6, .8, -.8, .6) * p * 53.; float b1 = vnoise(u) * .6 + vnoise(u2) * .4, bx = vnoise(u + vec2(.32, .24)) * .6 + vnoise(u2 + vec2(.3, -.4)) * .4, bz = vnoise(u + vec2(-.24, .32)) * .6 + vnoise(u2 + vec2(.4, .3)) * .4, m2 = vnoise(p * 3.1); n = normalize(n + vec3(b1 - bx, 0., b1 - bz) * .8 * nf * (dry * .8 + .2)); alb *= (1. + (b1 - .5) * .14 * nf) * (1. + (m2 - .5) * .16 * nf);
-    vec2 ps = p * 15., pi = floor(ps); float ph = hash12(pi + 1.3); if (ph > .9){ vec2 pc = pi + .5 + (vec2(hash12(pi + 3.1), hash12(pi + 7.7)) - .5) * .5; float pr = .14 + .22 * hash12(pi + 11.3), pd = length((ps - pc) * vec2(1., .8 + .4 * hash12(pi + 2.2)));
-      alb = mix(alb, mix(vec3(.085, .075, .065), vec3(.5, .46, .40), step(.55, hash12(pi + 5.5))) * (.8 + .4 * hash12(pi + 8.8)), (1. - smoothstep(pr * .75, pr, pd)) * nf * dry * smoothstep(.9, .93, ph)); }
-    float rip = sin(dot(p, vec2(5.1, 3.3)) + 2.5 * vnoise(p * .8)); n = normalize(n + vec3(.12, 0., .08) * rip * bed * nf * e); }
-  vec3 col = lightOn(alb, n, sunOver(p) * (1. - plantShade(p))); gl_FragColor = vec4(leave(col, vP), 1.); gl_FragDepth = log2(vLogZ) * uLogFC + uBias; }`;
-
-const ringVert = () => `uniform float uCell, uN; uniform vec2 uOrigin; uniform vec3 uCamP; uniform float uLogFC; varying vec3 vP; varying float vH0, vLogZ;` + GLSL.ground + `
-void main(){ vec2 g = position.xz; float d = max(abs(g.x), abs(g.y)), k = clamp((d - (uN * .5 - 12.)) / 8., 0., 1.);
-  vec2 p = uOrigin + (g - fract(g * .5) * 2. * k) * uCell;                 /* near the rim of a ring the odd points slide onto the coarser ring's points */
-  float y = groundH(p, distance(p, uCamP.xz), vH0); vP = vec3(p.x, y, p.y); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); vLogZ = 1. + gl_Position.w; }`;
-const farVert = `attribute float aH0; varying vec3 vP; varying float vH0, vLogZ; void main(){ vP = position; vH0 = aH0; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); vLogZ = 1. + gl_Position.w; }`;
-
+/* ---------- The ground. Three square sheets lie round you, each five times wider and coarser than the last. On each the chip has drawn how
+   high the land stands there, which way it faces, how open it is, and what it is made of. They are drawn anew, a strip a frame, as you move
+   on. Rings of small triangles take their height from the sheets; the picture of the ground is laid on from eight surfaces ---------- */
+const ground = BL.ground = { rings: [], tris: 0 }, sheets = BL.sheets = { W: [51.2, 256, 1280], lv: [] };
+GLSL.near = () => `
+uniform highp sampler2DArray tNearH; uniform vec4 uSheet[3]; uniform vec3 uReach; uniform highp sampler2D tFarH; uniform highp sampler2D tF;
+float sheetH(int k, vec2 p){ vec4 s = uSheet[k]; return textureLod(tNearH, vec3((p - s.xy) * s.z + .5, s.w), 0.).r; }
+float farH(vec2 p, float d){ float e = edgeIn(p), a = 0., b = 0.; if (e > 0.) a = textureLod(tFarH, muv(p), clamp(log2(max(d, 1.) / 500.), 0., 5.)).r; if (e < 1.) b = textureLod(tF, (p + ${W.fx.toFixed(1)}) / ${(2 * W.fx).toFixed(1)}, 0.).r; return mix(b, a, e); }
+/* the ground's height at p, for an eye d metres away */
+float groundAt(vec2 p, float d){ if (d < uReach.x){ float a = sheetH(0, p), t = smoothstep(uReach.x * .84, uReach.x, d); return t > 0. ? mix(a, sheetH(1, p), t) : a; } if (d < uReach.y){ float a = sheetH(1, p), t = smoothstep(uReach.y * .84, uReach.y, d); return t > 0. ? mix(a, sheetH(2, p), t) : a; }
+  if (d < uReach.z){ float a = sheetH(2, p), t = smoothstep(uReach.z * .84, uReach.z, d); return t > 0. ? mix(a, farH(p, d), t) : a; } return farH(p, d); }`;
+GLSL.mine = `
+uniform highp sampler2DArray tNearN, tNearM; uniform sampler2D tFarN, tFarM;
+void sheetAt(int k, vec2 p, vec2 dx, vec2 dz, out vec4 N, out vec4 M){ vec4 s = uSheet[k]; vec3 u = vec3((p - s.xy) * s.z + .5, s.w); N = textureGrad(tNearN, u, dx * s.z, dz * s.z); M = textureGrad(tNearM, u, dx * s.z, dz * s.z); }
+void farAt(vec2 p, vec2 dx, vec2 dz, out vec4 N, out vec4 M){ vec2 q = 2. * HALF; N = textureGrad(tFarN, muv(p), dx / q, dz / q); M = textureGrad(tFarM, muv(p), dx / q, dz / q); }
+/* what the ground is at p: N holds its lean (r, g), how open it is (b), how wet (a). M: grass, silt, gravel, juniper litter */
+void groundIs(vec2 p, float d, vec2 dx, vec2 dz, out vec4 N, out vec4 M){ vec4 n, m; int k = d < uReach.x ? 0 : d < uReach.y ? 1 : d < uReach.z ? 2 : 3; if (k == 3){ farAt(p, dx, dz, N, M); return; } sheetAt(k, p, dx, dz, N, M); float r = uReach[k], t = smoothstep(r * .84, r, d); if (t > 0.){ if (k < 2) sheetAt(k + 1, p, dx, dz, n, m); else farAt(p, dx, dz, n, m); N = mix(N, n, t); M = mix(M, m, t); } }`;
+/* what is written on a sheet: first the height, then from the heights round it the rest */
+const isOf = `
+void isWhat(vec2 p, float tx, vec2 gr, float open, out vec4 N, out vec4 M){ Land o = land(p, tx); float tn = length(gr); vec3 n = normalize(vec3(-gr.x, 1., -gr.y)); float a = vnoise(p * .083), b = vnoise(p * .37 + 5.), c = vnoise(p * 1.7), q = a * .5 + b * .32 + c * .18;
+  float path = (1. - smoothstep(.16, .62, o.trail + (vnoise(p * 1.9) - .5) * .25)) * o.e; float sod = o.sod * (1. - smoothstep(.55, .95, tn)) * (1. - .92 * path) * mix(1., smoothstep(.20, .42, q + .10 * o.grass), .8);
+  float big = smoothstep(.08, .34, o.size), silt = max(o.bed * mix(.25, 1., big), path * .8); float lag = smoothstep(.44, .60, b * .55 + a * .30 + c * .15) * (1. - smoothstep(.55, .95, tn)) * (1. - silt * .75) * (1. - path); lag = max(lag, o.bed * big * smoothstep(.52, .66, b * .6 + c * .4) * .9);
+  float duff = smoothstep(.34, .92, o.jun + (q - .5) * .75) * (1. - o.bed) * (1. - path); N = vec4(n.x * .5 + .5, n.z * .5 + .5, open, o.pool); M = vec4(sod, silt, lag, duff); }`;
 BL.initGround = async (scene, say) => {
-  const T = BL.tier, N = T.n, G = new THREE.BufferGeometry(), n1 = N + 1, pos = new Float32Array(n1 * n1 * 3), idx = new Uint32Array(N * N * 6);
-  for (let j = 0, k = 0; j <= N; j++) for (let i = 0; i <= N; i++) { pos[k++] = i - N / 2; pos[k++] = 0; pos[k++] = j - N / 2; }
-  for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * n1 + i, b = a + 1, c = a + n1, d = c + 1; if ((i + j) & 1) { idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d; } else { idx[k++] = a; idx[k++] = c; idx[k++] = d; idx[k++] = a; idx[k++] = d; idx[k++] = b; } }
-  G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setIndex(new THREE.BufferAttribute(idx, 1));
-  Object.assign(U, { tStrata: { value: strataTex() }, uClay: { value: lin(200, 188, 164) }, uGrassDry: { value: lin(170, 152, 106) }, uGrassGreen: { value: lin(108, 120, 72) }, uThatch: { value: lin(126, 118, 82) }, uSoil: { value: lin(120, 98, 74) }, uSilt: { value: lin(192, 172, 142) }, uMud: { value: lin(150, 124, 96) },
-    uTrail: { value: lin(164, 146, 118) }, uLitter: { value: lin(70, 66, 50) }, uWood: { value: lin(44, 58, 42) }, uCap: { value: lin(222, 214, 196) }, uBand: { value: lin(160, 104, 82) }, uLift: { value: W.lift }, uGrassR: { value: T.grassR }, uTreeR: { value: T.treeRange } });
-  const frag = groundFrag(), mat = (vs, own) => new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, own), vertexShader: vs, fragmentShader: frag });
-  const rv = ringVert();
-  for (let L = 0; L < T.levels; L++) { const cell = .0625 * Math.pow(2, L), own = { uCell: { value: cell }, uN: { value: N }, uOrigin: { value: new THREE.Vector2() }, uHole: { value: new THREE.Vector4() }, uInner: { value: new THREE.Vector4() }, uBias: { value: L * 1.5e-6 } };
-    const m = new THREE.Mesh(G, mat(rv, own)); m.frustumCulled = false; m.renderOrder = L; scene.add(m); ground.levels.push({ m, cell, own, R: N / 2 * cell }); ground.tris += N * N * 2; }
-  /* the far land, once: the map's own ground on a coarser lattice, and the country round it */
-  const hole = ground.hole = { value: new THREE.Vector4() };
-  const build = async (step, x0, z0, nx, nz, ch, inner, bias, skip) => {
-    for (let cj = 0; cj < nz; cj += ch) { for (let ci = 0; ci < nx; ci += ch) {
-      const w = Math.min(ch, nx - ci), h = Math.min(ch, nz - cj); if (skip && skip(x0 + ci * step, z0 + cj * step, w * step, h * step)) continue;
-      const P = new Float32Array((w + 1) * (h + 1) * 3), H0 = new Float32Array((w + 1) * (h + 1)), I = new Uint32Array(w * h * 6); let k = 0, q = 0;
-      for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) { const x = x0 + (ci + i) * step, z = z0 + (cj + j) * step, o = W.spot(x, z, 0); P[k++] = x; P[k++] = o.h; P[k++] = z; H0[q++] = o.h0; }
-      k = 0; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = j * (w + 1) + i, b = a + 1, c = a + w + 1, d = c + 1; if ((ci + i + cj + j) & 1) { I[k++] = a; I[k++] = c; I[k++] = b; I[k++] = b; I[k++] = c; I[k++] = d; } else { I[k++] = a; I[k++] = c; I[k++] = d; I[k++] = a; I[k++] = d; I[k++] = b; } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aH0', new THREE.BufferAttribute(H0, 1)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, mat(farVert, { uHole: hole, uInner: { value: inner }, uBias: { value: bias } })); m.renderOrder = 20; m.matrixAutoUpdate = false; scene.add(m); ground.far.push(m); ground.tris += w * h * 2; }
-      await BL.breath(); }
-  };
-  say('The far walls'); await build(T.far, -W.hx, -W.hz, 2 * W.hx / T.far, 2 * W.hz / T.far, 64, new THREE.Vector4(), 14e-6);
-  say('The country beyond'); await build(T.ring, -W.fx, -W.fx, 2 * W.fx / T.ring, 2 * W.fx / T.ring, 50, new THREE.Vector4(W.hx - 96, W.hz - 96, 1, 0), 20e-6, (x, z, w, h) => x >= -W.hx + 160 && x + w <= W.hx - 160 && z >= -W.hz + 160 && z + h <= W.hz - 160);
+  const T = BL.tier, gl = BL.gl, n = T.sheet; for (let k = 0; k < 3; k++) sheets.lv.push({ k, w: sheets.W[k], cur: 0, x: 0, z: 0, job: null, ok: false });
+  /* ---- the whole map once, for everything far off */
+  say('Looking at the far land'); const fh = press.texture({ w: W.gw, h: W.gh, f: 'R32F', mips: true }), fn = press.texture({ w: W.gw, h: W.gh, f: 'RGBA8', mips: true, an: 16 }), fm = press.texture({ w: W.lw, h: W.lh, f: 'RGBA8', mips: true, an: 8 }), full = `vec2 p = (vUv - .5) * 2. * HALF;`, L = GLSL.land;
+  press.begin(); const strip = async (P, to, vals) => { const c = Math.ceil(to.h / 8); for (let i = 0; i < 8; i++) { press.begin(); press.run(P, to, vals, [0, i * c, to.w, c]); press.end(); await BL.breath(); } press.begin(); };
+  await strip(press.program(L + `out vec4 o; void main(){ ${full} o = vec4(land(p, ${W.GC.toFixed(1)}).h, 0., 0., 1.); }`), press.target([fh]), null); press.halve(fh); uni('tFarH', fh.T);
+  const lean = `ivec2 i = ivec2(gl_FragCoord.xy), m = textureSize(tFarH, 0) - 1; float s = 1. / ${(2 * W.GC).toFixed(1)}; vec2 g = vec2(texelFetch(tFarH, clamp(i + ivec2(1, 0), ivec2(0), m), 0).r - texelFetch(tFarH, clamp(i - ivec2(1, 0), ivec2(0), m), 0).r, texelFetch(tFarH, clamp(i + ivec2(0, 1), ivec2(0), m), 0).r - texelFetch(tFarH, clamp(i - ivec2(0, 1), ivec2(0), m), 0).r) * s;`;
+  await strip(press.program(GLSL.noise + GLSL.where + `uniform sampler2D tFarH, tOpen, tMarks, tCover; out vec4 o; void main(){ ${lean} vec3 n = normalize(vec3(-g.x, 1., -g.y)); vec4 c = textureLod(tCover, vUv, 0.); float pool = smoothstep(.80, .92, c.g) * smoothstep(.45, .65, textureLod(tMarks, vUv, 0.).b); o = vec4(n.x * .5 + .5, n.z * .5 + .5, textureLod(tOpen, vUv, 0.).r, pool); }`), press.target([fn]), null); press.mips(fn); uni('tFarN', fn.T);
+  await strip(press.program(L + isOf + `uniform sampler2D tFarN; out vec4 o; void main(){ ${full} vec4 q = textureLod(tFarN, vUv, 0.); vec2 k = q.rg * 2. - 1.; vec4 N, M; isWhat(p, 4., -k / sqrt(max(1. - dot(k, k), .04)), 1., N, M); o = M; }`), press.target([fm]), null); press.mips(fm); uni('tFarM', fm.T); press.end();
+  /* ---- the sheets: two of each, one to look at and one to draw on */
+  sheets.H = press.texture({ w: n, h: n, d: 6, f: 'R32F' }); sheets.N = press.texture({ w: n, h: n, d: 6, f: 'RGBA8', mips: true, an: 16 }); sheets.M = press.texture({ w: n, h: n, d: 6, f: 'RGBA8', mips: true, an: 8 });
+  for (const l of sheets.lv) { l.toH = [0, 1].map(c => press.target([sheets.H], l.k * 2 + c)); l.toN = [0, 1].map(c => press.target([sheets.N, sheets.M], l.k * 2 + c)); }
+  sheets.pH = press.program(L + `uniform vec4 uAt; out vec4 o; void main(){ o = vec4(land(uAt.xy + (vUv - .5) * uAt.z, uAt.z / ${n}.).h, 0., 0., 1.); }`);
+  sheets.pN = press.program(L + isOf + `uniform vec4 uAt; uniform sampler2DArray tNearH; uniform sampler2D tOpen; layout(location = 0) out vec4 oN; layout(location = 1) out vec4 oM; float H(ivec2 i){ return texelFetch(tNearH, ivec3(clamp(i, ivec2(0), ivec2(${n - 1})), int(uAt.w)), 0).r; }
+void main(){ ivec2 i = ivec2(gl_FragCoord.xy); float tx = uAt.z / ${n}., h = H(i); vec2 p = uAt.xy + (vUv - .5) * uAt.z, g = vec2(H(i + ivec2(1, 0)) - H(i - ivec2(1, 0)), H(i + ivec2(0, 1)) - H(i - ivec2(0, 1))) / (2. * tx); float s = 0.;
+  for (int a = 0; a < 8; a++){ float f = float(a) * .7853982 + .3; vec2 d = vec2(cos(f), sin(f)); float m = 0.; for (int r = 1; r < 6; r++){ float l = exp2(float(r) * .9); vec2 q = d * l; m = max(m, (H(i + ivec2(round(q))) - h) / (length(round(q)) * tx)); } s += m / sqrt(1. + m * m); }
+  float open = clamp(1. - s / 8. * 1.05, 0., 1.) * mix(1., textureLod(tOpen, muv(p), 0.).r, .8); isWhat(p, tx, g, open, oN, oM); }`);
+  uni('tNearH', sheets.H.T); uni('tNearN', sheets.N.T); uni('tNearM', sheets.M.T); uni('uSheet', [0, 1, 2].map(() => new THREE.Vector4())); uni('uReach', new V3(17, 96, 480));
+  /* ---- the eight surfaces */
+  say('Laying the ground'); const V = '?v=' + BL.stamp, [me, sk, re] = await Promise.all([fetch('data/surfaces.json' + V).then(r => r.json()), pixels('data/skin.webp' + V), pixels('data/relief.webp' + V)]), S = 1024, s2 = T.skin, f = S / s2, tk = press.texture({ w: s2, h: s2, d: 8, f: 'RGBA8', repeat: true, mips: true, an: 16 }), tr = press.texture({ w: s2, h: s2, d: 8, f: 'RGBA8', repeat: true, mips: true, an: 16 });
+  const mean = [], sz = []; for (let k = 0; k < 8; k++) { const nm = me.order[k], q = me[nm], A = new Uint8Array(s2 * s2 * 4), B = new Uint8Array(s2 * s2 * 4), h = new Float32Array(s2 * s2), o0 = k * S * S * 4, up = q.deep / (q.size / s2) / 255; sz.push(q.size); mean.push(new V3(...q.mean));
+    for (let j = 0; j < s2; j++) for (let i = 0; i < s2; i++) { const a = j * s2 + i; let r = 0, g = 0, b = 0, e = 0; for (let y = 0; y < f; y++) for (let x = 0; x < f; x++) { const c = o0 + ((j * f + y) * S + i * f + x) * 4; r += sk.data[c]; g += sk.data[c + 1]; b += sk.data[c + 2]; e += re.data[c]; } const d = f * f; A[a * 4] = r / d; A[a * 4 + 1] = g / d; A[a * 4 + 2] = b / d; A[a * 4 + 3] = e / d; h[a] = e / d; }
+    const R = 5, t = new Float32Array(s2 * s2), bl = new Float32Array(s2 * s2), M = s2 - 1; for (let j = 0; j < s2; j++) { let s = 0; for (let i = -R; i <= R; i++) s += h[j * s2 + (i & M)]; for (let i = 0; i < s2; i++) { t[j * s2 + i] = s; s += h[j * s2 + ((i + R + 1) & M)] - h[j * s2 + ((i - R) & M)]; } } for (let i = 0; i < s2; i++) { let s = 0; for (let j = -R; j <= R; j++) s += t[(j & M) * s2 + i]; for (let j = 0; j < s2; j++) { bl[j * s2 + i] = s / ((2 * R + 1) * (2 * R + 1)); s += t[((j + R + 1) & M) * s2 + i] - t[((j - R) & M) * s2 + i]; } }
+    const own = nm === 'thatch' || nm === 'duff' ? 255 : 0, g1 = me.crust.mean.map(v => Math.pow(v, .4545) * 255); for (let j = 0; j < s2; j++) for (let i = 0; i < s2; i++) { const a = j * s2 + i, dx = (h[j * s2 + ((i + 1) & M)] - h[j * s2 + ((i - 1) & M)]) * .5 * up, dy = (h[((j + 1) & M) * s2 + i] - h[((j - 1) & M) * s2 + i]) * .5 * up, l = 127 / Math.sqrt(1 + dx * dx + dy * dy); B[a * 4] = 128 - dx * l; B[a * 4 + 1] = 128 - dy * l; B[a * 4 + 2] = clamp(255 - (bl[a] - h[a]) * up * 255 * 1.1, 60, 255); let w = own; if (nm === 'gravel') { const r = A[a * 4] / g1[0], g = A[a * 4 + 1] / g1[1], b = A[a * 4 + 2] / g1[2], m = (r + g + b) / 3; w = 255 * clamp(Math.max(Math.abs(r - b) * 4 - .35, (.70 - m) * 4, (m - 1.12) * 5) * 1.1); } B[a * 4 + 3] = w; }
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(tk.k, tk.gl); gl.texSubImage3D(tk.k, 0, 0, 0, k, s2, s2, 1, gl.RGBA, gl.UNSIGNED_BYTE, A); gl.bindTexture(tr.k, tr.gl); gl.texSubImage3D(tr.k, 0, 0, 0, k, s2, s2, 1, gl.RGBA, gl.UNSIGNED_BYTE, B); await BL.breath(); }
+  press.mips(tk); press.mips(tr); BL.renderer.resetState(); uni('tSkin', tk.T); uni('tRelief', tr.T); uni('uWide', sz); uni('uMean', mean);
+  Object.assign(U, { uClay: { value: lin(206, 193, 168) }, uGrassDry: { value: lin(178, 156, 104) }, uGrassGreen: { value: lin(104, 116, 62) }, uSilt: { value: lin(205, 190, 164) }, uMud: { value: lin(150, 124, 96) }, uWood: { value: lin(46, 58, 40) }, uBlades: { value: T.blades }, uTreeR: { value: T.treeRange } });
+  /* ---- the rings */
+  const N = T.n, n1 = N + 1, pos = new Float32Array(n1 * n1 * 3); for (let j = 0, k = 0; j <= N; j++) for (let i = 0; i <= N; i++) { pos[k++] = i - N / 2; pos[k++] = 0; pos[k++] = j - N / 2; } const pa = new THREE.BufferAttribute(pos, 3), a0 = N / 4 + 2, a1 = 3 * N / 4 - 2;
+  const quad = (qx, qz, hole) => { const I = []; for (let j = qz * N / 2; j < (qz + 1) * N / 2; j++) for (let i = qx * N / 2; i < (qx + 1) * N / 2; i++) { if (hole && i >= a0 && i < a1 && j >= a0 && j < a1) continue; const a = j * n1 + i, b = a + 1, c = a + n1, d = c + 1; if ((i + j) & 1) I.push(a, c, b, b, c, d); else I.push(a, c, d, a, d, b); } return new THREE.BufferAttribute(new Uint32Array(I), 1); };
+  const ix = [0, 1].map(h => [0, 1, 2, 3].map(q => quad(q & 1, q >> 1, h))), vs = `uniform float uCell, uN; uniform vec2 uOrigin; varying vec3 vP; uniform vec3 uCamP; uniform float uLogFC;` + GLSL.noise + GLSL.where + GLSL.near() + GLSL.eye + `
+void main(){ vec2 g = position.xz; float d = max(abs(g.x), abs(g.y)), k = clamp((d - (uN * .5 - uN * .14)) / (uN * .1), 0., 1.); vec2 p = uOrigin + (g - fract(g * .5) * 2. * k) * uCell; vP = vec3(p.x, groundAt(p, distance(p, uCamP.xz)), p.y); gl_Position = toScreen(vP); }`, fs = groundFrag();
+  for (let L = 0; L < T.levels; L++) { const cell = T.cell * Math.pow(2, L), own = { uCell: { value: cell }, uN: { value: N }, uOrigin: { value: new THREE.Vector2() }, uHole: { value: new THREE.Vector4() } }, mat = new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, own), vertexShader: vs, fragmentShader: fs }), ms = [];
+    for (let q = 0; q < 4; q++) { const G = new THREE.BufferGeometry(); G.setAttribute('position', pa); G.setIndex(ix[L ? 1 : 0][q]); G.boundingSphere = new THREE.Sphere(new V3(), 1); const m = new THREE.Mesh(G, mat); m.renderOrder = 100 + L; m.matrixAutoUpdate = false; scene.add(m); ms.push(m); ground.tris += G.index.count / 3; } ground.rings.push({ ms, cell, own, R: N / 2 * cell }); }
 };
-
+const groundFrag = () => `precision highp float; precision highp sampler2DArray; varying vec3 vP; uniform vec4 uHole; uniform highp sampler2DArray tSkin, tRelief; uniform sampler2D tBeds, tDomeA; uniform float uWide[8]; uniform vec3 uMean[8]; uniform float uSeason, uBlades, uTreeR, uT; uniform vec3 uClay, uGrassDry, uGrassGreen, uSilt, uMud, uWood;` + GLSL.noise + GLSL.where + GLSL.near() + GLSL.mine + GLSL.air() + GLSL.shade + GLSL.lamp + `
+struct Mat { vec3 c; vec2 s; float ao, h; };
+vec2 gX, gZ;
+/* one surface at p (metres). Two squares of it, shifted by a slow number v, melt into each other, so no eye finds the repeat */
+Mat tile(int k, vec2 p, vec2 dx, vec2 dz, float v, vec3 tint){ float z = 1. / uWide[k], f = fract(v), i = floor(v); vec2 u = p * z, oa = fract(sin(vec2(3.1, 7.7) * (i + float(k) * 5.))), ob = fract(sin(vec2(3.1, 7.7) * (i + 1. + float(k) * 5.))); dx *= z; dz *= z; vec4 a = textureGrad(tSkin, vec3(u + oa, float(k)), dx, dz), b = textureGrad(tSkin, vec3(u + ob, float(k)), dx, dz); float w = smoothstep(.25, .75, f - .1 * dot(a - b, vec4(1.))); a = mix(a, b, w); vec4 r = mix(textureGrad(tRelief, vec3(u + oa, float(k)), dx, dz), textureGrad(tRelief, vec3(u + ob, float(k)), dx, dz), w);
+  vec2 n = r.rg * 2.00787 - 1.00787; Mat m; m.c = a.rgb * a.rgb * (a.rgb * .3 + .7); m.c = mix(m.c / uMean[k] * tint, m.c, r.a); m.s = -n / sqrt(max(1. - dot(n, n), .05)); m.ao = r.b; m.h = a.a; return m; }
+void put(inout Mat a, Mat b, float w){ float t = smoothstep(0., 1., clamp(w * 1.7 - .35 + (b.h - a.h) * 6. * w * (1. - w), 0., 1.)); a.c = mix(a.c, b.c, t); a.s = mix(a.s, b.s, t); a.ao = mix(a.ao, b.ao, t); a.h = mix(a.h, b.h, t); }
+/* the small shadows the ground throws on itself: a walk toward the light over the sheet's own heights */
+float selfLit(vec3 P, int k, float t0){ float s = 1., t = t0; for (int i = 0; i < 9; i++){ vec3 q = P + uSun * t; float h = q.y - sheetH(k, q.xz); s = min(s, .5 + 34. * h / t); if (s <= 0.) return 0.; t *= 1.62; } return smoothstep(0., 1., s); }
+void main(){ vec2 p = vP.xz, q = abs(p - uHole.xy); gX = dFdx(p); gZ = dFdy(p); vec2 gY = vec2(dFdx(vP.y), dFdy(vP.y)); vec3 dn = cross(dFdx(vP), dFdy(vP)); float fy = abs(gY.x) + abs(gY.y); if (uHole.z > 0. && max(q.x, q.y) < uHole.z) discard; vec3 v = vP - uCamP; float dist = length(v), d2 = distance(p, uCamP.xz), e = edgeIn(p); v /= dist; vec4 N, M; groundIs(p, d2, gX, gZ, N, M);
+  vec3 n = vec3(N.r * 2.00787 - 1.00787, 0., N.g * 2.00787 - 1.00787); n.y = sqrt(max(1. - n.x * n.x - n.z * n.z, .02)); n = normalize(n); if (e < 1.){ if (dn.y < 0.) dn = -dn; n = normalize(mix(normalize(dn), n, e)); M = mix(vec4(.92, 0., .1, 0.), M, e); N.ba = mix(vec2(1., 0.), N.ba, e); }
+  float tn = length(n.xz) / n.y, open = N.b; vec3 n0 = n;
+  /* the beds of rock, level but for a slow bend; what washes out of one stains the next */
+  float n1 = vnoise(p * .021), n2 = vnoise(p * .33 + 3.), n3 = vnoise(p * 2.1), yb = vP.y + bendAt(p) + (n3 - .5) * .22, lod = clamp(log2(max(fy, .001) / ${BEDD}) + .3, 0., 7.); vec4 bed = textureLod(tBeds, vec2((yb - ${BED0.toFixed(1)}) / ${(BEDD * BEDN).toFixed(1)}, .5), lod), up = textureLod(tBeds, vec2((yb + 1.1 + 2.2 * n2 - ${BED0.toFixed(1)}) / ${(BEDD * BEDN).toFixed(1)}, .5), max(lod, 2.));
+  vec3 rock = pow(mix(bed.rgb, up.rgb, .16 + .30 * n2), vec3(2.2)); float st = smoothstep(.40, .78, tn), hard = smoothstep(.55, .85, bed.a); vec3 soil = mix(uClay, rock, .46) * (.90 + .2 * n1), silt = mix(uSilt, soil, .25) * (.93 + .14 * n2);
+  vec3 gcol = mix(uGrassDry, uGrassGreen, clamp(uSeason * (.42 + .55 * n1 + .42 * n2), 0., 1.)) * (.80 + .22 * n2 + .22 * n3); vec3 alb, nf = n; float ao = 1., own = 1. - smoothstep(150., 230., dist);
+  if (own > 0.){ float sl = vnoise(p * .23) * 6.; Mat m = tile(0, p, gX, gZ, sl, soil);
+    float mud = M.g * smoothstep(.40, .56, vnoise(p * .13 + 7.)) * (1. - N.a); if (M.g > .02) put(m, tile(3, p, gX, gZ, sl + 1.3, silt), M.g); if (mud > .02) put(m, tile(1, p, gX, gZ, sl + 2.1, silt * .93), mud); if (M.b > .02) put(m, tile(2, p, gX, gZ, sl + 3.7, soil), M.b); { float w = hard * smoothstep(.16, .34, tn) * (1. - st) * (1. - M.r); if (w > .02) put(m, tile(6, p, gX, gZ, sl, rock * 1.12), w); }
+    if (M.a > .02) put(m, tile(7, p, gX, gZ, sl + 4.4, vec3(1.)), M.a * .95); if (M.r > .02){ float far = smoothstep(uBlades * .45, uBlades * .95, dist); Mat t = tile(4, p, gX, gZ, sl + 5.2, vec3(1.)); t.c = mix(t.c * mix(vec3(1.), gcol / vec3(.36, .27, .13), .30) * .86, gcol * (.72 + .56 * t.h) * (.80 + .5 * t.c.g / .22 * .4), far); t.ao = mix(t.ao, 1., far * .5); put(m, t, M.r); }
+    nf = normalize(vec3(n.x / n.y - m.s.x, 1., n.z / n.y - m.s.y)); alb = m.c; ao = m.ao;
+    if (st > .01){ vec3 a = n * n; a.x = pow(a.x / (a.x + a.z + 1e-4), 3.); a.z = pow(1. - n.x * n.x / (n.x * n.x + n.z * n.z + 1e-4), 3.); float wx = a.x / (a.x + a.z), yy = -vP.y - (n1 + n2) * .7; vec2 dy = -gY; vec3 c = vec3(0.), b = vec3(0.); float o = 0.; vec3 tint = rock * (.94 + .12 * n2);
+      if (wx > .03){ Mat w = tile(5, vec2(p.y, yy), vec2(gX.y, dy.x), vec2(gZ.y, dy.y), sl, tint); c += w.c * wx; b += vec3(0., -w.s.y, w.s.x) * wx; o += w.ao * wx; } if (wx < .97){ Mat w = tile(5, vec2(p.x, yy), vec2(gX.x, dy.x), vec2(gZ.x, dy.y), sl + 9., tint); c += w.c * (1. - wx); b += vec3(w.s.x, -w.s.y, 0.) * (1. - wx); o += w.ao * (1. - wx); }
+      b -= n * dot(b, n); nf = normalize(mix(nf, normalize(n - b), st)); alb = mix(alb, c, st); ao = mix(ao, o, st); } }
+  if (own < 1.){ vec3 a = mix(mix(soil, silt, M.g), rock * (.93 + .10 * n2), st); a = mix(a, a * vec3(.80, .78, .76), M.b * .55 * (1. - st)); a = mix(a, gcol, M.r); a = mix(a, mix(vec3(.15, .11, .075), uWood, smoothstep(uTreeR * .6, uTreeR * .9, dist)), M.a * mix(.5, .85, smoothstep(uTreeR * .6, uTreeR * .9, dist))); alb = own > 0. ? mix(a, alb, own) : a; nf = own > 0. ? normalize(mix(n, nf, own)) : n; ao = mix(1., ao, own); }
+  float wet = 0., glos = 0.; if (N.a > .01){ float w = N.a + (vnoise(p * .45) - .5) * .55 + (n3 - .5) * .12; wet = smoothstep(.30, .52, w); float damp = smoothstep(.02, .40, w); alb = mix(alb, uMud * .55, damp * .75); if (wet > 0.){ vec2 r = vec2(vnoise(p * 9. + uT * .7) - .5, vnoise(p * 9. - uT * .6 + 40.) - .5) * .03; nf = normalize(mix(nf, vec3(r.x, 1., r.y), wet)); alb = mix(alb, uMud * .72, wet); ao = mix(ao, 1., wet); } glos = max(damp * .25, wet); }
+  open *= mix(ao, 1., .15); float near = 1. - smoothstep(uBlades * .3, uBlades * .8, dist); open *= 1. - .42 * M.r * near; alb *= mix(vec3(1.), vec3(.86, .82, .80), (1. - N.b) * .5);
+  float lit = sunLit(vP, n0); if (lit > .002 && d2 < uReach.y * .8 && wet < 1.) lit *= mix(1., selfLit(vP + n0 * .02, d2 < uReach.x * .8 ? 0 : 1, d2 < uReach.x * .8 ? .06 : .35), 1. - smoothstep(uReach.y * .6, uReach.y * .8, d2));
+  vec3 c = lampOn(alb, nf, lit, open); c *= 1. + .30 * lit * exp(-acos(clamp(dot(-v, uSun), -1., 1.)) * 7.);
+  if (glos > .01){ vec3 r = reflect(v, nf); r.y = abs(r.y); float f = .02 + .98 * pow(1. - max(dot(-v, nf), 0.), 5.); vec3 k = skyAt(r); vec2 u = r.xz / (abs(r.x) + r.y + abs(r.z)); vec4 l = textureLod(tDomeA, vec2(u.x + u.y, u.x - u.y) * .5 + .5, 0.); k = k * l.a + l.rgb; c = mix(c, c * (1. - f * wet) + k * f * open, glos) + uSunCol * lit * glos * pow(max(dot(r, uSun), 0.), 900.) * 60. * wet; }
+  gl_FragColor = vec4(leave(c, vP), 1.); }`;
+/* the sheets follow you. A new one is begun when you have moved a sixteenth of its width; the finest first */
+BL.sheetStep = (cam, all) => { const n = BL.tier.sheet, giant = BL.me.size === 'giant', rows = all ? n : Math.ceil(n / (BL.me.speed > 7 ? 5 : 8));
+  for (const l of sheets.lv) { const sn = l.w / n * 8, ahead = all ? 0 : .22; if (giant && l.k < 2 && !all) continue; if (!l.job && (all || !l.ok || Math.max(Math.abs(cam.x - l.x), Math.abs(cam.z - l.z)) > l.w * .055)) l.job = { x: Math.round((cam.x + BL.me.vx * ahead) / sn) * sn, z: Math.round((cam.z + BL.me.vz * ahead) / sn) * sn, row: 0, two: false }; }
+  let left = all ? 99 : 1; for (const l of sheets.lv) { const j = l.job; if (!j || left <= 0) continue; const b = 1 - l.cur; do { const h = Math.min(rows, n - j.row); press.run(j.two ? sheets.pN : sheets.pH, j.two ? l.toN[b] : l.toH[b], { uAt: [j.x, j.z, l.w, l.k * 2 + b], tNearH: sheets.H }, [0, j.row, n, h]); j.row += h; if (j.row >= n) { if (j.two) { press.mips(sheets.N); press.mips(sheets.M); l.cur = b; l.x = j.x; l.z = j.z; l.ok = true; l.job = null; break; } j.two = true; j.row = 0; } } while (all); left--; }
+  const R = [17, 96, 480]; for (const l of sheets.lv) { U.uSheet.value[l.k].set(l.x, l.z, 1 / l.w, l.k * 2 + l.cur); const off = Math.max(Math.abs(cam.x - l.x), Math.abs(cam.z - l.z)), r = Math.min(R[l.k], l.w / 2 - off - l.w / n * 3); U.uReach.value.setComponent(l.k, r < R[l.k] * .4 ? 0 : r); } { const r = U.uReach.value; if (r.y <= 0) r.x = 0; if (r.z <= 0) r.x = r.y = 0; if (r.x >= r.y * .84) r.x = r.y * .8; } };
 /* each frame: the rings follow the eyes; every ring leaves a hole for the finer one inside it */
-BL.groundStep = cam => {
-  let prev = null;
-  for (const l of ground.levels) { const s2 = l.cell * 2, o = l.own.uOrigin.value.set(Math.round(cam.x / s2) * s2, Math.round(cam.z / s2) * s2);
-    if (prev) l.own.uHole.value.set(prev.own.uOrigin.value.x, prev.own.uOrigin.value.y, prev.R - 1.5 * l.cell, 0); prev = l; }
-  ground.hole.value.set(prev.own.uOrigin.value.x, prev.own.uOrigin.value.y, prev.R - 1.5 * BL.tier.far, 0);
-};
+BL.groundStep = cam => { let prev = null; for (const l of ground.rings) { const s2 = l.cell * 2, o = l.own.uOrigin.value.set(Math.round(cam.x / s2) * s2, Math.round(cam.z / s2) * s2), R = l.R; if (prev) l.own.uHole.value.set(prev.own.uOrigin.value.x, prev.own.uOrigin.value.y, prev.R - 1.5 * l.cell, 0); prev = l; for (let q = 0; q < 4; q++) { const s = l.ms[q].geometry.boundingSphere; s.center.set(o.x + (q & 1 ? .5 : -.5) * R, cam.y - Math.min(60, R * .3), o.y + (q >> 1 ? .5 : -.5) * R); s.radius = R * .72 + Math.min(320, 4 + R * 1.1); } } };
