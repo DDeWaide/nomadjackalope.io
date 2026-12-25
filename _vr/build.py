@@ -16,7 +16,7 @@ def paused(*steps):
 def painted(code):
     """The same for the little pictures each game paints for itself: one at a time."""
     m = re.search(r'\nfunction makeTextures\(\) \{\n.*?\n\}\n', code, re.S); body = m.group(0)
-    new = body.replace('function makeTextures', 'async function makeTextures', 1).replace('\n  TX.', '\n  await VR.breath(); TX.')
+    new = body.replace('function makeTextures', 'async function makeTextures', 1).replace('\n  TX.', '\n  await VR.breath(); TX.').replace('\n  { ', '\n  await VR.breath(); { ')
     return swap(code[:m.start()] + new + code[m.end():], ' makeTextures(); ', ' await makeTextures(); ')
 
 def slowly(name, edits=(), auto=None):
@@ -60,7 +60,8 @@ def game(gid, folder, base, adapter, swaps):
 VER = re.search(r"const VER = '(\?v=[0-9a-f]+)';", (ROOT / 'krampusnacht' / 'index.html').read_text(encoding='utf-8')).group(1)
 files = {
     'fp.js': game('fp', '_fliegenpilz', '/fliegenpilz/', '20_fp.js', [('\nboot();', '\n'), painted,
-        slowly('buildForest', [('  for (const k in shapes) {\n', '  for (const k in shapes) {\n    yield;\n')], auto=r'\{ |buildCamp\(|Decor\.build|bakeLF|S\.keep\.sort|S\.stumps'),
+        slowly('buildCamp', auto=r'\{ |for |log\(|bakeLF|S\.'),
+        slowly('buildForest', [('  for (const k in shapes) {\n', '  for (const k in shapes) {\n    yield;\n'), ('buildCamp(', 'yield* buildCampG(')], auto=r'\{ |buildCamp\(|Decor\.build|bakeLF|S\.keep\.sort|S\.stumps'),
         slowly('buildVillage', [('const geos = styles.map(o => {', 'const geos = []; for (const o of styles) { yield; geos.push((() => {'), ('    return { B, D };\n  });', '    return { B, D };\n  })()); }')], auto=r'\{ |S\.sets =|let lat|const lc'),
         slowly('initShrooms', [('all = [1, 2, 3].map(k => { const L = [0, .5, 1].map(o => { seed = 90 + k; return agaricGeo(true, { open: o, egg: 1 }); }), g = L[0];', 'all = []; for (const k of [1, 2, 3]) { const L = []; for (const o of [0, .5, 1]) { yield; seed = 90 + k; L.push(agaricGeo(true, { open: o, egg: 1 })); seed = keep; } const g = L[0];'), ('return g; }); seed = keep;', 'all.push(g); } seed = keep;')]),
         (' buildForest(); await tell(', ' await VR.slowly(buildForest_); buildForest(); await tell('),
@@ -69,7 +70,7 @@ files = {
         slowly('makeFigureParts', [('for (let i = 0; i < 12; i++) { const f', 'for (let i = 0; i < 12; i++) { yield; const f'), ('for (let i = 0; i < 9; i++) PARTS.kids.push(', 'for (let i = 0; i < 9; i++) yield, PARTS.kids.push('), ('  PARTS.people.forEach((P, i) => { const b', '  for (const [i, P] of PARTS.people.entries()) { yield; const b'), ('bakeAO(l); });\n', 'bakeAO(l); }\n'), ('  PARTS.kids.forEach(P => { const l', '  for (const P of PARTS.kids) { yield; const l'), ('.045); });', '.045); }')]),
         slowly('survey', [('for (let i = 0; i < nx; i++) { const o = { x: x0 + i * CELL', 'for (let i = 0; i < nx; i++) { if (i === 0 && j % 8 === 0) yield; const o = { x: x0 + i * CELL')]),
         paused('makeMaterials()', "makeFigureParts(); await tell('Waking Krampus', .88)", 'Stamps.init()', 'Bodies.init()', 'Post.init()', 'openPlaces()', 'village.img = vi'), paused('Stage.init()', 'Bits.init()', 'fire = new Fire(fb, ft)', 'makeAmbience()', 'kr = new Krampus()', 'kr.to(scene)'),
-        ('for (const r of [null, ...rooms]) survey(r); Wreck.init(); for (const r of rooms) fillRoom(r);', 'for (const r of [null, ...rooms]) { await VR.slowly(survey_, r); survey(r); await VR.breath(); } Wreck.init(); for (const r of rooms) { fillRoom(r); await VR.breath(); }'), paused('resize()', 'place(null)', 'K.y = groundH(K.x, K.z)', 'populate()'),
+        ('for (const r of [null, ...rooms]) survey(r); Wreck.init(); for (const r of rooms) fillRoom(r);', 'for (const r of [null, ...rooms]) { await VR.slowly(survey_, r); survey(r); await VR.breath(); } Wreck.init(); for (const r of rooms) { if (VR.light()) for (const p of r.props) { makeProp(p.kind, p); await VR.breath(); } fillRoom(r); await VR.breath(); }'), paused('resize()', 'place(null)', 'K.y = groundH(K.x, K.z)', 'populate()'),
         (' Stage.init(); await VR.breath(); Bits.init();', ' await VR.slowly(VkN.slow); Stage.init(); await VR.breath(); Bits.init();'),
         (' makeFigureParts(); await tell(', ' await VR.slowly(makeFigureParts_); makeFigureParts(); await tell(')]),
 }
