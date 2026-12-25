@@ -90,8 +90,12 @@ BL.stages.push(['Waking the animals', () => {
 }]);
 /* what is seen is written down */
 const SEE = { bison: ['bison', 130], calf: ['calf', 34], coyote: ['coyote', 130], porcupine: ['porcupine', 13], pdog: ['pdog', 45], ram: ['ram', 260], prong: ['prong', 320] }; let seeAt = 0;
+/* you throw a shadow too, with ears and antlers on it. The body that throws it goes where you go and does what you do; only the light sees it */
+const selfStep = dt => { let b = life.self; const on = me.size === 'hare' && beasts.kinds.hare; if (!b && on) { b = life.self = new Beast('hare', me.x, me.z, { size: 1.16, self: true, cast: 1 }); beasts.all.push(b); } if (!b) return; b.show = on ? 1 : 0; if (!on) return;
+  const y = me.yaw + (BL.xr ? head.body : head.yaw), e = Math.atan2(Math.sin(y - b.yaw), Math.cos(y - b.yaw)); b.yaw += dt > 0 ? e * (1 - Math.exp(-dt * 9)) : e; b.v = Math.min(me.speed, 11); b.turnTo = clamp(Math.atan2(Math.sin(me.yaw + head.yaw - b.yaw), Math.cos(me.yaw + head.yaw - b.yaw)), -1.1, 1.1); b.nodTo = clamp(view.f.y * -1 + .1, -.7, .8); b.rearTo = eyeP.y - me.up - W.ground(me.x, me.z, 1) > .44 ? 1 : 0;
+  const s = Math.sin(b.yaw), c = Math.cos(b.yaw), l = .19 * b.size; b.x = eyeP.x + s * l; b.z = eyeP.z + c * l; b.y = W.ground(b.x, b.z, 1); b.up = me.up; b.ears = me.speed > 4 ? .5 : 0; };
 let singAt = 40; BL.steps.push(dt => {
-  if (life.still) { beasts.draw(dt); return; }
+  if (life.still) { beasts.draw(dt); return; } selfStep(dt);
   if (dt > 0) { for (const h of life.herds) h.step(dt); for (const p of life.packs) p.step(dt); for (const c of life.dogs) c.step(dt); for (const o of life.ones) o.step(dt); }
   /* at dusk one begins, and the others cannot leave it alone */
   singAt -= dt; if (singAt < 0) { singAt = 5; if (sky.sunEl < 4 && sky.sunEl > -22 && sky.storm < .4 && !visit.on) { const c = life.dogs.filter(q => q.act === 'trot' || q.act === 'sniff').sort((p, q) => toYou(p.b) - toYou(q.b))[0]; if (c && toYou(c.b) < 650) { singAt = rnd(80, 170); for (const q of life.dogs) if (far2(q.b, c.b.x, c.b.z) < 60 && (q.act === 'trot' || q.act === 'sniff')) { q.act = 'howl'; q.at = 15 + q.i; } BL.play('howl', { at: { x: c.b.x, y: c.b.y + .8, z: c.b.z }, near: 26, gain: 1.1, lag: 1 }); if (ear.list && ear.list.howl) setTimeout(() => BL.find('song'), 5000); } } }
