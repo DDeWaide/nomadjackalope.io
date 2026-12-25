@@ -30,7 +30,7 @@ BL.enter = async () => {
   try { if (BL.way === 'classic') asClassic(s); await r.xr.setSession(s); } catch (e) { BL.xr = null; s.end().catch(() => { }); throw e; } finally { delete s.renderState; }
   /* the page's own picture is as large as both eyes now and nobody sees it: its memory goes back until the headset comes off */
   { const L = r.xr.getBaseLayer(), cv = r.domElement; if (L && (L.textureWidth || L.framebuffer)) cv.width = cv.height = 16; }
-  r.xr.setFoveation(BL.tier.fov); meter.view = 1; meter.wait = 6; meter.bad = meter.good = 0;
+  r.xr.setFoveation(BL.tier.fov); meter.view = 1; meter.wait = 6; meter.bad = meter.good = meter.noHelp = 0; meter.locked = meter.tried = false; meter.pace = 0; meter.n = meter.i = 0;
   { const rs = r.xr.getReferenceSpace(); if (rs && rs.addEventListener) rs.addEventListener('reset', () => BL.unseat()); }
   if (s.updateTargetFrameRate && s.supportedFrameRates && [...s.supportedFrameRates].includes(72)) s.updateTargetFrameRate(+BL.q.get('hz') || 72).catch(() => { });
   me.yaw += flat.yaw; flat.yaw = 0; flat.pitch = 0;

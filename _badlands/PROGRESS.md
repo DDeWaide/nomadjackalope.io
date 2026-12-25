@@ -26,9 +26,11 @@ Damon's go-ahead that day: build it and push the branch. His pictures are inspir
 - The green trail is the only way up (`test/reach.py`): on a 1.5 m lattice a walker that follows the rules reaches the mark and all of the plateau's top by the trail, and none of it (0 of 269,071 points) once the trail's own gap in the rim is walled off. The player's own feet walk the trail and the top to the mark without being stopped.
 - The music: every note is within 7 cents of pitch, the loudest moment is below full scale, and the page fetches and loops it. Nobody has listened to it yet.
 
+- On Damon's own PC, in Chrome on its flat screen (opened through Claude in Chrome, December 24): the card is an NVIDIA GeForce RTX 3090. The page loads without a shader error and runs at 60 of 60 frames a second with the graphics chip busy 0.6 ms a frame. Drawn at 4128 by 2208, the pixel count of both Quest 3 eyes, one view takes about 3 ms a frame.
+
 ### Not checked
 
-- Nothing has been seen in a real headset. How it looks and feels there, and whether the frame rate holds on Damon's PC through Link, is not known. The numbers plate is there to find out.
+- Nothing has been seen in a real headset. How it looks and feels there is not known. The card has time to spare, so drawing should not be what limits the frame rate through Link; whether the link itself keeps pace is not known. The numbers plate is there to find out.
 - Speed on a Quest's own browser: the page writes depth in every pixel, which costs more there. Not measured.
 
 ### Not in yet

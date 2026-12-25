@@ -1,6 +1,6 @@
 /* ---------- What the machine really does: the numbers, one recorded minute, and the small sign that speaks ----------
    Left stick pressed (N on a keyboard): the numbers. Left trigger there (R): record one minute. The last recordings stand on the front page. */
-const meter = BL.meter = { on: false, ring: new Float32Array(240), i: 0, n: 0, cpu: 0, show: 0, rate: 72, rec: null, log: [], frames: 0, last: 0, win: [], mark: 0, wait: 6, bad: 0, good: 0, view: 1, flatR: 1, shed: 0 };
+const meter = BL.meter = { on: false, ring: new Float32Array(240), i: 0, n: 0, cpu: 0, show: 0, rate: 72, rec: null, log: [], frames: 0, last: 0, win: [], mark: 0, wait: 6, bad: 0, good: 0, view: 1, flatR: 1, shed: 0, pace: 0, locked: false, tried: false, before: 0, noHelp: 0 };
 try { meter.log = JSON.parse(localStorage.getItem('bl:log') || '[]'); } catch (e) { }
 const pct = (a, p) => a.length ? a[Math.min(a.length - 1, a.length * p | 0)] : 0;
 function meterSum(list) { const a = Float32Array.from(list).sort(), s = a.reduce((x, y) => x + y, 0), step = 1000 / meter.rate; let miss = 0; for (const v of a) miss += Math.max(0, Math.round(v / step) - 1); return { fps: a.length ? 1000 * a.length / s : 0, p95: pct(a, .95), worst: a.length ? a[a.length - 1] : 0, miss: a.length ? 100 * miss / (a.length + miss) : 0 }; }
@@ -9,17 +9,26 @@ const chip = { ext: undefined, q: null, wait: [], ms: 0 };
 BL.chipOn = () => { const gl = BL.gl; if (chip.ext === undefined) chip.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2') || null; if (!chip.ext || BL.frameN % 7 || chip.wait.length > 3) return; chip.q = gl.createQuery(); gl.beginQuery(chip.ext.TIME_ELAPSED_EXT, chip.q); };
 BL.chipOff = () => { if (!chip.q) return; BL.gl.endQuery(chip.ext.TIME_ELAPSED_EXT); chip.wait.push(chip.q); chip.q = null; };
 const chipRead = () => { const gl = BL.gl; while (chip.wait.length && gl.getQueryParameter(chip.wait[0], gl.QUERY_RESULT_AVAILABLE)) { const q = chip.wait.shift(), bad = gl.getParameter(chip.ext.GPU_DISJOINT_EXT), ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); if (bad || !(ms > .05 && ms < 400)) continue; chip.ms += (ms - chip.ms) * (chip.ms ? .15 : 1); if (meter.rec) meter.rec.gpu.push(ms); } };
-/* When frames are missed, each eye's picture is drawn a little smaller for a while: the gentlest way to keep the motion smooth */
+/* When frames are missed, each eye's picture is drawn a little smaller for a while: the gentlest way to keep the motion smooth.
+   But only when drawing is what is late. If the graphics chip says it has time to spare, or two steps down did not help, the misses come
+   from somewhere else (a link to the headset that runs at half pace, say): then the full picture is given back and left alone. */
 const VIEWS = [1, .88, .76, .66, .56];
 BL.sharpen = pose => { const want = VIEWS[meter.view - 1] || 1; if (want === 1 && !meter.shrunk) return; meter.shrunk = want < 1; for (const v of pose.views) v.requestViewportScale && v.requestViewportScale(want); };
 BL.stats = (dt, xf) => {
   if (chip.ext) chipRead(); const now = performance.now(), gap = meter.last ? now - meter.last : 0; meter.last = now; meter.cpu += ((now - (BL.t0 || now)) - meter.cpu) * .05; if (gap <= 0 || gap > 1000) return;
-  const s = BL.xr; meter.rate = s ? s.frameRate || 72 : 60; meter.ring[meter.i] = gap; meter.i = (meter.i + 1) % meter.ring.length; meter.n = Math.min(meter.n + 1, meter.ring.length); meter.frames++; const inf = BL.renderer.info.render;
+  const s = BL.xr; meter.rate = s ? s.frameRate || meter.pace || 72 : 60; meter.ring[meter.i] = gap; meter.i = (meter.i + 1) % meter.ring.length; meter.n = Math.min(meter.n + 1, meter.ring.length); meter.frames++; const inf = BL.renderer.info.render;
   if (meter.rec) { const r = meter.rec; r.g.push(gap); r.cpu += now - BL.t0; r.calls = Math.max(r.calls, inf.calls); r.tris = Math.max(r.tris, inf.triangles); if (now - r.t > 60000) BL.recordEnd(); }
   /* the governor looks at two seconds at a time */
-  meter.win.push(gap); if (now - meter.mark < 2000) return; const q = meterSum(meter.win); meter.win = []; meter.mark = now; if (BL.q.get('fix')) return;
-  if (s) { if (meter.wait > 0) { meter.wait -= 2; return; } if (q.miss > 8) { meter.good = 0; if (++meter.bad >= 2) { meter.bad = 0; meter.wait = 4; if (meter.view < VIEWS.length) meter.view++; else if (meter.shed < 3) BL.setShed(meter.shed + 1); } } else { meter.bad = 0; if (q.miss < 1 && ++meter.good >= 15 && meter.view > 1 && (!chip.ms || chip.ms < 600 / meter.rate)) { meter.good = 0; meter.wait = 6; meter.view--; } } }
-  else { const ms = 1000 / Math.max(1, q.fps), r0 = meter.flatR; if (ms > 26) { if (r0 > .46) meter.flatR = Math.max(.45, r0 * .85); else if (ms > 40 && meter.shed < 3 && !document.hidden) BL.setShed(meter.shed + 1); } else if (ms < 14 && r0 < 1) meter.flatR = Math.min(1, r0 * 1.1); if (meter.flatR !== r0) BL.size(); }
+  meter.win.push(gap); if (now - meter.mark < 2000) return;
+  /* a headset that does not say how fast it runs: its pace is read off its quickest frames */
+  if (s && !s.frameRate && meter.win.length > 40) { const g = Float32Array.from(meter.win).sort(), hz = 1000 / g[g.length * .1 | 0]; meter.pace = [60, 72, 80, 90, 120].reduce((a, b) => Math.abs(b - hz) < Math.abs(a - hz) ? b : a); meter.rate = meter.pace; }
+  const q = meterSum(meter.win); meter.win = []; meter.mark = now; if (BL.q.get('fix')) return;
+  if (s) { if (meter.locked) return; if (meter.wait > 0) { meter.wait -= 2; return; } const budget = 1000 / meter.rate, spare = chip.ms > 0 && chip.ms < budget * .55, less = meter.view > 1 || meter.shed > 0;
+    if (q.miss > 8 && !spare) { meter.good = 0; if (++meter.bad >= 2) { meter.bad = 0; meter.wait = 4;
+        if (meter.tried && q.miss > meter.before * .7) { if (++meter.noHelp >= 2) { meter.view = 1; BL.setShed(0); meter.locked = true; BL.say('Frames are missed, but drawing less did not help. The full picture stays', 6); return; } } else meter.noHelp = 0;
+        meter.before = q.miss; meter.tried = true; if (meter.view < VIEWS.length) meter.view++; else if (meter.shed < 3) BL.setShed(meter.shed + 1); } }
+    else { meter.bad = 0; if (less && (spare ? ++meter.good >= 2 : q.miss < 1 && ++meter.good >= 15 && (!chip.ms || chip.ms < budget * .45))) { meter.good = 0; meter.wait = 4; if (meter.shed > 0) BL.setShed(meter.shed - 1); else meter.view--; } } }
+  else { const ms = 1000 / Math.max(1, q.fps), r0 = meter.flatR; if (ms > 26 && !(chip.ms > 0 && chip.ms < 9)) { if (r0 > .46) meter.flatR = Math.max(.45, r0 * .85); else if (ms > 40 && meter.shed < 3 && !document.hidden) BL.setShed(meter.shed + 1); } else if (ms < 14 && r0 < 1) meter.flatR = Math.min(1, r0 * 1.1); if (meter.flatR !== r0) BL.size(); }
 };
 /* how much is left out is kept for the next visit on the same machine */
 BL.setShed = n => { meter.shed = n; BL.shed(n); try { localStorage.setItem('bl:shed', JSON.stringify({ tier: BL.tier.id, n })); } catch (e) { } if (n) BL.say('This machine is working hard: drawing fewer plants', 4); };
