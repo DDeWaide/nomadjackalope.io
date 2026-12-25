@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'a93ac2ed', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'ea79c326', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -105,6 +105,7 @@ ${VR.pairs && (dots || !hw) ? '  if (vrHalf.y > .5 && (gl_FragCoord.x > vrHalf.x
 ${o.cut && !hw ? '  if (abs(vrP.x) > vrWin.x || abs(vrP.z) > vrWin.y || vrP.y < vrWin.z) discard;' : ''}
 ${o.see ? `  if (vrHero.w > 0.) { vec3 a_ = vrHero.xyz - vrHead, b_ = vrW - vrHead; float t_ = dot(a_, b_) / dot(a_, a_); if (t_ < .985 && t_ > .1 && vrW.y > vrHero.y - .65) { float r_ = length(b_ - a_ * t_) / (vrHero.w * (.35 + .65 * t_)); if (r_ < 1.) { float k_ = smoothstep(.62, 1., r_) * smoothstep(.985, .97, t_) + smoothstep(.97, .985, t_); if (k_ < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .001) discard; } } }` : ''}
 ${o.cut && VR.tier && VR.tier.id === 'high' ? '  if (vrNear > 0.) { float d_ = distance(vrW, cameraPosition) / (vrNear * mix(vrNearLo, 1., smoothstep(2.6, 4.4, vrW.y))); if (d_ < 1. && smoothstep(.62, 1., d_) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + vrGrain) + .001) discard; }\n' : ''}  vr_main_();
+${o.front ? '  if (vrPre > .5) return;' : ''}
 ${o.cut ? `  float e_ = min(vrWin.x - abs(vrP.x), vrP.z > 0. ? (vrWin.y - vrP.z) * 3.4 : (vrWin.y + vrP.z)${o.add ? ' * .45' : ' + 9. * vrHaze.w'}); e_ = smoothstep(0., vrWin.w, e_); e_ *= e_ * (3. - 2. * e_);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, vrHaze.rgb, vrHaze.w * ${o.add ? '0.' : 'smoothstep(-vrWin.y + .20, -vrWin.y + .01, vrP.z)'});` : ''}
 ${VR_LAMP(o) ? VR_LAMPED : ''}
@@ -121,6 +122,7 @@ VR.patch = (s, m) => {
   if (m.blending === THREE.AdditiveBlending) o.add = true; if (m.transparent && m.blending !== THREE.AdditiveBlending) o.fade = true;
   if (!vrMain.test(s.vertexShader) || !vrMain.test(s.fragmentShader)) { console.warn('VR: no main in', m.type, m.name); return; }
   Object.assign(s.uniforms, VR.u, o.grade ? look.uniforms : {}); if (VR.shadeHW && m.lights !== false && !m.isRawShaderMaterial) s.fragmentShader = '#define VR_SHADE\n' + s.fragmentShader;
+  if (o.front) VR.frontPatch(s, m);
   const dots = /gl_PointSize/.test(s.vertexShader) || !!m.isPointsMaterial; s.vertexShader = (o.cut ? VR_DECL : '') + s.vertexShader.replace(vrMain, 'void vr_main_(){') + VR_VERT(o.cut, hw, o.cut && o.grow, dots);
   if (o.cut || o.grade || o.see || (VR.pairs && (dots || !hw))) s.fragmentShader = s.fragmentShader.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw, dots);
   if (VR.lab) s.fragmentShader = VR.lab(s.fragmentShader, m);   /* for measuring: _vr/test/cost.js, TRY() */
@@ -279,6 +281,28 @@ void main(){
   squeeze.raw = (t, kind) => { const gl = VR.gl, r = VR.renderer, w = t.image.width, h = t.image.height, b = new Uint32Array(Math.ceil(w / 4) * Math.ceil(h / 4) * 4); target(gl, w, h); blocks(gl, make(gl, FORMS[kind]), r.properties.get(t).__webglTexture, w, h, 0, t.colorSpace === THREE.SRGBColorSpace, b); gl.bindFramebuffer(gl.FRAMEBUFFER, null); r.resetState(); return new Uint8Array(b.buffer); };
   return squeeze;
 })();
+
+/* ---------- Boughs behind boughs ----------
+   A crowd of firs hides itself many times over: each point of it would be painted three, four, five times, and only the last one seen. So
+   such a crowd goes through twice. First without any colour, only to find out what is in front, and that costs next to nothing. Then with
+   colour, after everything else that is solid, and each point is painted once. Both times it is the same shader, so both times every
+   needle is at the same place to the last digit. On a PC only. ?front=0 turns it off. */
+VR.frontOn = () => VR.tier && VR.tier.id === 'high' && VR.q.get('front') !== '0';
+/* before a material is used for the first time. Its fragment shader has to have cov_, how much of the point it covers */
+VR.frontMat = m => { m.userData.vr = Object.assign({}, m.userData.vr, { front: true }); return m; };
+/* the first pass for a crowd m that is already in its scene. It shares everything with it */
+VR.frontFirst = m => {
+  if (!VR.frontOn() || !m.userData || m.userData.front) return null; const a = m.material, p = a.__front || (a.__front = VR.twin(a)); p.__pre = true; p.colorWrite = false; p.name = a.name + ', first'; a.depthWrite = false;
+  const q = new THREE.InstancedMesh(m.geometry, p, 1); q.instanceMatrix = m.instanceMatrix; q.layers = m.layers; q.matrixWorld = m.matrixWorld; q.name = m.name + ', first'; q.receiveShadow = m.receiveShadow; q.frustumCulled = m.frustumCulled; q.matrixAutoUpdate = q.matrixWorldAutoUpdate = false; q.userData = { vkR: -1, vk: 1, front: true };
+  let shown = false; Object.defineProperty(q, 'count', { get: () => m.count, set() { }, configurable: true, enumerable: true }); Object.defineProperty(q, 'visible', { get: () => shown || m.visible, set(v) { shown = !!v; }, configurable: true, enumerable: true }); /* set only by the warm-up */
+  q.renderOrder = -60; m.renderOrder = 700; m.userData.front = true; m.parent.add(q); return q;
+};
+/* called by the shader patch (10_patch.js) */
+VR.frontPatch = (s, m) => {
+  const at = '#include <specularmap_fragment>'; if (!s.fragmentShader.includes(at) || !s.fragmentShader.includes('cov_')) { console.warn('VR: no first pass for', m.name); return; }
+  s.uniforms.vrPre = { value: m.__pre ? 1 : 0 };
+  s.fragmentShader = 'uniform float vrPre;\n' + s.fragmentShader.replace(at, 'if (vrPre > .5) { gl_FragColor = vec4(0., 0., 0., clamp(cov_ + (ign(gl_FragCoord.xy) - .5) * .24 * step(.001, cov_) * step(cov_, .999), 0., 1.)); return; }\n' + at);
+};
 
 /* ---------- The engine: one renderer, the headset session, the player as a giant, the loop ---------- */
 const { Vector3: V3, Quaternion: Q4, Matrix4: M4 } = THREE;

@@ -34,7 +34,7 @@ const vkF3 = { made: false, src: [], X: null, big: null, shade: null };
     /* and behind that stars */
     make('last', T.DoubleSide, { rim: .12, vHead, fHead, vBody: body(3), fColor: `${SIFT} { ${FIR.STAR('vWP', 'vWN', 'texture2D(uNoise, vWP.xz * .55 + vWP.y * .43).g', '.42')} diffuseColor.rgb = mix(gr_ * ${WARM}, wh_, sn_); snow_ = (gl_FrontFacing ? 1. - sn_ : 0.) * smoothstep(.02, .30, uSnow) * .16 * smoothstep(.25, .9, vOu); }`,
       fNormal: 'normal = normalize(vNormal); if (gl_FrontFacing) normal = normalize(normal + normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))) * .42);' });
-    for (const k in M_) M_[k].alphaToCoverage = k === 'sprigs' || k === 'cards'; return M_;
+    for (const k in M_) M_[k].alphaToCoverage = k === 'sprigs' || k === 'cards'; for (const k of ['sprigs', 'mid', 'cards']) VR.frontMat(M_[k]); return M_;
   }
 
   /* --- the game plants its forest as always; its dice fall as they always did. Only what holds the candles moves to the tips of the new boughs --- */
@@ -69,11 +69,11 @@ const vkF3 = { made: false, src: [], X: null, big: null, shade: null };
     const sc = forest.scene; let total = EXTRA; for (const k in KIND) { const m = k === 'small' ? sc.children.find(o => o.isInstancedMesh && o.material === M.fir && !F.src.some(q => q.m === o)) : forest.sets[k].find(o => o.material === M.fir); if (!m) { console.warn('VR: no firs of the kind', k); continue; }
       m.layers.set(9); m.userData.vk = 1; m.castShadow = false; const list = new Array(m.instanceMatrix.count).fill(null); for (const L of [forest.trees, forest.keep]) for (const t of L) if (t.kind === k) list[t.i] = t; F.src.push({ m, A: m.instanceMatrix.array, n: 0, h: KIND[k][0], w: KIND[k][1], at: i => list[i], vary: k === 'keep' ? 0 : 1, dress: k === 'keep' ? 1 : 0 }); total += m.instanceMatrix.count; }
     const X = F.X = new FIR.Crowds(total, [40, total, total, total]), P = f3mats(X.u), G_ = geos, L = X.L;
-    X.mesh('fir snow, near', G_.near.snow, P.snow, L[0]); X.mesh('fir sprigs, near', G_.near.needles, P.sprigs, L[0]); X.mesh('firs', G_.mid.all, P.mid, L[1]); X.mesh('firs, far', own.cards, P.cards, L[2]); X.mesh('fir snow, far', own.snow, P.drape, L[2]); X.u.uFirL.value.set(3.0, 3.9, 9, 11.5); X.u.uFirG.value.set(34, 39); X.max = [8, 22]; X.mesh('firs, farthest', G_.last.all, P.last, L[3]); for (const C of L) for (const m of C.all) sc.add(m);
+    X.mesh('fir snow, near', G_.near.snow, P.snow, L[0]); X.mesh('fir sprigs, near', G_.near.needles, P.sprigs, L[0]); X.mesh('firs', G_.mid.all, P.mid, L[1]); X.mesh('firs, far', own.cards, P.cards, L[2]); X.mesh('fir snow, far', own.snow, P.drape, L[2]); X.u.uFirL.value.set(3.0, 3.9, 9, 11.5); X.u.uFirG.value.set(34, 39); X.max = [8, 22]; X.mesh('firs, farthest', G_.last.all, P.last, L[3]); for (const C of L) for (const m of C.all) sc.add(m); for (const C of L.slice(0, 3)) for (const m of C.all.slice()) if (/sprigs|firs/.test(m.name)) VR.frontFirst(m);
     /* the plainest shape throws the shadows of all */
     { const C = F.shade = X.slots(total), g = new T.BufferGeometry(); g.setAttribute('position', G_.far.all.attributes.position); g.index = G_.far.all.index; /* 250 triangles each */ const m = new T.InstancedMesh(g, M.fir, 1); m.instanceMatrix = C.m; m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false; m.layers.set(10); m.matrixAutoUpdate = false; m.userData.vkR = -1; m.userData.vk = 1; m.name = 'fir shade'; C.all = [m]; sc.add(m); }
     /* the tree in the camp: its own shape, with a bough under every candle */
-    { const p = F.bigAt = forest.big.position, C = F.big = X.slots(1); mat4(p.x, p.y, p.z, 0, 0, 0, BIG).toArray(C.m.array, 0); C.a.setXYZW(0, 0, 0, 0, 2); X.mesh('camp fir snow, near', bigG.near.snow, P.snow, C); X.mesh('camp fir sprigs', bigG.near.needles, P.sprigs, C); X.mesh('camp fir', bigG.mid.all, P.mid, C).castShadow = true; for (const m of C.all) { m.count = 1; sc.add(m); } }
+    { const p = F.bigAt = forest.big.position, C = F.big = X.slots(1); mat4(p.x, p.y, p.z, 0, 0, 0, BIG).toArray(C.m.array, 0); C.a.setXYZW(0, 0, 0, 0, 2); X.mesh('camp fir snow, near', bigG.near.snow, P.snow, C); X.mesh('camp fir sprigs', bigG.near.needles, P.sprigs, C); X.mesh('camp fir', bigG.mid.all, P.mid, C).castShadow = true; for (const m of C.all) { m.count = 1; sc.add(m); } for (const m of C.all.slice()) if (!/snow/.test(m.name)) VR.frontFirst(m); }
     F.made = true; geos = bigG = own = null;
   }
 
