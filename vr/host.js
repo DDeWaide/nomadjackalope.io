@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '571a8035', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'dfe5eed9', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -351,7 +351,9 @@ const shell = new THREE.Mesh(new THREE.SphereGeometry(.16, 40, 24), new THREE.Sh
 shell.material.userData.vr = false; VR.raw(shell.material); shell.renderOrder = 2000; shell.frustumCulled = false; shell.visible = false; rigS.add(shell);
 
 const viewKey = id => 'vr:view:' + id;
-VR.viewFor = id => { const q = VR.q.get('view'); if (VIEWS[q]) return q; try { const v = localStorage.getItem(viewKey(id)); if (VIEWS[v]) return v; } catch (e) { } return 'chest'; };
+/* first person is offered once a game has its own eyes and hands for it */
+VR.canView = (id, v) => v !== 'first' || !!(VR.games[id] && VR.games[id].first && VR.games[id].first.by) || VR.q.get('view') === 'first';
+VR.viewFor = id => { const q = VR.q.get('view'); if (VIEWS[q]) return q; try { const v = localStorage.getItem(viewKey(id)); if (VIEWS[v] && VR.canView(id, v)) return v; } catch (e) { } return 'chest'; };
 const putView = p => {
   const g = VR.cur, w = VR.u.vrWin.value; if (vw.part && vw.part.leave) vw.part.leave(); vw.part = null; VR.persp = p; VR.im = p === 'chest' ? 0 : 1; VR.wide = VR.im ? { high: 5, mid: 3.4, low: 2.6 }[VR.tier.id] || 3 : 1; VR.turn = 0; vw.cut = 1; vw.zoom = 1; vw.y = null; vw.body = 0; seat.ready = false;
   VR.im ? w.set(1e4, 1e4, -1e4, .052) : w.set(WIN.x, WIN.z, WIN.y0, .052); if (g && g.first && g.first.view) g.first.view(p); if (!VR.im) { dome.removeFromParent(); hand3.forEach(h => h.grp.removeFromParent()); }
@@ -846,11 +848,11 @@ function drawWings(id) { const H2 = HOWTO[id], k = UIK[id]; if (!H2) return; win
 VR.state = { fp: {}, kn: {} }; VR.snd = true; VR.soft = false; try { VR.soft = localStorage.getItem('vr:gentle') === '1'; } catch (e) { }
 VR.pack = async id => { const s = VR.state[id]; if (s.ok || s.go) return s.go; s.f = .04; VR.onLoad = (i, f) => { if (f !== undefined) VR.state[i].f = f; }; return s.go = VR.load(id).then(() => { s.ok = true; s.f = 1; }, e => { s.err = String(e && e.message || e); console.error(id, e); }); };
 /* how he wants to be there. The last answer comes first */
-VR.askView = id => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') return; if (VR.q.get('view')) { VR.choose(id); return; } const D = DOORS.find(d => d.id === id), was = VR.viewFor(id), go = v => () => { ui.panel(); VR.rememberView(id, v); VR.choose(id); }; ui.panel(D.name, 'How do you want to be there?', ['first', 'god', 'chest'].map(v => ({ t: VIEWS[v] + (v === was ? '  *' : ''), f: go(v) })).concat({ t: 'Back', f: () => ui.panel() })); };
+VR.askView = id => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') return; if (VR.q.get('view')) { VR.choose(id); return; } const D = DOORS.find(d => d.id === id), was = VR.viewFor(id), go = v => () => { ui.panel(); VR.rememberView(id, v); VR.choose(id); }; ui.panel(D.name, 'How do you want to be there?', ['first', 'god', 'chest'].filter(v => VR.canView(id, v)).map(v => ({ t: VIEWS[v] + (v === was ? '  *' : ''), f: go(v) })).concat({ t: 'Back', f: () => ui.panel() })); };
 VR.choose = id => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') return; VR.pending = id; VR.mode = 'opening'; opening.want = 1; const g = VR.games[id]; VR.cur = g; VR.stage = true; VR.fade = 0; g.start(false); g.sound && g.sound(VR.snd); g.gentle && g.gentle(VR.soft); drawWings(id); Rm.sky.forEach(m => { m.material = g.sky ? VR.raw(g.sky()) || m.material : m.material; }); ui.panel(); };
 VR.toDoors = () => { if (VR.im) { ui.panel(); VR.setPersp('chest', false, VR.toDoors); return; } const g = VR.cur; ui.panel(); if (g && g.quit) g.quit(); VR.mode = 'closing'; opening.want = 0; };
 /* the next of the three views, from the pause */
-const otherView = () => { const L = ['chest', 'god', 'first'], p = L[(L.indexOf(vw.to || VR.persp) + 1) % 3]; VR.rememberView(VR.cur.id, p); VR.setPersp(p, false, () => { if (ui.menuOn) { ui.panel(); menuPause(); } }); };
+const otherView = () => { const L = ['chest', 'god', 'first'].filter(v => VR.canView(VR.cur.id, v)), p = L[(L.indexOf(vw.to || VR.persp) + 1) % L.length]; VR.rememberView(VR.cur.id, p); VR.setPersp(p, false, () => { if (ui.menuOn) { ui.panel(); menuPause(); } }); };
 const menuPause = () => { const g = VR.cur; ui.panel(g.id === 'kn' ? 'The night waits' : 'A rest by the fire', g.id === 'kn' ? 'Old carols, played with recordings from VSCO 2 CE and FluidR3 GM (CC BY 3.0)' : 'Old carols, played with recordings from VSCO 2 CE and FluidR3 GM (CC BY 3.0)', [
   { t: 'Go on', f: () => VR.on('pause') }, { t: 'Start over', f: () => { ui.panel('Start over?', 'What you have done so far is lost.', [{ t: 'Yes, start over', f: () => { ui.panel(); g.pause(false); g.start(true); VR.mode = 'play'; } }, { t: 'No, go on', f: () => VR.on('pause') }]); } },
   { t: 'Sound: ' + (VR.snd ? 'on' : 'off'), f: () => { VR.snd = !VR.snd; VR.games.fp && VR.games.fp.sound && VR.state.fp.ok && VR.games.fp.sound(VR.snd); VR.games.kn && VR.games.kn.sound && VR.state.kn.ok && VR.games.kn.sound(VR.snd); menuPause(); } }, { t: 'Gentler visuals: ' + (VR.soft ? 'on' : 'off'), f: () => { VR.soft = !VR.soft; try { localStorage.setItem('vr:gentle', VR.soft ? 1 : 0); } catch (e) { } g.gentle && g.gentle(VR.soft); menuPause(); } },
@@ -942,7 +944,7 @@ const steps = [
 VR.sharp = 1; let sizeNow = 1, sizeWas = 0, sizeWorks = null, stepWas = 0;
 try { const o = JSON.parse(localStorage.getItem('vr:pace') || 'null'); if (o && o.v === 2 && o.tier === VR.pickTier().id) { VR.sharp = vrClamp(+o.sharp || 1, .7, 1); stepWas = vrClamp(o.level | 0, 0, 3); } } catch (e) { }
 VR.sharpen = pose => { const want = steps[VR.level].size; if (want === 1 && sizeNow === 1) { const c = VR.renderer.xr.getCamera().cameras[0]; if (c && c.viewport) sizeWas = c.viewport.z; return; } sizeNow = want; for (const v of pose.views) v.requestViewportScale && v.requestViewportScale(want); const c = VR.renderer.xr.getCamera().cameras[0]; if (want < 1 && sizeWas && c && c.viewport && ++meter.sized > 10) { sizeWorks = c.viewport.z < sizeWas * .97; } };
-VR.keepLevel = () => { try { if (!sizeWorks && VR.level >= 2) VR.sharp = Math.max(.7, VR.sharp * .87); else if (VR.level === 0 && meter.good >= 60) VR.sharp = Math.min(1, VR.sharp * 1.07); localStorage.setItem('vr:pace', JSON.stringify({ v: 2, tier: VR.tier.id, level: VR.level, sharp: +VR.sharp.toFixed(3) })); stepWas = VR.level; } catch (e) { } };
+VR.keepLevel = () => { try { const n = meter.frames - (meter.f0 || 0), q = meterSum(Array.from(meter.ring.subarray(0, meter.n))); if (n > 200) localStorage.setItem('vr:last', JSON.stringify({ build: VR.stamp, when: new Date().toISOString().slice(0, 16), way: VR.way, view: VR.persp, game: VR.cur ? VR.cur.id : '', frames: n, seconds: Math.round((performance.now() - VR.since) / 1000), rate: meter.rate, fps: +q.fps.toFixed(1), missed: +q.miss.toFixed(1), worst: +q.worst.toFixed(1), chip: +chip.ms.toFixed(2), cpu: +meter.cpu.toFixed(2), level: VR.level })); meter.f0 = meter.frames; } catch (e) { } try { if (!sizeWorks && VR.level >= 2) VR.sharp = Math.max(.7, VR.sharp * .87); else if (VR.level === 0 && meter.good >= 60) VR.sharp = Math.min(1, VR.sharp * 1.07); localStorage.setItem('vr:pace', JSON.stringify({ v: 2, tier: VR.tier.id, level: VR.level, sharp: +VR.sharp.toFixed(3) })); stepWas = VR.level; } catch (e) { } };
 VR.setLevel = n => { VR.level = n; const s = steps[n], T0 = VR.tier; T0.every0 = T0.every0 || T0.every; T0.every = T0.every0 + s.every; VR.flakes = s.flakes; if (VR.xr) VR.renderer.xr.setFoveation(Math.min(1, T0.fov + s.fov)); };
 VR.startPace = () => { if (stepWas > VR.level) VR.setLevel(stepWas); stepWas = 0; meter.wait = 6; meter.good = 0; meter.once = 0; };
 VR.flakes = 1;

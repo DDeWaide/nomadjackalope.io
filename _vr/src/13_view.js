@@ -26,7 +26,9 @@ const shell = new THREE.Mesh(new THREE.SphereGeometry(.16, 40, 24), new THREE.Sh
 shell.material.userData.vr = false; VR.raw(shell.material); shell.renderOrder = 2000; shell.frustumCulled = false; shell.visible = false; rigS.add(shell);
 
 const viewKey = id => 'vr:view:' + id;
-VR.viewFor = id => { const q = VR.q.get('view'); if (VIEWS[q]) return q; try { const v = localStorage.getItem(viewKey(id)); if (VIEWS[v]) return v; } catch (e) { } return 'chest'; };
+/* first person is offered once a game has its own eyes and hands for it */
+VR.canView = (id, v) => v !== 'first' || !!(VR.games[id] && VR.games[id].first && VR.games[id].first.by) || VR.q.get('view') === 'first';
+VR.viewFor = id => { const q = VR.q.get('view'); if (VIEWS[q]) return q; try { const v = localStorage.getItem(viewKey(id)); if (VIEWS[v] && VR.canView(id, v)) return v; } catch (e) { } return 'chest'; };
 const putView = p => {
   const g = VR.cur, w = VR.u.vrWin.value; if (vw.part && vw.part.leave) vw.part.leave(); vw.part = null; VR.persp = p; VR.im = p === 'chest' ? 0 : 1; VR.wide = VR.im ? { high: 5, mid: 3.4, low: 2.6 }[VR.tier.id] || 3 : 1; VR.turn = 0; vw.cut = 1; vw.zoom = 1; vw.y = null; vw.body = 0; seat.ready = false;
   VR.im ? w.set(1e4, 1e4, -1e4, .052) : w.set(WIN.x, WIN.z, WIN.y0, .052); if (g && g.first && g.first.view) g.first.view(p); if (!VR.im) { dome.removeFromParent(); hand3.forEach(h => h.grp.removeFromParent()); }
