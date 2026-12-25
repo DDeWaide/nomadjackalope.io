@@ -23,7 +23,7 @@ VR.optOf = m => { const o = m.userData && m.userData.vr; return o === false ? { 
 /* Whatever stands in the world by the hundred (trees, houses, fences) folds away at the window's edges and grows up out of the
    ground as it comes in, like a pop-up book. Without this a tree at the front edge is a black shape cut in half.
    These names come first in every cut shader, so a game's own shader may call vrPop() for things that sit on such a tree. */
-const VR_DECL = `uniform mat4 vrBox, vrRoom; uniform vec4 vrWin; varying highp vec3 vrP; varying highp vec3 vrW;
+const VR_DECL = `uniform mat4 vrBox, vrRoom; uniform vec4 vrWin; uniform float vrNear, vrNearLo; varying highp vec3 vrP; varying highp vec3 vrW;
 float vrGrowK(vec3 b){ return smoothstep(-.012, .105, vrWin.y - b.z) * smoothstep(-.03, .055, vrWin.x - abs(b.x)) * smoothstep(-.11, .0, b.z + vrWin.y); }
 float vrPop(inout vec3 w){ vec3 b = (vrBox * vec4(w, 1.)).xyz; float k = vrGrowK(b); b.y = mix(min(b.y, .05), b.y, k); w = (vrRoom * vec4(b, 1.)).xyz; return k; }
 `;
@@ -47,7 +47,9 @@ highp vec3 vrCam_(){ return cameraPosition - vec3(viewMatrix[0][0], viewMatrix[1
 highp vec3 vrCam_(){ return cameraPosition + (gl_FragCoord.x > vrHalf.x ? vrOff : -vrOff); }
 #define cameraPosition vrCam_()
 `;
-const VR_VERT = (cut, hw, grow, dots, mark, two, lit) => `
+/* a headset's own chip must not throw points away one by one. There the first clip plane, which has nothing to do while he stands in the world, cuts off what comes near the giant's eyes */
+const VR_CLOSE_HW = '(vrNear > 0. ? distance(vrW, cameraPosition) - vrNear * .74 * mix(vrNearLo, 1., smoothstep(2.6, 4.4, vrW.y)) : vrWin.x - vrP.x)';
+const VR_VERT = (cut, hw, grow, dots, mark, two, lit, close) => `
 ${two ? '#undef cameraPosition' : ''}
 ${hw ? `out highp float gl_ClipDistance[${VR.pairs ? 6 : 5}];` : ''}
 ${VR.pairs ? (two ? '' : 'uniform highp vec4 vrEyeL, vrEyeR;') + (mark ? ' varying highp float vrEye_;' : '') : ''}
@@ -55,7 +57,7 @@ void main(){ vr_main_();
 ${cut ? `  { highp vec4 c_ = gl_Position; highp vec3 v_ = vec3((c_.x + projectionMatrix[2][0] * c_.w) / projectionMatrix[0][0], (c_.y + projectionMatrix[2][1] * c_.w) / projectionMatrix[1][1], -c_.w);
     vrW = v_ * mat3(viewMatrix) + cameraPosition; vrP = (vrBox * vec4(vrW, 1.)).xyz; }
   ${grow ? VR_GROW : ''}
-${dots ? VR_NEAR : ''}  ${hw ? 'gl_ClipDistance[0] = vrWin.x - vrP.x; gl_ClipDistance[1] = vrWin.x + vrP.x; gl_ClipDistance[2] = vrWin.y - vrP.z; gl_ClipDistance[3] = vrWin.y + vrP.z; gl_ClipDistance[4] = vrP.y - vrWin.z;' : ''}` : `${hw ? 'for (int i_ = 0; i_ < 5; i_++) gl_ClipDistance[i_] = 1.;' : ''}`}
+${dots ? VR_NEAR : ''}  ${hw ? 'gl_ClipDistance[0] = ' + (close ? VR_CLOSE_HW : 'vrWin.x - vrP.x') + '; gl_ClipDistance[1] = vrWin.x + vrP.x; gl_ClipDistance[2] = vrWin.y - vrP.z; gl_ClipDistance[3] = vrWin.y + vrP.z; gl_ClipDistance[4] = vrP.y - vrWin.z;' : ''}` : `${hw ? 'for (int i_ = 0; i_ < 5; i_++) gl_ClipDistance[i_] = 1.;' : ''}`}
 ${VR.pairs ? VR_DUO(mark, hw, lit) : ''}}`;
 /* the giant's lantern (14_lamp.js). What a thing is made of is not known here any more, only how it looks in the dark: its hue is taken from
    that, and the darker it is the more the lantern brings out. Which way it faces is read from its neighbours */
@@ -101,7 +103,7 @@ VR.patch = (s, m) => {
   const dots = /gl_PointSize/.test(s.vertexShader) || !!m.isPointsMaterial, mark = dots || !hw || (!VR.firstCorner && /\bflat\s+(varying|out)\b/.test(s.vertexShader)), ahead = (txt, raw, add) => txt.startsWith(raw) ? raw + add + txt.slice(raw.length) : add + txt;
   let v = s.vertexShader.replace(vrMain, 'void vr_main_(){'), f = s.fragmentShader; const lit = two && v.includes('vViewPosition = - mvPosition.xyz;');
   if (two) v = ahead(v.replace('vec3 eyeHere(){ vec3 t = modelViewMatrix[3].xyz;', 'vec3 eyeHere(){ vec3 t = modelViewMatrix[3].xyz; t.x += vrEyeX();'), VR_RAWV, VR_EYEV);
-  s.vertexShader = (o.cut ? VR_DECL : '') + v + VR_VERT(o.cut, hw, o.cut && o.grow, dots, mark, two, lit);
+  s.vertexShader = (o.cut ? VR_DECL : '') + v + VR_VERT(o.cut, hw, o.cut && o.grow, dots, mark, two, lit, o.near !== false && VR.light());
   if (o.cut || o.grade || o.see || (VR.pairs && mark)) f = f.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw, mark, two);
   s.fragmentShader = two && (mark || f.includes('cameraPosition')) ? ahead(f, VR_RAWF, VR_EYEF) : f;
   VR.blockPatch(s);
@@ -137,4 +139,5 @@ VR.testClip = gl => {
   const src0 = gl.shaderSource.bind(gl); gl.shaderSource = (s, src) => src0(s, src.includes('gl_ClipDistance') && !src.includes('GL_ANGLE_clip_cull_distance') ? src.replace(/^#version 300 es\n?/, '#version 300 es\n#extension GL_ANGLE_clip_cull_distance : require\n') : src);
   return ext;
 };
-VR.clipOn = on => { if (!VR.clipHW) return; const gl = VR.gl; for (let i = 0; i < 5; i++) on ? gl.enable(VR.clipHW.CLIP_DISTANCE0_WEBGL + i) : gl.disable(VR.clipHW.CLIP_DISTANCE0_WEBGL + i); };
+/* at the chest all five walls of the window; in god mode on a headset alone only the first, see VR_CLOSE_HW */
+VR.clipOn = on => { if (!VR.clipHW) return; const gl = VR.gl, n = !on ? 0 : !VR.imNow ? 5 : VR.light() && VR.u.vrNear.value > 0 ? 1 : 0; for (let i = 0; i < 5; i++) i < n ? gl.enable(VR.clipHW.CLIP_DISTANCE0_WEBGL + i) : gl.disable(VR.clipHW.CLIP_DISTANCE0_WEBGL + i); };

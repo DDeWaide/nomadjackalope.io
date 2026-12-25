@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '09052da6', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '26b01d30', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -70,7 +70,7 @@ VR.optOf = m => { const o = m.userData && m.userData.vr; return o === false ? { 
 /* Whatever stands in the world by the hundred (trees, houses, fences) folds away at the window's edges and grows up out of the
    ground as it comes in, like a pop-up book. Without this a tree at the front edge is a black shape cut in half.
    These names come first in every cut shader, so a game's own shader may call vrPop() for things that sit on such a tree. */
-const VR_DECL = `uniform mat4 vrBox, vrRoom; uniform vec4 vrWin; varying highp vec3 vrP; varying highp vec3 vrW;
+const VR_DECL = `uniform mat4 vrBox, vrRoom; uniform vec4 vrWin; uniform float vrNear, vrNearLo; varying highp vec3 vrP; varying highp vec3 vrW;
 float vrGrowK(vec3 b){ return smoothstep(-.012, .105, vrWin.y - b.z) * smoothstep(-.03, .055, vrWin.x - abs(b.x)) * smoothstep(-.11, .0, b.z + vrWin.y); }
 float vrPop(inout vec3 w){ vec3 b = (vrBox * vec4(w, 1.)).xyz; float k = vrGrowK(b); b.y = mix(min(b.y, .05), b.y, k); w = (vrRoom * vec4(b, 1.)).xyz; return k; }
 `;
@@ -94,7 +94,9 @@ highp vec3 vrCam_(){ return cameraPosition - vec3(viewMatrix[0][0], viewMatrix[1
 highp vec3 vrCam_(){ return cameraPosition + (gl_FragCoord.x > vrHalf.x ? vrOff : -vrOff); }
 #define cameraPosition vrCam_()
 `;
-const VR_VERT = (cut, hw, grow, dots, mark, two, lit) => `
+/* a headset's own chip must not throw points away one by one. There the first clip plane, which has nothing to do while he stands in the world, cuts off what comes near the giant's eyes */
+const VR_CLOSE_HW = '(vrNear > 0. ? distance(vrW, cameraPosition) - vrNear * .74 * mix(vrNearLo, 1., smoothstep(2.6, 4.4, vrW.y)) : vrWin.x - vrP.x)';
+const VR_VERT = (cut, hw, grow, dots, mark, two, lit, close) => `
 ${two ? '#undef cameraPosition' : ''}
 ${hw ? `out highp float gl_ClipDistance[${VR.pairs ? 6 : 5}];` : ''}
 ${VR.pairs ? (two ? '' : 'uniform highp vec4 vrEyeL, vrEyeR;') + (mark ? ' varying highp float vrEye_;' : '') : ''}
@@ -102,7 +104,7 @@ void main(){ vr_main_();
 ${cut ? `  { highp vec4 c_ = gl_Position; highp vec3 v_ = vec3((c_.x + projectionMatrix[2][0] * c_.w) / projectionMatrix[0][0], (c_.y + projectionMatrix[2][1] * c_.w) / projectionMatrix[1][1], -c_.w);
     vrW = v_ * mat3(viewMatrix) + cameraPosition; vrP = (vrBox * vec4(vrW, 1.)).xyz; }
   ${grow ? VR_GROW : ''}
-${dots ? VR_NEAR : ''}  ${hw ? 'gl_ClipDistance[0] = vrWin.x - vrP.x; gl_ClipDistance[1] = vrWin.x + vrP.x; gl_ClipDistance[2] = vrWin.y - vrP.z; gl_ClipDistance[3] = vrWin.y + vrP.z; gl_ClipDistance[4] = vrP.y - vrWin.z;' : ''}` : `${hw ? 'for (int i_ = 0; i_ < 5; i_++) gl_ClipDistance[i_] = 1.;' : ''}`}
+${dots ? VR_NEAR : ''}  ${hw ? 'gl_ClipDistance[0] = ' + (close ? VR_CLOSE_HW : 'vrWin.x - vrP.x') + '; gl_ClipDistance[1] = vrWin.x + vrP.x; gl_ClipDistance[2] = vrWin.y - vrP.z; gl_ClipDistance[3] = vrWin.y + vrP.z; gl_ClipDistance[4] = vrP.y - vrWin.z;' : ''}` : `${hw ? 'for (int i_ = 0; i_ < 5; i_++) gl_ClipDistance[i_] = 1.;' : ''}`}
 ${VR.pairs ? VR_DUO(mark, hw, lit) : ''}}`;
 /* the giant's lantern (14_lamp.js). What a thing is made of is not known here any more, only how it looks in the dark: its hue is taken from
    that, and the darker it is the more the lantern brings out. Which way it faces is read from its neighbours */
@@ -148,7 +150,7 @@ VR.patch = (s, m) => {
   const dots = /gl_PointSize/.test(s.vertexShader) || !!m.isPointsMaterial, mark = dots || !hw || (!VR.firstCorner && /\bflat\s+(varying|out)\b/.test(s.vertexShader)), ahead = (txt, raw, add) => txt.startsWith(raw) ? raw + add + txt.slice(raw.length) : add + txt;
   let v = s.vertexShader.replace(vrMain, 'void vr_main_(){'), f = s.fragmentShader; const lit = two && v.includes('vViewPosition = - mvPosition.xyz;');
   if (two) v = ahead(v.replace('vec3 eyeHere(){ vec3 t = modelViewMatrix[3].xyz;', 'vec3 eyeHere(){ vec3 t = modelViewMatrix[3].xyz; t.x += vrEyeX();'), VR_RAWV, VR_EYEV);
-  s.vertexShader = (o.cut ? VR_DECL : '') + v + VR_VERT(o.cut, hw, o.cut && o.grow, dots, mark, two, lit);
+  s.vertexShader = (o.cut ? VR_DECL : '') + v + VR_VERT(o.cut, hw, o.cut && o.grow, dots, mark, two, lit, o.near !== false && VR.light());
   if (o.cut || o.grade || o.see || (VR.pairs && mark)) f = f.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw, mark, two);
   s.fragmentShader = two && (mark || f.includes('cameraPosition')) ? ahead(f, VR_RAWF, VR_EYEF) : f;
   VR.blockPatch(s);
@@ -184,7 +186,8 @@ VR.testClip = gl => {
   const src0 = gl.shaderSource.bind(gl); gl.shaderSource = (s, src) => src0(s, src.includes('gl_ClipDistance') && !src.includes('GL_ANGLE_clip_cull_distance') ? src.replace(/^#version 300 es\n?/, '#version 300 es\n#extension GL_ANGLE_clip_cull_distance : require\n') : src);
   return ext;
 };
-VR.clipOn = on => { if (!VR.clipHW) return; const gl = VR.gl; for (let i = 0; i < 5; i++) on ? gl.enable(VR.clipHW.CLIP_DISTANCE0_WEBGL + i) : gl.disable(VR.clipHW.CLIP_DISTANCE0_WEBGL + i); };
+/* at the chest all five walls of the window; in god mode on a headset alone only the first, see VR_CLOSE_HW */
+VR.clipOn = on => { if (!VR.clipHW) return; const gl = VR.gl, n = !on ? 0 : !VR.imNow ? 5 : VR.light() && VR.u.vrNear.value > 0 ? 1 : 0; for (let i = 0; i < 5; i++) i < n ? gl.enable(VR.clipHW.CLIP_DISTANCE0_WEBGL + i) : gl.disable(VR.clipHW.CLIP_DISTANCE0_WEBGL + i); };
 
 /* ---------- Shadows: the same soft edge with a quarter of the looks ----------
    Three.js keeps a shadow's picture as colours and looks sixteen times for every painted point (3 by 3 dots, softly weighed).
@@ -540,7 +543,7 @@ VR.tick = (dt, xf = null) => {
   let small = false; if (r.xr.isPresenting) { const A = r.xr.getCamera(); small = !VR.blind && VR.sizeIn(eyeRT, A.cameras); for (const c of A.cameras) { c.matrix.premultiply(xrToRig); const e = c.matrix.elements; e[12] *= S; e[13] *= S; e[14] *= S; } if (VR.pairs && !VR.blind) { rig.updateWorldMatrix(true, false); r.xr.updateCamera(vrCam); r.xr.cameraAutoUpdate = !VR.duoIn(A); } }
   else { vrCam.fov = im ? 78 : flatHead.fov; vrCam.position.copy(headR.p).multiplyScalar(S); vrCam.quaternion.copy(headR.q); vrCam.updateProjectionMatrix(); }
   r.setClearColor(0x060403, VR.ar ? 0 : 1);
-  if (!VR.blind) { VR.chipOn(); VR.clipOn(!im); r.render(scene, vrCam); VR.clipOn(false); if (duo.on) { VR.duoOut(); r.xr.cameraAutoUpdate = true; } if (small) VR.sizeOut(eyeRT); VR.chipOff(); } VR.eyes = false;
+  if (!VR.blind) { VR.chipOn(); VR.imNow = !!im; VR.clipOn(true); r.render(scene, vrCam); VR.clipOn(false); if (duo.on) { VR.duoOut(); r.xr.cameraAutoUpdate = true; } if (small) VR.sizeOut(eyeRT); VR.chipOff(); } VR.eyes = false;
   VR.stats && VR.stats(dt, xf);
 };
 /* compile everything a scene holds ahead of time, so the first look does not stutter */
@@ -710,7 +713,7 @@ const boxHit = (o, d) => {
 };
 const hands = [0, 1].map(() => ({ src: null, on: false, m: new M4(), p: new V3(), d: new V3(0, 0, -1), was: {}, g: new THREE.Group(), side: '' }));
 const flatIn = { keys: {}, x: .5, y: .5, down: 0, click: 0, alt: 0, drag: null };
-let aimHand = 1; const ray0 = { o: new V3(), d: new V3() }, rayW = { o: new V3(), d: new V3() };
+let aimHand = 1, aimWant = 1; const ray0 = { o: new V3(), d: new V3() }, rayW = { o: new V3(), d: new V3() };
 
 /* the pointer: a birch wand with a brass tip, and a thread of light to what it touches */
 const wandMat = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color() } }, vertexShader: 'attribute vec3 color; varying vec3 vC, vN, vV; void main(){ vC = color; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying vec3 vC, vN, vV; void main(){ vec3 n = normalize(vN); float d = .34 + .5 * max(dot(n, normalize(vec3(.4, .8, .5))), 0.) + .25 * max(n.x, 0.); float s = pow(max(dot(reflect(-normalize(vV), n), normalize(vec3(.3, .75, .55))), 0.), 24.); gl_FragColor = vec4(vC * d + vec3(1., .82, .5) * s * step(.5, vC.r) * .6, 1.); }' });
@@ -738,10 +741,10 @@ VR.input = (dt, xf) => {
       h.m.fromArray(pose.transform.matrix).premultiply(xrToRig); h.p.setFromMatrixPosition(h.m); h.d.set(0, 0, -1).transformDirection(h.m); h.g.matrix.copy(h.m); h.g.matrixWorldNeedsUpdate = true;
       const h3 = hand3[hands.indexOf(h)], gs = s.gripSpace && xf.getPose(s.gripSpace, ref); if (gs) _m3.fromArray(gs.transform.matrix).premultiply(xrToRig); else _m3.copy(h.m); _m3.decompose(h3.rp, h3.rq, _v1); h3.ro.copy(h.p); h3.rd.copy(h.d); { const G = s.gamepad, b = k => !!(G && G.buttons[k] && (G.buttons[k].value > .55 || G.buttons[k].pressed)); VR.hold3(h3, true, dt, b(0), s.hand ? b(0) : b(1)); h3.seen = VR.frameN; }
       const gp = s.gamepad; if (!gp) return; const b = k => (gp.buttons[k] ? gp.buttons[k].value > .55 || gp.buttons[k].pressed : false), ax = gp.axes.length > 3 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0] || 0, gp.axes[1] || 0], me = hands.indexOf(h);
-      if (h === hands[0]) ls = ax; else rs = ax; /* bare hands have one button, the pinch: the right one is the trigger, the left one the grip */ const bare = !!s.hand && me === 0 && list.length > 1, t = !bare && b(0), g = bare ? b(0) : b(1); if (edge(h, 't', t)) { aimHand = me; trig = 1; } if (t) inp.actHeld = 1; if (edge(h, 'g', g)) inp.act2 = 1; if (g) { inp.act2Held = 1; grips++; }
+      if (h === hands[0]) ls = ax; else rs = ax; /* bare hands have one button, the pinch: the right one is the trigger, the left one the grip */ const bare = !!s.hand && me === 0 && list.length > 1, t = !bare && b(0), g = bare ? b(0) : b(1); if (edge(h, 't', t)) { aimHand = aimWant = me; trig = 1; } if (t) inp.actHeld = 1; if (edge(h, 'g', g)) inp.act2 = 1; if (g) { inp.act2Held = 1; grips++; }
       if (edge(h, 'a', b(4))) inp.act = 1; if (b(4)) inp.actHeld = 1; if (edge(h, 'b', b(5))) inp.pause = 1; if (edge(h, 's', b(3))) VR.on && VR.on('stick', me);
     });
-    if (!hands[aimHand].on) aimHand = hands[1].on ? 1 : 0; const h = hands[aimHand]; if (h.on) ray = { o: h.p, d: h.d };
+    /* a controller that was lost and is found again points again */ if (hands[aimWant].on) aimHand = aimWant; else if (!hands[aimHand].on) aimHand = hands[1].on ? 1 : 0; const h = hands[aimHand]; if (h.on) ray = { o: h.p, d: h.d };
     hand3.forEach(q => { if (q.on && q.seen !== VR.frameN) VR.hold3(q, false, dt, 0, 0); }); hands.forEach(q => { q.g.visible = q.on && (!VR.im || VR.persp === 'god' || ui.menuOn); }); const pick = VR.im && hands[0].on ? ls : Math.hypot(...ls) > Math.hypot(...rs) ? ls : rs, l = Math.hypot(...pick), dz = .16; inp.both = grips > 1 && !VR.im; inp.ls = ls; inp.rs = rs;
     if (!inp.both && l > dz) { const k = Math.min(1, (l - dz) / (1 - dz)) / l; inp.mx = pick[0] * k; inp.mz = pick[1] * k; }
   } else {
@@ -2103,8 +2106,10 @@ VR.choose = id => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') re
 VR.toDoors = () => { if (VR.im) { ui.panel(); VR.setPersp('chest', false, VR.toDoors); return; } const g = VR.cur; ui.panel(); if (g && g.quit) g.quit(); VR.mode = 'closing'; opening.want = 0; };
 /* the next of the three views, from the pause */
 const otherView = () => { const L = ['chest', 'god', 'first'].filter(v => VR.canView(VR.cur.id, v)), p = L[(L.indexOf(vw.to || VR.persp) + 1) % L.length]; VR.rememberView(VR.cur.id, p); VR.setPersp(p, false, () => { if (ui.menuOn) { ui.panel(); menuPause(); } }); };
+/* a new evening: in the chest at once; in the open views through the storm, so that the world does not change before his eyes */
+const anew = (g, was) => { const f = () => { ui.panel(); if (was) g.pause(false); g.start(true); VR.mode = 'play'; }; ui.panel(); if (VR.im) VR.setPersp(VR.persp, false, f); else f(); };
 const menuPause = () => { const g = VR.cur; ui.panel(g.id === 'kn' ? 'The night waits' : 'A rest by the fire', g.id === 'kn' ? 'Old carols, played with recordings from VSCO 2 CE and FluidR3 GM (CC BY 3.0)' : 'Old carols, played with recordings from VSCO 2 CE and FluidR3 GM (CC BY 3.0)', [
-  { t: 'Go on', f: () => VR.on('pause') }, { t: 'Start over', f: () => { ui.panel('Start over?', 'What you have done so far is lost.', [{ t: 'Yes, start over', f: () => { ui.panel(); g.pause(false); g.start(true); VR.mode = 'play'; } }, { t: 'No, go on', f: () => VR.on('pause') }]); } },
+  { t: 'Go on', f: () => VR.on('pause') }, { t: 'Start over', f: () => { ui.panel('Start over?', 'What you have done so far is lost.', [{ t: 'Yes, start over', f: () => anew(g, 1) }, { t: 'No, go on', f: () => VR.on('pause') }]); } },
   { t: 'Sound: ' + (VR.snd ? 'on' : 'off'), f: () => { VR.snd = !VR.snd; VR.games.fp && VR.games.fp.sound && VR.state.fp.ok && VR.games.fp.sound(VR.snd); VR.games.kn && VR.games.kn.sound && VR.state.kn.ok && VR.games.kn.sound(VR.snd); menuPause(); } }, { t: 'Gentler visuals: ' + (VR.soft ? 'on' : 'off'), f: () => { VR.soft = !VR.soft; try { localStorage.setItem('vr:gentle', VR.soft ? 1 : 0); } catch (e) { } g.gentle && g.gentle(VR.soft); menuPause(); } },
   { t: 'View: ' + VIEWS[vw.to || VR.persp], f: () => { otherView(); menuPause(); } }, VR.persp === 'god' && !vw.to && VR.tier.id === 'high' ? { t: 'Lantern: ' + (VR.lampWanted ? 'on' : 'off'), f: () => { VR.lampWanted = !VR.lampWanted; try { localStorage.setItem('vr:lamp', VR.lampWanted ? 1 : 0); } catch (e) { } menuPause(); } } : { t: 'Blinders: ' + (VR.comfort ? 'on' : 'off'), f: () => { VR.comfort = !VR.comfort; try { localStorage.setItem('vr:comfort', VR.comfort ? 1 : 0); } catch (e) { } menuPause(); } },
   { t: VR.im ? 'Set me straight' : 'Move the chest to me', f: () => { seat.ready = false; } }, { t: 'Close the chest', f: () => VR.toDoors() }]); };
@@ -2128,7 +2133,7 @@ VR.dress = dt => {
   if (!Rm) return; const g = VR.cur; opening.t += Math.sign(opening.want - opening.t) * Math.min(Math.abs(opening.want - opening.t), dt / (opening.want ? 2.6 : 1.5)); const t = opening.t, e = t * t * (3 - 2 * t); Rm.open(e); { const q = vrStep(.0, .28, t); topG.visible = q < 1; topG.position.y = -.5 * q * q; topG.scale.setScalar(1 - .25 * q); } VR.fade = vrStep(.35, 1, t);
   if (VR.mode === 'opening' && opening.t > .82) { VR.mode = 'play'; const p = VR.viewFor(g.id); if (p !== 'chest') VR.setPersp(p, VR.hold); } if (VR.mode === 'closing' && opening.t < .02) { VR.mode = 'doors'; VR.stage = false; VR.cur = null; Rm.sky.forEach((m, i) => { m.material = VR.skyDef[i]; }); }
   VR.uiStep(dt); VR.statsDraw(dt); if (ui.cards && opening.t < .5) ui.cards.forEach(drawCard); const h = VR.hudNow;
-  if (VR.mode === 'play' && h && h.end && !ui.menuOn) { const E = h.end; ui.panel(E.title, [].concat(E.text || [], E.lines || []), [{ t: 'Again', f: () => { ui.panel(); g.start(true); } }, { t: 'Close the chest', f: () => VR.toDoors() }]); }
+  if (VR.mode === 'play' && h && h.end && !ui.menuOn && !vw.to) { const E = h.end; ui.panel(E.title, [].concat(E.text || [], E.lines || []), [{ t: 'Again', f: () => anew(g) }, { t: 'Close the chest', f: () => VR.toDoors() }]); }
   const n = h && g.id === 'kn' ? Math.ceil((h.hp || 0) / 10) : 10; if (n !== candleN) { candleN = n; Rm.candles && Rm.candles(n); }
   roomS.time = VR.now; roomS.mood = g && VR.stage ? g.id : 'doors'; roomS.k = h && h.k ? h.k * e : 0; roomS.trip = h && h.trip || 0; roomS.night = h && h.night || 0; roomS.gentle = VR.soft; roomS.snap = VR.snapT || null; Rm.update && Rm.update(dt, roomS); { const out = VR.im && VR.stage; Rm.shell.visible = Rm.table.visible = !VR.ar && !out; Rm.chest.visible = !out; if (out) topG.visible = false; if (!out && dress.was) VR.viewUIBack(); dress.was = out; } VR.hear();
 };
@@ -2644,8 +2649,8 @@ VR.leanDrop = a => {
   const L = VR.lean, G = a.vkOf || [], v = a.array; if (!v || a.version !== 0 || a.usage !== 35044) return;
   if (a.vkAs === 'position' && G.some(q => q.attributes.position === a && !q.boundingSphere)) return;
   /* whoever keeps the numbers himself, to write into them later, finds them again; only those that nobody holds are really gone */
-  const none = new v.constructor(0), held = new WeakRef(v), full = L.trap ? v : null, put = x => Object.defineProperty(a, 'array', { configurable: true, enumerable: true, writable: true, value: x }); L.n++; L.bytes += v.byteLength;
-  Object.defineProperty(a, 'array', { configurable: true, enumerable: true, set: put, get() { const w = held.deref(), name = (G[0] && (G[0].name || G[0].type) || '?') + '.' + a.vkAs + ' ' + a.count; if (L.trap) L.asked.push(name + ' | ' + String(new Error().stack).split('\n').slice(2, 7).map(x => x.trim().replace(/^at /, '').replace(/\(?https?:.*\/(\w+)(?:\.min)?\.js.*?:(\d+):(\d+)\)?/, '$1:$2:$3')).join(' < ')); if (w || full) { put(w || full); return w || full; } put(none); VR.fault('lean', new Error(name)); return none; } });
+  const Of = v.constructor, size = v.length, held = new WeakRef(v), full = L.trap ? v : null, put = x => Object.defineProperty(a, 'array', { configurable: true, enumerable: true, writable: true, value: x }); L.n++; L.bytes += v.byteLength;
+  Object.defineProperty(a, 'array', { configurable: true, enumerable: true, set: put, get() { const w = held.deref(), name = (G[0] && (G[0].name || G[0].type) || '?') + '.' + a.vkAs + ' ' + a.count; if (L.trap) L.asked.push(name + ' | ' + String(new Error().stack).split('\n').slice(2, 7).map(x => x.trim().replace(/^at /, '').replace(/\(?https?:.*\/(\w+)(?:\.min)?\.js.*?:(\d+):(\d+)\)?/, '$1:$2:$3')).join(' < ')); if (w || full) { put(w || full); return w || full; } const none = new Of(size); /* as many zeros: who writes all of it anew is served, and nothing breaks */ put(none); VR.fault('lean', new Error(name)); return none; } });
 };
 /* now: all of them in helpings, after a game has been packed. Otherwise a few in a picture, a quarter of a minute after they went up */
 VR.leanAll = async () => { const L = VR.lean; let t0 = performance.now(); for (const a of L.up.slice()) { VR.leanBall(a); if (performance.now() - t0 > 6) { await VR.breath(); t0 = performance.now(); } } while (L.up.length) { VR.leanDrop(L.up.pop()); if (performance.now() - t0 > 6) { await VR.breath(); t0 = performance.now(); } } };
@@ -2728,6 +2733,29 @@ VR.aside = null;
     u0(dt); if (VR.aside) ui.rail.mesh.visible = false; if (VR.im) { moved = false; return; } /* over the chest: beside the miniature, turned to him */
     if (VR.aside && ui.menuOn && VR.mode === 'play') { moved = true; ui.menu.mesh.position.set(-.80, .34, .40); ui.menu.mesh.rotation.set(-.22, .62, 0, 'YXZ'); } else if (moved) { moved = false; VR.viewUIBack(); }
   };
+}
+
+/* ---------- Does the sound really run? ----------
+   Each game has a sound clock of its own (an AudioContext). It stands still in the pause and while the chest is closed. When "run" and "stop"
+   come in the same moment, and the games' own quit() does just that when it is called from the pause, Chrome says "running" and stands still for
+   good: whoever closed the chest and opened it again had a night without a sound. So the two are kept apart here. And twice a second somebody
+   looks whether the clock moves when it should, and winds it up again when it does not: after a headset that slept, or a loudspeaker that changed. */
+{
+  const done = new Set(), nothing = () => { }, part = g => {
+    if (!g || !g.quit || done.has(g)) return; done.add(g); const q0 = g.quit;
+    g.quit = function (...a) { const c = g.Snd && g.Snd.ctx; if (c) c.resume = () => Promise.resolve(); try { return q0.apply(g, a); } finally { if (c) delete c.resume; } };
+  };
+  const choose0 = VR.choose; VR.choose = id => { part(VR.games[id]); return choose0(id); };
+  const was = {}, C = VR.clock = { wound: 0 }; let next = 0;
+  C.look = now => {
+    if (now < next) return; next = now + 500;
+    for (const id in VR.games) {
+      const g = VR.games[id], c = g.Snd && g.Snd.ctx; if (!c || c.state === 'closed') continue; const w = was[id] || (was[id] = { at: -1, still: 0, wait: 0, n: 0 }), moves = c.currentTime - w.at > .02, want = VR.cur === g && (VR.mode === 'play' || VR.mode === 'opening') && VR.snd; w.at = c.currentTime;
+      if (!want) { w.still = w.n = 0; if (moves && VR.cur !== g && c.state === 'running') c.suspend().catch(nothing); continue; } if (moves) { w.still = w.n = 0; continue; }
+      if (++w.still < 3 || now < w.wait) continue; w.still = 0; w.wait = now + Math.min(20000, 1500 * ++w.n); C.wound++; c.suspend().catch(nothing).then(() => c.resume()).catch(nothing);
+    }
+  };
+  const hear0 = VR.hear; VR.hear = (...a) => { const r = hear0(...a); C.look(performance.now()); return r; };
 }
 
 /* ---------- The page before the headset ---------- */
