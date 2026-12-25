@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '3bbdce5e', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '6df7d4ff', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -1329,7 +1329,7 @@ VR.hear = () => {
 
    Everything ends in the game's own Snd.out, so "Sound: off" and the pause silence it. ?ears=0 gives back the sound as it was.
    What each game does with this: kn/zz_ears.js, fp/zz_ears.js. How to listen without ears: test/ears.py. */
-const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL: 14, SMALL: 7 };
+const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL: 12, SMALL: 7 };
 {
   const NONE = {}, clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x, qh = new Q4(), qy = new Q4(), fwd = new V3(), upv = new V3(), pt = new V3(), eyeRig = new V3();
   VR.airOf = id => ears.airs[id] || (ears.airs[id] = { wind: 0, from: 0, inside: 0, node: null });
