@@ -1,6 +1,6 @@
 /* What the village does when the giant's stick or lantern touches it (15_touch.js) */
 {
-  const S = [0, 1].map(() => ({ low: false, x: 0, z: 0, thing: null, house: null, wait: 0, slide: 0, him: 0, bell: 0 })), A = V(), UP = V(0, .4, 0), DN = V(0, -.4, 0);
+  const S = [0, 1].map(() => ({ low: false, x: 0, z: 0, thing: null, house: null, wait: 0, slide: 0, him: 0, folk: null, kid: null })), A = V(), UP = V(0, .4, 0), DN = V(0, -.4, 0);
   const inside = (x, z) => x > -26 && x < 26 && z > -20 && z < 20;
   /* a groove in the snow, as long as the stroke since the last one, and what flies up beside it */
   const groove = (t, s, y) => {
@@ -13,9 +13,12 @@
   /* how each kind of thing answers: sound, how loud, flakes, how it feels */
   const HOW = { greattree: ['step', .35, 26, .45], littletree: ['step', .3, 14, .35], post: ['tinkle', .35, 6, .4], pillar: ['tinkle', .3, 8, .4], pyramid: ['tinkle', .4, 8, .35], arch: ['tinkle', .3, 6, .3], stall: ['knock', .22, 14, .4], well: ['knock', .25, 14, .45], sleigh: ['tinkle', .35, 8, .4], snowman: ['step', .4, 16, .3], bridge: ['knock', .22, 10, .45], fence: ['knock', .18, 6, .35], log: ['knock', .2, 6, .4], woodpile: ['knock', .2, 6, .4], barrel: ['knock', .24, 6, .45], pot: ['tinkle', .2, 5, .3], reindeer: ['knock', .2, 8, .4], guard: ['knock', .22, 4, .4], window: ['knock', .3, 3, .5], door: ['knock', .4, 0, .6] };
   vkFirst.touch = (t, i, dt) => {
-    const s = S[i], p = t.p, room = !!G.room; s.wait -= dt; s.slide -= dt; s.him -= dt; if (t.fresh) { s.low = false; s.thing = s.house = null; }
+    const s = S[i], p = t.p, room = !!G.room; s.wait -= dt; s.slide -= dt; s.him -= dt; if (t.fresh) { s.low = false; s.thing = s.house = s.folk = s.kid = null; }
     /* Krampus himself does not like it */
     if (kr && Math.hypot(p.x - K.x, p.z - K.z) < .42 && p.y > K.y + .2 && p.y < K.y + 2.7) { if (s.him <= 0) { s.him = 3.2; VR.buzzHand(i, .7, 90); Snd.play('growl', { x: K.x, v: .55 }); if (!room) flakes(A.copy(p), 8, 1); } }
+    /* a villager shrinks from the stick; a child that it tickles in its hiding place has to laugh */
+    const wee = typeof VkWee !== 'undefined' && VkWee.on ? VkWee : null; let who = null; for (const q of foes) if (q.standing && Math.hypot(p.x - q.x, p.z - q.z) < .5 && p.y < G.floorAt(q.x, q.z) + 2.1) { who = q; break; } if (who && who !== s.folk) { VR.buzzHand(i, .4, 40); const w = wee && wee.town && wee.town.get(who); if (w) { w.shock = 1; w.sx = p.x; w.sz = p.z; } if (wee && wee.say) wee.say('gasp', who.x, G.floorAt(who.x, who.z) + 1.5, who.z, null, { v: .9, r: who.f ? 1.2 : .92 }); } s.folk = who;
+    let kid = null; if (room) for (const q of G.room.kids || []) { const o = q.root && q.root.position; if (q.st === 'hid' && o && Math.hypot(p.x - o.x, p.z - o.z) < .7 && p.y < 2.2) { kid = q; break; } } if (kid && kid !== s.kid) { VR.buzzHand(i, .3, 50); if (wee && wee.say) wee.say('giggle', kid.root.position.x, .9, kid.root.position.z, kid, { v: 1 }); const w = wee && wee.of && wee.of.get(kid); if (w) w.shake = 1; } s.kid = kid;
     /* the ground */
     const f = room ? 0 : G.floorAt(p.x, p.z), low = p.y < f + .06 && (room ? Math.abs(p.x) < G.room.W / 2 && Math.abs(p.z) < G.room.D / 2 : inside(p.x, p.z) && p.y > f - 1.6);
     if (low && room) { if (!s.low) { VR.buzzHand(i, Math.min(.8, .25 + t.spd * .05), 26); if (s.wait <= 0) { s.wait = .16; Snd.play('knock', { x: p.x, v: Math.min(.4, .12 + t.spd * .02) }); } } s.low = true; }
