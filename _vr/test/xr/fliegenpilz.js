@@ -3,8 +3,8 @@ const PIC = async () => { const u = await new Promise(ok => { const f = VR.stats
 const v3 = v => [v.x, v.y, v.z].map(x => +x.toFixed(2));
 await wait(() => VR.state.fp.ok || VR.state.fp.err); const out = { err: VR.state.fp.err }; VR.askView('fp'); await F(4); out.menu = [ui.title, (ui.list || []).map(b => b.t)]; ui.list[0].f(); await wait(() => VR.mode === 'play'); await wait(() => VR.persp === 'first'); await F(6);
 out.eyes = v3(VR.me.eye); out.him = [VR.cur.K.x, VR.cur.K.y, VR.cur.K.z].map(v => +v.toFixed(2)); await PIC();
-const p0 = [VR.cur.K.x, VR.cur.K.z]; const f0 = v3(VR.me.flat); STICK('left', 0, -1); await F(8); STICK('left', 0, 0); await F(2); out.walk = [f0, [VR.cur.K.x - p0[0], VR.cur.K.z - p0[1]].map(v => +v.toFixed(2))];
+const p0 = [VR.cur.K.x, VR.cur.K.z]; const f0 = v3(VR.me.flat); PUSH('left', 0, -1); await F(8); PUSH('left', 0, 0); await F(2); out.walk = [f0, [VR.cur.K.x - p0[0], VR.cur.K.z - p0[1]].map(v => +v.toFixed(2))];
 BTN('right', 'trigger', 1); await F(3); BTN('right', 'trigger', 0); await F(4); out.act = VR.cur.K.act ? VR.cur.K.act.k : null;
 VR.cur.test.win(1); VR.cur.test.startFlight(); await F(8); out.fly = [VR.cur.G.mode, v3(VR.me.eye), +VR.me.yaw.toFixed(2), VR.cur.F.lat]; HEAD(.0, 1.15, .1, 0, .8, -1.4); await F(3); await PIC();
-const l0 = VR.cur.F.lat; STICK('left', 1, 0); await F(12); STICK('left', 0, 0); out.steer = [l0, +VR.cur.F.lat.toFixed(2)]; BTN('right', 'trigger', 1); await F(4); await PIC(); BTN('right', 'trigger', 0); await F(6); out.gifts = VR.cur.F.gifts;
+const l0 = VR.cur.F.lat; PUSH('left', 1, 0); await F(12); PUSH('left', 0, 0); out.steer = [l0, +VR.cur.F.lat.toFixed(2)]; BTN('right', 'trigger', 1); await F(4); await PIC(); BTN('right', 'trigger', 0); await F(6); out.gifts = VR.cur.F.gifts;
 VR.cur.test.moon(); await F(6); await PIC(); out.moon = [VR.cur.G.mode, v3(VR.me.eye)]; VR.on('pause'); await F(5); out.pause = (ui.list || []).map(b => b.t); const b = ui.list.find(b => /^View/.test(b.t)); b && b.f(); await F(30); out.back = [VR.persp, VR.mode]; out.faults = VR.faults; return JSON.stringify(out);

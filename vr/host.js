@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '175f23ae', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '6144a21f', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -710,7 +710,7 @@ const boxHit = (o, d) => {
 };
 const hands = [0, 1].map(() => ({ src: null, on: false, m: new M4(), p: new V3(), d: new V3(0, 0, -1), was: {}, g: new THREE.Group(), side: '' }));
 const flatIn = { keys: {}, x: .5, y: .5, down: 0, click: 0, alt: 0, drag: null };
-let aimHand = 1; const ray0 = { o: new V3(), d: new V3() }, rayW = { o: new V3(), d: new V3() };
+let aimHand = 1, aimWant = 1; const ray0 = { o: new V3(), d: new V3() }, rayW = { o: new V3(), d: new V3() };
 
 /* the pointer: a birch wand with a brass tip, and a thread of light to what it touches */
 const wandMat = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color() } }, vertexShader: 'attribute vec3 color; varying vec3 vC, vN, vV; void main(){ vC = color; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying vec3 vC, vN, vV; void main(){ vec3 n = normalize(vN); float d = .34 + .5 * max(dot(n, normalize(vec3(.4, .8, .5))), 0.) + .25 * max(n.x, 0.); float s = pow(max(dot(reflect(-normalize(vV), n), normalize(vec3(.3, .75, .55))), 0.), 24.); gl_FragColor = vec4(vC * d + vec3(1., .82, .5) * s * step(.5, vC.r) * .6, 1.); }' });
@@ -738,10 +738,10 @@ VR.input = (dt, xf) => {
       h.m.fromArray(pose.transform.matrix).premultiply(xrToRig); h.p.setFromMatrixPosition(h.m); h.d.set(0, 0, -1).transformDirection(h.m); h.g.matrix.copy(h.m); h.g.matrixWorldNeedsUpdate = true;
       const h3 = hand3[hands.indexOf(h)], gs = s.gripSpace && xf.getPose(s.gripSpace, ref); if (gs) _m3.fromArray(gs.transform.matrix).premultiply(xrToRig); else _m3.copy(h.m); _m3.decompose(h3.rp, h3.rq, _v1); h3.ro.copy(h.p); h3.rd.copy(h.d); { const G = s.gamepad, b = k => !!(G && G.buttons[k] && (G.buttons[k].value > .55 || G.buttons[k].pressed)); VR.hold3(h3, true, dt, b(0), s.hand ? b(0) : b(1)); h3.seen = VR.frameN; }
       const gp = s.gamepad; if (!gp) return; const b = k => (gp.buttons[k] ? gp.buttons[k].value > .55 || gp.buttons[k].pressed : false), ax = gp.axes.length > 3 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0] || 0, gp.axes[1] || 0], me = hands.indexOf(h);
-      if (h === hands[0]) ls = ax; else rs = ax; /* bare hands have one button, the pinch: the right one is the trigger, the left one the grip */ const bare = !!s.hand && me === 0 && list.length > 1, t = !bare && b(0), g = bare ? b(0) : b(1); if (edge(h, 't', t)) { aimHand = me; trig = 1; } if (t) inp.actHeld = 1; if (edge(h, 'g', g)) inp.act2 = 1; if (g) { inp.act2Held = 1; grips++; }
+      if (h === hands[0]) ls = ax; else rs = ax; /* bare hands have one button, the pinch: the right one is the trigger, the left one the grip */ const bare = !!s.hand && me === 0 && list.length > 1, t = !bare && b(0), g = bare ? b(0) : b(1); if (edge(h, 't', t)) { aimHand = aimWant = me; trig = 1; } if (t) inp.actHeld = 1; if (edge(h, 'g', g)) inp.act2 = 1; if (g) { inp.act2Held = 1; grips++; }
       if (edge(h, 'a', b(4))) inp.act = 1; if (b(4)) inp.actHeld = 1; if (edge(h, 'b', b(5))) inp.pause = 1; if (edge(h, 's', b(3))) VR.on && VR.on('stick', me);
     });
-    if (!hands[aimHand].on) aimHand = hands[1].on ? 1 : 0; const h = hands[aimHand]; if (h.on) ray = { o: h.p, d: h.d };
+    /* a controller that was lost and is found again points again */ if (hands[aimWant].on) aimHand = aimWant; else if (!hands[aimHand].on) aimHand = hands[1].on ? 1 : 0; const h = hands[aimHand]; if (h.on) ray = { o: h.p, d: h.d };
     hand3.forEach(q => { if (q.on && q.seen !== VR.frameN) VR.hold3(q, false, dt, 0, 0); }); hands.forEach(q => { q.g.visible = q.on && (!VR.im || VR.persp === 'god' || ui.menuOn); }); const pick = VR.im && hands[0].on ? ls : Math.hypot(...ls) > Math.hypot(...rs) ? ls : rs, l = Math.hypot(...pick), dz = .16; inp.both = grips > 1 && !VR.im; inp.ls = ls; inp.rs = rs;
     if (!inp.both && l > dz) { const k = Math.min(1, (l - dz) / (1 - dz)) / l; inp.mx = pick[0] * k; inp.mz = pick[1] * k; }
   } else {
@@ -2065,8 +2065,10 @@ VR.choose = id => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') re
 VR.toDoors = () => { if (VR.im) { ui.panel(); VR.setPersp('chest', false, VR.toDoors); return; } const g = VR.cur; ui.panel(); if (g && g.quit) g.quit(); VR.mode = 'closing'; opening.want = 0; };
 /* the next of the three views, from the pause */
 const otherView = () => { const L = ['chest', 'god', 'first'].filter(v => VR.canView(VR.cur.id, v)), p = L[(L.indexOf(vw.to || VR.persp) + 1) % L.length]; VR.rememberView(VR.cur.id, p); VR.setPersp(p, false, () => { if (ui.menuOn) { ui.panel(); menuPause(); } }); };
+/* a new evening: in the chest at once; in the open views through the storm, so that the world does not change before his eyes */
+const anew = (g, was) => { const f = () => { ui.panel(); if (was) g.pause(false); g.start(true); VR.mode = 'play'; }; ui.panel(); if (VR.im) VR.setPersp(VR.persp, false, f); else f(); };
 const menuPause = () => { const g = VR.cur; ui.panel(g.id === 'kn' ? 'The night waits' : 'A rest by the fire', g.id === 'kn' ? 'Old carols, played with recordings from VSCO 2 CE and FluidR3 GM (CC BY 3.0)' : 'Old carols, played with recordings from VSCO 2 CE and FluidR3 GM (CC BY 3.0)', [
-  { t: 'Go on', f: () => VR.on('pause') }, { t: 'Start over', f: () => { ui.panel('Start over?', 'What you have done so far is lost.', [{ t: 'Yes, start over', f: () => { ui.panel(); g.pause(false); g.start(true); VR.mode = 'play'; } }, { t: 'No, go on', f: () => VR.on('pause') }]); } },
+  { t: 'Go on', f: () => VR.on('pause') }, { t: 'Start over', f: () => { ui.panel('Start over?', 'What you have done so far is lost.', [{ t: 'Yes, start over', f: () => anew(g, 1) }, { t: 'No, go on', f: () => VR.on('pause') }]); } },
   { t: 'Sound: ' + (VR.snd ? 'on' : 'off'), f: () => { VR.snd = !VR.snd; VR.games.fp && VR.games.fp.sound && VR.state.fp.ok && VR.games.fp.sound(VR.snd); VR.games.kn && VR.games.kn.sound && VR.state.kn.ok && VR.games.kn.sound(VR.snd); menuPause(); } }, { t: 'Gentler visuals: ' + (VR.soft ? 'on' : 'off'), f: () => { VR.soft = !VR.soft; try { localStorage.setItem('vr:gentle', VR.soft ? 1 : 0); } catch (e) { } g.gentle && g.gentle(VR.soft); menuPause(); } },
   { t: 'View: ' + VIEWS[vw.to || VR.persp], f: () => { otherView(); menuPause(); } }, VR.persp === 'god' && !vw.to && VR.tier.id === 'high' ? { t: 'Lantern: ' + (VR.lampWanted ? 'on' : 'off'), f: () => { VR.lampWanted = !VR.lampWanted; try { localStorage.setItem('vr:lamp', VR.lampWanted ? 1 : 0); } catch (e) { } menuPause(); } } : { t: 'Blinders: ' + (VR.comfort ? 'on' : 'off'), f: () => { VR.comfort = !VR.comfort; try { localStorage.setItem('vr:comfort', VR.comfort ? 1 : 0); } catch (e) { } menuPause(); } },
   { t: VR.im ? 'Set me straight' : 'Move the chest to me', f: () => { seat.ready = false; } }, { t: 'Close the chest', f: () => VR.toDoors() }]); };
@@ -2090,7 +2092,7 @@ VR.dress = dt => {
   if (!Rm) return; const g = VR.cur; opening.t += Math.sign(opening.want - opening.t) * Math.min(Math.abs(opening.want - opening.t), dt / (opening.want ? 2.6 : 1.5)); const t = opening.t, e = t * t * (3 - 2 * t); Rm.open(e); { const q = vrStep(.0, .28, t); topG.visible = q < 1; topG.position.y = -.5 * q * q; topG.scale.setScalar(1 - .25 * q); } VR.fade = vrStep(.35, 1, t);
   if (VR.mode === 'opening' && opening.t > .82) { VR.mode = 'play'; const p = VR.viewFor(g.id); if (p !== 'chest') VR.setPersp(p, VR.hold); } if (VR.mode === 'closing' && opening.t < .02) { VR.mode = 'doors'; VR.stage = false; VR.cur = null; Rm.sky.forEach((m, i) => { m.material = VR.skyDef[i]; }); }
   VR.uiStep(dt); VR.statsDraw(dt); if (ui.cards && opening.t < .5) ui.cards.forEach(drawCard); const h = VR.hudNow;
-  if (VR.mode === 'play' && h && h.end && !ui.menuOn) { const E = h.end; ui.panel(E.title, [].concat(E.text || [], E.lines || []), [{ t: 'Again', f: () => { ui.panel(); g.start(true); } }, { t: 'Close the chest', f: () => VR.toDoors() }]); }
+  if (VR.mode === 'play' && h && h.end && !ui.menuOn && !vw.to) { const E = h.end; ui.panel(E.title, [].concat(E.text || [], E.lines || []), [{ t: 'Again', f: () => anew(g) }, { t: 'Close the chest', f: () => VR.toDoors() }]); }
   const n = h && g.id === 'kn' ? Math.ceil((h.hp || 0) / 10) : 10; if (n !== candleN) { candleN = n; Rm.candles && Rm.candles(n); }
   roomS.time = VR.now; roomS.mood = g && VR.stage ? g.id : 'doors'; roomS.k = h && h.k ? h.k * e : 0; roomS.trip = h && h.trip || 0; roomS.night = h && h.night || 0; roomS.gentle = VR.soft; roomS.snap = VR.snapT || null; Rm.update && Rm.update(dt, roomS); { const out = VR.im && VR.stage; Rm.shell.visible = Rm.table.visible = !VR.ar && !out; Rm.chest.visible = !out; if (out) topG.visible = false; if (!out && dress.was) VR.viewUIBack(); dress.was = out; } VR.hear();
 };
@@ -2690,6 +2692,29 @@ VR.aside = null;
     u0(dt); if (VR.aside) ui.rail.mesh.visible = false; if (VR.im) { moved = false; return; } /* over the chest: beside the miniature, turned to him */
     if (VR.aside && ui.menuOn && VR.mode === 'play') { moved = true; ui.menu.mesh.position.set(-.80, .34, .40); ui.menu.mesh.rotation.set(-.22, .62, 0, 'YXZ'); } else if (moved) { moved = false; VR.viewUIBack(); }
   };
+}
+
+/* ---------- Does the sound really run? ----------
+   Each game has a sound clock of its own (an AudioContext). It stands still in the pause and while the chest is closed. When "run" and "stop"
+   come in the same moment, and the games' own quit() does just that when it is called from the pause, Chrome says "running" and stands still for
+   good: whoever closed the chest and opened it again had a night without a sound. So the two are kept apart here. And twice a second somebody
+   looks whether the clock moves when it should, and winds it up again when it does not: after a headset that slept, or a loudspeaker that changed. */
+{
+  const done = new Set(), nothing = () => { }, part = g => {
+    if (!g || !g.quit || done.has(g)) return; done.add(g); const q0 = g.quit;
+    g.quit = function (...a) { const c = g.Snd && g.Snd.ctx; if (c) c.resume = () => Promise.resolve(); try { return q0.apply(g, a); } finally { if (c) delete c.resume; } };
+  };
+  const choose0 = VR.choose; VR.choose = id => { part(VR.games[id]); return choose0(id); };
+  const was = {}, C = VR.clock = { wound: 0 }; let next = 0;
+  C.look = now => {
+    if (now < next) return; next = now + 500;
+    for (const id in VR.games) {
+      const g = VR.games[id], c = g.Snd && g.Snd.ctx; if (!c || c.state === 'closed') continue; const w = was[id] || (was[id] = { at: -1, still: 0, wait: 0, n: 0 }), moves = c.currentTime - w.at > .02, want = VR.cur === g && (VR.mode === 'play' || VR.mode === 'opening') && VR.snd; w.at = c.currentTime;
+      if (!want) { w.still = w.n = 0; if (moves && VR.cur !== g && c.state === 'running') c.suspend().catch(nothing); continue; } if (moves) { w.still = w.n = 0; continue; }
+      if (++w.still < 3 || now < w.wait) continue; w.still = 0; w.wait = now + Math.min(20000, 1500 * ++w.n); C.wound++; c.suspend().catch(nothing).then(() => c.resume()).catch(nothing);
+    }
+  };
+  const hear0 = VR.hear; VR.hear = (...a) => { const r = hear0(...a); C.look(performance.now()); return r; };
 }
 
 /* ---------- The page before the headset ---------- */
