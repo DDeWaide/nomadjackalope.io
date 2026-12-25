@@ -4,6 +4,7 @@ One WebXR page, `/vr/`, for a headset linked to a PC or for the headset's own br
 
 - `CONTRACT.md`: how the pieces fit (space, the chest, a game's adapter, the shader patch, the budget)
 - `VIEWS.md`: the three views and what each game adds to them (`src/fp/`, `src/kn/`)
+- `STORE.md`: playing without a PC, and what is missing for the Meta Horizon Store
 - `PROGRESS.md`: where things stand, what was decided and why, what is measured, what is next
 - `src/`: `05` wrapper round the flat games, `10` shader patch, `11` pictures packed on the graphics chip, `12` engine, `14` hands, `16` counters and menus, `20` Fliegenpilz, `30` Krampusnacht, `40` room and chest, `45` the flow of an evening, `48` warm-up and sound, `50` the numbers and the hand that keeps it smooth, `80` the page
 - `build.py`: `python3 _vr/build.py` writes `vr/index.html`, `vr/host.js`, `vr/fp.js`, `vr/kn.js`. Run it after any change here or in a flat game's `src/`

@@ -25,6 +25,24 @@ Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2
 - Packing no longer makes the page stand still: on his PC 1.2 seconds in all instead of 17, never more than 0.3 seconds at once instead of 1.6. Shaders are compiled beside the page (`VR.brew`), the setup steps of both games take breaths (`paused` in `build.py`), and Enter VR opens when both are packed.
 - An error in one frame no longer stops the loop; it is written on the front page.
 
+## The second round of that evening
+
+He played all three views in the headset and loved them. What he said, and what was done:
+
+| What he said | Cause | What was done |
+| --- | --- | --- |
+| The flying was choppy and stuttered | The course was kept as 1500 points and took its direction from the nearest one, so the sleigh turned by about a degree every fourth frame, and whoever sat in it got every jump in his eyes. His card had time to spare | `fp/00_course.js` works out the same curve without corners. The jumps of speed fell from 5.4 to 0.18 metres a second. Hills of air are gentler on the bench, the edges of the way are soft, every step is a whole number of the headset's beats (`VR.even`), and a PC draws shadows for every picture (they had dropped to every third) |
+| The flight's graphics could be much better | | Village, forest, mill, river and mountains below (`fp/land2.js`), sleigh, harness, reindeer with fur, gloves and presents (`fp/sled2.js`, `sled2_deer.js`), aurora with depth, clouds, moon, hoops, sparks (`fp/sky2.js`) |
+| Krampus's chain needs a longer reach | The flat game's reach is an arm's length for someone seen from above | It flies 7.5 metres, in first person only (`kn/chain.js`). The game's rule of taking a child is the same |
+| The attacks looked weird | The game moved one arm while he held another, and hits had no place | Every blow starts and ends in his own hands, hits land at the weapon, villagers fall away from the blow (`kn/blows.js`) |
+| More detail and darker in the village | The painted pictures carried even light | Night outside a lamp's reach, the lamps' own light laid over it again by place, cobbles, stalls, prints, icicles (`kn/night.js`, strength `VkN.dark`) |
+| Make it all better, both games | | Villagers and children up close (`kn/folk.js`), the insides of the houses (`kn/rooms2.js`), the forest's floor, trees, fire and camp (`fp/woods2.js`, `woods2_trees.js`) |
+| How does it get into the Meta store? | | A light version of god mode and first person for the headset's own chip (`46_light.js`), and `STORE.md` |
+
+- All of the new richness is for tier `high`, a PC. Tier `mid`, the headset alone, draws the light version.
+- Each session now leaves one line for every game, place and view in the browser (`localStorage` `vr:diary`): pictures a second, missed, the card's and the processor's time. The next session's sharpness follows from it on a PC (0.75 to 1.2).
+- `build.py` refuses helpers in the part files that would replace a function of the game: a `function step()` inside a block did, and the forest stood still until it was found. Shaders that do not compile land in `VR.faults`.
+
 ## Decisions made without Damon, for his review
 
 | Decision | Why | How to undo |
@@ -76,24 +94,25 @@ Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2
 - Five switches between the games: no growth in shaders or pictures.
 - The flat games' folders are byte for byte as on `main`.
 
-### The three views, on the desktop card (Dec 24, 2026)
+### The three views, on the desktop card, after the second round
 
-One eye, 851 by 910, the whole frame with the game's own work in it. The budget at 90 pictures a second is 11 ms.
+Sustained, both eyes at 2704 by 2736 with one shadow pass. At 72 pictures a second there are 13.9 ms.
 
-| | In the chest | God mode | First person |
-| --- | --- | --- | --- |
-| Fliegenpilz, camp | 3.5 ms, 465,000 triangles | 3.6 ms, 1,391,000 | 4.1 ms, 1,478,000 |
-| Fliegenpilz, flight | 3.1 ms, 295,000 | 3.6 ms, 654,000 | 3.1 ms, 634,000 |
-| Fliegenpilz, moon | 2.9 ms, 492,000 | 3.1 ms, 597,000 | 3.5 ms, 552,000 |
-| Krampusnacht, village | 2.7 ms, 196,000 | 3.1 ms, 865,000 | 3.1 ms, 899,000 |
+| First person | Card, both eyes | Triangles, one eye with shadows |
+| --- | --- | --- |
+| Fliegenpilz, camp | 6.7 ms | 2,684,000 |
+| Fliegenpilz, among the birches | 7.2 ms | 2,681,000 |
+| Fliegenpilz, flight | 6.9 to 7.3 ms | 2,558,000 |
+| Fliegenpilz, before the moon | 6.0 ms | 2,150,000 |
 
-- 118 to 195 draw calls for one eye. No shader is compiled after packing, in any view; the first picture after a change of view takes 10 ms at most.
+- Krampusnacht's village: 2.9 to 4.1 ms for one eye, 1,900,000 triangles; a house 3.4 to 4.0 ms. The page's own work is 2 to 4 ms a picture.
+- Both games are packed 9 to 10 seconds after opening the page. No shader is compiled after that, in any view.
 - The test players finish in first person too: 17 of 17 children, 40 of 40 chimneys, 56 logs, 8 reindeer, 12 mushrooms. In the wreck test nothing is left standing and every child is where it was, in both views.
 - In the emulated headset with `room=0` (the parlour takes seconds a picture in software): the question at the start, walking to where he looks, turning, chopping, steering, the pause menu, back to the chest, no errors.
 
 ## Open
 
-- **God mode and first person are too heavy for a headset on its own**: two to four times the budget of a Quest 3's chip. They are made for a PC with a headset linked to it. For the headset alone they need simpler trees, houses and people farther away.
+- **Whether god mode and first person run on a headset alone.** The light version is inside the plan's counts (at most 250 draws and 690,000 triangles for both eyes with shadows), but no headset chip has drawn it. See `STORE.md`.
 - Everything only a headset can tell, above all for god mode and first person, which nobody has seen in one: frame rate, comfort, reach of the sticks, size of the lettering, brightness, sound balance.
 - Whether the headset's browser changes the picture's size live (`requestViewportScale`). The emulator does not. If it does not either, the next visit starts smaller.
 - Quest 2 is over its own budget of 400,000 triangles; the lowest tier helps with sharpness and shadows only.
