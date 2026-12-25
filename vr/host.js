@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '6038e256', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'f8361148', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -56,6 +56,7 @@ VR.u = {
   vrWin: { value: new THREE.Vector4(WIN.x, WIN.z, WIN.y0, .052) },   /* half width, half depth, floor, width of the dark band */
   vrDim: { value: 1 },
   vrNear: { value: 0 },                       /* god mode: what stands this close to the eyes (world units) gives way */
+  vrNearLo: { value: 1 },                     /* low things (a villager, a deer, a window) let him come this much closer before they do */
   vrGrain: { value: 0 },                      /* and the grain it gives way with, another one in every picture */
   vrHaze: { value: new THREE.Vector4(0, 0, 0, 0) },                 /* colour at the back wall before the grade, and how much */
 };
@@ -95,7 +96,7 @@ const VR_LAMPED = `  if (vrLampC.w > 0.) { vec3 l_ = vrLamp.xyz - vrW, n_ = norm
     gl_FragColor.rgb += mix(q_ / (m_ + .012), vec3(1.), .30) * vrLampC.rgb * sqrt(max(m_, 0.) + .0012) * max(1. - m_, 0.) * vrLampC.w * clamp(dot(n_, l_) / d_ * .66 + .34, 0., 1.) * 6. * smoothstep(5.4, .8, r_) / (1. + 1.1 * r_ * r_); }`;
 const VR_FRAG = (o, look, hw, dots) => `
 ${VR.pairs && (dots || !hw) ? 'uniform highp vec2 vrHalf; varying highp float vrEye_;' : ''}
-${o.cut ? 'uniform vec4 vrWin; uniform float vrDim, vrNear, vrGrain; uniform vec4 vrHaze; varying highp vec3 vrP; varying highp vec3 vrW;' : ''}
+${o.cut ? 'uniform vec4 vrWin; uniform float vrDim, vrNear, vrNearLo, vrGrain; uniform vec4 vrHaze; varying highp vec3 vrP; varying highp vec3 vrW;' : ''}
 ${o.see ? 'uniform vec3 vrHead; uniform vec4 vrHero;' : ''}
 ${VR_LAMP(o) ? 'uniform vec4 vrLamp, vrLampC;' : ''}
 ${o.grade ? look.glsl : ''}
@@ -103,7 +104,7 @@ void main(){
 ${VR.pairs && (dots || !hw) ? '  if (vrHalf.y > .5 && (gl_FragCoord.x > vrHalf.x) != (vrEye_ > .5)) discard;   /* a flake at the inner edge of one eye must not reach into the other */' : ''}
 ${o.cut && !hw ? '  if (abs(vrP.x) > vrWin.x || abs(vrP.z) > vrWin.y || vrP.y < vrWin.z) discard;' : ''}
 ${o.see ? `  if (vrHero.w > 0.) { vec3 a_ = vrHero.xyz - vrHead, b_ = vrW - vrHead; float t_ = dot(a_, b_) / dot(a_, a_); if (t_ < .985 && t_ > .1 && vrW.y > vrHero.y - .65) { float r_ = length(b_ - a_ * t_) / (vrHero.w * (.35 + .65 * t_)); if (r_ < 1.) { float k_ = smoothstep(.62, 1., r_) * smoothstep(.985, .97, t_) + smoothstep(.97, .985, t_); if (k_ < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .001) discard; } } }` : ''}
-${o.cut && VR.tier && VR.tier.id === 'high' ? '  if (vrNear > 0.) { float d_ = distance(vrW, cameraPosition) / vrNear; if (d_ < 1. && smoothstep(.62, 1., d_) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + vrGrain) + .001) discard; }\n' : ''}  vr_main_();
+${o.cut && VR.tier && VR.tier.id === 'high' ? '  if (vrNear > 0.) { float d_ = distance(vrW, cameraPosition) / (vrNear * mix(vrNearLo, 1., smoothstep(2.6, 4.4, vrW.y))); if (d_ < 1. && smoothstep(.62, 1., d_) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + vrGrain) + .001) discard; }\n' : ''}  vr_main_();
 ${o.cut ? `  float e_ = min(vrWin.x - abs(vrP.x), vrP.z > 0. ? (vrWin.y - vrP.z) * 3.4 : (vrWin.y + vrP.z)${o.add ? ' * .45' : ' + 9. * vrHaze.w'}); e_ = smoothstep(0., vrWin.w, e_); e_ *= e_ * (3. - 2. * e_);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, vrHaze.rgb, vrHaze.w * ${o.add ? '0.' : 'smoothstep(-vrWin.y + .20, -vrWin.y + .01, vrP.z)'});` : ''}
 ${VR_LAMP(o) ? VR_LAMPED : ''}
@@ -512,7 +513,7 @@ VR.place = (g, v, dt, scene) => {
     const by = g.first && g.first.by, P = by && (by[g.G.mode] || vw.part || by.play) || VR.plainEyes; if (P !== vw.part) { if (vw.part && vw.part.leave) vw.part.leave(); vw.part = P; o.yaw = 0; o.s = 1; o.turn = 1; o.move = o.dim = o.hurt = 0; if (P.enter) P.enter(); vw.y = null; }
     const same = P === knock.of; knock.of = P; o.cut = 0; P.pose(o, dt, g); softStep(o, dt, cut || o.cut || !same || g.G.mode !== 'play'); /* on foot only: in the sleigh the bench has to stay under him */ if (o.cut) { vw.veil = Math.max(vw.veil, 1); } S = o.s; yaw = o.yaw + VR.turn; const c = Math.cos(yaw), s = Math.sin(yaw); rig.position.set(o.x - knock.x - S * (h0.x * c + h0.z * s), o.y - S * h0.y, o.z - knock.z - S * (-h0.x * s + h0.z * c)); VR.u.vrHero.value.w = 0; if (g.bits) softBits(g.bits); for (const h of hand3) if (h.grp.parent !== scene) scene.add(h.grp);
   } else {
-    const q = vw.g = vw.g || { x: 0, y: 0, z: 0, yaw: 0, s: 5 }; q.x = v.x; q.y = v.y; q.z = v.z; q.yaw = v.yaw; q.s = v.s * .28; q.up = VR.godEye; q.off = .55; q.near = .9; if (g.first && g.first.god) g.first.god(q, dt); S = q.s * vw.zoom; if (!cut && !v.snap) S = seen.s + (S - seen.s) * (1 - Math.exp(-dt * 2.4)); vw.y = vw.y === null || cut || v.snap ? q.y : vw.y + (q.y - vw.y) * (1 - Math.exp(-dt * 3)); yaw = q.yaw + VR.turn; /* the hero a step ahead of him, not under his nose */ rig.position.set(q.x + S * q.off * Math.sin(yaw), vw.y + S * (q.up - h0.y), q.z + S * q.off * Math.cos(yaw)); o.move = o.hurt = 0; o.dim = v.dim || 0; VR.u.vrNear.value = q.near * S; VR.u.vrGrain.value = [0, .5, .25, .75][VR.frameN & 3];
+    const q = vw.g = vw.g || { x: 0, y: 0, z: 0, yaw: 0, s: 5 }; q.x = v.x; q.y = v.y; q.z = v.z; q.yaw = v.yaw; q.s = v.s * .28; q.up = VR.godEye; q.off = .55; q.near = .9; q.lo = .5; if (g.first && g.first.god) g.first.god(q, dt); S = q.s * vw.zoom; if (!cut && !v.snap) S = seen.s + (S - seen.s) * (1 - Math.exp(-dt * 2.4)); vw.y = vw.y === null || cut || v.snap ? q.y : vw.y + (q.y - vw.y) * (1 - Math.exp(-dt * 3)); yaw = q.yaw + VR.turn; /* the hero a step ahead of him, not under his nose */ rig.position.set(q.x + S * q.off * Math.sin(yaw), vw.y + S * (q.up - h0.y), q.z + S * q.off * Math.cos(yaw)); o.move = o.hurt = 0; o.dim = v.dim || 0; VR.u.vrNear.value = q.near * S; VR.u.vrNearLo.value = q.lo; VR.u.vrGrain.value = [0, .5, .25, .75][VR.frameN & 3];
   }
   seen.s = S; seen.yaw = yaw; seen.x = rig.position.x; seen.y = rig.position.y; seen.z = rig.position.z; seen.dim = 1; return S;
 };
@@ -942,18 +943,18 @@ VR.firs = (() => {
       for (let e = 0; e < S.length; e++) { const { A, n: N, h } = S[e]; for (let i = 0; i < N; i++) { const j = i * 16, k = Math.hypot(A[j + 4], A[j + 5], A[j + 6]) * h; if (k < .004) continue; const x = A[j + 12], y = A[j + 13], z = A[j + 14], r = 3.4 * k; if (seen && !seen(x, z, r)) continue; const ex = x - eye.x, ez = z - eye.z; if (dir) { const ey = y + 2.9 * k - eye.y, D = Math.sqrt(ex * ex + ey * ey + ez * ez); if (D > r * 1.6 && (ex * dir.x + ey * dir.y + ez * dir.z) / D < .22 - r / D) continue; /* 77 degrees and its own width */ }
           const dy = Math.max(eye.y - y - 4.35 * k, 0); key[n] = Math.sqrt(ex * ex + ez * ez + dy * dy); src[n] = e; no[n] = i; idx[n] = n; n++; } }
       const Q = idx.subarray(0, n); Q.sort((a, b) => key[a] - key[b]); for (const C of L) C.n = 0;
-      { const B = this.E0 || (this.E0 = E.clone()), size = u => { const q = S[src[u]], j = no[u] * 16; return key[u] / (Math.hypot(q.A[j + 4], q.A[j + 5], q.A[j + 6]) * q.h); }, m0 = this.max[0], m1 = this.max[1]; let f = 1; for (let g = 0; g < 9; g++) { let a = 0, b = 0; for (let u = 0; u < n && u < 160; u++) { const d = size(Q[u]); if (d < B.y * f) a++; if (d < B.w * f) b++; } if (a <= m0 && b <= m1) break; f *= .92; } E.copy(B).multiplyScalar(f); edge[0] = E.x; edge[1] = E.y; edge[2] = E.z; edge[3] = E.w; }
+      { const B = this.E0 || (this.E0 = E.clone()), size = u => { const q = S[src[u]], j = no[u] * 16; return key[u] / (Math.hypot(q.A[j + 4], q.A[j + 5], q.A[j + 6]) * q.h); }, m0 = this.max[0], m1 = this.max[1]; let f = 1; for (let g = 0; g < 9; g++) { let a = 0, b = 0; for (let u = 0; u < n && u < 160; u++) { const d = size(Q[u]); if (d < B.y * f) a++; if (d < B.w * f && !S[src[Q[u]]].dress) b++; } if (a <= m0 && b <= m1) break; f *= .92; } E.copy(B).multiplyScalar(f); edge[0] = E.x; edge[1] = E.y; edge[2] = E.z; edge[3] = E.w; }
       for (let u = 0; u < n; u++) { const t = Q[u], q = S[src[t]], i = no[t], A = q.A, j = i * 16, k = Math.hypot(A[j + 4], A[j + 5], A[j + 6]) * q.h, d = key[t] / k, m = .85 / k, tr = q.at && q.at(i), X = tr ? tr.x : A[j + 12], Z = tr ? tr.z : A[j + 14], no1 = Math.sin(X * 12.9898 + Z * 78.233) * 43758.5; /* its number comes from where it was planted: a falling tree must not change its boughs */
-        for (let l = 0; l <= last; l++) { if ((l && d < edge[l * 2 - 2] - m) || (l < last && d > edge[l * 2 + 1] + m)) continue; const C = L[l]; if (C.n >= C.max) continue; const B = C.m.array, v = C.n * 16, a = C.a.array, b = C.n * 4; for (let f = 0; f < 3; f++) { B[v + f] = A[j + f] * q.w; B[v + 4 + f] = A[j + 4 + f] * q.h; B[v + 8 + f] = A[j + 8 + f] * q.w; B[v + 12 + f] = A[j + 12 + f]; } B[v + 3] = B[v + 7] = B[v + 11] = 0; B[v + 15] = 1; a[b] = no1 - Math.floor(no1); a[b + 1] = q.vary; a[b + 2] = tr ? tr.vkShed || 0 : 0; a[b + 3] = q.dress || 0; C.n++; } }
+        for (let l = 0; l <= last; l++) { if ((l && d < edge[l * 2 - 2] - m) || (l < last && d > edge[l * 2 + 1] + m && !(l === 1 && q.dress)) || (l > 1 && q.dress)) continue; const C = L[l]; if (C.n >= C.max) continue; const B = C.m.array, v = C.n * 16, a = C.a.array, b = C.n * 4; for (let f = 0; f < 3; f++) { B[v + f] = A[j + f] * q.w; B[v + 4 + f] = A[j + 4 + f] * q.h; B[v + 8 + f] = A[j + 8 + f] * q.w; B[v + 12 + f] = A[j + 12 + f]; } B[v + 3] = B[v + 7] = B[v + 11] = 0; B[v + 15] = 1; a[b] = no1 - Math.floor(no1); a[b + 1] = q.vary; a[b + 2] = tr ? tr.vkShed || 0 : 0; a[b + 3] = q.dress || 0; C.n++; } }
       for (const C of L) this.send(C);
     }
     send(C) { for (const m of C.all) { m.count = C.n; m.visible = C.n > 0; } if (C.n) for (const A of [C.m, C.a]) { A.clearUpdateRanges(); A.addUpdateRange(0, C.n * A.itemSize); A.needsUpdate = true; } }
   }
-  /* the shader's part. aI: its own number, how freely its boughs differ from the shape, how much snow has been shaken off, 1 if it carries candles at its tips (2: and has no far shape).
+  /* the shader's part. aI: its own number, how freely its boughs differ from the shape, how much snow has been shaken off, 1 if it carries candles at its tips (then it has no far shape).
      level: 0 close by .. 3 farthest. near: the name of a number above .5 while things right before the eyes give way. Works on p, a corner in the tree's own space, and N */
   const HEAD = '\n#ifdef USE_INSTANCING\n#define FIR_IM instanceMatrix\n#else\n#define FIR_IM modelMatrix /* a plain mesh: what is felled or thrown, and the warm-up */\n#endif\nattribute vec3 aC; attribute vec4 aB, aD, aI; varying vec3 vDy; varying vec2 vFd; varying float vSn; uniform vec4 uFirE, uFirL; uniform vec2 uFirG;';
-  const bend = (level, o = {}) => { const snow = o.snow || '1.', near = level < 2 && o.near; return `float hb_ = fract(aB.y * 7.31 + aI.x * 13.7), hd_ = fract(hb_ * 5.7); vDy = aD.rgb * aD.rgb * 2.; vSn = aD.a; vec3 fi_ = FIR_IM[3].xyz; float sc_ = length(FIR_IM[1].xyz);
-{ vec3 de_ = uFirE.xyz - fi_; de_.y = max(de_.y - 4.35 * sc_, 0.); float ds_ = length(de_) / max(sc_, .001), all_ = step(aI.w, 1.5); vec3 md_ = (vec3(uFirL.x, uFirL.z, uFirG.x) + vec3(uFirL.y, uFirL.w, uFirG.y)) * .5;
+  const bend = (level, o = {}) => { const snow = o.snow || '1.', near = level < 2 && o.near, sheet = level > 1 && !o.cushions; return `float hb_ = fract(aB.y * 7.31 + aI.x * 13.7), hd_ = fract(hb_ * 5.7); vDy = aD.rgb * aD.rgb * 2.; vSn = aD.a; vec3 fi_ = FIR_IM[3].xyz; float sc_ = length(FIR_IM[1].xyz);
+{ vec3 de_ = uFirE.xyz - fi_; de_.y = max(de_.y - 4.35 * sc_, 0.); float ds_ = length(de_) / max(sc_, .001), all_ = step(aI.w, .5); vec3 md_ = (vec3(uFirL.x, uFirL.z, uFirG.x) + vec3(uFirL.y, uFirL.w, uFirG.y)) * .5;
 /* close by, bough after bough changes over, each quickly. Further off grain after grain. The finer one stays until the plainer one is there, so no hole opens */
 ${level < 2 ? 'float b_ = clamp((clamp((ds_ - uFirL.x) / (uFirL.y - uFirL.x), 0., 1.) - hd_ * .85) / .15, 0., 1.);' : ''} vFd = ${['vec2(smoothstep(.5, 1., b_), 1.)', 'vec2(clamp((clamp((ds_ - md_.y) / (uFirL.w - md_.y), 0., 1.) - hd_ * .85) / .15, 0., 1.) * all_, smoothstep(0., .5, b_))', 'vec2(smoothstep(md_.z, uFirG.y, ds_), smoothstep(uFirL.z, md_.y, ds_))', 'vec2(0., smoothstep(uFirG.x, md_.z, ds_))'][level]}; 
 #ifndef USE_INSTANCING
@@ -964,7 +965,7 @@ vFd = vec2(0., 1.);
 #define FIR_BEND(q) q.xz = mt_ * q.xz; q.y = aB.x + (q.y - aB.x) * mix(1., ln_, .7) + dot(q.xz, q.xz) * up_;
 FIR_BEND(p)
 vec3 cc_ = aC; FIR_BEND(cc_) float of_ = smoothstep(hd_ * .86, hd_ * .86 + .14, aI.z), g_ = ${o.snow ? `smoothstep(aB.z, aB.z + .62, ${snow} * 1.06)` : '1.'} * (1. - min(aI.w, 1.) * smoothstep(.80, .90, aB.w)) * (1. - smoothstep(.75, 1., of_));
-${level > 1 ? 'vSn *= g_; p = mix(cc_, p, g_); }' : `if (vSn > .5) { g_ = (g_ - .10) / .90; if (g_ < .02) p = cc_; else { vec3 d_ = p - cc_; p = cc_ + d_ * vec3(pow(g_, .6), g_, pow(g_, .6)); p.y -= of_ * of_ * 1.5; } }
+${sheet ? 'vSn *= g_; p = mix(cc_, p, g_); }' : `if (vSn > .5) { g_ = (g_ - .10) / .90; if (g_ < .02) p = cc_; else { vec3 d_ = p - cc_; p = cc_ + d_ * vec3(pow(g_, .6), g_, pow(g_, .6)); p.y -= of_ * of_ * 1.5; } }
 ${near && !level ? `/* a bough that points at his face ends an arm's length before it: it is shorter, never cut open. So he can stand at the trunk. The dark inside goes back to the trunk as well */ if (${near} > .5) { vec3 m0_ = FIR_IM[0].xyz, m1_ = FIR_IM[1].xyz, m2_ = FIR_IM[2].xyz, e_ = cameraPosition - fi_; e_ = vec3(dot(m0_, e_) / dot(m0_, m0_), dot(m1_, e_) / dot(m1_, m1_), dot(m2_, e_) / dot(m2_, m2_)); float D_ = length(e_.xz) + .001, q_;
 if (aB.z < -.5) q_ = smoothstep(1.2, 2.1, D_ * sc_); else { float az_ = aB.y * 6.2831853; vec2 dr_ = mt_ * vec2(cos(az_), sin(az_)) / ln_; float s_ = dot(e_.xz, dr_), of2_ = length(vec2(e_.x * dr_.y - e_.z * dr_.x, e_.y - aB.x + .12 + .22 * max(s_, 0.))), R_ = .88 / sc_, L_ = 5.8 * mix(.36, .06, pow(clamp(aB.x / 5.8 * 1.325 - .265, 0., 1.), .86)) * ln_;
 q_ = mix(clamp((s_ - sqrt(max(R_ * R_ - of2_ * of2_, 0.))) / L_, 0., 1.), 1., max(smoothstep(R_ * .98, R_ * 1.22, of2_), 1. - smoothstep(.12, .45, s_ / D_))); }
