@@ -4,6 +4,8 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) 
 const fr = Math.fround, fract = x => x - Math.floor(x), DEG = Math.PI / 180;
 const lin = (r, g, b) => new THREE.Vector3(Math.pow(r / 255, 2.2), Math.pow(g / 255, 2.2), Math.pow(b / 255, 2.2));   /* a colour picked by eye, as the light sees it */
 const W = BL.world = {};
+/* a headset with no PC behind it draws with a chip that has about a twentieth of what a desk machine's has. For it there are fewer and plainer things, and plainer shaders */
+const SOLO = (BL.q.get('q') || (/Quest|OculusBrowser|Pico|Wolvic/i.test(navigator.userAgent) ? 'solo' : '')) === 'solo';
 BL.breath = () => new Promise(r => setTimeout(r, 0));          /* long preparations pause here, or a headset's browser says the page is not responding */
 
 async function pixels(url) {

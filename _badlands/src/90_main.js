@@ -2,8 +2,9 @@
 BL.stamp = '%STAMP%'; BL.far = 40000; BL.stages = BL.stages || []; BL.drawn = { calls: 0, tris: 0 }; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
 /* What each machine is asked to carry. ?q=low|mid|high forces one, ?scale= sets the sharpness in a headset */
 BL.pickTier = () => {
-  const ua = navigator.userAgent, quest = /Quest|OculusBrowser|Pico|Wolvic/i.test(ua), phone = /Android|iPhone|iPad/i.test(ua) && !quest, id = BL.q.get('q') || (quest ? 'mid' : phone ? 'low' : 'high');
-  const t = { low: { fine: 2, sheet: 512, n: 64, cell: .125, levels: 12, skin: 512, puff: 48, dome: 512, hill: 4, cast: 1024, blades: 14, grass: .25, trees: 4000, treeRange: 900, scale: 1, fov: 1, ratio: 1 },
+  const ua = navigator.userAgent, quest = /Quest|OculusBrowser|Pico|Wolvic/i.test(ua), phone = /Android|iPhone|iPad/i.test(ua) && !quest, id = BL.q.get('q') || (quest ? 'solo' : phone ? 'low' : 'high');
+  /* solo: a headset with no PC behind it. Its chip has about a twentieth of what a desk machine's has, for two eyes, 72 times a second */
+  const t = { solo: { fine: 2, sheet: 512, n: 56, cell: .25, levels: 12, skin: 512, puff: 48, dome: 512, hill: 4, cast: 512, blades: 18, grass: .1, trees: 5200, treeRange: 1150, scale: .8, fov: 1, ratio: 1 }, low: { fine: 2, sheet: 512, n: 64, cell: .125, levels: 12, skin: 512, puff: 48, dome: 512, hill: 4, cast: 1024, blades: 14, grass: .25, trees: 4000, treeRange: 900, scale: 1, fov: 1, ratio: 1 },
     mid: { fine: 2, sheet: 1024, n: 96, cell: .125, levels: 12, skin: 1024, puff: 64, dome: 1024, hill: 2, cast: 1024, blades: 20, grass: .45, trees: 11000, treeRange: 1200, scale: 1, fov: .6, ratio: 1 },
     high: { fine: 4, sheet: 2048, n: 256, cell: .0625, levels: 13, skin: 1024, puff: 96, dome: 2048, hill: 1, cast: 2048, blades: 48, grass: 1, trees: 26000, treeRange: 2600, scale: 1, fov: 0, ratio: 1.5 } }[id] || {}; t.id = id; if (BL.q.get('scale')) t.scale = +BL.q.get('scale'); return t;
 };
@@ -72,7 +73,7 @@ BL.tick = (dt, xf = null) => {
   BL.input(); BL.commands(dt); BL.playerStep(dt, xh); BL.skyStep(dt); U.uCamP.value.copy(eyeP);
   BL.groundStep(eyeP); for (const f of BL.steps) f(dt); BL.signStep(dt);
   /* what the chip draws for itself comes before the eyes, never between them */
-  const anew = BL.anew; BL.anew = false; BL.chipOn(); press.begin(); BL.skyPress(); BL.hillStep(anew || sky.rush > 0); BL.cloudStep(dt, false); BL.sheetStep(eyeP, anew); press.end(eyeRT); BL.castStep(r, eyeP, eyeRT, anew); BL.kick();
+  const anew = BL.anew; BL.anew = false; BL.chipOn(); press.begin(); const turn = SOLO && !anew && !sky.rush ? BL.frameN % 4 : -1; if (turn < 0 || turn === 2) { BL.skyPress(); BL.hillStep(anew || sky.rush > 0); } if (turn < 0 || turn === 1 || turn === 3) BL.sheetStep(eyeP, anew); if (turn <= 0) BL.cloudStep(turn < 0 ? dt : dt * 4, false); press.end(eyeRT); BL.castStep(r, eyeP, eyeRT, anew); BL.kick();
   BL.eyes(); if (r.xr.isPresenting) { const A = r.xr.getCamera(); r.xr.updateCamera(cam); r.xr.cameraAutoUpdate = false; try { BL.headDraw(A, eyeRT, () => r.render(BL.scene, cam)); } finally { r.xr.cameraAutoUpdate = true; } } else r.render(BL.scene, cam);
   BL.chipOff(); BL.drawn.calls = r.info.render.calls; BL.drawn.tris = r.info.render.triangles;
   BL.stats(dt, xf); inp.hit = {}; if (BL.now - keptAt > 5) { keptAt = BL.now; BL.keep(); }
