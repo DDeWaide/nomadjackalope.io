@@ -71,7 +71,7 @@ function pixels(g, w, h, fn) {
 const wrapDraw = (w, h, x, y, r, fn) => { for (const ox of [0, -w, w]) for (const oy of [0, -h, h]) if (x + ox > -r && x + ox < w + r && y + oy > -r && y + oy < h + r) fn(x + ox, y + oy); };
 
 const TX = {};
-async function makeTextures() {
+async function makeTextures() { await VR.noiseFirst(fbmTile);
   await VR.breath(); TX.noise = canvasTex(256, 256, (g, w, h) => pixels(g, w, h, (x, y) => [hash2(x, y) * 255, fbmTile(x, y, 8) * 255, fbmTile(x + 91, y + 37, 16) * 255, 255]), { data: true });
   await VR.breath(); TX.wood = canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = grey(205); g.fillRect(0, 0, w, h);

@@ -27,11 +27,12 @@ A web game goes in as a packaged web app that starts straight into VR. The tool 
 | Needed | State |
 | --- | --- |
 | 72 Hz, at least 60 pictures a second, on the headset itself | counts are inside the plan, not measured on a headset |
-| Head-tracked picture or a loading sign within 4 seconds | open: the page opens flat and loads there. A package starts in VR, so the parlour with its "packing" sign has to come first and *Enter VR* has to happen by itself |
+| Head-tracked picture or a loading sign within 4 seconds | prepared, never seen on a headset. A package starts in VR: the browser says `sessiongranted`, and the page goes in by itself as soon as the parlour stands; what is still being packed says so on its lid (`src/80_page.js`). In an emulated Quest he stood in the parlour after 1.7 s, on a fast machine |
 | Pauses when the headset comes off or the system menu opens | done: `visibilitychange` of the session pauses the game |
 | Hands and controllers hidden and ignored while the menu is open | open: check on a headset |
 | Reset of the forward direction | done: the headset's own reset, and *Set me straight* in the pause menu |
-| No dead ends, no lost progress | Fliegenpilz saves by itself. **Open:** Krampusnacht forgets a night that is broken off |
+| No dead ends, no lost progress | done. Fliegenpilz saves by itself. Krampusnacht keeps a night that is broken off (the hour, his strength, which children are in the sack) and asks: *Go on with the night* or *A new night* |
+| The page keeps answering while it loads | done as far as a test machine can tell, see "Opening the page" |
 | Web app manifest at the final address: name, icons 192 and 512, start address, scope | open |
 | `/.well-known/assetlinks.json` with the fingerprint of the signing key | open; without it an immersive package does not start |
 | Signed package, own package name, version number that goes up | open; the key has to be kept safe, every later version needs the same one |
@@ -43,8 +44,26 @@ A web game goes in as a packaged web app that starts straight into VR. The tool 
 | Developer account and organization, app page, release channel for testers | open, Damon's own |
 | Credits for the instruments (VSCO 2 CE and FluidR3) and both warnings inside the app | done, on the front page; the VR rooms need them too, because a package never shows the front page |
 
-Order that saves work: numbers from a real headset, then Fliegenpilz alone as a test package in a private channel, then the store.
+Order that saves work: numbers from a real headset (open the page there without a PC, play both boxes, then the minute record with the left stick), then Fliegenpilz alone as a test package in a private channel, then the store.
+
+## Opening the page
+
+An early build made the headset say "this page isn't responding". On tier `mid` the work now comes in short helpings, with a breath for the browser between them (`src/51_alone.js`, `src/kn/zz_alone.js`, `src/fp/zz_alone.js`, `slowly()` in `build.py`).
+
+| Tier `mid`, no chip, at full speed / slowed down five times | Before | Now |
+| --- | --- | --- |
+| Longest stretch in which the page does not answer | 0.9 s / 5.3 s | 0.1 s / 0.7 s |
+| Such stretches over 0.15 s | 13 / 54 | 0 / 30 |
+| He may go in after | 15 s / 48 s, both boxes | 3.9 s / 13 s, the first box |
+| Both boxes are packed after | 15 s / 48 s | 13 s / 40 s |
+| Numbers the page keeps (arrays) | 93 MB | 57 MB |
+| Pictures and shapes on the chip | 462 MB | 443 MB |
+
+These come from a test machine, not from a headset. The first four lines count only the page's own work, with a chip put in its place that does nothing; slowed down five times is a guess at a Quest 3. The last two lines were counted with a chip made of software. How long a headset's own chip takes over the shaders at the first visit, nobody knows yet: they are sent all together and waited for beside the page, or one by one where the browser cannot tell when they are done. `FAKE=1 python3 _vr/test/alone.py OUT.json 'q=mid' 5` measures it again.
+
+- **The box he wants comes first.** With that one packed he may go in; the page asks *Which box shall be opened first?* and remembers it. The other one is packed while he looks at the page or stands before the doors. While he plays its packing waits, because its helpings are longer than the 3 ms a picture that would go unseen.
+- What the evening's work added for a PC (animals, firs under snow, the houses' yards, clouds, children who peep, fire with depth, gloves, snowballs) is not even made on a headset of its own.
 
 ## Memory
 
-The pictures are packed on the graphics chip as they arrive (ASTC on a headset), a quarter of the memory. See `PROGRESS.md`, "Measured".
+The pictures are packed on the graphics chip as they arrive (ASTC on a headset), a quarter of the memory. On tier `mid` the page also gives back its own copy of every shape and painted picture that lies on the chip and never changes (`VR.lean` in `src/51_alone.js`; `?lean=0` keeps them, `?lean=trap` lists who still asks for them). How much a headset's browser allows before it closes a page is written down nowhere; less is safer. See also `PROGRESS.md`, "Measured".

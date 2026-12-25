@@ -37,7 +37,7 @@ const lampMesh = () => {
 /* the light in the air round it, and a breath of it on the four panes */
 const lampGlow = () => { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: lamp.u, vertexShader: 'varying vec2 vU; void main(){ vU = position.xy; vec4 c = viewMatrix * modelMatrix * vec4(0., 0., 0., 1.); float s = length(modelMatrix[1].xyz); vec2 u = (viewMatrix * modelMatrix[1]).xy / s; c.xy += position.xy * .19 * s; c.z += (.010 - .34 * max(dot(position.xy, u), 0.)) * s; /* its upper part leans back, behind the roof */ gl_Position = projectionMatrix * c; }', fragmentShader: 'varying vec2 vU; uniform float uK; void main(){ float d = length(vU); float a = pow(max(1. - d, 0.), 3.) * .62 + exp(-d * d * 130.) * .85; gl_FragColor = vec4(mix(vec3(1., .52, .18), vec3(1., .80, .48), exp(-d * d * 240.)) * a * uK, 1.); }' }); m.userData.vr = false; const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 12, 12), m); o.position.y = LAMP_FLAME - .017; o.name = 'lantern glow'; o.frustumCulled = false; o.renderOrder = 64.5; return o; };
 
-lamp.g.matrixAutoUpdate = false; lamp.g.visible = false; lamp.g.name = 'lamp'; rigS.add(lamp.g); lamp.g.add(lampMesh(), lampGlow());
+lamp.g.matrixAutoUpdate = false; lamp.g.visible = false; lamp.g.name = 'lamp'; rigS.add(lamp.g); if (VR.pickTier().id === 'high') lamp.g.add(lampMesh(), lampGlow());   /* a headset on its own never sees it (51_alone.js) */
 
 const _l1 = new V3(), _l2 = new V3(), _l3 = new V3(), _lq = new Q4(), DOWN = new V3(0, -1, 0);
 /* how strongly it lights: a game may say (first.lamp()), by night all of it */
