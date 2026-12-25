@@ -17,3 +17,5 @@ The player's room is a stiff frame (`rigS`, metres). Only its place, turn and sc
 `VR.me` = `eye look flat yaw tilt` (tilt: how far the head is above or below its first height, metres). `VR.wide` widens the culls. Tests without a headset: `VR.setPersp('first', true)`, `flatLook.yaw`, `flatLook.pitch`, `flatHand[0|1]`.
 
 What a view needs beyond the game's own things is made before play and drawn once while the title still says "packing": push a function into `first.early`. It gets the name of the place (`wood sky` or `out in`), makes what is missing and returns the meshes that are not in that scene yet. They are taken out of the scene again afterwards.
+
+Sound: in the two open views everything is heard from its place (`_vr/src/49_ears.js`, and `zz_ears.js` in both games). `VR.soundAt(x, y, z, opts)` gives a place in the world to connect a sound to, or null; `VR.airOf(id).wind` says how hard it blows this moment, so that things can sway with the gust he hears.
