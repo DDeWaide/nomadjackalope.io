@@ -1854,10 +1854,29 @@ const vkFirst = { early: [] };
       const head = loft([[0, 0, -.075, .021, .034], [0, 0, -.070, .028, .040], [0, 0, -.03, .031, .042], [0, 0, .01, .031, .044], [0, -.001, .05, .021, .048], [0, -.003, .09, .0145, .062], [0, -.008, .125, .010, .083], [0, -.013, .15, .0066, .099], [0, -.016, .168, .0036, .110], [0, -.017, .177, .0008, .114]], 22);
       b.add('metal', head, mat4(0, .58, .008), 0xffffff, { exact: 1, tint: (x, y, z) => { const e = sstep(.118, .150, z), k = .22 + vnoise(y * 60 + 9, z * 26 + 4) * .13, s = mix(k, .92 + vnoise(y * 220, z * 14) * .16, e); return [s * mix(.92, 1, e), s * mix(.96, 1, e), s * 1.04]; } }); b.add('metal', cyl(.004, .004, .05, 6), mat4(0, .627, .004, .3, 0, 0), 0x9aa2a8);
       axeG = new T.Group(); axeG.userData.vkR = -1; axeG.matrixAutoUpdate = false; for (const k in b.b) { const o = put(b.geo(k), M[k]); o.matrixAutoUpdate = true; axeG.add(o); } b.b = {}; }
-    beard = put(man.n.beard.children[0].geometry, M.hair);
+    { const g = loft([[0, .05, -.035, .10, .012], [0, .02, .005, .150, .055], [0, -.05, .05, .165, .10], [0, -.14, .085, .152, .11], [0, -.25, .11, .122, .092], [0, -.36, .112, .078, .058], [0, -.45, .095, .02, .018]], 30), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = 1 + (Math.sin(x * 62 + Math.sin(y * 21) * 1.6) * .06 + Math.sin(x * 131 + y * 17) * .03) * sstep(.05, -.08, y); p.setXYZ(i, x * q, y + Math.sin(x * 90) * .012 * sstep(-.2, -.45, y), .05 + (z - .05) * (q * 1.02)); } g.computeVertexNormals(); beard = put(white(g), M.hair); }
     /* more firs behind the last ones: from inside, the world must not end with the flat game's ring of trees */
     woods = forest.sets.giant.map(src => { const n = VR.tier.id === 'low' ? 60 : 110, m = new T.InstancedMesh(src.geometry, src.material, n); for (let i = 0; i < n; i++) { const a = i / n * TAU + (rnd(i) - .5) * .05, r = [47, 51.5, 56][i % 3] + (rnd(i + 200) - .5) * 2.4, x = Math.cos(a) * r, z = Math.sin(a) * r; m.setMatrixAt(i, mat4(x, groundH(x, z) - .1, z, 0, rnd(i + 400) * TAU, 0, .85 + rnd(i + 600) * .5)); } m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.userData.vkR = -1; m.name = 'far firs'; return m; });
-    seed = keep;
+    for (const k of ['sprA', 'sprB', 'birchA', 'birchB', 'keep', 'giant']) bole(k); seed = keep;
+  }
+
+  /* --- trunks: the flat game's have seven or eight sides, which shows from an arm's length. The ones close to him get a round, knotty shell --- */
+  const boles = [];
+  function bole(k) {
+    const birch_ = k[0] === 'b', src = forest.sets[k].find(m => m.material === (birch_ ? M.birch : M.bark)); if (!src) return; const P = src.geometry.attributes.position, ring = []; 
+    if (birch_) for (let i = 0; i <= 10; i++) { let x = 0, y = 0, z = 0; for (let j = 0; j < 7; j++) { x += P.getX(i * 8 + j) / 7; y += P.getY(i * 8 + j) / 7; z += P.getZ(i * 8 + j) / 7; } ring.push([x, y, z, Math.hypot(P.getX(i * 8) - x, P.getY(i * 8) - y, P.getZ(i * 8) - z)]); }
+    else { const q = o => { let x = 0, z = 0; for (let j = 0; j < 8; j++) { x += P.getX(o + j) / 8; z += P.getZ(o + j) / 8; } return [x, P.getY(o), z, Math.hypot(P.getX(o) - x, P.getZ(o) - z)]; }; ring.push(q(9), q(0)); }
+    const top = Math.min(3.4, ring[ring.length - 1][1] * .7), n = 34, seg = 28, p = [], uv = [], c = [], ix = [], sc = birch_ ? .42 : .5, r0 = ring[0][3], off = k.charCodeAt(k.length - 1) * 1.7;
+    for (let i = 0; i <= n; i++) { const y = -.06 + (top + .06) * i / n; let j = 0; while (j < ring.length - 2 && ring[j + 1][1] < y) j++; const A = ring[j], B = ring[j + 1], f = clamp((y - A[1]) / (B[1] - A[1])), x = mix(A[0], B[0], f), z = mix(A[2], B[2], f), r = mix(A[3], B[3], f) * mix(1.075, .97, sstep(top - .35, top, y));
+      for (let s = 0; s <= seg; s++) { const a = s / seg * TAU, ca = Math.cos(a), sa = Math.sin(a), foot = Math.pow(clamp(1 - y / .42), 2), lump = (vnoise(ca * 1.6 + off, sa * 1.6 + y * 1.4) - .5) * .10 + (vnoise(ca * 5 + off, sa * 5 + y * 3) - .5) * (birch_ ? .035 : .10), R_ = r * (1 + lump * sstep(top, top - .4, y) + foot * (.34 + .30 * Math.sin(a * 5 + off))); p.push(x + ca * R_, y, z + sa * R_); uv.push((1 - Math.abs(2 * s / seg - 1)) * Math.PI * r0 * sc * 1.05 + .13, y * sc + .3); const d = birch_ ? sstep(.5, .02, y + lump * 2) : 0; c.push(birch_ ? mix(1, .22, d) : .23, birch_ ? mix(1, .15, d) : .12, birch_ ? mix(1, .11, d) : .055); } }
+    for (let i = 0; i < n; i++) for (let s = 0; s < seg; s++) { const a = i * (seg + 1) + s, b = a + seg + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i <= n; i++) { const a = i * (seg + 1), b = a + seg, x = N.getX(a) + N.getX(b), y = N.getY(a) + N.getY(b), z = N.getZ(a) + N.getZ(b), l = Math.hypot(x, y, z) || 1; N.setXYZ(a, x / l, y / l, z / l); N.setXYZ(b, x / l, y / l, z / l); }
+    const m = new T.InstancedMesh(g, src.material, 8); m.count = 0; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.userData.vkR = -1; m.name = 'trunk'; boles.push({ m, src, on: [] });
+  }
+  let boleT = 0;
+  function trunks() { /* which ones: looked up four times a second. Where they stand: every frame, for they shake and fall */
+    if (--boleT < 0) { boleT = 18; for (const b of boles) { const A = b.src.instanceMatrix.array; b.on.length = 0; for (let i = 0; i < b.src.count && b.on.length < 8; i++) { const x = A[i * 16 + 12] - K.x, z = A[i * 16 + 14] - K.z; if (x * x + z * z < 42) b.on.push(i); } } }
+    for (const b of boles) { const A = b.src.instanceMatrix.array, B = b.m.instanceMatrix.array; b.on.forEach((i, j) => { for (let k = 0; k < 16; k++) B[j * 16 + k] = A[i * 16 + k]; }); b.m.count = b.on.length; b.m.visible = b.on.length > 0; b.m.instanceMatrix.needsUpdate = true; }
   }
 
   /* --- his body: without the head and the arms, which are the player's own. The shadow keeps them --- */
@@ -1867,9 +1886,9 @@ const vkFirst = { early: [] };
     for (const m of S.fused) m.skeleton = on ? S.sk : S.full;
   }
   function enter() {
-    if (!arms) make(); S.on = 0; S.act = null; S.real = S.next = S.again = S.away = S.stuck = 0; S.body = K.rot; body(1); for (const A of arms) forest.scene.add(...A.all); forest.scene.add(axeG, beard, ...woods); if (man.n.back !== lap) { S.back = man.n.back; man.n.back = lap; } In.go = In.to = null;
+    if (!arms) make(); S.on = 0; S.act = null; S.real = S.next = S.again = S.away = S.stuck = 0; S.body = K.rot; body(1); for (const A of arms) forest.scene.add(...A.all); forest.scene.add(axeG, beard, ...woods, ...boles.map(b => b.m)); boleT = 0; if (man.n.back !== lap) { S.back = man.n.back; man.n.back = lap; } In.go = In.to = null;
   }
-  function leave() { S.on = 0; body(0); if (arms) { for (const A of arms) A.all.forEach(m => m.removeFromParent()); axeG.removeFromParent(); beard.removeFromParent(); woods.forEach(m => m.removeFromParent()); } if (S.back) { man.n.back = S.back; S.back = null; } In.x = In.z = In.axe = 0; In.creep = false; }
+  function leave() { S.on = 0; body(0); if (arms) { for (const A of arms) A.all.forEach(m => m.removeFromParent()); axeG.removeFromParent(); beard.removeFromParent(); woods.forEach(m => m.removeFromParent()); boles.forEach(b => b.m.removeFromParent()); } if (S.back) { man.n.back = S.back; S.back = null; } In.x = In.z = In.axe = 0; In.creep = false; }
 
   /* --- where his eyes are. A step goes with the stick at once; a pull to a tree or a push from a stone comes softly --- */
   function pose(o, dt) {
@@ -1916,8 +1935,9 @@ const vkFirst = { early: [] };
       a.sh.set(e.x + rx * .205 * a.k - bx * .07, e.y - .27, e.z + rz * .205 * a.k - bz * .07); a1.copy(a.wr).sub(a.sh); let d = a1.length(), L1 = .30, L2 = .285; a1.divideScalar(d || 1); if (d > L1 + L2 - .01) { const k = d / (L1 + L2 - .01); L1 *= k; L2 *= k; } const x = (L1 * L1 - L2 * L2 + d * d) / (2 * Math.max(d, .06)), hh = Math.sqrt(Math.max(.0004, L1 * L1 - x * x)); a2.set(rx * .42 * a.k - bx * .28, -1, rz * .42 * a.k - bz * .28); a2.addScaledVector(a1, -a2.dot(a1)).normalize(); a.el.copy(a.sh).addScaledVector(a1, x).addScaledVector(a2, hh);
       bone(a.fore, a.wr, a.el, .285); a.rib.matrix.copy(a.fore.matrix); a.rib.matrixWorldNeedsUpdate = true; a.fur.matrix.copy(a.fore.matrix); a.fur.matrixWorldNeedsUpdate = true; a.fur.visible = U.uFur.value > .02; bone(a.up, a.el, a.sh, .30);
     }
+    trunks();
     /* the end of his own beard, when he looks down */
-    { const b = man.n.beard.scale; a1.set(e.x - bx * .055, e.y - .19, e.z - bz * .055); q1.setFromAxisAngle(UP, S.body); beard.matrix.compose(a1, q1, b); beard.matrixWorldNeedsUpdate = true; }
+    { const b = man.n.beard.scale; a1.set(e.x + bx * .062, e.y - .205, e.z + bz * .062); q1.setFromAxisAngle(UP, S.body); beard.matrix.compose(a1, q1, a3.set(b.x * .58, b.y * .86, b.z * .62)); beard.matrixWorldNeedsUpdate = true; }
     /* logs lie across the left forearm, level, their ends to left and right */
     { const a = arms[0], y = S.body + Math.PI / 2, k = .74; if (a.hand.visible) a1.copy(a.wr).lerp(a.el, .52); else a1.set(e.x - rx * .3 + bx * .2, e.y - .55, e.z - rz * .3 + bz * .2); a1.y += .165; a1.x += K.vx * dt; a1.z += K.vz * dt; a1.addScaledVector(a2.set(rx, 0, rz), -.10); q1.setFromAxisAngle(UP, y); lap.matrixWorld.compose(a1, q1, a3.set(k, k, k)); }
     /* what he holds: a mushroom goes to his mouth, a present is looked at before it goes into the sack */
