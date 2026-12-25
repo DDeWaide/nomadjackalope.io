@@ -70,7 +70,7 @@ What was done, all of it only on a PC, none of it to be seen:
 | The sky is painted last, the forest floor after what stands on it; the floor's snow is only worked out while there is snow; no shadow is looked up on sides turned from the light | `13_view.js`, `fp/zz_fast.js`, `12_host.js` | a fifth of the card's time in the forest |
 | The eyes are drawn into a picture of their own, which gets smaller when the card is busy, and larger again | `47_size.js` | no missed pictures |
 
-One picture from the start until the card is done, both eyes at the headset's 4128 by 2272, one every 13.9 ms, on the RTX 3090 without a headset (`test/cost.js`). In the headset it takes half as long again:
+One picture from the start until the card is done, both eyes at the headset's 4128 by 2272, one every 13.9 ms, on the RTX 3090 without a headset (`test/cost.js`). In the headset the card needs about 1.4 times as long, because it serves Link as well:
 
 | | At the start of the evening | Now |
 | --- | --- | --- |
