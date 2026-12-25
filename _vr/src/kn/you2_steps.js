@@ -42,5 +42,5 @@ if (vkYou.on) {
   }
 
   { const Q = vkFirst.by.play, e0 = Q.enter, l0 = Q.leave, h0 = Q.hands; Q.enter = () => { e0(); setup(); W.on = 0; birch(1); for (const r of me.rigs) r.show(true); }; Q.leave = () => { l0(); birch(0); for (const s of ['L', 'R']) { const f = kr.arm[s].fore; f.rotation.set(f.rotation.x, 0, 0); } }; Q.hands = (H, dt) => { if (!ready) setup(); h0(H, dt); stand(H, dt); shade(); }; }
-  vkFirst.early.push(w => { if (w === 'out') setup(); return []; });
+  vkFirst.early.push(w => { if (w === 'out') setup(); return []; }); Object.assign(Y, { stand, shade });
 }
