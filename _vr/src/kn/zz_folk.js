@@ -21,4 +21,12 @@
     s = s.replace(/texture2D\(uSh, /g, 'textureLod(uSh, ').replace(/(textureLod\(uSh, c\.xy \+ vec2\(x, y\) \* uShTx \* r)\)/g, '$1, 0.)'); return s;
   };
   const look1 = VkP.look; VkP.look = () => { look1(); for (const m of [VkP.mat, VkP.matTool]) try { m.fragmentShader = real(m.fragmentShader); } catch (e) { console.warn('VR: the villagers keep their old shader:', e.message); } };
+  /* A villager is coat over vest over shirt, and in a crowd one stands behind the other: each point was painted two and three times. So they all go
+     through once without colour first (as the firs do, 12_front.js), and after that only what is in front is painted. Three of them right before
+     his eyes: two milliseconds less */
+  let early = null; const g0 = VkP.grade; VkP.grade = (r, l) => {
+    g0(r, l); if (r.early !== undefined || !VR.frontOn() || !r.m || !r.m.material || r.m.material !== VkP.mat) return; r.early = null; const m = r.m;
+    if (!early || early.of !== VkP.mat) { early = new T.ShaderMaterial({ side: VkP.mat.side, uniforms: VkP.mat.uniforms, vertexShader: VkP.mat.vertexShader, fragmentShader: 'void main() { gl_FragColor = vec4(0., 0., 0., 1.); }', colorWrite: false }); early.of = VkP.mat; early.userData = VkP.mat.userData; early.name = 'folk, first'; }
+    const q = r.early = new T.SkinnedMesh(m.geometry, early); q.bind(m.skeleton, m.bindMatrix); q.bindMode = 'detached'; q.frustumCulled = false; q.boundingSphere = m.boundingSphere; q.matrixAutoUpdate = false; q.castShadow = q.receiveShadow = false; q.renderOrder = -55; q.layers = m.layers; q.name = 'folk, first'; q.userData = { front: true };
+    Object.defineProperty(q, 'geometry', { get: () => m.geometry, set() { }, configurable: true, enumerable: true }); m.add(q); };
 }
