@@ -9,6 +9,6 @@ One WebXR page, `/vr/`, for the browser of a Meta Quest. Both games play as livi
 - `room/`, `krampus/`: Blender and Node scripts that made `vr/room/` and `vr/kn/`. The two title pictures in `vr/cards/` are photographs of the miniatures themselves
 - `test/look.py OUT.png "js"`: the page without a headset, stepped by hand. `test/emu.py OUT.png "js"`: both eyes in an emulated Quest 3. `test/bots.py`: the flat games' own test players, playing through the VR page. `test/pack.py`: the picture packing, checked against another decoder
 
-Useful addresses: `?game=fp` or `?game=kn` skips the doors, `?q=low|mid|high` forces a tier, `?scale=1.4` sets the sharpness, `?room=0` uses the plain chest, `?clip=0` turns off hardware clipping, `?pack=0` leaves the pictures unpacked, `?hz=90` asks for another frame rate, `?warm=0` skips the warm-up.
+Useful addresses: `?view=chest|god|first` starts in that view without asking, `?way=classic|layer` forces how the pictures travel to the headset, `?game=fp` or `?game=kn` skips the doors, `?q=low|mid|high` forces a tier, `?scale=1.4` sets the sharpness, `?room=0` uses the plain chest, `?clip=0` turns off hardware clipping, `?pack=0` leaves the pictures unpacked, `?hz=90` asks for another frame rate, `?warm=0` skips the warm-up.
 
 Every push to a branch other than `main` is served at `https://BRANCH-nj-site.ddewaide.workers.dev/vr/`.
