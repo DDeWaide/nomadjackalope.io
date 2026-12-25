@@ -3034,7 +3034,7 @@ float grain_(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .0
 vec3 moon_(vec3 N) { float md = max(dot(N, uSun), 0.), up = N.y * .5 + .5, m8 = md * md; m8 *= m8; m8 *= m8; return uMoonC * uFl.x * mix(.30 * up + .82 * md * md, .19 * up + .75 * m8, mix(uNight.x, 1., smoothstep(.70, .85, uNight.x))) * mix(1., .62, uNight.x); }
 /* C: its colour, sn: 1 for snow, out_: how far beyond the village's edge */
 vec3 lit_(vec3 P, vec3 N, vec3 C, float sn, float out_, vec3 own) { vec3 to = cameraPosition - P; float far = length(to); vec3 E = to / far; float lamp = uFl.y * (1. - texture2D(uKM, (P.xz - uER.xy) * uER.zw).r); vec4 nv = vknAt(P + N * .12) * lamp;
-  vec3 warm = uHL * vknLit(nv, N) * .92 + own * lamp; { vec3 d = vec3(5.4, .9, 2.8) - P; float r2 = dot(d, d); warm += uHF * uFl.z * 2.6 / (1. + r2 * .42) * clamp(dot(N, d) / sqrt(r2 + .01) * .75 + .25, 0., 1.); }
+  vec3 warm = uHL * vknLit(nv, N) * mix(.92, .74, sn) + own * lamp; { vec3 d = vec3(5.4, .9, 2.8) - P; float r2 = dot(d, d); warm += uHF * uFl.z * 2.6 / (1. + r2 * .42) * clamp(dot(N, d) / sqrt(r2 + .01) * .75 + .25, 0., 1.); }
   for (int i = 0; i < 4; i++) { vec3 d = uPL[i].xyz - P; float r2 = dot(d, d); warm += uHF * uPL[i].w * .8 / (1. + r2 * .9) * clamp(dot(N, d) / sqrt(r2 + .001) * .7 + .3, 0., 1.); }
   vec3 c = C * moon_(N) + vknSnow(C * warm, sn); c += sn * vec3(.35, .5, .85) * uMoonC * pow(1. - max(dot(N, E), 0.), 4.) * .016;
   float f = 1. - exp(-max(out_, 0.) * .024) * mix(1., mix(1., exp(-far * .021), .75), uNight.x); return mix(c, uFoot * mix(1.05, 1., smoothstep(0., 9., out_)) + uHL * nv.w * .035, f); }
@@ -3054,7 +3054,7 @@ void main(){ vec3 p = position; int id = int(aB.x + .5); vDy = aD.rgb * aD.rgb *
   float d_ = distance(aC, uFirE.xyz), k_ = ${near === 2 ? '1. - smoothstep(3.6, 5.0, d_)' : 'vSn > .5 || aB.z < .5 ? 1. : smoothstep(3.4, 4.8, d_)'}; p = mix(aC, p, k_); ${near === 2 ? 'if (k_ < .01) { gl_Position = vec4(0., 0., -9., 1.); return; }' : ''}
   if (vSn > .5 && id == ${GREAT}) { float o_ = smoothstep(aB.y * .9, aB.y * .9 + .1, uShed.x); if (o_ > 0.) { p = mix(p, aC, smoothstep(.55, 1., o_)); p.y -= o_ * o_ * 2.2; } }
   if (top) { float a = uTop.y, c = cos(a), s = sin(a); p.xy = vec2(uTop.z + (p.x - uTop.z) * c + p.y * s, -(p.x - uTop.z) * s + p.y * c); p.y = max(p.y, .02) * uTop.w; } else p.x += st.z * clamp(p.y * .8, .3, 2.2);
-  vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`, `varying vec3 vDy; varying float vSn; varying highp vec3 vP; varying vec3 vN; varying vec2 vNu; varying float vOu; varying vec4 vL; uniform sampler2D uFirT, uFirB; ${LIT} void main(){ float a_ = 1.; vec3 N = normalize(vN), C; ${body} vec3 own = vL.rgb * vL.a * vL.a * mix(.55, .80, vSn); gl_FragColor = vec4(lit_(vP, N, C, vSn, 0., own), a_); }`, { ...o, vr: { grow: false } });
+  vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`, `varying vec3 vDy; varying float vSn; varying highp vec3 vP; varying vec3 vN; varying vec2 vNu; varying float vOu; varying vec4 vL; uniform sampler2D uFirT, uFirB; ${LIT} void main(){ float a_ = 1.; vec3 N = normalize(vN), C; ${body} vec3 own = vL.rgb * vL.a * vL.a * mix(.55, .42, vSn); gl_FragColor = vec4(lit_(vP, N, C, vSn, 0., own), a_); }`, { ...o, vr: { grow: false } });
 
   /* --- the trees that are things --- */
   const _h = [0, 0, 0];
@@ -3065,7 +3065,7 @@ void main(){ vec3 p = position; int id = int(aB.x + .5); vDy = aD.rgb * aD.rgb *
         /* only the outer part of a long bough is ever seen: that part grows from its own root */
         const N = new FIR.Heap(), W = new FIR.Heap(), dr = r(.22, .42), n0 = far.n, o = { y: b.y + b.d[1] * Math.max(k0, 0), a, L: len, rise: up + .84 * dr, droop: dr, bend: r(-.10, .10), hw: great ? r(.34, .42) : .44, k: great ? mix(.80, 1.12, b.y / top) : 1, id: (i * .61803) % 1, thr: 0, r: FIR.dice(id * 7919 + i * 104729) }, x = b.x + b.d[0] * Math.max(k0, 0), z = b.z + b.d[2] * Math.max(k0, 0), low = b.y < 6.2;
         o.pairs = FIR.pairs(o, great ? len > 1.1 ? 5 : len > .6 ? 4 : 3 : 2); FIR.needles(N, o, great ? lod : { ...lod, tooth: .11, along: 3 }); const u = r(), v1 = great ? r(.86, 1.0) : r(.92, 1.02);
-        if (u < (great ? .70 : .82)) FIR.cushion(W, o, { ...FIR.LOD[1], ...(great ? {} : { round: 6, blunt: 0 }) }, r(.62, 1.15), u < .08 ? r(.4, .55) : .05, u > .62 ? r(.45, .65) : v1); else if (great) for (let c = 0; c < 2; c++) { const v = r(.4, .95), G_ = FIR.frame(o, v, {}); FIR.clump(W, o, G_.p[0] + r(-.1, .1), G_.p[1] + .02, G_.p[2] + r(-.1, .1), r(.03, .055)); }
+        if (u < (great ? .62 : .74)) FIR.cushion(W, o, { ...FIR.LOD[1], up: great ? .036 : .014, reach: great ? .84 : .9, ...(great ? low ? { smooth: 1, round: 9 } : {} : { round: 6, blunt: 0 }) }, r(.62, 1.15), u < .08 ? r(.4, .55) : .05, u > .54 ? r(.45, .65) : v1); else if (great) for (let c = 0; c < 2; c++) { const v = r(.4, .95), G_ = FIR.frame(o, v, {}); FIR.clump(W, o, G_.p[0] + r(-.1, .1), G_.p[1] + .02, G_.p[2] + r(-.1, .1), r(.03, .055)); }
         far.take(W, 1, x, 0, z).take(N, 0, x, 0, z); for (let e = n0; e < far.n; e++) { far.B[e * 4] = id; far.B[e * 4 + 1] = o.id; far.B[e * 4 + 2] = great && low ? 1 : 0; L.far.push(b.L[0], b.L[1], b.L[2], b.w); }
         if (great && low) { const q = sectors[((a / TAU + 1) * 8 | 0) % 8], B = new FIR.Heap(), m0 = q.H.n; FIR.brush(B, o); q.H.take(B, 0, x, 0, z); for (let e = m0; e < q.H.n; e++) { q.H.B[e * 4] = id; q.H.B[e * 4 + 1] = o.id; q.L.push(b.L[0], b.L[1], b.L[2], b.w); } } });
       /* the dark inside */
@@ -3088,7 +3088,7 @@ void main(){ vec3 p = position; int id = int(aB.x + .5); vDy = aD.rgb * aD.rgb *
   }
 
   F.make = () => {
-    if (F.root || !rich()) return; if (!VkLand.root) VkLand.make(); F.foot0 = village.things.length + 11; F.u.uFirT.value = FIR.tile(); F.u.uFirB.value = FIR.sprig(); const root = F.root = new T.Group(); root.name = 'firs'; root.matrixAutoUpdate = false; const by = cards(); crowds(); things(by); root.updateMatrixWorld(true); root.matrixWorldAutoUpdate = false; root.visible = false; scene.add(root);
+    if (F.root || !rich()) return; if (!VkLand.root) VkLand.make(); F.foot0 = DATA.village.things.length + 11; F.u.uFirT.value = FIR.tile(); F.u.uFirB.value = FIR.sprig(); const root = F.root = new T.Group(); root.name = 'firs'; root.matrixAutoUpdate = false; const by = cards(); crowds(); things(by); root.updateMatrixWorld(true); root.matrixWorldAutoUpdate = false; root.visible = false; scene.add(root);
   };
   const eye = V(); let shed = 0;
   F.show = () => {
@@ -3099,7 +3099,7 @@ void main(){ vec3 p = position; int id = int(aB.x + .5); vDy = aD.rgb * aD.rgb *
   };
   { const s2 = VkSky.step; VkSky.step = () => { s2(); F.show(); }; }
   /* the cards of these trees are not drawn while the real boughs stand there */
-  { const i0 = Stage.init; Stage.init = function () { i0.call(this); if (!rich()) return; const a = 'int id = int(aP.w + .5);', no = '{ gl_Position = vec4(0., 0., -9., 1.); return; }'; for (const [m, when] of [[VkWorld.mats.leaf, '!(aU.x > .499 && aU.y < .448)'], [VkWorld.mats.set, `aU.z * 65535. > ${village.things.length + 10}.5`]]) { if (!m.vertexShader.includes(a)) { console.warn('VR: the set has changed'); continue; } m.uniforms.uF3 = F.u.uF3; m.vertexShader = 'uniform float uF3;\n' + m.vertexShader.replace(a, `${a} if (uF3 > .5 && ${when}) ${no}`); } }; }
+  { const i0 = Stage.init; Stage.init = function () { i0.call(this); if (!rich()) return; const a = 'int id = int(aP.w + .5);', no = '{ gl_Position = vec4(0., 0., -9., 1.); return; }'; for (const [m, when] of [[VkWorld.mats.leaf, '!(aU.x > .499 && aU.y < .448)'], [VkWorld.mats.set, `aU.z * 65535. > ${DATA.village.things.length + 10}.5`]]) { if (!m.vertexShader.includes(a)) { console.warn('VR: the set has changed'); continue; } m.uniforms.uF3 = F.u.uF3; m.vertexShader = 'uniform float uF3;\n' + m.vertexShader.replace(a, `${a} if (uF3 > .5 && ${when}) ${no}`); } }; }
   vkFirst.early.push(w => { if (w === 'out' && rich()) { F.make(); F.root.visible = true; for (const C of F.X.L) for (const m of C.all) { m.count = Math.max(1, m.count); m.visible = true; } } return []; });
 }
 

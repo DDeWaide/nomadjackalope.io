@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '4ddb1a1b', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'a8dcb256', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -731,10 +731,10 @@ VR.firs = (() => {
     const side = (p, k, g) => ({ w: p.l * Math.sin(p.an) * k, f: p.l * Math.cos(p.an) * k * g, dn: p.dn * p.l * k, h: p.hang * p.l * k * k }), P = o.pairs.filter(p => p[0].v > v0 - .02 && p[0].v < v1 - .04), dip = lod.dip;
     R_.push({ v: v0, k: 0, s: [0, 1].map(() => ({ w: .02, f: 0, dn: 0, h: 0 })), t: .3, rim: 1 });
     P.forEach((p, i) => { const a = i ? P[i - 1] : null, z = o.pairs.length > 1 ? i / Math.max(1, P.length - 1) : 1; if (a || lod.rim) { const m = a ? (a[0].v + p[0].v) / 2 : (v0 + p[0].v) / 2; R_.push({ v: m, k: 1, s: [0, 1].map(e => { const dp = dip * r(.86, 1.30), A = side(p[e], dp, .62); if (a) { const B = side(a[e], dp, .62); for (const c in A) A[c] = (A[c] + B[c]) / 2; } else for (const c in A) A[c] *= .8; return A; }), t: a ? .93 : .72, rim: .66 }); }
-      const b_ = lod.blunt * .74 / o.pairs.length * L, sd2 = [0, 1].map(e => side(p[e], (r() < .13 ? r(.35, .6) : r(.74, .90)), .92)), t2 = r(.92, 1.12) * mix(.92, 1.06, z), dv = b_ / L, arm = (o_, cut, rim) => R_.push({ v: p[0].v + o_ * dv, k: 1, s: sd2.map(q => { const w = Math.max(q.w - b_ * cut, q.w * .5); return { ...q, w, f: q.f * w / (q.w || 1) }; }), t: t2, rim }); if (dv) { arm(-1, lod.smooth ? .55 : .25, .94); if (lod.smooth) arm(-.05, 0, .98); arm(1, lod.smooth ? .75 : .45, .94); } else R_.push({ v: p[0].v, k: 1, s: sd2, t: t2, rim: 1 }); });
+      const b_ = lod.blunt * .74 / o.pairs.length * L, sd2 = [0, 1].map(e => side(p[e], (r() < .13 ? r(.35, .6) : r(.74, .90)) * (lod.reach || 1), .92)), t2 = r(.92, 1.12) * mix(.92, 1.06, z), dv = b_ / L, arm = (o_, cut, rim) => R_.push({ v: p[0].v + o_ * dv, k: 1, s: sd2.map(q => { const w = Math.max(q.w - b_ * cut, q.w * .5); return { ...q, w, f: q.f * w / (q.w || 1) }; }), t: t2, rim }); if (dv) { arm(-1, lod.smooth ? .55 : .25, .94); if (lod.smooth) arm(-.05, 0, .98); arm(1, lod.smooth ? .75 : .45, .94); } else R_.push({ v: p[0].v, k: 1, s: sd2, t: t2, rim: 1 }); });
     { const w = o.hw * L * .30, e = Math.min(1, v1); if (v1 > .9) { R_.push({ v: e - .075, k: 1, s: [0, 1].map(() => ({ w: w * r(.75, 1.05), f: w * .25, dn: w * .10, h: w * .10 })), t: .92, rim: .9 }); R_.push({ v: e - .005, k: 1, s: [0, 1].map(() => ({ w: w * .62, f: 0, dn: w * .06, h: 0 })), t: .66, rim: 1 }); } R_.push({ v: v1 + (v1 > .9 ? .022 : .02), k: 0, s: [0, 1].map(() => ({ w: .015, f: 0, dn: 0, h: 0 })), t: .3, rim: 1 }); }
     let S = R_.map(R => { const G = frame(o, R.v, {}), T_ = th0 * R.t * (R.k ? mix(.74, 1.22, vn(R.v * 4.3 * (.6 + L * .4) + sd, sd * 1.7)) : .34), row = [];
-      for (let i = 0; i < I; i++) { const a = I & 1 ? i / I * TAU - TAU / 4 : (i + .5) / I * TAU, c = Math.cos(a), s = Math.sin(a), Q = R.s[c > 0 ? 1 : 0], t = Math.pow(Math.abs(c), .74), x = (c > 0 ? 1 : -1) * t * Q.w, up = s > 0, lump = .86 + .30 * vn(R.v * 9 + sd, c * 1.7 + 9), y = up ? T_ * (.22 + .78 * Math.pow(s, .70) * lump * mix(1, R.rim, t)) : T_ * (.22 - .30 * Math.pow(-s, .7)), sag = -Q.dn * t - Q.h * t * t + .012, fw = Q.f * t;
+      for (let i = 0; i < I; i++) { const a = I & 1 ? i / I * TAU - TAU / 4 : (i + .5) / I * TAU, c = Math.cos(a), s = Math.sin(a), Q = R.s[c > 0 ? 1 : 0], t = Math.pow(Math.abs(c), .74), x = (c > 0 ? 1 : -1) * t * Q.w, up = s > 0, lump = .86 + .30 * vn(R.v * 9 + sd, c * 1.7 + 9), y = up ? T_ * (.22 + .78 * Math.pow(s, .70) * lump * mix(1, R.rim, t)) : T_ * (.22 - .30 * Math.pow(-s, .7)), sag = -Q.dn * t - Q.h * t * t + (lod.up || .016), fw = Q.f * t;
         const cx = G.p[0] + G.t[0] * fw + G.s[0] * x, cy = G.p[1] + G.t[1] * fw + sag, cz = G.p[2] + G.t[2] * fw + G.s[2] * x; row.push([cx + G.u[0] * y, cy + G.u[1] * y, cz + G.u[2] * y, s, R.v, G.p[0], G.p[1] - .012, G.p[2], R.rim * (R.k ? 1 : .9)]); } return row; });
     if (lod.smooth) { const Q = [S[0]]; for (let j = 0; j + 1 < S.length; j++) for (const f of j ? j + 2 < S.length ? [.25, .75] : [.3] : [.7]) Q.push(S[j].map((p, i) => p.map((v, c) => mix(v, S[j + 1][i][c], f)))); Q.push(S[S.length - 1]); S = Q; }
     const J = S.length - 1, at = (j, i) => S[cl(j, 0, J)][(i + I) % I];
@@ -807,8 +807,8 @@ VR.firs = (() => {
 FIR_BEND(p)
 if (vSn > .5) { vec3 cc_ = aC; FIR_BEND(cc_)
 float g_ = ${o.snow ? `smoothstep(aB.z, aB.z + .62, ${snow} * 1.06)` : '1.'} * (1. - min(aI.w, 1.) * smoothstep(.80, .90, aB.w)), of_ = smoothstep(hd_ * .86, hd_ * .86 + .14, aI.z); g_ *= 1. - smoothstep(.75, 1., of_);
-${near ? `/* what lies right before the eyes gives way, so that he can stand under a fir and see its trunk. It thins out toward him and stays whole */ if (${near} > .5) { vec3 ne_ = (instanceMatrix * vec4(cc_, 1.)).xyz - cameraPosition; g_ *= max(smoothstep(1.0, 1.75, length(ne_)), smoothstep(-.80, -1.20, ne_.y)); }` : ''}
-if (g_ < .015) { p = vec3(0., aB.x, 0.); } else { vec3 d_ = p - cc_; p = cc_ + d_ * vec3(pow(g_, .6), g_, pow(g_, .6)); p.y -= of_ * of_ * 1.5; } } }`; };
+${near ? `/* what lies right before the eyes gives way, so that he can stand under a fir and see its trunk. It thins out toward him and stays whole */ if (${near} > .5) { vec3 ne_ = (instanceMatrix * vec4(cc_, 1.)).xyz - cameraPosition; g_ *= max(smoothstep(1.15, 1.60, length(ne_)), smoothstep(-.80, -1.20, ne_.y)); }` : ''}
+g_ = (g_ - .10) / .90; if (g_ < .02) { p = vec3(0., aB.x, 0.); } else { vec3 d_ = p - cc_; p = cc_ + d_ * vec3(pow(g_, .6), g_, pow(g_, .6)); p.y -= of_ * of_ * 1.5; } } }`; };
   const FHEAD = 'varying vec3 vDy; varying vec2 vFd; varying float vSn;';
   /* grain is a number 0..1 that differs from point to point */
   const sift = grain => `if (vFd.x > .001 || vFd.y < .999) { float ig_ = ${grain}; if (ig_ < vFd.x || ig_ >= vFd.y) discard; }`;
