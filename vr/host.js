@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '08a07af3', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'c192cd7a', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -29,7 +29,8 @@ VR.env = (id, base, shell) => {
   /* one shared renderer. The games size it and pick its colour space at boot; in the headset neither is theirs to set */
   const T = Object.assign({}, THREE);
   T.WebGLRenderer = function () { return VR.rendererFor(id); };
-  T.TextureLoader = class extends THREE.TextureLoader { load(u, a, b, c) { return super.load(rel(u), a, b, c); } };
+  /* on a headset of its own a picture is unpacked beside the page, not in the middle of it at the moment when it goes to the chip */
+  T.TextureLoader = class extends THREE.TextureLoader { load(u, a, b, c) { if (!(VR.tier && VR.tier.id !== 'high') || !window.createImageBitmap) return super.load(rel(u), a, b, c); const t = new THREE.Texture(); t.flipY = false; fetch(rel(u)).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.blob(); }).then(f => createImageBitmap(f, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then(im => { t.image = im; t.needsUpdate = true; a && a(t); }).catch(e => { console.error('picture', e); c && c(e); }); return t; } };
   const own = { FPTEST: 1, KNTEST: 1, VRHOST: 1, THREE: T, claude: undefined, FP_HOME: undefined, njStat: undefined, localStorage: store, document: doc, location: loc };
   const win = new Proxy(own, { get(o, k) { if (k in o) return o[k]; const v = window[k]; return typeof v === 'function' && !/^[A-Z]/.test(String(k)) ? v.bind(window) : v; }, has: (o, k) => k in o || k in window, set(o, k, v) { o[k] = v; return true; } });
   const mm = q => ({ matches: /coarse/.test(q) ? !!(VR.tier && VR.tier.phone) : /reduced-motion/.test(q) ? VR.calm : false, addEventListener() { }, addListener() { } });
@@ -206,7 +207,7 @@ VR.shadeMaps = lights => {
    One line of colours per block of 4 by 4 pixels: its two ends, and for each pixel how far along the line it lies. */
 VR.packInfo = { form: '', n: 0, from: 0, to: 0, ms: 0 };
 VR.squeeze = (() => {
-  let P = null, tried = false, fb = null, rt = null, vao = null, side = 0;
+  let P = null, tried = false, fb = null, rt = null, vao = null, side = 0, whole = null;
   /* writes v (n bits) at bit `at` of the four words. The places are known here, so the shader needs no moving index */
   const put = (v, at, n) => { const w = at >> 5, s = at & 31, c = 'xyzw'; return `o.${c[w]} |= (${v}) << ${s}u;` + (s + n > 32 ? ` o.${c[w + 1]} |= (${v}) >> ${32 - s}u;` : ''); };
   const FORMS = {
@@ -241,8 +242,14 @@ void main(){
 }`;
   const make = (gl, F) => { const sh = (k, src) => { const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); return s; }, p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){ gl_Position = vec4(vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)) * 2. - 1., 0., 1.); }')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS(F))); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('packing: ' + gl.getShaderInfoLog(gl.getAttachedShaders(p)[1])); const u = n => gl.getUniformLocation(p, n); return { p, t: u('t'), lod: u('lod'), size: u('size'), srgb: u('srgb') }; };
   /* the packed blocks of one size of a GL picture */
-  const target = (gl, w, h) => { const need = Math.max(Math.ceil(w / 4), Math.ceil(h / 4), 64); if (need > side) { side = need; if (rt) gl.deleteTexture(rt); rt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, rt); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, side, side); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); } fb = fb || gl.createFramebuffer(); vao = vao || gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt, 0); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('packing: no target'); for (const c of [gl.DEPTH_TEST, gl.CULL_FACE, gl.BLEND, gl.SCISSOR_TEST, gl.DITHER]) gl.disable(c); gl.colorMask(true, true, true, true); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.activeTexture(gl.TEXTURE0); };
+  const target = (gl, w, h) => { const need = Math.max(Math.ceil(w / 4), Math.ceil(h / 4), 64); if (need > side) { side = need; if (rt) gl.deleteTexture(rt); rt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, rt); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, side, side); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); } fb = fb || gl.createFramebuffer(); vao = vao || gl.createVertexArray(); const fresh = whole !== rt; whole = rt; gl.bindVertexArray(vao); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt, 0); if (fresh && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('packing: no target'); for (const c of [gl.DEPTH_TEST, gl.CULL_FACE, gl.BLEND, gl.SCISSOR_TEST, gl.DITHER]) gl.disable(c); gl.colorMask(true, true, true, true); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.activeTexture(gl.TEXTURE0); };
   const blocks = (gl, prog, src, w, h, l, srgb, buf) => { gl.useProgram(prog.p); gl.uniform1i(prog.t, 0); gl.uniform1i(prog.srgb, srgb ? 1 : 0); gl.uniform1i(prog.lod, l); gl.uniform2i(prog.size, w, h); gl.bindTexture(gl.TEXTURE_2D, src); const x = Math.ceil(w / 4), y = Math.ceil(h / 4); gl.viewport(0, 0, x, y); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, x, y, gl.RGBA_INTEGER, gl.UNSIGNED_INT, buf); return x * y * 16; };
+  /* the same without the way through the page: the blocks go into a buffer on the chip and from there into the packed picture, and nobody waits */
+  const packIn = (gl, src, w, h, levels, srgb) => {
+    target(gl, w, h); const dst = gl.createTexture(), fmt = srgb ? P.srgb : P.rgb, pb = gl.createBuffer(), one = (l, d) => Math.ceil(Math.max(1, d >> l) / 4); let all = 0, at = 0; for (let l = 0; l < levels; l++) all += one(l, w) * one(l, h) * 16; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, dst); gl.texStorage2D(gl.TEXTURE_2D, levels, fmt, w, h); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb); gl.bufferData(gl.PIXEL_PACK_BUFFER, all, gl.STREAM_COPY);
+    for (let l = 0; l < levels; l++) { const lw = Math.max(1, w >> l), lh = Math.max(1, h >> l); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb); const n = blocks(gl, P.prog, src, lw, lh, l, srgb, at); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, pb); gl.bindTexture(gl.TEXTURE_2D, dst); gl.compressedTexSubImage2D(gl.TEXTURE_2D, l, 0, 0, lw, lh, fmt, n, at); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); at += n; }
+    gl.deleteBuffer(pb); gl.enable(gl.DITHER); return dst;
+  };
   /* packs every size of a GL picture into a new one and gives that back */
   const pack = (gl, src, w, h, levels, srgb) => {
     target(gl, w, h); const dst = gl.createTexture(), fmt = srgb ? P.srgb : P.rgb, buf = new Uint32Array(Math.ceil(w / 4) * Math.ceil(h / 4) * 4); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, dst); gl.texStorage2D(gl.TEXTURE_2D, levels, fmt, w, h);
@@ -259,8 +266,10 @@ void main(){
       const s = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       const d = pack(gl, s, n, n, 1, false), sh = (k, x) => { const z = gl.createShader(k); gl.shaderSource(z, x); gl.compileShader(z); return z; }, p = gl.createProgram(); gl.bindTexture(gl.TEXTURE_2D, d); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.attachShader(p, sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){ gl_Position = vec4(vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)) * 2. - 1., 0., 1.); }')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float; uniform sampler2D t; out vec4 o; void main(){ o = texelFetch(t, ivec2(gl_FragCoord.xy), 0); }')); gl.linkProgram(p); gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, 't'), 0);
-      const back = gl.createTexture(), f2 = gl.createFramebuffer(), got = new Uint8Array(n * n * 4); gl.bindTexture(gl.TEXTURE_2D, back); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, n, n); gl.bindFramebuffer(gl.FRAMEBUFFER, f2); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, back, 0); gl.viewport(0, 0, n, n); gl.bindTexture(gl.TEXTURE_2D, d); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, got);
-      let sum = 0, worst = 0; for (let i = 0; i < got.length; i++) { const e = Math.abs(got[i] - px[i]); sum += e; worst = Math.max(worst, e); } const mean = sum / got.length, err = gl.getError(); VR.packInfo.test = [+mean.toFixed(2), worst, err];
+      const back = gl.createTexture(), f2 = gl.createFramebuffer(), got = new Uint8Array(n * n * 4); gl.bindTexture(gl.TEXTURE_2D, back); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, n, n); gl.bindFramebuffer(gl.FRAMEBUFFER, f2); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, back, 0); gl.viewport(0, 0, n, n); const read = d => { gl.bindFramebuffer(gl.FRAMEBUFFER, f2); gl.viewport(0, 0, n, n); gl.useProgram(p); gl.bindTexture(gl.TEXTURE_2D, d); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, got); let sum = 0, worst = 0; for (let i = 0; i < got.length; i++) { const e = Math.abs(got[i] - px[i]); sum += e; worst = Math.max(worst, e); } return [sum / got.length, worst, gl.getError()]; };
+      const [mean, worst, err] = read(d); VR.packInfo.test = [+mean.toFixed(2), worst, err];
+      /* a headset on its own: does the way that stays on the chip give the same? */
+      if (VR.light() && !err && VR.q.get('pack') !== 'old') { try { const d2 = packIn(gl, s, n, n, 1, false), [m2, w2, e2] = read(d2); gl.deleteTexture(d2); P.inside = !e2 && m2 <= mean + .01 && w2 <= worst; VR.packInfo.inside = P.inside; } catch (e) { P.inside = false; } while (gl.getError()) { } }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f2); for (const x of [s, d, back]) gl.deleteTexture(x); gl.deleteProgram(p); if (err || mean > 6 || worst > 48) { P = null; return; } VR.packInfo.form = kind;
     } catch (e) { console.warn(e.message || e); P = null; }
   };
@@ -273,8 +282,22 @@ void main(){
       if (levels > 1 && hollow(gl, src, levels - 1)) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); r.resetState(); return false; } dst = pack(gl, src, w, h, levels, t.colorSpace === THREE.SRGBColorSpace); gl.bindTexture(gl.TEXTURE_2D, dst); for (const [k, v] of par) gl.texParameterf(gl.TEXTURE_2D, k, v); const e = gl.getError(); if (e) throw new Error('packing: GL error ' + e); } catch (e) { console.warn(e.message || e); if (dst) gl.deleteTexture(dst); gl.bindFramebuffer(gl.FRAMEBUFFER, null); r.resetState(); P = null; return false; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteTexture(src); pr.__webglTexture = dst; pr.vrPacked = true; r.resetState(); const I = VR.packInfo, k = mip ? 1.333 : 1; I.n++; I.from += w * h * 4 * k; I.to += w * h * k; I.ms += performance.now() - t0; return true;
   };
+  /* The same without one question that the chip would have to answer at once. In a headset's own browser every such question makes the page
+     stand still until all that was sent before is done. Whether the picture has holes comes back through a buffer, some moments later */
+  const WRAP = { 1000: 10497, 1001: 33071, 1002: 33648 }, FILT = { 1003: 9728, 1004: 9984, 1005: 9986, 1006: 9729, 1007: 9985, 1008: 9987 };
+  squeeze.soon = async t => {
+    const r = VR.renderer, gl = VR.gl; if (!VR.light()) return squeeze(t); if (!tried) { start(gl); r.resetState(); await VR.breath(); } if (!P || !P.inside) return squeeze(t);
+    const pr = r.properties.get(t), src = pr && pr.__webglTexture, im = t.image || {}, w = im.width | 0, h = im.height | 0; if (!src || pr.vrPacked || w * h < 65536 || t.format !== THREE.RGBAFormat || t.type !== THREE.UnsignedByteType || t.isCanvasTexture || t.isDataTexture || (P.kind === 'bc7' && (w % 4 || h % 4))) return false;
+    const t0 = performance.now(), mip = t.generateMipmaps && t.minFilter !== THREE.LinearFilter && t.minFilter !== THREE.NearestFilter, levels = mip ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1;
+    if (levels > 1) {
+      const b = gl.createBuffer(), px = new Uint8Array(4); target(gl, 4, 4); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, src, levels - 1); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.bufferData(gl.PIXEL_PACK_BUFFER, 4, gl.STREAM_READ); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); r.resetState();
+      for (let i = 0; i < 600 && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED; i++) await VR.nap(4); gl.deleteSync(f); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, px); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(b); if (px[3] < 255) return false;
+    }
+    let dst = null; try { dst = packIn(gl, src, w, h, levels, t.colorSpace === THREE.SRGBColorSpace); const T2 = gl.TEXTURE_2D; gl.bindTexture(T2, dst); gl.texParameteri(T2, gl.TEXTURE_WRAP_S, WRAP[t.wrapS]); gl.texParameteri(T2, gl.TEXTURE_WRAP_T, WRAP[t.wrapT]); gl.texParameteri(T2, gl.TEXTURE_MAG_FILTER, FILT[t.magFilter]); gl.texParameteri(T2, gl.TEXTURE_MIN_FILTER, FILT[t.minFilter]); const an = t.anisotropy > 1 && gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(T2, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(t.anisotropy, r.capabilities.getMaxAnisotropy())); if (!P.sure) { const e = gl.getError(); if (e) throw new Error('packing: GL error ' + e); P.sure = 1; } } catch (e) { console.warn(e.message || e); if (dst) gl.deleteTexture(dst); gl.bindFramebuffer(gl.FRAMEBUFFER, null); r.resetState(); P.inside = false; return squeeze(t); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteTexture(src); pr.__webglTexture = dst; pr.vrPacked = true; r.resetState(); const I = VR.packInfo, k = mip ? 1.333 : 1; I.n++; I.from += w * h * 4 * k; I.to += w * h * k; I.ms += performance.now() - t0; return true;
+  };
   /* every painted picture of the named kinds in a scene */
-  squeeze.all = async (roots, names) => { const L = new Set(); for (const g of roots) g.traverse(o => { for (const m of [].concat(o.material || [])) for (const n of names) { const t = m[n] && m[n].isTexture ? m[n] : m.uniforms && m.uniforms[n] && m.uniforms[n].value; if (t && t.isTexture && t.image && !t.isCanvasTexture && !(t.image instanceof HTMLCanvasElement)) L.add(t); } }); for (const t of L) { if (!VR.renderer.properties.get(t).__webglTexture) { VR.renderer.initTexture(t); await VR.breath(); } squeeze(t); await VR.breath(); } return L.size; };
+  squeeze.all = async (roots, names) => { const L = new Set(); for (const g of roots) g.traverse(o => { for (const m of [].concat(o.material || [])) for (const n of names) { const t = m[n] && m[n].isTexture ? m[n] : m.uniforms && m.uniforms[n] && m.uniforms[n].value; if (t && t.isTexture && t.image && !t.isCanvasTexture && !(t.image instanceof HTMLCanvasElement)) L.add(t); } }); for (const t of L) { if (!VR.renderer.properties.get(t).__webglTexture) { VR.renderer.initTexture(t); await VR.breath(); } await squeeze.soon(t); await VR.breath(); } return L.size; };
   /* gives the working space back once everything is packed */
   squeeze.done = () => { const gl = VR.gl; if (rt) gl.deleteTexture(rt); rt = null; side = 0; };
   /* for the test: the blocks of any form, so that the headset's form can be checked against another decoder */
@@ -483,8 +506,8 @@ const dome = new THREE.Mesh(new THREE.SphereGeometry(1400, 64, 40), new THREE.Me
 dome.frustumCulled = false; dome.renderOrder = 900;   /* after everything solid: most of it is hidden, and what is hidden is not painted */
  dome.visible = false; dome.userData.vkR = -1; dome.name = 'dome';
 /* a shell close round the head: darkness between two views, blinders while the world rushes by, red when he is struck */
-const shell = new THREE.Mesh(new THREE.SphereGeometry(.16, 40, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, uniforms: { uV: { value: 0 }, uB: { value: 0 }, uH: { value: 0 }, uR: { value: new THREE.Vector2(.80, .55) } },
-  vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 vD; uniform float uV, uB, uH; uniform vec2 uR; void main(){ float c = -normalize(vD).z, e = smoothstep(uR.x, uR.y, c), r = smoothstep(.93, .60, c) * uH; float a = max(uV, max(e * uB, r * .75)); gl_FragColor = vec4(vec3(.42, .01, .0) * r * (1. - uV) * (1. - e * uB), a); }' }));
+const shell = new THREE.Mesh(new THREE.SphereGeometry(.16, 40, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, uniforms: { uV: { value: 0 }, uB: { value: 0 }, uH: { value: 0 }, uVc: { value: VR.veilTint = new V3() }, uR: { value: new THREE.Vector2(.80, .55) } },
+  vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 vD; uniform float uV, uB, uH; uniform vec3 uVc; uniform vec2 uR; void main(){ float c = -normalize(vD).z, e = smoothstep(uR.x, uR.y, c), r = smoothstep(.93, .60, c) * uH; float a = max(uV, max(e * uB, r * .75)); gl_FragColor = vec4(vec3(.42, .01, .0) * r * (1. - uV) * (1. - e * uB) + uVc * uV / max(a, .001), a); }' }));
 shell.material.userData.vr = false; VR.raw(shell.material); shell.renderOrder = 2000; shell.frustumCulled = false; shell.visible = false; rigS.add(shell);
 
 const viewKey = id => 'vr:view:' + id;
@@ -545,6 +568,7 @@ VR.place = (g, v, dt, scene) => {
 VR.plainEyes = { pose(o, dt, g) { const K = g.K; o.x = K.x; o.y = (K.y || 0) + (g.id === 'kn' ? 2.35 : 1.62); o.z = K.z; o.move = 0; } };
 
 VR.viewStep = dt => {
+  if (!shell.visible) VR.veilTint.set(0, 0, 0);   /* the veil is black unless somebody says otherwise while it closes (fp/zz_alone.js) */
   /* the darkness between two views */
   if (vw.to) { vw.veil = Math.min(1, vw.veil + dt * 3.4); if (vw.veil >= 1) { const p = vw.to, f = vw.then; vw.to = vw.then = null; putView(p); f && f(); } } else vw.veil = Math.max(0, vw.veil - dt * 2.4);
   const o = vw.o, one = VR.persp === 'first', u = shell.material.uniforms, on = VR.im && VR.stage; vw.blind += ((one && VR.comfort && VR.mode === 'play' && o.move > .5 ? vrClamp(.35 + o.move * .12, 0, .92) : 0) - vw.blind) * (1 - Math.exp(-dt * 5)); vw.hurt += ((on ? o.hurt || 0 : 0) - vw.hurt) * (1 - Math.exp(-dt * 9));
@@ -1294,8 +1318,11 @@ function drawWings(id) { const H2 = HOWTO[id], k = UIK[id]; if (!H2) return; win
 VR.state = { fp: {}, kn: {} }; VR.snd = true; VR.soft = false; try { VR.soft = localStorage.getItem('vr:gentle') === '1'; } catch (e) { }
 VR.pack = async id => { const s = VR.state[id]; if (s.ok || s.go) return s.go; s.f = .04; VR.onLoad = (i, f) => { if (f !== undefined) VR.state[i].f = f; }; return s.go = VR.load(id).then(() => { s.ok = true; s.f = 1; }, e => { s.err = String(e && e.message || e); console.error(id, e); }); };
 /* how he wants to be there. The last answer comes first */
-VR.askView = id => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') return; if (VR.q.get('view')) { VR.choose(id); return; } const D = DOORS.find(d => d.id === id), was = VR.viewFor(id), go = v => () => { ui.panel(); VR.rememberView(id, v); VR.choose(id); }; ui.panel(D.name, 'How do you want to be there?', ['first', 'god', 'chest'].filter(v => VR.canView(id, v)).map(v => ({ t: VIEWS[v] + (v === was ? '  *' : ''), f: go(v) })).concat({ t: 'Back', f: () => ui.panel() })); };
-VR.choose = id => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') return; VR.pending = id; VR.mode = 'opening'; opening.want = 1; const g = VR.games[id]; VR.cur = g; VR.stage = true; VR.fade = 0; g.start(false); g.sound && g.sound(VR.snd); g.gentle && g.gentle(VR.soft); drawWings(id); Rm.sky.forEach(m => { m.material = g.sky ? VR.raw(g.sky()) || m.material : m.material; }); ui.panel(); };
+VR.askView = (id, asked) => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') return; const D = DOORS.find(d => d.id === id), kept = VR.games[id].first && VR.games[id].first.keep;
+  /* a night that was broken off (kn/zz_keep.js) */
+  if (!asked && kept) { kept.fresh = 0; if (kept.has()) { ui.panel(D.name, kept.tell(), [{ t: 'Go on with the night', f: () => VR.askView(id, 1) }, { t: 'A new night', f: () => { kept.fresh = 1; VR.askView(id, 1); } }, { t: 'Back', f: () => ui.panel() }]); return; } }
+  if (VR.q.get('view')) { VR.choose(id); return; } const was = VR.viewFor(id), go = v => () => { ui.panel(); VR.rememberView(id, v); VR.choose(id); }; ui.panel(D.name, 'How do you want to be there?', ['first', 'god', 'chest'].filter(v => VR.canView(id, v)).map(v => ({ t: VIEWS[v] + (v === was ? '  *' : ''), f: go(v) })).concat({ t: 'Back', f: () => ui.panel() })); };
+VR.choose = id => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') return; VR.pending = id; VR.mode = 'opening'; opening.want = 1; const g = VR.games[id]; VR.cur = g; VR.stage = true; VR.fade = 0; { const k = g.first && g.first.keep; if (k) { k.want = k.fresh ? 0 : 1; k.fresh = 0; } } g.start(false); g.sound && g.sound(VR.snd); g.gentle && g.gentle(VR.soft); drawWings(id); Rm.sky.forEach(m => { m.material = g.sky ? VR.raw(g.sky()) || m.material : m.material; }); ui.panel(); };
 VR.toDoors = () => { if (VR.im) { ui.panel(); VR.setPersp('chest', false, VR.toDoors); return; } const g = VR.cur; ui.panel(); if (g && g.quit) g.quit(); VR.mode = 'closing'; opening.want = 0; };
 /* the next of the three views, from the pause */
 const otherView = () => { const L = ['chest', 'god', 'first'].filter(v => VR.canView(VR.cur.id, v)), p = L[(L.indexOf(vw.to || VR.persp) + 1) % L.length]; VR.rememberView(VR.cur.id, p); VR.setPersp(p, false, () => { if (ui.menuOn) { ui.panel(); menuPause(); } }); };
@@ -1765,21 +1792,69 @@ VR.offscreen = () => {
   r.setRenderTarget(snapRT); r.setClearColor(0x000000, 1); r.clear(); r.render(sc, snapCam); r.setRenderTarget(null); VR.eyes = false; VR.lookId = id; rigS.visible = true; snapOK = VR.frameN; VR.snapT = snapRT.texture; VR.snapCalls = r.info.render.calls - c0;
 };
 
+/* ---------- A headset that plays on its own (tiers mid and low) ----------
+   No PC behind it: a slower processor, less memory, and a browser that closes a page which does not answer or takes too much.
+   So the game he wants first is packed first, and with that he may go in. The other one is packed while he looks at the page or stands
+   before the doors, never while he plays: each step of the packing ends in VR.breath(), and there it waits for him to come back.
+   What it is measured with: test/alone.py. */
+VR.later = null;   /* the game that is being packed second */
+VR.order = () => { let a = VR.want || VR.q.get('first'); if (!a) try { a = localStorage.getItem('vr:first'); } catch (e) { } return a === 'kn' ? ['kn', 'fp'] : ['fp', 'kn']; };
+{ const free = () => !VR.later || VR.mode === 'doors' || VR.mode === 'boot', wait = ms => new Promise(ok => { const go = () => { if (free()) ok(); else setTimeout(go, 300); }; setTimeout(go, ms); }); VR.breath = () => wait(0); VR.nap = wait; }
+VR.packBoth = async () => { const [a, b] = VR.order(); if (!VR.light()) { await VR.pack('fp'); await VR.pack('kn'); return; } VR.which && VR.which(false); await VR.pack(a); VR.later = b; try { await VR.pack(b); } finally { VR.later = null; } };
+/* a long maker, step by step (slowly() in build.py puts the steps in). t: { gen, done } */
+VR.slowly = async (t, ...a) => { if (!VR.light()) return; const g = t.gen(...a); let r, t0 = performance.now(); for (;;) { r = g.next(); if (r.done) break; if (performance.now() - t0 > 4) { await VR.breath(); t0 = performance.now(); } } t.done = { v: r.value }; };
+/* may he go in? */
+VR.letIn = () => { const S = VR.state; return VR.light() && (S.fp.ok || S.kn.ok); };
+{ const f0 = VR.choose; VR.choose = id => { if (VR.light() && VR.state[id].ok) try { localStorage.setItem('vr:first', id); } catch (e) { } f0(id); }; }
+
+/* ---------- What was only needed for making goes back ----------
+   Every shape lies twice in memory, on the chip and in the page, although nearly all of them never change once they are on the chip. On a
+   headset of its own the page's copy goes. Three.js tells when a buffer has arrived (onUploadCallback); one that is marked as fixed and
+   was never written to again gives its numbers back a while later. Should anything still ask for them, that is noted as a fault with the
+   name of the shape. ?lean=0 keeps everything, ?lean=trap keeps everything but notes who asks (for the tests). */
+VR.lean = { on: false, up: [], n: 0, bytes: 0, asked: [] };
+VR.leanStart = () => {
+  const L = VR.lean, q = VR.q.get('lean'); if (!VR.light() || q === '0' || L.on) return; L.on = true; L.trap = q === 'trap'; const A = THREE.BufferAttribute.prototype, G = THREE.BufferGeometry.prototype;
+  A.onUploadCallback = function () { if (this.usage === 35044 && this.version === 0 && !this.isInstancedBufferAttribute && this.array && this.array.byteLength > 2048) { this.vkUp = performance.now(); L.up.push(this); } };
+  const s0 = G.setAttribute, i0 = G.setIndex; G.setAttribute = function (n, a) { if (a && !a.isInterleavedBufferAttribute) { (a.vkOf = a.vkOf || []).push(this); a.vkAs = n; } return s0.call(this, n, a); }; G.setIndex = function (a) { const r = i0.call(this, a); if (this.index) { (this.index.vkOf = this.index.vkOf || []).push(this); this.index.vkAs = 'index'; } return r; };
+};
+VR.leanDrop = a => {
+  const L = VR.lean, G = a.vkOf || [], v = a.array; if (!v || a.version !== 0 || a.usage !== 35044) return;
+  if (a.vkAs === 'position') for (const q of G) if (q.attributes.position === a) { if (!q.boundingSphere) { if (q.isInstancedBufferGeometry) return; q.computeBoundingSphere(); } if (!q.boundingBox && !q.isInstancedBufferGeometry) q.computeBoundingBox(); }
+  /* whoever keeps the numbers himself, to write into them later, finds them again; only those that nobody holds are really gone */
+  const none = new v.constructor(0), held = new WeakRef(v), full = L.trap ? v : null, put = x => Object.defineProperty(a, 'array', { configurable: true, enumerable: true, writable: true, value: x }); L.n++; L.bytes += v.byteLength;
+  Object.defineProperty(a, 'array', { configurable: true, enumerable: true, set: put, get() { const w = held.deref(), name = (G[0] && (G[0].name || G[0].type) || '?') + '.' + a.vkAs + ' ' + a.count; if (L.trap) L.asked.push(name + ' | ' + String(new Error().stack).split('\n').slice(2, 7).map(x => x.trim().replace(/^at /, '').replace(/\(?https?:.*\/(\w+)(?:\.min)?\.js.*?:(\d+):(\d+)\)?/, '$1:$2:$3')).join(' < ')); if (w || full) { put(w || full); return w || full; } put(none); VR.fault('lean', new Error(name)); return none; } });
+};
+/* now: all of them in helpings, after a game has been packed. Otherwise a few in a picture, a quarter of a minute after they went up */
+VR.leanAll = async () => { const L = VR.lean; let t0 = performance.now(); while (L.up.length) { VR.leanDrop(L.up.pop()); if (performance.now() - t0 > 6) { await VR.breath(); t0 = performance.now(); } } };
+VR.leanStep = () => { const L = VR.lean; if (!L.up.length || VR.frameN % 30) return; const t = performance.now(); for (let n = 0; n < 3 && L.up.length && t - L.up[0].vkUp > 15000; n++) VR.leanDrop(L.up.shift()); };
+{ const f0 = VR.init; VR.init = c => { f0(c); VR.leanStart(); if (VR.light()) VR.lampWanted = false; /* the lantern would hang there without lighting anything: its light is for a PC (10_patch.js) */ }; }
+{ const f0 = VR.warmGame; VR.warmGame = async (g, tell) => { if (VR.light() && g.first && g.first.ready) await g.first.ready(); await f0(g, tell); if (VR.lean.on) await VR.leanAll(); }; }
+{ const f0 = VR.viewStep; VR.viewStep = dt => { f0(dt); if (VR.lean.on && VR.mode === 'play') VR.leanStep(); }; }
+/* The same for pictures that were painted or unpacked in the page and lie on the chip now. L: textures that nobody paints again */
+VR.leanPics = L => {
+  if (!VR.lean.on) return; const pr = VR.renderer.properties, done = new Set(); for (const t of L) { if (!t || !t.isTexture || !t.source || done.has(t.source)) continue; const im = t.source.data, p = pr.has && !pr.has(t) ? null : pr.get(t); if (!im || !im.width || !p || !p.__webglTexture || p.__version !== t.version || t.isRenderTargetTexture || t.isDataTexture) continue; done.add(t.source);
+    const w = im.width, h = im.height; VR.lean.n++; VR.lean.bytes += w * h * 4; if (VR.lean.trap) { Object.defineProperty(t, 'needsUpdate', { configurable: true, set(v) { if (v) { VR.lean.asked.push('picture ' + (t.name || w + 'x' + h)); t.version++; t.source.needsUpdate = true; } } }); continue; } if (im.close) im.close(); t.source.data = { width: w, height: h }; }
+};
+{ const f0 = VR.warmGame; VR.warmGame = async (g, tell) => { await f0(g, tell); if (VR.lean.on && g.first && g.first.lean) g.first.lean(); }; }
+
 /* ---------- The page before the headset ---------- */
 { const $$ = i => document.getElementById(i), vr = $$('vr'), ar = $$('ar'), look = $$('look'), note = $$('note'); let can = null, going = false, bad = '';
   /* nobody is let in before the chest is packed: packing makes the picture stop for moments, and in a headset that is unpleasant */
-  const S0 = VR.state, over = s => s.ok || s.err, one = VR.q.get('game'), packed = () => one && S0[one] ? over(S0[one]) : over(S0.fp) && over(S0.kn) || performance.now() > 150000 && (S0.fp.ok || S0.kn.ok);
+  const S0 = VR.state, over = s => s.ok || s.err, one = VR.q.get('game'), packed = () => one && S0[one] ? over(S0[one]) : VR.letIn() || over(S0.fp) && over(S0.kn) || performance.now() > 150000 && (S0.fp.ok || S0.kn.ok);
   const lock = () => { vr.disabled = ar.disabled = going || !packed(); };
   const go = async a => { bad = ''; going = true; lock(); try { await VR.enter(a); } catch (e) { bad = 'The headset did not start: ' + (e && e.message || e); console.error(e); } going = false; VR.pageStep(); };
   vr.onclick = () => go(false); ar.onclick = () => go(true); look.onclick = () => { VR.looking = true; document.body.classList.add('look'); $$('c').focus(); if (VR.state.fp.ok || VR.state.kn.ok) VR.unlock && VR.unlock(); };
   const ask = async () => { if (!navigator.xr) return false; const s = m => navigator.xr.isSessionSupported(m).catch(() => false); const v = await s('immersive-vr'); vr.hidden = !v; ar.hidden = !(await s('immersive-ar')); return v; };
-  VR.pageStep = () => { lock(); if (VR.dead) { note.textContent = VR.dead; vr.hidden = ar.hidden = look.hidden = true; return; } const S = VR.state, f = S.fp, k = S.kn; if (bad) { note.textContent = bad; return; } if (!packed()) { note.textContent = 'Packing the chest: ' + Math.round(50 * ((over(f) ? 1 : f.f || 0) + (over(k) ? 1 : k.f || 0))) + ' %' + (can ? '. Then you can enter.' : ''); return; } note.textContent = f.ok && k.ok ? (can ? 'Both games are packed. Put the headset on.' : 'Both games are packed.' + (can === false ? ' No headset found. Link one to this PC, or open this page in the headset\u2019s own browser.' : '')) : f.ok ? 'Fliegenpilz is ready.' + (k.err ? ' Krampusnacht could not be opened: ' + k.err : ' Krampusnacht is still being packed.') : f.err ? 'Fliegenpilz could not be opened: ' + f.err : 'Packing the chest'; };
+  VR.pageStep = () => { lock(); if (VR.dead) { note.textContent = VR.dead; vr.hidden = ar.hidden = look.hidden = true; return; } const S = VR.state, f = S.fp, k = S.kn; if (bad) { note.textContent = bad; return; } if (!packed()) { note.textContent = 'Packing the chest: ' + (VR.light() ? Math.round(100 * (S[VR.order()[0]].f || 0)) : Math.round(50 * ((over(f) ? 1 : f.f || 0) + (over(k) ? 1 : k.f || 0)))) + ' %' + (can ? '. Then you can enter.' : ''); return; } note.textContent = f.ok && k.ok ? (can ? 'Both games are packed. ' + (VR.own ? 'Press Enter VR.' : 'Put the headset on.') : 'Both games are packed.' + (can === false ? ' No headset found. Link one to this PC, or open this page in the headset\u2019s own browser.' : '')) : VR.letIn() && !f.err && !k.err ? (f.ok ? 'Fliegenpilz' : 'Krampusnacht') + ' is packed.' + (can ? ' Press Enter VR. ' : ' ') + (f.ok ? 'Krampusnacht' : 'Fliegenpilz') + ' is packed here, or while you stand before the closed chest: ' + Math.round(100 * ((f.ok ? k : f).f || 0)) + ' %' : f.ok ? 'Fliegenpilz is ready.' + (k.err ? ' Krampusnacht could not be opened: ' + k.err : ' Krampusnacht is still being packed.') : f.err ? 'Fliegenpilz could not be opened: ' + f.err : 'Packing the chest'; };
   VR.pageLog = () => { const e = $$('log'), l = meter.log.slice(0, 3); e.hidden = !l.length && !VR.faults.length; e.textContent = VR.faults.slice(0, 3).map(s => 'Error in ' + s + ', build ' + VR.stamp).concat(l.map(o => `${o.when} ${o.game}: ${o.fps} of ${o.rate} fps, ${o.missed} % missed, slowest ${o.worst} ms, processor ${o.cpu} ms, chip ${o.gpu ? o.gpu + ' to ' + o.gpu95 + ' ms' : 'not told'}, ${o.calls} calls, ${Math.round(o.tris / 1000)}k triangles, ${o.tier}/${o.level}, eye ${o.eye}${o.sizeWorks ? ' at ' + Math.round(o.size * 100) + ' %' : ''}, pictures ${o.packed || 'plain'}, scale ${o.scale}, build ${o.build}`)).join('  |  '); }; VR.pageLog();
   /* a PC's own screen while the headset is on */
   $$('leave').onclick = () => { if (VR.xr) VR.xr.end().catch(() => { }); }; let at = 0, n0 = 0;
   const away = () => { if (!VR.xr) { at = 0; return; } const now = performance.now(), n = VR.heads, wait = now - VR.since; $$('how').textContent = VR.faults.length ? 'Something went wrong. Error in ' + VR.faults[0] : n ? 'It gets ' + (at && now > at ? Math.round((n - n0) * 1000 / (now - at)) + ' pictures a second.' : 'its pictures.') : wait < 8000 ? 'Waiting for the headset to look.' : 'The headset has not asked for a picture yet. Put it on. If it says that the page is not responding, press Leave VR and start again.'; at = now; n0 = n; };
   const keys = $$('keys'), k0 = keys.textContent; setInterval(() => { const t = VR.im && VR.stage ? 'WASD to walk, drag to look around, Q and R to turn, Space to act, E for the second thing, Esc to pause' : k0; if (keys.textContent !== t) keys.textContent = t; }, 700);
   setInterval(away, 1000); VR.page = ev => { if (ev === 'entered') { at = 0; away(); } };
+  /* a headset on its own packs one box after the other: which one first? Asked until the first is begun */
+  VR.which = on => { $$('which').hidden = !on; }; if (VR.pickTier().id !== 'high') { for (const id of ['kn', 'fp']) $$('w-' + id).onclick = () => { VR.want = id; for (const k of ['kn', 'fp']) $$('w-' + k).setAttribute('aria-pressed', k === id); }; $$('w-' + VR.order()[0]).setAttribute('aria-pressed', 'true'); VR.which(!one); }
   ask().then(v => { can = v; look.hidden = !!VR.dead; VR.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; })); setInterval(VR.pageStep, 400); }
 
 /* ---------- Start ---------- */
@@ -1790,5 +1865,5 @@ VR.busy = true;   /* the packing has the page to itself */
   document.getElementById('c').addEventListener('webglcontextlost', e => { e.preventDefault(); VR.dead = 'The graphics chip ran out of memory or was reset. Please load the page again.'; });
   await VR.furnish(); VR.mode = 'doors'; VR.ready = true; if (VR.q.get('hold')) { VR.hold = true; return; }
   for (const f of ['700 20px "UnifrakturCook"', '20px "Fondamento"', '700 20px "Grenze Gotisch"', '20px "IM Fell English"', 'italic 20px "IM Fell English"', 'italic 20px "Fondamento"']) document.fonts.load(f).catch(() => { });
-  const one = VR.q.get('game'); if (one) { await VR.pack(one); VR.busy = false; VR.choose(one); return; } await VR.pack('fp'); await VR.pack('kn'); VR.busy = false; VR.squeeze.done();
+  const one = VR.q.get('game'); if (one) { await VR.pack(one); VR.busy = false; VR.choose(one); return; } await VR.packBoth(); VR.busy = false; VR.squeeze.done();
 })();
