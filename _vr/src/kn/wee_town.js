@@ -6,7 +6,7 @@
 if (VkWee.on) {
   const W = VkWee, S = Math.sin, C = Math.cos, PI = Math.PI, rec = new Map(), DOWN = V(0, -1, 0), a0 = V(), a1 = V(), a2 = V(), q0 = new T.Quaternion(), q1 = new T.Quaternion(), turn = vkTurnTo, NJ = 8; let dropped = 0, lastT = 0, crossed = 0, stamp = 0;
   const ease = (dt, r) => 1 - Math.exp(-dt * r), joints = f => { const b = f.b; return [b.torso, b.head, b.arm.L, b.arm.L.fore, b.arm.R, b.arm.R.fore, b.leg.L, b.leg.R]; };
-  const of = f => { let w = rec.get(f); if (!w) rec.set(f, w = { f, j: joints(f), s: new Float32Array(NJ * 3 + 1), on: 0, n: 0, wind: 0, shock: 0, up: 0, upT: 0, cross: -1, was: f.st, h: (Math.abs(S(f.ring * 91.7 + f.ph * 13.1)) * 997) % 1, far: f.st === 'sing' || f.st === 'skate' ? 1 : 0, seen: 0 }); return w; };
+  const of = f => { let w = rec.get(f); if (!w) rec.set(f, w = { f, j: joints(f), s: new Float32Array(NJ * 3 + 1), on: 0, n: 0, wind: 0, shock: 0, up: 0, upT: 0, cross: -1, late: 0, was: f.st, h: (Math.abs(S(f.ring * 91.7 + f.ph * 13.1)) * 997) % 1, far: f.st === 'sing' || f.st === 'skate' ? 1 : 0, seen: 0 }); return w; };
   const undo = w => { if (!w.on) return; w.on = 0; for (let i = 0; i < NJ; i++) { const r = w.j[i].rotation; r.set(w.s[i * 3], w.s[i * 3 + 1], w.s[i * 3 + 2]); } w.j[0].scale.set(1, 1, 1); if (!w.f.dropped && w.f.kind === 'fork') w.f.w.position.z = w.s[NJ * 3]; };
   const save = w => { w.on = 1; for (let i = 0; i < NJ; i++) { const r = w.j[i].rotation; w.s[i * 3] = r.x; w.s[i * 3 + 1] = r.y; w.s[i * 3 + 2] = r.z; } w.s[NJ * 3] = w.f.w ? w.f.w.position.z : 0; };
   { const p0 = Foe.prototype.pose; Foe.prototype.pose = function (dt, mv) { const w = rec.get(this); if (w && w.on) undo(w); p0.call(this, dt, mv); }; }
@@ -18,7 +18,7 @@ if (VkWee.on) {
     const f = w.f, st = f.st, b = f.b, dx = K.x - f.x, dz = K.z - f.z, d = Math.hypot(dx, dz) || 1, to = turn(Math.atan2(dx, dz) - f.rot), kr_ = VkFigs.get(f); if (!kr_ || !kr_.m.visible) return; const quiet = st === 'sing' || st === 'skate';
     /* the giant's own face */ let up = 0; if (god && !f.lost.head) { const E_ = VR.me.eye, y = G.floorAt(f.x, f.z) + 1.55, q = Math.hypot(E_.x - f.x, E_.y - y, E_.z - f.z) / (VR.S || 1); if (q < 1.05) { w.upT += dt; up = w.upT < 3 ? 1 : 0; } else if (q > 1.35) w.upT = Math.max(0, w.upT - dt * .5); if (st === 'wind' || st === 'strike' || st === 'stun' || st === 'flee') up = 0; else if (!quiet) up *= .75; } w.up += (up - w.up) * ease(dt, 6);
     if (w.was !== st) { if (st === 'wind') { if (W.say) W.say('gasp', f.x, G.floorAt(f.x, f.z) + 1.5, f.z, null, { v: .8, r: f.f ? 1.15 : .9 }); } else if (st === 'strike' && !G.room && !f.lost.head) VkBreath.puff(b.head.matrixWorld, .07, .17, .15, 1.7); w.was = st; }
-    w.wind += ((st === 'wind' ? 1 : 0) - w.wind) * ease(dt, st === 'wind' ? 13 : 9); if (w.shock > 0) w.shock = Math.max(0, w.shock - dt * 1.15); const near_ = quiet ? sstep(15.5 - 3.5 * w.h, 10.5 - 2 * w.h, d) : 0; w.n += ((G.mode === 'play' ? near_ : 0) - w.n) * ease(dt, 3.2);
+    w.wind += ((st === 'wind' ? 1 : 0) - w.wind) * ease(dt, st === 'wind' ? 13 : 9); if (w.shock > 0) w.shock = Math.max(0, w.shock - dt * 1.15); /* one after the other, not all at once */ let near_ = quiet && G.mode === 'play' ? sstep(15.5 - 3.5 * w.h, 10.5 - 2 * w.h, d) : 0; w.late = clamp(w.late + (near_ > .3 ? dt : -dt), 0, 4); if (w.late < .4 + 2.6 * w.h) near_ = 0; w.n += (near_ - w.n) * ease(dt, 3.2);
     save(w); const t = b.torso, h = b.head, L = b.arm.L, R_ = b.arm.R; let br = 0;
     if (quiet) {
       const sing = st === 'sing', q = w.n, sw = (1 - q * .85); if (sing) { /* a line, then breath */ const g = S(T_ * 2.1 + f.ring); br = sstep(-.15, -.75, g) * (1 - q * .5); t.rotation.z += .055 * S(T_ * 1.05 + w.h * 2) * sw; t.rotation.y += .07 * S(T_ * .62 + w.h * 6) * sw; h.rotation.z += .07 * S(T_ * 1.05 + .7 + w.h * 2) * sw; h.rotation.x += (-.05 * (1 - br) + .05 * S(T_ * 2.1 + f.ring)) * sw; }
@@ -36,5 +36,5 @@ if (VkWee.on) {
     for (const f of foes) { const w = rec.get(f) || of(f); w.k = stamp; if (!f.standing) { w.on = 0; continue; } undo(w); one(w, dt, T_, god); }
     if (stamp % 240 === 0) for (const [f, w] of rec) if (w.k !== stamp) rec.delete(f); });
   W.after.push(() => { for (const f of foes) { const w = rec.get(f), r = VkFigs.get(f); if (!w || !r || !r.folk || !f.standing) continue; r.folk.d[23] = w.up; if (w.up > .3 && r.folk.mood < .4) r.folk.mood = mix(r.folk.mood, -.75, .5 * w.up); } });
-  W.town = rec;
+  W.town = rec; W.again = () => { dropped = crossed = 0; }; /* for tests */
 }
