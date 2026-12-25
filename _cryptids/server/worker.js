@@ -1,0 +1,46 @@
+/* The rooms of the museum: two visitors who set the same four letters stand in the same hall.
+   One Durable Object is one room. It passes on what one visitor does to the other and keeps nothing: no names, no addresses, no record of who was there.
+   GET /                 says that the server is up
+   GET /room/BCDF        a WebSocket into that room
+   From a visitor: bytes (where the head and hands are, at most 64 of them) and short JSON: {t:'as', as:'mothman'}, {t:'zip', zip:'53150'}, {t:'hey'} (a wave, a roar)
+   To a visitor: the same with who sent it, and {t:'you', n, others:[{n, as}], zip}, {t:'in', n}, {t:'out', n}, {t:'full'} */
+import { DurableObject } from 'cloudflare:workers';
+const CODE = /^[BCDFGHJKLMNPQRSTVWXZ]{4}$/, SEATS = 2, HOME = /^https:\/\/(www\.)?nomadjackalope\.io$|^https:\/\/([a-z0-9-]+-)?nj-site\.ddewaide\.workers\.dev$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+export default {
+  async fetch(request, env) {
+    const u = new URL(request.url), m = /^\/room\/([A-Za-z]{4})$/.exec(u.pathname);
+    if (u.pathname === '/') return new Response('The rooms are open.', { headers: { 'content-type': 'text/plain', 'access-control-allow-origin': '*' } });
+    if (!m || !CODE.test(m[1].toUpperCase())) return new Response('No such room.', { status: 404 });
+    if ((request.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return new Response('This is a door for WebSockets.', { status: 426 });
+    if (!HOME.test(request.headers.get('origin') || '')) return new Response('Come in through the museum.', { status: 403 });
+    return env.ROOMS.getByName(m[1].toUpperCase()).fetch(request);
+  }
+};
+export class Room extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.pace = new Map(); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
+  /* who is here; what each of them is lives with the socket, so the room can sleep between two messages */
+  all() { return this.ctx.getWebSockets().map(ws => ({ ws, who: ws.deserializeAttachment() })).filter(a => a.who); }
+  async fetch() {
+    const [out, ws] = Object.values(new WebSocketPair()), here = this.all();
+    this.ctx.acceptWebSocket(ws);
+    if (here.length >= SEATS) { ws.send(JSON.stringify({ t: 'full' })); ws.close(4001, 'full'); return new Response(null, { status: 101, webSocket: out }); }
+    const n = [0, 1].find(i => !here.some(a => a.who.n === i)), zip = (here.find(a => a.who.zip) || { who: {} }).who.zip || '';
+    ws.serializeAttachment({ n, as: '', zip }); ws.send(JSON.stringify({ t: 'you', n, others: here.map(a => ({ n: a.who.n, as: a.who.as })), zip }));
+    this.tell(ws, JSON.stringify({ t: 'in', n }));
+    return new Response(null, { status: 101, webSocket: out });
+  }
+  tell(from, data) { for (const { ws } of this.all()) if (ws !== from) try { ws.send(data); } catch (e) { /* it is on its way out */ } }
+  /* sixty messages a second and no more: a museum, not a fire hose */
+  fast(n) { const now = Date.now(), p = this.pace.get(n) || { t: now, k: 0 }; if (now - p.t > 1000) { p.t = now; p.k = 0; } p.k++; this.pace.set(n, p); return p.k > 60; }
+  webSocketMessage(ws, m) {
+    const who = ws.deserializeAttachment(); if (!who || this.fast(who.n)) return;
+    if (typeof m !== 'string') { if (m.byteLength > 64) return; const b = new Uint8Array(m.byteLength + 1); b[0] = who.n; b.set(new Uint8Array(m), 1); this.tell(ws, b); return; }
+    if (m.length > 200) return; let j; try { j = JSON.parse(m); } catch (e) { return; }
+    if (j.t === 'as' && /^[a-z]{0,12}$/.test(j.as || '')) { who.as = j.as || ''; ws.serializeAttachment(who); this.tell(ws, JSON.stringify({ t: 'as', n: who.n, as: who.as })); }
+    else if (j.t === 'zip' && /^\d{5}$/.test(j.zip || '')) { for (const a of this.all()) { a.who.zip = j.zip; a.ws.serializeAttachment(a.who); } this.tell(ws, JSON.stringify({ t: 'zip', n: who.n, zip: j.zip })); }
+    else if (j.t === 'hey') this.tell(ws, JSON.stringify({ t: 'hey', n: who.n }));
+  }
+  gone(ws) { const who = ws.deserializeAttachment(); if (!who) return; ws.serializeAttachment(null); this.pace.delete(who.n); this.tell(ws, JSON.stringify({ t: 'out', n: who.n })); }
+  webSocketClose(ws, code) { this.gone(ws); try { ws.close(code === 1006 || code === 1005 ? 1000 : code); } catch (e) { /* already shut */ } }
+  webSocketError(ws) { this.gone(ws); }
+}
