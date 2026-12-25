@@ -1208,6 +1208,7 @@ void main(){ vec3 p = aP.xyz * uQ; int id = int(aP.w + .5); vN = aN.xyz; vF = aN
 const VK_WORLD_FRAG = `
 varying highp vec3 vP; varying vec3 vN; varying highp vec2 vT; varying float vF, vI;
 uniform sampler2D uA, uL, uB, uS, uSL, uKM, uBody, uG, uDecal, uNoise, uShade; uniform highp sampler2D uK, uLut; uniform vec4 uGR, uRect, uER, uDim[8], uShR; uniform vec2 uGN; uniform float uFlat, uFront, uTx, uTime, uSnowy, uGlint, uFine; uniform vec3 uFl, uMoonC, uHF, uHL, uHM, uShK, uSun, uFoot, uWin; uniform sampler2D uE; ${LIGHT_GLSL}
+@NIGHT@
 vec3 h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 vec3 el2(vec2 q) { vec3 e = texture2D(uE, q).rgb; return e * e; }
 /* close to the eyes the painted pictures run out of detail: grain, pores or crust, chosen by what the picture shows there, and gone
@@ -1229,6 +1230,9 @@ void main() {
   float lamp = uFl.y * (1. - texture2D(uKM, (P.xz - uER.xy) * uER.zw).r); for (int i = 0; i < 8; i++) { if (uDim[i].w < .01) continue; float d = length(P.xz - uDim[i].xy); lamp *= 1. - uDim[i].w * smoothstep(uDim[i].z, uDim[i].z * .72, d); }
   float sh = shade_(P + N * .03 + vec3(0., .03, 0.), .003, 1.6), shl = 1. - (1. - sh) * on; vec3 mc = 1. - (1. - sh) * uShK.x * vec3(.86, 1., 1.1); vec2 kk = vec2(k.g * mix(1., shl, uShK.y), k.b * mix(1., shl, uShK.z));
   vec3 lit = uMoonC * k.r * uFl.x * max(mc, 0.) + vec3(kk.x * lamp + kk.y * uFl.z), c = A * lit; float la = dot(A, vec3(.299, .587, .114)); vec3 alb = mix(clamp(A / (la + .03) * .34, 0., 1.), vec3(.82, .85, .9), on * uSnowy);
+  /* the night: each light is taken out of the painted colour and put back on its own (kn/night.js) */
+  float nd = uNight.x; vec4 nv = vec4(0.); if (nd > 0.) { vec3 un = uHM * k.r + uHL * k.g + uHF * k.b, al = min(A / max(un, vec3(.12)), vec3(1.6)); float fm = max(dot(N, uSun), 0.), ml = .16 + 1.15 * fm * fm * (.2 + .8 * sh); nv = vknAt(P + N * .06) * lamp; float la2 = clamp(la * 2.4 + .12, 0., 1.);
+    vec3 nc = al * (uHM * uMoonC * k.r * uFl.x * ml + uHL * kk.x * kk.x * lamp * 1.12 + uHF * kk.y * uFl.z * 1.1) + mix(alb * la2, alb, on * .7) * uHL * vknLit(nv, N) * .36; c = mix(c, nc, nd); }
   vec2 sq = (P.xz - uShR.xy) * uShR.zw; if (sq.x > 0. && sq.x < 1. && sq.y > 0. && sq.y < 1.) c *= mix(vec3(1.), texture2D(uShade, sq).rgb, (1. - smoothstep(.12, .7, P.y - g)) * smoothstep(-.1, .5, N.y));
   vec3 tl = vec3(0.); for (int i = 0; i < 4; i++) { vec3 d = uPL[i].xyz - P; float q = dot(d, d); tl += uHF * uPL[i].w / (1. + q * .9) * clamp(dot(N, d) / sqrt(q + .001) * .7 + .3, 0., 1.); }
   float near_ = max(on, (1. - smoothstep(.25, .6, P.y - g)) * step(.2, N.y));
@@ -1247,6 +1251,8 @@ void main() {
   if (uSnowy > .5) { float pe = length((P.xz - vec2(-5.6, 10.4)) / vec2(4.1, 3.0)), ic = (1. - smoothstep(.90, 1.0, pe)) * smoothstep(.6, .9, N.y) * (1. - smoothstep(.10, .2, abs(P.y + .13))); if (ic > .01) { vec3 rn = texture2D(uNoise, P.xz * .41).gbr - .5, r2 = texture2D(uNoise, P.xz * 1.9 + .3).gbr - .5; vec3 Ni = normalize(vec3(rn.x * .05 + r2.x * .035, 1., rn.y * .05 + r2.y * .035)), Ri = reflect(-E, Ni); float fr = (.03 + .75 * pow(1. - max(dot(Ni, E), 0.), 4.)) * ic, frost = smoothstep(.10, .5, dot(A, vec3(.33))); vec3 sky_ = mix(vec3(.05, .09, .21), vec3(.008, .02, .07), clamp(Ri.y * 1.3, 0., 1.)) * uMoonC, fd = vec3(5.4, 1.2, 2.8) - P; float ld = length(fd), ms = pow(max(dot(Ri, normalize(vec3(-.27, .60, -.75))), 0.), 380.);
     c = mix(c, sky_ * 1.5, fr * (1. - frost * .6)) + ic * (vec3(.70, .82, 1.) * ms * (1.5 - frost) * moon + uHF * pow(max(dot(Ri, fd / ld), 0.), 34.) * uFl.z * (1. - frost * .7) * .9 / (1. + ld * .1)); } }
   if (kind > 2.5 && kind < 3.5) { vec2 eq = (P.xz - uER.xy) * uER.zw; vec3 e0 = el2(eq), ex = el2(eq + vec2(.8 * uER.z, 0.)) - el2(eq - vec2(.8 * uER.z, 0.)), ez = el2(eq + vec2(0., .8 * uER.w)) - el2(eq - vec2(0., .8 * uER.w)); vec3 wd = normalize(vec3(ex.y + ex.z, .3 * (e0.y + e0.z) + .02, ez.y + ez.z)); float fr = .10 + .9 * pow(1. - ne, 5.); vec3 env = mix(vec3(.85, .42, .13) * (k.g * lamp + k.b), vec3(.13, .24, .52) * (k.r + .25), smoothstep(-.25, .55, R_.y)); c += env * fr * .55 + (vec3(1., .72, .38) * pow(max(dot(R_, wd), 0.), 42.) * (k.g * lamp + k.b) * .9 + vec3(.7, .85, 1.) * pow(max(dot(N, H), 0.), 90.) * moon * (.07 + .93 * smoothstep(.0, .05, length(fwidth(vN))))) * .8; }
+  /* wet stone and ice give the lamps back; low fog between the houses, a little light in it near a lamp */
+  if (nd > 0.) { float wet = on * (1. - smoothstep(.16, .42, la)) + ((kind > 2.5) ? .8 : .12); c += uHL * vknShine(nv, N, E, 46.) * wet * nd * .55; if (uNight.y > 0.) { float fd = distance(cameraPosition, P), ff = nd * (1. - exp(-fd * .021)) * (.42 + .58 * exp(-max(P.y - g, 0.) * .55)); c = mix(c, uFoot * 1.05 + uHL * nv.w * .035, ff * .8); } }
   /* night mist lies on the land at the back */
   float zb = (P.z - uWin.y) / uWin.z + .5; c = mix(c, uFoot, .82 * smoothstep(.17, .0, zb) * exp(-max(P.y - g, 0.) * .42) * (1. - uFlat * .35)); gl_FragColor = vec4(c, 1.); }`;
 
@@ -1255,11 +1261,12 @@ const VK_LEAF_VERT = `
 attribute vec4 aP, aN, aC, aU; uniform highp sampler2D uLut; uniform float uQ; varying highp vec3 vP; varying vec3 vN; varying highp vec2 vT; varying vec4 vC; ${VK_SETTLE} ${VK_FOLD}
 void main(){ vec3 p = aP.xyz * uQ; int id = int(aP.w + .5); vN = aN.xyz; vT = aU.xy; vC = vec4(aC.rgb * aC.rgb * 4., aC.a); if (id > 0) { vec4 st = texelFetch(uLut, ivec2(id & 511, 0), 0); bool top = uTop.x > .5 && id == int(uTop.x + .5); if (top) { float a = uTop.y, c = cos(a), s = sin(a); p.xy = vec2(uTop.z + (p.x - uTop.z) * c + p.y * s, -(p.x - uTop.z) * s + p.y * c); p.y = max(p.y, .02) * uTop.w; } else if (st.x > .5) { gl_Position = vec4(0., 0., -9., 1.); return; } p.x += st.z * clamp(p.y * .8, .3, 2.2); } vkFold(p, int(aU.z * 65535. + .5)); vkSettle(p); vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 const VK_LEAF_FRAG = `
-varying highp vec3 vP; varying vec3 vN; varying highp vec2 vT; varying vec4 vC; uniform sampler2D uLeaf, uKM; uniform vec4 uER, uDim[8]; uniform vec3 uFl, uMoonC, uHF, uShK; ${LIGHT_GLSL}
+varying highp vec3 vP; varying vec3 vN; varying highp vec2 vT; varying vec4 vC; uniform sampler2D uLeaf, uKM; uniform vec4 uER, uDim[8]; uniform vec3 uFl, uMoonC, uHF, uHL, uSun, uFoot, uShK; ${LIGHT_GLSL}
+@NIGHT@
 void main(){ vec4 t = texture2D(uLeaf, vT, -.5); float a = clamp((t.a - .42) / max(fwidth(t.a), .02) + .5, 0., 1.); if (a < .12) discard; vec3 N = normalize(vN), P = vP; if (!gl_FrontFacing) t.rgb *= .62;
   float lamp = uFl.y * (1. - texture2D(uKM, (P.xz - uER.xy) * uER.zw).r); for (int i = 0; i < 8; i++) { if (uDim[i].w < .01) continue; float d = length(P.xz - uDim[i].xy); lamp *= 1. - uDim[i].w * smoothstep(uDim[i].z, uDim[i].z * .72, d); }
   vec3 A = pow(t.rgb, vec3(2.2)), c = A * vC.rgb * (uMoonC * uFl.x * (1. - vC.a) + lamp * vC.a), tl = vec3(0.); for (int i = 0; i < 4; i++) { vec3 d = uPL[i].xyz - P; float q = dot(d, d); tl += uHF * uPL[i].w / (1. + q * .9) * clamp(dot(N, d) / sqrt(q + .001) * .5 + .5, 0., 1.); }
-  c += A * tl * .8; gl_FragColor = vec4(c, a); }`;
+  c += A * tl * .8; if (uNight.x > 0.) { vec4 nv = vknAt(P) * lamp; float fm = max(dot(N, uSun), 0.); vec3 nc = A * vC.rgb * (uMoonC * uFl.x * (1. - vC.a) * (.22 + 1.2 * fm * fm) + lamp * vC.a * vC.a * 1.1) + A * uHL * vknLit(nv, N) * .42 + A * tl * .8; if (uNight.y > 0.) nc = mix(nc, uFoot * 1.05, (1. - exp(-distance(cameraPosition, P) * .021)) * .6); c = mix(c, nc, uNight.x); } gl_FragColor = vec4(c, a); }`;
 
 /* the great tree goes over as itself: the world's shader turns it about its foot, then the game's own pieces fly */
 Wreck.topple = function (t, dx) {
@@ -1285,8 +1292,8 @@ const vkTexs = p => [vkTex(p.img[0], { mip: 1, pic: 1 }), vkTex(p.img[1]), null,
 
 Stage.init = function () {
   const g = DATA.village.gh, hf = new Uint16Array(g.n * g.m); for (let i = 0; i < hf.length; i++) hf[i] = T.DataUtils.toHalfFloat(g.h[i]); const gt = new T.DataTexture(hf, g.n, g.m, T.RedFormat, T.HalfFloatType); gt.magFilter = gt.minFilter = T.LinearFilter; gt.needsUpdate = true;
-  const z4 = n => Array.from({ length: n }, () => new T.Vector4(0, 0, 1, 0)); this.u = { ...U, uA: { value: null }, uL: { value: null }, uH: { value: null }, uB: { value: null }, uC: { value: TX.none }, uCH: { value: TX.none }, uCS: { value: new T.Vector4(1, 1, 1, 1) }, uS: { value: TX.none }, uSL: { value: TX.none }, uLut: { value: null }, uK: { value: TX.none }, uFeet: { value: TX.none }, uWin: { value: V(0, 0, 24) }, uTop: { value: new T.Vector4(0, 0, 0, 1) }, uFoot: VkSky.foot, uBody: { value: TX.none }, uMap: { value: new T.Vector4() }, uG: { value: gt }, uGR: { value: new T.Vector4(g.x0, g.z0, 1 / g.w, 1 / g.d) }, uGN: { value: new T.Vector2(g.n, g.m) }, uFlat: { value: 0 }, uDim: { value: z4(8) }, uSnowy: { value: 1 }, uShell: { value: 0 }, uFine: { value: 0 }, uShK: { value: V(.8, .15, .1) }, uShade: VkShade.u, uShR: VkShade.uR, uQ: { value: 1 / 600 }, uGlint: { value: 1 }, uFront: { value: 99 } };
-  const m = new T.ShaderMaterial({ uniforms: this.u, vertexShader: VK_WORLD_VERT, fragmentShader: VK_WORLD_FRAG }); m.name = 'world'; const lf = new T.ShaderMaterial({ uniforms: { ...this.u, uLeaf: VkWorld.leaf }, vertexShader: VK_LEAF_VERT, fragmentShader: VK_LEAF_FRAG, side: T.DoubleSide, alphaToCoverage: true }); this.mat = m; lf.name = 'leaf'; VkWorld.mats = { set: m, leaf: lf };
+  const z4 = n => Array.from({ length: n }, () => new T.Vector4(0, 0, 1, 0)); this.u = { ...U, uA: { value: null }, uL: { value: null }, uH: { value: null }, uB: { value: null }, uC: { value: TX.none }, uCH: { value: TX.none }, uCS: { value: new T.Vector4(1, 1, 1, 1) }, uS: { value: TX.none }, uSL: { value: TX.none }, uLut: { value: null }, uK: { value: TX.none }, uFeet: { value: TX.none }, uWin: { value: V(0, 0, 24) }, uTop: { value: new T.Vector4(0, 0, 0, 1) }, uFoot: VkSky.foot, uBody: { value: TX.none }, uMap: { value: new T.Vector4() }, uG: { value: gt }, uGR: { value: new T.Vector4(g.x0, g.z0, 1 / g.w, 1 / g.d) }, uGN: { value: new T.Vector2(g.n, g.m) }, uFlat: { value: 0 }, uDim: { value: z4(8) }, uSnowy: { value: 1 }, uShell: { value: 0 }, uFine: { value: 0 }, ...VkN.u, uShK: { value: V(.8, .15, .1) }, uShade: VkShade.u, uShR: VkShade.uR, uQ: { value: 1 / 600 }, uGlint: { value: 1 }, uFront: { value: 99 } };
+  const m = new T.ShaderMaterial({ uniforms: this.u, vertexShader: VK_WORLD_VERT, fragmentShader: VK_WORLD_FRAG.replace('@NIGHT@', VkN.glsl) }); m.name = 'world'; const lf = new T.ShaderMaterial({ uniforms: { ...this.u, uLeaf: VkWorld.leaf }, vertexShader: VK_LEAF_VERT, fragmentShader: VK_LEAF_FRAG.replace('@NIGHT@', VkN.glsl), side: T.DoubleSide, alphaToCoverage: true }); this.mat = m; lf.name = 'leaf'; VkWorld.mats = { set: m, leaf: lf };
   const s = this.sun = new T.DirectionalLight(0xffffff, 1); s.castShadow = true; const k = VR.tier && VR.tier.shadow || 1280; s.shadow.mapSize.set(k, k); const c = s.shadow.camera; c.left = c.bottom = -14; c.right = c.top = 14; c.near = 1; c.far = 60; c.updateProjectionMatrix(); s.shadow.autoUpdate = true; scene.add(s, s.target); U.uShTx.value = 1 / s.shadow.mapSize.x;
 };
 Stage.open = function (p) {
@@ -1302,10 +1309,10 @@ Stage.draw = function () { const c = cam, s = this.sun, d = U.uSun.value; this.b
    The direction is taken from each eye, so the mountains are as far away as mountains are. */
 const VkSky = { mat: null, peaks: { value: null }, haze: new T.Color(), foot: { value: new T.Color(.05, .085, .19) }, all: { value: 0 } }; /* all: 1 when one stands under the sky and may turn round */
 VkSky.make = () => {
-  const m = VkSky.mat = new T.ShaderMaterial({ uniforms: { uTime: U.uTime, uNoise: U.uNoise, uDawn: Post.fin.uniforms.uDawn, uFoot: VkSky.foot, uPeaks: VkSky.peaks, uUp: { value: .43 }, uIn: VkSky.all },
+  const m = VkSky.mat = new T.ShaderMaterial({ uniforms: { uTime: U.uTime, uNoise: U.uNoise, uDawn: Post.fin.uniforms.uDawn, uFoot: VkSky.foot, uPeaks: VkSky.peaks, uUp: { value: .43 }, uIn: VkSky.all, uNight: VkN.u.uNight },
     vertexShader: 'uniform float uUp, uIn; attribute vec3 aOpen; varying highp vec3 vD; varying vec3 vS; void main(){ vS = aOpen; vec4 w = modelMatrix * vec4(position, 1.); vD = (w.xyz - cameraPosition) / length(modelMatrix[0].xyz); vD.y += uUp * (1. - uIn); gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `
-varying highp vec3 vD; varying vec3 vS; uniform sampler2D uNoise; uniform highp sampler2D uPeaks; uniform float uTime, uDawn, uIn; uniform vec3 uFoot;
+varying highp vec3 vD; varying vec3 vS; uniform sampler2D uNoise; uniform highp sampler2D uPeaks; uniform float uTime, uDawn, uIn; uniform vec3 uFoot; uniform vec4 uNight;
 float h1(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 vec3 stars(vec2 q, float cell, float seed, float px) { vec2 c = floor(q * cell), f = fract(q * cell) - .5; vec3 s = vec3(0.); float r = h1(c + seed); vec2 o = (vec2(h1(c + seed + 7.7), h1(c + seed + 3.1)) - .5) * .7; float b = pow(r, 14.) * 1.6 + step(.86, r) * .22, d = length(f - o) / cell, w = max(.0008 + b * .0006, px * .8), t = .82 + .18 * sin(uTime * (1.3 + 3. * h1(c + 9.)) + r * 90.); float a = exp(-d * d / (w * w)) * b * t * min(1., .0016 / w + .25); return a * mix(vec3(1., .82, .62), vec3(.72, .84, 1.), h1(c + seed + 1.3)); }
 void main(){
@@ -1313,18 +1320,18 @@ void main(){
   /* under the open sky the stars lie on the six sides of a cube, each side as it is in front */
   if (uIn > .5) { vec3 b = abs(d), w = fwidth(d); float m = max(b.x, max(b.y, b.z)); px = max(w.x, max(w.y, w.z)) / m; q = b.z >= m ? vec2(d.z < 0. ? d.x : -d.x, d.y) / m + (d.z < 0. ? 0. : 7.3) : b.x >= m ? vec2(d.x > 0. ? d.z : -d.z, d.y) / m + (d.x > 0. ? 17.1 : 31.7) : d.xz / m + 43.9; }
   vec3 zen = mix(vec3(.0028, .0062, .022), vec3(.035, .062, .16), uDawn), mid_ = mix(vec3(.0095, .021, .066), vec3(.17, .15, .25), uDawn), hor = mix(vec3(.034, .062, .152), vec3(.62, .30, .19), uDawn * uDawn);
-  float t = clamp(e * 1.45, 0., 1.); vec3 c = mix(mix(hor, mid_, smoothstep(0., .34, t)), zen, smoothstep(.22, 1., t)); c += vec3(1., .36, .12) * exp(-max(e, 0.) * 9.) * exp(-pow((a - .28) * 1.7, 2.)) * uDawn * .85;
+  float nk = uNight.x; zen *= mix(1., .34, nk); mid_ *= mix(1., .32, nk); hor *= mix(vec3(1.), vec3(.24, .28, .36), nk); float t = clamp(e * 1.45, 0., 1.); vec3 c = mix(mix(hor, mid_, smoothstep(0., .34, t)), zen, smoothstep(.22, 1., t)); c += vec3(1., .36, .12) * exp(-max(e, 0.) * 9.) * exp(-pow((a - .28) * 1.7, 2.)) * uDawn * .85;
   /* the moon */
-  vec3 M = normalize(vec3(-.245, .43, -.92)); vec3 mx = normalize(cross(vec3(0., 1., 0.), M)), my = cross(M, mx); vec2 mq = vec2(dot(d, mx), dot(d, my)) / .046; float mr = length(mq), md = max(dot(d, M), 0.), dim = 1. - uDawn * .6;
+  vec3 M = normalize(vec3(-.245, .43, -.92)); vec3 mx = normalize(cross(vec3(0., 1., 0.), M)), my = cross(M, mx); vec2 mq = vec2(dot(d, mx), dot(d, my)) / .046; float mr = length(mq), md = max(dot(d, M), 0.), dim = (1. - uDawn * .6) * mix(1., .55, nk);
   vec2 cu = uIn > .5 ? d.xz / (max(e, 0.) + .24) * .15 + vec2(uTime * .0011, 0.) : vec2(q.x * .11 + uTime * .0011, q.y * .34); float cl = texture2D(uNoise, cu).g * .62 + texture2D(uNoise, cu * 2.7 + .4).b * .38; cl = smoothstep(.47, .74, cl) * smoothstep(.05, .3, e);
   float st_ = (1. - cl * .8) * smoothstep(.02, .22, e) * (1. - uDawn * .92) * smoothstep(1., 1.5, mr); if (st_ > .01) c += (stars(q, 13., 0., px) * 1.5 + stars(q + .37, 29., 40., px) + stars(q + 1.7, 61., 90., px) * .8) * st_;
   vec2 bq = uIn > .5 ? vec2(d.x * .4 + d.y * .55, d.y * .3 - d.x * .18 + d.z * .45) : vec2(q.x * .35 + q.y * .5, q.y * .3 - q.x * .16); float band = texture2D(uNoise, bq * .6).g, bx = uIn > .5 ? dot(d, vec3(.55, -1., -.72)) * 1.15 : q.x * .55 - q.y + .72; c += vec3(.016, .02, .038) * smoothstep(.42, .8, band) * exp(-pow(bx * 2.4, 2.)) * (1. - uDawn);
   c += (vec3(.17, .235, .42) * pow(md, 120.) + vec3(.030, .048, .105) * pow(md, 9.)) * dim; float aa = px / .046 * 1.2, disc = 1. - smoothstep(1. - aa, 1. + aa, mr);
   if (disc > 0.) { float z = sqrt(max(1. - mr * mr, 0.)); vec2 mu = mq * (.55 + .12 * (1. - z)); float sea = texture2D(uNoise, mu * .33 + .21).g * .7 + texture2D(uNoise, mu * .9 + .6).b * .3; vec3 mc = mix(vec3(1.02, 1., .92), vec3(.60, .64, .70), smoothstep(.44, .6, sea) * .8) * (.62 + .38 * z); c = mix(c, mc * mix(1.25, .75, uDawn), disc); }
-  c = mix(c, mix(vec3(.055, .078, .14) + vec3(.34, .40, .52) * pow(md, 14.) * dim, vec3(.75, .36, .24), uDawn * exp(-max(e, 0.) * 3.)), cl * .55);
+  c = mix(c, mix(vec3(.055, .078, .14) + vec3(.34, .40, .52) * pow(md, 14.) * dim, vec3(.75, .36, .24), uDawn * exp(-max(e, 0.) * 3.)) * mix(1., .42, nk), cl * mix(.55, .85, nk));
   /* the range across the valley, its fir ridges and a hamlet with its lamps lit: a picture of a real height field, one spot for each pixel of the headset */
   float ua = a * .44762465 + .5; if (uIn > .5) ua = a > 1.11701 ? 1. - (a - 1.11701) * .49395 : a < -1.11701 ? .5 - abs((-1.11701 - a) * .49395 - .5) : ua; /* the same range goes on round him */
-  vec4 pk = texture2D(uPeaks, vec2(ua, (atan(e, length(d.xz)) * 57.29578 + 4.) / 24.)); vec3 pl = pow(pk.rgb * .625, vec3(2.2)); float lu = dot(pl, vec3(.3, .59, .11)); pl = mix(pl, vec3(lu) * vec3(6.2, 3.9, 3.3) + vec3(.045, .030, .036), uDawn); pl = mix(pl, hor * .9, .34 * smoothstep(.15, .0, e));
+  vec4 pk = texture2D(uPeaks, vec2(ua, (atan(e, length(d.xz)) * 57.29578 + 4.) / 24.)); vec3 pl = pow(pk.rgb * .625, vec3(2.2)); float lu = dot(pl, vec3(.3, .59, .11)); pl = mix(pl, vec3(lu) * vec3(6.2, 3.9, 3.3) + vec3(.045, .030, .036), uDawn); pl *= mix(1., .30, nk); pl = mix(pl, hor * .9, .34 * smoothstep(.15, .0, e));
   c = mix(c, pl, pk.a * smoothstep(.36, .33, e));
   c = mix(c, uFoot, 1. - smoothstep(-.01, .15, vS.y)); gl_FragColor = vec4(c, 1.); }` });
   m.name = 'sky'; m.userData.vr = { cut: false }; return m;
@@ -1723,6 +1730,36 @@ void main(){ mat4 m = modelMatrix;
   show(on) { if (on && !this.root) this.make(); if (this.root) this.root.visible = on; }
 };
 { const step0 = VkSky.step; VkSky.step = () => { step0(); VkSky.all.value = VR.im ? 1 : 0; VkLand.show(!!VR.im && !G.room); }; }
+
+/* ---------- The village at night ----------
+   The painted pictures know how much of each spot's light came from the moon, from lamps and from the fire. Here the moon is turned
+   down to a thin cold edge, the lamps keep their own places, and their light is laid over everything a second time as a volume:
+   where it comes from and how strong it is, for every half metre of the village. Whatever is added to the village reads the same
+   volume, so it belongs to the same night. VkN.dark: 0 is the village as painted, 1 the darkest. */
+const VkN = { dark: .86, lamps: [], parts: [], root: null, near: null,
+  u: { uNight: { value: new T.Vector4(0, 0, 0, 0) }, uNV: { value: null }, uNR: { value: new T.Vector3(-27, 0, -25) }, uNS: { value: V(1, 1, 1) } },
+  /* light of the lamps at P. xyz: the way to it times its strength, w: all of it */
+  glsl: 'uniform vec4 uNight; uniform highp sampler3D uNV; uniform vec3 uNR, uNS; vec4 vknAt(vec3 P) { vec3 q = (P - uNR) * uNS; vec3 e = smoothstep(vec3(0.), vec3(.03), q) * smoothstep(vec3(1.), vec3(.97), q); return texture(uNV, clamp(q, 0., 1.)) * (e.x * e.z); }\n'
+    + 'float vknLit(vec4 v, vec3 N) { return max(dot(N, v.xyz), 0.) * .82 + v.w * .16; } float vknShine(vec4 v, vec3 N, vec3 E, float p) { float l = length(v.xyz); return l < .001 ? 0. : l * pow(max(dot(N, normalize(v.xyz / l + E)), 0.), p); }\n',
+  volume() {
+    const X = 108, Y = 11, Z = 90, st = .5, x0 = -27, y0 = 0, z0 = -25, D = new Float32Array(X * Y * Z * 4), L = this.lamps = DATA.village.lamps.map(l => ({ x: l[0], y: l[1], z: l[2], k: l[3], r: l[4] })); const H = village.houses.map(h => ({ x: h.x, z: h.z, c: Math.cos(h.r), s: Math.sin(h.r), w: h.w / 2 - .35, d: h.d / 2 - .35 }));
+    /* does the way from a to b lead through a house? */
+    const shut = (h, ax, az, bx, bz) => { const f = (x, z) => [(x - h.x) * h.c - (z - h.z) * h.s, (x - h.x) * h.s + (z - h.z) * h.c], a = f(ax, az), b = f(bx, bz); let t0 = 0, t1 = 1; for (const [p, d, m] of [[a[0], b[0] - a[0], h.w], [a[1], b[1] - a[1], h.d]]) { if (Math.abs(d) < 1e-6) { if (Math.abs(p) > m) return false; continue; } let u = (-m - p) / d, v = (m - p) / d; if (u > v) { const q = u; u = v; v = q; } t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 >= t1) return false; } return true; };
+    for (const l of L) { const R_ = l.r * 1.15, near_ = H.filter(h => Math.hypot(h.x - l.x, h.z - l.z) < R_ + 5), i0 = Math.max(0, Math.ceil((l.x - R_ - x0) / st)), i1 = Math.min(X - 1, Math.floor((l.x + R_ - x0) / st)), k0 = Math.max(0, Math.ceil((l.z - R_ - z0) / st)), k1 = Math.min(Z - 1, Math.floor((l.z + R_ - z0) / st));
+      for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) { const dx = l.x - x0 - i * st, dz = l.z - z0 - k * st, h2 = dx * dx + dz * dz; if (h2 > R_ * R_) continue; if (near_.some(h => shut(h, l.x, l.z, x0 + i * st, z0 + k * st))) continue;
+        for (let j = 0; j < Y; j++) { const dy = l.y - y0 - j * st, q = h2 + dy * dy, w = 1 - q / (R_ * R_); if (w <= 0) continue; const d = Math.sqrt(q + .02), a = l.k * w * w / (1 + q * .85), o = (k * X * Y + j * X + i) * 4; D[o] += dx / d * a; D[o + 1] += dy / d * a; D[o + 2] += dz / d * a; D[o + 3] += a; } } }
+    const F = new Uint16Array(D.length); for (let i = 0; i < D.length; i++) F[i] = D[i] ? T.DataUtils.toHalfFloat(D[i]) : 0; const t = new T.Data3DTexture(F, X, Y, Z); t.format = T.RGBAFormat; t.type = T.HalfFloatType; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = t.wrapT = t.wrapR = T.ClampToEdgeWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
+    this.u.uNV.value = t; const S = [X, Y, Z]; this.u.uNS.value.set(1 / (X * st), 1 / (Y * st), 1 / (Z * st)); this.u.uNR.value.set(x0 - st / 2, y0 - st / 2, z0 - st / 2); return S;
+  },
+  /* how dark it is this moment: not in a room, and dawn takes it away */
+  now() { const d = Post.fin.uniforms.uDawn.value; return G.room ? 0 : this.dark * (VR.im ? 1 : .8) * (1 - clamp(d * 1.2)); }
+};
+{ const i0 = Stage.init; Stage.init = function () { VkN.volume(); i0.call(this); }; }
+/* the moon goes down for everyone at once: figures, snow, firs and breath read the same value */
+{ const am2 = ambient; ambient = dt => { am2(dt); const k = VkN.now(), n = VkN.u.uNight.value; n.set(k, VR.im ? 1 : 0, 0, VR.im ? 1 : .6); if (k > 0) { const m = U.uMoonC.value; m.set(m.x * mix(1, .30, k), m.y * mix(1, .36, k), m.z * mix(1, .46, k)); } }; }
+{ const s1 = VkSky.step; VkSky.step = () => { s1(); const k = VkN.now(), f = VkSky.foot.value; if (k > 0) { f.setRGB(f.r * mix(1, .30, k), f.g * mix(1, .33, k), f.b * mix(1, .40, k)); VR.u && VR.u.vrHaze.value.set(f.r, f.g, f.b, .44); } }; }
+/* figures keep a thin cold line against the dark, and the lamps near them light the side they stand on */
+{ const l3 = live; live = o => { const m = l3(o); Object.assign(m.uniforms, VkN.u); const a = 'gl_FragColor = vec4(aces(c * uExp)'; if (m.fragmentShader.includes(a) && m.fragmentShader.includes('vec3 V_')) { m.fragmentShader = m.fragmentShader.replace('void main() {', VkN.glsl + 'void main() {').replace(a, `if (uNight.x > 0.) { vec4 v_ = vknAt(vP); float e_ = pow(1. - max(dot(N, V_), 0.), 2.5); c += uNight.x * (vec3(.050, .085, .17) * e_ * (.35 + .65 * max(N.y * .5 + .5, 0.)) * uNight.w + (C * .34 + .02) * uHL * vknLit(v_, N) * .34); }\n  ` + a); } return m; }; }
 
 
 /* ---------- What the doll's houses lack: a roof, a front wall and a door ----------
