@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '6b287ab3', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'f2cb4cb8', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -1257,7 +1257,7 @@ VR.uiStep = dt => {
    The flame itself: every spot of the bed has a height of its own that wanders slowly, so tongues stand beside each other; the rising
    air bends them the more the higher they are, and tears their tips off. The noise picture is looked at once or twice a step, not
    more than twelve steps, fewer from afar and fewer when the flame fills the view, long ones where there is no flame. The bonfire from
-   two metres away: 22 million looks for both eyes at 2064 x 2272.
+   two metres away: about 25 million looks for both eyes at 2064 x 2272, counted on paper, not on a card.
    One draw for all flames of a place, one more for their sparks and their smoke. Both games use it (kn/fire.js, fp/zz_fire.js); only on
    a strong computer. Colours are those of the finished picture. */
 VR.fire = (() => {
