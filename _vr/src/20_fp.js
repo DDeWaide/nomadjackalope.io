@@ -38,6 +38,7 @@ function vkMirror(src) {
 const vkUp = (A, n) => { A.clearUpdateRanges(); A.addUpdateRange(0, n * A.itemSize); A.needsUpdate = true; };
 const vkWood = { x: 0, z: 0, yaw: 0 };
 function vkCull(o, scene) { /* the window in world units, turned with it. The margin lets shadows fall in from outside */
+  if (vkLite(o, scene)) return;   /* fp/light.js: inside the forest, on a headset's own chip */
   /* in first person all of the forest up to where the haze closes stays, and the lists are made anew only every three steps. A headset alone leaves out what lies behind him */
   const near = VR.persp === 'first' && scene === forest.scene, S = o.s, hx = near ? 52 : WIN.x * S * VR.wide, hz = near ? 52 : WIN.z * S * VR.wide, c = Math.cos(o.yaw), s = Math.sin(o.yaw), M = scene === forest.scene ? 5 : 7, back = near && VR.tier.id !== 'high' ? Math.round(VR.me.yaw / .2618) : null, bx = back === null ? 0 : -Math.sin(back * .2618), bz = back === null ? 0 : -Math.cos(back * .2618);
   if (near) { vkWood.x = Math.round(K.x / 3) * 3; vkWood.z = Math.round(K.z / 3) * 3; vkWood.yaw = 0; o = vkWood; }
