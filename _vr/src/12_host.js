@@ -87,9 +87,9 @@ VR.tick = (dt, xf = null) => {
   const g = VR.cur; r.xr.enabled = false; VR.eyes = false; r.setRenderTarget(null); if (g && VR.mode === 'play') g.step(dt); if (!VR.blind) VR.offscreen && VR.offscreen(dt); r.setRenderTarget(null);
   /* which part of the world the chest frames */
   const scene = g && VR.stage ? g.scene() : lobby, v = VR.view_ || (VR.view_ = { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 }); if (g && VR.stage) g.view(v); else Object.assign(v,  { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 });
-  const cut = scene !== seen.scene; if (cut) { if (rig.parent !== scene) scene.add(rig); seen.scene = scene; vw.cut = 1; } if (cut || VR.frameN % 144 === 0) VR.sortKinds([scene]); const kS = cut || v.snap ? 1 : 1 - Math.exp(-dt * 3.2); v.snap = 0;
+  const cut = scene !== seen.scene; if (cut) { if (rig.parent !== scene) scene.add(rig); seen.scene = scene; vw.cut = 1; } if (cut || VR.frameN % 144 === 0) VR.sortKinds([scene]); const kS = cut || v.snap ? 1 : 1 - Math.exp(-dt * 3.2);
   const im = VR.im && g && VR.stage; if (im) VR.place(g, v, dt, scene); else { seen.s += (v.s / seat.size - seen.s) * kS; seen.x = v.x; seen.y = v.y; seen.z = v.z; seen.yaw = v.yaw; seen.dim = v.dim === undefined ? 1 : 1 - v.dim; }
-  const S = seen.s; rig.position.set(seen.x, seen.y, seen.z); rig.quaternion.setFromAxisAngle(UPY, seen.yaw); rigS.scale.setScalar(S); rig.updateMatrix(); VR.S = S;
+  v.snap = 0; const S = seen.s; rig.position.set(seen.x, seen.y, seen.z); rig.quaternion.setFromAxisAngle(UPY, seen.yaw); rigS.scale.setScalar(S); rig.updateMatrix(); VR.S = S;
   _m.copy(rig.matrix).scale(_s.set(S, S, S)); VR.u.vrBox.value.copy(_m).invert(); VR.toWorld.copy(_m); VR.u.vrRoom.value.copy(_m); VR.u.vrHead.value.copy(headR.p).applyMatrix4(_m); VR.u.vrDim.value = seen.dim * (VR.fade === undefined ? 1 : VR.fade);
   if (im) { meOut(); handsOut(S); const P = vw.part, on = VR.persp === 'first'; hand3.forEach(h => { h.grp.visible = on && h.on && !ui.menuOn; }); if (on && P && P.hands) P.hands(hand3, dt); }
   VR.dress && VR.dress(dt); VR.viewStep(dt);

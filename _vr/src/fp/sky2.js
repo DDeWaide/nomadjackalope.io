@@ -39,7 +39,7 @@ const VK_A_SKY = `vec2 uv = n.xz / (h + .28); float n1 = texture2D(uNoise, uv * 
         if (uInk > .01) { /* the picture in the lid: stars and two sheets of light, painted */
           float st = texture2D(uNoise, uv * 1.7).r; c += step(.9955, st) * night * smoothstep(.03, .25, h) * (1.1 + .3 * sin(uTime * 2. + st * 900.)) * vec3(.9, .95, 1.1) * uInk;
           for (int i = 0; i < 2; i++) { float k = float(i), a = atan(n.x, n.z) + k * 2.1, wv = .11 * sin(a * 2.3 + uTime * .05 + k) + .05 * sin(a * 6.1 - uTime * .08), e0 = .13 + .10 * k + wv, x = a * (2.2 + k) + 1.1 * sin(a * 5. + uTime * .06 + k * 2.) * .3, v = (n.y - e0) / (.62 - .1 * k); vec4 q = texture2D(uNoise, vec2(x * .34 + k * .37, uTime * .006 + k * .3)); float ra = smoothstep(.26, .80, q.b), br = smoothstep(.34, .62, q.g);
-            float I = smoothstep(0., .03 + .05 * ra, v) * exp(-max(v, 0.) * mix(6., 2.1, ra)) * smoothstep(1.2, .5, v) * (.2 + 1.2 * ra) * br; vec3 cu = mix(mix(vec3(.06, .82, .34), vec3(.07, .46, .78), smoothstep(.03, .28, v)), vec3(.46, .13, .86), smoothstep(.18, .62, v)); c += mix(cu, cu * .40 + aur(x * .11 + v * .35 + uTime * .013) * .80, .50 * uTrip * uGent) * I * kA * .85 * uInk; }
+            float I = (1. - exp(-pow(max(v + .02 - .16 * (1. - ra), 0.) / mix(.20, .11, ra), 2.) * 1.6)) * exp(-max(v, 0.) * mix(6., 2.1, ra)) * smoothstep(1.2, .5, v) * (.2 + 1.2 * ra) * br * smoothstep(uMoonS * .9, uMoonS * 2. + .02, md); vec3 cu = mix(mix(vec3(.06, .82, .34), vec3(.07, .46, .78), smoothstep(.03, .28, v)), vec3(.46, .13, .86), smoothstep(.18, .62, v)); c += mix(cu, cu * .40 + aur(x * .11 + v * .35 + uTime * .013) * .80, .50 * uTrip * uGent) * I * kA * .85 * uInk; }
         }
         if (md < uMoonS * 1.01) { float rr = dot(mp, mp); vec3 mc = textureLod(uMoonT, mp * .492 + .5, lod).rgb; mc = mc * mc * (1.16 - .42 * rr) * vec3(1.02, 1., .95); c = mix(c, mc, smoothstep(uMoonS, uMoonS * .985, md) * night); }
         c *= 1. + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) * .05;
@@ -75,15 +75,16 @@ function vkACloth(list) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute('aA', new T.BufferAttribute(A, 4)); g.setAttribute('aB', new T.BufferAttribute(B, 4)); g.setAttribute('aC', new T.BufferAttribute(C, 4)); g.setIndex(ix); return g;
 }
 let vkAClothM = null; function vkAClothMat() {
-  return vkAClothM || (vkAClothM = vkAFlat(new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: vkAU({ uK: vkAK }),
-    vertexShader: VK_A_HEAD + `attribute vec4 aA, aB, aC; varying vec4 vS; varying vec2 vE;
+  return vkAClothM || (vkAClothM = vkAFlat(new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: vkAU({ uK: vkAK, uMoon: Sky.u.uMoon, uMoonS: Sky.u.uMoonS }),
+    vertexShader: VK_A_HEAD + `attribute vec4 aA, aB, aC; uniform vec3 uMoon; uniform float uMoonS; varying vec4 vS; varying vec2 vE;
       vec2 way(float s){ s *= aC.z; float q = s * .050 + uTime * .046 + aC.x * 9., w = s * .0165 - uTime * .019 + aC.x * 5., p = s * .17 - uTime * .085 + 1.9 * sin(q); return vec2(15. * sin(w) + 7.5 * sin(q) + 2.4 * sin(p), 6.5 * cos(q) + 2.2 * cos(p)) / aC.z; }
       void main(){ vec2 a = way(aB.x), b = way(aB.x + 1.), N = aA.zw, G = vec2(-N.y, N.x), xz = aA.xy + N * a.x + G * a.y, t = normalize(G * (1. + b.y - a.y) + N * (b.x - a.x)); float r = textureLod(uNoise, vec2(aB.x * .0041 + aC.x, .37), 0.).g; vec3 P = vec3(xz.x, aB.z + 7. * sin(aB.x * .021 + aC.x * 3. + uTime * .03) / aC.z + aB.y * aB.w * (.55 + .9 * r), xz.y); P.xz += vec2(.20, -.13) * aB.y * aB.w;
-        vec3 e = P - cameraPosition; float d = length(e); e /= d; vE.x = min(1. / (.30 + abs(dot(vec3(-t.y, 0., t.x), e))), 2.7) * aC.y; vE.y = smoothstep(10., 34., d) * smoothstep(.06, .20, e.y); vS = vec4(aB.x * aC.z, aB.y, aC.x, r); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); if (vE.x < .002) gl_Position = vec4(2., 2., 2., 1.); }`,
+        vec3 e = P - cameraPosition; float d = length(e); e /= d; vE.x = min(1. / (.30 + abs(dot(vec3(-t.y, 0., t.x), e))), 2.7) * aC.y; vE.y = smoothstep(10., 34., d) * smoothstep(.04, .26, e.y) * mix(.05, 1., smoothstep(uMoonS * .8, uMoonS * 2.4 + .03, 1. - dot(e, uMoon))); /* beside the great moon it pales */ vS = vec4(aB.x * aC.z, aB.y, aC.x, r); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); if (vE.x < .002) gl_Position = vec4(2., 2., 2., 1.); }`,
     fragmentShader: VK_A_HEAD + `uniform float uK; varying vec4 vS; varying vec2 vE;
       void main(){ float s = vS.x, v = vS.y, br = texture2D(uNoise, vec2(s * .0036 + vS.z * .31, uTime * .0042 + vS.z)).g; vec4 q = texture2D(uNoise, vec2(s * .036 + uTime * .0014, uTime * .0075 + vS.z * .7)); float ra = smoothstep(.22, .74, q.b * .72 + q.g * .28);
-        float I = smoothstep(0., .022 + .06 * ra, v) * exp(-v * mix(6.8, 2.0, ra * ra)) * smoothstep(1., .55, v) * (.16 + 1.1 * ra) * (.10 + smoothstep(.30, .58, br)) * vE.x * vE.y;
-        vec3 c = mix(vec3(.07, .92, .40), vec3(.06, .60, .82), smoothstep(.03, .26, v)); c = mix(c, vec3(.42, .16, .96), smoothstep(.16, .55, v)); c = mix(c, vec3(.92, .22, .62), smoothstep(.45, .95, v) * .65); c += vec3(.50, .85, .60) * exp(-v * 34.) * ra * .55; c = mix(c, c * .40 + aur(s * .0036 + v * .35 + uTime * .013 + vS.z) * .80, .55 * uTrip * uGent);
+        float fi = texture2D(uNoise, vec2(s * .128 - uTime * .0021, uTime * .010 + vS.z * .4)).b, r2 = ra * (.62 + .76 * smoothstep(.30, .72, fi)), hem = mix(.21, .015, min(r2, 1.)) + (vS.w - .5) * .16 + (fi - .5) * .07, u = max(v - hem, 0.) / mix(.26, .13, ra), low = 1. - exp(-u * u * 1.7);
+        float I = low * exp(-max(v - hem, 0.) * mix(6.2, 1.9, ra * ra)) * smoothstep(1., .55, v) * (.13 + 1.15 * r2) * (.10 + smoothstep(.30, .58, br)) * vE.x * vE.y;
+        vec3 c = mix(vec3(.07, .92, .40), vec3(.06, .60, .82), smoothstep(.03, .26, v)); c = mix(c, vec3(.42, .16, .96), smoothstep(.16, .55, v)); c = mix(c, vec3(.92, .22, .62), smoothstep(.45, .95, v) * .65); c += vec3(.42, .72, .50) * exp(-u * 1.6) * ra * .22; c = mix(c, c * .40 + aur(s * .0036 + v * .35 + uTime * .013 + vS.z) * .80, .55 * uTrip * uGent);
         gl_FragColor = vec4(c * (1. - exp(-I * 2.6)) * uK * (1. - uFd) * 1.12, 1.); }` })));
 }
 function vkACurtains() {
@@ -95,9 +96,9 @@ function vkACurtains() {
 
 /* --- cloud: every bank is a heap of soft balls. Each pixel is lit as a ball is, from the moon's side; thin edges let the light through --- */
 const vkAL = { value: V(0, 1, 0) };
-vkPuffMat; const vkAPuff = (near, far = 190, sea = '') => new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: vkAU({ uFade: { value: 0 }, uAt: { value: V() }, uNr: { value: near }, uFar: { value: far }, uHill: { value: 1 }, uL: vkAL, uHz: vkHaze, uC: { value: V() } }),
-  vertexShader: VK_A_HEAD + `uniform vec3 uC; ${sea}\n attribute vec4 aP; attribute vec4 aQ; uniform float uNr, uFar, uHill; uniform vec3 uAt, uL; varying vec2 vU; varying vec4 vA; varying vec3 vL; varying float vG, vF;
-    void main(){ vU = vec2(position.x, position.y * 2. - 1.) * 1.08; vec3 c = aP.xyz + uAt; ${sea ? 'if (aQ.w < -.5) c.y = uC.y + hg(c.xz) + aP.y;' : 'c.y -= aQ.w * (1. - uHill);'} c.x += sin(uTime * .05 + aQ.y * 40.) * .4; vec3 w_ = c; float in_ = vrPop(w_); vec3 e = c - cameraPosition; float d = length(e); ${sea ? 'if (aQ.w > -.5) in_ *= smoothstep(.96, .84, dot(normalize(e.xz), normalize(uL.xz + vec2(1e-5)))); /* no tower stands before the moon */' : ''} vec3 f = e / d, r = normalize(cross(f, vec3(0., 1., 0.))), u = cross(r, f); vec3 P = c + (r * vU.x * 1.22 + u * vU.y * .90) * aP.w; vG = P.y - aQ.x; vL = vec3(dot(uL, r), dot(uL, u), -dot(uL, f)); vF = smoothstep(40., 420., d) * .75;
+const vkAPuff = (near, far = 190) => new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: vkAU({ uFade: { value: 0 }, uAt: { value: V() }, uNr: { value: near }, uFar: { value: far }, uHill: { value: 1 }, uL: vkAL, uHz: vkHaze }),
+  vertexShader: VK_A_HEAD + `attribute vec4 aP; attribute vec4 aQ; uniform float uNr, uFar, uHill; uniform vec3 uAt, uL; varying vec2 vU; varying vec4 vA; varying vec3 vL; varying float vG, vF;
+    void main(){ vU = vec2(position.x, position.y * 2. - 1.) * 1.08; vec3 c = aP.xyz + uAt; c.y -= aQ.w * (1. - uHill); c.x += sin(uTime * .05 + aQ.y * 40.) * .4; vec3 w_ = c; float in_ = vrPop(w_); vec3 e = c - cameraPosition; float d = length(e); vec3 f = e / d, r = normalize(cross(f, vec3(0., 1., 0.))), u = cross(r, f); vec3 P = c + (r * vU.x * 1.22 + u * vU.y * .90) * aP.w; vG = P.y - aQ.x; vL = vec3(dot(uL, r), dot(uL, u), -dot(uL, f)); vF = smoothstep(40., 420., d) * .75;
       vA = vec4(aQ.z * in_ * smoothstep(uNr * .16, uNr, d - aP.w * .25) * smoothstep(uFar, uFar * .63, d), aQ.y, aP.w, smoothstep(uNr * 2., uNr * .4, d)); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); if (vA.x < .008) gl_Position = vec4(2., 2., 2., 1.); }`,
   fragmentShader: VK_A_HEAD + `uniform float uFade; varying vec2 vU; varying vec4 vA; varying vec3 vL; varying float vG, vF; uniform vec3 uHz;
     void main(){ float r2 = dot(vU, vU); if (r2 > 1.15) discard; vec2 q = vU * .115 * sqrt(vA.z * .28) + vA.y * vec2(7.1, 3.7); vec2 n = texture2D(uNoise, q + uTime * .0011).gb, m = texture2D(uNoise, q * 2.9 - uTime * .0016).gb; float e = (n.x - .5) * 1.35 + (m.y - .5) * .85, d = smoothstep(1., .26, sqrt(r2) + e * .74); d *= smoothstep(0., 2.6, vG) * smoothstep(1.12, .86, r2);
@@ -105,8 +106,8 @@ vkPuffMat; const vkAPuff = (near, far = 190, sea = '') => new T.ShaderMaterial({
       vec3 c = mix(vec3(.058, .078, .195), vec3(.36, .43, .70), smoothstep(.08, .92, l)) + vec3(.42, .48, .66) * (back * .60 + pow(l, 5.) * .40); c = mix(c, uHz * 1.05 + vec3(.05, .07, .13), vF); c += vec3(.02, .16, .12) * max(N.y, 0.) * uTrip * .55 + vec3(.34, .15, .04) * max(-N.y - .1, 0.) * smoothstep(9., 2., vG) * .5; c = mix(c, c * (.62 + 1.0 * pal(vA.y * 3. + vU.y * .16 + uTime * .02)), .30 * uTrip * uGent);
       c *= mix(1., .62, vA.w); gl_FragColor = vec4(c, clamp(d * vA.x, 0., mix(.94, .50, vA.w)) * uFade); }` });
 /* they cover each other, so the farthest goes first: the order is looked after a few times a second */
-function vkASorted(L, near, end, sea) {
-  const g = vkQuad(L.length, [['aP', 4, i => L[i].slice(0, 4)], ['aQ', 4, i => L[i].slice(4, 8)]]), m = vkFree(g, vkAPuff(near, end, sea), 9), P0 = Float32Array.from(g.attributes.aP.array), Q0 = Float32Array.from(g.attributes.aQ.array), n = L.length, id = Array.from({ length: n }, (_, i) => i), D = new Float32Array(n), far = (a, b) => D[b] - D[a]; let t = 0;
+function vkASorted(L, near) {
+  const g = vkQuad(L.length, [['aP', 4, i => L[i].slice(0, 4)], ['aQ', 4, i => L[i].slice(4, 8)]]), m = vkFree(g, vkAPuff(near), 9), P0 = Float32Array.from(g.attributes.aP.array), Q0 = Float32Array.from(g.attributes.aQ.array), n = L.length, id = Array.from({ length: n }, (_, i) => i), D = new Float32Array(n), far = (a, b) => D[b] - D[a]; let t = 0;
   m.order = (e, count) => { if (t-- > 0) return; t = 7; for (let i = 0; i < n; i++) D[i] = i < count ? Math.hypot(P0[i * 4] - e.x, P0[i * 4 + 1] - e.y, P0[i * 4 + 2] - e.z) : -1; id.sort(far); const P = g.attributes.aP, Q = g.attributes.aQ; for (let j = 0; j < n; j++) { const i = id[j] * 4, k = j * 4; for (let c = 0; c < 4; c++) { P.array[k + c] = P0[i + c]; Q.array[k + c] = Q0[i + c]; } } P.needsUpdate = Q.needsUpdate = true; g.instanceCount = count; }; return m;
 }
 vkMakeBanks = () => {
@@ -116,7 +117,6 @@ vkMakeBanks = () => {
     /* thin wisps all along the way: what makes the air pass him by */
     if (hi) for (let i = 0; i < 9; i++) { const s = (k + (i + R()) / 9) * segL(), c = course.at(s), l = R(3.4, 9) * (i % 2 ? -1 : 1), r = R(1.3, 2.6); L.push([c.x + c.rx * l, c.y + R(-2.6, 2.4), c.z + c.rz * l, r, -99, R(), .20, .01]); } }
   L.sort((a, b) => (b[7] > 0) - (a[7] > 0)); const hill = L.filter(l => l[7] > 0).length; vkBanks = vkASorted(L, 6.5); vkBanks.visible = false; vkBanks.userData.all = L.length; vkBanks.userData.hill = hill; village.scene.add(vkBanks);
-  const Q = [[0, -.55, 0, .95], [.9, -.62, -.3, .8], [-.85, -.6, -.42, .85], [.3, -.66, -1.05, .9], [-.5, -.7, -1.3, .8], [.6, -.6, .75, .8], [-.6, -.62, .7, .8], [1.5, -.8, -.9, .8], [-1.5, -.8, -.8, .8], [2.3, -.95, -.3, 1], [-2.4, -.95, -.2, 1], [.9, -.95, -2.1, 1.05], [-1.2, -1, -2.2, 1.05], [0, -.9, 1.9, 1]]; vkPerch = vkFree(vkQuad(Q.length, [['aP', 4, i => Q[i]], ['aQ', 4, () => [-99, R(), .9, 0]]]), vkAPuff(.7), 10); vkPerch.material.uniforms.uFade.value = 1; vkPerch.visible = false; village.scene.add(vkPerch);
 };
 
 /* --- snow in the air at three depths: far flakes, flakes that draw a line, and a few faint threads close by. With uSw it winds round his way --- */
@@ -184,39 +184,6 @@ function vkAWake() {
 }
 { const d0 = vkDrawGlitter; vkDrawGlitter = () => { d0(); vkAWk.P.set(vkTr.P); vkAWk.part.value = Math.min(.4, vkTr.a.distanceTo(vkTr.last)); vkAWk.m.material.uniformsNeedUpdate = true; }; }
 
-/* ---------- the end: a sea of cloud to the horizon, under the great moon ----------
-   A wheel of rings round his place, fine near him and coarse far away. The moon stands before him, so the crests burn along their
-   edges and the troughs lie in blue shade; where the cloud is thin the lit village and the aurora glimmer through. */
-let vkASea = null, vkATow = null; const vkASeaU = { uRise: { value: 0 }, uC: { value: V() }, uL: vkAL, uMoon: null, uHz: vkHaze, uK: vkAK, uVa: { value: 1 } };
-function vkASeaMake() {
-  const hi = VR.tier.id === 'high', nr = vkAN(170, 60, 44), na = vkAN(270, 110, 80), r0 = vkAN(.5, 1.4, 2), gr = (() => { let a = 1.0001, b = 1.5; for (let i = 0; i < 40; i++) { const g = (a + b) / 2; (r0 * (Math.pow(g, nr) - 1) / (g - 1) > 1450) ? b = g : a = g; } return a; })(), P = new Float32Array((nr + 1) * (na + 1) * 3), ix = []; for (let i = 0, k = 0; i <= nr; i++) { const r = r0 * (Math.pow(gr, i) - 1) / (gr - 1); for (let j = 0; j <= na; j++, k += 3) { const a = (j + (i % 2) * .5) / na * TAU; P[k] = Math.cos(a) * r; P[k + 1] = 0; P[k + 2] = Math.sin(a) * r; if (i < nr && j < na) { const b = i * (na + 1) + j; ix.push(b, b + 1, b + na + 1, b + 1, b + na + 2, b + na + 1); } } }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(ix); vkASeaU.uMoon = Sky.u.uMoon;
-  const NZ = `float stp = 1.; float nz(vec2 p, float f){ return textureLod(uNoise, p * f, log2(max(stp * 210. * f, 1.))).g; } float bil(vec2 p, float f, float t){ float q = min(abs(nz(p + uTime * t / f, f) * 2. - 1.) * 1.4, 1.); return 1. - (1. - q) * (1. - q); }
-    float hg(vec2 p){ float r = length(p - uC.xz), far = smoothstep(500., 60., r), k = smoothstep(10., 85., r); stp = ${r0.toFixed(2)} + ${(gr - 1).toFixed(4)} * r; float b = smoothstep(.26, .68, nz(p, .00105)), q = .45 + .75 * b; float big = 6. * b + q * 7.5 * bil(p, .0043, .0007), mid = q * 6.5 * bil(p, .0118, -.0011) * (.35 + .65 * far);
-      float h = mix(4.6 + big * .32 + mid * .70, big + mid, k) + 3.2 * far * bil(p, .029, .0018); return h - 15.; }`;
-  vkASea = vkFree(g, new T.ShaderMaterial({ transparent: true, uniforms: vkAU(vkASeaU),
-    vertexShader: VK_A_HEAD + `uniform float uRise; uniform vec3 uC; varying vec3 vP, vNr; varying float vH, vO; ${NZ}
-      void main(){ vec2 p = position.xz + uC.xz; float r = length(position.xz), h = hg(p), e = max(.6, stp * .9); vO = (.46 + .54 * bil(p, .029, .0018)) * (.70 + .30 * bil(p, .0118, -.0011)); vNr = vec3(h - hg(p + vec2(e, 0.)), e, h - hg(p + vec2(0., e))); vH = h; vP = vec3(p.x, uC.y + mix(-46., h, uRise), p.y); vP.y -= r * r * .0000055; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
-    fragmentShader: VK_A_HEAD + `uniform vec3 uC, uL, uMoon, uHz; uniform float uK, uRise; varying vec3 vP, vNr; varying float vH, vO;
-      void main(){ vec3 e = vP - cameraPosition; float d = length(e); e /= d; float nf = smoothstep(260., 20., d); vec2 a = texture2D(uNoise, vP.xz * .031 + uTime * .0012).gb, b = texture2D(uNoise, vP.xz * .131 - uTime * .0022).gb; vec3 n = normalize(normalize(vNr) + vec3(a.x - .5, 0., a.y - .5) * .60 + vec3(b.x - .5, 0., b.y - .5) * .42 * nf);
-        vec3 mh = normalize(vec3(uMoon.x, .34, uMoon.z)); float l = clamp(dot(n, mh) * .55 + .42, 0., 1.); l = mix(l, smoothstep(0., 1., l), .6); float up = smoothstep(-13., 5., vH + (a.x - .5) * 7.), az = max(dot(normalize(vec3(e.x, 0., e.z)), normalize(vec3(uMoon.x, 0., uMoon.z))), 0.), wd = pow(az, 5.), rim = pow(1. - clamp(dot(n, -e), 0., 1.), 3.);
-        vec3 c = mix(vec3(.036, .052, .110), vec3(.225, .275, .46), l * (.25 + .75 * up)) * vO; c += vec3(.46, .47, .54) * pow(l, 2.6) * up * (.10 + .55 * wd) + vec3(.95, .86, .66) * rim * up * (.03 + .40 * wd) * smoothstep(.25, .8, l + .25);
-        /* light on the crests toward the moon, broken up like a path on water */
-        c += vec3(1., .88, .62) * pow(az, 60.) * pow(clamp(dot(n, normalize(mh - e)), 0., 1.), 14.) * up * .9;
-        c += (vec3(.02, .26, .17) * (.5 + .5 * sin(vP.x * .02 + vP.z * .013 + uTime * .06)) + vec3(.05, .07, .20) * (.5 - .5 * sin(vP.x * .017 - vP.z * .021 + uTime * .05))) * n.y * (.12 + .5 * up) * uK * .40 * vO;
-        /* and below, where it is thin, the lights of the valley */
-        float th = smoothstep(-4., -15., vH + (b.y - .5) * 5.), v1 = texture2D(uNoise, vP.xz * .0052 + .3).g; c += vec3(1., .46, .13) * th * smoothstep(.40, .66, v1) * (.10 + .75 * smoothstep(.52, .80, b.x)) * .9;
-        c = mix(c, uHz * 1.1 + vec3(.05, .06, .11) * (1. + 1.8 * wd), smoothstep(90., 1100., d) * .92); gl_FragColor = vec4(c, smoothstep(1500., 1050., d)); }` }), -5); vkASea.visible = false; village.scene.add(vkASea);
-  /* towers of cloud on the horizon, and three veils that drift before the moon */
-  if (!hi) return; const L = [], keep = seed; seed = 4242; for (let k = 0; k < 11; k++) { const a = k / 11 * TAU + R(-.2, .2), D = R(170, 330), w = R(.8, 1.5); if (Math.abs(Math.cos(a)) > .93) continue; for (let i = 0; i < 9; i++) { const u = R(-1, 1), y = Math.pow(R(), 1.3); L.push([Math.sin(a) * D + Math.cos(a) * u * 34 * w * (1 - y * .7), -9 + y * 46 * w, -Math.cos(a) * D + Math.sin(a) * u * 34 * w * (1 - y * .7), mix(19, 9, y) * w, -99, R(), .92, 0]); } }
-  for (let i = 0; i < 120; i++) { const a = R(TAU), D = 13 + 120 * Math.pow(R(), 1.6), r = R(2.2, 4.4) * (1 + D * .012); L.push([Math.sin(a) * D, -r * R(.25, .6), -Math.cos(a) * D, r, -999, R(), .60, -1]); } seed = keep; vkATow = vkASorted(L, 5, 900, NZ); vkATow.material.uniforms.uFade.value = 0; vkATow.visible = false; village.scene.add(vkATow);
-}
-function vkASeaStep(dt) {
-  const on = !!VR.im && scene === village.scene && (G.mode === 'moon' || G.mode === 'end'), sh = on && Mn.sh, U_ = vkASeaU; vkASea.visible = on; if (vkATow) vkATow.visible = on; if (!on) return; const e = VR.me.eye, s = sleigh.root.position; U_.uRise.value = Mn.sh ? 1 : sstep(.2, 3.6, Mn.t);
-  U_.uC.value.set(e.x, Mn.sh ? Mn.c.y - 6.2 : s.y - 13, e.z); vkASea.position.set(0, 0, 0); if (vkATow) { const u = vkATow.material.uniforms; u.uC.value.copy(U_.uC.value); u.uFade.value = damp(u.uFade.value, sh ? 1 : 0, 1.5, dt); u.uAt.value.set(e.x, U_.uC.value.y, e.z); vkA1.copy(e).sub(u.uAt.value); vkATow.order(vkA1, vkATow.geometry.attributes.aP.count); }
-}
-const vkA1 = V();
-
 /* ---------- the take-off: snow thrown up by the runners, and then the woods from above, tree by tree, to the edge of the night ---------- */
 let vkATop = null, vkAFlo = null, vkAPl = null; const vkAPlu = { uZ: { value: 0 }, uV: { value: 0 }, uOn: { value: 0 } };
 function vkATakeoff() {
@@ -240,7 +207,7 @@ function vkATakeStep(dt) {
 { const o0 = Bits.one; Bits.one = function (k, x, y, z, a, b, c, s, t, col) { return o0.call(this, k, x, y, z, a, b, c, k === 4 && vkRiding() ? s * .5 : s, t, col); }; }
 /* ---------- all of it is made with the rest of the flight, and looked after once a frame ---------- */
 { const l0 = vkFlyLoad; vkFlyLoad = () => {
-  l0(); const S = vkAStars(), C = vkACurtains(); vkASets.stars = S; vkASets.cloth = C; [forest.scene, village.scene].forEach((sc, i) => { S[i].userData.halo = 1; sc.add(S[i], C[i]); }); vkAFountain(); vkAWake(); vkASeaMake(); vkATakeoff(); if (vkSeaW) vkSeaW.removeFromParent();
+  l0(); const S = vkAStars(), C = vkACurtains(); vkASets.stars = S; vkASets.cloth = C; [forest.scene, village.scene].forEach((sc, i) => { S[i].userData.halo = 1; sc.add(S[i], C[i]); }); vkAFountain(); vkAWake(); vkATakeoff();
   village.scene.traverse(o => { const m = o.material; if (m && m.isShaderMaterial && m.vertexShader.includes('l * 9.5')) { const f = m.fragmentShader; m.fragmentShader = f.replace('mix(vec3(.5, .54, .66), col, .3 + .7 * uTrip * uGent), al)', 'mix(mix(vec3(1.05, .62, .30), vec3(.30, .34, .46), smoothstep(0., .22, vU.y)), col, .16 * uTrip * uGent), al * .62 * (.55 + .9 * texture2D(uNoise, vec2(vU.x * .35 + vS, vU.y * 1.1 - uTime * .05)).g))'); if (f === m.fragmentShader) console.warn('VR: the smoke was not found'); } });
   if (vkBeams) { const m = vkBeams.material; vkBeams.material = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: Object.assign({}, m.uniforms, { uFar: { value: 95 }, uThin: vkAThin }), vertexShader: VK_A_BEAM[0], fragmentShader: VK_A_BEAM[1] }); }
 }; }
@@ -251,7 +218,7 @@ function vkATakeStep(dt) {
   const L = vkAL.value; if (Mn.sh && (G.mode === 'moon' || G.mode === 'end')) L.set(Mn.dir.x * .8, .5, Mn.dir.z * .8).normalize(); else L.copy(Sky.u.uMoon.value).addScaledVector(vkUpY, .35).normalize();
   if (vkBanks && VR.persp === 'god') { const u = vkBanks.material.uniforms.uFade; u.value = Math.min(u.value, .40); }
   if (vkBanks && vkBanks.visible) vkBanks.order(e, VR.im ? vkBanks.userData.all : vkBanks.userData.hill); vkAWk.m.visible = vkGlit.visible; { const u = vkAWk.m.material.uniforms; u.uGo.value = vkAir.go; u.uK.value = vkGlit.material.uniforms.uK.value; }
-  vkASeaStep(dt); vkATakeStep(dt);
+  vkATakeStep(dt);
   /* the take-off: flakes that wind round his way, faster as he runs */
   { const w = vkASnow[0], f = G.mode === 'launch' && scene === forest.scene; w.visible = f && (VR.im || VR.tier.id === 'high'); if (f) { const u = w.material.uniforms, v = Lq.v || 0; u.uGo.value += v * dt; u.uO.value.copy(sleigh.root.position); u.uK.value = damp(u.uK.value, clamp(v / 9 + .15), 2, dt); u.uSw.value = sstep(.6, 3, Lq.t) * 1.0; } }
 }; }
