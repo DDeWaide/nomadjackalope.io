@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '55ace7f4', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '53f73b83', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -2708,10 +2708,15 @@ VR.storm = (() => {
       a = min(a * vC.a, 1.); if (a < .004) discard; gl_FragColor = vec4(c, a); }` })));
   for (const [m, name, order] of [[bits, 'storm', 1990], [mist, 'storm, mist', 2001]]) { m.name = name; m.renderOrder = order; m.frustumCulled = false; m.visible = false; m.material.userData.vr = false; m.userData.vkR = -1; rigS.add(m); }
   /* two gusts that pass each other from ear to ear */
-  let air = null; const swell = top => { const n = 65, y = new Float32Array(n); for (let i = 0; i < n; i++) { const u = i / (n - 1), q = u < .3 ? u / .3 : (1 - u) / .7; y[i] = top * Math.pow(Math.sin(q * Math.PI / 2), 2); } return y; }, blow = (long) => { const G = VR.cur, S = G && G.Snd, c = S && S.ctx; if (!c || c.state !== 'running' || !(S.fx || S.out)) return; try {
+  /* the views are changed from the menu, and there the game's sound clock stands still. So the wind has a small one of its own, which sleeps otherwise */
+  let own = null; const clock = () => {
+    const G = VR.cur, S = G && G.Snd, c = S && S.ctx; if (!c || !VR.snd) return null; if (c.state === 'running' && (S.out || S.fx)) return [c, S.out || S.fx]; if (c.startRendering) return null;
+    if (!own) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; const x = new A(), g = x.createGain(); g.gain.value = .85; g.connect(x.destination); own = { x, g, z: 0 }; } own.x.resume().catch(() => { }); clearTimeout(own.z); own.z = setTimeout(() => own.x.suspend().catch(() => { }), 2600); return [own.x, own.g];
+  };
+  let air = null; const swell = top => { const n = 65, y = new Float32Array(n); for (let i = 0; i < n; i++) { const u = i / (n - 1), q = u < .3 ? u / .3 : (1 - u) / .7; y[i] = top * Math.pow(Math.sin(q * Math.PI / 2), 2); } return y; }, blow = (long) => { const at_ = clock(); if (!at_) return; const [c, to] = at_; try {
     if (!air) { air = c.createBuffer(1, c.sampleRate * 2.3 | 0, c.sampleRate); const y = air.getChannelData(0); let a = 0, b = 0; for (let i = 0; i < y.length; i++) { const w = Math.random() * 2 - 1; a = .985 * a + .12 * w; b = .90 * b + .32 * w; y[i] = (a + b) * .30; } }
     const t = c.currentTime; for (const k of [-1, 1]) { const n = c.createBufferSource(), f = c.createBiquadFilter(), e = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null; n.buffer = air; f.type = 'bandpass'; f.Q.value = .9; f.frequency.setValueAtTime(k < 0 ? 240 : 420, t); f.frequency.exponentialRampToValueAtTime(k < 0 ? 1500 : 2300, t + .52); f.frequency.exponentialRampToValueAtTime(k < 0 ? 330 : 520, t + long);
-      e.gain.setValueAtTime(0, 0); e.gain.setValueCurveAtTime(swell(k < 0 ? .95 : .55), t, long); n.connect(f); f.connect(e); /* it blows round him, whoever he is just now: not through the voice of the hero */ if (p) { p.pan.setValueAtTime(-.75 * k, t); p.pan.linearRampToValueAtTime(.75 * k, t + long); e.connect(p); p.connect(S.out || S.fx); } else e.connect(S.out || S.fx); n.start(t, Math.random() * (2.25 - long)); /* never over the end of the noise: there it would crack */ n.stop(t + long + .05); n.onended = () => { n.disconnect(); f.disconnect(); e.disconnect(); p && p.disconnect(); }; } } catch (e) { VR.fault('storm', e); } };
+      e.gain.setValueAtTime(0, 0); e.gain.setValueCurveAtTime(swell(k < 0 ? .95 : .55), t, long); n.connect(f); f.connect(e); /* it blows round him, whoever he is just now: not through the voice of the hero */ if (p) { p.pan.setValueAtTime(-.75 * k, t); p.pan.linearRampToValueAtTime(.75 * k, t + long); e.connect(p); p.connect(to); } else e.connect(to); n.start(t, Math.random() * (2.25 - long)); /* never over the end of the noise: there it would crack */ n.stop(t + long + .05); n.onended = () => { n.disconnect(); f.disconnect(); e.disconnect(); p && p.disconnect(); }; } } catch (e) { VR.fault('storm', e); } };
   return Object.assign(st, {
     begin(from, to) { const G = VR.cur, id = G ? G.id : 'kn', leaf = id === 'fp' && G.G && !(G.G.winter > .35) && G.G.mode === 'play', L = LOOK[id === 'kn' ? 'kn' : leaf ? 'leaves' : 'snow']; st.on = true; st.s = 0; st.hold = .07; u.uFrom.value = from === 'chest' ? 1 : 0; u.uTo.value = to === 'chest' ? 1 : 0; u.uA.value.setRGB(...L[0]); u.uB.value.setRGB(...L[1]); u.uC.value.setRGB(...L[2]); u.uLeaf.value = leaf ? 1 : 0; u.uEmber.value = id === 'kn' ? 1 : 0; blow(1.75); VR.buzz && VR.buzz(.22, 420, true); },
     /* veil: 0 open, 1 closed; closing: whether it still closes. Gives back the veil after this picture */

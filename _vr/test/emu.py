@@ -1,6 +1,7 @@
 """Runs the page inside an emulated Quest 3 (IWER) and photographs both eyes.
 usage: [W=640 H=340] [PACK=1: enter VR when both games are packed, as a visitor does; PACK=kn or fp: when that one is] emu.py OUT.png "js to run once the session has started" [query]
 The script can also be a file. Whole visits: PACK=1 W=640 H=340 emu.py OUT.png _vr/test/xr/krampus.js (or fliegenpilz.js, throw.js) "q=low&scale=.35&room=0"
+SHADERS=/tmp/some-folder: keeps the compiled shaders there from one run to the next.
 UA=win: the way it goes with a PC (Chrome on Windows, no layers granted). UA=quest: the headset's own browser. FAKE=1: a graphics chip that draws nothing,
 so that a whole visit takes a minute or two; what is broken in a shader is seen only without it. Whole visits that say what they checked:
 UA=win FAKE=1 emu.py OUT.png _vr/test/xr/visit_kn.js "q=high&room=0" (or visit_fp.js; UA=quest and q=mid for the headset alone). Their tools: xr/kit.js.
@@ -28,8 +29,9 @@ if way == 'win': SETUP += """
 if os.environ.get('FAKE'): SETUP = re.search(r'FAKE = r"""(.*?)"""', (ROOT / '_vr/test/alone.py').read_text(encoding='utf-8'), re.S).group(1) + SETUP
 KIT = (ROOT / '_vr/test/xr/kit.js').read_text(encoding='utf-8')
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required'])
-    pg = b.new_context(viewport={'width': int(os.environ.get('W', 1400)), 'height': int(os.environ.get('H', 740))}, device_scale_factor=1, **({'user_agent': NAME} if NAME else {})).new_page(); logs = []
+    ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required']; VIEW = dict(viewport={'width': int(os.environ.get('W', 1400)), 'height': int(os.environ.get('H', 740))}, device_scale_factor=1, **({'user_agent': NAME} if NAME else {})); keep = os.environ.get('SHADERS')
+    b = p.chromium.launch_persistent_context(keep, executable_path='/usr/bin/google-chrome', args=ARGS, **VIEW) if keep else p.chromium.launch(executable_path='/usr/bin/google-chrome', args=ARGS).new_context(**VIEW)
+    pg = b.new_page(); logs = []
     pg.on('console', lambda m: logs.append(m.type + ': ' + m.text[:900]) if (m.type in ('error', 'warning') or m.text.startswith('VR')) and 'GPU stall' not in m.text and 'deprecated with r150' not in m.text and '404' not in m.text else None); pg.on('pageerror', lambda e: logs.append('PAGEERROR ' + str(e)[:1200]))
     pg.add_init_script(SETUP); pg.add_init_script(KIT); t = time.time(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/vr/index.html?{q}&shots=1'); pg.wait_for_function('window.VR && VR.ready', timeout=90000)
     try:
