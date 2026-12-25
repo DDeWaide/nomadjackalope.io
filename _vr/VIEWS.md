@@ -15,3 +15,5 @@ The player's room is a stiff frame (`rigS`, metres). Only its place, turn and sc
 `input` gets the usual `i` with the left stick turned to where he looks, `i.sx i.sz` the raw stick, `i.swing` = null or `{ h, v }` when a hand starts a fast swing.
 
 `VR.me` = `eye look flat yaw tilt` (tilt: how far the head is above or below its first height, metres). `VR.wide` widens the culls. Tests without a headset: `VR.setPersp('first', true)`, `flatLook.yaw`, `flatLook.pitch`, `flatHand[0|1]`.
+
+What a view needs beyond the game's own things is made before play and drawn once while the title still says "packing": push a function into `first.early`. It gets the name of the place (`wood sky` or `out in`), makes what is missing and returns the meshes that are not in that scene yet. They are taken out of the scene again afterwards.

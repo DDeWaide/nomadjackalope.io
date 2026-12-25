@@ -52,7 +52,7 @@
       const head = loft([[0, 0, -.075, .021, .034], [0, 0, -.070, .028, .040], [0, 0, -.03, .031, .042], [0, 0, .01, .031, .044], [0, -.001, .05, .021, .048], [0, -.003, .09, .0145, .062], [0, -.008, .125, .010, .083], [0, -.013, .15, .0066, .099], [0, -.016, .168, .0036, .110], [0, -.017, .177, .0008, .114]], 22);
       b.add('metal', head, mat4(0, .58, .008), 0xffffff, { exact: 1, tint: (x, y, z) => { const e = sstep(.118, .150, z), k = .22 + vnoise(y * 60 + 9, z * 26 + 4) * .13, s = mix(k, .92 + vnoise(y * 220, z * 14) * .16, e); return [s * mix(.92, 1, e), s * mix(.96, 1, e), s * 1.04]; } }); b.add('metal', cyl(.004, .004, .05, 6), mat4(0, .627, .004, .3, 0, 0), 0x9aa2a8);
       axeG = new T.Group(); axeG.userData.vkR = -1; axeG.matrixAutoUpdate = false; for (const k in b.b) { const o = put(b.geo(k), M[k]); o.matrixAutoUpdate = true; axeG.add(o); } b.b = {}; }
-    { const g = loft([[0, .05, -.035, .10, .012], [0, .02, .005, .150, .055], [0, -.05, .05, .165, .10], [0, -.14, .085, .152, .11], [0, -.25, .11, .122, .092], [0, -.36, .112, .078, .058], [0, -.45, .095, .02, .018]], 30), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = 1 + (Math.sin(x * 62 + Math.sin(y * 21) * 1.6) * .06 + Math.sin(x * 131 + y * 17) * .03) * sstep(.05, -.08, y); p.setXYZ(i, x * q, y + Math.sin(x * 90) * .012 * sstep(-.2, -.45, y), .05 + (z - .05) * (q * 1.02)); } g.computeVertexNormals(); beard = put(white(g), M.hair); }
+    { const g = loft([[0, .085, -.15, .06, .010], [0, .078, -.11, .115, .030], [0, .055, -.05, .150, .062], [0, .010, .012, .164, .090], [0, -.05, .05, .167, .105], [0, -.14, .085, .152, .11], [0, -.25, .11, .122, .092], [0, -.36, .112, .078, .058], [0, -.45, .095, .02, .018]], 30), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = 1 + (Math.sin(x * 62 + Math.sin(y * 21) * 1.6) * .06 + Math.sin(x * 131 + y * 17) * .03) * sstep(.05, -.08, y); p.setXYZ(i, x * q, y + Math.sin(x * 90) * .012 * sstep(-.2, -.45, y), .05 + (z - .05) * (q * 1.02)); } g.computeVertexNormals(); beard = put(white(g), M.hair); }
     /* more firs behind the last ones: from inside, the world must not end with the flat game's ring of trees */
     woods = forest.sets.giant.map(src => { const n = VR.tier.id === 'low' ? 60 : 110, m = new T.InstancedMesh(src.geometry, src.material, n); for (let i = 0; i < n; i++) { const a = i / n * TAU + (rnd(i) - .5) * .05, r = [47, 51.5, 56][i % 3] + (rnd(i + 200) - .5) * 2.4, x = Math.cos(a) * r, z = Math.sin(a) * r; m.setMatrixAt(i, mat4(x, groundH(x, z) - .1, z, 0, rnd(i + 400) * TAU, 0, .85 + rnd(i + 600) * .5)); } m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.userData.vkR = -1; m.name = 'far firs'; return m; });
     for (const k of ['sprA', 'sprB', 'birchA', 'birchB', 'keep', 'giant']) bole(k); seed = keep;
@@ -77,6 +77,9 @@
     for (const b of boles) { const A = b.src.instanceMatrix.array, B = b.m.instanceMatrix.array; b.on.forEach((i, j) => { for (let k = 0; k < 16; k++) B[j * 16 + k] = A[i * 16 + k]; }); b.m.count = b.on.length; b.m.visible = b.on.length > 0; b.m.instanceMatrix.needsUpdate = true; }
   }
 
+  /* needles and leaves right before his eyes dissolve, so that he can stand under a spruce and see its trunk */
+  U.uNearF = { value: 0 }; { const p0 = painted; painted = function (m, o = {}) { return p0(m, o.leafy ? { ...o, fHead: (o.fHead || '') + ' uniform float uNearF;', fColor: (o.fColor || '') + ' if (uNearF > .5) { float n_e = length(vWP - cameraPosition); cov_ *= smoothstep(.62, 1.55, n_e); }' } : o); }; }
+
   /* --- his body: without the head and the arms, which are the player's own. The shadow keeps them --- */
   function body(on) {
     if (!S.sk) { S.fused = man.root.children.filter(m => m.name === 'fused'); if (!S.fused.length) return; const f = S.full = S.fused[0].skeleton, n = man.n, no = f.bones.map(p => { for (let q = p; q && q !== man.root; q = q.parent) if (q === n.head || q === n.armL || q === n.armR || q === n.scarf || q === n.collar) return 1; return 0; }), k = S.sk = new T.Skeleton(f.bones, f.bones.map(() => new T.Matrix4()));
@@ -84,9 +87,9 @@
     for (const m of S.fused) m.skeleton = on ? S.sk : S.full;
   }
   function enter() {
-    if (!arms) make(); S.on = 0; S.act = null; S.real = S.next = S.again = S.away = S.stuck = 0; S.body = K.rot; body(1); for (const A of arms) forest.scene.add(...A.all); forest.scene.add(axeG, beard, ...woods, ...boles.map(b => b.m)); boleT = 0; if (man.n.back !== lap) { S.back = man.n.back; man.n.back = lap; } In.go = In.to = null;
+    if (!arms) make(); S.on = 0; S.act = null; S.real = S.next = S.again = S.away = S.stuck = 0; S.body = K.rot; U.uNearF.value = 1; body(1); for (const A of arms) forest.scene.add(...A.all); forest.scene.add(axeG, beard, ...woods, ...boles.map(b => b.m)); boleT = 0; if (man.n.back !== lap) { S.back = man.n.back; man.n.back = lap; } In.go = In.to = null;
   }
-  function leave() { S.on = 0; body(0); if (arms) { for (const A of arms) A.all.forEach(m => m.removeFromParent()); axeG.removeFromParent(); beard.removeFromParent(); woods.forEach(m => m.removeFromParent()); boles.forEach(b => b.m.removeFromParent()); } if (S.back) { man.n.back = S.back; S.back = null; } In.x = In.z = In.axe = 0; In.creep = false; }
+  function leave() { S.on = 0; U.uNearF.value = 0; body(0); if (arms) { for (const A of arms) A.all.forEach(m => m.removeFromParent()); axeG.removeFromParent(); beard.removeFromParent(); woods.forEach(m => m.removeFromParent()); boles.forEach(b => b.m.removeFromParent()); } if (S.back) { man.n.back = S.back; S.back = null; } In.x = In.z = In.axe = 0; In.creep = false; }
 
   /* --- where his eyes are. A step goes with the stick at once; a pull to a tree or a push from a stone comes softly --- */
   function pose(o, dt) {
@@ -135,9 +138,9 @@
     }
     trunks();
     /* the end of his own beard, when he looks down */
-    { const b = man.n.beard.scale; a1.set(e.x + bx * .062, e.y - .205, e.z + bz * .062); q1.setFromAxisAngle(UP, S.body); beard.matrix.compose(a1, q1, a3.set(b.x * .58, b.y * .86, b.z * .62)); beard.matrixWorldNeedsUpdate = true; }
+    { const b = man.n.beard.scale; a1.set(e.x + bx * .056, e.y - .225, e.z + bz * .056); q1.setFromAxisAngle(UP, S.body); beard.matrix.compose(a1, q1, a3.set(b.x * .58, b.y * .86, b.z * .62)); beard.matrixWorldNeedsUpdate = true; }
     /* logs lie across the left forearm, level, their ends to left and right */
-    { const a = arms[0], k = .74; if (a.hand.visible) a1.copy(a.wr).lerp(a.el, .52); else a1.set(e.x - rx * .3 + bx * .2, e.y - .55, e.z - rz * .3 + bz * .2); a1.y += .150; a1.x += K.vx * dt; a1.z += K.vz * dt; const M_ = lap.matrixWorld; M_.makeBasis(a2.set(bx * k, 0, bz * k), a3.set(rx * k, 0, rz * k), a4.set(0, -k, 0)); M_.setPosition(a1.x - rx * .06, a1.y, a1.z - rz * .06); }
+    { const a = arms[0], k = .64; if (a.hand.visible) a1.copy(a.wr).lerp(a.el, .52); else a1.set(e.x - rx * .3 + bx * .2, e.y - .55, e.z - rz * .3 + bz * .2); a1.y += .150; a1.x += K.vx * dt; a1.z += K.vz * dt; const M_ = lap.matrixWorld; M_.makeBasis(a2.set(bx * k, 0, bz * k), a3.set(rx * k, 0, rz * k), a4.set(0, -k, 0)); M_.setPosition(a1.x - rx * .06, a1.y, a1.z - rz * .06); }
     /* what he holds: a mushroom goes to his mouth, a present is looked at before it goes into the sack */
     if (A && (A.k === 'eat' || A.k === 'find')) { const m = A.k === 'eat' ? A.s.mesh : A.f.m, a = arms[S.hand].hand.visible ? S.hand : 0, h = H[a], T_ = A.t; a1.set(0, .02, -.03).applyQuaternion(h.q).add(h.p); if (!h.on) a1.copy(e).addScaledVector(me.flat, .45).addScaledVector(UP, -.4); a1.y -= A.k === 'eat' ? .05 : -.02;
       if (A.k === 'eat') { a2.copy(e).addScaledVector(me.flat, .34); a2.y -= .13 + .62 * m.scale.y; a1.lerp(a2, sstep(.36, .62, T_)); } m.position.lerpVectors(S.from, a1, sstep(.02, .26, T_)); m.rotation.set(A.k === 'eat' ? -.15 : -.1, S.body, 0); }
@@ -180,4 +183,6 @@
   function vw_play() { return VR.persp === 'first' && G.mode === 'play'; }
 
   vkFirst.by = vkFirst.by || {}; vkFirst.by.play = { enter, leave, pose, hands, input };
+  /* made and drawn once while the title still says packing, so that the first step into the wood does not stall */
+  vkFirst.early = vkFirst.early || []; vkFirst.early.push(w => { if (w !== 'wood') return []; if (!arms) make(); boles.forEach(b => { b.m.count = 1; }); return [...arms.flatMap(a => a.all), ...axeG.children, beard, ...woods, ...boles.map(b => b.m)]; });
 }

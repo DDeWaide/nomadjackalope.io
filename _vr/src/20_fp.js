@@ -140,8 +140,8 @@ function vkClouds() {
   vkSea = new T.Mesh(g, m); vkSea.frustumCulled = false; vkSea.visible = false; vkSea.matrixAutoUpdate = false; village.scene.add(vkSea);
 }
 function vkRide(o) { /* what changes round him from the climb on */
-  const on = G.mode === 'moon' || (G.mode === 'end' && scene === village.scene), t = on ? (Mn.sh ? 9 : Mn.t) : 0, k = sstep(.4, 4.2, t); vkSky.uniforms.uSink.value = k * .62; vkSea.visible = on; moonL.intensity = mix(1.15, Mn.sh ? 1.5 : 1.15, k); vHemi.intensity = mix(.85, Mn.sh ? .26 : .5, k); if (!on) return;
-  vkSea.material.uniforms.uRise.value = sstep(.2, 3.6, t); const u = vkSea.material.uniforms.uOff.value, s = o.s; if (Mn.sh) { u.x += .012 * .033; u.y -= .02 * .033; } else u.set(o.x / s * Math.cos(o.yaw) - o.z / s * Math.sin(o.yaw), o.x / s * Math.sin(o.yaw) + o.z / s * Math.cos(o.yaw)); vkSea.matrix.copy(VR.toWorld); vkSea.matrixWorldNeedsUpdate = true;
+  const on = G.mode === 'moon' || (G.mode === 'end' && scene === village.scene), t = on ? (Mn.sh ? 9 : Mn.t) : 0, k = sstep(.4, 4.2, t); vkSky.uniforms.uSink.value = k * .62; vkSea.visible = on && !VR.im; if (vkSeaW) vkSeaW.visible = on && !!VR.im; moonL.intensity = mix(1.15, Mn.sh ? 1.5 : 1.15, k); vHemi.intensity = mix(.85, Mn.sh ? .26 : .5, k); if (!on) return;
+  vkSea.material.uniforms.uRise.value = sstep(.2, 3.6, t); if (VR.im) vkSeaAt(o); const u = vkSea.material.uniforms.uOff.value, s = o.s; if (Mn.sh) { u.x += .012 * .033; u.y -= .02 * .033; } else if (!VR.im) u.set(o.x / s * Math.cos(o.yaw) - o.z / s * Math.sin(o.yaw), o.x / s * Math.sin(o.yaw) + o.z / s * Math.cos(o.yaw)); vkSea.matrix.copy(VR.toWorld); vkSea.matrixWorldNeedsUpdate = true;
   if (Mn.sh) Sky.u.uMoonS.value = .046;
 }
 function vkOne(o, foot) { /* the same mesh as a crowd of one, so that it has a foot to grow from */
@@ -196,7 +196,7 @@ function vkTap(ray, spot) { /* tap() of the flat game with a ray in place of a s
 let vkReady = 0, vkYaw = null, vkZoom = 0, vkStage = 0; const vkNo = { n: 0, of: 0 }, vkFwd = V(); const vkTxt = id => { const e = $(id), f = e.firstChild; return f ? f.textContent : ''; };
 const vkCount = { wood: { n: 0, of: 8, plus: 0, done: false }, deer: { n: 0, of: 8, plus: 0, done: false }, gift: { n: 0, of: 12, plus: 0, done: false }, mush: { n: 0, of: 12, plus: 0, done: false } };
 /* what the player's own eyes and hands need. Filled by the files in fp/, used by 13_view.js */
-const vkFirst = {};
+const vkFirst = { early: [] };
 /* @parts */
 return {
   id: 'fp', title: 'Fliegenpilz',
@@ -210,6 +210,7 @@ return {
     /* what sits on trees and roofs folds with them: candles, smoke, the beams over chimneys */
     const pops = [['vec4 c = viewMatrix * modelMatrix * vec4(aP.xyz, 1.);', 'vec3 w_ = aP.xyz; on *= vrPop(w_); vec4 c = viewMatrix * vec4(w_, 1.);'], ['vec3 p = aP.xyz + vec3(cos(a) * l * l * 2.9 + l * 1.6, l * 9.5, sin(a) * l * l * 2.9);', 'vec3 w_ = aP.xyz; float pk_ = vrPop(w_); vec3 p = w_ + vec3(cos(a) * l * l * 2.9 + l * 1.6, l * 9.5, sin(a) * l * l * 2.9) * pk_;'], ['vU = uv; vec4 c = viewMatrix * vec4(aP.xyz, 1.); float z = -c.z; vA = aP.w', 'vU = uv; vec3 w_ = aP.xyz; float pk_ = vrPop(w_); vec4 c = viewMatrix * vec4(w_, 1.); float z = -c.z; vA = pk_ * aP.w']]; let popN = 0;
     for (const s of [forest.scene, village.scene]) s.traverse(o => { const m = o.material; if (m && m.isShaderMaterial) for (const [a, b] of pops) if (m.vertexShader.includes(a)) { m.vertexShader = m.vertexShader.replace(a, b); popN++; } }); if (popN < 3) console.warn('VR: only', popN, 'of the folding shaders found');
+    vkFlyLoad(); /* fp/fly.js */
     vkMakeSky(); vkVillage(); vkHalos(); vkClouds(); for (const s of [forest.scene, village.scene]) { const list = []; s.traverse(m => { if (m.isInstancedMesh) list.push(m); }); list.forEach(vkMirror); }
     for (const r of [man.root, sleigh.root, sled]) vkFuse(r);
     VR.sortKinds([forest.scene, village.scene]); { const tiles = new Set(vkTiles.map(t => t.m)); for (const s of [forest.scene, village.scene]) VR.still(s, o => tiles.has(o) || (o.isMesh && o.material.isShaderMaterial && !o.frustumCulled && !o.position.lengthSq() && o !== vkSea && !o.userData.halo)); }
@@ -222,8 +223,8 @@ return {
   step(dt) { step(dt); draw(dt); if (VR.frameN % 600 === 0) save(); U.uBend.value.set(0, 0); U.uSeen.value.z = 0; const eh = VR.eyeH || 1700; for (const s of [flakes, leaves, flakesF]) { s.material.uniforms.uPx.value = eh; s.geometry.setDrawRange(0, s.geometry.attributes.position.count * VR.flakes | 0); } vkSky.uniforms.uVil.value = scene === forest.scene ? 0 : 1; if (scene !== forest.scene) vkHalo(); shafts.material.uniforms.uK.value *= .55; const st = Math.min(4, G.mush / 3 | 0); if (st > vkStage) vkZoom = 3.4; vkStage = st; vkZoom = Math.max(0, vkZoom - dt); },
   /* every world and every state, seen once before play */
   warm() { const o = { x: 0, y: 0, z: 0, yaw: 0, s: 20 }; return [
-    { extra: () => VR.plain(forest.scene) },
-    { go: () => { G.team = DEER.list.slice(0, 8); F.s = 20; G.mode = 'fly'; scene = village.scene; DEER.to(scene); Bits.to(scene); scene.add(sleigh.root, Ropes.mesh); if (man.root.parent !== sleigh.root) sleigh.root.add(man.root); this.view(o); }, extra: () => [...VR.plain(village.scene), ...[0, 1, 2, 3, 4].map(k => present(k))] },
+    { extra: () => [...VR.plain(forest.scene), ...vkFirst.early.flatMap(f => f('wood') || [])] },
+    { go: () => { G.team = DEER.list.slice(0, 8); F.s = 20; G.mode = 'fly'; scene = village.scene; DEER.to(scene); Bits.to(scene); scene.add(sleigh.root, Ropes.mesh); if (man.root.parent !== sleigh.root) sleigh.root.add(man.root); this.view(o); }, extra: () => [...VR.plain(village.scene), ...[0, 1, 2, 3, 4].map(k => present(k)), ...vkFirst.early.flatMap(f => f('sky') || [])] },
     { last: 1, go: () => { G.mode = 'title'; reset(); G.mode = 'title'; vkYaw = null; } }]; },
   scene: () => scene, sun: () => scene === forest.scene ? sun : moonL, sky: () => vkSky,
   input(i) {
@@ -236,8 +237,8 @@ return {
     if (scene === forest.scene) {
       if (G.mode === 'launch') { const s = sleigh.root.position, k = sstep(1.5, 6.5, Lq.t); o.s = mix(18, 29, k); o.x = mix(cam.t.x, s.x, sstep(0, 1.6, Lq.t)); o.z = mix(cam.t.z - .6, s.z - 5, sstep(0, 1.6, Lq.t)); o.y = Math.max(0, s.y - .42 * o.s); }
       else { o.x = cam.t.x; o.z = cam.t.z - .6; o.y = groundH(K.x, K.z) * .5; const z = sstep(0, .7, vkZoom) * sstep(3.4, 2.9, vkZoom); o.s = mix(18, 11, z); if (z > .01) { o.x = mix(o.x, K.x, z); o.z = mix(o.z, K.z - .8, z); } } o.yaw = 0;
-    } else if (G.mode === 'moon' || G.mode === 'end') { const f = Mn.sh ? V(Mn.dir.x, 0, Mn.dir.z).normalize() : V(Math.sin(Mn.rot), 0, Math.cos(Mn.rot)); if (Mn.sh) { o.s = 28; o.x = Mn.c.x + f.x * 32; o.z = Mn.c.z + f.z * 32; o.y = Mn.c.y - 8.4; o.yaw = Math.atan2(-f.x, -f.z); if (!Mn.vk) { Mn.vk = 1; o.snap = 1; } } else { Mn.vk = 0; const s = sleigh.root.position; o.s = mix(46, 32, sstep(0, 4, Mn.t)); o.x = s.x + f.x * 6; o.z = s.z + f.z * 6; o.y = s.y - .46 * o.s; o.yaw = Math.atan2(-f.x, -f.z); } vkYaw = o.yaw; }
-    else { const p = course.at(F.s - 6), x0 = p.x, z0 = p.z, q = course.at(F.s + 30); vkFwd.set(q.x - x0, 0, q.z - z0).normalize(); const y = Math.atan2(-vkFwd.x, -vkFwd.z); if (vkYaw === null) vkYaw = y; let d = y - vkYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); vkYaw += d * a; const c = course.at(F.s + 9); o.s = 46; o.x = c.x + c.rx * F.lat * .25; o.z = c.z + c.rz * F.lat * .25; o.y = Math.max(0, F.alt * .75); o.yaw = vkYaw; }
+    } else if (G.mode === 'moon' || G.mode === 'end') { const f = Mn.sh ? V(Mn.dir.x, 0, Mn.dir.z).normalize() : V(Math.sin(Mn.rot), 0, Math.cos(Mn.rot)); if (Mn.sh) { o.s = 28; o.x = Mn.c.x + f.x * 32; o.z = Mn.c.z + f.z * 32; o.y = Mn.c.y - 8.4; o.yaw = Math.atan2(-f.x, -f.z); if (!Mn.vk) { Mn.vk = 1; o.snap = 1; } } else { Mn.vk = 0; const s = sleigh.root.position; o.s = VR.im ? 46 : mix(30, 29, sstep(0, 4, Mn.t)); o.x = s.x + f.x * 6; o.z = s.z + f.z * 6; o.y = s.y - .46 * o.s; o.yaw = Math.atan2(-f.x, -f.z); } vkYaw = o.yaw; }
+    else { const p = course.at(F.s - 6), x0 = p.x, z0 = p.z, q = course.at(F.s + 30); vkFwd.set(q.x - x0, 0, q.z - z0).normalize(); const y = Math.atan2(-vkFwd.x, -vkFwd.z); if (vkYaw === null) vkYaw = y; let d = y - vkYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); vkYaw += d * a; const c = course.at(F.s + 11.5); o.s = VR.im ? 46 : 30; o.x = c.x + c.rx * F.lat * .25; o.z = c.z + c.rz * F.lat * .25; o.y = Math.max(0, F.alt * .75); o.yaw = vkYaw; }
     o.look = scene === village.scene && (G.mode === 'moon' || G.mode === 'end') ? (Mn.sh ? 1 : sstep(1, 5, Mn.t)) : 0;
     o.dim = 0; vkCull(o, scene); vkOutside(o, scene); if (scene !== forest.scene) { vkMoonAt(o); vkRide(o); } vkHaze.value.copy(U.uHaze.value); VR.u.vrHaze.value.set(U.uHaze.value.r, U.uHaze.value.g, U.uHaze.value.b, .9);
     if (G.mode === 'play') VR.u.vrHero.value.set(K.x, K.y + 1, K.z, 2.1); else VR.u.vrHero.value.w = 0;
