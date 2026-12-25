@@ -32,7 +32,7 @@ def picture(f, x, sr, title=''):
     plt.tight_layout(); plt.savefig(f, dpi=70); plt.close()
 
 HELP = r"""
-VR.hold = true; window.TAPES = {}; const nap = ms => new Promise(r => setTimeout(r, ms));
+VR.hold = true; window.TAPES = {}; window.WORK = {}; const nap = ms => new Promise(r => setTimeout(r, ms));
 window.T = (n, d = .033) => { VR.blind = true; for (let i = 0; i < n; i++) VR.tick(d); }; window.E = c => VR.cur.test.eval(c);
 window.PLAY = async (id, view) => { await VR.pack(id); VR.busy = false; if (VR.cur && VR.cur.id !== id) { VR.mode = 'doors'; VR.stage = false; VR.cur = null; } VR.choose(id); T(70, .05); VR.setPersp(view, true); T(6); };
 /* the engine starts anew on a tape of its own */
@@ -45,7 +45,7 @@ window.REC = async (name, sec, f, o = {}) => {
   const sr = 48000, dt = o.dt || 1 / 36, off = new OfflineAudioContext(2, Math.ceil(sr * sec), sr), g = VR.cur, go = OfflineAudioContext.prototype.resume.bind(off); await TAPE(g, off); VR.xr = o.box ? (VR.xr || { taped: 1 }) : VR.xr && VR.xr.taped ? null : VR.xr;
   let i = 0, ms = 0; const n = Math.floor(sec / dt) - 1, one = () => { const t0 = performance.now(); try { f && f(i * dt, i); VR.blind = true; VR.tick(dt); } catch (e) { VR.fault('tape', e); } ms += performance.now() - t0; i++; if (i < n) off.suspend(i * dt).then(one, e => { VR.fault('tape stopped', e); go(); }); if (i > 1) go(); };
   let at = -1, idle = 0; const dog = setInterval(() => { if (off.currentTime !== at) { at = off.currentTime; idle = 0; } else if (++idle > 3) { console.log('tape', name, 'stood still at', at, 'step', i); idle = 0; go().catch(() => { }); } }, 1000);
-  one(); const b = await off.startRendering(); clearInterval(dog); if (VR.xr && VR.xr.taped) VR.xr = null; TAPES[name] = b; return Math.round(ms / i * 10) / 10;
+  const w0 = performance.now(); one(); const b = await off.startRendering(); clearInterval(dog); if (VR.xr && VR.xr.taped) VR.xr = null; TAPES[name] = b; WORK[name] = Math.round((performance.now() - w0 - ms) / sec) / 1000; return Math.round(ms / i * 10) / 10;
 };
 window.BYTES = (name, k) => { const a = new Uint8Array(TAPES[name].getChannelData(k).buffer), L = []; for (let i = 0; i < a.length; i += 32766) L.push(String.fromCharCode.apply(null, a.subarray(i, i + 32766))); return btoa(L.join('')); };
 """
@@ -59,7 +59,7 @@ def main():
         t = time.time(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/vr/index.html?{q}'); pg.wait_for_function('window.VR && VR.ready', timeout=60000); pg.evaluate('(() => { ' + HELP + ' })()')
         try: print('result:', json.dumps(pg.evaluate('(async () => { ' + js + ' })()'))[:6000])
         except Exception as e: print('SCRIPT ERROR', str(e)[:1800])
-        print('faults:', pg.evaluate('VR.faults'))
+        print('faults:', pg.evaluate('VR.faults')); print('seconds of work for the sound engine in one second of sound (it waits for the pictures in between, so this is the most it can be):', pg.evaluate('WORK'))
         for n in pg.evaluate('Object.keys(TAPES)'):
             x = np.stack([np.frombuffer(base64.b64decode(pg.evaluate(f'BYTES({json.dumps(n)}, {k})')), np.float32) for k in (0, 1)], 1); sr = 48000; wavfile.write(out / f'{n}.wav', sr, x); print(f'  {n:22s}', tell(x, sr)); os.environ.get('PIC') and picture(out / f'{n}.png', x, sr, n)
         print('%.0f s' % (time.time() - t)); [print('  ', l) for l in logs[:int(os.environ.get("LOG", 12))]]; b.close()

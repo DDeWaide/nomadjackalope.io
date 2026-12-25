@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'ed09fbe3', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'd3d56bbf', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -1410,6 +1410,8 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
       const c = this.c, V = { v: 0, g: this.gain(0, to), next: c.currentTime + .02, stop() { V.v = 0; V.next = 1e18; V.g.disconnect(); }, set(v, k = .3) { if (Math.abs(v - V.v) > .004 * V.v + 1e-6) { V.g.gain.setTargetAtTime(v, c.currentTime, k); V.v = v; } },
         step(t) { if (V.v <= 0 && V.next < t + 1.2) { V.next = t + .05; return; } if (V.next > t + .6) return; const f = o.fade || 1.1, d = Math.min(len - .05, ears.dice(o.lo || 2.6, o.hi || 4.8)), r = ears.dice(.95, 1.05) * (o.rate || 1), at = Math.max(t + .01, V.next), s = c.createBufferSource(), g = c.createGain(), w = d / r; s.buffer = b; s.playbackRate.value = r; g.gain.setValueAtTime(0, t); g.gain.setValueCurveAtTime(RISE, at, f); g.gain.setValueCurveAtTime(FALL, at + w - f, f); s.connect(g); g.connect(V.g); s.onended = () => g.disconnect(); s.start(at, from + ears.dice(len - d), d); V.next = at + w - f; } }; this.runs.push(V); return V;
     }
+    /* takes the rumble out of a recording on its way to a place: a fire crackles, a wind breathes, and neither drones */
+    thin(to, hz) { const f = this.c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hz; f.Q.value = -3; f.connect(to.g || to); return f; }
     /* something that happens now and then, every lo to hi seconds. f may give back when it wants to be asked again */
     often(lo, hi, f) { const J = { t: this.c.currentTime + ears.dice(lo * .3, hi * .7), lo, hi, f }; this.later.push(J); return J; }
 
@@ -1422,11 +1424,11 @@ const ears = VR.ears = { on: VR.q.get('ears') !== '0', game: {}, airs: {}, POOL:
       const L = k * (1 - .55 * dull), D = 1 - .5 * dull; W[0].V.set(L * (.05 + .66 * a * a + .07 * high), (230 + 640 * a) * D); W[1].V.set(L * (.04 + .54 * b * b + .06 * high), (210 + 500 * b) * D); W[2].V.set(L * (1 - dull) * (.05 + .40 * h) * (.35 + .65 * high), 520 + 780 * h, .8 + .8 * h); this.flute.set(L * (1 - dull) * Math.max(0, h - .45) * .55 * (.3 + .7 * high), 470 + 420 * h + 60 * Math.sin(t * .7), 14);
     }
 
-    /* --- god mode: the lantern in his free hand (14_lamp.js). Its ring creaks once in every hard swing, and the flame flutters in the draught --- */
+    /* --- god mode: the lantern in his free hand (14_lamp.js). Its ring creaks at every turn of a hard swing, and the flame flutters in the draught --- */
     lantern(dt, t) {
-      if (typeof lamp === 'undefined' || this.first || !this.rich || !(dt > .001)) return; const L = lamp, on = L.k > .5; let P = this.lampP; if (!P) { if (!on) return; const p = VR.u.vrLamp.value; P = this.lampP = this.fix(p.x, p.y, p.z, { ref: .8 }); this.flame = this.voice(P, 'bandpass', { take: 1, rate: .85, hz: 420, q: .8 }); this.swung = { x: L.d.x, y: L.d.y, z: L.d.z, w: 0, up: 0, t: 0, f: 0 }; }
+      if (typeof lamp === 'undefined' || this.first || !this.rich || !(dt > .001)) return; const L = lamp, on = L.k > .5; let P = this.lampP; if (!P) { if (!on) return; const p = VR.u.vrLamp.value; P = this.lampP = this.fix(p.x, p.y, p.z, { ref: .8 }); this.flame = this.voice(P, 'bandpass', { take: 1, rate: .85, hz: 420, q: .8 }); this.swung = { x: L.d.x, y: L.d.y, z: L.d.z, w: 0, low: 0, t: 0, f: 0 }; }
       const p = VR.u.vrLamp.value, q = this.swung; P.x = p.x; P.y = p.y; P.z = p.z; const w = on ? Math.min(14, Math.hypot(L.d.x - q.x, L.d.y - q.y, L.d.z - q.z) / dt) : 0; q.x = L.d.x; q.y = L.d.y; q.z = L.d.z; q.w += (w - q.w) * (1 - Math.exp(-dt * 26));
-      if (q.w < 1.1) q.up = 0; else if (q.w > 2.4 && !q.up && t > q.t) { q.up = 1; q.t = t + .2; const k = Math.min(1, (q.w - 2.4) / 5); this.tone('ring', ears.dice(4) | 0, P, .018 + .05 * k, ears.dice(.88, 1.1)); }
+      q.low = Math.min(q.low, q.w); if (q.w > 2.4 && q.w > q.low + 1.4 && t > q.t) { q.low = q.w; q.t = t + .3; const k = Math.min(1, (q.w - 2.4) / 5); this.tone('ring', ears.dice(4) | 0, P, .018 + .05 * k, ears.dice(.88, 1.1)); }
       if (t > q.f) { q.f = t + .035; this.flame.set(on ? (.020 + .10 * Math.min(1, q.w / 6)) * (.45 + 1.1 * slow(t * 8.5, 31)) : 0, 330 + 420 * slow(t * 5, 32), 0, .035); }
     }
 

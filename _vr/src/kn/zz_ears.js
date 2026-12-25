@@ -1,7 +1,7 @@
 /* ---------- The village and its eight houses, for the ears ----------
    The flat game calls most of its sounds without a place. Here every call gets one: from the villager who is struck, the thing that
-   breaks, the door that opens, the hoof that comes down, the tower. What nobody called for is new: the air of the place, and the body he
-   sits in. Only in god mode and in first person; the shared part and its rules are in 49_ears.js. */
+   breaks, the door that opens, the hoof that comes down, the tower. What nobody called for is new: the air of the place, the steps of the
+   others, and the body he sits in. Only in god mode and in first person; the shared part and its rules are in 49_ears.js. */
 {
   const A = VR.ears, dice = A.dice; let E = null;
   const on = () => E && E.open && E.c === Snd.ctx, first = () => E.first, HEAD = V(), HANDS = [V(), V()], MOB = V(), CHOIR = V(), BELL = V(), HOUSE = V(), p0 = V(); let mobN = 0, choirN = 0;
@@ -45,7 +45,7 @@
   };
   /* a place in the village as it lies from inside this house: its door looks along +z in here */
   const outside = (x, y, z, v) => { const h = G.room && village.houses[G.room.idx]; if (!h) return v.set(x, y, z); const dx = x - h.x, dz = z - h.z, s = Math.sin(h.r), c = Math.cos(h.r); return v.set(dx * c - dz * s, y, dx * s + dz * c); };
-  const tower = () => { const b = DATA.village.bell; outside(b[0], b[1], b[2], p0); return spot(p0.x, p0.y, p0.z, 24, .9, null, 0, G.room ? .62 : 0); };
+  const tower = () => { const b = DATA.village.bell; outside(b[0], b[1], b[2], p0); const w = spot(p0.x, p0.y, p0.z, 24, .9, null, 0, G.room ? .62 : 0); if (G.room) w.o.v = .6; return w; };
 
   { const f0 = Snd.play; Snd.play = function (k, o) { if (!on()) return f0.call(this, k, o); const c = cur, p = curP; cur = where(k, o); curP = null; try { return f0.call(this, k, o); } finally { cur = c; curP = p; } }; }
   /* one recording: it goes to its place instead of the bus. What comes out of his own mouth stays in his own head */
@@ -73,6 +73,15 @@
   /* bells and chain hang on his wrists: they sound when a hand really moves */
   const wrists = dt => { for (let i = 0; i < 2; i++) { const h = VR.hand3[i]; if (!h.on || !(dt > 0)) { spd[i] = 0; continue; } const a = Math.abs(h.spd - spd[i]) / dt; spd[i] = h.spd; shake[i] += (Math.min(60, a) - shake[i]) * Math.min(1, dt * 14); rest[i] -= dt; if (shake[i] > 9 && rest[i] <= 0) { const k = Math.min(1, (shake[i] - 9) / 26); rest[i] = .11 + .10 * (1 - k); if (i) E.tone('jingle', dice(6) | 0, E.wrist, .03 + .13 * k, dice(.95, 1.12)); else { cur = spot(HANDS[0].x, HANDS[0].y, HANDS[0].z, 2, 1, HANDS[0]); curP = null; Snd.clip('chain', { v: .10 + .20 * k, gap: .16, max: .45 }); cur = curP = null; } } } };
 
+  /* ---------- the feet of the others ----------
+     The three villagers on their way who are nearest to him keep a place each: he hears them come through the snow, also behind his back */
+  const WALK = [null, null, null], FOOT = [0, 0, 0], snows = [], away = f => Math.hypot(f.x - K.x, f.z - K.z), goes = f => f.standing && f.st !== 'sing' && f.st !== 'skate';
+  const crunch = () => { const b = Snd.buf; if (!snows.length) for (const [at, d] of Snd.map.clips.snow) { const h = b.sampleRate, n = Math.min(d, .36) * h | 0, q = new AudioBuffer({ numberOfChannels: 1, length: n, sampleRate: h }), y = q.getChannelData(0), x = b.getChannelData(0), o = at * h | 0; for (let j = 0; j < n; j++) y[j] = x[o + j] * Math.min(1, (n - j) / 1800); snows.push(q); } return snows[dice(snows.length) | 0]; };
+  const walkers = () => { for (let i = 0; i < 3; i++) { const f = WALK[i]; if (f && (!goes(f) || away(f) > 13 || foes.indexOf(f) < 0)) WALK[i] = null; }
+    for (const f of foes) { if (!goes(f) || WALK.indexOf(f) >= 0) continue; let k = -1, m = away(f); if (m > 11) continue; for (let i = 0; i < 3; i++) { if (!WALK[i]) { k = i; break; } const q = away(WALK[i]) - 1.5; if (q > m) { m = q; k = i; } } if (k < 0) continue; WALK[k] = f; FOOT[k] = Math.sin(f.ph) > 0 ? 1 : 0; const P = E.feet[k]; P.renew(); P.who = body(f); P.up = .05; } };
+  const steps = () => { for (let i = 0; i < 3; i++) { const f = WALK[i]; if (!f) continue; const s = Math.sin(f.ph) > 0 ? 1 : 0; if (s === FOOT[i]) continue; FOOT[i] = s; const v = Math.hypot(f.vx, f.vz), k = clamp(v / 3.2, .35, 1.25) * dice(.7, 1.1), P = E.feet[i]; if (v < .5 || !f.standing) continue;
+    if (G.room) E.tone('board', dice(2) | 0, P, .17 * k, dice(1.25, 1.5)); else if (paved(f.x, f.z)) { E.tone('stone', dice(4) | 0, P, .035 * k, dice(.62, .74)); E.play(crunch(), P, .09 * k, dice(1.3, 1.5)); } else E.play(crunch(), P, .24 * k, dice(1.12, 1.4)); } };
+
   /* ---------- the air ---------- */
   const dogAt = (a, r, v) => { p0.set(Math.sin(a) * r, 2, -.6 + Math.cos(a) * r); return E.take(p0.x, p0.y, p0.z, { ref: 15, v, dull: .42, hold: 4 }); };
   const bark = (a, kind, n, v, wait = 0) => { const P = dogAt(a, 46 + dice(20), v); if (!P) return 0; let t = wait; for (let i = 0; i < n; i++) { E.tone('dog', kind, P, dice(.75, 1), dice(.95, 1.05) * (kind === 3 ? .97 : 1), t); t += dice(.26, .5) + (dice() < .2 ? .7 : 0); } P.keep(E.c.currentTime + t + 1); return t; };
@@ -90,11 +99,11 @@
     open(e, B) {
       E = e; const t = E.c.currentTime, one = E.first, m = Snd.map; E.out.gain.value = one ? .62 : .80; E.head.gain.value = .60;   /* as loud as the box was, no louder */ E.boxT = undefined; E.home = null; E.hum = E.puff = null; E.set = undefined; E.homeV = 0; E.hidden = one ? hidden : null;
       E.chest = E.gain(1, E.head); E.mouth = one ? E.gain(1, E.head) : E.fix(K.x, 2, K.z, { ref: 3, who: HEAD, v: .72 }); B.fx = one ? E.head : E.mouth;
-      E.fire = E.fix(0, 1, 0, { ref: 2.4, roll: 1.2 }); if (!Snd.buf || !m) return; E.fireS = E.slices(E.fire, Snd.buf, m.loops.fire[0], m.loops.fire[1], { lo: 2, hi: 4.2, fade: .7 }); E.crowd = E.fix(0, 1, 0, { ref: 4, who: MOB, up: 1.3 }); E.crowdS = E.slices(E.crowd, Snd.buf, m.loops.mob[0], m.loops.mob[1], { lo: 2.4, hi: 4.4 });
+      E.fire = E.fix(0, 1, 0, { ref: 2.4, roll: 1.2 }); E.feet = null; if (!Snd.buf || !m) return; E.fireS = E.slices(E.thin(E.fire, 130), Snd.buf, m.loops.fire[0], m.loops.fire[1], { lo: 2, hi: 4.2, fade: .7 }); E.crowd = E.fix(0, 1, 0, { ref: 4, who: MOB, up: 1.3 }); E.crowdS = E.slices(E.crowd, Snd.buf, m.loops.mob[0], m.loops.mob[1], { lo: 2.4, hi: 4.4 });
       E.often(4, 15, () => { const p = beam(); if (!p) return 2; const n = dice() < .25 ? 2 : 1; const P = E.take(p.x, p.y, p.z, { ref: 2.6, hold: .8 }); if (P) for (let i = 0; i < n; i++) E.tone('tick', dice(5) | 0, P, dice(.05, .16), dice(.8, 1.25), i * dice(.1, .4), .3); });
-      if (!E.rich) return; E.windOn(); E.grit = E.slices(E.W[0].P, Snd.buf, m.loops.wind[0], m.loops.wind[1], { lo: 3, hi: 6, fade: 1.4 }); E.grit2 = E.slices(E.W[1].P, Snd.buf, m.loops.wind[0], m.loops.wind[1], { lo: 3, hi: 6, fade: 1.4, rate: .92 }); E.roar = E.voice(E.fire, 'lowpass', { take: 1, rate: .8, hz: 130 });
+      if (!E.rich) return; E.windOn(); E.grit = E.slices(E.thin(E.W[0].P, 95), Snd.buf, m.loops.wind[0], m.loops.wind[1], { lo: 3, hi: 6, fade: 1.4 }); E.grit2 = E.slices(E.thin(E.W[1].P, 95), Snd.buf, m.loops.wind[0], m.loops.wind[1], { lo: 3, hi: 6, fade: 1.4, rate: .92 }); E.roar = E.voice(E.fire, 'lowpass', { take: 1, rate: .8, hz: 130 });
       E.hush = E.voice(E.round, 'highpass', { tone: 'hush', hz: 2600 }); E.flue = E.voice(E.W[2].P, 'bandpass', { take: 0, rate: .7, hz: 170, q: 6 }); if (one) { E.belt = E.fix(K.x, 1, K.z, { ref: 3, who: K, up: 1.05 }); E.wrist = E.fix(0, 0, 0, { ref: 2, who: HANDS[1] }); } E.clock = E.fix(0, 0, 0, { ref: 1.8, v: 0 });
-      E.tree = E.fix(0, 0, 0, { ref: 3.2, roll: 1.1, who: CHOIR, up: 1.4 }); sing('calm'); E.inn = E.fix(0, 0, 0, { ref: 2.6, roll: 1.5, v: 0 });
+      E.feet = WALK.map((f, i) => { WALK[i] = null; return E.fix(0, 0, 0, { ref: 2 }); }); E.tree = E.fix(0, 0, 0, { ref: 3.2, roll: 1.1, who: CHOIR, up: 1.4 }); sing('calm'); E.inn = E.fix(0, 0, 0, { ref: 2.6, roll: 1.5, v: 0 });
       /* his voice comes back from the mountains */
       const c = E.c; E.call = E.gain(0); for (const [s, a, v] of [[.78, -2.6, .7], [1.32, 2.3, .42]]) { const d = c.createDelay(2), P = E.fix(Math.sin(a) * 60, 9, Math.cos(a) * 60, { ref: 1e9, dull: .72, v }); d.delayTime.value = s; E.call.connect(d); d.connect(P.g); } (E.mouth.g || E.mouth).connect(E.call);
       E.often(26, 64, () => { if (G.room || G.dawn > .5) return 8; const a = dice(TAU), k = dice(4) | 0, w = bark(a, k, 2 + (dice(4) | 0), .5); if (dice() < .6) bark(a + dice(1.4, 4.6), (k + 1 + (dice(2) | 0)) % 4, 1 + (dice(4) | 0), .4, w + dice(.6, 2.2)); });
@@ -103,7 +112,7 @@
     close() { E.boxT = undefined; },
     step(e, dt, t) {
       const one = E.first, m = VR.me; if (one) { HEAD.copy(m.eye); for (let i = 0; i < 2; i++) { const a = VkMe.arm[i], h = VR.hand3[i]; HANDS[i].copy(a && h.on ? a.tip : h.p); } HANDS[0].copy(VR.hand3[0].p); const c = Math.cos(VkMe.body), s = Math.sin(VkMe.body); SACK.x = HEAD.x - .42 * c + .30 * s; SACK.y = HEAD.y - .55; SACK.z = HEAD.z + .42 * s + .30 * c; } else { const s = Math.sin(K.rot), c = Math.cos(K.rot); HEAD.set(K.x, K.y + 2.1, K.z); HANDS[1].set(K.x + s * .9 - c * .4, K.y + 1.4, K.z + c * .9 + s * .4); HANDS[0].set(K.x + s * .9 + c * .4, K.y + 1.4, K.z + c * .9 - s * .4); }
-      if (E.set !== G.place) { E.set = G.place; E.fresh = 1; } if (one && E.rich && G.mode === 'play') { breathe(); wrists(dt); }
+      if (E.set !== G.place) { E.set = G.place; E.fresh = 1; } if (E.feet) steps(); if (one && E.rich && G.mode === 'play') { breathe(); wrists(dt); }
       /* who stands against him, who still sings */
       let n = 0, x = 0, z = 0, q = 0, X = 0, Z = 0; for (const f of foes) { if (f.st === 'sing') { q++; X += f.x; Z += f.z; } else if (f.st === 'skate') { const s = Math.sin(f.ph) > 0 ? 1 : 0; if (f.vkEdge !== s) { f.vkEdge = s; if (E.rich && Math.hypot(f.x - E.eye.x, f.z - E.eye.z) < 24 * (one ? 1 : 2)) E.tone('skate', dice(3) | 0, E.take(f.x, floor(f), f.z, { ref: 2.6, who: body(f), hold: .5 }), dice(.05, .085), dice(.9, 1.1)); } } else if (f.standing && f.kind !== 'lamp') { const d = Math.hypot(f.x - K.x, f.z - K.z); if (d < 14) { n++; x += f.x; z += f.z; } } }
       mobN = n; choirN = q; const k = E.fresh ? 1 : 1 - Math.exp(-dt * 3); if (n) { MOB.x += (x / n - MOB.x) * k; MOB.z += (z / n - MOB.z) * k; } if (q) { CHOIR.x += (X / q - CHOIR.x) * k; CHOIR.z += (Z / q - CHOIR.z) * k; }
@@ -113,8 +122,8 @@
     },
     slow(e, t) {
       const r = G.room, one = E.first, a = E.air, f = G.place.fires[0]; a.inside = r ? 1 : 0; const rough = .55 + .45 * A.slow(t / .37, 5) + .35 * A.slow(t / .13, 6);
-      if (f) { E.fire.x = f.x; E.fire.y = f.y + (r ? .5 : 1.1); E.fire.z = f.z; E.fire.ref = r ? 1.7 : 2.6; } E.fireS && E.fireS.set(f ? (r ? .42 : .54) : 0); E.roar && E.roar.set(f ? (r ? .07 : .22) * rough : 0, 110 + 60 * rough, 0, .09); E.crowdS && E.crowdS.set(Math.min(.46, mobN * .075));
-      const near = E.home ? clamp(1.25 - E.homeD / 8) : 0; E.tune.gain.setTargetAtTime(Snd.mood === 'fight' ? .96 : r ? .82 : (one ? .80 : .88) * (1 - .55 * near), t, .5); if (!E.rich) return;
+      if (f) { E.fire.x = f.x; E.fire.y = f.y + (r ? .5 : 1.1); E.fire.z = f.z; E.fire.ref = r ? 1.7 : 2.6; } E.fireS && E.fireS.set(f ? (r ? (one ? .62 : .74) : .80) : 0); E.roar && E.roar.set(f ? (r ? .06 : .16) * rough : 0, 110 + 60 * rough, 0, .09); E.crowdS && E.crowdS.set(Math.min(.46, mobN * .075));
+      const near = E.home ? clamp(1.25 - E.homeD / 8) : 0; E.tune.gain.setTargetAtTime(Snd.mood === 'fight' ? .96 : r ? (one ? .82 : .95) : (one ? .80 : .88) * (1 - .55 * near), t, .5); if (!E.rich) return; if (E.feet) walkers();
       const up_ = one ? .25 : .85; if (!r) { E.windStep(t, one ? .34 : .40, up_); const g = A.gust(t), h = A.gust(t - 1.3); E.grit.set((one ? .15 : .18) * (.22 + 1.15 * g)); E.grit2.set((one ? .11 : .13) * (.22 + 1.15 * h)); E.hush.set(.055 * (1 - .4 * g)); E.flue.set(0); E.clock.v = 0; E.clocked = 0; }
       else { /* the storm stands before the door and in the chimney */ E.windStep(t, .30, 0, .8, w => { w[0].P.x = 0; w[0].P.y = 1.3; w[0].P.z = r.D / 2 + 1; w[1].P.x = r.W / 2 * (r.idx % 2 ? 1 : -1); w[1].P.y = 2; w[1].P.z = -1; w[2].P.x = f ? f.x : 0; w[2].P.y = 3.6; w[2].P.z = f ? f.z : -5; }); const g = A.gust(t), h = A.gust(t - .7); E.grit.set(.10 * (.4 + g)); E.grit2.set(.07 * (.4 + h)); E.hush.set(0); E.flue.set(.10 + .34 * g * g, 150 + 95 * g + 18 * Math.sin(t * .9), 6 + 3 * g); if (!E.clocked) { E.clocked = 1; const p = clockAt(r); if (p) { E.clock.x = p.x; E.clock.y = p.y; E.clock.z = p.z; E.clock.v = 1; } E.bird = 2; } }
       E.W[0].P.dull = E.W[1].P.dull = r ? .55 : 0; E.call.gain.setTargetAtTime(r ? 0 : .20, t, .1);
