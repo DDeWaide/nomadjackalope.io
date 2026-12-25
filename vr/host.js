@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'd82a2fb6', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '86a74fb6', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -825,7 +825,7 @@ VR.gloveShape = () => {
 
 /* ---------- The showman's hands: how they hold, move and see their light ----------
    Two gloves (16_gloves.js, painted by 16_gloves_paint.js) at the places of the player's own hands, in god mode, at the chest and in the
-   parlour. In first person the heroes have hands of their own, and these stay away. Tier high only; two draws.
+   parlour. In first person the heroes have hands of their own: these come only with the pointer, while a menu is open. Tier high only; two draws.
    A hand sits on the headset's grip pose: the palm round the handle, the thumb along it. The stick and the pointer lie on the pointing ray,
    which leaves the fist at about 45 degrees on a Quest controller, just where a forefinger points. The poses below were worked out for that:
    fingertips on the wood, the lantern's ring over the forefinger. Nothing here changes how lantern, stick or pointer move. */
@@ -929,8 +929,8 @@ VR.gloveShape = () => {
 
   const NOISE = Float32Array.from({ length: N }, (_, i) => .55 + (i * .377) % 1 * .8);
   VR.gloveStep = dt => {
-    if (!GL.h) return; const god = VR.im && VR.persp === 'god' && VR.stage, away = VR.persp === 'first'; let any = false;
-    for (let i = 0; i < 2; i++) { const h = hands[i], L = lamp.g.visible && lamp.hand === i; GL.show[i] = !away && (L || h.g.visible) ? L ? 'lamp' : h.stick && h.stick.visible ? 'stick' : h.wand && h.wand.visible ? 'rod' : 'free' : 0; if (GL.show[i]) any = true; if (h.wand) h.wand.position.z = GL.show[i] === 'rod' ? -.0815 : .03; }
+    if (!GL.h) return; const god = !!(VR.im && VR.stage); let any = false;   /* out in the world: sky and lantern. Else the parlour's candles */
+    for (let i = 0; i < 2; i++) { const h = hands[i], L = lamp.g.visible && lamp.hand === i; GL.show[i] = L || h.g.visible ? L ? 'lamp' : h.stick && h.stick.visible ? 'stick' : h.wand && h.wand.visible ? 'rod' : 'free' : 0; if (GL.show[i]) any = true; if (h.wand) h.wand.position.z = GL.show[i] === 'rod' ? -.0815 : .03; }
     if (any) { lights(god); const y = yawOf(headR.q); let d = y - body.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (!body.set) { body.yaw = y; body.set = true; } else if (Math.abs(d) > .5) body.yaw += (d - Math.sign(d) * .5) * (1 - Math.exp(-dt * 5)); }
     for (const H of GL.h) {
       const k = GL.show[H.i]; H.m.visible = !!k; if (!k) { H.fresh = true; continue; }
