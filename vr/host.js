@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '87d19f77', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'fabd94ca', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -902,7 +902,7 @@ VR.warmGame = async (g, tell) => {
   const r = VR.renderer, rt = new THREE.WebGLRenderTarget(64, 64, { samples: 4 }), cam = new THREE.PerspectiveCamera(60, 1, 1, 4000); cam.layers.set(11); cam.position.set(0, 40, 60); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
   const steps = g.warm ? g.warm() : [{}], was = new Map(), say = (n, f) => tell && tell((n + f) / steps.length); let n = 0;
   for (const st of steps) {
-    st.go && st.go(); await VR.breath(); const sc = g.scene(), L = [], O = [], more = st.extra ? st.extra() : []; if (!n && g.sky && Rm && Rm.sky[1]) { const q = new THREE.Mesh(Rm.sky[1].geometry, VR.raw(g.sky())); more.push(q); } more.forEach(o => sc.add(o));
+    st.go && st.go(); await VR.breath(); const sc = g.scene(), L = [], O = [], more = st.extra ? st.extra() : []; if (!n && g.sky && Rm && Rm.sky[1]) { const q = new THREE.Mesh(Rm.sky[1].geometry, VR.raw(g.sky())); more.push(q); } const home = more.map(o => o.parent); more.forEach(o => sc.add(o));
     if (!st.last) sc.traverse(o => { if (o.isLight) { L.push(o); return; } if (!(o.isMesh || o.isPoints || o.isLine) || !o.material) return; const mk = o.userData.vkL === undefined ? o.layers.mask : o.userData.vkL; if (!(mk & 1025)) return; let p = o; while (p && p !== rigS) p = p.parent; if (p) return; const k = was.get(o); if (k && k.has(sc)) return; if (!k) was.set(o, new Set([sc])); else k.add(sc); O.push(o); });
     await VR.brew(g.id, sc, O, L, cam, rt, f => say(n, f * .7));
     for (let i = 0, size = 3; i < O.length;) {
@@ -912,7 +912,7 @@ VR.warmGame = async (g, tell) => {
       for (const o of up) o.visible = false; part.forEach((o, k) => { o.layers.disable(11); o.frustumCulled = cull[k]; }); for (const l of L) l.layers.disable(11);
       i += part.length; { const ms = performance.now() - t0; size = ms > 24 ? Math.max(1, size >> 1) : ms < 9 ? Math.min(24, size * 2) : size; } say(n, .7 + .3 * i / O.length); await VR.breath();
     }
-    more.forEach(o => o.removeFromParent()); n++;
+    more.forEach((o, i) => { o.removeFromParent(); if (home[i]) home[i].add(o); }); n++;
   }
   rt.dispose();
 };

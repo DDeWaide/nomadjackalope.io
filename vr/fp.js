@@ -1988,7 +1988,7 @@ const vkFirst = { early: [] };
 
   vkFirst.by = vkFirst.by || {}; vkFirst.by.play = { enter, leave, pose, hands, input };
   /* made and drawn once while the title still says packing, so that the first step into the wood does not stall */
-  vkFirst.early = vkFirst.early || []; vkFirst.early.push(w => { if (w !== 'wood') return []; if (!arms) make(); boles.forEach(b => { b.m.count = 1; }); return [...arms.flatMap(a => a.all), ...axeG.children, beard, ...woods, ...boles.map(b => b.m)]; });
+  vkFirst.early = vkFirst.early || []; vkFirst.early.push(w => { if (w !== 'wood') return []; if (!arms) make(); boles.forEach(b => { b.m.count = 1; }); return [...arms.flatMap(a => a.all), axeG, beard, ...woods, ...boles.map(b => b.m)]; });
 }
 
 /* ---------- The sleigh ride: from its bench, as a giant over the valley, and in the chest ----------

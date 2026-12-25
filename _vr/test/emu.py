@@ -1,5 +1,5 @@
 """Runs the page inside an emulated Quest 3 (IWER) and photographs both eyes.
-usage: [W=640 H=340] emu.py OUT.png "js to run once the session has started" [query]
+usage: [W=640 H=340] [PACK=1: enter VR when both games are packed, as a visitor does] emu.py OUT.png "js to run once the session has started" [query]
 In the page: dev = the emulated headset, F(n) waits for n headset frames, HEAD(x, y, z, tx, ty, tz) moves the head (metres, floor at 0), BTN(hand, name, v), STICK(hand, x, y), POINT(hand, tx, ty, tz) aims a hand at a point of the chest."""
 import os, sys, time, threading, functools, http.server, socketserver, pathlib, base64
 from playwright.sync_api import sync_playwright
@@ -22,7 +22,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: logs.append(m.type + ': ' + m.text[:900]) if m.type in ('error', 'warning') and 'GPU stall' not in m.text and 'deprecated with r150' not in m.text and '404' not in m.text else None); pg.on('pageerror', lambda e: logs.append('PAGEERROR ' + str(e)[:1200]))
     pg.add_init_script(SETUP); t = time.time(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/vr/index.html?{q}&shots=1'); pg.wait_for_function('window.VR && VR.ready', timeout=90000)
     try:
-        pg.set_default_timeout(560000); print('result:', pg.evaluate('(async () => { HEAD(.2, 1.22, .1, .2, .7, -.9); await VR.enter(false); await F(3); ' + js + ' })()'))
+        pg.set_default_timeout(560000); print('result:', pg.evaluate('(async () => { ' + ("while (!['fp', 'kn'].every(k => VR.state[k] && (VR.state[k].ok || VR.state[k].err))) await new Promise(r => setTimeout(r, 100)); " if os.environ.get('PACK') else '') + 'HEAD(.2, 1.22, .1, .2, .7, -.9); await VR.enter(false); await F(3); ' + js + ' })()'))
         d = pg.evaluate('new Promise(ok => { const f = VR.stats; VR.stats = (...a) => { f && f(...a); VR.stats = f; ok(document.getElementById("c").toDataURL("image/png")); }; })'); open(out, 'wb').write(base64.b64decode(d.split(',')[1]))
     except Exception as e: print('SCRIPT ERROR', str(e)[:1500])
     for i, u in enumerate(pg.evaluate('window.__pics || []')): open(out.replace('.png', f'_{i}.jpg'), 'wb').write(base64.b64decode(u.split(',')[1]))
