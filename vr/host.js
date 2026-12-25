@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '7f1ce7be', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'ca4f780e', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -236,7 +236,7 @@ const UPY = new V3(0, 1, 0);
 /* What each headset is asked to carry. ?q=low|mid|high forces one, ?scale= sets the sharpness */
 VR.pickTier = () => {
   const ua = navigator.userAgent, quest = /Quest|OculusBrowser/i.test(ua), old = /Quest 2|Quest Pro/i.test(ua) || (quest && !/Quest 3/i.test(ua)), id = VR.q.get('q') || (quest ? (old ? 'low' : 'mid') : 'high');
-  const t = { low: { phone: true, scale: .95, fov: 1, every: 3, shadow: 1024 }, mid: { phone: true, scale: 1.2, fov: .6, every: 2, shadow: 1536 }, high: { phone: false, scale: 1.25, fov: 0, every: 1, shadow: 2048 } }[id] || {}; t.id = id; if (VR.q.get('scale')) t.scale = +VR.q.get('scale'); return t;
+  const t = { low: { phone: true, scale: .95, fov: 1, every: 3, shadow: 1024 }, mid: { phone: true, scale: 1.2, fov: .6, every: 2, shadow: 1536 }, high: { phone: false, scale: 1, fov: 0, every: 1, shadow: 2048 } }[id] || {}; t.id = id; if (VR.q.get('scale')) t.scale = +VR.q.get('scale'); return t;
 };
 
 VR.wide = 1; VR.im = 0; VR.persp = 'chest';   /* see 13_view.js */
@@ -303,7 +303,7 @@ VR.tick = (dt, xf = null) => {
   const g = VR.cur; r.xr.enabled = false; VR.eyes = false; r.setRenderTarget(null); if (g && VR.mode === 'play') g.step(dt); VR.offscreen && VR.offscreen(dt); r.setRenderTarget(null);
   /* which part of the world the chest frames */
   const scene = g && VR.stage ? g.scene() : lobby, v = VR.view_ || (VR.view_ = { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 }); if (g && VR.stage) g.view(v); else Object.assign(v,  { x: 0, y: 0, z: 0, yaw: 0, s: 20, dim: 1 });
-  const cut = scene !== seen.scene; if (cut) { if (rig.parent !== scene) scene.add(rig); seen.scene = scene; } const kS = cut || v.snap ? 1 : 1 - Math.exp(-dt * 3.2); v.snap = 0;
+  const cut = scene !== seen.scene; if (cut) { if (rig.parent !== scene) scene.add(rig); seen.scene = scene; vw.cut = 1; } const kS = cut || v.snap ? 1 : 1 - Math.exp(-dt * 3.2); v.snap = 0;
   const im = VR.im && g && VR.stage; if (im) VR.place(g, v, dt, scene); else { seen.s += (v.s / seat.size - seen.s) * kS; seen.x = v.x; seen.y = v.y; seen.z = v.z; seen.yaw = v.yaw; seen.dim = v.dim === undefined ? 1 : 1 - v.dim; }
   const S = seen.s; rig.position.set(seen.x, seen.y, seen.z); rig.quaternion.setFromAxisAngle(UPY, seen.yaw); rigS.scale.setScalar(S); rig.updateMatrix(); VR.S = S;
   _m.copy(rig.matrix).scale(_s.set(S, S, S)); VR.u.vrBox.value.copy(_m).invert(); VR.toWorld.copy(_m); VR.u.vrRoom.value.copy(_m); VR.u.vrHead.value.copy(headR.p).applyMatrix4(_m); VR.u.vrDim.value = seen.dim * (VR.fade === undefined ? 1 : VR.fade);
@@ -351,7 +351,9 @@ const shell = new THREE.Mesh(new THREE.SphereGeometry(.16, 40, 24), new THREE.Sh
 shell.material.userData.vr = false; VR.raw(shell.material); shell.renderOrder = 2000; shell.frustumCulled = false; shell.visible = false; rigS.add(shell);
 
 const viewKey = id => 'vr:view:' + id;
-VR.viewFor = id => { const q = VR.q.get('view'); if (VIEWS[q]) return q; try { const v = localStorage.getItem(viewKey(id)); if (VIEWS[v]) return v; } catch (e) { } return 'chest'; };
+/* first person is offered once a game has its own eyes and hands for it */
+VR.canView = (id, v) => v !== 'first' || !!(VR.games[id] && VR.games[id].first && VR.games[id].first.by) || VR.q.get('view') === 'first';
+VR.viewFor = id => { const q = VR.q.get('view'); if (VIEWS[q]) return q; try { const v = localStorage.getItem(viewKey(id)); if (VIEWS[v] && VR.canView(id, v)) return v; } catch (e) { } return 'chest'; };
 const putView = p => {
   const g = VR.cur, w = VR.u.vrWin.value; if (vw.part && vw.part.leave) vw.part.leave(); vw.part = null; VR.persp = p; VR.im = p === 'chest' ? 0 : 1; VR.wide = VR.im ? { high: 5, mid: 3.4, low: 2.6 }[VR.tier.id] || 3 : 1; VR.turn = 0; vw.cut = 1; vw.zoom = 1; vw.y = null; vw.body = 0; seat.ready = false;
   VR.im ? w.set(1e4, 1e4, -1e4, .052) : w.set(WIN.x, WIN.z, WIN.y0, .052); if (g && g.first && g.first.view) g.first.view(p); if (!VR.im) { dome.removeFromParent(); hand3.forEach(h => h.grp.removeFromParent()); }
@@ -390,7 +392,7 @@ VR.place = (g, v, dt, scene) => {
     const by = g.first && g.first.by, P = by && (by[g.G.mode] || vw.part || by.play) || VR.plainEyes; if (P !== vw.part) { if (vw.part && vw.part.leave) vw.part.leave(); vw.part = P; o.yaw = 0; o.s = 1; o.turn = 1; o.move = o.dim = o.hurt = 0; if (P.enter) P.enter(); vw.y = null; }
     o.cut = 0; P.pose(o, dt, g); if (o.cut) { vw.veil = Math.max(vw.veil, 1); } S = o.s; yaw = o.yaw + VR.turn; const c = Math.cos(yaw), s = Math.sin(yaw); rig.position.set(o.x - S * (h0.x * c + h0.z * s), o.y - S * h0.y, o.z - S * (-h0.x * s + h0.z * c)); VR.u.vrHero.value.w = 0; for (const h of hand3) if (h.grp.parent !== scene) scene.add(h.grp);
   } else {
-    const q = vw.g = vw.g || { x: 0, y: 0, z: 0, yaw: 0, s: 5 }; q.x = v.x; q.y = v.y; q.z = v.z; q.yaw = v.yaw; q.s = v.s * .28; q.up = VR.godEye; q.off = .55; if (g.first && g.first.god) g.first.god(q, dt); S = q.s * vw.zoom; if (!cut && !v.snap) S = seen.s + (S - seen.s) * (1 - Math.exp(-dt * 2.4)); vw.y = vw.y === null || cut || v.snap ? q.y : vw.y + (q.y - vw.y) * (1 - Math.exp(-dt * 3)); yaw = q.yaw + VR.turn; /* the hero a step ahead of him, not under his nose */ rig.position.set(q.x + S * q.off * Math.sin(yaw), vw.y + S * (q.up - h0.y), q.z + S * q.off * Math.cos(yaw)); o.move = o.hurt = 0; o.dim = 0;
+    const q = vw.g = vw.g || { x: 0, y: 0, z: 0, yaw: 0, s: 5 }; q.x = v.x; q.y = v.y; q.z = v.z; q.yaw = v.yaw; q.s = v.s * .28; q.up = VR.godEye; q.off = .55; if (g.first && g.first.god) g.first.god(q, dt); S = q.s * vw.zoom; if (!cut && !v.snap) S = seen.s + (S - seen.s) * (1 - Math.exp(-dt * 2.4)); vw.y = vw.y === null || cut || v.snap ? q.y : vw.y + (q.y - vw.y) * (1 - Math.exp(-dt * 3)); yaw = q.yaw + VR.turn; /* the hero a step ahead of him, not under his nose */ rig.position.set(q.x + S * q.off * Math.sin(yaw), vw.y + S * (q.up - h0.y), q.z + S * q.off * Math.cos(yaw)); o.move = o.hurt = 0; o.dim = v.dim || 0;
   }
   seen.s = S; seen.yaw = yaw; seen.x = rig.position.x; seen.y = rig.position.y; seen.z = rig.position.z; seen.dim = 1; return S;
 };
@@ -402,6 +404,7 @@ VR.viewStep = dt => {
   if (vw.to) { vw.veil = Math.min(1, vw.veil + dt * 3.4); if (vw.veil >= 1) { const p = vw.to, f = vw.then; vw.to = vw.then = null; putView(p); f && f(); } } else vw.veil = Math.max(0, vw.veil - dt * 2.4);
   const o = vw.o, one = VR.persp === 'first', u = shell.material.uniforms, on = VR.im && VR.stage; vw.blind += ((one && VR.comfort && VR.mode === 'play' && o.move > .5 ? vrClamp(.35 + o.move * .12, 0, .92) : 0) - vw.blind) * (1 - Math.exp(-dt * 5)); vw.hurt += ((on ? o.hurt || 0 : 0) - vw.hurt) * (1 - Math.exp(-dt * 9));
   u.uV.value = Math.max(vw.veil, on ? o.dim || 0 : 0); u.uB.value = vw.blind; u.uH.value = vw.hurt; shell.visible = u.uV.value > .004 || vw.blind > .02 || vw.hurt > .02; shell.position.copy(headR.p); shell.quaternion.copy(headR.q);
+  if (ui.menuOn && document.pointerLockElement) document.exitPointerLock();
   if (!on) return; dome.position.copy(VR.me.eye); dome.updateMatrix(); dome.matrixWorldNeedsUpdate = true;
   /* the signs follow him, but not every turn of the head */
   const hy = yawOf(headR.q); let d = hy - vw.body; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > .6) vw.body += (d - Math.sign(d) * .6) * (1 - Math.exp(-dt * 6));
@@ -472,7 +475,9 @@ VR.input = (dt, xf) => {
 { const c = document.getElementById('c'), at = e => { flatIn.x = e.clientX / innerWidth; flatIn.y = e.clientY / innerHeight; };
   addEventListener('keydown', e => { if (e.repeat) return; flatIn.keys[e.code] = 1; if (e.code === 'Space') { flatIn.press = 1; e.preventDefault(); } if (e.code === 'KeyE') flatIn.alt = 1; if (e.code === 'Escape' || e.code === 'KeyP') flatIn.esc = 1; });
   addEventListener('keyup', e => { flatIn.keys[e.code] = 0; }); addEventListener('blur', () => { flatIn.keys = {}; });
-  c.addEventListener('pointerdown', e => { at(e); if (e.button === 0) flatIn.click = 1; else flatIn.drag = [e.clientX, e.clientY, flatHead.x, flatHead.y]; }); addEventListener('pointermove', e => { at(e); const d = flatIn.drag; if (d && VR.im) { flatLook.yaw += (e.clientX - d[0]) * .005; flatLook.pitch = vrClamp(flatLook.pitch + (e.clientY - d[1]) * .004, -1.3, 1.2); d[0] = e.clientX; d[1] = e.clientY; } else if (d) { flatHead.x = vrClamp(d[2] - (e.clientX - d[0]) * .0022, -.75, .75); flatHead.y = vrClamp(d[3] + (e.clientY - d[1]) * .0022, .12, 1.15); } }); addEventListener('pointerup', () => { flatIn.drag = null; }); c.addEventListener('contextmenu', e => e.preventDefault());
+  /* first person on a screen: the mouse turns the head once the picture has been clicked */
+  const own = () => VR.persp === 'first' && !VR.xr && !ui.menuOn, locked = () => document.pointerLockElement === c; addEventListener('pointerup', () => { flatHand[1].trig = flatHand[0].grip = 0; }); addEventListener('pointermove', e => { if (locked()) { flatLook.yaw -= e.movementX * .0024; flatLook.pitch = vrClamp(flatLook.pitch - e.movementY * .0022, -1.35, 1.3); } });
+  c.addEventListener('pointerdown', e => { at(e); if (own()) { if (!locked()) { try { const q = c.requestPointerLock(); q && q.catch && q.catch(() => { }); } catch (x) { } return; } if (e.button === 0) flatIn.click = flatHand[1].trig = 1; else flatIn.alt = flatHand[0].grip = 1; return; } if (e.button === 0) flatIn.click = 1; else flatIn.drag = [e.clientX, e.clientY, flatHead.x, flatHead.y]; }); addEventListener('pointermove', e => { at(e); const d = flatIn.drag; if (d && VR.im) { flatLook.yaw += (e.clientX - d[0]) * .005; flatLook.pitch = vrClamp(flatLook.pitch + (e.clientY - d[1]) * .004, -1.3, 1.2); d[0] = e.clientX; d[1] = e.clientY; } else if (d) { flatHead.x = vrClamp(d[2] - (e.clientX - d[0]) * .0022, -.75, .75); flatHead.y = vrClamp(d[3] + (e.clientY - d[1]) * .0022, .12, 1.15); } }); addEventListener('pointerup', () => { flatIn.drag = null; }); c.addEventListener('contextmenu', e => e.preventDefault());
   c.addEventListener('wheel', e => { flatHead.z = vrClamp(flatHead.z + e.deltaY * .0007, .5, 1.5); }, { passive: true }); }
 
 /* ---------- Plates: everything that was HTML is now a small painted board on or over the chest ---------- */
@@ -846,11 +851,11 @@ function drawWings(id) { const H2 = HOWTO[id], k = UIK[id]; if (!H2) return; win
 VR.state = { fp: {}, kn: {} }; VR.snd = true; VR.soft = false; try { VR.soft = localStorage.getItem('vr:gentle') === '1'; } catch (e) { }
 VR.pack = async id => { const s = VR.state[id]; if (s.ok || s.go) return s.go; s.f = .04; VR.onLoad = (i, f) => { if (f !== undefined) VR.state[i].f = f; }; return s.go = VR.load(id).then(() => { s.ok = true; s.f = 1; }, e => { s.err = String(e && e.message || e); console.error(id, e); }); };
 /* how he wants to be there. The last answer comes first */
-VR.askView = id => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') return; if (VR.q.get('view')) { VR.choose(id); return; } const D = DOORS.find(d => d.id === id), was = VR.viewFor(id), go = v => () => { ui.panel(); VR.rememberView(id, v); VR.choose(id); }; ui.panel(D.name, 'How do you want to be there?', ['first', 'god', 'chest'].map(v => ({ t: VIEWS[v] + (v === was ? '  *' : ''), f: go(v) })).concat({ t: 'Back', f: () => ui.panel() })); };
+VR.askView = id => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') return; if (VR.q.get('view')) { VR.choose(id); return; } const D = DOORS.find(d => d.id === id), was = VR.viewFor(id), go = v => () => { ui.panel(); VR.rememberView(id, v); VR.choose(id); }; ui.panel(D.name, 'How do you want to be there?', ['first', 'god', 'chest'].filter(v => VR.canView(id, v)).map(v => ({ t: VIEWS[v] + (v === was ? '  *' : ''), f: go(v) })).concat({ t: 'Back', f: () => ui.panel() })); };
 VR.choose = id => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') return; VR.pending = id; VR.mode = 'opening'; opening.want = 1; const g = VR.games[id]; VR.cur = g; VR.stage = true; VR.fade = 0; g.start(false); g.sound && g.sound(VR.snd); g.gentle && g.gentle(VR.soft); drawWings(id); Rm.sky.forEach(m => { m.material = g.sky ? VR.raw(g.sky()) || m.material : m.material; }); ui.panel(); };
 VR.toDoors = () => { if (VR.im) { ui.panel(); VR.setPersp('chest', false, VR.toDoors); return; } const g = VR.cur; ui.panel(); if (g && g.quit) g.quit(); VR.mode = 'closing'; opening.want = 0; };
 /* the next of the three views, from the pause */
-const otherView = () => { const L = ['chest', 'god', 'first'], p = L[(L.indexOf(vw.to || VR.persp) + 1) % 3]; VR.rememberView(VR.cur.id, p); VR.setPersp(p, false, () => { if (ui.menuOn) { ui.panel(); menuPause(); } }); };
+const otherView = () => { const L = ['chest', 'god', 'first'].filter(v => VR.canView(VR.cur.id, v)), p = L[(L.indexOf(vw.to || VR.persp) + 1) % L.length]; VR.rememberView(VR.cur.id, p); VR.setPersp(p, false, () => { if (ui.menuOn) { ui.panel(); menuPause(); } }); };
 const menuPause = () => { const g = VR.cur; ui.panel(g.id === 'kn' ? 'The night waits' : 'A rest by the fire', g.id === 'kn' ? 'Old carols, played with recordings from VSCO 2 CE and FluidR3 GM (CC BY 3.0)' : 'Old carols, played with recordings from VSCO 2 CE and FluidR3 GM (CC BY 3.0)', [
   { t: 'Go on', f: () => VR.on('pause') }, { t: 'Start over', f: () => { ui.panel('Start over?', 'What you have done so far is lost.', [{ t: 'Yes, start over', f: () => { ui.panel(); g.pause(false); g.start(true); VR.mode = 'play'; } }, { t: 'No, go on', f: () => VR.on('pause') }]); } },
   { t: 'Sound: ' + (VR.snd ? 'on' : 'off'), f: () => { VR.snd = !VR.snd; VR.games.fp && VR.games.fp.sound && VR.state.fp.ok && VR.games.fp.sound(VR.snd); VR.games.kn && VR.games.kn.sound && VR.state.kn.ok && VR.games.kn.sound(VR.snd); menuPause(); } }, { t: 'Gentler visuals: ' + (VR.soft ? 'on' : 'off'), f: () => { VR.soft = !VR.soft; try { localStorage.setItem('vr:gentle', VR.soft ? 1 : 0); } catch (e) { } g.gentle && g.gentle(VR.soft); menuPause(); } },
@@ -942,7 +947,7 @@ const steps = [
 VR.sharp = 1; let sizeNow = 1, sizeWas = 0, sizeWorks = null, stepWas = 0;
 try { const o = JSON.parse(localStorage.getItem('vr:pace') || 'null'); if (o && o.v === 2 && o.tier === VR.pickTier().id) { VR.sharp = vrClamp(+o.sharp || 1, .7, 1); stepWas = vrClamp(o.level | 0, 0, 3); } } catch (e) { }
 VR.sharpen = pose => { const want = steps[VR.level].size; if (want === 1 && sizeNow === 1) { const c = VR.renderer.xr.getCamera().cameras[0]; if (c && c.viewport) sizeWas = c.viewport.z; return; } sizeNow = want; for (const v of pose.views) v.requestViewportScale && v.requestViewportScale(want); const c = VR.renderer.xr.getCamera().cameras[0]; if (want < 1 && sizeWas && c && c.viewport && ++meter.sized > 10) { sizeWorks = c.viewport.z < sizeWas * .97; } };
-VR.keepLevel = () => { try { if (!sizeWorks && VR.level >= 2) VR.sharp = Math.max(.7, VR.sharp * .87); else if (VR.level === 0 && meter.good >= 60) VR.sharp = Math.min(1, VR.sharp * 1.07); localStorage.setItem('vr:pace', JSON.stringify({ v: 2, tier: VR.tier.id, level: VR.level, sharp: +VR.sharp.toFixed(3) })); stepWas = VR.level; } catch (e) { } };
+VR.keepLevel = () => { try { const n = meter.frames - (meter.f0 || 0), q = meterSum(Array.from(meter.ring.subarray(0, meter.n))); if (n > 200) localStorage.setItem('vr:last', JSON.stringify({ build: VR.stamp, when: new Date().toISOString().slice(0, 16), way: VR.way, view: VR.persp, game: VR.cur ? VR.cur.id : '', frames: n, seconds: Math.round((performance.now() - VR.since) / 1000), rate: meter.rate, fps: +q.fps.toFixed(1), missed: +q.miss.toFixed(1), worst: +q.worst.toFixed(1), chip: +chip.ms.toFixed(2), cpu: +meter.cpu.toFixed(2), level: VR.level })); meter.f0 = meter.frames; } catch (e) { } try { if (!sizeWorks && VR.level >= 2) VR.sharp = Math.max(.7, VR.sharp * .87); else if (VR.level === 0 && meter.good >= 60) VR.sharp = Math.min(1, VR.sharp * 1.07); localStorage.setItem('vr:pace', JSON.stringify({ v: 2, tier: VR.tier.id, level: VR.level, sharp: +VR.sharp.toFixed(3) })); stepWas = VR.level; } catch (e) { } };
 VR.setLevel = n => { VR.level = n; const s = steps[n], T0 = VR.tier; T0.every0 = T0.every0 || T0.every; T0.every = T0.every0 + s.every; VR.flakes = s.flakes; if (VR.xr) VR.renderer.xr.setFoveation(Math.min(1, T0.fov + s.fov)); };
 VR.startPace = () => { if (stepWas > VR.level) VR.setLevel(stepWas); stepWas = 0; meter.wait = 6; meter.good = 0; meter.once = 0; };
 VR.flakes = 1;
@@ -993,6 +998,7 @@ VR.offscreen = () => {
   /* a PC's own screen while the headset is on */
   $$('leave').onclick = () => { if (VR.xr) VR.xr.end().catch(() => { }); }; let at = 0, n0 = 0;
   const away = () => { if (!VR.xr) { at = 0; return; } const now = performance.now(), n = VR.heads, wait = now - VR.since; $$('how').textContent = VR.faults.length ? 'Something went wrong. Error in ' + VR.faults[0] : n ? 'It gets ' + (at && now > at ? Math.round((n - n0) * 1000 / (now - at)) + ' pictures a second.' : 'its pictures.') : wait < 8000 ? 'Waiting for the headset to look.' : 'The headset has not asked for a picture yet. Put it on. If it says that the page is not responding, press Leave VR and start again.'; at = now; n0 = n; };
+  const keys = $$('keys'), k0 = keys.textContent; setInterval(() => { const t = VR.im && VR.stage ? 'WASD to walk, drag to look around, Q and R to turn, Space to act, E for the second thing, Esc to pause' : k0; if (keys.textContent !== t) keys.textContent = t; }, 700);
   setInterval(away, 1000); VR.page = ev => { if (ev === 'entered') { at = 0; away(); } };
   ask().then(v => { can = v; look.hidden = !!VR.dead; VR.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; })); setInterval(VR.pageStep, 400); }
 
