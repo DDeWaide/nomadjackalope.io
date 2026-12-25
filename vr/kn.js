@@ -3097,8 +3097,8 @@ void main(){ highp float x = vQ_.x, y = vQ_.y; float n = texture2D(uNoise, vec2(
 
   A.game.kn = {
     open(e, B) {
-      E = e; const t = E.c.currentTime, one = E.first, m = Snd.map; E.out.gain.value = one ? .74 : .92; E.head.gain.value = one ? .60 : .80; E.boxT = undefined; E.home = null; E.hum = E.puff = null; E.set = undefined; E.homeV = 0; E.hidden = one ? hidden : null;
-      E.chest = E.gain(1, E.head); E.mouth = one ? E.gain(1, E.head) : E.fix(K.x, 2, K.z, { ref: 3, who: HEAD }); B.fx = one ? E.head : E.mouth;
+      E = e; const t = E.c.currentTime, one = E.first, m = Snd.map; E.out.gain.value = one ? .62 : .80; E.head.gain.value = .60;   /* as loud as the box was, no louder */ E.boxT = undefined; E.home = null; E.hum = E.puff = null; E.set = undefined; E.homeV = 0; E.hidden = one ? hidden : null;
+      E.chest = E.gain(1, E.head); E.mouth = one ? E.gain(1, E.head) : E.fix(K.x, 2, K.z, { ref: 3, who: HEAD, v: .72 }); B.fx = one ? E.head : E.mouth;
       E.fire = E.fix(0, 1, 0, { ref: 2.4, roll: 1.2 }); if (!Snd.buf || !m) return; E.fireS = E.slices(E.fire, Snd.buf, m.loops.fire[0], m.loops.fire[1], { lo: 2, hi: 4.2, fade: .7 }); E.crowd = E.fix(0, 1, 0, { ref: 4, who: MOB, up: 1.3 }); E.crowdS = E.slices(E.crowd, Snd.buf, m.loops.mob[0], m.loops.mob[1], { lo: 2.4, hi: 4.4 });
       E.often(4, 15, () => { const p = beam(); if (!p) return 2; const n = dice() < .25 ? 2 : 1; const P = E.take(p.x, p.y, p.z, { ref: 2.6, hold: .8 }); if (P) for (let i = 0; i < n; i++) E.tone('tick', dice(5) | 0, P, dice(.05, .16), dice(.8, 1.25), i * dice(.1, .4), .3); });
       if (!E.rich) return; E.windOn(); E.grit = E.slices(E.W[0].P, Snd.buf, m.loops.wind[0], m.loops.wind[1], { lo: 3, hi: 6, fade: 1.4 }); E.grit2 = E.slices(E.W[1].P, Snd.buf, m.loops.wind[0], m.loops.wind[1], { lo: 3, hi: 6, fade: 1.4, rate: .92 }); E.roar = E.voice(E.fire, 'lowpass', { take: 1, rate: .8, hz: 130 });
@@ -3122,17 +3122,17 @@ void main(){ highp float x = vQ_.x, y = vQ_.y; float n = texture2D(uNoise, vec2(
     },
     slow(e, t) {
       const r = G.room, one = E.first, a = E.air, f = G.place.fires[0]; a.inside = r ? 1 : 0; const rough = .55 + .45 * A.slow(t / .37, 5) + .35 * A.slow(t / .13, 6);
-      if (f) { E.fire.x = f.x; E.fire.y = f.y + (r ? .5 : 1.1); E.fire.z = f.z; E.fire.ref = r ? 1.7 : 2.6; } E.fireS && E.fireS.set(f ? (r ? .62 : .95) : 0); E.roar && E.roar.set(f ? (r ? .10 : .34) * rough : 0, 110 + 60 * rough, 0, .09); E.crowdS && E.crowdS.set(Math.min(.46, mobN * .075));
+      if (f) { E.fire.x = f.x; E.fire.y = f.y + (r ? .5 : 1.1); E.fire.z = f.z; E.fire.ref = r ? 1.7 : 2.6; } E.fireS && E.fireS.set(f ? (r ? .42 : .54) : 0); E.roar && E.roar.set(f ? (r ? .07 : .22) * rough : 0, 110 + 60 * rough, 0, .09); E.crowdS && E.crowdS.set(Math.min(.46, mobN * .075));
       const near = E.home ? clamp(1.25 - E.homeD / 8) : 0; E.tune.gain.setTargetAtTime(Snd.mood === 'fight' ? .96 : r ? .82 : (one ? .80 : .88) * (1 - .55 * near), t, .5); if (!E.rich) return;
       const up_ = one ? .25 : .85; if (!r) { E.windStep(t, one ? .34 : .40, up_); const g = A.gust(t), h = A.gust(t - 1.3); E.grit.set((one ? .20 : .24) * (.5 + .8 * g)); E.grit2.set((one ? .13 : .16) * (.5 + .8 * h)); E.hush.set(.055 * (1 - .4 * g)); E.flue.set(0); E.clock.v = 0; E.clocked = 0; }
       else { /* the storm stands before the door and in the chimney */ E.windStep(t, .30, 0, .8, w => { w[0].P.x = 0; w[0].P.y = 1.3; w[0].P.z = r.D / 2 + 1; w[1].P.x = r.W / 2 * (r.idx % 2 ? 1 : -1); w[1].P.y = 2; w[1].P.z = -1; w[2].P.x = f ? f.x : 0; w[2].P.y = 3.6; w[2].P.z = f ? f.z : -5; }); const g = A.gust(t), h = A.gust(t - .7); E.grit.set(.10 * (.4 + g)); E.grit2.set(.07 * (.4 + h)); E.hush.set(0); E.flue.set(.10 + .34 * g * g, 150 + 95 * g + 18 * Math.sin(t * .9), 6 + 3 * g); if (!E.clocked) { E.clocked = 1; const p = clockAt(r); if (p) { E.clock.x = p.x; E.clock.y = p.y; E.clock.z = p.z; E.clock.v = 1; } E.bird = 2; } }
       E.W[0].P.dull = E.W[1].P.dull = r ? .55 : 0; E.call.gain.setTargetAtTime(r ? 0 : .20, t, .1);
       /* the carol round the tree is sung as long as somebody stands there and has not seen him */
-      if (!E.hum && SONG.calm && beat.calm) sing('calm'); if (E.hum) E.hum.g.gain.setTargetAtTime(!r && Snd.mood !== 'fight' ? .62 * Math.min(1, choirN / 5) * Math.min(1, choirN) : 0, t, choirN ? .5 : .12);
+      if (!E.hum && SONG.calm && beat.calm) sing('calm'); if (E.hum) E.hum.g.gain.setTargetAtTime(!r && Snd.mood !== 'fight' ? .42 * Math.min(1, choirN / 5) : 0, t, choirN ? .5 : .12);
       /* the nearest house that still has its star: they sing in there, until the door flies open */
       if (r || G.mode !== 'play') { if (E.voices) E.voices.g.gain.setTargetAtTime(0, t, .06); if (E.chime) E.chime.g.gain.setTargetAtTime(0, t, .10); E.home = null; E.homeV = 0; if (r) E.inn.v = 0; }
       else { const h = lit(); if (h !== E.home) { E.homeV *= .55; if (E.homeV < .03 || !E.home) { E.home = h; E.homeV = 0; if (h) { E.inn.x = h.at[0] - h.out[0] * 1.5; E.inn.z = h.at[1] - h.out[1] * 1.5; E.inn.y = floor(h) + 1.6; } } } else E.homeV += (1 - E.homeV) * .12; E.inn.v = E.homeV; if (h && E.boxT === undefined && SONG.box && Snd.mus.indoors) { E.boxT = t; E.low = E.c.createBiquadFilter(); E.low.type = 'lowpass'; E.low.frequency.value = 620; E.low.Q.value = -3; E.low.connect(E.inn.g); E.voices = E.loop(SONG.box, E.low, 0); const m = Snd.map.music.indoors; E.chime = E.loop(Snd.mus.indoors, E.low, 0, m[0], m[1]); }
-        if (E.voices) { const d = E.home && village.things.find(q => q.k === 'door' && q.house === E.home.idx), open = d && d.dead; E.low.frequency.setTargetAtTime(open ? 2100 : 560, t, .2); E.voices.g.gain.setTargetAtTime(.85, t, .3); E.chime.g.gain.setTargetAtTime(.50, t, .3); } }
+        if (E.voices) { const d = E.home && village.things.find(q => q.k === 'door' && q.house === E.home.idx), open = d && d.dead; E.low.frequency.setTargetAtTime(open ? 2100 : 560, t, .2); E.voices.g.gain.setTargetAtTime(.60, t, .3); E.chime.g.gain.setTargetAtTime(.45, t, .3); } }
     }
   };
   /* does a house stand between his ear and it? 0 no, 1 yes, less for a corner */
