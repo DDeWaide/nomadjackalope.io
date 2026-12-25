@@ -4,11 +4,11 @@
   const inside = (x, z) => x > -26 && x < 26 && z > -20 && z < 20;
   /* a groove in the snow, as long as the stroke since the last one, and what flies up beside it */
   const groove = (t, s, y) => {
-    const dx = t.p.x - s.x, dz = t.p.z - s.z, l = Math.hypot(dx, dz), a = s.low ? Math.atan2(dx, dz) + Math.PI : 0, w = t.lamp ? .24 : .11; if (s.low && l < w * .7) return false; const n = s.low ? Math.min(9, Math.max(1, Math.ceil(l / (w * 1.5)))) : 1;
-    for (let k = 1; k <= n; k++) { const x = s.low ? s.x + dx * k / n : t.p.x, z = s.low ? s.z + dz * k / n : t.p.z; Stamps.add(G.surf, x, z, w, s.low ? Math.max(w, l / n * .8) : w * 1.15, a, 14, 0, .5); }
-    const e = Math.min(5, 2 + t.spd * .25 | 0); for (let i = 0; i < e; i++) Bits.one(2, t.p.x + MR(-.06, .06), y + .05, t.p.z + MR(-.06, .06), t.v.x * .16 + MR(-.7, .7), MR(.7, 1.9), t.v.z * .16 + MR(-.7, .7), MR(.012, .034), .7); s.x = t.p.x; s.z = t.p.z; return true;
+    const dx = t.p.x - s.x, dz = t.p.z - s.z, l = Math.hypot(dx, dz), a = s.low ? Math.atan2(dx, dz) + Math.PI : 0, w = t.lamp ? .25 : .13; if (s.low && l < w * .7) return false; const n = s.low ? Math.min(9, Math.max(1, Math.ceil(l / (w * 1.5)))) : 1;
+    for (let k = 1; k <= n; k++) { const x = s.low ? s.x + dx * k / n : t.p.x, z = s.low ? s.z + dz * k / n : t.p.z; Stamps.add(G.surf, x, z, w, s.low ? Math.max(w, l / n * .8) : w * 1.15, a, 14, 0, .85); }
+    const e = Math.min(5, 2 + t.spd * .25 | 0); for (let i = 0; i < e; i++) Bits.one(2, t.p.x + MR(-.06, .06), y + .05, t.p.z + MR(-.06, .06), t.v.x * .16 + MR(-.7, .7), MR(.7, 1.9), t.v.z * .16 + MR(-.7, .7), MR(.016, .044), .8); s.x = t.p.x; s.z = t.p.z; return true;
   };
-  const flakes = (p, n, wide, dir = DN) => Bits.burst(2, p, dir, n, 1.3, wide, .030, 1.3);
+  const flakes = (p, n, wide, dir = DN) => Bits.burst(2, p, dir, Math.ceil(n * 1.5), 1.4, wide, .042, 1.4);
   const roof = (h, x, z) => { const sh = VkN.SHAPE[h.kind] || VkN.SHAPE.baker, X = x - h.x, Z = z - h.z, c = Math.cos(h.r), n = Math.sin(h.r), u = c * X - n * Z, v = n * X + c * Z, jet = sh[1] > 1 ? .22 : 0; if (Math.abs(u) > h.w / 2 + .5 || Math.abs(v) > h.d / 2 + .5) return -1; const rx = sh[2] === 'x', span = (rx ? h.d : h.w) + jet * 2, over = Math.abs(rx ? v : u); return VkLand.height(h.x, h.z) + sh[0] * sh[1] + Math.max(0, span / 2 - over) * (rx ? 1.02 : 1.16) + .42; };
   /* how each kind of thing answers: sound, how loud, flakes, how it feels */
   const HOW = { greattree: ['step', .35, 26, .45], littletree: ['step', .3, 14, .35], post: ['tinkle', .35, 6, .4], pillar: ['tinkle', .3, 8, .4], pyramid: ['tinkle', .4, 8, .35], arch: ['tinkle', .3, 6, .3], stall: ['knock', .22, 14, .4], well: ['knock', .25, 14, .45], sleigh: ['tinkle', .35, 8, .4], snowman: ['step', .4, 16, .3], bridge: ['knock', .22, 10, .45], fence: ['knock', .18, 6, .35], log: ['knock', .2, 6, .4], woodpile: ['knock', .2, 6, .4], barrel: ['knock', .24, 6, .45], pot: ['tinkle', .2, 5, .3], reindeer: ['knock', .2, 8, .4], guard: ['knock', .22, 4, .4], window: ['knock', .3, 3, .5], door: ['knock', .4, 0, .6] };
