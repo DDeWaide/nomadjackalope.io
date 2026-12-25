@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '5d038105', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '6641c066', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -2606,8 +2606,8 @@ VR.leanDrop = a => {
   const L = VR.lean, G = a.vkOf || [], v = a.array; if (!v || a.version !== 0 || a.usage !== 35044) return;
   if (a.vkAs === 'position' && G.some(q => q.attributes.position === a && !q.boundingSphere)) return;
   /* whoever keeps the numbers himself, to write into them later, finds them again; only those that nobody holds are really gone */
-  const none = new v.constructor(0), held = new WeakRef(v), full = L.trap ? v : null, put = x => Object.defineProperty(a, 'array', { configurable: true, enumerable: true, writable: true, value: x }); L.n++; L.bytes += v.byteLength;
-  Object.defineProperty(a, 'array', { configurable: true, enumerable: true, set: put, get() { const w = held.deref(), name = (G[0] && (G[0].name || G[0].type) || '?') + '.' + a.vkAs + ' ' + a.count; if (L.trap) L.asked.push(name + ' | ' + String(new Error().stack).split('\n').slice(2, 7).map(x => x.trim().replace(/^at /, '').replace(/\(?https?:.*\/(\w+)(?:\.min)?\.js.*?:(\d+):(\d+)\)?/, '$1:$2:$3')).join(' < ')); if (w || full) { put(w || full); return w || full; } put(none); VR.fault('lean', new Error(name)); return none; } });
+  const Of = v.constructor, size = v.length, held = new WeakRef(v), full = L.trap ? v : null, put = x => Object.defineProperty(a, 'array', { configurable: true, enumerable: true, writable: true, value: x }); L.n++; L.bytes += v.byteLength;
+  Object.defineProperty(a, 'array', { configurable: true, enumerable: true, set: put, get() { const w = held.deref(), name = (G[0] && (G[0].name || G[0].type) || '?') + '.' + a.vkAs + ' ' + a.count; if (L.trap) L.asked.push(name + ' | ' + String(new Error().stack).split('\n').slice(2, 7).map(x => x.trim().replace(/^at /, '').replace(/\(?https?:.*\/(\w+)(?:\.min)?\.js.*?:(\d+):(\d+)\)?/, '$1:$2:$3')).join(' < ')); if (w || full) { put(w || full); return w || full; } const none = new Of(size); /* as many zeros: who writes all of it anew is served, and nothing breaks */ put(none); VR.fault('lean', new Error(name)); return none; } });
 };
 /* now: all of them in helpings, after a game has been packed. Otherwise a few in a picture, a quarter of a minute after they went up */
 VR.leanAll = async () => { const L = VR.lean; let t0 = performance.now(); for (const a of L.up.slice()) { VR.leanBall(a); if (performance.now() - t0 > 6) { await VR.breath(); t0 = performance.now(); } } while (L.up.length) { VR.leanDrop(L.up.pop()); if (performance.now() - t0 > 6) { await VR.breath(); t0 = performance.now(); } } };
