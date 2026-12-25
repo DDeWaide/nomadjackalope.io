@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '4d7da364', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '6d546e7c', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -2171,6 +2171,19 @@ VR.recast = g => {
 };
 /* inside the world the whole lens is full of picture, so its edge is drawn more coarsely than beside the chest */
 { const step0 = VR.viewStep; let was = ''; VR.viewStep = dt => { step0(dt); if (!VR.xr || !VR.light()) { was = ''; return; } const now = VR.im + '/' + VR.level; if (now === was) return; was = now; VR.renderer.xr.setFoveation(Math.min(1, Math.max(VR.im ? .85 : 0, VR.tier.fov) + (VR.level ? steps[VR.level].fov : 0))); }; }
+
+/* ---------- Sums without an answer ----------
+   pow() of something below nought has no answer by the rules of the shading language, not even "to the power of two". A PC's compiler makes
+   a plain multiplication of that and nobody notices. The headset's own chip answers "not a number", and such a point is painted black,
+   whatever lies behind it: a black disc four metres wide over every chimney that still waited, and half the sky over the village. Seen on
+   the first morning a Quest 3 ran this page without a PC ("the snow has big black dots on it").
+   So on a headset of its own pow() leaves the sign away in every shader, whoever wrote it: a square stays right, and a hair below nought,
+   where rounding made one minus one a little less than nothing, stays nothing. normalize() of nothing, a root below nought and an arc of
+   more than one get an answer in the same way. test/nan.js paints every such point magenta. */
+{ const T = ['float', 'vec2', 'vec3', 'vec4'], KIT = '\n' + T.map(t => `${t} vrPow(${t} a, ${t} b) { return pow(abs(a), b); } ${t} vrRoot(${t} a) { return sqrt(max(a, ${t}(0.))); } ${t} vrArc(${t} a) { return acos(clamp(a, ${t}(-1.), ${t}(1.))); } ${t} vrArs(${t} a) { return asin(clamp(a, ${t}(-1.), ${t}(1.))); } ${t === 'float' ? '' : `${t} vrUnit(${t} a) { return a * inversesqrt(max(dot(a, a), 1e-30)); }`}`).join('\n') + '\nfloat vrUnit(float a) { return sign(a); }\n#define pow vrPow\n#define sqrt vrRoot\n#define acos vrArc\n#define asin vrArs\n#define normalize vrUnit\n', AT = 'precision highp int;';
+  VR.sums = t => { const i = t.indexOf(AT); return i < 0 || t.includes('vkBad_') || !/\b(pow|sqrt|acos|asin|normalize)\s*\(/.test(t) ? t : t.slice(0, i + AT.length) + KIT + t.slice(i + AT.length); };
+  const f0 = VR.init; VR.init = c => { f0(c); if (!VR.light() || VR.q.get('sums') === '0') return; const gl = VR.gl, src = gl.shaderSource.bind(gl); gl.shaderSource = (s, t) => src(s, VR.sums(t)); };
+}
 
 /* ---------- On a PC: as sharp as the card can carry, and never a missed picture ----------
    Measured in the headset on December 24, 2026: a PC keeps 72 pictures a second as long as the page's own time and the card's time
