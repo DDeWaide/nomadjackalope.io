@@ -1,19 +1,24 @@
 /* ---------- What a headset on its own does differently while the village is packed ---------- */
 if (VR.light()) {
-  vkFirst.lean = () => VR.leanPics(Object.values(TX));   /* painted once, never again */
+  vkFirst.lean = () => { VR.leanPics(Object.values(TX)); /* painted once, never again */ if (VR.lean.trap) return; for (const k in VkWorld.files) { const f = VkWorld.files[k]; if (f.b) VR.lean.bytes += f.b.byteLength; f.b = f.un = null; } /* the files the village was unpacked from */ };
   /* a picture goes to the chip and is packed there without the page waiting for an answer (squeeze.soon in 11_squeeze.js) */
   vkUpload = async t => { const im = t.image, w = im.width, h = im.height; t.needsUpdate = true; renderer.initTexture(t); await VR.breath(); if (t.vk.o.pic && VR.squeeze) await VR.squeeze.soon(t); if (t.vk.rec.blob !== undefined) { if (im.close) im.close(); t.image = { width: w, height: h }; } t.vk = null; return w * h; };
 
   fbmTile = VR.tileNoise(hash2, fbmTile); VR.oneByOne(vkFirst.early);
-  /* how sheltered every corner is (bakeAO): the same answer to the last digit, but the coarse grid is a plain block of numbers instead of a Set, and the directions lie in one row */
-  { const slow = bakeAO, D = new Float64Array(DIRS.flat()), nD = DIRS.length;
+  /* how sheltered every corner is (bakeAO): the same answer, but the coarse grid is a plain block of numbers instead of a Set, the directions lie in one row, and one corner is one small function that the browser soon runs at full speed */
+  { const slow = bakeAO, D = new Float64Array(DIRS.flat()), nD = D.length; let box = null, nx = 0, ny = 0, nz = 0;
+  const full = (X, Y, Z) => X >= 0 && X < nx && Y >= 0 && Y < ny && Z >= 0 && Z < nz && box[(X * ny + Y) * nz + Z] === 1;
+  const look = (x, y, z, X, Y, Z) => { /* a place, counted in cells, and the way it faces */
+    let tx = Math.abs(X) > .8 ? 0 : 1, ty = 1 - tx, tz = 0, o = 0; const d = tx * X + ty * Y; tx -= X * d; ty -= Y * d; tz -= Z * d; const l = Math.sqrt(tx * tx + ty * ty + tz * tz); tx /= l; ty /= l; tz /= l; const bx = Y * tz - Z * ty, by = Z * tx - X * tz, bz = X * ty - Y * tx;
+    for (let q = 0; q < nD; q += 3) { const u = D[q], v = D[q + 1], w = D[q + 2], ex = tx * u + X * v + bx * w, ey = ty * u + Y * v + by * w, ez = tz * u + Z * v + bz * w; if (full(Math.floor(x + ex * 2.1), Math.floor(y + ey * 2.1), Math.floor(z + ez * 2.1))) o += 1; else if (full(Math.floor(x + ex * 3.4), Math.floor(y + ey * 3.4), Math.floor(z + ez * 3.4))) o += .75; else if (full(Math.floor(x + ex * 5), Math.floor(y + ey * 5), Math.floor(z + ez * 5))) o += .5; }
+    return o; };
+  const place = (P, N, m, cell) => { const n = P.count, a = new Float64Array(n * 6); _nm.getNormalMatrix(m); for (let i = 0, j = 0; i < n; i++, j += 6) { _v.fromBufferAttribute(P, i).applyMatrix4(m); _n.fromBufferAttribute(N, i).applyMatrix3(_nm).normalize(); a[j] = _v.x / cell; a[j + 1] = _v.y / cell; a[j + 2] = _v.z / cell; a[j + 3] = _n.x; a[j + 4] = _n.y; a[j + 5] = _n.z; } return a; };
+  const reach = (a, B) => { for (let j = 0; j < a.length; j += 6) for (let k = 0; k < 3; k++) { const q = Math.floor(a[j + k] - a[j + 3 + k] * .5); if (q < B[k]) B[k] = q; if (q > B[k + 3]) B[k + 3] = q; } };
+  const fill = (a, B) => { for (let j = 0; j < a.length; j += 6) box[((Math.floor(a[j] - a[j + 3] * .5) - B[0]) * ny + Math.floor(a[j + 1] - a[j + 4] * .5) - B[1]) * nz + Math.floor(a[j + 2] - a[j + 5] * .5) - B[2]] = 1; };
+  const paint = (K, a, B, k) => { for (let i = 0, j = 0; i < K.count; i++, j += 6) K.setY(i, clamp(1 - look(a[j] - B[0], a[j + 1] - B[1], a[j + 2] - B[2], a[j + 3], a[j + 4], a[j + 5]) / (nD / 3) * k * 1.5, .12, 1)); };
   bakeAO = (list, cell = .05, k = .95) => {
-    const pts = [], at = []; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
-    for (const { g, m } of list) { const P = g.attributes.position, N = g.attributes.normal, n = P.count, a = new Float32Array(n * 6), c = new Int32Array(n * 3); _nm.getNormalMatrix(m); for (let i = 0; i < n; i++) { _v.fromBufferAttribute(P, i).applyMatrix4(m); _n.fromBufferAttribute(N, i).applyMatrix3(_nm).normalize(); const j = i * 6, X = Math.floor((_v.x - _n.x * cell * .5) / cell), Y = Math.floor((_v.y - _n.y * cell * .5) / cell), Z = Math.floor((_v.z - _n.z * cell * .5) / cell); a[j] = _v.x; a[j + 1] = _v.y; a[j + 2] = _v.z; a[j + 3] = _n.x; a[j + 4] = _n.y; a[j + 5] = _n.z; c[i * 3] = X; c[i * 3 + 1] = Y; c[i * 3 + 2] = Z; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; if (Z < z0) z0 = Z; if (Z > z1) z1 = Z; } pts.push(a); at.push(c); }
-    const nx = x1 - x0 + 1, ny = y1 - y0 + 1, nz = z1 - z0 + 1; if (!(nx * ny * nz < 4e6)) return slow(list, cell, k); const box = new Uint8Array(nx * ny * nz); for (const c of at) for (let i = 0; i < c.length; i += 3) box[((c[i] - x0) * ny + c[i + 1] - y0) * nz + c[i + 2] - z0] = 1;
-    list.forEach(({ g }, j) => { const a = pts[j], K = g.attributes.aK; for (let i = 0; i < K.count; i++) { const x = a[i * 6], y = a[i * 6 + 1], z = a[i * 6 + 2], nX = a[i * 6 + 3], nY = a[i * 6 + 4], nZ = a[i * 6 + 5]; let tx = Math.abs(nX) > .8 ? 0 : 1, ty = Math.abs(nX) > .8 ? 1 : 0, tz = 0, d = tx * nX + ty * nY; tx -= nX * d; ty -= nY * d; tz -= nZ * d; const l = Math.hypot(tx, ty, tz); tx /= l; ty /= l; tz /= l; const bx = nY * tz - nZ * ty, by = nZ * tx - nX * tz, bz = nX * ty - nY * tx; let o = 0;
-      for (let q = 0; q < nD; q++) { const u = D[q * 3], v = D[q * 3 + 1], w = D[q * 3 + 2], ex = tx * u + nX * v + bx * w, ey = ty * u + nY * v + by * w, ez = tz * u + nZ * v + bz * w; for (let p = 0; p < 3; p++) { const s = p === 0 ? 2.1 : p === 1 ? 3.4 : 5, X = Math.floor((x + ex * cell * s) / cell) - x0, Y = Math.floor((y + ey * cell * s) / cell) - y0, Z = Math.floor((z + ez * cell * s) / cell) - z0; if (X >= 0 && X < nx && Y >= 0 && Y < ny && Z >= 0 && Z < nz && box[(X * ny + Y) * nz + Z]) { o += p === 0 ? 1 : p === 1 ? .75 : .5; break; } } }
-      K.setY(i, clamp(1 - o / nD * k * 1.5, .12, 1)); } });
+    const at = list.map(({ g, m }) => place(g.attributes.position, g.attributes.normal, m, cell)), B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const a of at) reach(a, B); nx = B[3] - B[0] + 1; ny = B[4] - B[1] + 1; nz = B[5] - B[2] + 1; if (!(nx * ny * nz < 4e6)) return slow(list, cell, k);
+    box = new Uint8Array(nx * ny * nz); for (const a of at) fill(a, B); list.forEach(({ g }, i) => paint(g.attributes.aK, at[i], B, k)); box = null;
   }; }
 
   /* --- the people ---

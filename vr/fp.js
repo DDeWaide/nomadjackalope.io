@@ -71,7 +71,7 @@ function pixels(g, w, h, fn) {
 const wrapDraw = (w, h, x, y, r, fn) => { for (const ox of [0, -w, w]) for (const oy of [0, -h, h]) if (x + ox > -r && x + ox < w + r && y + oy > -r && y + oy < h + r) fn(x + ox, y + oy); };
 
 const TX = {};
-async function makeTextures() {
+async function makeTextures() { await VR.noiseFirst(fbmTile);
   await VR.breath(); TX.noise = canvasTex(256, 256, (g, w, h) => pixels(g, w, h, (x, y) => [hash2(x, y) * 255, fbmTile(x, y, 8) * 255, fbmTile(x + 91, y + 37, 16) * 255, 255]), { data: true });
   await VR.breath(); TX.wood = canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = grey(205); g.fillRect(0, 0, w, h);
@@ -1697,17 +1697,19 @@ varying vec3 vS; uniform vec3 uHazeS, uSunV; uniform float uHazeK, uVil, uSink;
 vec3 vkAu(vec3 n){ float h = max(n.y, 0.); vec3 c = mix(vec3(.86, .40, .115), vec3(.60, .27, .12), smoothstep(0., .14, h)); c = mix(c, vec3(.30, .20, .19), smoothstep(.08, .34, h)); c = mix(c, vec3(.075, .095, .16), smoothstep(.26, .72, h));
   float s = max(dot(n, uSunV), 0.); return c + vec3(1., .46, .12) * pow(s, 7.) * .42 + vec3(1.5, .85, .36) * pow(s, 90.) * .75 + vec3(2.2, 1.6, .9) * smoothstep(.9990, .9994, s); }
 /* one row of firs, drooping bough over bough. How much of the sky they cover at bearing a, height e */
-float vkFirs(float a, float e, float f, float k, float am){ float x = a * f + k, c = smoothstep(.0011, -.0011, e - am * (.16 + .10 * textureLod(uNoise, vec2(a * 1.7 + k, .4), 0.).g)), d = .0011 * f;
-  for (int i = 0; i < 2; i++) { float s = float(i) * .5, id = floor(x + s), q = fract(x + s) - .5; vec2 r = textureLod(uNoise, vec2(id * .1373 + k, .31 + k + s), 0.).rg; r = clamp((r - .5) * 1.9 + .5, 0., 1.); float H = am * (.34 + .86 * r.x), y = e / H, t = y * (6. + 5. * r.y); if (y > 1.) continue; float w = pow(1. - y, .82) * (.27 + .10 * r.y) * mix(1., .52, fract(t)) * smoothstep(-.02, .10, y + .08) + .006; c = max(c, smoothstep(d, -d, abs(q + (r.y - .5) * .34) - w)); }
+float vkFirs(float a, float e, float f, float k, float am){ if (e > am * 1.22) return 0.; float x = a * f + k, c = smoothstep(.0011, -.0011, e - am * (.16 + .10 * textureLod(uNoise, vec2(a * 1.7 + k, .4), 0.).g)), d = .0011 * f;
+  for (int i = 0; i < 2; i++) { float s = float(i) * .5, id = floor(x + s), q = fract(x + s) - .5; vec2 r = textureLod(uNoise, vec2(id * .1373 + k, .31 + k + s), 0.).rg; r = clamp((r - .5) * 1.9 + .5, 0., 1.); float H = am * (.34 + .86 * r.x), y = e / H; if (y > 1.) continue; q += (r.y - .5) * .34;
+    /* a dozen boughs and more on either side, none as long as the next, each hanging a little, with a frayed edge */
+    float o = q > 0. ? .43 : 0., t = y * (10. + 7. * r.y) + o + abs(q) * 1.6, n = fract(sin(floor(t) * 12.99 + id * 7.7 + o * 31. + k) * 4375.5), w = pow(1. - y, .86) * (.23 + .10 * r.y) * (.62 + .46 * n) * mix(1., .30, sqrt(fract(t))) * smoothstep(-.02, .08, y + .08) + .004 + (textureLod(uNoise, vec2(id * .37 + q * 2.3, y * 5.1 + k), 0.).b - .5) * .060 * (1. - y); c = max(c, smoothstep(d, -d, abs(q) - w)); }
   return c; }
 float vkTri(float x){ return 1. - abs(fract(x) * 2. - 1.); }
 float vkRidge(float a){ float n = textureLod(uNoise, vec2(a * .13, .21), 0.).g; return .035 + .150 * vkTri(a * .83 + .31 + n * .5) * (.55 + .7 * n) + .070 * vkTri(a * 1.91 + .67) + .034 * vkTri(a * 4.3 + .13 + n) + .013 * vkTri(a * 10.7) + .006 * vkTri(a * 27.); }
 vec3 vkLand(vec3 c, vec3 n, float day, float trip){
   if (uSink > .6) return c; float a = atan(n.x, -n.z), e = n.y + uSink; vec3 hz = uHazeS;
   if (uVil > .5) { for (int i = 0; i < 2; i++) { float fi = float(i), o = fi * 2.3 + 3.1, f = 1. + .4 * fi, k = 1.08 - .44 * fi, h = vkRidge(a * f + o) * k; if (e > h + .002) continue; float h2 = vkRidge(a * f + o + .011) * k, up = clamp(e / h, 0., 1.), g = textureLod(uNoise, vec2(a * 4.6 * f + fi + e * 1.3 * sign(h2 - h), e * 1.15), 0.).g, g2 = textureLod(uNoise, vec2(a * 11.3, e * 6.), 0.).b; float lit = smoothstep(-.30, .42, clamp((h2 - h) * 34., -.6, .6) + (g - .5) * 1.25 + (g2 - .5) * .45); vec3 sn = mix(vec3(.040, .068, .19), vec3(.36, .46, .76), lit) * mix(.35, 1., up * up); sn = mix(sn, sn * (.55 + 1.3 * pal(a * .35 + e * 1.2 - uTime * .02)), .5 * trip); c = mix(c, mix(hz, sn, smoothstep(.0, .75, up) * (.80 + .16 * fi)), smoothstep(.0012, -.0012, e - h)); } }
-  vec3 dk = mix(vec3(.006, .012, .034), vec3(.085, .04, .016), day);
+  vec3 dk = mix(vec3(.006, .012, .034), vec3(.062, .050, .021), day);
   float ft = smoothstep(.075, -.01, e) * .55;
-  c = mix(c, mix(hz, dk, .36), vkFirs(a, e, 46., .0, .086)); c = mix(c, mix(hz, dk, .62), vkFirs(a, e, 29., 3.7, .108)); c = mix(c, mix(hz, dk, .86) * (1. + .5 * trip * pal(a * 2. + uTime * .03)), vkFirs(a, e + .012, 17., 7.3, .140)); c = mix(c, hz, ft);
+  c = mix(c, mix(hz, dk, .36 - .08 * day), vkFirs(a, e, 46., .0, .086)); c = mix(c, mix(hz, dk, .62 - .14 * day), vkFirs(a, e, 29., 3.7, .108)); c = mix(c, mix(hz, dk, .86 - .22 * day) * (1. + .5 * trip * pal(a * 2. + uTime * .03)), vkFirs(a, e + .012, 17., 7.3, .140)); c = mix(c, hz, ft);
   return c; }
 `;
 function vkMakeSky() {
@@ -5331,7 +5333,7 @@ if (VR.light()) {
    What a ball meets in the camp answers: the kettle rings, the fire hisses, the lantern swings, a fir lets go of its snow, reindeer shake their
    heads. It is all look and sound; no tree, deer or number of the game is touched. */
 {
-  const SN = VR.snow, A = V(), B = V(), FALL = V(0, -.3, 0), S = Math.sin, C = Math.cos, q4 = new T.Quaternion(), m4 = new T.Matrix4(), LEAF = [0xc8641c, 0xd88a24, 0xa8401c, 0xe0a83a, 0x8a5a28], leaf = () => LEAF[Math.random() * 5 | 0];
+  const SN = VR.snow, A = V(), B = V(), S = Math.sin, C = Math.cos, q4 = new T.Quaternion(), m4 = new T.Matrix4(), LEAF = [0xc8641c, 0xd88a24, 0xa8401c, 0xe0a83a, 0x8a5a28], leaf = () => LEAF[Math.random() * 5 | 0];
   let at = null, him = 0, told = 0, tellT = 0, arms = null, axe = null; const white_ = () => U.uSnow.value > .42, floor = (x, z) => groundH(x, z) + U.uSnow.value * .05;
   const HUT = { x: -5.6, z: -5, c: C(.55), s: S(.55) }, LAMP = [HUT.x + HUT.c * -1.5 + HUT.s * 1.27, 1.80, HUT.z + HUT.s * 1.5 + HUT.c * 1.27];
 
@@ -5362,7 +5364,7 @@ if (VR.light()) {
 
   /* ---------- what a ball meets ---------- */
   const outOf = (o, dx, dy, dz) => { o.n.set(dx, dy, dz); if (o.n.lengthSq() < 1e-8) o.n.set(0, 1, 0); o.n.normalize(); }, slab = (o, x, z, hw, hd, y0, y1, c = 1, s = 0) => { /* a box turned by an angle with cosine c and sine s */ const p = o.p, r = o.r; if (p.y < y0 - r || p.y > y1 + r) return false; const X = p.x - x, Z = p.z - z, u = c * X - s * Z, v = s * X + c * Z; if (Math.abs(u) > hw + r || Math.abs(v) > hd + r) return false; if (o.was.y > y1) { o.n.set(0, 1, 0); p.y = y1; } else if (o.was.y < y0) o.n.set(0, -1, 0); else if (hw - Math.abs(u) < hd - Math.abs(v)) { const g = Math.sign(u) || 1; outOf(o, c * g, 0, -s * g); } else { const g = Math.sign(v) || 1; outOf(o, s * g, 0, c * g); } o.on_ = 'wall'; o.flat = 1; return true; };
-  const POT = { k: 'pot' }, WOOD_ = { k: 'wood' }, LANTERN = { k: 'lantern' }, SLED = { k: 'sleigh' }, STONE = { k: 'stone' }, trunk = (o, t, h) => { const p = o.p, y = p.y - t.y, dx = p.x - t.x, dz = p.z - t.z, l = dx * dx + dz * dz, birch = t.kind && t.kind[0] === 'b', R = (birch ? .12 : .16) * t.s + o.r; if (y < -.2 || y > h) return 0; if (l < R * R) { outOf(o, dx, 0, dz); return 1; } if (!birch && y > 1.0 * t.s) { const c = (1.25 * (1 - y / h) + .06) * t.s; if (l < c * c * .55) { outOf(o, dx, .5, dz); return 2; } } return 0; };
+  const POT = { k: 'pot' }, WOOD_ = { k: 'wood' }, LANTERN = { k: 'lantern' }, SLED = { k: 'sleigh' }, STONE = { k: 'stone' }, trunk = (o, t, h) => { const p = o.p, y = p.y - t.y, dx = p.x - t.x, dz = p.z - t.z, l = dx * dx + dz * dz, birch = t.kind && t.kind[0] === 'b', R0 = (birch ? .15 : .185) * t.s, R = R0 + o.r * .6; if (y < -.2 || y > h) return 0; if (l < R * R) { outOf(o, dx, 0, dz); p.x = t.x + o.n.x * R0; p.z = t.z + o.n.z * R0; o.round = 1; return 1; } if (!birch && y > 1.0 * t.s) { const c = (1.25 * (1 - y / h) + .06) * t.s; if (l < c * c * .55) { outOf(o, dx, .5, dz); return 2; } } return 0; };
   const hit = o => {
     const p = o.p, r = o.r, x = p.x, y = p.y, z = p.z, f = floor(x, z); o.tree = o.deer = o.man_ = null;
     for (const d of DEER.list) { if (d.gone) continue; const dx = x - d.x, dz = z - d.z; if (dx * dx + dz * dz < 1.2 && y > d.y + .45 && y < d.y + 1.75 + r) { /* longer than it is wide */ const a = d.rot || 0, c = C(a), n = S(a), u = c * dx - n * dz, v = n * dx + c * dz, hw = y > d.y + 1.3 ? .16 : .25; if (Math.abs(u) > hw + r || Math.abs(v) > .82 + r) continue; const g = Math.sign(u) || 1; outOf(o, c * g, .15, -n * g); p.x = d.x + c * g * hw + n * v; p.z = d.z - n * g * hw + c * v; o.on_ = 'body'; o.deer = d; const id = d; o.who = { get x() { return id.x; }, get z() { return id.z; }, get y() { return id.y; }, get rot() { return id.rot || 0; }, gone_: () => !!id.gone }; return true; } }
@@ -5386,7 +5388,7 @@ if (VR.light()) {
     const p = o.p, big = o.big, now = U.uTime.value, wi = typeof vkWi !== 'undefined' && vkWi.on ? vkWi : null; A.copy(p);
     if (o.man_) { if (now > him) { him = now + 3; Snd.play('grunt', { v: .6 }); } return; }
     if (o.deer) { o.deer.sbShake = 1; Snd.play(Math.random() < .5 ? 'snort' : 'bells', { v: .4, x: o.deer.x }); return; }
-    if (o.tree) { const t = o.tree; if (t !== BIGTREE) t.shake = Math.max(t.shake || 0, big ? .8 : o.on_ === 'boughs' ? .4 : .5); Snd.play('step', { snow: U.uSnow.value, v: .5 }); puff(A.setY(p.y + (o.on_ === 'wall' ? 1.3 : .1)), big ? 34 : 18, 1.5, .045, FALL); if (Math.random() < .25) Snd.play('squirrel'); return; }
+    if (o.tree) { const t = o.tree; if (t !== BIGTREE) t.shake = Math.max(t.shake || 0, big ? .8 : o.on_ === 'boughs' ? .4 : .5); Snd.play('step', { snow: U.uSnow.value, v: .5 }); SN.fall(A.setY(p.y + (o.on_ === 'wall' ? 1.5 : .15)), big ? 40 : 24, .34); if (Math.random() < .25) Snd.play('squirrel'); return; }
     const k = o.thing && o.thing.k; if (k === 'pot') { SN.say('pot', FIRE.x, 1.05, FIRE.z, big ? .7 : .45, 1, 2.4); if (wi && wi.hear) wi.hear('lid', FIRE.x, 1.26, FIRE.z, .5); } else if (k === 'lantern') { SN.say('pot', p.x, p.y, p.z, .22, 2.6, 2); if (wi && wi.camp) { const z = wi.camp.z; z.lx = (z.lx || 0) + clamp(o.v.z * .08, -.6, .6); z.lz = (z.lz || 0) - clamp(o.v.x * .08, -.6, .6); } } else if (k === 'wood') Snd.play('log', { v: big ? .6 : .35, x: p.x }); else if (k === 'sleigh') Snd.play('bells', { v: .5 });
     /* deer near by turn an ear */ if (big) for (const d of DEER.list) if (!d.gone && Math.hypot(d.x - p.x, d.z - p.z) < 2.4) d.sbShake = Math.max(d.sbShake || 0, .5);
   };
@@ -5554,8 +5556,14 @@ if (VR.light()) {
   const rich = () => !!(VR.tier && VR.tier.id === 'high'); let f = null;
   const HEAD = 'uniform float uTrip, uGent; vec3 fiPal(float t) { return .5 + .5 * cos(6.2832 * (t + vec3(0., .33, .67))); }',
     HEAT = 'float tr_ = uTrip * uTrip * uGent; if (tr_ > .01) { float m_ = max(c.r, max(c.g, c.b)); vec3 r_ = fiPal(uTime * .07 + y * .75 + .05); r_ = r_ / max(r_.r, max(r_.g, r_.b)); c = mix(c, mix(r_, vec3(1., .96, .86), smoothstep(.75, 1.05, m_) * .55) * m_, tr_ * .72); }';
+  /* the candles on trees and in lanterns: the same drop as in the other game (kn/zz_wick.js), smaller when he is close, coloured by the trip and never white paper */
+  const DROP = `vec2 p = vec2(vU.x * 2. - 1., vU.y); float t = uTime + vS.x * 31., le = (sin(t * 2.1) + .5 * sin(t * 5.3) + .4 * sin(t * 1.3 + vS.x * 9.)) * .07, S = 0., Y = 0.; vec2 q = vec2(p.x * .4, p.y - .06) / .86;
+        if (abs(q.x) < .40) for (int i = 0; i < 8; i++) { float k = (float(i) + .5) / 8., r = .014 + .262 * sqrt(k) * pow(1. - k, .8), w = q.x - le * k * k, u = q.y - k, g = exp(-w * w / (r * r) - u * u / .0096) * mix(.6, 1., smoothstep(0., .22, k)) * mix(1., .62, smoothstep(.75, 1., k)); S += g; Y += g * k; }
+        float y = Y / max(S, .001), I = 1. - exp(-S * S * 1.7), hot = smoothstep(.55, 1.55, S) * smoothstep(.14, .36, y) * smoothstep(1., .62, y); if (I < .01) discard; vec3 c = mix(mix(vec3(1., .40, .07), vec3(1., .74, .27), smoothstep(.20, .95, S)), vec3(1., .95, .74), hot); c = mix(c, rb / max(rb.r, max(rb.g, max(rb.b, .2))) * (.55 + .45 * smoothstep(.2, .9, S)), tr * .66 * (1. - hot * .75)); c = mix(vec3(.10, .24, .95) * .8, c, smoothstep(.06, .20, y)); gl_FragColor = vec4(c * I, I * .92); }`;
+  const drops = sc => sc.traverse(o => { const m = o.material, F_ = m && m.isShaderMaterial && m.fragmentShader, i = F_ ? F_.indexOf('vec2 p = vec2(vU.x * 2. - 1., vU.y); float t = uTime + vS.x * 31.;') : -1, a = '* aP.w * on;'; if (i < 0 || !/vS\.y > \.5/.test(F_) || !m.vertexShader.includes(a)) return; m.fragmentShader = F_.slice(0, i) + DROP; m.vertexShader = m.vertexShader.replace(a, '* aP.w * on * (aS.y > .5 ? 1. : mix(.55, 1., smoothstep(1.5, 9., -c.z)));'); m.blending = T.CustomBlending; m.blendEquation = T.AddEquation; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.userData.vr = Object.assign({}, m.userData.vr, { add: true, grade: false }); m.needsUpdate = true; });
   const make = () => {
     if (f || !rich()) return; const old = forest.scene.getObjectByName('fire'); if (!old) return; f = VR.fire.make({ n: 3, sparks: 40, noise: U.uNoise, time: U.uTime, smoke: [.10, .11, .14], head: HEAD, heat: HEAT, uniforms: { uTrip: U.uTrip, uGent: U.uGent } }); f.body.userData.vkR = f.bits.userData.vkR = -1; forest.scene.add(f.body, f.bits);
+    drops(forest.scene); drops(village.scene);
     /* of the old cards only the steam is left (kind 3) */
     const g = old.geometry, P = g.attributes.aP, S = g.attributes.aS; let n = 0; for (let i = 0; i < S.count; i++) if (S.getZ(i) > 2.5) { P.setXYZW(n, P.getX(i), P.getY(i), P.getZ(i), P.getW(i)); S.setXYZW(n++, S.getX(i), S.getY(i), S.getZ(i), S.getW(i)); } g.instanceCount = n; P.needsUpdate = S.needsUpdate = true;
   };
@@ -5570,29 +5578,11 @@ if (VR.light()) {
 
 /* ---------- The face of the snow ----------
    Close to his boots the winter ground was the noise picture, drawn out three to one along the wind: seen from a standing man's eyes it was brushed
-   felt, not snow. Now it has a surface of its own, made here once: soft lumps, grains, the dents of what fell from the boughs, a few needles,
+   felt, not snow. Now it has a surface of its own (11_snowface.js): soft lumps, grains, the dents of what fell from the boughs, a few needles,
    and crystals that flash one by one as he moves his head. Two looks at that picture (2.6 metres of snow, and the same turned and at 80
    centimetres) stand in for five at the noise. (It comes after zz_fast.js, whose words it replaces.) The drifts (woods3_snow.js) are painted with the ground's own shader, so they get it too. PC only. */
 {
-  let tile_ = null; const SM = 1.1; /* the steepest slope the picture can say */
-  const tile = () => {
-    if (tile_) return tile_; const S = 512, H = new Float32Array(S * S), A = new Uint8Array(S * S).fill(128); let s0 = 77123; const r = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647, m_ = 2.6 / S;
-    /* lumps: five sizes from half a metre down to two centimetres, each one round and without a direction */
-    for (const [n, a] of [[5, .052], [11, .021], [23, .0082], [53, .0030], [127, .0010]]) { const L = new Float32Array(n * n); for (let i = 0; i < L.length; i++) L[i] = r(); const X0 = new Int32Array(S), X1 = new Int32Array(S), F = new Float32Array(S); for (let i = 0; i < S; i++) { const u = i / S * n, k = Math.floor(u), f = u - k; X0[i] = k % n; X1[i] = (k + 1) % n; F[i] = f * f * f * (f * (f * 6 - 15) + 10); }
-      for (let y = 0, i = 0; y < S; y++) { const y0 = X0[y] * n, y1 = X1[y] * n, g = F[y]; for (let x = 0; x < S; x++, i++) { const f = F[x], p = L[y0 + X0[x]], q = L[y0 + X1[x]], u = L[y1 + X0[x]], v = L[y1 + X1[x]]; H[i] += a * (p + (q - p) * f + (u - p) * g + (p - q - u + v) * f * g); } } }
-    const near = (cx, cy, R, f) => { const k = Math.ceil(R / m_); for (let y = -k; y <= k; y++) for (let x = -k; x <= k; x++) { const d = Math.hypot(x, y) * m_; if (d < R) f(((cy + y + S) % S) * S + (cx + x + S) % S, d, x, y); } };
-    /* dents: a hole with a low rim, some in a row */
-    for (let i = 0; i < 17; i++) { const R = .012 + .034 * r() * r(), D = R * (.22 + .4 * r()), a = r() * TAU, w = .45 + .55 * r(), ca = Math.cos(a), sa = Math.sin(a), wob = r() * 9; near(r() * S | 0, r() * S | 0, R * 3.4, (j, d0, x, y) => { const u = (x * ca + y * sa) * m_, v = (y * ca - x * sa) * m_ / w, d = Math.hypot(u, v) * (1 + .16 * Math.sin(Math.atan2(v, u) * 3 + wob)); H[j] += -D * Math.exp(-d * d / R / R) + D * .20 * Math.exp(-((d - R * 1.6) ** 2) / (R * R * .34)); }); }
-    /* grains */
-    for (let i = 0; i < H.length; i++) H[i] += (r() - .5) * .0016;
-    /* crystals: one point in seventy has a number of its own */
-    for (let i = 0; i < A.length / 70; i++) A[r() * A.length | 0] = 170 + r() * 85;
-    /* needles and crumbs of bark, a little sunk in */
-    for (let i = 0; i < 46; i++) { let x = r() * S, y = r() * S; const a = r() * TAU, n = 3 + r() * 9, t = 20 + r() * 50; for (let k = 0; k < n; k++) { const j = ((y | 0) + S) % S * S + ((x | 0) + S) % S; A[j] = t; H[j] -= .001; x += Math.cos(a); y += Math.sin(a); } }
-    const o = new Uint8Array(S * S * 4), c8 = v => v < 0 ? 0 : v > 255 ? 255 : v; let lo = 9, hi = -9; for (const v of H) { if (v < lo) lo = v; if (v > hi) hi = v; }
-    for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { const a = H[y * S + (x + 1) % S] - H[y * S + (x + S - 1) % S], b = H[(y + 1) % S * S + x] - H[(y + S - 1) % S * S + x]; o[i * 4] = c8(128 + a / m_ / 2 / SM * 127); o[i * 4 + 1] = c8(128 + b / m_ / 2 / SM * 127); o[i * 4 + 2] = (H[i] - lo) / (hi - lo) * 255; o[i * 4 + 3] = A[i]; }
-    const t = tile_ = new T.DataTexture(o, S, S, T.RGBAFormat, T.UnsignedByteType); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.colorSpace = T.NoColorSpace; t.flipY = false; t.needsUpdate = true; return t;
-  };
+  const SM = VR.SNOW_STEEP;
   const face = s => {
     let f = s.fragmentShader; const put = (a, b) => { if (!f.includes(a)) throw new Error('not found: ' + a.slice(0, 50)); f = f.replace(a, () => b); }, cut = (re, b) => { if (!re.test(f)) throw new Error('not found: ' + String(re).slice(0, 50)); f = f.replace(re, b); };
     /* the colour: white, bluer in the hollows */
@@ -5602,7 +5592,7 @@ if (VR.light()) {
     cut(/\{ float dv_ = length\(vWP - cameraPosition\), g_ = [\s\S]*?smoothstep\(11\., 1\.5, dv_\); \}/, '{ vec3 ev_ = cameraPosition - vWP; float dv_ = length(ev_); ev_ /= dv_; float k1_ = max(cr2_.a - .60, 0.) * 2.5, k2_ = max(cr1_.a - .60, 0.) * 2.5, t1_ = abs(sin(k1_ * 91. + dot(ev_, vec3(31., 57., 43.)))), t2_ = abs(sin(k2_ * 77. + dot(ev_, vec3(43., 37., 59.)))); t1_ *= t1_; t1_ *= t1_; t1_ *= t1_; t2_ *= t2_; t2_ *= t2_; t2_ *= t2_; sn_ += vec3(.90, .95, 1.) * (smoothstep(.02, .30, k1_) * t1_ * smoothstep(5., 1., dv_) * 2.4 + smoothstep(.02, .30, k2_) * t2_ * smoothstep(12., 2., dv_) * 2.); }');
     /* the slopes: the long soft waves stay as they were */
     cut(/fz_ = -vec2\(r1_\.r \+ r1_\.g, r1_\.b \+ r1_\.a\) \* \.65; \{ vec2 w1_ = [\s\S]*?hz_ \+= [^;]*; \}/, `{ vec2 a_ = (cr1_.rg - .502) * ${(2 * SM).toFixed(2)}, b_ = (cr2_.rg - .502) * ${(2 * SM).toFixed(2)}; b_ = vec2(b_.x * .8 - b_.y * .6, b_.x * .6 + b_.y * .8); fz_ = -(a_ * 1.15 + b_ * .55); }`);
-    f = f.replace(/, r1_ = SLOPE_\(vWP\.xz \* \.9 \+ \.0065\)/, ''); s.uniforms.uCru = { value: tile() }; s.fragmentShader = 'uniform sampler2D uCru; vec4 cr1_ = vec4(.5), cr2_ = vec4(.5);\n' + f;
+    f = f.replace(/, r1_ = SLOPE_\(vWP\.xz \* \.9 \+ \.0065\)/, ''); s.uniforms.uCru = { value: VR.snowFace() }; s.fragmentShader = 'uniform sampler2D uCru; vec4 cr1_ = vec4(.5), cr2_ = vec4(.5);\n' + f;
   };
   const wear = m => { const f0 = m.onBeforeCompile, k0 = m.__key; m.onBeforeCompile = function (s, r) { f0.call(this, s, r); try { face(s); } catch (e) { console.warn('VR: the snow keeps its old face,', e.message); } }; if (k0) m.__key = () => 'vkface' + k0.call(m); };
   const mm = makeMaterials; makeMaterials = () => { mm(); if (VR.tier.id === 'high') wear(M.ground); };
