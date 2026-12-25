@@ -78,7 +78,7 @@
   }
 
   /* needles and leaves right before his eyes dissolve, so that he can stand under a spruce and see its trunk */
-  U.uNearF = { value: 0 }; { const p0 = painted; painted = function (m, o = {}) { return p0(m, o.leafy ? { ...o, fHead: (o.fHead || '') + ' uniform float uNearF;', fColor: (o.fColor || '') + ' if (uNearF > .5) { vec3 n_e = vWP - cameraPosition; cov_ *= max(smoothstep(1.10, 1.95, length(n_e)), smoothstep(-.80, -1.20, n_e.y)); }' } : o); }; }
+  U.uNearF = { value: 0 }; { const p0 = painted; painted = function (m, o = {}) { return p0(m, o.leafy ? { ...o, fHead: (o.fHead || '') + ' uniform float uNearF;', fColor: (o.fColor || '') + ' if (uNearF > .5) { vec3 n_e = vWP - cameraPosition; cov_ *= max(smoothstep(1.10, 1.95, length(n_e)), smoothstep(-.80, -1.20, n_e.y)); if (cov_ < .02) discard; }' } : o); }; }
 
   /* --- his body: without the head and the arms, which are the player's own. The shadow keeps them --- */
   function body(on) {
