@@ -12,8 +12,8 @@
     const g = old.geometry, P = g.attributes.aP, S = g.attributes.aS; let n = 0; for (let i = 0; i < S.count; i++) if (S.getZ(i) > 2.5) { P.setXYZW(n, P.getX(i), P.getY(i), P.getZ(i), P.getW(i)); S.setXYZW(n++, S.getX(i), S.getY(i), S.getZ(i), S.getW(i)); } g.instanceCount = n; P.needsUpdate = S.needsUpdate = true;
   };
   const step = () => {
-    if (scene !== forest.scene) return; if (!f) make(); if (!f) return; const t = U.uTime.value, S = Math.sin, air = VR.airOf('fp'), w = air.wind || 0, wx = -S(air.from) * w, wz = -Math.cos(air.from) * w, b = .93 + .07 * S(t * 9) * S(t * 5.3), y = groundH(FIRE.x, FIRE.z), H = 1.06; f.begin(); f.u.uWi.value.set(wx * .5, wz * .5, 0, 0); f.u.uFi.value.y = 1 + (b - .93) * 2.4;
-    f.flame(FIRE.x, y + .10, FIRE.z, H, .36, .36, .43, 1, wx * .22, wz * .22, .02); for (let i = 0; i < 20; i++) f.spark(FIRE.x, y + .18, FIRE.z, H, .30, i / 20, 0, .9); for (let i = 0; i < 4; i++) f.spark(FIRE.x, y + .1, FIRE.z, 1.15, .32, i / 4 + .05, 1, .5); f.end();
+    if (scene !== forest.scene) return; if (!f) make(); if (!f) return; const t = U.uTime.value, S = Math.sin, air = VR.airOf('fp'), w = air.wind || 0, wx = -S(air.from) * w, wz = -Math.cos(air.from) * w, b = .93 + .07 * S(t * 9) * S(t * 5.3), y = groundH(FIRE.x, FIRE.z), H = 1.16; f.begin(); f.u.uWi.value.set(wx * .5, wz * .5, 0, 0); f.u.uFi.value.y = 1 + (b - .93) * 2.4;
+    f.flame(FIRE.x, y + .08, FIRE.z, H, .43, .43, .43, 1, wx * .22, wz * .22, .02); for (let i = 0; i < 20; i++) f.spark(FIRE.x, y + .18, FIRE.z, H, .30, i / 20, 0, .9); for (let i = 0; i < 4; i++) f.spark(FIRE.x, y + .1, FIRE.z, 1.15, .32, i / 4 + .05, 1, .5); f.end();
   };
   { const d0 = draw; draw = dt => { d0(dt); step(); }; }
   { const m0 = mood; mood = () => { m0(); if (f) fireL.intensity *= mix(1, .42, sstep(.35, .95, clamp(G.winter))); }; }

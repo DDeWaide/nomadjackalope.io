@@ -61,4 +61,4 @@ void main(){ vec3 N = normalize(vN), E = normalize(cameraPosition - vP); if (dot
   end() { super.end(); if (VkFire.f) VkFire.f.end(); } };
   /* the game throws round sparks out of every fire; here they come out of the flames themselves */
   const a1 = ambient; ambient = dt => { if (!VkFire.f) return a1(dt); const o1 = Bits.one; Bits.one = function (k, ...q) { if (k !== 1) o1.call(this, k, ...q); }; try { a1(dt); } finally { if (Object.prototype.hasOwnProperty.call(Bits, 'one')) Bits.one = o1; } };
-  const p0 = vkPrepare; vkPrepare = async tell => { await p0(tell); try { VkFire.make(); } catch (e) { console.error('VR fire', e); } }; }
+  const p0 = vkPrepare; vkPrepare = async tell => { await p0(tell); try { VkFire.make(); if (VkWick.on()) for (const p of [village, ...rooms]) { VkWick.find(p); /* kn/zz_wick.js */ await VR.breath(); } } catch (e) { console.error('VR fire', e); } }; }
