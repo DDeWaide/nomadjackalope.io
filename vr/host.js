@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '2b728273', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '56f84a56', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -1551,7 +1551,7 @@ if (vFd.x > .999 || vFd.y < .001) p = vec3(0., aB.x, 0.);`; };
      palm(h, r, p, q) sets the middle p and the turn q of a ball with radius r in his hand. x looks away from the palm, -z along the fingers
      skin(i)          meshes of this hand on which white stays for a moment, and which way the palm looks: [[mesh, x, y, z], ...]
      scoop(x, z, w)   the place where some was taken away
-     hit(o)           does o (p, was, v, r, big, from) touch something? Sets o.n, o.on_ (what: 'ground' 'wall' 'body' (then p on its surface) 'boughs' 'fire'), o.who, o.thing, o.flat (a flat wall)
+     hit(o)           does o (p, was, v, r, big, from) touch something? Sets o.n, o.on_ (what: 'ground' 'wall' 'body' (then p on its surface) 'boughs' 'fire'), o.who, o.thing, o.flat (a flat wall), o.round (a trunk; then p on its surface)
      land(o)          the world answers
      fresh()          once a picture, while there is snow about: colours of the air and the like
      paint            { lump, crumb, air, leaf }: makes the materials out of the shapes in here
@@ -1630,7 +1630,7 @@ void main() { vU = position.xy * 2.; vQ = aQ.xy; vec4 c = viewMatrix * vec4(aP.x
 
   /* ---------- what there is ---------- */
   const H = snow.hands = [0, 1].map(i => ({ i, st: 0, k: 0, kind: 'snow', big: false, t: 0, press: 0, want: 0, r: 0, seed: 0, rise: 1, from: new V3(), p: new V3(), q: new Q4(), last: new V3(), after: 0, shed: 0, tick: 0, own: 0, ownT: 0, sv: [0, 0, 0, 0, 0], tv: new V3(), hp: Array.from({ length: 10 }, () => new V3()), ht: new Float64Array(10), hn: 0, v: new V3(), leaves: 0 }));
-  const fly = Array.from({ length: 6 }, () => ({ on: 0, p: new V3(), was: new V3(), v: new V3(), n: new V3(), q: new Q4(), ax: new V3(), spin: 0, r: 0, seed: 0, press: 1, hand: 0, big: false, t: 0, shed: 0, on_: '', flat: 0, who: null, thing: null, from: new V3() }));
+  const fly = Array.from({ length: 6 }, () => ({ on: 0, p: new V3(), was: new V3(), v: new V3(), n: new V3(), q: new Q4(), ax: new V3(), spin: 0, r: 0, seed: 0, press: 1, hand: 0, big: false, t: 0, shed: 0, on_: '', flat: 0, round: 0, who: null, thing: null, from: new V3() }));
   const flat = Array.from({ length: 10 }, () => ({ on: 0, p: new V3(), n: new V3(), q: new Q4(), r: 0, h: 0, seed: 0, rag: 1, t: 0, T: 1, who: null, off: new V3(), rot: 0, thing: null, sink: 0, grow: 0 }));
   const bits = Array.from({ length: MAXC }, () => ({ on: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, t: 0, T: 1, g: 9.8, gy: 0, a: 0, b: 0, w: 0, to: null, hand: 0, rest: 0, q: new Q4() })), puffs = Array.from({ length: MAXA }, () => ({ on: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s0: 0, s1: 0, a: 0, t: 0, T: 1, k: 0, sd: 0, gy: 0 }));
   const leaves = Array.from({ length: MAXL }, () => ({ on: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, t: 0, a: 0, b: 0, c: 0, w: 0, hand: -1, ox: 0, oy: 0, oz: 0, rest: 0, col: 0 })), HUE = [0xd0701c, 0xe29a24, 0xa8401c, 0xf0b832, 0x9a6228, 0xe8c244, 0xe07a1c].map(c => new THREE.Color(c));
@@ -1638,6 +1638,8 @@ void main() { vU = position.xy * 2.; vQ = aQ.xy; vec4 c = viewMatrix * vec4(aP.x
   const crumb = (x, y, z, vx, vy, vz, s, T, to = null) => { let b = null; for (let k = 0; k < 24; k++) { nBit = (nBit + 1) % MAXC; if (!bits[nBit].on || k === 23) { b = bits[nBit]; break; } } b.on = 1; b.x = x; b.y = y; b.z = z; b.vx = vx; b.vy = vy; b.vz = vz; b.s = s; b.t = 0; b.T = T; b.a = rr(0, 6.3); b.b = rr(0, 6.3); b.w = rr(-9, 9); b.to = to; b.hand = 0; b.rest = 0; b.gy = to || !now.W ? 0 : now.W.floor(x, z); b.g = now.first ? 9.8 : 6.9 * now.S; return b; };
   const puff = snow.puff = (x, y, z, vx, vy, vz, s0, s1, a, T, k = 0) => { let b = null; for (let i = 0; i < MAXA; i++) { nPuff = (nPuff + 1) % MAXA; if (!puffs[nPuff].on) { b = puffs[nPuff]; break; } } if (!b) return; b.on = 1; b.x = x; b.y = y; b.z = z; b.vx = vx; b.vy = vy; b.vz = vz; b.s0 = s0; b.s1 = s1; b.a = a; b.t = 0; b.T = T; b.k = k; b.sd = rnd(); b.gy = now.W ? now.W.floor(x, z) - .02 : -99; };
   const cloud = snow.cloud = (p, n, r, sp, a, T, k = 0) => { for (let i = 0; i < n; i++) { const f = rr(0, 6.3), u = rr(-.4, 1); puff(p.x + Math.cos(f) * r * .5, p.y + u * r * .4, p.z + Math.sin(f) * r * .5, Math.cos(f) * sp * rr(.3, 1), (k ? 1.1 : .4) * sp * rr(.3, 1.3), Math.sin(f) * sp * rr(.3, 1), r * rr(.7, 1.1), r * rr(2.2, 3.6), a * rr(.6, 1), T * rr(.7, 1.2), k); } };
+  /* a tree or a roof lets go of its snow: lumps, and powder after them */
+  snow.fall = (p, n, wide) => { const u = now.first ? 1 : 2.2; for (let i = 0; i < n; i++) crumb(p.x + rr(-wide, wide), p.y + rr(-.25, .35), p.z + rr(-wide, wide), rr(-.4, .4), rr(-.8, .2), rr(-.4, .4), rr(.006, .021) * u, rr(1.3, 2.6)); cloud(p, 4, wide * .8, .6, .5, 1.5); };
   /* something white that lies there for a while. rag: 0 a round heap, 1 a splash with rays */
   const lay = snow.lay = (p, n, r, h, rag, T, who = null, thing = null) => { let b = flat[0]; for (const f of flat) { if (!f.on) { b = f; break; } if (f.T - f.t < b.T - b.t) b = f; } b.on = 1; b.p.copy(p); b.n.copy(n).normalize(); qa.setFromUnitVectors(UP, b.n); b.q.copy(qa).multiply(qb.setFromAxisAngle(UP, rr(0, 6.3))); b.r = r; b.h = h; b.rag = Math.max(.02, rag); b.seed = rr(1, 60); b.t = 0; b.T = T; b.who = who; b.thing = thing; b.sink = 0; b.grow = 0; if (who) { b.off.set(p.x - who.x, p.y - (who.y || 0), p.z - who.z); b.rot = who.rot || 0; } return b; };
 
@@ -1691,7 +1693,7 @@ void main() { vU = position.xy * 2.; vQ = aQ.xy; vec4 c = viewMatrix * vec4(aP.x
     const k = big ? 34 : 13 + Math.min(13, sp * 1.6) | 0, s0 = big ? b.r * .085 : .0052; for (let i = 0; i < k; i++) { const f = rr(0, 6.3), q = rr(-1, 1), c = Math.sqrt(1 - q * q), w = (.35 + sp / u * .13) * u * rr(.3, 1.2); v4.set(Math.cos(f) * c, q, Math.sin(f) * c); const d = v4.dot(n); if (d < 0) v4.addScaledVector(n, -1.6 * d); crumb(b.p.x + v4.x * b.r * .6, b.p.y + v4.y * b.r * .6, b.p.z + v4.z * b.r * .6, ref.x * rr(.2, 1.1) + v4.x * w, ref.y * rr(.2, 1.1) + v4.y * w + .35 * u, ref.z * rr(.2, 1.1) + v4.z * w, s0 * (rnd() < .2 ? rr(2, 3.3) : rr(.6, 1.7)), rr(.9, 2)); }
     v1.copy(b.p).addScaledVector(n, b.r * .4); if (big) { cloud(v1, 11, b.r * 2.1, 2.4, .85, 1.6); cloud(v1, 7, b.r * 3.3, 4.2, .46, 2.4); } else cloud(v1, 3 + (sp > 6 ? 2 : 0), b.r * (1.5 + sp * .06), .5 + sp * .07, .55, .8);
     if (on === 'ground') { v1.copy(b.p); if (big) { v1.y = W.floor(v1.x, v1.z) - .015; lay(v1, n, b.r * 1.55, .50, .14, 16); lay(v1, n, b.r * 2.4, .085, .50, 13); W.scoop(b.p.x, b.p.z, b.r * 2.1, false); } else { v1.y = W.floor(v1.x, v1.z) - .004; lay(v1, n, b.r * 1.7, .30, .55, 9); W.scoop(b.p.x, b.p.z, b.r * 2.4, false); } }
-    else if (on === 'wall' || on === 'body') { const soft = on === 'body'; v1.copy(b.p).addScaledVector(n, soft ? -.02 * u : -b.r * .25); lay(v1, n, b.r * (soft ? 1.15 : big ? 1.7 : 1.45 + sp * .055), soft ? .50 : .26, soft ? .60 : .95, soft ? 5.5 : 13, b.who, b.thing);
+    else if (on === 'wall' || on === 'body') { const soft = on === 'body' || b.round; v1.copy(b.p).addScaledVector(n, soft ? -.014 * u : -b.r * .25); lay(v1, n, b.r * (soft ? 1.2 : big ? 1.7 : 1.45 + sp * .055), soft ? .55 : .26, soft ? .60 : .95, on === 'body' ? 5.5 : 13, b.who, b.thing);
       if (b.flat && on === 'wall') { v2.crossVectors(n, Math.abs(n.y) < .9 ? UP : XX).normalize(); for (let i = 0; i < 9; i++) { const f = rr(0, 6.3), q = b.r * rr(1.5, 3.4) * (big ? 1.1 : 1), c = Math.cos(f) * q, d = Math.sin(f) * q; v4.crossVectors(n, v2); const x = v1.x + v2.x * c + v4.x * d, y = v1.y + v2.y * c + v4.y * d, z = v1.z + v2.z * c + v4.z * d, o = crumb(x, y, z, 0, 0, 0, b.r * rr(.05, .19), rr(5, 11)); o.rest = 1; o.w = 0; } } }
     if (on === 'fire') { say('hiss', b.p.x, b.p.y, b.p.z, big ? .55 : .36, big ? .8 : 1.05, 2.4); cloud(b.p, big ? 12 : 7, big ? b.r * 2 : .14, big ? 1.2 : .7, .34, 1.9, 1); } else say(big ? 'big' : 'hit', b.p.x, b.p.y, b.p.z, big ? .75 : cl(.20 + sp * .035, .2, .6) * (on === 'boughs' ? .7 : 1), big ? cl(1.25 - b.r * 1.6, .8, 1.2) : 1, big ? 3 : 2.2);
     VR.buzzHand(b.hand, big ? .5 : .28, big ? 45 : 22); W.land(b);
@@ -1724,7 +1726,7 @@ void main() { vU = position.xy * 2.; vQ = aQ.xy; vec4 c = viewMatrix * vec4(aP.x
     }
     /* in the air */
     for (const b of fly) { if (!b.on) continue; b.t += dt; const l = b.v.length(), n = Math.min(24, Math.max(1, Math.ceil(l * dt / (b.big ? .16 : .11)))), e = dt / n; let end = 0;
-      for (let k = 0; k < n; k++) { b.was.copy(b.p); b.v.y -= (b.big ? 6.9 * u : 9.8) * e; b.v.multiplyScalar(1 - (b.big ? .10 : .16) * e); b.p.addScaledVector(b.v, e); if (b.t > .03 || k) { b.n.set(0, 1, 0); b.who = b.thing = null; b.on_ = ''; b.flat = 0; if (W.hit(b)) { end = 1; break; } } } if (end) { burst(b, W); continue; } if (b.t > 9 || b.p.y < -40) { b.on = 0; continue; }
+      for (let k = 0; k < n; k++) { b.was.copy(b.p); b.v.y -= (b.big ? 6.9 * u : 9.8) * e; b.v.multiplyScalar(1 - (b.big ? .10 : .16) * e); b.p.addScaledVector(b.v, e); if (b.t > .03 || k) { b.n.set(0, 1, 0); b.who = b.thing = null; b.on_ = ''; b.flat = b.round = 0; if (W.hit(b)) { end = 1; break; } } } if (end) { burst(b, W); continue; } if (b.t > 9 || b.p.y < -40) { b.on = 0; continue; }
       b.q.premultiply(qa.setFromAxisAngle(b.ax, b.spin * dt)); b.shed += l * dt; const gap = b.big ? .55 : .34; while (b.shed > gap) { b.shed -= gap; const j = b.big ? .35 : .12; crumb(b.p.x + rr(-b.r, b.r) * .7, b.p.y + rr(-b.r, b.r) * .7, b.p.z + rr(-b.r, b.r) * .7, b.v.x * .55 + rr(-j, j), b.v.y * .55 + rr(-j, j), b.v.z * .55 + rr(-j, j), (b.big ? b.r * .06 : .0036) * rr(.6, 1.7), rr(.5, 1)); if (l > 3 * u || b.big) puff(b.p.x, b.p.y, b.p.z, b.v.x * .12, b.v.y * .12 + .05, b.v.z * .12, b.r * 1.5, b.r * rr(2.6, 4), b.big ? .26 : .15, rr(.4, .75)); }
       put(b.p, b.q, b.r, b.seed, b.press, 0, 0, 1); }
     /* on walls, on the ground, on somebody's coat */
