@@ -1,0 +1,84 @@
+# Progress
+
+## The night of December 24 to 25, 2026
+
+Damon ran through the first build on his PC, partly with the headset: "a really good start", about 3 of 10 for looks, no encounters seen, nothing at the top of the table. He asked for 9 or 10 of 10, the encounters, live animals, scattered prairie dog towns, less regular clusters of plants, climbing anywhere but slowly, and a log of what was found. This is what has been built since.
+
+### In the build
+
+- **Land**: the measured ground worn down to gullies, ledges and knife ridges; about 7,800 pinnacles on the crests; toadstools and fallen blocks; crumbled, cracked, silted and gravelled ground.
+- **Sky**: air, clouds on three floors, stars and Milky Way in their places, storms with lightning and a rainbow after.
+- **Plants**: junipers with real twigs, dead ones in silver, sagebrush, three kinds of grass, five kinds of flowers, prickly pear and yucca, in clusters of every size.
+- **The year**: late May, July, October, Christmas. Snow, frozen pools, falling flakes, your own track in it.
+- **Animals**: bison with calves, coyotes, a mountain lion, porcupines, badgers, prairie dogs in towns, bighorn sheep, pronghorn, other jackalopes, a black-footed ferret, eagle, vultures, meadowlarks, bluebirds, magpies, swallows, burrowing owls, bats, butterflies, grasshoppers, flies on the herd, a rattlesnake. Eyes shine in the dark.
+- **Encounters**: the lights on the table with their visitors (about four minutes, at any hour). They come to anyone who has been up on the table for half a minute, so the green trail leads to them; once seen, they come again only to the middle of it. Then a camp with a fire and someone singing; bulls fighting in late July; a coyote that has never seen a hare with antlers; the gathering on the table in a night storm; a dust devil; the creek when it runs after a storm; falling stars; northern lights; something on Christmas Eve; a badger digging while a coyote waits; bison rolling in the dust; a lion's tracks in soft ground; stones on clay stems after rain, one of them an agate. That is all 22 of the plan.
+- **You**: a shadow with ears and antlers. You can climb anything, slowly where it is steep. Trunks, toadstools and the larger animals are walked round, and blocks of stone are hopped onto. The field book holds 56 things. In the headset a few hints are given in the first two minutes.
+- **What nobody points out** (Christmas morning): the studio's jackalope, 150 m tall, trodden into the grass of the table and only to be read from high up; a foil hat on a post where the green trail tops out (Doomscroller's); twelve red mushrooms in a ring beside the green trail in the fall (Fliegenpilz), which call something if you stand among them at night; and the old bull of the table, who is taken up after you and set down again at sunrise.
+- **From Damon's first look on Christmas morning**: the magpies floated over the bison; now they stand in the wool, hop along the back, and fly up when it runs or rolls. The coyote's jump is a pounce: a crouch, an arc, nose first.
+- **On the front page**: a stop called "In a headset", with a bison who already wears one. Its buttons send the page to a Meta Quest, or open the games when a headset is there. The same button is on this page and on `/vr/`.
+- **Sound**: wind, rain, thunder, crickets, birds, flies, bison, coyotes, fire, your own steps. All recorded.
+- **Speed**: see below.
+
+### Speed on Damon's PC (RTX 3090)
+
+- What was wrong: his own recorded minute in the headset (build 8887470b) says 33 pictures a second and 56 % missed, though the page needed 3 ms and the card 5 to 7. Link gives every second beat only, once a picture comes late.
+- What was done: both eyes in one walk, a picture that gets smaller before one is missed, shadow sheets drawn by turns, lists made anew only when you move.
+- What it costs now, both eyes at full size, without the headset (build 5c454791, July, places 1, 2, 4 and 9): page 1.3 to 1.9 ms, from start to finished picture 6.7 to 8.2 ms. The juniper draw is the dearest, 8.2 in July and in snow. In the headset the card needs about 1.4 times as long, so there the picture will shrink a little: to about four fifths at most places, further in the junipers.
+
+- What his next visit said (Christmas morning, 5:04 to 5:20, build 48c0a9db, 16 minutes): 59 to 72 pictures a second, 0.2 to 20 % missed by place, page 2 ms, card 4 to 5 ms. The picture had gone down to 60 % of its size and stayed there, though the card's time did not come down with it: it goes into corners, not pixels. Now a smaller picture is kept only if it helps (`BL.sizePace`, `test/size.mjs`); otherwise the whole size comes back within seconds. Where the remaining misses come from is not known.
+
+### After his first visit without the PC
+
+- The page reached the Quest by Meta's link and ran there.
+- "A bighorn sheep that had tiny legs running around": the one that leads a herd was never told to get up. If it was resting when the herd left, it ran all the way lying down. True for bison and pronghorn too. Nobody goes anywhere lying down now.
+- Animals on steep walls keep their legs more upright, and stand on the ground as it is drawn, not as it is reckoned: with the headset's few triangles that was up to half a metre apart at forty metres, more farther off. Measured against the chip's own sheets: 1 cm off on average now.
+- The bighorn has sturdier legs, a heavier neck, a white rump and the white line down the back of every leg.
+- Black dots, seen the same morning in the Christmas games: the Quest's own chip paints a point black when a sum has no answer, where a PC's card gives some number. `test/nan.py` watches all 138 shaders in 23 scenes and finds no such point here. In case the chip rounds differently, every shader on a headset alone gets such sums with an answer (`BL.sums` in `15_press.js`); the picture is the same.
+
+### Checked, and how
+
+- Software-drawn Chrome: nine places, all four seasons, many hours; the animals, the events and the visitors were looked at.
+- Emulated Quest 3 (IWER): the session starts, walks, turns the clock and the days, opens the book. On the PC's way, one walk for both eyes gives the same picture as two (mean difference below 0.3 of 255).
+- `test/soak.py`: the green trail is walked from its foot to the mark in under four minutes, the wall beside it is climbed at about 0.6 m a second at its steepest, and 96 simulated minutes of wandering through all four seasons bring no error.
+- `test/pace.py` passes.
+- Damon's own PC, in Chrome without the headset (opened through Claude in Chrome, without sound): no shader errors, costs as above, and the winter, the northern lights and the bighorn sheep were looked at there.
+
+### Not checked
+
+- Damon has seen the lights and the Christmas mode, and liked both. He has tried the "Send to my Meta Quest" link: it works. The numbers of his visit without the PC are still in the headset.
+- Speed in a Quest's own browser: not measured. On Christmas morning Damon tried it there; a setting of its own was built for it the same hour (0.7 million triangles for both eyes, the page's own work about 2 ms a picture on the test machine). It was looked at in all seasons, at night and at all three sizes, and walked through the year without errors, all in software-drawn Chrome and the emulated Quest 3.
+- Nobody has listened to the sounds in the game.
+
+### Not in yet
+
+- Game trails other than the green one. They need aerial pictures, which this workspace could not fetch.
+- As a jackalope you can still run under a standing bison.
+- Foxes, frogs. A real recording of running water: the creek borrows the rain's, slowed down.
+
+## December 24, 2026: first walkable build
+
+Damon's go-ahead that day: build it and push the branch. His pictures are inspiration for how the place looks and are not shown; the finds are scenery, with nothing to do but see them; the light goes round the whole 24 hours with long shadows at low sun, and the clock can be turned by hand; the music is light, in the background, without words; the build is limited to the area of his topo sheet.
+
+### In the build
+
+- The real ground of the map area from public elevation data, with the country round it out to 12.8 km.
+- The green trail and the mark, read off his marked map: the trail is 1,709 m long and climbs from 2,749 ft to 3,036 ft; the mark is at 3,028 ft.
+- The full day: sun, moon with its phase, stars, clouds, terrain shadow, and shadows of plants, things and yourself that grow long at low sun. Default start: the foot of the green trail, May 20, 6:54 pm.
+- Turning the clock: right stick up and down, or `[` and `]`; X or P stops it.
+- Junipers, sagebrush and grass, placed by what would grow where.
+- Scenery: bison skulls, bighorn skulls, a bison's backbone, old artillery shells, horseshoes, Fairburn agates on their clay feet, fossil turtle shells, fossil jaws, and bison in herds. Bison stand still for now.
+- Three sizes (Y or G): jackalope with eyes 0.30 m up, a person, and high over the land. A or Space stands the jackalope tall.
+- Eight places to jump to (B, or 1 to 8).
+- The numbers (left stick pressed, or N) and a one-minute recording (left trigger there, or R), which also lands on the front page.
+- Background music from recorded instruments. M or the right stick pressed turns it off and on.
+- Where you were, the hour and your size are kept in the browser for the next visit.
+- A machine that misses frames gets a smaller picture, then fewer plants, and gets them back when it keeps pace; the numbers plate says so. A desk machine whose graphics chip has time to spare keeps the full picture: there the misses come from the link to the headset.
+
+### Checked, and how
+
+- Flat screen, software-drawn Chrome: the page loads and draws at eight places, at noon, dusk, dawn and night, at all three sizes; every kind of scenery was looked at up close. No page errors.
+- Emulated Quest 3 (IWER), software-drawn: the session starts by the classic way; both eyes are drawn 0.0117 m apart and 0.30 m over the ground; the left stick walks 6 m a second where the head looks; the right stick turns 30 degrees and turns the clock; A stands 0.62 m tall. No errors.
+- The green trail is the only way up (`test/reach.py`): on a 1.5 m lattice a walker that follows the rules reaches the mark and all of the plateau's top by the trail, and none of it (0 of 269,071 points) once the trail's own gap in the rim is walled off. The player's own feet walk the trail and the top to the mark without being stopped.
+- The music: every note is within 7 cents of pitch, the loudest moment is below full scale, and the page fetches and loops it. Nobody has listened to it yet.
+- The rules that draw less (`test/pace.py`): eleven frame patterns played to them end where they should. A link at half pace takes nothing away on a desk machine whose chip clock shows time to spare, and without that clock the full picture is back after 42 seconds and left alone; a headset on its own chip gets a smaller picture when pixels are late and fewer plants when plants are late.
+- On Damon's own PC, in Chrome on its flat screen (opened through Claude in Chrome, December 24): the card is an NVIDIA GeForce RTX 3090. The page loads without a shader error and runs at 60 of 60 frames a second with the graphics chip busy 0.6 ms a frame. Drawn at 4128 by 2208, the pixel count of both Quest 3 eyes, one view takes about 3 ms a frame.

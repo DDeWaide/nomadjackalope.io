@@ -15,6 +15,12 @@ const ROAD = {
       [.215, 'signpost', 14], [.26, 'rock1', 30], [.35, 'sag3', 38], [.3, 'barrel', 3], [.41, 'sage1', 12], [.15, 'skull', -9], [.47, 'dead', 28]],
     close: [[-.55, 'rock1'], [-.1, 'sage1'], [.42, 'prickly']]
   },
+  'vr': {
+    far: 'badl', mid: 'dune', soil: 'sand', scene: 'bison',
+    hour: { sky: ['#060a30', '#0f1f66', '#2f2c94', '#7a3388', '#d85060', '#ffa060'], light: [1.12, .86, .92], haze: '#8a3f70', far: .13, near: .03, cloud: ['#f06e4e', '#74306e', '#26205c'], sun: [.5, 40, 30, 0], sunC: '#ffd070', glow: '#7a2c1c', moon: 0, stars: .42, lamps: .9, cold: .16 },
+    things: [[-.46, 'sage1', 12], [-.4, 'bl_stem0', 38], [-.34, 'rock2', 6], [-.26, 'bl_stem1', 26], [-.2, 'sage2', 40], [-.36, 'skull', -9], [.27, 'bl_stem1', 34], [.33, 'bl_stem0', 40], [.38, 'sage1', 8], [.43, 'prickly', 20]],
+    close: [[-.3, 'sage1'], [.34, 'rock1']]
+  },
   'krampusnacht': {
     far: 'alps', low: .16, mid: 'pines', soil: 'snow',
     hour: { sky: ['#040722', '#0a1442', '#13296a', '#23488e', '#3a68ac', '#6f97cc'], light: [.56, .72, 1.2], haze: '#33589c', far: .38, near: .05, cloud: ['#36558e', '#25407a', '#1a2e62'], sun: [.5, 40, 20, 0], sunC: '#ffffff', glow: '#000000', moon: 1, stars: .8, lamps: 1, cold: .46 },

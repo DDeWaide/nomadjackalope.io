@@ -1,0 +1,89 @@
+# Jackalope in the Badlands
+
+You are a jackalope in a real piece of the South Dakota badlands, for a VR headset or a screen. This folder is the workshop; the page it builds is `../badlands/`.
+The plan for the whole game is a Claude doc in Damon's "360 VR" project. `PROGRESS.md` says what is built, what was checked and how.
+
+Test builds: every push to the branch `badlands` is served at https://badlands-nj-site.ddewaide.workers.dev/badlands/ (see `../_preview/`).
+
+## What is where
+
+| Path | What it is |
+| --- | --- |
+| `bake/01` to `11` | Make everything in `../badlands/data/`. Each script says at its top what it reads and writes |
+| `bake/02_route.py` | Reads Damon's green trail and red mark off his marked copy of the topo sheet. The two pictures are his and are not in the repository; what was read from them is in `data/route.json` |
+| `audio/music.py`, `audio/sounds.py` | The music and every other sound, cut from recordings (see below) |
+| `src/` | The page, joined in the order of the file names by `build.py`. The first lines of each file say what it is for |
+| `test/` | Checks and pictures without a headset (see below) |
+| `../badlands/` | What is served: `index.html`, `game.js`, `data/`, `audio/`. Built, never edited by hand |
+
+## Build
+
+```
+python3 _badlands/build.py                  # always: writes badlands/index.html and badlands/game.js
+```
+
+The bakes run in the order of their numbers, and only when something in them changes:
+
+- `01` when the elevation tiles change. `03` washes, grass, juniper, rim, horizon. `05` wears the measured ground down to a 2 m grid. Then `04` places and `11` pinnacles, which ask the finished ground.
+- `06` surfaces of the ground, `07` sprigs, `08` animals, `09` stars, `10` finds. These stand alone. `08_beasts.py name --add` puts a new animal behind the ones already baked, `08_beasts.py name --only` makes one anew and leaves the others byte for byte.
+
+They need numpy, scipy, opencv, pillow, pyproj and gcc. `build.py` needs node for a syntax check. Three.js r160 is the copy in `../krampusnacht/`.
+
+Comments in `src/` are `/* */` only: a `//` in the middle of a long line silently ends it, and `build.py` refuses one.
+
+## The ground
+
+- **Area**: 12,288 m by 7,680 m round Sage Creek Basin, the Quinn Table SE sheet and part of the sheet east of it. Heights 2,550 to 3,248 ft.
+- **Source**: public Terrain Tiles (Mapzen, hosted by AWS Open Data), built in the United States from USGS 3DEP elevation at about 10 m. Nothing from Google is in the game.
+- **In the page**: x is east, z is south, in metres from the middle of the grid; y is height above 700 m. `W.ground(x, z)` in `src/10_world.js` and `land()` in its shader hold the same sums, so the feet and the picture agree.
+- **What the map cannot hold** is worn or added by rule: gullies, knife ridges, ledges, wash beds, sod benches, prairie dog mounds, pinnacles on the sharp crests.
+- **Climbing**: a jackalope gets up anything. The steeper it is, the slower it goes, down to about half a metre a second on a wall. The green trail is the quick way onto the plateau.
+- Who stands on the ground stands on the ground as it is drawn (`W.drawn` in `30_ground.js`): far off the triangles are wide, and the drawn ground lies up to half a metre off the true one.
+- Near things are reckoned from a middle that moves along with you (`BL.org`, `uOrg`). Kilometres from the middle of the map a chip's numbers are too coarse, and a blade of grass at your nose would tremble.
+
+## The page
+
+- **Light**: sun, moon, 8,400 stars and the Milky Way stand where they stand over that place at that hour of that day. The colour of the sky comes from the air itself. Three kinds of shadow: the land's, the clouds', and that of everything that stands or walks, in four sheets round you.
+- **The year**: four parts of it can be chosen on the front page, K goes on to the next, and with the right grip held (Shift on a keyboard) the clock turns days. Snow lies on what is level enough to hold it.
+- **Animals**: 27 bones each, one way of walking for all four-footed ones, hair grown on the chip in thin skins. What is far off stands still.
+- **What happens** is in `52_life` (herds, towns, coyotes, the lion), `53_birds`, `55_lights` (the encounter), `56_weather`, `57_places` (the camp, the rattlesnake, the gathering in the storm), `58_small` and `59_events` (the rut, a dust devil, the creek when it runs, the ferret, falling stars, northern lights, Christmas Eve, badger and coyote, stones on clay stems after rain). `61_secrets` holds what nobody points out: the foil hat, the ring of mushrooms, and the great hare, which `bake/10_hare.py` treads into the trail map. The bull who is taken along is in `55_lights`.
+- **The field book** (`65_log`): 56 things to come across. It is kept for one visit.
+
+### Speed
+
+- **On a PC with a headset** (`17_eyes.js`, measured on Damon's machine): the page's time and the card's time add up, and once a picture comes late Link gives every second beat only. So both eyes are drawn in one walk, into a picture of their own that gets smaller before one is missed.
+- **In a headset's own browser** the setting `solo` is used (`SOLO` in `10_world.js`, the table in `90_main.js`): about 0.35 million triangles an eye instead of 2, one surface's grain on the ground instead of eight, plainer rock and far trees, two looks into the shadow sheets instead of five, and the chip's own sheets drawn by turns. The rules that draw less when frames are missed (`70_stats.js`, checked by `test/pace.py`) come on top. `?q=solo` shows it anywhere, `?q=mid` gives the older, heavier setting.
+- The page keeps a small diary of its speed in the browser, one line for each minute in a headset, last four visits (`localStorage`, `bl:diary`). It stays on that machine. The front page shows it, with the recorded minutes, under *My sessions*, in letters large enough to photograph in a headset. Players see that button only once they have recorded a minute; a test address shows it after any visit.
+
+### Address line
+
+`?place=1..9` `?t=18.5` hour `?day=140` day of the year `?at=x,z,yaw` `?size=hare|person|giant` `?q=low|mid|high` `?rate=30` game seconds to the second `?fresh=1` forget where you were.
+For tests: `?hold=1&shots=1` step by hand, `?fix=1` never shrink the picture, `?pair=0|1` one walk for both eyes, `?clip=0`, `?size=0|.8` the eyes' own picture, `?kick=0`, `?dome=` size of the cloud dome, `?ani=`, `?way=classic|layer`, `?scale=`, `?shed=0..3`.
+
+### Keys
+
+WASD and mouse, Shift runs, C creeps, Space stands tall, `[` `]` turn the clock (with Shift the days), K next season, P stops the clock, 1 to 9 places, B next place, G size, L field book, T calls a storm, Q E turn, N numbers, R one recorded minute, M music.
+Headset: left stick moves, right stick turns you and the clock (with the right grip the days), right trigger runs, A stands tall, B next place, X stops the clock, Y size, left trigger the field book, left stick pressed the numbers, right stick pressed the music.
+
+## Tests
+
+```
+python3 _badlands/test/look.py /tmp/out 1280x720 "dusk=t=19.6&place=2&size=person"
+python3 _badlands/test/emu.py /tmp/eyes.jpg "STICK('left', 0, -1); await F(40); return JSON.stringify(EYES())"     # PC=1 before it: a PC with the headset linked
+python3 _badlands/test/pair.py /tmp/pair 900x420 "a=place=4&t=11"     # both eyes in one walk against one after the other
+python3 _badlands/test/soak.py 12           # the trail, a wall, and a long simulated walk through all four seasons
+python3 _badlands/test/pace.py              # the rules that draw less
+python3 _badlands/test/animals.py           # nobody travels lying down, and feet stand on the ground that is drawn
+python3 _badlands/test/nan.py               # sums without an answer, which a headset's own chip paints black
+node _badlands/test/size.mjs                # the rule that makes the eyes' picture smaller on a PC, only while that helps
+```
+`test/cost.js` is pasted into the open page on a real PC and says what a picture costs there.
+The others need Playwright and Chrome, and draw in software. They show that the page runs and what it draws. They cannot show how it feels in a headset.
+
+## Whose work is in it
+
+- Elevation: Terrain Tiles, Mapzen and AWS Open Data, from USGS 3DEP. Topo sheets: USGS, used to place the trail.
+- Stars: Yale Bright Star Catalog, public domain, put into JSON by B. Wrensch.
+- Music and the visitors' voices: played from recordings in the VS Chamber Orchestra: Community Edition (CC0, Sam Gossner and Simon Dalzell, github.com/sgossner/VSCO-2-CE). Nothing is synthesized.
+- Sounds of the place: field recordings from freesound.org, each given to the public domain (CC0). `../badlands/audio/sounds.json` names the recordist of every one.
+- The recordings themselves are not in this repository. The top of each script says how to fetch what it uses.
