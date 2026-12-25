@@ -62,7 +62,7 @@ VR.gloveShape = () => {
   const P = [], N = [], AF = [], AW = [], AX = [], AS = [], I = [];
   /* kinds: 0 leather, 1 linen, 2 coat, 3 braid, 4 brass, 5 a seam that stands out, 6 the strap */
   const put = (p, n, kind, s, w) => { const k = w || skin(p[0], p[1], p[2]); P.push(...p); N.push(...n); AF.push(k.a, k.b, k.k, k.w0); AW.push(...k.w); AX.push(...k.x); const q = s || k.s; AS.push(q[0], q[1], q[2], kind); return P.length / 3 - 1; };
-  const h = 3, lo = [-90, -34, -48], nx = 53, ny = 86, nz = 26, val = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k), at = new Int32Array(nx * ny * nz).fill(-1);
+  const h = 3.2, lo = [-90, -34, -48], nx = 49, ny = 81, nz = 25, val = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k), at = new Int32Array(nx * ny * nz).fill(-1);
   for (let k = 0; k < nz; k += 4) for (let j = 0; j < ny; j += 4) for (let i = 0; i < nx; i += 4) { /* far from the skin one look is enough for a whole block */
     const m = D(lo[0] + (i + 1.5) * h, lo[1] + (j + 1.5) * h, lo[2] + (k + 1.5) * h), far = Math.abs(m) > 13; for (let c = k; c < Math.min(nz, k + 4); c++) for (let b = j; b < Math.min(ny, j + 4); b++) for (let a = i; a < Math.min(nx, i + 4); a++) val[id(a, b, c)] = far ? m : D(lo[0] + a * h, lo[1] + b * h, lo[2] + c * h); }
   const ED = []; for (let a = 0; a < 8; a++) for (const b of [1, 2, 4]) if (!(a & b)) ED.push([a, a | b]);
@@ -79,7 +79,7 @@ VR.gloveShape = () => {
   /* a net of rows. f(i, j) gives [place, kind, s]; its normals come from its neighbours */
   const sheet = (n, m, f, wrap, flip, weigh) => {
     const g = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) g.push(f(i / n, j / m)); const w = m + 1, b = P.length / 3;
-    for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const q = (a, c) => g[cl(a, 0, n) * w + (wrap ? (c + m) % m : cl(c, 0, m))][0], u = sub(q(i + 1, j), q(i - 1, j)), v = sub(q(i, j + 1), q(i, j - 1)), k = g[i * w + (wrap ? j % m : j)], nn = nor(crs(u, v)); put(k[0], flip ? nn.map(x => -x) : nn, k[1], k[2], weigh && weigh(k[0])); }
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const q = (a, c) => g[cl(a, 0, n) * w + (wrap ? (c + m) % m : cl(c, 0, m))][0], u = sub(q(i + 1, j), q(i - 1, j)), v = sub(q(i, j + 1), q(i, j - 1)), k = g[i * w + j], nn = nor(crs(u, v)); put(k[0], flip ? nn.map(x => -x) : nn, k[1], k[2], weigh && weigh(k[0])); }
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = b + i * w + j, c = a + w; flip ? I.push(a, a + 1, c, a + 1, c + 1, c) : I.push(a, c, a + 1, a + 1, c, c + 1); }
   };
   /* the three points on the back of the hand: raised seams that run from between the knuckles toward the wrist */
@@ -89,8 +89,8 @@ VR.gloveShape = () => {
   }
   /* the strap over the back of the wrist, and its button. a goes round the wrist, 0 on top */
   const round = (a, y) => meet([Math.sin(a) * 62, y, Math.cos(a) * 62 - 1], [-Math.sin(a), 0, -Math.cos(a)]), yS = -7;
-  sheet(26, 8, (i, j) => { const e = .5 - Math.abs(j - .5), t = i, tip = Math.sqrt(Math.max(0, 1 - Math.pow(cl((t - .87) / .13), 2))), wd = 5.4 * (t > .87 ? Math.max(.04, tip) : 1), a = -1.32 + 1.66 * t, y = yS + (j - .5) * 2 * wd, q = round(a, y), g = grad(...q), up = e < .01 || i > .999 ? -.6 : e < .13 ? .95 : 1.35; return [mad(q, g, up), 6, [t * 52, (j - .5) * 2 * wd, wd]]; }, false, false);
-  { const a = -1.32 + 1.66 * .885, q = round(a, yS), g = grad(...q), u = nor(crs(g, [0, 1, 0])), v = crs(g, u), c = mad(q, g, 1.1), R = [[4.5, -.3], [4.75, .5], [4.6, 1.25], [4.1, 1.7], [3.55, 1.75], [3.2, 1.45], [2.2, 1.75], [1.1, 1.95], [.02, 2.0]]; sheet(R.length - 1, 18, (i, j) => { const k = R[Math.round(i * (R.length - 1))], t = j * Math.PI * 2; return [mad(mad(mad(c, u, Math.cos(t) * k[0]), v, Math.sin(t) * k[0]), g, k[1]), 4, [k[0], Math.cos(t), Math.sin(t)]]; }, true, true); }
+  sheet(38, 8, (i, j) => { const e = .5 - Math.abs(j - .5), t = i, tip = Math.sqrt(Math.max(0, 1 - Math.pow(cl((t - .918) / .082), 2))), wd = 5.4 * (t > .918 ? Math.max(.04, tip) : 1), a = -2.30 + 2.64 * t, y = yS + (j - .5) * 2 * wd, q = round(a, y), g = grad(...q), up = e < .01 || i > .999 ? -.6 : e < .13 ? .95 : 1.35; return [mad(q, g, up), 6, [t * 82, (j - .5) * 2 * wd, wd]]; }, false, false);
+  { const a = -2.30 + 2.64 * .928, q = round(a, yS), g = grad(...q), u = nor(crs(g, [0, 1, 0])), v = crs(g, u), c = mad(q, g, 1.1), R = [[4.5, -.3], [4.75, .5], [4.6, 1.25], [4.1, 1.7], [3.55, 1.75], [3.2, 1.45], [2.2, 1.75], [1.1, 1.95], [.02, 2.0]]; sheet(R.length - 1, 18, (i, j) => { const k = R[Math.round(i * (R.length - 1))], t = j * Math.PI * 2; return [mad(mad(mad(c, u, Math.cos(t) * k[0]), v, Math.sin(t) * k[0]), g, k[1]), 4, [k[0], Math.cos(t), Math.sin(t)]]; }, true, true); }
 
   /* ---------- cuff and sleeve: rings round the arm, which goes on along -y ---------- */
   const arm = { a: 0, b: 0, k: 0, w0: 1, w: [0, 0, 0], x: [0, 0, 0], s: [0, 0, 0] }, ring = (rows, m, f, kind) => sheet(rows.length - 1, m, (i, j) => { const k = rows[Math.round(i * (rows.length - 1))], t = j * Math.PI * 2, q = f(k, t); return [q, kind, [k[1], t, k[2] || 0]]; }, true, false, () => arm);
@@ -99,7 +99,7 @@ VR.gloveShape = () => {
   ring([[-2.6, -34], [-2.4, -23.5], [-1.9, -21.4], [-.9, -20.3], [.2, -20.2], [1.0, -21.2], [1.25, -23], [1.3, -27], [1.5, -33], [1.7, -40], [1.6, -52]], 44, (k, t) => { const o = oval(t, 33.4 + k[0], 23.6 + k[0]), w = 1 + .010 * sn(t * 3 + 1) + .006 * sn(t * 7 + k[1] * .1); return [o[0] * w, k[1] + .8 * sn(t * 2 + .6), o[1] * w]; }, 1);
   /* the sleeve: heavy wool, wider toward the elbow, with folds that run round it */
   const wool = (k, t) => { const y = k[1], b = -y - 30, a = 38.6 + k[0] + b * .100, c = 29.4 + k[0] + b * .125, f = st(8, 45, b), w = 1 + f * (.030 * sn(y * .16 + 2.2 * sn(t + .7) + .4) + .020 * sn(y * .27 - 1.6 * sn(t * 2 + 2)) + .014 * sn(t * 5 + y * .05)), o = oval(t, a, c); return [o[0] * w, y + .7 * sn(t + 2) , o[1] * w - b * .02]; };
-  const first = I.length; { const R = [[-3.6, -48], [-3.4, -34.5], [-2.8, -32.0], [-1.6, -30.6], [-.2, -30.4], [.9, -31.2], [1.3, -33]]; for (let y = -37; y > -190; y -= y > -60 ? 4.5 : 7) R.push([1.4, y]); ring(R, 48, wool, 2); }
+  const first = I.length; { const R = [[-3.6, -48], [-3.4, -34.5], [-2.8, -32.0], [-1.6, -30.6], [-.2, -30.4], [.9, -31.2], [1.3, -33]]; for (let y = -37; y > -190; y -= y > -60 ? 5 : 9) R.push([1.4, y]); ring(R, 42, wool, 2); }
   /* the sleeve is painted first: where it has faded nothing inside it shows. Who looks in at its end sees the dark */
   I.unshift(...I.splice(first)); sheet(3, 24, (i, j) => { const t = j * Math.PI * 2, r = (1 - i) * 1.02, q = wool([-1.5, -66], t); return [[q[0] * r, -66 + 4 * i, q[2] * r], 7, [0, 0, 0]]; }, true, false, () => arm);
   /* the braid: a flat woven band and a thin cord behind it */
