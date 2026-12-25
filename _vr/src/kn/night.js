@@ -7,6 +7,8 @@ const VkN = { dark: .86, lamps: [], parts: [], root: null, near: null,
   u: { uNight: { value: new T.Vector4(0, 0, 0, 0) }, uNV: { value: null }, uNR: { value: new T.Vector3(-27, 0, -25) }, uNS: { value: V(1, 1, 1) } },
   /* light of the lamps at P. xyz: the way to it times its strength, w: all of it */
   glsl: 'uniform vec4 uNight; uniform highp sampler3D uNV; uniform vec3 uNR, uNS; vec4 vknAt(vec3 P) { vec3 q = (P - uNR) * uNS; vec3 e = smoothstep(vec3(0.), vec3(.03), q) * smoothstep(vec3(1.), vec3(.97), q); return texture(uNV, clamp(q, 0., 1.)) * (e.x * e.z); }\n'
+    /* snow in lamp light stays snow: cream to soft gold where it is bright, blue-grey where the light runs out, never the brown of dim orange */
+    + 'vec3 vknSnow(vec3 c, float k) { float l = dot(c, vec3(.30, .59, .11)), b = smoothstep(.015, .22, l); return mix(c, l * mix(vec3(.80, .93, 1.24), vec3(1.10, 1.0, .82), b) * (1. + .22 * b), k * mix(.86, .56, b)); } '
     + 'float vknLit(vec4 v, vec3 N) { return max(dot(N, v.xyz), 0.) * .82 + v.w * .16; } float vknShine(vec4 v, vec3 N, vec3 E, float p) { float l = length(v.xyz); return l < .001 ? 0. : l * pow(max(dot(N, normalize(v.xyz / l + E)), 0.), p); }\n',
   volume() {
     const X = 108, Y = 11, Z = 90, st = .5, x0 = -27, y0 = 0, z0 = -25, D = new Float32Array(X * Y * Z * 4), L = this.lamps = DATA.village.lamps.map(l => ({ x: l[0], y: l[1], z: l[2], k: l[3], r: l[4] })); const H = village.houses.map(h => ({ x: h.x, z: h.z, c: Math.cos(h.r), s: Math.sin(h.r), w: h.w / 2 - .35, d: h.d / 2 - .35 }));
