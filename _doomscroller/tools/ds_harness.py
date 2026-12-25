@@ -7,7 +7,7 @@ import threading
 
 CHROME = "/usr/bin/google-chrome"
 GL = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]        # the CRT shader without a graphics card
-QUIET = ("ERR_TUNNEL_CONNECTION_FAILED", "net::ERR_FAILED", "fonts.g", "GPU stall due to ReadPixels", "Automatic fallback to software WebGL")
+QUIET = ("ERR_TUNNEL_CONNECTION_FAILED", "net::ERR_FAILED", "fonts.g", "GPU stall due to ReadPixels", "Automatic fallback to software WebGL", "willReadFrequently")
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -56,7 +56,7 @@ class Game:
         return handle
 
     def bots(self):
-        for f in ("ds_bots.js", "bots_modes_a.js", "bots_modes_b.js"):
+        for f in ("ds_bots.js", "bots_modes_a.js", "bots_modes_b.js", "bots_modes_c.js"):
             p = pathlib.Path(__file__).parent / f
             if p.exists():
                 self.page.add_script_tag(content=p.read_text(encoding="utf-8"))

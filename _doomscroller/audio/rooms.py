@@ -1,4 +1,4 @@
-"""Room tone: nine places, each a recorded bed plus layers made to measure.
+"""Room tone: eleven places, each a recorded bed plus layers made to measure.
 
 Every added layer is periodic over exactly one loop (noise is shaped in the frequency domain, slow movements make a whole
 number of turns, single events wrap round), so the only seam is in the recording, and that one is cross-faded.
@@ -42,9 +42,11 @@ def drop_in(y, x, at, g=1.0):
     np.add.at(y, idx, x * g)
 
 
-def recorded(raw, name, n, a=0.0, xf=0.7):
-    """The recording cut to n samples with its tail folded under its head."""
+def recorded(raw, name, n, a=0.0, xf=0.7, st=0.0):
+    """The recording cut to n samples with its tail folded under its head. st: played slower or faster, in semitones."""
     x = load(raw / f"{name}.mp3", 1)
+    if st:
+        x = semis(x, st)
     x = np.concatenate([x[int(a * SR):], x[:int(a * SR)]])
     f = int(xf * SR)
     if len(x) < n + f:                                       # already seamless, so it may be continued with itself
@@ -186,7 +188,54 @@ def morning(raw, n):
     return y + 0.020 * fridge + 0.016 * air, dict(loud=-34, room=[0.08, 0])
 
 
-ALL = {"morning": morning, "basement": basement, "wind": wind, "lab": lab, "field": field, "moon": moon, "servers": servers, "jungle": jungle, "shaft": shaft}
+def market(raw, n):
+    """A supermarket at three in the morning, with the cold going out of it."""
+    y = norm(lp(np.concatenate([recorded(raw, "amb_morning", n)] * 2), 1300, 2)[n:], -9)                      # one kitchen refrigerator, without its birds
+    slow = np.clip(0.55 + 0.9 * turn(n, 1, 0.6), 0, 1)
+    one = hum(n, 110, ((1, 1), (2, .8), (3, .35), (4, .45), (6, .2), (8, .1))) * (1 + 0.16 * turn(n, 11) + 0.08 * turn(n, 17, 1))            # two dozen compressors: one row
+    two = hum(n, 73.42, ((1, .7), (2, 1), (3, .5), (4, .35), (5, .2))) * slow                               # another row that comes and goes
+    fans = ring(n, 30, band(170, 2300, -0.55)) * (1 + 0.10 * turn(n, 2) + 0.06 * turn(n, 5, 1))
+    tube = hp(np.concatenate([hum(n, 110, tuple((k, 1.0 / k ** 0.6) for k in range(1, 40)))] * 2), 900, 2)[n:]
+    t, flick = np.arange(n) / SR, np.ones(n)
+    for at, d in ((2.90, .05), (2.99, .03), (3.06, .11), (6.55, .04), (6.63, .07)):                          # it cannot make up its mind
+        flick *= 1 - np.clip(1 - np.abs(t - at - d / 2) / (d / 2 + 0.006), 0, 1) ** 0.3
+    tube = tube * (0.75 + 0.25 * turn(n, 6)) * flick
+    curtain = ring(n, 34, band(2400, 9000, -0.2)) * (1 + 0.15 * turn(n, 3, 2))                               # cold air falling out of the open shelves
+    y = y + 0.032 * one + 0.034 * two + 0.050 * fans + 0.016 * tube + 0.007 * curtain
+    wash = np.zeros(n)                                                       # music for nobody, three aisles away: a chord with no beat in it
+    for i, (f, k, ph) in enumerate(((293.66, 1, 0), (440, 2, 1), (587.33, 1, 2.2), (698.46, 2, 3.5), (880, 3, 0.4), (1174.7, 1, 4.4))):
+        w = np.maximum(0, 0.35 + 0.65 * turn(n, k, ph)) ** 1.5 / (1 + i * 0.35)
+        c = round(f * n / SR)
+        for d in (-1, 1):                                                    # each note twice, not quite the same: a tired tape
+            wash += w * np.sin(TAU * (c + d) * np.arange(n) / n + 2.2 * turn(n, 2, i) + i * d)
+    wash = room(np.concatenate([wash, wash]), 2.4, 1.0, 0.15, 8, tail=0)[n:]
+    y = y + 0.024 * eq(lp(np.concatenate([wash, wash]), 1900), "hp", 380)[n:] / np.std(wash)
+    for at, f, g in ((0.9, 760, .17), (2.2, 1010, .12), (4.35, 840, .20), (5.2, 700, .11), (7.3, 930, .15)):
+        drop_in(y, drip(f, 5), at, g)
+    return y, dict(loud=-32, room=[0.16, 1])
+
+
+def gate(raw, n):
+    """An airport after the last flight: a great deal of air, and one man far away with a machine that polishes."""
+    y = norm(recorded(raw, "amb_servers", n, st=-10), -8)                    # fans, slowed down until they are as big as the building
+    air = ring(n, 31, band(70, 520, -0.8)) * (1 + 0.22 * turn(n, 1) + 0.1 * turn(n, 3, 2))
+    ducts = ring(n, 32, band(900, 7000, -0.8)) * (1 + 0.25 * turn(n, 2, 1))
+    beacon = hum(n, 146.83, ((1, 1), (1.5, .5), (2, .6), (3, .25), (4, .1))) * (0.12 + np.maximum(0, turn(n, 6)) ** 3)      # on the roof, round and round
+    t, c = TAU * np.arange(n) / n, round(220 * n / SR)
+    swing = 0.62 + 0.38 * turn(n, 5, 1)
+    p = c * t + 5.0 * turn(n, 5, 0.3)
+    disc = sum(a * np.sin(k * p + k) for k, a in ((1, 1), (2, .7), (3, .5), (4, .22), (6, .15))) + 0.8 * ring(n, 33, band(500, 1700, -0.3))
+    disc = disc * swing * np.maximum(0, 0.55 + 0.45 * turn(n, 1, 4))
+    disc = room(np.concatenate([disc, disc]), 2.8, 0.9, 0.10, 4, tail=0)[n:]
+    y = y + 0.060 * air + 0.012 * ducts + 0.060 * beacon + 0.030 * disc / np.std(disc)
+    for at, f, g in ((3.4, 392, .050), (3.62, 349.2, .038)):                 # somewhere a trolley meets a barrier
+        q = tt(0.5)
+        z = sum(a * np.sin(TAU * f * m * q) * np.exp(-q * d) for m, a, d in ((1, 1, 10), (2.32, .6, 15), (3.9, .35, 22)))
+        drop_in(y, room(fade(z, 0.002, 0.05), 3.0, 1.0, 0.12, 9), at, g)
+    return y, dict(loud=-32, room=[0.32, 1])
+
+
+ALL = {"morning": morning, "basement": basement, "wind": wind, "lab": lab, "field": field, "moon": moon, "servers": servers, "jungle": jungle, "shaft": shaft, "market": market, "gate": gate}
 
 
 def build(raw, out, only=()):

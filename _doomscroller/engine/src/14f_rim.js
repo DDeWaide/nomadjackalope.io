@@ -12,9 +12,12 @@ const SEP = {
   moon: { rim: ['#d3e4ff', 0.95], halo: 0.62, edge: ['#dfe9ff', 0.5], danger: ['#cfe6ff', 0.7] },
   closed: { rim: ['#b4cff6', 0.8], halo: 0.45, edge: ['#a9c4ee', 0.36], danger: ['#dcefff', 0.85] },
   servers: { rim: ['#9adcff', 0.85], halo: 0.5, edge: ['#6cc3ea', 0.42], danger: ['#8fe6ff', 0.85] },
+  watch: { rim: ['#ffd9ec', 0.7], halo: 0.44, edge: ['#ecd6e4', 0.36], danger: ['#fff0fa', 0.85] },
+  gate: { rim: ['#bcd6ff', 0.72], halo: 0.42, edge: ['#ffd694', 0.34], danger: ['#ffb09c', 0.85] },
+  market: { rim: ['#b9ecf8', 0.74], halo: 0.44, edge: ['#9fe2f0', 0.34], danger: ['#e6fbff', 0.8] },
   any: { rim: ['#cfdcff', 0.34], halo: 0.24, edge: null, danger: null },
 };
-const VAN_EDGE = { lab: '#a4ffc8', servers: '#7fe4ff', closed: '#d3e8ff', street: '#d3e8ff', moon: '#dfe9ff' };        // the lit edge of a block that will not last
+const VAN_EDGE = { lab: '#a4ffc8', servers: '#7fe4ff', closed: '#d3e8ff', street: '#d3e8ff', moon: '#dfe9ff', market: '#e4f6fb' };        // the lit edge of a block that will not last
 function sepOf(name) { return SEP[name] || SEP.any; }
 
 // The rim itself: the sheet's silhouette, moved one pixel up and to the side the light comes from, minus the sheet.

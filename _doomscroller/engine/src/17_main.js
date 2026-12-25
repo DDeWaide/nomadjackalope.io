@@ -171,7 +171,7 @@ function boot() {
   // test hooks: drive the game deterministically without the frame clock
   window.__ds = {
     G: G, get EPISODE() { return EPISODE; }, EPISODES: EPISODES, useEpisode: useEpisode, CHUNKS: CHUNKS, SONGS: SONGS, PHYS: PHYS, THEMES: THEMES,
-    MANIFEST: MANIFEST, Assets: Assets, LEVEL_MODES: LEVEL_MODES, Post: Post, FX: FX,
+    MANIFEST: MANIFEST, Assets: Assets, LEVEL_MODES: LEVEL_MODES, RULES: RULES, Post: Post, FX: FX,
     tick: tick, render: render, setScene: setScene, buildLevel: buildLevel, newState: newState, stepWorld: stepWorld,
     makeLevelScene: makeLevelScene, levelCount: levelCount, isBossLevel: isBossLevel, levelDef: levelDef, levelMode: levelMode, levelAssets: levelAssets, HOOKS: HOOKS,
     ratingFor: ratingFor, submitRating: submitRating, fetchRatings: fetchRatings, uncoverFact: uncoverFact, foundCount: foundCount, newRun: newRun,

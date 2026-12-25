@@ -175,6 +175,7 @@ function levelHints(i) {
 function StageIntroScene(i) { this.i = i; }
 StageIntroScene.prototype.enter = function () {
   this.def = levelDef(this.i); this.t = 0; this.cues = {};
+  if (!this.i) markTape(EPISODE);                                    // from here on a lost tape counts as played
   this.need = levelAssets(this.i); Assets.need(this.need.concat([epArt(EPISODE)]));
   needAudio([this.def.music, this.def.amb ? 'amb_' + this.def.amb : null].filter(Boolean));
   this.name = uiWrap(this.def.name || '', 'big', 326);

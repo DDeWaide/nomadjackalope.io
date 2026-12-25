@@ -10,6 +10,7 @@ const SURFACE = {
 };
 // What an enemy bursts into: paper and ink for whatever he dreamed up, shards and sparks for machines.
 const POP = {
+  cart: ['shard', ['#dfe8f4', '#8f9bb0', '#ff5a5a']], bag: ['paper', ['#ffd35a', '#5fe3ff', '#f3ead2']], pplane: ['paper', ['#f3ead2', '#fffaf0', '#b9c4e0']], peas: ['shard', ['#7ed957', '#b7ff8a', '#cfe4ff']],
   marmot: ['paper', ['#f3ead2', '#b98a5a', '#fffaf0']], pheasant: ['paper', ['#c8552b', '#2f7a6a', '#f3ead2']], flea: ['paper', ['#f3ead2', '#8a5a32']],
   suit: ['paper', null], guard: ['paper', null], hazmat: ['paper', ['#ffd35a', '#fffaf0', '#c98a2b']],
   germ: ['ink', ['#2f7a34', '#7ed957', '#d2ffab', '#123018']], dust: ['ink', ['#5a5562', '#8f8a98', '#2c2932']],
@@ -31,7 +32,7 @@ function PlayScene(i) { this.i = i; }
 PlayScene.prototype.enter = function () {
   const boss = this.isBoss = isBossLevel(this.i), d = levelDef(this.i);
   this.bossDef = boss ? d : null;
-  this.def = boss ? { theme: d.theme, music: d.music, amb: d.amb, chunks: ['arena'], slots: {}, facts: d.facts || [], thoughts: d.thought ? [{ at: 0, text: d.thought, face: d.thoughtFace || 'suspicious' }] : [] } : d;
+  this.def = boss ? { theme: d.theme, music: d.music, amb: d.amb, chunks: ['arena'], slots: {}, rules: d.rules, toss: d.toss, facts: d.facts || [], thoughts: d.thought ? [{ at: 0, text: d.thought, face: d.thoughtFace || 'suspicious' }] : [] } : d;
   this.look = boss ? bossLook(d) : null;
   this.lv = buildLevel(this.def);
   this.st = newState(this.lv, G.hero, this.bossDef);
@@ -59,7 +60,11 @@ PlayScene.prototype.build = function () {
   this.surface = SURFACE[this.V.T.surface] ? this.V.T.surface : 'concrete'; WAVE_FLOOR = this.def.theme;
   this.mood();
   this.off = this.wantOff(); this.placeCam();
+  this.ruleCall('build');
 };
+// The tricks a level brings along draw and sound through these. k is the name of a function in RULES.x.view.
+PlayScene.prototype.ruleCall = function (k, a) { const L = this.lv.rules; let took = false; for (let i = 0; i < L.length; i++) { const v = L[i].view; if (v && v[k] && v[k](this, a)) took = true; } return took; };
+PlayScene.prototype.ruleDraw = function (k, g, cam, t) { const L = this.lv.rules; for (let i = 0; i < L.length; i++) { const v = L[i].view; if (v && v[k]) v[k](g, this.lv, this.st, cam, t, this); } };
 PlayScene.prototype.mood = function () {
   const pale = this.surface === 'snow' || this.surface === 'moon';           // bright ground glows by itself: with more bloom it loses its texture
   if (this.st.p.frenzy > 0) Post.set({ warp: 1, sat: 1.35, bloom: 0.6, tint: [1.14, 0.9, 0.94] });
@@ -116,6 +121,7 @@ PlayScene.prototype.shout = function (text, col, sec, snd, sub) { this.msg = { s
 // ---- events from the simulation -------------------------------------------------------------
 PlayScene.prototype.onEvent = function (e) {
   if (this.look && this.look.on && this.look.on(this, e)) return;             // a boss look may take an event for itself
+  if (this.ruleCall('on', e)) return;
   const st = this.st, p = st.p, A = this.A, name = e[0], x = e[1] * S, y = e[2] * S, d = e[3];
   const pan = clamp((x - this.camX - W / 2) / 300, -0.7, 0.7);
   switch (name) {
@@ -246,6 +252,7 @@ PlayScene.prototype.update = function (dt) {
 };
 PlayScene.prototype.stepLook = function (dt) {
   if (this.look && this.look.update) this.look.update(this, dt);
+  this.ruleCall('update', dt);
   const st = this.st, p = st.p, B = this.B;
   Sound.rate = p.frenzy > 0 ? 1.15 : 1;
   stepHeroView(this.A, st, this.lv, dt, this);
@@ -375,11 +382,13 @@ PlayScene.prototype.draw = function (g) {
   const w = WORLD_G;
   w.setTransform(1, 0, 0, 1, 0, 0); w.globalCompositeOperation = 'source-over'; w.globalAlpha = 1; w.clearRect(0, 0, W, H); w.translate(0, vy);
   if (this.look && this.look.back) this.look.back(w, st, cam, this);
+  this.ruleDraw('back', w, cam, t);
   drawStrips(w, V, cam);
   drawMovers(w, lv, st, cam, t);
   drawLiveTiles(w, V, st, lv, cam, t);
   for (let i = 0; i < this.prints.length; i++) { const q = this.prints[i], x = q.x - cam, age = this.printN - q.n; if (x > -6 && x < W + 6) { w.globalAlpha = clamp((44 - age) / 20, 0, 0.75); R(w, x - 3, GROUND_Y + 1, 6, 1, PRINTS[this.surface]); R(w, x - 2, GROUND_Y + 2, 3, 1, PRINTS[this.surface]); } }
   w.globalAlpha = 1;
+  this.ruleDraw('tiles', w, cam, t);
   drawVentBases(w, lv, st, cam, t);
   drawBoxes(w, lv, st, cam, t);
   drawSprings(w, lv, st, cam);
@@ -394,12 +403,14 @@ PlayScene.prototype.draw = function (g) {
     if (st.boss.state === 'down') (this.look.down || drawBossDown)(w, st, this.bossDef, this.B, cam, t, this);
     else (this.look.draw || drawBoss)(w, st, this.bossDef, this.B, cam, t, this);
   }
-  if ((st.p.dead <= 0 || this.A.dy < 90) && !(st.done && isHatch(lv))) dropShade(w, lv, st.p.x, st.p.y, 26, cam);
+  if ((st.p.dead <= 0 || this.A.dy < 90) && !(st.done && isHatch(lv))) dropShade(w, lv, st.p.x, st.p.y, 26, cam, st);
   drawFrenzy(w, lv, st, cam, t);
+  this.ruleDraw('mid', w, cam, t);
   if (st.done && isHatch(lv)) {                                // down behind the collar
     w.save(); w.beginPath(); w.rect(0, -60, W, lv.exit.y * S - HATCH_LIP + 62); w.clip(); drawHero(w, st, this.A, cam, t); w.restore(); drawHatchLip(w, lv, cam, t);
   } else drawHero(w, st, this.A, cam, t);
   drawShots(w, st, cam, t);
+  this.ruleDraw('front', w, cam, t);
   // 3. light
   if (!dark) {
     SHAPE_G.globalCompositeOperation = 'copy'; SHAPE_G.drawImage(WORLD_C, 0, 0);
@@ -425,6 +436,7 @@ PlayScene.prototype.draw = function (g) {
   if (sep) { drawEdges(g, V, st, lv, cam, t, sep); rimFigures(g, st, this.A, cam, t, sep, this.def.skins, dark); }
   glowThings(g, lv, st, cam, t);
   if (this.look && this.look.glow) this.look.glow(g, st, cam, this);
+  this.ruleDraw('glow', g, cam, t);
   if (!dark) FX.draw(g, cam);
   if (!dark && T.frontFx) T.frontFx(g, cam, t);
   g.restore();
@@ -464,6 +476,7 @@ PlayScene.prototype.lights = function (cam, vy, t, ambient) {
   if (dark) { if (p.dead <= 0) { Light.point(x, y, 130, '#ffe9c8', 0.85 * TORCH.on); Light.point(x, y + 4, 70, '#fff2dc', 0.7 * TORCH.on); } lightTorch(); }
   else { Light.point(x, y, 104, '#ffe6c4', 0.42); Light.point(x, y, 52, '#ffffff', 0.3); }          // enough on him that he always reads
   if (st.boss) (this.look.light || bossLight)(st, cam, this);
+  this.ruleDraw('light', Light.g, cam, t);
   for (let i = 0; i < st.shots.length; i++) { const s = st.shots[i]; if (s.type === 'paper' || s.type === 'bubble' || s.type === 'wave') Light.point(s.x * S - cam, s.y * S - 8, 44, '#fff2dc', 0.5); }
   Light.g.restore();
 };
@@ -499,7 +512,7 @@ PlayScene.prototype.drawTop = function (g, t) {
   h.hp = st.p.hp; h.maxHp = st.p.maxHp; h.score = b ? undefined : (G.run ? G.run.score : 0) + st.score; h.combo = st.combo; h.time = this.time;
   h.clues = st.clues; h.cluesTotal = lv.cluesTotal; h.facts = lv.factsSeen; h.factsTotal = lv.factsTotal; h.clueIcon = lv.clueArt || 'clue';
   if (b) { const q = h.boss || (h.boss = {}); q.name = this.bossDef.bar || 'BOSS'; q.hp = b.hp; q.maxHp = b.maxHp; q.open = b.state === 'dizzy'; }
-  if (!b || b.state !== 'down' || st.boss.t < 0.5) drawHud(g, h);
+  if (!b || b.state !== 'down' || st.boss.t < 0.5) { drawHud(g, h); this.ruleDraw('hud', g, this.camX, t); }
   if (st.p.frenzy > 0) { const w = Math.round((st.p.frenzy / 7) * 86); R(g, 7, 43, 90, 6, '#05040b'); R(g, 9, 45, 86, 2, '#3a1420'); R(g, 9, 45, w, 2, st.p.frenzy < 1.4 && ((t * 10) | 0) % 2 ? '#ffffff' : RED); }
   if (this.cap) { if (this.cap.top === undefined) this.cap.top = this.floorDanger(); this.cap.draw(g, this.thin); }
   if (!G.paused && st.p.dead <= 0) this.drawTeach(g);

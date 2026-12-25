@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------------
-// Opening scenes: the basement at 3 a.m. (title), the station ident, and the
-// cold open, where he reads four real headlines and goes through the glass.
+// Opening scenes: the basement at 3 a.m. (title), a lost tape going into the
+// machine, the station ident, and the cold open, where he reads four real
+// headlines and goes through the glass.
 // ---------------------------------------------------------------------------
 
 // ---- his den, alive ---------------------------------------------------------------
@@ -159,7 +160,7 @@ function drawLogoEye(g, x, y, t) {
 
 const TitleScene = {
   enter() {
-    this.t = 0; this.go = false; this.waited = 0; this.cues = {}; this.den = DEN_TITLE;
+    this.t = 0; this.go = false; this.waited = 0; this.cues = {}; this.den = DEN_TITLE; this.tapes = lostTapes().length;
     Assets.need(TITLE_ART); stopSong(); ambience('basement');
     Post.set({ bloom: 0.26, vignette: 0.55 });
   },
@@ -168,6 +169,7 @@ const TitleScene = {
     uiCue(this, 'more', 0, () => { this.den = denPlaces(DEN_TITLE); Assets.need(['scene_wall', 'stringset', 'hud', 'faces'].concat(boardEpisodes().map(epCard))); });
     this.t += dt;
     uiCue(this, 'hum', 0.1, () => { uiSfx('tube'); Post.glitch(0.5, 0.2); });
+    uiCue(this, 'found', 1.3, () => { if (this.tapes) uiSfx(SFX.clips && SFX.clips.tape ? 'tape' : 'paper', { vol: 0.45 }); });
     uiCue(this, 'slam', 0.7, () => { uiSfx('slam'); kick(7, 0.32); Post.glitch(0.95, 0.34); flash('#ffe9d8', 0.45, 0.12); });
     if (!REDUCED && mod(this.t, 4.3) < dt && this.t > 1.5) { Post.glitch(0.3, 0.16); sfx('glitch', { vol: 0.25 }); }
     const strike = denStrike(this.t) === 1;
@@ -185,27 +187,140 @@ const TitleScene = {
     drawTitleLogo(g, t - 0.7);
     g.restore();
     if (t < 0.95) return;
-    const ep = EPISODES[EPISODES.length - 1], k = clamp((t - 0.95) / 0.25, 0, 1), s = 'EP ' + pad3(ep.number) + '  ' + ep.title, w = txtW('TONIGHT', 'ui') + 10, all = w + 8 + txtW(s, 'ui'), x = Math.round(W / 2 - all / 2) + 1;
+    const ep = newestEp(), k = clamp((t - 0.95) / 0.25, 0, 1), s = 'EP ' + pad3(ep.number) + '  ' + ep.title, w = txtW('TONIGHT', 'ui') + 10, all = w + 8 + txtW(s, 'ui'), x = Math.round(W / 2 - all / 2) + 1;
     g.globalAlpha = k;
     R(g, x, 88, w, 14, '#c01a30'); uiTxt(g, [x, 88, w, 14], 'TONIGHT', x + 5, 90, 'ui', '#fff1e4');
     uiTxt(g, [x + w, 86, W - x - w - 8, 18], s, x + w + 8, 90, 'ui', '#ffd98a', { shadow: '#000000' });
+    g.globalAlpha = 1; this.drawFound(g, t);
     const r = uiRect('scene_title', 'prompt', [60, 287, 360, 26]);
     g.globalAlpha = k * (0.72 + 0.28 * Math.sin(t * 3.6));
     prompts(g, [['A', 'ONE MORE SCROLL']], r[0] + r[2] / 2, r[1] + 5, 'c');
     g.globalAlpha = 1;
   },
+  drawFound(g, t) {                                                 // for as long as a lost tape has not been played here: the same old tape that marks them on the wall
+    const n = this.tapes, k = clamp((t - 1.3) / 0.1, 0, 1), s = n + (n === 1 ? ' LOST TAPE FOUND' : ' LOST TAPES FOUND');
+    if (!n || !k) return;
+    const c = tapeStrip(s, 0.62, 5, -0.022), y = 114;
+    uiPut(g, c, W / 2, y, { s: lerp(1.3, 1, k * k), a: k, sh: 2, sa: 0.6 });
+    if (UI_LOG.on) uiLogText(s, W / 2, y - 6, c.width - 8, 'ui', [100, 103, 280, 23], { align: 'c' });
+  },
 };
+
+// ---- a lost tape goes in ---------------------------------------------------------------
+// The first time in a visit that a recovered story is opened, its tape has to go into the machine: his label, the
+// flap, the motor taking over, then a picture that has to find its lines. 1.6 seconds, then the usual opening.
+// The hardware is painted in 16e_board.js, next to the tape he writes on.
+const TAPE_SEG = { 0: 'abcdef', 3: 'abcdg', 7: 'abc' };
+function tapeDigit(g, n, x, y, col) {                                // seven bars, 11 x 21
+  const S7 = { a: [2, 0, 7, 2], b: [9, 2, 2, 7], c: [9, 12, 2, 7], d: [2, 19, 7, 2], e: [0, 12, 2, 7], f: [0, 2, 2, 7], g: [2, 10, 7, 1] };
+  Object.keys(S7).forEach((k) => { const on = TAPE_SEG[n].indexOf(k) >= 0, r = S7[k]; R(g, x + r[0], y + r[1], r[2], r[3] + (k === 'g' ? 1 : 0), on ? col : '#0d1a1c'); });
+}
+const TapeScene = {
+  enter() {
+    this.t = 0; this.cues = {}; this.ep = EPISODE;
+    tapeMachine(); tapeFlap(); tapeTop(); tapeSpine(EPISODE);
+    IdentScene.fetch();                                             // use the time: everything the opening wants is on its way
+    stopSong(); ambience('basement');
+    Post.set({ bloom: 0.24, vignette: 0.6 });
+  },
+  // How far the tape sticks out: he pushes, it catches on the flap, he pushes again, and then the motor has it.
+  out(t) {
+    if (t < 0.12) return 122;
+    if (t < 0.36) return lerp(122, 60, ease((t - 0.12) / 0.24));
+    if (t < 0.54) return lerp(60, 24, ease((t - 0.36) / 0.18));
+    return clamp(lerp(24, 0, (t - 0.59) / 0.15), 0, 24);
+  },
+  update(dt) {
+    this.t += dt;
+    uiCue(this, 'slide', 0.1, () => uiSfx('card', { vol: 0.55, rate: 0.9 }));
+    uiCue(this, 'flap', 0.32, () => sfx('tick', { rate: 0.7 }));
+    uiCue(this, 'push', 0.46, () => uiSfx('thump', { vol: 0.5, rate: 1.25 }));
+    uiCue(this, 'motor', 0.57, () => sfx('servo', { vol: 0.9, rate: 0.8 }));
+    uiCue(this, 'shut', TAPE_IN, () => { uiSfx('lamp', { rate: 0.85 }); sfx('bolt', { vol: 0.3, rate: 1.2 }); kick(2, 0.12); });
+    uiCue(this, 'roll', TAPE_ON, () => { sfx('glitch', { vol: 0.5, rate: 0.8 }); Post.glitch(0.6, 0.4); Post.set({ bloom: 0.34, vignette: 0.5, sat: 0.75 }); });
+    if (this.t > TAPE_ON) sfx('static', { vol: 0.6, hold: 0.2 });
+    if ((G.press.a || G.press.b || G.press.start) && this.t > 0.2) { setScene('coldopen', ColdOpenScene); return; }
+    if (this.t >= TAPE_END) setScene('ident', IdentScene);
+  },
+  draw(g) {
+    const t = this.t;
+    if (t >= TAPE_ON) { this.drawPicture(g, t - TAPE_ON); return; }
+    const d = this.out(t), S0 = TAPE_SLOT, sunk = clamp((t - 0.74) / 0.07, 0, 1), flap = (h) => g.drawImage(tapeFlap(), 0, S0[3] - h, S0[2], h, S0[0], S0[1], S0[2], h);
+    g.save(); g.translate(shakeX(), shakeY());
+    g.drawImage(tapeMachine(), 0, 0);
+    drawImg(g, 'scene_monitor', 0, 0, { src: [0, 271, 480, 49] });
+    R(g, 0, 49, W, 7, '#040305');
+    this.drawClock(g, t);
+    // it stands before the closed flap, pushes it in, and the flap drops again behind it
+    if (d > 54) flap(Math.max(4, Math.round(S0[3] * clamp((d - 54) / 8, 0, 1))));
+    const lip = S0[1] + 4, sw = TAPE_W * 0.893 * (1 + d * 0.00105), sy = S0[1] + S0[3] + 7;
+    if (d > 3) { g.globalAlpha = 0.45; [[8, 0, 1.08], [14, 6, 1.16]].forEach((q) => R(g, Math.round(TAPE_MID - sw / 2 + q[0]), sy, Math.round(sw) - q[1], Math.round(d * q[2]), '#030204')); g.globalAlpha = 1; }
+    if (t < TAPE_IN + 0.05) { g.save(); if (d <= 0) { g.beginPath(); g.rect(S0[0], S0[1], S0[2], S0[3]); g.clip(); } drawTapeShell(g, this.ep, d - sunk * 3, sunk * 0.72); g.restore(); }
+    if (d <= 54) flap(t < TAPE_IN ? 4 : Math.max(4, Math.round(S0[3] * (clamp((t - TAPE_IN) / 0.05, 0, 1) - 0.09 * Math.sin(clamp((t - TAPE_IN - 0.05) / 0.07, 0, 1) * Math.PI)))));
+    // light: the tube above, the bulb over the wall behind him, the clock
+    Light.begin('#4a4756');
+    Light.point(140, 60, 380, '#ffdcae', 0.7); Light.point(TAPE_MID, 214, 300, '#ffe6c4', 0.62); Light.point(400, 24, 300, '#9ff2e4', 0.45); Light.point(433, 105, 90, '#8ff7ea', 0.5 + (t > TAPE_IN ? 0.3 : 0));
+    Light.end(g);
+    glow(g, 433, 105, 44, '#22d8c8', 0.22 + (t > TAPE_IN ? 0.16 : 0));
+    glow(g, 446, 25, 14, '#7dff3a', 0.5);
+    g.restore();
+  },
+  drawClock(g, t) {
+    const on = t > TAPE_IN + 0.03, col = '#6ff5e2';
+    if (!on) { tapeDigit(g, 3, 410, 94, col); R(g, 425, 100, 2, 3, col); R(g, 425, 107, 2, 3, col); tapeDigit(g, 0, 430, 94, col); tapeDigit(g, 7, 445, 94, col); return; }
+    for (let i = 0; i < 6; i++) R(g, 411 + i, 100 + i, 1, 11 - i * 2, col);
+    txt(g, 'PLAY', 422, 100, 'ui', col, { sp: 1 });
+  },
+  // The picture has to find its lines: it rolls, tears and comes to rest.
+  drawPicture(g, t) {
+    const k = clamp(t / (TAPE_END - TAPE_ON), 0, 1), art = Assets.got[epArt(this.ep)], roll = REDUCED ? 0 : Math.round((1 - uiOut(k * 1.15)) * 420), n = REDUCED ? 0 : Math.floor(t * 30);
+    R(g, 0, 0, W, H, '#0a1030');
+    for (let y = 0; y < H; y += 2) {
+      const src = mod(y + roll, H + 30), wob = REDUCED ? 0 : Math.sin(y * 0.05 + t * 30) * 5 * (1 - k) + (hash01(y * 3 + n * 71) - 0.5) * 6 * (1 - k), foot = y > H - 16 ? (y - H + 16) * 2.2 + hash01(y + n * 5) * 14 : 0;
+      if (src >= H) { R(g, 0, y, W, 2, '#04040a'); continue; }
+      if (art) g.drawImage(art, 0, src, W, 2, Math.round(wob + foot), y, W, 2); else R(g, 0, y, W, 2, '#101c4a');
+    }
+    g.globalCompositeOperation = 'multiply'; R(g, 0, 0, W, H, '#93a4d8'); g.globalCompositeOperation = 'source-over';
+    if (!REDUCED) [0, 1, 2].forEach((b) => {                         // the tracking lines come up from below
+      const h = [34, 20, 12][b], y0 = Math.round(mod(H + 40 + b * 130 - t * (330 - b * 40), H + 80) - 40);
+      for (let y = Math.max(0, y0 & ~1); y < Math.min(H, y0 + h); y += 2) {
+        const e = Math.max(0, 1 - Math.abs((y - y0) / h - 0.5) * 2), sh = Math.round((hash01(y * 7 + n * 13) - 0.3) * 60 * e);
+        if (art) g.drawImage(art, 0, clamp(y, 0, H - 2), W, 2, sh, y, W, 2);
+        g.globalAlpha = 0.35 * e; R(g, 0, y, W, 2, '#dfe6ff');
+        for (let i = 0; i < 9; i++) { const q = hash01(i * 31 + y * 17 + n * 101); g.globalAlpha = (0.35 + 0.6 * hash01(i + y + n)) * e; R(g, Math.round(q * W), y, 6 + Math.round(hash01(i * 7 + y + n) * 60), hash01(i + y * 3 + n) > 0.5 ? 2 : 1, q > 0.85 ? '#0a0a14' : '#ffffff'); }
+        g.globalAlpha = 1;
+      }
+    });
+    const col = '#f4f6ff', s = '#0a0a18';
+    txt(g, 'PLAY', 28, 24, 'mono', s, { scale: 2 }); txt(g, 'PLAY', 26, 22, 'mono', col, { scale: 2 });
+    const px = 26 + txtW('PLAY', 'mono', 0, 2) + 12;
+    for (let i = 0; i < 12; i++) { R(g, px + i + 2, 25 + i, 1, 24 - i * 2, s); R(g, px + i, 23 + i, 1, 24 - i * 2, col); }
+    txt(g, this.ep.date, 28, H - 46, 'mono', s, { scale: 2 }); txt(g, this.ep.date, 26, H - 48, 'mono', col, { scale: 2 });
+  },
+};
+// From the wall, or from the list under the screen. A lost tape goes into the machine the first time in a visit.
+const tapesIn = {};
+function openEpisode() {
+  const first = EPISODE.lost && !tapesIn[EPISODE.number];
+  tapesIn[EPISODE.number] = true;
+  setScene('ident', first ? TapeScene : IdentScene);
+  return first;
+}
+HOOKS.tapeIn = () => setScene('ident', TapeScene);
 
 // ---- the ident: a news channel that does not exist ------------------------------------
 // The cuts fall on the hits of the jingle (150 beats a minute: beats 1, 1.5, 2.5 and 4). The last chord holds the title.
 const IDENT_CUTS = [0.4, 0.6, 1.0, 1.6, 2.8];
 const IDENT_TYPE = [['big', 4], ['head', 5], ['big', 3], ['head', 4], ['head', 3], ['big', 2], ['head', 2], ['big', 1]];
 const IdentScene = {
-  enter() {
-    this.t = 0; this.cut = 0; this.ep = EPISODE;
-    this.words = EPISODE.title.split(' ').filter((w) => !/^(THE|A|AN|OF|AND)$/.test(w)).map((w) => w.replace(/,$/, ''));
+  fetch() {
     Assets.need([epArt(EPISODE), 'logo_small', 'scene_monitor', 'stringset'].concat(levelAssets(0), ['scene_crawl', 'scene_lineup']));
     needAudio(['coldopen', 'crawl', 'vo_ep' + EPISODE.number]);
+  },
+  enter() {
+    this.t = 0; this.cut = 0; this.ep = EPISODE; this.when = EPISODE.lost ? shortDate(EPISODE) : 'TONIGHT';       // a lost tape says which night
+    this.words = EPISODE.title.split(' ').filter((w) => !/^(THE|A|AN|OF|AND)$/.test(w)).map((w) => w.replace(/,$/, ''));
+    this.fetch();
     ambience(null); playSong('ident', () => {});
     Post.set({ bloom: 0.3, vignette: 0.3 });
   },
@@ -230,7 +345,7 @@ const IdentScene = {
     } else if (this.cut === 2) {
       const x = W / 2 + 10 - since * 60;
       full('#07060d');
-      txt(g, 'TONIGHT', x - 5, 122, 'big', '#c3142c', { align: 'c', scale: 3 }); txt(g, 'TONIGHT', x + 5, 122, 'big', '#17a0c0', { align: 'c', scale: 3 }); txt(g, 'TONIGHT', x, 122, 'big', '#fff1e4', { align: 'c', scale: 3 });
+      txt(g, this.when, x - 5, 122, 'big', '#c3142c', { align: 'c', scale: 3 }); txt(g, this.when, x + 5, 122, 'big', '#17a0c0', { align: 'c', scale: 3 }); txt(g, this.when, x, 122, 'big', '#fff1e4', { align: 'c', scale: 3 });
       R(g, -8, 102, Math.round(since * 2400), 5, '#fff1e4'); R(g, W + 8 - Math.round(since * 2400), 214, Math.round(since * 2400), 5, '#fff1e4');
     } else if (this.cut === 3) {                                    // the title, a word at a time, as large as it goes
       const n = this.words.length, k = Math.min(n - 1, Math.floor(since / 0.6 * n)), w = this.words[k], z = IDENT_TYPE.find((q) => txtW(w, q[0]) * q[1] <= 452) || IDENT_TYPE[7], h = fontCap(z[0]) * z[1], odd = k % 2;

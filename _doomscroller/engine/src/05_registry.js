@@ -1,9 +1,14 @@
 // ---------------------------------------------------------------------------
-// The episode registry: every pack, oldest first (the newest is the default),
-// best results kept on this device, and star ratings.
+// The episode registry: every pack by its day, best results kept on this
+// device, the lost tapes he has not played yet, and star ratings.
 // ---------------------------------------------------------------------------
-const EPISODES = PACKS.slice().sort((a, b) => a.number - b.number);
-let EPISODE = EPISODES[EPISODES.length - 1];
+const EPISODES = PACKS.slice().sort((a, b) => (a.iso === b.iso ? a.number - b.number : (a.iso < b.iso ? -1 : 1)));      // by day: a tape that turns up late hangs where it belongs
+// Tonight's story: the latest one that is not a lost tape. A tape found later has a higher number and an older day.
+function newestEp() {
+  for (let i = EPISODES.length - 1; i >= 0; i--) if (!EPISODES[i].lost) return EPISODES[i];
+  return EPISODES[EPISODES.length - 1];
+}
+let EPISODE = newestEp();
 function useEpisode(ep) {
   EPISODE = ep;
   try {
@@ -31,6 +36,21 @@ function saveBest(ep, run, rank) {
     localStorage.setItem(BEST_KEY, JSON.stringify(all));
   } catch (err) { /* private mode: nothing kept */ }
 }
+
+// Lost tapes. The title and the wall point at the ones this device has not played: played means that his own version of
+// it has begun (the first level card), or that anything of it is on file here.
+const TAPES_KEY = 'doomscroller.tapes.v1';
+function savedAt(key, num) { try { return (JSON.parse(localStorage.getItem(key) || '{}') || {})[String(num)]; } catch (err) { return undefined; } }
+function tapePlayed(ep) { return !!(savedAt(TAPES_KEY, ep.number) || savedAt(BEST_KEY, ep.number) || savedAt(RATED_KEY, ep.number)); }
+function markTape(ep) {
+  if (!ep.lost || savedAt(TAPES_KEY, ep.number)) return;
+  try {
+    const all = JSON.parse(localStorage.getItem(TAPES_KEY) || '{}') || {};
+    all[String(ep.number)] = 1;
+    localStorage.setItem(TAPES_KEY, JSON.stringify(all));
+  } catch (err) { /* private mode: it stays lost */ }
+}
+function lostTapes() { return EPISODES.filter((ep) => ep.lost && !tapePlayed(ep)); }
 
 // Ratings. Everyone's stars are pooled by a tiny service that keeps only a sum and a
 // count per episode; this device remembers its own rating so it rates each episode once.

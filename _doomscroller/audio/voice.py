@@ -50,7 +50,7 @@ for (const e of PACKS) {
   add('snap', 'HIM', e.snap, 'snap');
   e.crawl.forEach((c, i) => add('crawl' + i, 'HIM', c, 'crawl'));
   e.stages.forEach((s, k) => {
-    const own = s.feed || s.stamp || s.signal, t = own ? own.thoughts : (s.descent ? s.descent.thoughts : s.thoughts) || [];
+    const own = s.feed || s.stamp || s.signal || s.poly, t = own ? own.thoughts : (s.descent ? s.descent.thoughts : s.thoughts) || [];
     t.forEach((q, i) => add('l' + k + 't' + i, 'HIM', q.text || q, q.face || 'neutral'));
   });
   if (e.boss) add('bosst', 'HIM', e.boss.thought, 'neutral');
