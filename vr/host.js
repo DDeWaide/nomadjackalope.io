@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'b5fd2ac3', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '16ac3033', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -459,6 +459,7 @@ hands.forEach(h => { h.g.add(makeWand()); h.g.visible = false; h.g.matrixAutoUpd
 
 VR.buzz = (k = .5, ms = 40, all = false) => { for (const h of hands) { if (!h.src || !h.src.gamepad || (!all && h !== hands[aimHand])) continue; const a = h.src.gamepad.hapticActuators; if (a && a[0] && a[0].pulse) try { a[0].pulse(Math.min(1, k), ms); } catch (e) { } } };
 
+VR.buzzHand = (i, k = .5, ms = 40) => { const h = hands[i], a = h && h.on && h.src && h.src.gamepad && h.src.gamepad.hapticActuators; if (a && a[0] && a[0].pulse) try { a[0].pulse(Math.min(1, k), ms); } catch (e) { } };
 const edge = (h, k, v) => { const w = h.was[k]; h.was[k] = v; return v && !w; };
 VR.input = (dt, xf) => {
   inp.mx = inp.mz = 0; inp.act = inp.act2 = inp.pick = inp.pause = 0; inp.actHeld = inp.act2Held = 0; inp.ray = null; let trig = 0, ray = null, grips = 0, rs = [0, 0], ls = [0, 0];

@@ -34,7 +34,7 @@ function vkDraw(real) { /* what the flat page's draw() did, without the last pas
 /* the red bauble: the next lit house, the way out, or a child who hides */
 const vkNext = V(); let vkHasNext = false;
 function vkGuide() {
-  vkHasNext = false; if (G.mode !== 'play') return; if (G.room) { const l = G.room.kids.filter(k => k.st !== 'gone' && k.st !== 'grab'); if (!l.length) { vkNext.set(0, .5, G.room.D / 2 + .9); vkHasNext = true; } else if (G.roomT > 5 && !reachable() && !K.atk) { const q = l.sort((a, b) => Math.hypot(a.x - K.x, a.z - K.z) - Math.hypot(b.x - K.x, b.z - K.z))[0]; if (q.st === 'hid') { vkNext.set(q.x, 1.15, q.z); vkHasNext = true; } } }
+  vkHasNext = false; if (G.mode !== 'play') return; if (G.room) { const l = G.room.kids.filter(k => k.st !== 'gone' && k.st !== 'grab'); if (!l.length) { vkNext.set(0, .5, G.room.D / 2 + .9); vkHasNext = true; } else if (G.roomT > 5 && !(vkFirst.on ? VkC.aim || VkC.st : reachable()) && !K.atk) { const q = l.sort((a, b) => Math.hypot(a.x - K.x, a.z - K.z) - Math.hypot(b.x - K.x, b.z - K.z))[0]; if (q.st === 'hid') { vkNext.set(q.x, 1.15, q.z); vkHasNext = true; } } }
   else { let b = 1e9; for (const h of village.houses) if (!h.cleared) { const d = Math.hypot(h.at[0] - K.x, h.at[1] - K.z); if (d < b) { b = d; vkNext.set(h.at[0], 1.4, h.at[1]); vkHasNext = true; } } }
 }
 const vkHud = { kids: 0, total: 17, hp: 100, t: 0, say: null, hint: '', mode: 'title', room: -1, next: null, act: 'Strike', act2: null, end: null, kills: 0 };
@@ -55,7 +55,7 @@ return {
   start(fresh) { vkS.end = null; vkS.goal = null; if (!fresh && G.mode === 'pause') { pause(); return; } if (G.mode !== 'title') { $('end').hidden = $('pause').hidden = true; if (Snd.ctx) Snd.ctx.resume(); G.mode = 'title'; } begin0(); },
   step(dt) {
     if (!vkS.ready || G.mode === 'pause') return; const real = Math.min(dt, .1); vkWalk(real); if (In.atk && !K.atk && G.mode === 'play' && !vkS.goal) attack(null); const n = real > .036 ? Math.min(3, Math.ceil(real / .034)) : 1; for (let i = 0; i < n; i++) guard(() => step(real / n)); guard(() => vkDraw(real));
-    if (vkS.sayT > 0 && (vkS.sayT -= real) <= 0) vkS.say = null; if (vkS.hintT > 0 && (vkS.hintT -= real) <= 0) vkS.hint = ''; if (G.mode === 'play' && !G.seen.grab && vkS.hintT <= 0 && reachable()) hint('Squeeze the grip to put the child in the sack'); vkGuide();
+    if (vkS.sayT > 0 && (vkS.sayT -= real) <= 0) vkS.say = null; if (vkS.hintT > 0 && (vkS.hintT -= real) <= 0) vkS.hint = ''; if (G.mode === 'play' && !G.seen.grab && vkS.hintT <= 0 && (vkFirst.on ? VkC.aim : reachable())) hint('Squeeze the grip to put the child in the sack'); vkGuide();
   },
   /* every kind of thing that can ever be drawn stands there once, before play: a fight, thrown pieces, the fallen, the great tree on its way down */
   warm() {
@@ -77,7 +77,7 @@ return {
     if (i.act2) { vkS.goal = null; grab(); } In.atk = i.actHeld && (!i.ray || m >= .1) && !vkS.goal ? 1 : 0;
   },
   hud() {
-    const h = vkHud; h.kids = G.kids; h.total = KIDS_TOTAL; h.hp = G.hp; h.t = clamp(G.t / NIGHT); h.say = vkS.say; h.hint = vkS.hint; h.mode = G.mode; h.room = G.room ? G.room.idx : -1; h.next = vkHasNext ? vkNext : null; h.kills = G.kills; const k = G.mode === 'play' ? reachable() : null; h.act = 'Strike'; h.act2 = k && !K.atk ? 'Into the sack' : null; h.mob = G.mob || 0; h.dawn = G.dawn; h.hurt = G.hurt;
+    const h = vkHud; h.kids = G.kids; h.total = KIDS_TOTAL; h.hp = G.hp; h.t = clamp(G.t / NIGHT); h.say = vkS.say; h.hint = vkS.hint; h.mode = G.mode; h.room = G.room ? G.room.idx : -1; h.next = vkHasNext ? vkNext : null; h.kills = G.kills; const k = G.mode === 'play' ? vkFirst.on ? VkC.aim : reachable() : null; h.act = 'Strike'; h.act2 = k && !K.atk ? vkFirst.on ? 'Throw the chain' : 'Into the sack' : null; h.mob = G.mob || 0; h.dawn = G.dawn; h.hurt = G.hurt;
     h.end = G.mode === 'end' ? h.end || { kind: vkS.end, title: vkText('eTitle'), lines: [vkText('eText'), `${G.kids} of ${KIDS_TOTAL} children taken`, `${G.kills} villagers felled, ${G.smashed || 0} things smashed`], time: vkText('eTime') } : null; return h;
   },
   pause(on) { if ((G.mode === 'pause') !== on && (G.mode === 'play' || G.mode === 'pause')) pause(); }, sound(on) { if (on !== undefined && Snd.on !== on) sound(); return Snd.on; }, gentle(on) { if (on !== undefined) vkS.calm = !!on; return vkS.calm || CALM; }, quit() { quit(); if (Snd.ctx) Snd.ctx.suspend(); },
