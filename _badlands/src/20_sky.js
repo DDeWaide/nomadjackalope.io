@@ -77,13 +77,14 @@ void main(){ float az = (vUv.x - .5) * 6.2831853, el = radians(max(-4.9, vUv.y *
   skyU = Object.assign({}, U, { tMilk: { value: sky.milk }, uDiscs: { value: new THREE.Vector4() } });
   skyMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20), new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth,
     vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 c = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = c.xyww; }`,
-    fragmentShader: `precision highp float; varying vec3 vD; uniform vec3 uSunD, uMoonD, uSunI, uMoonI; uniform sampler2D tMilk; uniform mat3 uStar; uniform float uNight, uT; uniform vec4 uDiscs;` + GLSL.noise + GLSL.air() + GLSL.clouds + `
+    fragmentShader: `precision highp float; varying vec3 vD; uniform vec3 uSunD, uMoonD, uSunI, uMoonI; uniform sampler2D tMilk; uniform mat3 uStar; uniform float uNight, uT, uBow; uniform vec4 uDiscs;` + GLSL.noise + GLSL.air() + GLSL.clouds + `
 void main(){ vec3 d = normalize(vD); vec3 c = skyAt(vec3(d.x, max(d.y, .0), d.z)); float sd = dot(d, uSunD), up = smoothstep(-.02, .03, d.y);
   if (uNight > .01){ vec3 q = d * uStar; vec2 g = vec2(atan(q.y, q.x) / 6.2831853 + .5, .5 - asin(clamp(q.z, -1., 1.)) / 3.14159265); vec3 m = textureLod(tMilk, g, 0.).rgb; c += m * m * vec3(.0052, .0054, .0062) * uNight * smoothstep(0., .25, d.y); }
   /* the discs, and the glow of dust round the sun */
   float a = acos(clamp(sd, -1., 1.)); vec3 sc = uSunI * uDiscs.x; c += sc * (.0016 * exp(-a * 9.) + .006 * exp(-a * 38.) + .02 * exp(-a * 160.)) * up; float r = a / .0050; if (r < 1.) c += sc * 34. * pow(1. - r * r * .8, .42) * smoothstep(1., .93, r) * up;
   { vec3 e = d - uMoonD * dot(d, uMoonD); float am = length(e) / .0062; if (am < 1.25 && dot(d, uMoonD) > 0.){ vec3 x = normalize(cross(vec3(0., 1., 0.), uMoonD)), y = cross(uMoonD, x); vec2 s = vec2(dot(e, x), dot(e, y)) / .0062; float z = sqrt(max(0., 1. - dot(s, s))); vec3 n = x * s.x + y * s.y - uMoonD * z; vec2 k = s * 2.3 + 11.; float sea = smoothstep(.42, .62, vnoise(k) * .6 + vnoise(k * 2.1) * .3 + vnoise(k * 5.) * .1) * smoothstep(1., .55, length(s - vec2(-.18, .12))); float lt = smoothstep(-.03, .25, dot(n, uSunD)) + .012; c = mix(c, c * .25 + vec3(1., .97, .90) * uDiscs.y * lt * (.95 - .42 * sea) * (.75 + .25 * z), smoothstep(1., .94, am) * up); }
     c += vec3(.8, .88, 1.) * uDiscs.z * exp(-acos(clamp(dot(d, uMoonD), -1., 1.)) * 14.) * up; }
+  if (uBow > .01){ float a = acos(clamp(-sd, -1., 1.)) * 57.29578, x = (a - 40.5) / 2., y = (53.4 - a) / 3.2; vec3 s1 = max(vec3(0.), 1. - abs(x - vec3(.86, .52, .20)) * vec3(3.4, 3.2, 3.6)), s2 = max(vec3(0.), 1. - abs(y - vec3(.86, .52, .20)) * vec3(3.4, 3.2, 3.6)); c += uSunCol * uBow * smoothstep(-.01, .10, d.y) * (s1 * .055 + s2 * .017 + .010 * smoothstep(40.5, 39., a)); }
   c = withClouds(c, d); c += uFlash * vec3(.30, .34, .48) * (.4 + .6 * vnoise(d.xz * 3. + uT)); gl_FragColor = vec4(out8(c), 1.); }` }));
   skyMesh.frustumCulled = false; skyMesh.renderOrder = 900; scene.add(skyMesh); BL.skyStep(0);
 };
