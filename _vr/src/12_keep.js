@@ -6,7 +6,7 @@
    joins. When something still changes, or the sun's picture moves on with the player, the kept picture is made anew beside the old one,
    a third of it in each frame, so that no single frame has to pay for all of it. For a PC, and for games that ask for it
    (keepShade). ?keep=0 turns it off. */
-const keep = VR.keep = { on: true, sc: null, light: null, rec: new Map(), rt: [null, null], snap: null, job: null, redo: false, at: 0, view: null, jobs: 0 };
+const keep = VR.keep = { on: true, sc: null, light: null, rec: new Map(), all: [], rt: [null, null], snap: null, job: null, redo: false, at: 0, view: null, jobs: 0 };
 const KEEP_PARTS = 3; VR.startKeep = () => { keep.on = VR.q.get('keep') !== '0'; };
 const keepSees = (o, sc, c) => { if (!o.visible || !o.layers.test(c.layers)) return false; for (let p = o.parent; p; p = p.parent) { if (p === sc) return true; if (!p.visible) return false; } return false; };
 /* has this one changed since the last picture? */
@@ -18,9 +18,9 @@ const keepSame = (q, o, sc, c) => {
 /* everybody who throws a shadow. The kept picture is drawn from stand-ins without children, so that nobody brings his arms and legs along */
 const keepGather = (sc, c) => {
   const seenNow = new Set(); sc.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || Array.isArray(o.material)) return; const q = keep.rec.get(o); if (!q && !o.castShadow) return; seenNow.add(o); if (!q) { const w = { m: new Float64Array(15), v: false, a: -1, n: -1, g: null, b: 0, heat: 0, calm: 0, still: false, join: false, ghost: Object.create(o, { children: { value: [] }, castShadow: { value: true, writable: true } }) }; keepSame(w, o, sc, c); keep.rec.set(o, w); } });
-  for (const [o, q] of keep.rec) if (!seenNow.has(o)) { if (q.still) { o.castShadow = true; keep.redo = true; } keep.rec.delete(o); }
+  for (const [o, q] of keep.rec) if (!seenNow.has(o)) { if (q.still) { o.castShadow = true; keep.redo = true; } keep.rec.delete(o); } keep.all = [...keep.rec];
 };
-const keepDrop = () => { for (const [o, q] of keep.rec) if (q.still) o.castShadow = true; keep.rec.clear(); keep.snap = keep.job = keep.view = null; keep.redo = false; keep.sc = keep.light = null; };
+const keepDrop = () => { for (const [o, q] of keep.rec) if (q.still) o.castShadow = true; keep.rec.clear(); keep.all = []; keep.snap = keep.job = keep.view = null; keep.redo = false; keep.sc = keep.light = null; };
 const keepMap = (i, w, h) => { let t = keep.rt[i]; if (t && t.width === w) return t; if (t) t.dispose(); const d = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.NearestFilter; return keep.rt[i] = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d }); };
 /* where the sun and its picture stand, as one short number after the other */
 const keepAt = l => { const a = l.matrixWorld.elements, b = l.target.matrixWorld.elements, p = l.shadow.camera.projectionMatrix.elements; return [a[12], a[13], a[14], b[12], b[13], b[14], p[0], p[5], p[10], p[14]]; };
@@ -32,9 +32,9 @@ VR.keepDraw = (draw, lights, sc, c) => {
   if (!can) { if (K.sc && !VR.thin && sm.needsUpdate) keepDrop(); draw(lights, sc, c); return; }
   const s = l.shadow, main = s.map, n = VR.frameN; if (K.sc !== sc || K.light !== l) { keepDrop(); K.sc = sc; K.light = l; K.at = n + 26; keepGather(sc, c); } else if (n % 60 === 0) keepGather(sc, c);
   if (!s.vrOwn) { s.vrOwn = 1; const um = s.updateMatrices; s.updateMatrices = function (q, i) { return um.call(this, keep.view && q === keep.light ? keep.view : q, i); }; }
-  /* who moved, who has come to rest */
-  let ready = 0; for (const [o, q] of K.rec) { const same = keepSame(q, o, sc, c); q.heat = q.heat * .96 + (same ? 0 : 1); if (q.still) { if (!same) { K.redo = true; if (q.heat > 2.7) { q.still = false; o.castShadow = true; } } } else if (!same) { q.calm = 0; q.join = false; } else if (++q.calm > 24 && q.heat < .4 && q.v && !q.join) ready++; }
-  if (ready && n >= K.at) { K.at = n + 72; K.redo = true; for (const q of K.rec.values()) if (!q.still && q.calm > 24 && q.heat < .4 && q.v) q.join = true; }
+  /* who moved, who has come to rest: a third of them is asked in each picture */
+  const A = K.all; for (let i = n % 3; i < A.length; i += 3) { const o = A[i][0], q = A[i][1], same = keepSame(q, o, sc, c); q.heat = q.heat * .885 + (same ? 0 : 1); if (q.still) { if (!same) { K.redo = true; if (q.heat > 1.7) { q.still = false; o.castShadow = true; } } } else if (!same) { q.calm = 0; q.join = false; } else q.calm++; }
+  if (n >= K.at && n % 3 === 0) { let some = false; for (let i = 0; i < A.length; i++) { const q = A[i][1]; if (!q.still && !q.join && q.v && q.calm > 8 && q.heat < .4) q.join = some = true; } if (some) { K.at = n + 72; K.redo = true; } }
   /* a new picture of the still ones? */
   const here = keepAt(l);
   if (!K.job && (K.redo || (K.snap && !keepNear(here, K.snap.at)))) {
