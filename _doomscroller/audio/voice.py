@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """The voices: who speaks, how to ask for it, and how a take becomes finished lines.
 
-  voice.py sheet [6 1 ...]     what is still to be recorded: one prompt per group and its cost (ElevenLabs, eleven_v4)
+  voice.py sheet [6 1 ...]     what is still to be recorded: the calls to make, in this order, and their cost (ElevenLabs, eleven_v4)
   voice.py check               lines without a take, or whose words changed after they were recorded
   voice.py cut [6 1 ...]       cut the takes, finish every line, write out/vo_epN.mp3 and voice.json
 
 Takes live outside the repo in RAW: NAME.mp3 beside NAME.json {voice_id, prompt, words: [{text, start, end}]}. The words come
-with the finished generation (creative_get_flow_run_status, media[].words); takes over a minute come without them, so keep a
-call under 20 lines. One paragraph of a prompt is one line of the game and is found again by its words, so a changed line simply
-has no take until it is recorded. The newest take of a line wins unless TUNE names another. A new number in the text needs its
-spoken form in NUMBERS. The first line of a call tends to be a whisper: put one there that may be.
+with the finished generation (creative_get_flow_run_status, media[].words); takes over a minute come without them, so a call has
+at most MOST lines and LONG letters. One paragraph of a prompt is one line of the game and is found again by its words, so the order
+in a call is free and a changed line simply has no take until it is recorded. The newest take of a line wins unless TUNE names
+another. A new number in the text needs its spoken form in NUMBERS, a new episode its true line in SOFT. The first line or two of a
+call tend to be a whisper: name some that may be one in HUSH. Directions are paid for by the letter, like the words, so ask for the
+sheet of several episodes at once: they share their calls.
 build_audio.py calls build(), which reads voice.json: `build_audio.py voices manifest` puts the timings into the game.
 """
 import json
@@ -38,7 +40,11 @@ CAST = {                                                     # ElevenLabs voice 
 }
 # Directions that worked. "whisper", "hushed", "mutter" and "tired" lose the voice altogether, "alarmed" makes him shout.
 DIRECT = {"dry": "[raspy, deadpan]", "crawl": "[raspy movie trailer voice]", "soft": "[raspy, soft]", "MOM": "[warm, sleepy, gently calling]", "DOOR": "[warmly] [slowly]", "MARMOT": "[flat]"}
-SOFT = ["never have to", "long enough. it changes", "outlive my name", "obituaries said six", "never for us", "the guards do"]      # the true and chilling one of each episode
+SOFT = ["never have to", "long enough. it changes", "outlive my name", "obituaries said six", "never for us", "the guards do",
+        "you hear it stop", "people pick the nice one", "so i scroll"]      # the true and quiet one of each episode
+HUSH = ["leave the music on", "wet floor", "all they ever asked", "every exit is", "nice tape", "do i knock", "good night, you two",
+        "being followed", "this is nobody", "mentioned infinity"]                # these may come out as a whisper
+MOST, LONG = 20, 700                                         # lines and letters in one call
 
 # ---- what is said ------------------------------------------------------------
 LINES_JS = r"""
@@ -60,10 +66,13 @@ for (const e of PACKS) {
 console.log(JSON.stringify(out));
 """
 NUMBERS = [(r"\$2,000", "two thousand dollars"), (r"95%", "ninety-five percent"), (r"6,208", "six thousand, two hundred eight"), (r"\b612\b", "six hundred twelve"),
-           (r"\b1997\b", "nineteen ninety-seven"), (r"3:07", "three oh seven"), (r"\b3 a\.m\.", "three a.m."), (r"\b31\b", "thirty-one"), (r"\b32\b", "thirty-two"), (r"\b80\b", "eighty")]
+           (r"\b1997\b", "nineteen ninety-seven"), (r"3:07", "three oh seven"), (r"\b3 a\.m\.", "three a.m."), (r"\b31\b", "thirty-one"), (r"\b32\b", "thirty-two"), (r"\b80\b", "eighty"),
+           (r"\b700\b", "seven hundred"), (r"\b122\b", "one hundred twenty-two"), (r"\b50\b", "fifty"), (r"\b4\.2\b", "four point two"), (r"\b1960\b", "nineteen sixty"),
+           (r"\b2026\b", "twenty twenty-six"), (r"\b13th\b", "thirteenth"), (r"\b13\b", "thirteen"), (r"\b3:54 p\.m\.", "three fifty-four p.m.,"), (r"\b3:54\b", "three fifty-four")]
 NAMES = "NASA Mom Tuesday I AI Iowa Russian England Siberia"
 # The word he leans on, where a plain reading would lean on another one.
-STRESS = ["MY job", "there IS a reason", "to WHO?", "the OTHER three", "on the IN.", "is no THEY", "become THEY", "Who CHECKED"]
+STRESS = ["MY job", "there IS a reason", "to WHO?", "the OTHER three", "on the IN.", "is no THEY", "become THEY", "Who CHECKED",
+          "kept this FROM me", "kept it FOR you", "lied FOR me. Or TO me"]
 
 
 def spoken(text):
@@ -406,22 +415,43 @@ def cut(eps):
     STATE.write_text(json.dumps(s, indent=1) + "\n")
 
 
+def calls(lines, soft):
+    """Lines [(id, text)] over as few calls as fit, all about as long. Those that may be whispered open them, the soft ones end the first."""
+    def size(l):
+        return sum(len(t) + 2 for _, t in l)
+    n = max(1, -(-len(lines + soft) // MOST), -(-size(lines + soft) // LONG))
+    may = [x for x in lines if any(h in x[1].lower() for h in HUSH)] or [x for x in lines if x[0][0] == "l"][:n]
+    out = [may[i * len(may) // n:(i + 1) * len(may) // n] for i in range(n)]
+    c, share = 0, size(lines + soft) / n
+    room = share - size(out[0] + soft)
+    for x in lines:
+        if x not in may:
+            if c + 1 < n and room < len(x[1]) / 2:
+                c += 1
+                room += share - size(out[c])
+            out[c].append(x)
+            room -= size([x])
+    return [(p, [] if i else soft) for i, p in enumerate(out)]
+
+
 def sheet(eps):
-    """What is still to be recorded, grouped by speaker and mood. A direction holds until the next one, so each is paid for once."""
-    got, src, total = takes(), script(), 0
+    """What is still to be recorded, grouped by speaker and mood. A direction holds until the next one, so each is paid for once a call.
+    Of every episode the story screens come first and the thoughts of the levels last: those may be left out when credits run short."""
+    got, src, mood, total = takes(), script(), {}, 0
     for ep in eps or src:
-        todo = [x for x in src[ep] if (CAST.get(x["who"], ("",))[0], key(spoken(x["text"]))) not in got]
-        mood = {}
-        for x in todo:
+        for x in src[ep]:
             t = spoken(x["text"])
-            m = x["who"] if x["who"] != "HIM" else "crawl" if x["face"] == "crawl" else "soft" if x["text"].startswith("...") or any(k in t.lower() for k in SOFT) else "dry"
-            mood.setdefault(m, []).append(t)
-        for call in (("dry", "soft"), ("crawl",), ("MOM",), ("DOOR",), ("MARMOT",)):
-            text = "\n\n".join(DIRECT[m] + " " + "\n\n".join(mood[m]) for m in call if m in mood)
-            if text:
-                total += len(text) / 2
-                print(f"---- {ep} {'+'.join(m for m in call if m in mood)}: {sum(len(mood.get(m, [])) for m in call)} lines, {len(text) / 2:.0f} credits\n{text}\n")
-    print(f"{total:.0f} credits in all")
+            if (CAST.get(x["who"], ("",))[0], key(t)) not in got:
+                m = x["who"] if x["who"] != "HIM" else "crawl" if x["face"] == "crawl" else "soft" if x["text"].startswith("...") or any(k in t.lower() for k in SOFT) else "dry"
+                mood.setdefault(m, {}).setdefault(ep, []).append((x["id"], t))
+    for m in ("dry", "crawl", "MOM", "DOOR", "MARMOT"):
+        lines = [x for l in mood.get(m, {}).values() for x in sorted(l, key=lambda x: x[0][0] == "l")]
+        soft = [x for l in mood.get("soft", {}).values() for x in l] if m == "dry" else []
+        for p, q in calls(lines, soft) if lines or soft else []:
+            text = "\n\n".join(DIRECT[d] + " " + "\n\n".join(t for _, t in l) for d, l in ((m, p), ("soft", q)) if l)
+            total += len(text) / 2
+            print(f"---- {m}: {len(p) + len(q)} lines, {len(text)} letters, {len(text) / 2:.1f} credits\n{text}\n")
+    print(f"{total:.1f} credits in all")
 
 
 def check():

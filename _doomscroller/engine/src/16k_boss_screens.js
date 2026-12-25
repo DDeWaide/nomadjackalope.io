@@ -300,6 +300,7 @@ function scrPaint(sc, V, i, t) {
     fuzz = Math.max(fuzz, 0.06);
   }
   if (fuzz > 0.01) { const n = (REDUCED ? 0 : Math.floor(t * 30)) + i * 7; g.globalAlpha = Math.min(1, fuzz); g.globalCompositeOperation = fuzz > 0.5 ? 'source-over' : 'screen'; g.drawImage(scrFuzz(), Math.floor(hash01(n) * 170), Math.floor(hash01(n + 50) * 72), w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+  g.drawImage(scrGlass(w, h), 0, 0);
 }
 
 // ---- the wall -------------------------------------------------------------------------------------------------------------
@@ -322,6 +323,7 @@ function scrPeel(g, i, x, y, k) {
 }
 function drawScrWall(g, ox, oy, t) {
   const V = scrView(), sc = G.scene;
+  if (V && V.push >= 1) return;                                    // the picture is all there is by now
   if (V && V.gloom > 0.01) { g.globalAlpha = 0.62 * V.gloom; R(g, 0, 0, W, H, '#05040c'); g.globalAlpha = 1; }          // every screen that goes dark takes a little light out of the room
   const led = Assets.meta('arena_eyes') && Assets.meta('arena_eyes').standby;
   for (let i = 0; i < 9; i++) {
@@ -332,10 +334,12 @@ function drawScrWall(g, ox, oy, t) {
       const v = on < 0.5 ? 1 : Math.max(2, Math.round(h * ease((on - 0.5) * 2))), u = on < 0.5 ? Math.max(2, Math.round(w * on * 2)) : w, px = x + ((w - u) >> 1), py = y + ((h - v) >> 1);
       R(g, x, y, w, h, '#050409');
       if (on < 0.5) R(g, px, py, u, 2, '#f4f0ff');
-      else { g.drawImage(V.c[i], 0, 0, w, h, px, py, u, v); if (on < 1) { g.globalAlpha = 1 - on; R(g, px, py, u, v, '#ffffff'); g.globalAlpha = 1; } }
-      const dimmer = eye || V.seen < 0.9 ? 0 : V.blink * 0.55;                    // while one of them looks, the others go quiet
-      if (dimmer > 0.02) { g.globalAlpha = dimmer; R(g, x, y, w, h, '#06040c'); g.globalAlpha = 1; }
-      if (on > 0.98) g.drawImage(scrGlass(w, h), x, y);
+      else {
+        g.globalAlpha = eye || V.seen < 0.9 ? 1 : 1 - V.blink * 0.55;                    // while one of them looks, the others go quiet
+        g.drawImage(V.c[i], 0, 0, w, h, px, py, u, v);
+        if (on < 1) { g.globalAlpha = 1 - on; R(g, px, py, u, v, '#ffffff'); }
+        g.globalAlpha = 1;
+      }
     }
     if (T >= 0) { if (i === scrLast(sc) && V.peel >= 0) scrPeel(g, i, x + w / 2, y + h / 2, V.peel); else scrTape(g, i, x + w / 2, y + h / 2, clamp(T / 0.1, 0, 1)); }
     if (led) R(g, led[i][0] + ox, led[i][1] + oy, 2, 1, T >= 0 && on <= 0 ? (((t * 1.3 + i) | 0) % 4 ? '#3a0c16' : '#ff3b4e') : (eye ? '#ffd35a' : '#7dffa0'));
@@ -377,12 +381,16 @@ function screensUpdate(sc, dt) {
   if (down) screensEnd(sc, V, dt);
   // two pictures a frame are painted again; whichever has an eye in it, always
   for (let n = 0, m = 0; n < 9 && m < (b.state === 'bubbles' ? 3 : 2); n++) { V.turn = (V.turn + 1) % 9; if (V.on[V.turn] > 0.4 && V.lid[V.turn] === 0 && V.turn !== scrLast(sc)) { scrPaint(sc, V, V.turn, t); m++; } }
-  for (let i = 0; i < 9; i++) if (V.lid[i] > 0 || (wake === i)) scrPaint(sc, V, i, t);
+  for (let i = 0, one = -1; i < 9; i++) {                          // when they all look at him it is one eye, copied
+    if (!(V.lid[i] > 0 || wake === i)) continue;
+    if (one >= 0 && b.state === 'calm' && Math.abs(V.lid[i] - V.lid[one]) < 0.04) { const g = V.c[i].getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(V.c[one], 0, 0); } else { scrPaint(sc, V, i, t); one = i; }
+  }
 }
 const SCR_ORDER_ON = [0, 1, 2, 5, 8, 7, 6, 3, 4];                 // round the wall, the middle one last
 
 // ---- what it does to the senses ----------------------------------------------------------------------------------------------
-function scrMid(i) { const q = SCR[i].px; return [q[0] + q[2] / 2, q[1] + q[3] / 2]; }
+const SCR_AT = SCR.map((q) => [q.px[0] + q.px[2] / 2, q.px[1] + q.px[3] / 2]);
+function scrMid(i) { return SCR_AT[i]; }
 function screensOn(sc, e) {
   const V = sc.D || (sc.D = newScreensView()), k = e[0], x = e[1] * S, y = e[2] * S, q = e[3], b = sc.st.boss, pan = clamp((x - 240) / 300, -0.7, 0.7);
   switch (k) {
@@ -398,12 +406,14 @@ function screensOn(sc, e) {
     case 'charge': descSfx(['vent_warn'], { vol: 1.1 }); return true;
     case 'zap':
       descSfx(['zap', 'vent_arc'], { vol: 1.2 }); kick(6, 0.25); flash('#bfe9ff', 0.2, 0.12);
-      for (let c = 0; c < 3; c++) if (q & (1 << c)) for (let i = 0; i < 4; i++) fx('spark', (c + 0.14 + i * 0.24) * 160, 255, { n: 5, col: ['#ffffff', '#9fe4ff', '#5fb0ff'], pow: 1.1 });
+      for (let c = 0; c < 3; c++) if (q & (1 << c)) for (let i = 0; i < 4; i++) { fx('spark', (c + 0.14 + i * 0.24) * 160, 255, { n: 5, col: ['#ffffff', '#9fe4ff', '#5fb0ff'], pow: 1.1 }); if (i < 3) V.fuzz[c + i * 3] = 0.8; }          // the column that pays for it loses its picture
       return true;
     case 'phase':
       sfx('alarm'); Post.glitch(0.7, 0.4); kick(6, 0.5); flash('#ff2a3f', 0.25, 0.4); for (let i = 0; i < 9; i++) if (V.tape[i] < 0) V.fuzz[i] = 1;
       Post.set({ bloom: 0.38 + 0.04 * q, sat: 1.05 + 0.04 * q }); return true;
     case 'hurt': V.ouch = 0; if (q && q.by === 'beam') { V.seen = 0; descSfx(['seen', 'shutter'], { vol: 1.1 }); flash('#ffffff', 0.4, 0.14); } return false;
+    case 'die': for (let i = 0; i < 9; i++) V.fuzz[i] = 1; return false;
+    case 'deflect': return true;                                   // a second roll that came along with the first
     case 'bosshit': return true;                                   // 'taped' follows at once, and it is louder
     case 'taped': {
       V.tape[q] = 0; V.fuzz[q] = 0.8; sc.due = 0.55; sc.msg = null;
@@ -436,7 +446,7 @@ function screensOn(sc, e) {
 // ---- light ---------------------------------------------------------------------------------------------------------------------
 function screensLight(st, cam, sc) {
   const V = sc.D, b = st.boss;
-  if (!V) return;
+  if (!V || V.push >= 1) return;
   for (let c = 0; c < 3; c++) {                                    // each column lights the floor in front of it
     let n = 0; for (let r = 0; r < 3; r++) n += V.on[c + r * 3] * (0.3 + 0.2 * r);
     if (n > 0) Light.point(SCR[c].x * S, 214, 150, SCR_COOL, 0.42 * n * (1 - 0.45 * V.blink));
@@ -469,8 +479,8 @@ function scrArc(g, x0, y0, x1, y1, n, amp, seed) {                 // one bolt, 
 }
 function screensGlow(g, st, cam, sc) {
   const V = sc.D, b = st.boss, t = G.t;
-  if (!V) return;
-  for (let i = 0; i < 9; i++) { const m = scrMid(i); if (V.lid[i] > 0.05) glow(g, m[0], m[1], 92, V.red > 0.5 && b.state !== 'dizzy' ? '#ff4a4a' : '#ffb347', 0.36 * V.lid[i]); else if (V.on[i] > 0.9 && V.tape[i] < 0) glow(g, m[0], m[1], 66, '#8f7bff', 0.1 * (1 - V.blink)); }
+  if (!V || V.push >= 1) return;
+  for (let i = 0; i < 9; i++) { const m = scrMid(i); if (V.lid[i] > 0.05) glow(g, m[0], m[1], 92, V.red > 0.5 && b.state !== 'dizzy' ? '#ff4a4a' : '#ffb347', 0.36 * V.lid[i]); }
   if (V.sleep > 0 && V.push < 0.5) { const m = scrMid(b.last); glow(g, m[0], m[1], 110, '#7f98ff', 0.3 * V.sleep); lightBeam(g, m[0], m[1] + 10, Math.PI / 2, 220, 0.42, '#8fa6ff', 0.16 * V.sleep); }          // the only light left falls on him
   for (let i = 0; i < st.shots.length; i++) if (st.shots[i].type === 'bubble') scrPlate(g, st.shots[i], t, V.red > 0.4);
   if (b.state === 'aim' || b.state === 'dizzy') scrBeam(g, V, b, t);
@@ -547,7 +557,7 @@ function screensEnd(sc, V, dt) {
     if (s !== V.tick) { V.tick = s; sfx('tick', { vol: 0.3, rate: 0.6 }); }
     if (c !== V.air) { V.air = c; descSfx(['breath', 'whoosh'], { vol: c ? 0.2 : 0.3, rate: c ? 0.33 : 0.42 }); }
   }
-  scrPaintSleep(sc, V, i, G.t);
+  if (V.push === 0) scrPaintSleep(sc, V, i, G.t);
 }
 const SCR_BREATH = 4.4;                                            // seconds for one breath
 function scrPaintSleep(sc, V, i, t) {
@@ -557,17 +567,21 @@ function scrPaintSleep(sc, V, i, t) {
   const n = REDUCED ? 3 : Math.floor(t * 30), f = V.fuzz[i]; if (f > 0.02) { g.globalAlpha = f; g.drawImage(scrFuzz(), Math.floor(hash01(n) * 170), Math.floor(hash01(n + 50) * 72), w, h, 0, 0, w, h); g.globalAlpha = 1; }
 }
 // The picture itself, at any size. The quilt lies on a layer of its own and rises with his chest, a column at a time.
-let SCR_BED = null;
+let SCR_BED = null, SCR_BED_AT = '';
 function drawAsleep(g, w, h, t) {
   const n = 'reveal_asleep', im = Assets.img(n), m = Assets.meta(n);
   if (!im || !m) { R(g, 0, 0, w, h, '#16203c'); R(g, 0, h * 0.55, w, h * 0.45, '#2c3a66'); R(g, w * 0.2, h * 0.32, w * 0.3, h * 0.28, '#7f8fc0'); R(g, w * 0.78, h * 0.36, w * 0.14, h * 0.12, '#ff3b4e'); return; }
   if (!SCR_BED) { SCR_BED = makeCanvas(W, H); SCR_BED.getContext('2d').imageSmoothingEnabled = false; }
   const q = SCR_BED.getContext('2d'), P = m.parts, A = m.at, c = mod(t / SCR_BREATH, 1), air = c < 0.42 ? ease(c / 0.42) : 1 - ease((c - 0.42) / 0.5), Q = P.quilt, k = air > 0.72 ? 0 : (air > 0.3 ? 1 : 2);          // in, and a longer way out
-  q.drawImage(im, 0, 0, W, H, 0, 0, W, H);
+  const key = Math.round(air * 26) + '/' + k + (mod(t, 1) > 0.5 ? '.' : ':');
+  if (key === SCR_BED_AT) { g.drawImage(SCR_BED, 0, 0, W, H, 0, 0, w, h); return; }
+  SCR_BED_AT = key; q.drawImage(im, 0, 0, W, H, 0, 0, W, H);
   if (k) { const J = P['jaw' + k]; q.drawImage(im, J[0], J[1], J[2], J[3], A.jaw[0], A.jaw[1], J[2], J[3]); }
-  for (let x = 0; x < Q[2]; x += 2) {
-    const up = air * (6.5 * Math.exp(-Math.pow((x - 92) / 58, 2)) + 3 * Math.exp(-Math.pow((x - 192) / 70, 2))), d = Math.round(up);
-    q.drawImage(im, Q[0] + x, Q[1], 2, Q[3], A.quilt[0] + x, A.quilt[1] - d, 2, Q[3] + d);
+  for (let x = 0, a = 0, was = -1; x <= Q[2]; x += 2) {            // columns that rise by the same go together
+    const d = x < Q[2] ? Math.round(air * (6.5 * Math.exp(-Math.pow((x - 92) / 58, 2)) + 3 * Math.exp(-Math.pow((x - 192) / 70, 2)))) : -2;
+    if (d === was) continue;
+    if (was >= 0) q.drawImage(im, Q[0] + a, Q[1], x - a, Q[3], A.quilt[0] + a, A.quilt[1] - was, x - a, Q[3] + was);
+    a = x; was = d;
   }
   if (mod(t, 1) > 0.5) { const C = A.colon; R(q, C[0], C[1], C[2], C[3], '#1a0609'); }
   g.drawImage(SCR_BED, 0, 0, W, H, 0, 0, w, h);
@@ -578,9 +592,9 @@ function drawScrFront(g) {
   if (!V || !(V.push > 0)) return;
   const b = sc.st.boss, q = SCR[b.last < 0 ? 4 : b.last].px, z = V.push, e = z * z * (3 - 2 * z), mx = q[0] + q[2] / 2, my = q[1] + q[3] / 2, k = Math.exp(Math.log(H / q[3]) * e), cx = lerp(mx, W / 2, e), cy = lerp(my, H / 2, e);
   if (!SCR_TMP) SCR_TMP = makeCanvas(W, H);
-  const c = SCR_TMP.getContext('2d'); c.globalCompositeOperation = 'copy'; c.drawImage(G.buf, 0, 0);
+  if (z < 1) { const c = SCR_TMP.getContext('2d'); c.globalCompositeOperation = 'copy'; c.drawImage(G.buf, 0, 0); }
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
-  g.drawImage(SCR_TMP, cx - mx * k, cy - my * k, W * k, H * k);
+  if (z < 1) g.drawImage(SCR_TMP, cx - mx * k, cy - my * k, W * k, H * k);
   const w = q[2] * k, h = q[3] * k; g.beginPath(); g.rect(cx - w / 2, cy - h / 2, w, h); g.clip();
   g.translate(cx - w / 2, cy - h / 2); drawAsleep(g, w, h, G.t);
   if (!REDUCED) { g.globalAlpha = 0.05; R(g, 0, mod(G.t * 60, h + 60) - 40, w, 40, '#cfd8ff'); g.globalAlpha = 1; }

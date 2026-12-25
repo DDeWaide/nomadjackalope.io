@@ -670,7 +670,7 @@ RULES.thaw.view = {
   hud(g, lv, st, cam, t, sc) {                                           // for a second the picture tube itself frosts over at the corners
     const V = sc.thaw, L = THAW_TEX && THAW_TEX.lens;
     if (!V || V.lens <= 0 || REDUCED) return;
-    for (let i = 0; i < 4; i++) { g.save(); g.globalAlpha = (i & 2 ? 0.7 : 0.3) * Math.min(1, V.lens * 1.5); g.translate(i & 1 ? W : 0, i & 2 ? H : 0); g.scale(i & 1 ? -1 : 1, i & 2 ? -1 : 1); g.drawImage(L, 0, 0); g.restore(); }
+    for (let i = 0; i < 4; i++) { g.save(); g.globalAlpha = (i & 2 ? 0.52 : 0.28) * Math.min(1, V.lens * 1.5); g.translate(i & 1 ? W : 0, i & 2 ? H : 0); g.scale(i & 1 ? -1 : 1, i & 2 ? -1 : 1); g.drawImage(L, 0, 0); g.restore(); }
     g.globalAlpha = 1;
   },
 };

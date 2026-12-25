@@ -12,7 +12,11 @@ Other programs still make the cpu time drift, so the yardstick, episode 2 level 
 and only the two numbers from the same minute are compared. A level fails when its average or its worst stretch costs over
 20 percent more than the yardstick's.
 
-Usage: test_speed.py <build dir> [--eps 7,8,9] [--levels 1,3] [--ref 2.2] [--passes 3] [--rank] [--save FILE]
+With --hitches it looks for single long frames instead: things made on first use, like the texture of the first ice. The page
+is loaded afresh, the whole run is played and every frame timed, twice, and the shorter time of the two counts. Printed are the
+time a level needs to put itself together and every frame of over 25 ms (four times as much on a slow phone).
+
+Usage: test_speed.py <build dir> [--eps 7,8,9] [--levels 1,3] [--ref 2.2] [--passes 3] [--rank] [--save FILE] [--hitches]
        --rank  first measures all old levels once and says which one is the heaviest (it was 2.2 on Dec 24, 2026)
 Ends with FAILS: n.
 """
@@ -35,6 +39,7 @@ ap.add_argument("--levels", default="")
 ap.add_argument("--ref", default="2.2")
 ap.add_argument("--passes", type=int, default=3)
 ap.add_argument("--rank", action="store_true")
+ap.add_argument("--hitches", action="store_true")
 ap.add_argument("--save", default="")
 A = ap.parse_args()
 OLD, PARTS, SPAN = (1, 2, 3, 4, 5, 6), 12, 24
@@ -67,6 +72,21 @@ def random_keys(seed, n):
         k = (1 if a % 10 < 3 else (2 if a % 10 < 7 else 0)) | (4 if a // 10 % 5 == 0 else 0) | (8 if a // 100 % 9 == 0 else 0)
         out += ["%x" % k] * (6 + a // 1000 % 22)
     return "".join(out[:n])
+
+
+# the whole run, every frame drawn and timed; what happened in it is written down by the events of the simulation
+ALL = """() => { const D = window.__ds, G = D.G, R = window.__rp, sc = R.sc, h = G.held, out = [], ev = {}; let f = 0;
+  if (sc.onEvent) { const on = sc.onEvent; sc.onEvent = function (e) { if (e[0] !== 'step' && e[0] !== 'jump' && e[0] !== 'score' && e[0] !== 'land') (ev[f] = ev[f] || []).push(e[0]); return on.call(this, e); }; }
+  const go = () => { const a = performance.now(); D.tick(1 / 60); if (G.scene === sc) D.render(); out.push(+(performance.now() - a).toFixed(1)); f++; };
+  for (let n = 0; n < R.keys.length + 60 * 11 && G.scene === sc; n++) {
+    const over = n >= R.keys.length || (sc.st && sc.st.done), k = over ? 0 : parseInt(R.keys[n], 16), was = R.sim ? sc.st.t : 0;
+    for (let q = 0; q < 400 && G.scene === sc; q++) {
+      if (sc.card) { h.l = h.r = h.j = h.t = false; if (sc.card.t > 0.75) G.queued.start = true; go(); continue; }
+      h.l = !!(k & 1); h.r = !!(k & 2); h.j = !!(k & 4); h.t = !!(k & 8); go();
+      if (!R.sim || over || sc.st.t !== was) break;
+    }
+  }
+  h.l = h.r = h.j = h.t = false; return { f: out, ev: ev }; }"""
 
 
 class Level:
@@ -139,6 +159,28 @@ with sync_playwright() as pw:
     cdp.send("Performance.enable", {"timeDomain": "threadTicks"})
     r = tuple(int(x) for x in A.ref.split("."))
     ref = (r[0], r[1] - 1)
+    if A.hitches:
+        for ep, i in [ref] + [k for k in want if k != ref]:
+            q, runs, build = Level(ep, i, find[(ep, i)]), [], []
+            for _ in range(2 if q.keys else 0):
+                g.page.reload(wait_until="load")
+                g.page.wait_for_function("() => window.__ds", timeout=20000)
+                g.js(START, [ep, i, q.keys])
+                g.loaded()
+                t0 = work()
+                g.js(BUILD)
+                build.append(work() - t0)
+                runs.append(g.js(ALL))
+            if not runs:
+                continue
+            n = min(len(x["f"]) for x in runs)
+            t = [min(x["f"][k] for x in runs) for k in range(n)]
+            long = [(k, t[k]) for k in range(n) if t[k] > 25]
+            print("  ep%d level %d %-8s %-22s put together in %4.0f ms, %d frames, %d of them long%s" % (ep, i + 1, q.mode, q.name, min(build), n, len(long),
+                  "".join("\n      %5.1f s: %3.0f ms %s" % (k / 60, ms, ", ".join(sum((runs[0]["ev"].get(str(j), []) for j in range(k - 1, k + 1)), []))) for k, ms in long[:14])), flush=True)
+            if long and ep not in OLD:
+                fails.append("ep%d level %d (%s) stutters %d times, at worst %.0f ms" % (ep, i + 1, q.name, len(long), max(ms for _, ms in long)))
+        want = []
     if A.rank:
         old = [Level(ep, i, find[(ep, i)]) for ep, i in sorted(find) if ep in OLD]
         for q in old * 2:

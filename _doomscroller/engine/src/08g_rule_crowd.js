@@ -10,7 +10,7 @@
 // are not on it. That is what makes them come by the shortest way.
 //   events   heads n (it doubled, 2^n now), jerk k (4 = the last), himself, reads (one of them caught a printout)
 // ---------------------------------------------------------------------------
-const CROWD = { every: 10, col: 4, ring: 128, jerks: 4, touch: 0.078, back: 1.6, wind: 3.2, belt: 38, read: 1.5, draw: 13 };
+const CROWD = { every: 10, col: 4, ring: 128, jerks: 4, back: 1.6, wind: 3.2, belt: 38, read: 1.5, draw: 13 };
 // Places in the array: S where the first one is and HEAD where he is, both in seconds along the way; C0 and C1 the ends of the way
 // in columns; EL since the last column; PX, PY him one step ago; BEAT until the next jerk; GO what is left of a jerk; BACK and READ
 // timers; MODE 0 nobody, 1 playing, 2 standing, 3 winding back; X, Y the first one; K his column; GAP, LAG and what they were made
@@ -20,6 +20,7 @@ const CW_AIR = 1000;                                          // added to a heig
 function crowdSlot(c) { return CW_WAY + ((c & (CROWD.ring - 1)) << 1); }
 function crowdY(q, c) { const y = q[crowdSlot(c)]; return y > CW_AIR / 2 ? y - CW_AIR : y; }
 function crowdT(q, c) { return q[crowdSlot(c) + 1]; }
+function crowdNear(q) { return clamp(1 - (q[CW_HEAD] - q[CW_S] - 2 * q[CW_NOM]) / (q[CW_LAG] - 2 * q[CW_NOM]), 0, 1); }       // 0 = as far away as at a run, 1 = he has him: two columns are arm's length
 function crowdDoubled(t) { return Math.max(0, Math.floor(t / CROWD.every + 1e-6)); }
 
 // A new tape: flat ground to his left, him at its end.
@@ -123,8 +124,9 @@ RULES.crowd = {
       if (!runs && got > 0) q[CW_S] += got;                    // a moving walkway carries all of them
       if (q[CW_GO] > 0) { const d = Math.min(q[CW_GO], dt * 1.15); q[CW_S] += d; q[CW_GO] -= d; }
       if (!runs && p.inv <= 0 && p.stun <= 0 && (q[CW_BEAT] -= dt) <= 0) {      // he does not get on: closer
-        q[CW_BEAT] += beat; q[CW_GO] += (lag - CROWD.touch) / CROWD.jerks;
-        emit(st, 'jerk', q[CW_X], q[CW_Y], Math.round(CROWD.jerks * (1 - (q[CW_HEAD] - q[CW_S] - q[CW_GO] - CROWD.touch) / (lag - CROWD.touch))));
+        const step = (lag - 2 * q[CW_NOM]) / CROWD.jerks;
+        q[CW_BEAT] += beat; q[CW_GO] += step;
+        emit(st, 'jerk', q[CW_X], q[CW_Y], Math.min(CROWD.jerks, Math.round(CROWD.jerks * crowdNear(q) + q[CW_GO] / step)));
       }
     }
     if (q[CW_S] > q[CW_HEAD]) q[CW_S] = q[CW_HEAD];
@@ -174,7 +176,7 @@ let CROWD_L = null;                                         // a layer of their 
 const CROWD_EDGE = ['#86c5ff', '#ff5468'];                  // the light on them: cold while they keep their distance, red as they close in
 // His sheet, five times over: the further back, the colder and darker, down to a mere shape, and each with a thin lit edge. They
 // lie with the other rims (14f_rim.js), which are thrown away when the level is left.
-const CROWD_TONE = [['#1c3a80', 0.34, 0.5], ['#142a62', 0.54, 0.42], ['#0c1a44', 0.68, 0.34], ['#070f2a', 0.8, 0.26], ['#0a1328', 1, 0.2]];      // colour, how much of it, how strong the edge
+const CROWD_TONE = [['#1a3678', 0.42, 0.5], ['#132860', 0.57, 0.42], ['#0c1a44', 0.68, 0.34], ['#070f2a', 0.8, 0.26], ['#0a1328', 1, 0.2]];      // colour, how much of it, how strong the edge
 function crowdSheet(name, k) {
   const key = 'crowd' + name + k;
   if (RIMS[key]) return RIMS[key];
@@ -208,9 +210,9 @@ function crowdPose(q, first, t) {                           // of whoever crowdA
   else { P.anim = 'run'; P.frame = mod(Math.floor(A.x * S / 14.5), 8); }
   return P;
 }
-// Where each of them is in this frame, in screen px, and which picture of the sheet he shows (-1 = not to be seen).
+// Where each of them is in this frame, in screen px, how many seconds behind the first one, and which picture of the sheet he shows (-1 = not to be seen).
 // 0..13 are the ones who are drawn, 16.. the heads in the mass.
-const CROWD_MAX = 40, CROWD_COLS = new Int32Array(CROWD_MAX), CROWD_X = new Int32Array(CROWD_MAX), CROWD_Y = new Int32Array(CROWD_MAX), CROWD_F = new Int32Array(CROWD_MAX);
+const CROWD_MAX = 40, CROWD_COLS = new Int32Array(CROWD_MAX), CROWD_X = new Int32Array(CROWD_MAX), CROWD_Y = new Int32Array(CROWD_MAX), CROWD_F = new Int32Array(CROWD_MAX), CROWD_D = new Float32Array(CROWD_MAX);
 function crowdWhere(scene, st, cam, t) {
   const C = scene.crowd, q = st.x.crowd, n = C.n, name = heroArt(), count = crowdDrawn(n), m = Assets.meta(name), exit = scene.lv.exit ? scene.lv.exit.x : 1e9, mass = CROWD_MASS[Math.min(8, n)];
   C.x0 = 1e9; C.x1 = -1e9; C.y0 = 1e9; C.y1 = -1e9;
@@ -222,7 +224,7 @@ function crowdWhere(scene, st, cam, t) {
     const j = k - 16, s0 = q[CW_S] + C.go - (k < 16 ? crowdPlace(C, k) : 0.1 + j * 0.046 + hash01(j * 7 + 2) * 0.04), s = C.go ? crowdInto(q, s0, n) : s0;
     CROWD_COLS[k] = crowdAt(q, s, CROWD_COLS[k]);
     const x = hx - Math.round((st.p.x - CROWD_AT.x) * S), y = Math.round(CROWD_AT.y * S) - (k < 16 ? crowdRow(k, n) * 3 : 8 + Math.round(hash01(j * 5 + 1) * 12));
-    CROWD_X[k] = x; CROWD_Y[k] = y; CROWD_F[k] = -1;
+    CROWD_X[k] = x; CROWD_Y[k] = y; CROWD_F[k] = -1; CROWD_D[k] = Math.min(q[CW_S] + C.go, q[CW_HEAD]) - s;
     if (x < -44 || CROWD_AT.x > exit || (C.go && s > q[CW_HEAD])) continue;
     const P = crowdPose(q, k === 0, t);
     CROWD_F[k] = animFrame(m, P.anim, P.t, P.frame);
@@ -243,8 +245,8 @@ function crowdPaint(g, scene, st, cam, t) {
   }
   for (let row = 2; row >= 0; row--) for (let i = count - 1; i >= 0; i--) {
     if (crowdRow(i, n) !== row || CROWD_F[i] < 0) continue;
-    const x = CROWD_X[i], y = CROWD_Y[i], light = (n > 1 && C.nT < 0.16 && i >= crowdDrawn(n - 1)) || (C.go && exit - x < 18);        // new, or one step before the door: only light
-    crowdCell(g, light ? Assets.flat(name, '#ffffff') : crowdSheet(name, Math.min(3, (i ? (i < 5 ? 1 : (i < 10 ? 2 : 3)) : 0) + row)), m, i);
+    const x = CROWD_X[i], y = CROWD_Y[i], d = CROWD_D[i], tone = (d < 0.06 ? 0 : (d < 0.36 ? 1 : (d < 0.72 ? 2 : 3))) + row, light = (n > 1 && C.nT < 0.16 && i >= crowdDrawn(n - 1)) || (C.go && exit - x < 18);        // new, or one step before the door: only light
+    crowdCell(g, light ? Assets.flat(name, '#ffffff') : crowdSheet(name, Math.min(3, tone)), m, i);
     if (!i && q[CW_READ] > 0) { R(g, x + 7, y - 39, 9, 11, '#0a0814'); R(g, x + 8, y - 38, 7, 9, '#efe6cf'); for (let k = 0; k < 3; k++) R(g, x + 9, y - 36 + k * 2, 5 - (k & 1), 1, '#8d8468'); }
   }
 }
@@ -295,18 +297,25 @@ function flapDraw(g, q, x, y) {
   if (q.k < 0.5) { const h = Math.max(1, Math.round(m * (1 - q.k * 2))); g.drawImage(a, 0, 0, FLAP_W, m, x, y + m - h, FLAP_W, h); }
   else { const h = Math.max(1, Math.round((FLAP_H - m) * (q.k * 2 - 1))); g.drawImage(b, 0, m, FLAP_W, FLAP_H - m, x, y + m, FLAP_W, h); }
 }
-function crowdBoard(g, C, st, t) {                          // hangs where other levels show the clock: here the heads are the clock
-  const lab = txtW('HEADCOUNT', 'ui', 1), w = lab + 9 + C.cells.length * (FLAP_W + 1) - 1, x = Math.round(W / 2 - w / 2), y = 11, h = FLAP_H, hot = C.jerkT < 0.5 || C.touchT < 1, near = C.heat * 4;
-  R(g, x - 8, y - 5, w + 16, h + 12, '#05060b');
-  R(g, x - 7, y - 4, w + 14, h + 10, hot && ((t * 12) | 0) % 2 ? '#9b1b30' : '#333f54'); R(g, x - 7, y - 4, w + 14, 1, '#6d7f9e'); R(g, x - 6, y - 3, w + 12, h + 8, '#0b0e17');
+const BOARDS = {};
+function boardCase(cells, red, lit) {                       // the case with its label, painted once for every width and state
+  const key = cells + (red ? 'r' : '') + (lit ? 'l' : '');
+  if (BOARDS[key]) return BOARDS[key];
+  const w = txtW('HEADCOUNT', 'ui', 1) + 8 + cells * (FLAP_W + 1), h = FLAP_H, x = 8, y = 11, c = makeCanvas(w + 16, h + 18), g = c.getContext('2d');
+  R(g, 0, y - 5, w + 16, h + 12, '#05060b');
+  R(g, 1, y - 4, w + 14, h + 10, red ? '#9b1b30' : '#333f54'); R(g, 1, y - 4, w + 14, 1, '#6d7f9e'); R(g, 2, y - 3, w + 12, h + 8, '#0b0e17');
   for (let i = 0; i < 2; i++) { const rx = i ? x + w - 9 : x + 8; R(g, rx, 0, 2, y - 4, '#0a0d15'); R(g, rx, 0, 1, y - 4, '#3a465c'); }
-  txt(g, 'HEADCOUNT', x, y + 3, 'ui', C.nT < 0.9 && ((t * 10) | 0) % 2 ? '#ffffff' : AMBER, { sp: 1 });
-  for (let i = 0; i < 4; i++) {                             // four lamps: how many jerks they are nearer already
-    const on = near > i + 0.55, lx = x + i * 11;
-    R(g, lx, y + 17, 8, 4, '#05070d'); R(g, lx + 1, y + 18, 6, 2, on ? (near > 2.6 && ((t * 9) | 0) % 2 ? '#ffffff' : RED) : '#2b2436');
-  }
-  for (let i = 0; i < C.cells.length; i++) flapDraw(g, C.cells[i], x + lab + 9 + i * (FLAP_W + 1), y);
-  R(g, x - 6, y + h + 3, w + 12, 2, '#1c1a22'); if (!st.done) R(g, x - 6, y + h + 3, Math.round((w + 12) * mod(st.t, CROWD.every) / CROWD.every), 2, '#b87a24');
+  txt(g, 'HEADCOUNT', x, y + 3, 'ui', lit ? '#ffffff' : AMBER, { sp: 1 });
+  for (let i = 0; i < 4; i++) { R(g, x + i * 11, y + 17, 8, 4, '#05070d'); R(g, x + i * 11 + 1, y + 18, 6, 2, '#2b2436'); }
+  R(g, 2, y + h + 3, w + 12, 2, '#1c1a22');
+  return (BOARDS[key] = c);
+}
+function crowdBoard(g, C, st, t) {                          // hangs where other levels show the clock: here the heads are the clock
+  const n = C.cells.length, near = C.heat * 4, c = boardCase(n, (C.jerkT < 0.5 || C.touchT < 1) && ((t * 12) | 0) % 2 === 1, C.nT < 0.9 && ((t * 10) | 0) % 2 === 1), x = Math.round(W / 2 - c.width / 2) + 8, y = 11;
+  g.drawImage(c, x - 8, 0);
+  for (let i = 0; i < 4; i++) if (near > i + 0.55) R(g, x + i * 11 + 1, y + 18, 6, 2, near > 2.6 && ((t * 9) | 0) % 2 ? '#ffffff' : RED);          // four lamps: how many jerks they are nearer already
+  for (let i = 0; i < n; i++) flapDraw(g, C.cells[i], x + c.width - 16 - (n - i) * (FLAP_W + 1) + 1, y);
+  if (!st.done) R(g, x - 6, y + FLAP_H + 3, Math.round((c.width - 4) * mod(st.t, CROWD.every) / CROWD.every), 2, '#b87a24');                       // runs full: then it doubles
 }
 
 // ---- the place: what the chunks of 06e_chunks_gate.js put there -----------------------------------------------------
@@ -344,25 +353,31 @@ function gateMaze(V, x0) {
     pts.forEach((q, i) => { if (i % 2) return; const x = Math.round(q[0]); R(g, x - 6, q[1], 13, 2, '#1b2434'); R(g, x - 4, q[1] - 1, 9, 1, '#33425a'); R(g, x - 1, q[2] - 2, 3, q[1] - q[2] + 2, '#2a3548'); R(g, x - 1, q[2] - 2, 1, q[1] - q[2] + 2, '#5f7596'); R(g, x - 2, q[2] - 3, 5, 2, '#6f86a8'); });
   });
 }
-// A moving walkway: ridges, a comb at both ends, amber arrows in the floor that run with it, and behind him the glass with its handrail.
+// A moving walkway: ridges and amber arrows that run with it, a comb at both ends, and behind him the glass with its handrail.
+let GATE_WALK = null;                                       // 156 px of the running floor and 192 px of glass, painted once
+function gateWalkArt() {
+  if (GATE_WALK) return GATE_WALK;
+  const f = makeCanvas(156, 11), g = f.getContext('2d'), r = makeCanvas(192, 40), q = r.getContext('2d');
+  R(g, 0, 0, 156, 11, '#0a0d15'); R(g, 0, 0, 156, 1, '#c9dcff'); R(g, 0, 10, 156, 1, '#39465e');
+  for (let k = 0; k < 26; k++) R(g, k * 6, 2, 2, 7, '#1d2636');
+  for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { R(g, k * 52 + 6 + j * 6 + i, 2 + i, 2, 1, '#ffb347'); R(g, k * 52 + 6 + j * 6 + i, 8 - i, 2, 1, '#ffb347'); }
+  q.globalAlpha = 0.13; R(q, 0, 6, 192, 29, '#9cc4ff'); q.globalAlpha = 0.1;
+  for (let k = 0; k < 2; k++) for (let i = 0; i < 29; i += 2) R(q, k * 96 + 40 - (i >> 1), 6 + i, 9, 2, '#e4f1ff');
+  q.globalAlpha = 1; R(q, 0, 35, 192, 5, '#101725'); R(q, 0, 35, 192, 1, '#4a5c7c');
+  for (let k = 0; k < 3; k++) R(q, k * 64, 6, 1, 29, '#4a5c7c');
+  R(q, 0, 0, 192, 6, '#05070c'); R(q, 0, 0, 192, 1, '#56678a');
+  return (GATE_WALK = { floor: f, rail: r });
+}
+function gateRibbon(g, im, a, b, from, y) {                 // im again and again from a to b; from: where on the screen its first pixel lies
+  for (let x = a; x < b;) { const sx = mod(x - from, im.width), w = Math.min(im.width - sx, b - x); g.drawImage(im, sx, 0, w, im.height, x, y, w, im.height); x += w; }
+}
 function gateWalk(g, q, cam, t) {
-  const x = q[1] * TPX - cam, w = (q[2] - q[1]) * TPX, a = Math.max(-8, x), b = Math.min(W + 8, x + w), s = REDUCED ? 0 : t * CROWD.belt * S, y = GROUND_Y;
+  const x = q[1] * TPX - cam, w = (q[2] - q[1]) * TPX, a = Math.max(0, x), b = Math.min(W, x + w), s = REDUCED ? 0 : Math.round(t * CROWD.belt * S), A = gateWalkArt(), y = GROUND_Y;
   if (b <= a) return;
-  g.globalAlpha = 0.13; R(g, a, 217, b - a, 29, '#9cc4ff'); g.globalAlpha = 0.1; for (let k = Math.floor(a / 96); k * 96 < b + 60; k++) { const gx = k * 96 - mod(cam, 96); if (gx > a && gx + 26 < b) for (let i = 0; i < 29; i += 2) R(g, gx + 14 - (i >> 1), 217 + i, 9, 2, '#e4f1ff'); }
-  g.globalAlpha = 1;
-  R(g, a, 246, b - a, 5, '#101725'); R(g, a, 246, b - a, 1, '#4a5c7c');
-  for (let k = Math.ceil((a - x) / 64); x + k * 64 < b; k++) { R(g, x + k * 64, 217, 1, 29, '#4a5c7c'); }
-  R(g, a - (a > -8 ? 5 : 0), 211, b - a + (b < W + 8 ? 5 : 0) + (a > -8 ? 5 : 0), 6, '#05070c'); R(g, a, 211, b - a, 1, '#56678a');
-  for (let k = Math.floor((a - x - s) / 46); x + s + k * 46 < b; k++) { const gx = Math.round(x + s + k * 46); if (gx > a && gx + 9 < b) R(g, gx, 212, 9, 1, '#93a8cc'); }
-  // the floor
-  R(g, a, y, b - a, 11, '#0a0d15'); R(g, a, y, b - a, 1, '#c9dcff'); R(g, a, y + 10, b - a, 1, '#39465e');
-  for (let k = Math.floor((a - x - s) / 6); x + s + k * 6 < b; k++) { const gx = Math.round(x + s + k * 6); if (gx > a && gx + 2 < b) R(g, gx, y + 2, 2, 7, '#1d2636'); }
-  for (let k = Math.floor((a - x - s) / 52); x + s + k * 52 < b; k++) {
-    const gx = Math.round(x + s + k * 52);
-    if (gx < a + 4 || gx + 18 > b) continue;
-    for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { R(g, gx + j * 6 + i, y + 2 + i, 2, 1, '#ffb347'); R(g, gx + j * 6 + i, y + 8 - i, 2, 1, '#ffb347'); }
-  }
-  [x, x + w - 9].forEach((ex) => { if (ex > -10 && ex < W) { R(g, ex, y, 9, 11, '#c98f1e'); R(g, ex, y, 9, 1, '#ffe08a'); for (let i = 0; i < 9; i += 2) R(g, ex + i, y + 3, 1, 8, '#6d4a0c'); } });
+  gateRibbon(g, A.rail, a, b, x, 211); gateRibbon(g, A.floor, a, b, x + s, y);
+  if (x > -6) { R(g, x - 5, 211, 5, 6, '#05070c'); R(g, x - 4, 211, 4, 1, '#56678a'); } if (x + w < W) { R(g, x + w, 211, 5, 6, '#05070c'); R(g, x + w, 211, 4, 1, '#56678a'); }
+  for (let k = Math.floor((a - x - s) / 46); x + s + k * 46 < b; k++) { const gx = x + s + k * 46; if (gx > a && gx + 9 < b) R(g, gx, 212, 9, 1, '#93a8cc'); }          // the handrail runs too
+  for (let e = 0; e < 2; e++) { const ex = e ? x + w - 9 : x; if (ex < -10 || ex > W) continue; R(g, ex, y, 9, 11, '#c98f1e'); R(g, ex, y, 9, 1, '#ffe08a'); for (let i = 0; i < 9; i += 2) R(g, ex + i, y + 3, 1, 8, '#6d4a0c'); }
 }
 const GATE_SIGNS = { queue: [[8.4, 'NO STOPPING']], last_call: [[4.6, 'LAST CALL'], [21, 'NO STOPPING']] };
 function gateSign(g, s, cam, lit) {                         // hangs from the ceiling: black glass, amber letters, two arrows
@@ -407,7 +422,7 @@ RULES.crowd.view = {
     C.nT += dt; C.jerkT += dt; C.touchT += dt; C.clock += dt; C.beat = Math.floor(C.clock * 14);
     if (C.n !== n && !st.done) { C.n = n; C.nT = 0; flapTo(C, flapText(Math.pow(2, n))); }
     C.tear = q[CW_MODE] === 3 ? 11 : (C.nT < 0.3 && n > 1 ? 7 : (q[CW_MODE] === 2 && n > 0 && !st.done ? (C.jerkT < 0.14 ? 8 : 2.6) : 0));
-    const near = n < 1 ? 0 : clamp(1.15 - far, 0, 1), hot = q[CW_MODE] === 2 && n > 0 && !st.done && !(q[CW_READ] > 0) ? clamp(1 - (q[CW_HEAD] - q[CW_S] - CROWD.touch) / (q[CW_LAG] - CROWD.touch), 0, 1) : 0;
+    const near = n < 1 ? 0 : clamp(1.15 - far, 0, 1), hot = q[CW_MODE] === 2 && n > 0 && !st.done && !(q[CW_READ] > 0) ? crowdNear(q) : 0;
     C.heat += (hot - C.heat) * Math.min(1, dt * (hot > C.heat ? 14 : 5));
     if (!st.done) C.shift += (CROWD_SHIFT[Math.min(8, n)] * (0.35 + 0.65 * near) - C.shift) * Math.min(1, dt * 1.3);
     flapStep(C, dt);
@@ -497,7 +512,7 @@ RULES.crowd.view = {
     if (st.p.dead <= 0 && C.n) Light.point(st.p.x * S - cam, st.p.y * S - 28, 120, '#ffcf96', 0.4);          // he is the warm one
     if (C.on) { const x = q[CW_X] * S - cam, y = q[CW_Y] * S - 26; Light.point(x, y, 96, C.heat > 0.5 ? '#ffa9a9' : '#a9c6ff', 0.5); Light.point(x - 70, y - 4, 190, '#6f93e6', 0.3 + 0.05 * Math.min(6, C.n)); }
     for (let i = 0; i < C.signs.length; i++) Light.point(C.signs[i].x - cam, 72, 90, '#ffb347', 0.5);
-    for (let i = 0; i < lv.gate.length; i++) { const b = lv.gate[i]; if (b[3] !== GROUND_ROW) continue; for (let x = b[1] * TPX + 40; x < b[2] * TPX; x += 120) Light.point(x - cam, GROUND_Y - 6, 110, '#ffcf8a', 0.42); }
+    for (let i = 0; i < lv.gate.length; i++) { const b = lv.gate[i]; if (b[3] !== GROUND_ROW) continue; for (let x = b[1] * TPX + 60; x < b[2] * TPX; x += 190) Light.point(x - cam, GROUND_Y - 4, 124, '#ffcf8a', 0.42); }
   },
   glow(g, lv, st, cam, t, scene) {
     const C = scene.crowd, q = st.x.crowd;

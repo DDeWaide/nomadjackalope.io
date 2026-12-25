@@ -301,38 +301,39 @@ function frzBody(g, F, x, y, white) {
 }
 
 // ---- things it throws ----------------------------------------------------------------------------------
-// An icicle: pushes out of the ice on the pipes, shivers, lets go. s.y is its tip.
-const FRZ_ICE = [];
-function frzIce(n) {
-  if (FRZ_ICE[n]) return FRZ_ICE[n];
-  const w = 18, h = 42, c = FRZ_ICE[n] = makeCanvas(w, h), g = c.getContext('2d'), mid = 8.5;
-  for (let y = 5; y < h; y++) {
-    const k = (y - 5) / (h - 6), half = 0.5 + 5 * Math.pow(1 - k, 1.35) + 0.7 * Math.sin(y * 0.62 + n * 2.1) * (1 - k), a = Math.round(mid - half), e = Math.max(a + 1, Math.round(mid + half));
-    R(g, a - 1, y, e - a + 2, 1, '#0e2340');
-    for (let x = a; x < e; x++) { const u = (x - a + 0.5) / (e - a); R(g, x, y, 1, 1, u < 0.22 ? '#cfeefd' : (u < 0.46 ? '#7fc0e6' : (u < 0.62 ? '#f4fcff' : (u < 0.84 ? '#5f9fcb' : '#31689a')))); }
+// Ice, painted once per shape: a taper with a white core between two blue edges. w, h its size; up: it stands (a spike) instead of hanging.
+const FRZ_ICE = {};
+function frzIce(w, h, n, up) {
+  const key = w + '/' + h + '/' + n + (up ? 'u' : '');
+  if (FRZ_ICE[key]) return FRZ_ICE[key];
+  const W0 = w + 8, c = FRZ_ICE[key] = makeCanvas(W0, h + 1), g = c.getContext('2d'), mid = W0 / 2, lean = (n - 1) * (up ? 2.2 : 0.8);
+  const row = (y, x0, x1) => {
+    R(g, x0 - 1, y, x1 - x0 + 2, 1, '#0c1d38');
+    for (let x = x0; x < x1; x++) { const u = (x - x0 + 0.5) / (x1 - x0); R(g, x, y, 1, 1, u < 0.16 ? '#6fb0d2' : (u < 0.38 ? '#bfe4f4' : (u < 0.6 ? '#f6fdff' : (u < 0.82 ? '#8ec6e0' : '#3d7ba0')))); }
+  };
+  for (let y = 0; y < h; y++) {                                  // y counts from the thick end
+    const k = y / (h - 1), knot = Math.sin(y * 0.7 + n * 2.3) * 0.7 * (1 - k), half = Math.max(0.6, (w / 2) * Math.pow(1 - k, up ? 0.95 : 1.12) + knot), x = mid + lean * k, a = Math.round(x - half);
+    row(up ? h - y : y, a, Math.max(a + 1, Math.round(x + half)));
   }
-  for (let y = 0; y < 11; y++) {                                 // the lump of frost it grew out of, with a few drips of its own
-    const v = (y - 5) / 5.6, half = 7.6 * Math.sqrt(Math.max(0, 1 - v * v)), a = Math.round(mid - half), e = Math.round(mid + half);
-    for (let x = a - 1; x <= e; x++) { const u = (x - mid) / 8 + v * 1.1 + (hash01(n * 31 + x * 7 + y * 13) - 0.5) * 0.5; R(g, x, y, 1, 1, x < a || x === e ? '#16305a' : (u < -0.6 ? '#eef6fd' : (u < 0.1 ? '#c6dcf0' : (u < 0.7 ? '#8fb3d8' : '#5f88b8')))); }
-  }
-  [[2, 3], [5, 2 + n], [12, 4], [14, 2]].forEach((q) => { R(g, q[0], 8, 1, q[1], '#cfe6f8'); R(g, q[0], 8 + q[1], 1, 1, '#8fb8dc'); });
+  if (!up) [[-w / 2 - 1, 5 + n * 2], [w / 2 - 1, 9 - n * 2], [-w / 2 + 2, 11]].forEach((q) => { for (let y = 0; y < q[1]; y++) { const x = Math.round(mid + q[0]), z = y < q[1] - 3 ? 2 : 1; R(g, x, y, z, 1, z > 1 ? '#a5d3e8' : '#d9f1fb'); } });          // smaller ones beside it
   return c;
 }
+// An icicle pushes out of the frost on the pipes, shivers, lets go. s.y is its tip.
 SHOT_LOOKS.icicle = function (g, s, x, y, t) {
-  const c = frzIce(Math.abs(Math.round(s.x)) % 3), hang = s.wait > 0, grow = clamp((s.full - s.wait) / 0.3, 0, 1), j = hang && s.wait < 0.42 && !REDUCED ? (((t * 34) | 0) % 2 ? 1 : -1) : 0, h = Math.round(42 * (hang ? grow : 1));
-  if (hang) { if (h > 0) g.drawImage(c, 0, 42 - h, 18, h, x - 9 + j, FRZ_ROOF * S - 42, 18, h); return; }
+  const c = frzIce(11, 42, Math.abs(Math.round(s.x)) % 3), hang = s.wait > 0, grow = clamp((s.full - s.wait) / 0.3, 0, 1), j = hang && s.wait < 0.42 && !REDUCED ? (((t * 34) | 0) % 2 ? 1 : -1) : 0, h = Math.round(43 * (hang ? grow : 1)), w = c.width;
+  if (!s.own) { const k = hang ? 0.55 * (1 - s.wait / s.full) : clamp(0.55 + 0.45 * (s.y - FRZ_ROOF) / 92, 0, 1), c2 = footShade(12 + 24 * k); g.globalAlpha = 0.35 + 0.6 * k; g.drawImage(c2, x - (c2.width >> 1), 253); g.drawImage(c2, x - (c2.width >> 1), 255); g.globalAlpha = 1; }          // its shadow comes first
+  if (hang) { if (h > 0) g.drawImage(c, 0, 43 - h, w, h, x - (w >> 1) + j, FRZ_ROOF * S - 43, w, h); return; }
   g.globalAlpha = 0.35; R(g, x - 4, y - 70, 1, 28, '#dff5ff'); R(g, x + 3, y - 64, 1, 24, '#dff5ff'); g.globalAlpha = 1;
-  g.drawImage(c, x - 9, y - 42);
+  g.drawImage(c, x - (w >> 1), y - 43);
 };
 // Frost that runs along the floor: spikes shoot up where the wave is and sink back behind it. They stand still; only the wave moves.
 SHOT_LOOKS.frost = function (g, s, x, y, t) {
   const d = s.vx < 0 ? -1 : 1, cam = Math.round(s.x * S) - x, front = Math.round(s.x * S) + d * 9;
-  for (let q = 0; q < 2; q++) for (let i = 9; i >= 0; i--) {     // first all outlines, then the ice
-    const wx = Math.floor((front - d * i * 6) / 6) * 6, age = (front - wx) * d, h0 = hash01(wx * 3 + 1), h = Math.round((age < 5 ? 13 : 30 * Math.exp(-(age - 5) / 19)) * (0.7 + 0.52 * h0)), px = wx - cam, a = Math.round(h * 0.42), b = Math.round(h * 0.76), u = h0 > 0.62 ? 1 : (h0 < 0.3 ? -1 : 0);
+  for (let i = 8; i >= 0; i--) {
+    const wx = Math.floor((front - d * i * 7) / 7) * 7, age = (front - wx) * d, h0 = hash01(wx * 3 + 1), h = Math.round((age < 5 ? 15 : 34 * Math.exp(-(age - 5) / 21)) * (0.62 + 0.55 * h0) / 3) * 3;
     if (h < 3) continue;
-    if (!q) { R(g, px - 4, 256 - a - 1, 8, a + 1, '#0b1c36'); R(g, px - 3 + u, 256 - b - 1, 6, b - a + 1, '#0b1c36'); R(g, px - 2 + u * 2, 256 - h - 1, 4, h - b + 1, '#0b1c36'); continue; }
-    R(g, px - 3, 256 - a, 6, a, '#5b9fce'); R(g, px - 2 + u, 256 - b, 4, b - a, '#9ad6f5'); R(g, px - 1 + u * 2, 256 - h, 2, h - b, '#f2fcff');
-    R(g, px - 3, 256 - a, 2, a, '#b9e6fb'); R(g, px - 2 + u, 256 - b, 1, b - a, '#eefaff'); R(g, px + 1, 256 - a, 2, a, '#3a759f');
+    const c = frzIce(h > 20 ? 9 : 7, h, Math.floor(h0 * 2.99), true);
+    g.drawImage(c, wx - cam - (c.width >> 1), 257 - c.height);
   }
   for (let i = 0; i < 4; i++) { const n = Math.floor(t * 18) + i * 7, h = hash01(n), h2 = hash01(n + 91); R(g, Math.round(x + d * 8 - d * h * 30), Math.round(250 - h2 * 28), 2, 2, h > 0.5 ? '#ffffff' : '#a9dcf8'); }
 };

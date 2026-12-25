@@ -6,6 +6,7 @@
 //   letter K        a camera, turning about the middle of its tile (06d_chunks_cams.js)
 //   st.x.seen       the meter, 0..1        st.x.who   which camera has him, -1 = none
 //   st.x.bl[i]      seconds camera i stays blind      st.x.red   seconds of alarm left      st.x.n   lenses he has taped so far
+//   st.x.top, last  how full it got, and by which camera      st.x.paid[i]   1 = scored for taping it, 2 = scored for getting away
 //   events          seen i, missed i (it nearly had him), taped i, campeel i, camback i, camzap i
 // ---------------------------------------------------------------------------
 const CAM = { len: 88, turn: 4.2, rest: 0.6, soft: 0.12, fill: 0.4, empty: 0.6, blind: 5, peel: 1, red: 1, reach: 150 };
@@ -280,7 +281,7 @@ Promise.resolve().then(() => { SHOT_LOOKS.tape = tapeLook; }).catch(() => {});
 function camView(scene) {
   if (scene.CV) return scene.CV;
   const f = (v) => new Float32Array(scene.lv.cams.length).fill(v);
-  return (scene.CV = { on: f(1), hot: f(0), slap: f(9), mov: f(0), lx: f(0), ly: f(1), strips: [], eye: 0, eyeA: 0, lock: -1, lockT: 0, tick: 0, still: null, stillT: 9 });
+  return (scene.CV = { on: f(1), hot: f(0), slap: f(9), mov: f(0), lx: f(0), ly: f(1), strips: [], eye: 0, eyeA: 0, lock: -1, lockT: 0, tick: 0, still: null, stillT: 9, shot: 0 });
 }
 function camMix(a, b, k) { return k <= 0 ? a : (k >= 1 ? b : mixHex(a, b, Math.round(k * 5) / 5)); }
 // The angle on the screen: the true one, plus a shudder when it has him or when a roll has just hit it.
@@ -396,7 +397,7 @@ RULES.cams.view = {
     if (k === 'camzap') { V.slap[i] = 0; descSfx(['zap', 'vent_arc'], { pan: pan }); fx('spark', lx, ly, { n: 16, pow: 1.3 }); fx('shard', lx, ly, { n: 8, col: ['#ffd98a', '#ffffff', '#8b98ad'] }); fx('ring', lx, ly, { r: 40, col: '#ff8b96' }); kick(3, 0.15); return true; }
     if (k === 'missed') { descSfx(['combo'], { vol: 0.7, rate: 0.9 }); Pops.pop(x, y - 66, 'MISSED ME.', '#ffd98a', 1); return true; }
     if (k === 'seen') {
-      descSfx(['seen', 'alarm'], { vol: 1 }); V.still = camStill(scene, i); V.stillT = 0; V.eye = 1;
+      descSfx(['seen', 'alarm'], { vol: 1 }); V.still = camStill(scene, i); V.stillT = 0; V.shot = i; V.eye = 1;
       Post.glitch(0.6, 0.3); scene.shout('SEEN.', RED, 0.9); return true;
     }
     return false;
@@ -414,6 +415,8 @@ RULES.cams.view = {
       if (peel) {                                            // one end has let go: it sags, flutters, hangs by a thread
         const w = REDUCED ? 0 : Math.sin(t * 26 + i) * 0.16 * (0.3 + peel), r = lerp(-a, 1.45, ease(peel * 1.15)) + w, kx = ex - sy * 8, ky = ey + sx * 8;
         camStrip(g, kx + Math.cos(r) * 10, ky + Math.sin(r) * 10, r);
+      } else if (b > CAM.peel && b < 2.7) {                  // before that, a corner lifts
+        const k = 1 - (b - CAM.peel) / 1.7, r = -a + 0.15 + k * 0.8 + (REDUCED ? 0 : Math.sin(t * 19 + i) * 0.12 * k); camStrip(g, ex + sy * 6 + Math.cos(r) * 4, ey - sx * 6 + Math.sin(r) * 4, r, { sx: 0.5 });
       } else if (c.old) { const r = 1.25 + (REDUCED ? 0 : Math.sin(t * 1.7) * 0.12 + Math.sin(t * 4.1) * 0.05); camStrip(g, ex - sy * 7 + Math.cos(r) * 8, ey + sx * 7 + Math.sin(r) * 8, r, { sx: 0.8 }); }
       if (V.slap[i] < 0.09) camStrip(g, ex, ey, -a, { flash: true, sx: 1.5 - V.slap[i] * 4, sy: 1.6 });
     }
@@ -466,7 +469,11 @@ RULES.cams.view = {
       if (!onScreen(x, 30)) continue;
       const a = camShown(V, i, c, st, t), sx = Math.sin(a), sy = Math.cos(a), lx = x + sx * 10 + sy * 3, ly = c.y * S + sy * 10 - sx * 3, dark = c.old || q.bl[i] > 0;
       if (dark ? mod(t, 1.6) < 0.12 : (q.who === i || q.red > 0 ? ((t * 14) | 0) % 2 : mod(t + i * 0.4, 1.3) < 0.8)) { R(g, Math.round(lx), Math.round(ly), 2, 2, dark ? '#7d1424' : '#ff5a68'); if (!dark) glow(g, lx + 1, ly + 1, 8, '#ff3b4e', 0.6); }
-      if (c.old) { const lk = 0.3 + 0.1 * Math.sin(t * 3.1); glow(g, x + sx * 32, c.y * S + sy * 32, 12, '#ff9a2e', lk); }        // it is still burning in there
+      if (c.old || q.bl[i] > CAM.peel) glow(g, x + sx * 32, c.y * S + sy * 32, 12, '#ff9a2e', (c.old ? 0.3 : 0.2) + 0.08 * Math.sin(t * 3.1 + i));        // it is still burning in there
+    }
+    if (V.stillT < 0.14 && !REDUCED) {                        // it takes his picture, with a flash
+      const c = lv.cams[V.shot], a = camAngle(c, st.t), x = Math.round(c.x * S - cam + Math.sin(a) * 31), y = Math.round(c.y * S + Math.cos(a) * 31), k = 1 - V.stillT / 0.14, l = Math.round(34 * k);
+      glow(g, x, y, 20 + 34 * k, '#ffffff', 0.8 * k); R(g, x - l, y - 1, l * 2, 2, '#ffffff'); R(g, x - 1, y - l, 2, l * 2, '#ffffff'); R(g, x - (l >> 1), y - 2, l, 4, '#ffffff'); R(g, x - 2, y - (l >> 1), 4, l, '#ffffff');
     }
     if (V.lock >= 0 && q.bl[V.lock] <= 0 && q.red <= 0) {                  // in reach: a throw from here will find it
       const c = lv.cams[V.lock], a = camAngle(c, st.t), x = c.x * S - cam + Math.sin(a) * 16, y = c.y * S + Math.cos(a) * 16, k = Math.min(1, V.lockT * 7), m = 26 + (1 - ease(k)) * 16 + (REDUCED ? 0 : Math.sin(t * 5));

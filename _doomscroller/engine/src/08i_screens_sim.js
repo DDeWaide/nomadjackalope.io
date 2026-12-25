@@ -14,8 +14,8 @@ const SCR = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => {
 });
 const SCR_GROUPS = [[7, 8, 6], [1, 2, 0], [5, 3, 4]];            // who may open an eye in each third of the fight; one that was missed goes to the back
 const SCR_MOVES = [['bubbles', 'eye', 'germs', 'eye'], ['shock', 'eye', 'bubbles', 'eye', 'germs', 'shock', 'eye'], ['shock', 'eye', 'bubbles', 'eye', 'germs', 'shock', 'bubbles', 'eye']];
-const SCR_AIM = [0.62, 0.56, 0.5], SCR_WARM = 0.6;               // the lid trembles, then the eye is open (and can be hit), then its light gets hot
-const SCR_SWEEP = [68, 88, 98], SCR_PASS = [1, 2, 2];            // how fast the light runs along the floor, and how often
+const SCR_AIM = [0.62, 0.56, 0.5], SCR_WARM = 0.72;               // the lid trembles, then the eye is open (and can be hit), then its light gets hot
+const SCR_SWEEP = [68, 86, 96], SCR_PASS = [1, 2, 2];            // how fast the light runs along the floor, and how often
 const SCR_POOL = 8, SCR_LOW = 14;                                // half the width of the hot spot, and how high it reaches
 const SCR_STAY = 1.55, SCR_HOP = 0.42;                           // the last three: how long the eye stays on one screen, and how long it is on its way
 const SCR_ZAP = 0.3, SCR_THIRD = VW / 3;                         // how long the current is on, and how wide a third of the floor is
@@ -81,7 +81,7 @@ function stepScreens(lv, st, inp, dt, def) {
   if (b.state === 'intro') { if (b.t > 2.7) scrNext(b, 'idle'); }
   else if (b.state === 'calm') { if (b.t > 2) scrNext(b, 'idle'); }
   else if (b.state === 'idle') {
-    if (b.t > 0.95 / f) {
+    if (b.t > 1.05 / f) {
       const moves = SCR_MOVES[ph];
       let m = moves[b.seq % moves.length];
       b.seq++;
@@ -123,7 +123,7 @@ function stepScreens(lv, st, inp, dt, def) {
     const w = b.wind;
     if (t0 <= w && b.t > w) emit(st, 'zap', 120, 128, b.zone);
     if (b.t > w && b.t < w + SCR_ZAP && p.dead <= 0 && p.y > 128 - 7 && (b.zone & (1 << scrThird(p.x)))) hurtPlayer(lv, st, 1, (scrThird(p.x) + 0.5) * SCR_THIRD, 'zap');
-    if (b.t > w + SCR_ZAP + 0.3) { b.n++; if (b.n < 2) { const n = b.n; b.t = 0; scrCharge(st, b, p, ph, (ph === 2 ? 1.14 : 0.98) / f); b.n = n; } else scrNext(b, 'idle'); }
+    if (b.t > w + SCR_ZAP + 0.3) { b.n++; if (b.n < ph) { const n = b.n; b.t = 0; scrCharge(st, b, p, ph, 1.14 / f); b.n = n; } else scrNext(b, 'idle'); }          // in the last third it comes twice
   }
 }
 // The floor under him lights up; in the last third of the fight also the third beside it, so that only one place is left (or a ledge, or a jump).

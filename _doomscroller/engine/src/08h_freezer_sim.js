@@ -107,7 +107,8 @@ function stepFreezer(lv, st, inp, dt, def) {
     if (b.t > b.wait + count * gap + 0.75) frzGo(b, 'idle');
   }
 
-  // its body. The lid throws him off; everything else about it is just cold and heavy. Either way he ends up on the open side.
+  // its body. The lid throws him off; everything else about it is just cold and heavy, unless it is jammed: then it only stands in the way.
+  // Whatever happens, he ends up on the open side.
   b.h = b.state === 'dizzy' ? FRZ_GAPE : FRZ_H;
   if (p.dead <= 0 && overlap(p.x, p.y, PW, PH, b.x, b.y, b.w, b.h)) {
     const side = b.air ? (p.x < b.x ? -1 : 1) : (b.x > 120 ? -1 : 1);
@@ -115,7 +116,8 @@ function stepFreezer(lv, st, inp, dt, def) {
       if (!damageBoss(st, 1)) emit(st, 'lidhop', p.x, p.y);
       p.vy = -255; p.jumping = false; p.ground = false; p.vx = side * 95;
       emit(st, 'stomp', p.x, b.y - b.h, st.sim ? null : { type: 'boss', combo: 0, dir: p.face });
-    } else hurtPlayer(lv, st, 1, p.x - side, 'boss');
+    } else if (b.state === 'dizzy') { if (p.vx * side < 0) p.vx = 0; p.x += side * 150 * dt; }
+    else hurtPlayer(lv, st, 1, p.x - side, 'boss');
   }
 }
 
@@ -128,7 +130,7 @@ function frzPick(st, b, f) {
   if (m === 'cross') b.mark = frzOther(b);
   emit(st, 'tell', b.x, b.y, m);
 }
-function frzJam(st, b) { const wedge = b.state === 'slam' ? 1 : 0; frzGo(b, 'dizzy'); b.wedge = wedge; emit(st, 'dizzy', b.x, b.y - 50); }
+function frzJam(st, b) { frzGo(b, 'dizzy'); emit(st, 'dizzy', b.x, b.y - 50); }
 function frzLand(st, b, f) { b.y = FRZ_FLOOR; b.vy = 0; b.air = false; b.t = 0; b.n++; frzWaves(st, b, f); emit(st, 'quake', b.x, b.y); }
 // The slam shakes icicles loose: one over his head, the others where he might step. In the last third they come down in a row, from his
 // side towards the freezer. The very last falls on its own lid. Returns when that one lands.
