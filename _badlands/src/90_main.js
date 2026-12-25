@@ -5,7 +5,7 @@ BL.pickTier = () => {
   const ua = navigator.userAgent, quest = /Quest|OculusBrowser|Pico|Wolvic/i.test(ua), phone = /Android|iPhone|iPad/i.test(ua) && !quest, id = BL.q.get('q') || (quest ? 'mid' : phone ? 'low' : 'high');
   const t = { low: { n: 48, levels: 9, far: 32, ring: 128, trees: 5000, treeRange: 700, treeShade: 120, sage: 900, grass: 3000, grassR: 10, scale: 1, fov: 1, ratio: 1 },
     mid: { n: 64, levels: 9, far: 32, ring: 128, trees: 11000, treeRange: 1000, treeShade: 200, sage: 2200, grass: 6500, grassR: 13, scale: 1.1, fov: .6, ratio: 1 },
-    high: { n: 96, levels: 9, far: 32, ring: 64, trees: 26000, treeRange: 1500, treeShade: 420, sage: 4200, grass: 20000, grassR: 20, scale: 1, fov: 0, ratio: 1.5 } }[id] || {}; t.id = id; if (BL.q.get('scale')) t.scale = +BL.q.get('scale'); return t;
+    high: { n: 96, levels: 9, far: 32, ring: 64, trees: 26000, treeRange: 1200, treeShade: 420, sage: 4200, grass: 20000, grassR: 20, scale: 1, fov: 0, ratio: 1.5 } }[id] || {}; t.id = id; if (BL.q.get('scale')) t.scale = +BL.q.get('scale'); return t;
 };
 BL.init = canvas => {
   BL.tier = BL.pickTier();

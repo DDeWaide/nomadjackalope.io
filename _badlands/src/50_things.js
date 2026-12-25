@@ -20,7 +20,7 @@ BL.initThings = async () => {
   const S = {}, O = {}, site = (x, z) => { if (!inMap(x, z)) return null; const o = W.spot(x, z, 0, O), fx = (x + W.hx) / W.cell - .5, fz = (z + W.hz) / W.cell - .5, nx = bil4(W.nrm, W.w, W.h, fx, fz, 0) * 2.00787 - 1.00787, nz = bil4(W.nrm, W.w, W.h, fx, fz, 1) * 2.00787 - 1.00787;
     S.g = o.grass; S.w = o.wash; S.big = o.size; S.j = o.jun; S.sl = Math.asin(Math.min(1, Math.hypot(nx, nz))) / DEG; S.ft = (o.h0 + W.base) * 3.28084; S.trail = o.trail; S.sd = o.sd; return S; };
   const flat = s => s.sl < 7 && s.w < .25 && s.trail > 3 && Math.abs(s.sd) > 6, bare = s => 1 - sstep(.15, .5, s.g), size = h => .85 + .3 * fract(h * 61.3);
-  const put = (geo, o) => scatter(Object.assign({ geo, max: 400, range: 70, reach: 45, batch: 3000, redo: 8, grain: .22 }, o));
+  const put = (geo, o) => { const inner = o.pick, most = o.most === undefined ? .13 : o.most; o.pick = (x, z, h) => h > most ? 0 : inner(x, z, h); return scatter(Object.assign({ geo, max: 400, range: 70, reach: 45, batch: 3000, redo: 8, grain: .22 }, o)); };   /* most: no square is likelier than this to hold one, so the ground is looked at only where the square's own number is below it */
 
   /* a bison's skull, bleached: the long face, the horn cores, the dark of the eyes */
   { const p = [b(1, 0, .09, .02, .125, .085, .19, bone, boneLo, 31), b(0, 0, .06, -.23, .07, .05, .13, bone, boneLo, 32), b(0, 0, .035, -.34, .05, .035, .05, boneLo, boneLo, 33)];
@@ -56,7 +56,7 @@ BL.initThings = async () => {
   { const top = lin(92, 66, 46), lo = lin(40, 30, 24), hd = lin(52, 38, 30), hn = lin(44, 40, 36), herd = (x, z) => { const ci = Math.floor(x / 800), cj = Math.floor(z / 800); if (hash2i(ci, cj, 301) > .42) return 9; const hx = (ci + .25 + .5 * hash2i(ci, cj, 302)) * 800, hz = (cj + .25 + .5 * hash2i(ci, cj, 303)) * 800; return Math.hypot(x - hx, z - hz) / 75; };
     const bison = up => { const hy = up ? 1.22 : .60, hz = up ? -1.30 : -1.26, p = [b(1, 0, 1.05, .25, .42, .50, .95, top, lo, 201, .1), b(1, 0, 1.40, -.45, .40, .54, .56, top, lo, 202, .12), b(0, 0, 1.0, 1.05, .36, .42, .42, top, lo, 203, .1), b(0, 0, (1.15 + hy) / 2, -.98, .30, .40, .40, hd, lo, 204, .12), b(1, 0, hy, hz, .24, .29, .35, hd, lo, 205, .1), b(0, 0, hy - .26, hz + .04, .10, .17, .14, lo, lo, 206, .2), b(0, 0, .82, 1.50, .03, .30, .03, lo, lo, 207, .1)];
       for (const s of [-1, 1]) p.push(b(0, s * .29, hy + .16, hz + .08, .05, .08, .05, hn, hn, 208, .05), b(0, s * .345, hy + .27, hz + .08, .03, .075, .03, hn, hn, 209, .05), b(0, s * .2, .40, -.42, .085, .42, .10, lo, lo, 210, .08), b(0, s * .2, .40, .95, .085, .42, .11, lo, lo, 211, .08)); return shape(p); };
-    const pick = (salt, lone) => (x, z, h) => { const s = site(x, z); if (!s || s.g < .8 || s.sl > 5 || s.w > .2 || s.trail < 12) return 0; const d = herd(x, z); return h < (d < 1 ? .2 * (1 - d * .7) : lone) ? .86 + .3 * fract(h * 23.7) : 0; };
-    put(bison(false), { rad: 1.9, cell: 17, salt: 131, max: 500, range: BL.tier.treeRange, reach: 200, batch: 6000, redo: 30, grain: .6, rag: .35, pick: pick(131, .0007) });
-    put(bison(true), { rad: 1.9, cell: 23, salt: 133, max: 300, range: BL.tier.treeRange, reach: 200, batch: 6000, redo: 30, grain: .6, rag: .35, pick: pick(133, .0006) }); }
+    const pick = (salt, lone) => (x, z, h) => { const d = herd(x, z); if (h >= (d < 1 ? .2 * (1 - d * .7) : lone)) return 0; const s = site(x, z); return s && s.g >= .8 && s.sl <= 5 && s.w <= .2 && s.trail >= 12 ? .86 + .3 * fract(h * 23.7) : 0; };
+    put(bison(false), { most: 1, rad: 1.9, cell: 17, salt: 131, max: 500, range: BL.tier.treeRange, reach: 200, batch: 6000, redo: 30, grain: .6, rag: .35, pick: pick(131, .0007) });
+    put(bison(true), { most: 1, rad: 1.9, cell: 23, salt: 133, max: 300, range: BL.tier.treeRange, reach: 200, batch: 6000, redo: 30, grain: .6, rag: .35, pick: pick(133, .0006) }); }
 };
