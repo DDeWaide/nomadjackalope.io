@@ -20,7 +20,7 @@ const vkH = V(), vkR = V(), vkSpot = { x: 0, y: 0, z: 0, rot: 0, pitch: 0, roll:
 function vkRound(s) { /* s metres along the oval. 0 is its nearest point, flying to the right */
   const O = vkOval, l = ((s % O.L) + O.L) % O.L; let a = 0, b = 160; while (b - a > 1) { const m = a + b >> 1; if (O.T[m] > l) b = m; else a = m; } const th = (a + (l - O.T[a]) / (O.T[b] - O.T[a])) / 160 * TAU;
   const X = Math.sin(th) * O.a, D = 31 - Math.cos(th) * O.b, dx = Math.cos(th) * O.a, dd = Math.sin(th) * O.b, w = 1 / Math.hypot(dx, dd), q = vkSpot;
-  q.x = Mn.c.x + vkH.x * D + vkR.x * X; q.z = Mn.c.z + vkH.z * D + vkR.z * X; q.y = Mn.c.y + 6 + Math.sin(th * 2 + .4) * 1.3; q.rot = Math.atan2(vkR.x * dx + vkH.x * dd, vkR.z * dx + vkH.z * dd); q.pitch = -Math.cos(th * 2 + .4) * 2.6 * w; q.roll = -.16; return q;
+  q.x = Mn.c.x + vkH.x * D + vkR.x * X; q.z = Mn.c.z + vkH.z * D + vkR.z * X; q.y = Mn.c.y + (VR.im ? 5.1 : 6) + Math.sin(th * 2 + .4) * 1.3; q.rot = Math.atan2(vkR.x * dx + vkH.x * dd, vkR.z * dx + vkH.z * dd); q.pitch = -Math.cos(th * 2 + .4) * 2.6 * w; q.roll = -.16; return q;
 }
 const vkOn = d => vkRound(vkOn.s + d); vkOn.s = 0;
 { const m0 = stepMoon; stepMoon = dt => {
@@ -136,7 +136,7 @@ function vkRope(m, a, b, c, s1, s2) {
 const vkSeat = { yaw: null, frame: -9, steer: 0, step: 0, hot: null, sh: 0, quick: 0, cx: 0, at: V(), arms: null, ropes: null }, vkHand = [0, 1].map(() => ({ on: false, rest: 0, grow: 0, m: null })), vkFall = [];
 const vkHideMan = off => man.root.traverse(m => { if (m.isMesh && m.name !== 'shade' && m.layers.mask & 1) m.visible = !off; });
 function vkShowArms(on) { const Z = vkSeat; if (Z.arms) for (const a of Z.arms) a.visible = on; if (Z.ropes) for (const r of Z.ropes) r.visible = on; if (!on) for (const h of vkHand) { h.on = false; if (h.m) h.m.visible = false; } }
-const vkSitDown = () => { const Z = vkSeat; if (VR.frameN - Z.frame > 3) { Z.yaw = null; Z.cx = 0; } Z.steer = 0; vkHideMan(true); vkShowArms(true); }, vkStandUp = () => { vkHideMan(false); vkShowArms(false); if (vkPerch) vkPerch.visible = false; };
+const vkSitDown = () => { const Z = vkSeat; if (VR.frameN - Z.frame > 3) { Z.yaw = null; Z.cx = 0; } Z.steer = 0; vkHideMan(true); vkShowArms(true); }, vkStandUp = () => { vkHideMan(false); vkShowArms(false); };
 function vkBench(o, dt, head) { /* his eyes over the bench. They turn with the course, slowly, and never lean */
   const Z = vkSeat, s = sleigh.root, r = s.rotation.y; if (Z.yaw === null) { Z.yaw = head; o.cut = 1; } { let d = head - Z.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > .6) { Z.yaw = head; o.cut = 1; } else Z.yaw += d * (1 - Math.exp(-2.4 * dt)); } Z.frame = VR.frameN; o.x = s.position.x - Math.sin(r) * .4; o.y = s.position.y + 2.12; o.z = s.position.z - Math.cos(r) * .4; o.yaw = Z.yaw + Math.PI - VR.turn; o.s = 1; o.turn = 0; o.move = 0; o.dim = 0; Z.at.set(o.x, o.y, o.z);
 }
@@ -146,9 +146,9 @@ vkFirst.by.fly = { enter() { vkSitDown(); if (F.t < .5) vkSeat.yaw = null; hint(
   pose(o, dt) { const c = course.at(F.s + 5, vkC0); vkBench(o, dt, Math.atan2(c.tx, c.tz)); if (F.t < .9) o.dim = 1 - vkEase(.1, .9, F.t); village.aim.visible = false; for (const g of F.gifts) if (g.own && !g.end) g.m.scale.setScalar(mix(.46, 1.25, clamp(g.t / g.T * 1.3))); },
   input(i, H, dt) { const s = vkSeat.ease = (vkSeat.ease || 0) + (clamp((i.sx || 0) + vkSeat.steer, -1, 1) - (vkSeat.ease || 0)) * (1 - Math.exp(-7 * (dt || .014))); /* eight reindeer do not turn at once */ In.x = vkSoftEdge(Math.abs(s) < .05 ? 0 : s); In.z = 0; F.want = null; if ((i.act && !H[0].trig && !H[1].trig) || (i.act2 && !H[0].grip && !H[1].grip)) vkSeat.quick = 1; } };
 vkFirst.by.moon = vkFirst.by.end = { enter() { vkSeat.sh = 0; if (!Mn.sh) vkSitDown(); }, leave: vkStandUp, input() { In.x = In.z = 0; },
-  pose(o, dt) { const Z = vkSeat; if (!Mn.sh) { vkBench(o, dt, Mn.rot); if (Mn.t > 4.6) o.dim = vkEase(4.6, 5.15, Mn.t); Z.sh = 0; return; }
-    /* from a cloud of his own he sees himself fly past */
-    if (Z.sh !== 1) { Z.sh = 1; vkStandUp(); VR.turn = 0; o.cut = 1; } o.x = Mn.c.x + vkH.x * 11.5; o.z = Mn.c.z + vkH.z * 11.5; o.y = Mn.c.y + 3.1 + Math.sin(U.uTime.value * .5) * .04; o.yaw = Math.atan2(-vkH.x, -vkH.z); o.s = 1; o.turn = 1; o.move = 0; o.dim = G.mode === 'moon' && Mn.t < 1 ? 1 - vkEase(.1, 1, Mn.t) : 0; vkPerch.visible = true; vkPerch.material.uniforms.uAt.value.set(o.x, o.y - 1.62, o.z); },
+  pose(o, dt) { const Z = vkSeat; if (!Mn.sh) { vkBench(o, dt, Mn.rot); if (Mn.t > 4.6 && !vkNb.mist) o.dim = vkEase(4.6, 5.15, Mn.t); Z.sh = 0; return; }
+    /* the mist opens, and from a cloud of his own he sees himself fly past */
+    if (Z.sh !== 1) { Z.sh = 1; vkStandUp(); VR.turn = 0; o.cut = vkNb.mist ? 0 : 1; } o.x = Mn.c.x + vkH.x * 11.5; o.z = Mn.c.z + vkH.z * 11.5; o.y = Mn.c.y + 5.1 + Math.sin(U.uTime.value * .5) * .04; o.yaw = Math.atan2(-vkH.x, -vkH.z); o.s = 1; o.turn = 1; o.move = 0; o.dim = G.mode === 'moon' && Mn.t < 1 && !vkNb.mist ? 1 - vkEase(.1, 1, Mn.t) : 0; },
   hands(H, dt) { if (!Mn.sh) vkHands(H, dt); else if (vkSeat.arms) { const y = VR.me.yaw + Math.PI; for (let k = 0; k < 2; k++) { vkSeat.arms[k].visible = H[k].on; vkBend(vkSeat.arms[k], H[k], k ? 1 : -1, Math.cos(y), Math.sin(y), VR.me.eye); } } } };
 
 /* a present waits in the hand while the trigger is held, and goes where the game's own rule sends it when he lets go */
