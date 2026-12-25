@@ -11,9 +11,9 @@ const vkF3 = { made: false, src: [], X: null, big: null, shade: null };
   const BIG = BIGTREE.h / H0, EXTRA = 120; /* the firs behind the last ones, first person only (fp/first.js) */
 
   /* --- how it is painted --- */
-  const FU = { uFirT: { value: null }, uFirB: { value: null } };
+  const FU = { uFirT: { value: null }, uFirB: { value: null }, uCru: { value: null } };
   function f3mats(u) {
-    Object.assign(FU, u); FU.uFirT.value = FIR.tile(); FU.uFirB.value = FIR.sprig(); const NV = ' varying vec2 vNu; varying float vOu;', SIFT = FIR.sift('ign(gl_FragCoord.xy)'), M_ = F.mats = {}, make = (name, side, o, kind = {}) => { const m = painted(new T.MeshLambertMaterial({ side, ...kind }), { uniforms: FU, see: 1, sway: 1, trans: .30, ...o }); m.name = 'fir ' + name; return M_[name] = m; };
+    Object.assign(FU, u); FU.uFirT.value = FIR.tile(); FU.uFirB.value = FIR.sprig(); FU.uCru.value = VR.snowFace(); const NV = ' varying vec2 vNu; varying float vOu;', SIFT = FIR.sift('ign(gl_FragCoord.xy)'), M_ = F.mats = {}, make = (name, side, o, kind = {}) => { const m = painted(new T.MeshLambertMaterial({ side, ...kind }), { uniforms: FU, see: 1, sway: 1, trans: .30, ...o }); m.name = 'fir ' + name; return M_[name] = m; };
     const body = (l, cushions) => `vec3 p = transformed; ${FIR.bend(l, { snow: 'uSnow', near: 'uNearF', cushions })} transformed = p; vNu = uv; vOu = aB.w;`, vHead = FIR.HEAD + NV + ' uniform float uNearF;', fHead = FIR.FHEAD + NV;
     /* snow close by has a grain */
     const GRAIN = '{ float n1_ = texture2D(uNoise, vWP.xz * .9 + vWP.y * .7).g, n2_ = texture2D(uNoise, vWP.xz * 3.1 - vWP.y * 2.3).b; diffuseColor.rgb = vDy * (.86 + .18 * n1_ + .12 * n2_); }', LUMPS = '{ vec2 q1_ = texture2D(uNoise, vWP.xz * .83 + vWP.y * vec2(.61, -.37)).gb - .5, q2_ = texture2D(uNoise, vWP.xz * 3.7 + vWP.y * vec2(-2.9, 2.3)).gb - .5; normal = normalize(normal + mat3(viewMatrix) * vec3(q1_.x * .55 + q2_.x * .42, 0., q1_.y * .55 + q2_.y * .42)); }';
@@ -24,7 +24,11 @@ const vkF3 = { made: false, src: [], X: null, big: null, shade: null };
     /* close by: the brushes are the only thing with holes, and no wider than a needle is long */
     make('sprigs', T.DoubleSide, { rim: .10, vHead, fHead: fHead + ' uniform sampler2D uFirB;', vBody: body(0),
       fColor: `${SIFT} { vec4 t_ = texture2D(uFirB, vNu); float a_ = (t_.a - .40) / max(fwidth(t_.a), .0001) + .5; if (a_ <= .02) discard; cov_ *= clamp(a_, 0., 1.); float l_ = t_.r / max(t_.a, .2), up_ = clamp(normalize(vWN).y * .6 + .55, 0., 1.); diffuseColor.rgb = vDy * ${WARM} * mix(.25, 2.1, l_); snow_ = smoothstep(.02, .30, uSnow) * smoothstep(.45, .95, l_) * up_ * .30; }`, fNormal: 'normal = normalize(vNormal);', fGlow: SUN });
-    make('snow', T.FrontSide, { rim: .16, tint: .2, vHead, fHead, vBody: body(0), fColor: SIFT + GRAIN, fNormal: LUMPS });
+    /* the snow right before him is the ground's own (FIR.CRUST), and it lets light through: it is not dark at once where the sun or the moon no longer reaches. Its picture
+       is unrolled along the bough, so it neither smears nor swims in the wind */
+    make('snow', T.FrontSide, { rim: .16, tint: .2, vHead, fHead: fHead + ` uniform sampler2D uCru; ${VR.SNOW_GLINT}`, vBody: body(0) + ' vNu = uv * sc_ + vec2(aB.y * 17.3, hb_ * 5.1);',
+      fColor: `${SIFT} ${FIR.CRUST('vWP', 'vNu')} diffuseColor.rgb = vDy * al_ + vec3(.90, .95, 1.) * gli_ * .5;`, fNormal: `{ vec3 wn_ = normalize(vWN); ${FIR.LEAN('wn_', 'vWP')} normal = normalize(mat3(viewMatrix) * wn_); }`,
+      fGlow: '{ float nl_ = dot(normal, normalize(mat3(viewMatrix) * uSunD)), wr_ = clamp((nl_ + .5) / 1.5, 0., 1.); outgoingLight += diffuseColor.rgb * uSunC * max(wr_ * wr_ - max(nl_, 0.), 0.) * .3; }' });
     /* a few steps off, far, farthest: needles and snow in one. The inner side of a cushion is never seen */
     make('mid', T.DoubleSide, { rim: .12, vHead, fHead: fHead + ' uniform sampler2D uFirT;', vBody: body(1), fColor: `${SIFT} if (vSn > .5) { if (!gl_FrontFacing) discard; ${GRAIN} } else ${teeth('texture2D(uFirT, vNu * 1.7).r')}`, fNormal: `normal = normalize(vNormal); if (vSn > .5) ${LUMPS}`, fGlow: SUN });
     /* out to some forty metres: the game's own boughs, with its painted needles, and cushions of ours on them. Under snow they are darker */
@@ -60,7 +64,7 @@ const vkF3 = { made: false, src: [], X: null, big: null, shade: null };
   const tipsOf = kind => { const [h, w] = KIND[kind]; return geos.near.boughs.map(b => { const p = FIR.spine(b, .955, [0, 0, 0]); return [p[0] * w, p[1] * h, p[2] * w]; }); };
   { const s0 = spruce; spruce = function (B, x, y, z, h, o) { const tips = s0(B, x, y, z, h, o); if (!busy) return tips; if (h === H0 && !own) own = dress(B.b.fir, 11);
       if (h === 4) { const L = tipsOf('keep'), used = new Set(); return tips.map(q => { let b = -1, bd = 1e9; L.forEach((p, i) => { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 * 2 + (p[2] - q[2]) ** 2; if (d < bd && !used.has(i)) { bd = d; b = i; } }); used.add(b); return b < 0 ? q : [...L[b], q[3]]; }); }
-      if (h === BIGTREE.h) { const s = { h: H0, w: .34, low: .07, rows: 21, full: 10, few: 5, seed: 8, load: .92, tips: tips.map(q => [q[0] / BIG, q[1] / BIG, q[2] / BIG, q[3]]) }; bigG = { near: FIR.tree({ ...s, lod: 2 }), mid: FIR.tree({ ...s, lod: 1, one: 1 }) }; delete B.b.fir; }
+      if (h === BIGTREE.h) { const s = { h: H0, w: .34, low: .07, rows: 21, full: 10, few: 5, seed: 8, load: .92, tips: tips.map(q => [q[0] / BIG, q[1] / BIG, q[2] / BIG, q[3]]) }; bigG = { near: FIR.tree({ ...s, lod: 2, soft: [13, 27] }), mid: FIR.tree({ ...s, lod: 1, one: 1 }) }; /* he stands right before this one: it may have more corners */ delete B.b.fir; }
       return tips; }; }
   { const b0 = buildForest; buildForest = function () { busy = rich(); if (busy) geos = { near: FIR.tree({ ...SHAPE, lod: 2 }), mid: FIR.tree({ ...SHAPE, lod: 1, one: 1 }), far: FIR.tree({ ...SHAPE, lod: 0, one: 1 }), last: FIR.tree({ ...SHAPE, lod: 3, one: 1 }) }; b0(); busy = false; if (rich()) f3setup(); }; }
 
