@@ -16,8 +16,8 @@ const VkC = { st: 0, t: 0, dur: 1, b: 0, kid: null, aim: null, want: 0, reach: 7
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix); kinds(g, METAL); const m = VkC.links = new T.InstancedMesh(g, VkM.inst, MAX); m.frustumCulled = false; m.name = 'his chain'; scene.add(m);
     /* the child he will get glows softly along its edges */
     const mt = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uK: { value: 0 } }, vertexShader: `#include <skinning_pars_vertex>
-    varying vec3 vN, vE;
-    void main(){ mat4 m = modelMatrix;
+    attribute vec4 aP; varying vec3 vN, vE;
+    void main(){ mat4 m = modelMatrix; if (abs(aP.y - 9.) < .5) { /* the blanket hangs its own way (wee_wear.js) */ gl_Position = vec4(0., 0., -9., 1.); return; }
 #ifdef USE_SKINNING
       m = getBoneMatrix(skinIndex.x); m[0][3] = 0.;
 #endif
