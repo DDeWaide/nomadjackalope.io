@@ -139,7 +139,7 @@
       /* the nearest house that still has its star: they sing in there, until the door flies open */
       if (r || G.mode !== 'play') { if (E.voices) E.voices.g.gain.setTargetAtTime(0, t, .06); if (E.chime) E.chime.g.gain.setTargetAtTime(0, t, .10); E.home = null; E.homeV = 0; if (r) E.inn.v = 0; }
       else { const h = lit(); if (h !== E.home) { E.homeV *= .55; if (E.homeV < .03 || !E.home) { E.home = h; E.homeV = 0; if (h) { E.inn.x = h.at[0] - h.out[0] * 1.5; E.inn.z = h.at[1] - h.out[1] * 1.5; E.inn.y = floor(h) + 1.6; } } } else E.homeV += (1 - E.homeV) * .12; E.inn.v = E.homeV; if (h && E.boxT === undefined && SONG.box && Snd.mus.indoors) { E.boxT = t; E.low = E.c.createBiquadFilter(); E.low.type = 'lowpass'; E.low.frequency.value = 620; E.low.Q.value = -3; E.low.connect(E.inn.g); E.voices = E.loop(SONG.box, E.low, 0); const m = Snd.map.music.indoors; E.chime = E.loop(Snd.mus.indoors, E.low, 0, m[0], m[1]); }
-        if (E.voices) { const d = E.home && village.things.find(q => q.k === 'door' && q.house === E.home.idx), open = d && d.dead; E.low.frequency.setTargetAtTime(open ? 2100 : 560, t, .2); E.voices.g.gain.setTargetAtTime(.60, t, .3); E.chime.g.gain.setTargetAtTime(.45, t, .3); } }
+        if (E.voices) { const d = E.home && village.things.find(q => q.k === 'door' && q.house === E.home.idx), open = d && d.dead; E.low.frequency.setTargetAtTime(open ? 2100 : 560, t, .2); E.voices.g.gain.setTargetAtTime(one ? .60 : .40, t, .3); E.chime.g.gain.setTargetAtTime(one ? .45 : .30, t, .3); } }
     }
   };
   /* does a house stand between his ear and it? 0 no, 1 yes, less for a corner */
