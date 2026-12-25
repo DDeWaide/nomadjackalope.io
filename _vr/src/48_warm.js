@@ -15,7 +15,6 @@ VR.warmGame = async (g, tell) => {
   for (const st of steps) {
     st.go && st.go(); await VR.breath(); const sc = g.scene(), L = [], O = [], more = st.extra ? st.extra() : []; if (!n && g.sky && Rm && Rm.sky[1]) { const q = new THREE.Mesh(Rm.sky[1].geometry, VR.raw(g.sky())); more.push(q); } const home = more.map(o => o.parent); more.forEach(o => sc.add(o));
     if (!st.last) sc.traverse(o => { if (o.isLight) { L.push(o); return; } if (!(o.isMesh || o.isPoints || o.isLine) || !o.material) return; const mk = o.userData.vkL === undefined ? o.layers.mask : o.userData.vkL; if (!(mk & 1025)) return; let p = o; while (p && p !== rigS) p = p.parent; if (p) return; const k = was.get(o); if (k && k.has(sc)) return; if (!k) was.set(o, new Set([sc])); else k.add(sc); O.push(o); });
-    VR.slimAll([sc], g.slimTol || .0035, g.id === 'kn');   /* before the card has the corners: the page lets go of them then */
     await VR.brew(g.id, sc, O, L, cam, rt, f => say(n, f * .7));
     for (let i = 0, size = 3; i < O.length;) {
       const part = O.slice(i, i + size), up = [], cull = part.map(o => o.frustumCulled), t0 = performance.now();

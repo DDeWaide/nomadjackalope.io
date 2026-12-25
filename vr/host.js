@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '4010ee79', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '3ed9390a', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -193,84 +193,6 @@ VR.shadeMaps = lights => {
   if (first) VR.u.vrShadow.value = first;
 };
 
-/* ---------- Slim twins: the same shape with fewer corners ----------
-   Measured on a PC card (RTX 3090): of the 5.9 ms a winter evening took, 2.7 went into corners before a single dot was painted. A
-   reindeer's coat has 24,000 triangles, the man 260,000, and in god mode he is a hand's breadth tall. So every heavy shape gets a
-   twin whose surface stays within a dot of the original, as seen from god mode. Only the list of triangles is new: a corner is moved
-   onto its neighbour where the surface hardly notices, and the corners themselves are shared with the full shape. The work is done
-   beside the page, in a worker, while he already plays. In first person the full shapes stay. ?slim=0 turns it off. */
-const slimWork = () => {
-  /* corners in the same place, and on the same bone, are one point */
-  const weld = (P, B, n) => {
-    const to = new Uint32Array(n), first = new Uint32Array(n), size = 1 << Math.ceil(Math.log2(n * 2 + 8)), tab = new Int32Array(size).fill(-1), K = new Int32Array(n * 3); let np = 0; for (let i = 0; i < n * 3; i++) K[i] = Math.round(P[i] * 1e5);
-    for (let i = 0; i < n; i++) { const x = K[i * 3], y = K[i * 3 + 1], z = K[i * 3 + 2], b = B ? B[i] : 0; let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791) ^ Math.imul(b + 1, 265443576); h = (h ^ (h >>> 13) ^ (h >>> 21)) & (size - 1);
-      for (; ;) { const p = tab[h]; if (p < 0) { tab[h] = np; first[np] = i; to[i] = np++; break; } const j = first[p]; if (K[j * 3] === x && K[j * 3 + 1] === y && K[j * 3 + 2] === z && (!B || B[j] === b)) { to[i] = p; break; } h = (h + 1) & (size - 1); } }
-    return { to, np, first };
-  };
-  const slim = ({ P, N, C, B, I, tol }) => {
-    const nv = P.length / 3, W = weld(P, B, nv), pt = W.to, np = W.np, X = new Float64Array(np * 3), T = new Uint32Array(I.length); let nt = 0; for (let i = 0; i < np; i++) for (let k = 0; k < 3; k++) X[i * 3 + k] = P[W.first[i] * 3 + k];
-    for (let i = 0; i + 2 < I.length; i += 3) { const a = pt[I[i]], b = pt[I[i + 1]], c = pt[I[i + 2]]; if (a === b || b === c || a === c) continue; T[nt * 3] = I[i]; T[nt * 3 + 1] = I[i + 1]; T[nt * 3 + 2] = I[i + 2]; nt++; }
-    const had = nt, Q = new Float64Array(np * 10), A = new Float64Array(np), bd = new Uint8Array(np), off = new Uint32Array(np + 1), lst = new Uint32Array(nt * 3), bestB = new Int32Array(np), bestC = new Float64Array(np), lock = new Uint8Array(np), fail1 = new Int32Array(np).fill(-1), fail2 = new Int32Array(np).fill(-1), mark = new Int32Array(np).fill(-1), t2 = tol * tol;
-    const plane = (p, nx, ny, nz, d, w) => { const o = p * 10; Q[o] += w * nx * nx; Q[o + 1] += w * nx * ny; Q[o + 2] += w * nx * nz; Q[o + 3] += w * nx * d; Q[o + 4] += w * ny * ny; Q[o + 5] += w * ny * nz; Q[o + 6] += w * ny * d; Q[o + 7] += w * nz * nz; Q[o + 8] += w * nz * d; Q[o + 9] += w * d * d; A[p] += w; };
-    const far = (p, x, y, z) => { const o = p * 10; return Math.abs(Q[o] * x * x + 2 * Q[o + 1] * x * y + 2 * Q[o + 2] * x * z + 2 * Q[o + 3] * x + Q[o + 4] * y * y + 2 * Q[o + 5] * y * z + 2 * Q[o + 6] * y + Q[o + 7] * z * z + 2 * Q[o + 8] * z + Q[o + 9]) / (A[p] || 1); };
-    const lists = () => { off.fill(0); for (let i = 0; i < nt * 3; i++) off[pt[T[i]] + 1]++; for (let i = 0; i < np; i++) off[i + 1] += off[i]; const at = off.slice(0, np); for (let i = 0; i < nt * 3; i++) lst[at[pt[T[i]]]++] = i / 3 | 0; };
-    const shared = (a, b) => { let n = 0; for (let k = off[a]; k < off[a + 1]; k++) { const t = lst[k] * 3; if (pt[T[t]] === b || pt[T[t + 1]] === b || pt[T[t + 2]] === b) n++; } return n; };
-    lists();
-    for (let t = 0; t < nt; t++) { const p = [pt[T[t * 3]], pt[T[t * 3 + 1]], pt[T[t * 3 + 2]]], a = p[0] * 3, b = p[1] * 3, c = p[2] * 3, ux = X[b] - X[a], uy = X[b + 1] - X[a + 1], uz = X[b + 2] - X[a + 2], vx = X[c] - X[a], vy = X[c + 1] - X[a + 1], vz = X[c + 2] - X[a + 2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz); if (l < 1e-14) continue; nx /= l; ny /= l; nz /= l; const d = -(nx * X[a] + ny * X[a + 1] + nz * X[a + 2]); for (const q of p) plane(q, nx, ny, nz, d, l * .5);
-      /* an open edge is held by a wall that stands on it */
-      for (let e = 0; e < 3; e++) { const s = p[e], g = p[(e + 1) % 3]; if (shared(s, g) === 2) continue; bd[s] = bd[g] = 1; const ex = X[g * 3] - X[s * 3], ey = X[g * 3 + 1] - X[s * 3 + 1], ez = X[g * 3 + 2] - X[s * 3 + 2], el = Math.hypot(ex, ey, ez) || 1; let wx = (ey * nz - ez * ny) / el, wy = (ez * nx - ex * nz) / el, wz = (ex * ny - ey * nx) / el; const wd = -(wx * X[s * 3] + wy * X[s * 3 + 1] + wz * X[s * 3 + 2]); plane(s, wx, wy, wz, wd, el * el * 2); plane(g, wx, wy, wz, wd, el * el * 2); } }
-    const mv = new Uint32Array(64), mw = new Uint32Array(64);
-    for (let pass = 0; pass < 60; pass++) {
-      if (pass) lists(); bestB.fill(-1); bestC.fill(1e9); lock.fill(0); let cand = 0;
-      for (let t = 0; t < nt; t++) for (let e = 0; e < 3; e++) { const va = T[t * 3 + e], vb = T[t * 3 + (e + 1) % 3]; for (let r = 0; r < 2; r++) { const v = r ? vb : va, w = r ? va : vb, a = pt[v], b = pt[w]; if (fail1[a] === b || fail2[a] === b || (B && B[v] !== B[w])) continue; const x = X[b * 3], y = X[b * 3 + 1], z = X[b * 3 + 2]; let c = far(a, x, y, z); if (c >= t2 || c >= bestC[a]) continue; if (bd[a] && (!bd[b] || shared(a, b) === 2)) continue;
-        const dx = x - X[a * 3], dy = y - X[a * 3 + 1], dz = z - X[a * 3 + 2], L2 = dx * dx + dy * dy + dz * dz; let m = 0; if (N) { const q = 1 - (N[v * 3] * N[w * 3] + N[v * 3 + 1] * N[w * 3 + 1] + N[v * 3 + 2] * N[w * 3 + 2]); m += q * q * .02; } if (C) { const k = C.length / nv; let q = 0; for (let i = 0; i < k; i++) q += Math.abs(C[v * k + i] - C[w * k + i]); m += q * q * .05; } c += L2 * m; if (c >= t2 || c >= bestC[a]) continue; if (bestB[a] < 0) cand++; bestC[a] = c; bestB[a] = b; } }
-      if (!cand) break; const ord = new Uint32Array(cand); { let k = 0; for (let i = 0; i < np; i++) if (bestB[i] >= 0) ord[k++] = i; ord.sort((x, y) => bestC[x] - bestC[y]); } let done = 0;
-      next: for (let k = 0; k < cand; k++) {
-        const a = ord[k], b = bestB[a]; if (lock[a] || lock[b]) continue; let n = 0, both = 0; const bad = () => { fail2[a] = fail1[a]; fail1[a] = b; };
-        for (let j = off[a]; j < off[a + 1]; j++) { const t = lst[j] * 3; let v = -1, w = -1; for (let e = 0; e < 3; e++) { const p = pt[T[t + e]]; if (p === a) v = T[t + e]; else if (p === b) w = T[t + e]; } if (v < 0 || w < 0) continue; both++; let i = 0; while (i < n && mv[i] !== v) i++; if (i === n) { if (n > 60) { bad(); continue next; } mv[n] = v; mw[n++] = w; } }
-        if (!both) { continue; }
-        /* the neighbours both have must be the far corners of the triangles that vanish, or two surfaces would grow together */
-        let common = 0; const st = k + pass * 1e7; for (let j = off[a]; j < off[a + 1]; j++) { const t = lst[j] * 3; if (pt[T[t]] !== a && pt[T[t + 1]] !== a && pt[T[t + 2]] !== a) continue; for (let e = 0; e < 3; e++) mark[pt[T[t + e]]] = st; } for (let j = off[b]; j < off[b + 1]; j++) { const t = lst[j] * 3; for (let e = 0; e < 3; e++) { const p = pt[T[t + e]]; if (p !== a && p !== b && mark[p] === st) { common++; mark[p] = -1; } } } if (common > both) { bad(); continue; }
-        for (let j = off[a]; j < off[a + 1]; j++) { const t = lst[j] * 3; let ia = -1, hasB = false; for (let e = 0; e < 3; e++) { const p = pt[T[t + e]]; if (p === a) ia = e; else if (p === b) hasB = true; } if (ia < 0 || hasB) continue; const v = T[t + ia]; let i = 0; while (i < n && mv[i] !== v) i++; if (i === n) { bad(); continue next; }
-          const o = a * 3, q = b * 3, g = pt[T[t + (ia + 1) % 3]] * 3, h = pt[T[t + (ia + 2) % 3]] * 3, ex = X[h] - X[g], ey = X[h + 1] - X[g + 1], ez = X[h + 2] - X[g + 2]; const ax = X[o] - X[g], ay = X[o + 1] - X[g + 1], az = X[o + 2] - X[g + 2], bx = X[q] - X[g], by = X[q + 1] - X[g + 1], bz = X[q + 2] - X[g + 2]; const n0 = ey * az - ez * ay, n1 = ez * ax - ex * az, n2 = ex * ay - ey * ax, m0 = ey * bz - ez * by, m1 = ez * bx - ex * bz, m2 = ex * by - ey * bx, d = n0 * m0 + n1 * m1 + n2 * m2; if (!(d > .35 * Math.sqrt((n0 * n0 + n1 * n1 + n2 * n2) * (m0 * m0 + m1 * m1 + m2 * m2)))) { bad(); continue next; } }
-        for (let j = off[a]; j < off[a + 1]; j++) { const t = lst[j] * 3; for (let e = 0; e < 3; e++) { const v = T[t + e]; if (pt[v] !== a) continue; let i = 0; while (mv[i] !== v) i++; T[t + e] = mw[i]; } } for (let i = 0; i < 10; i++) Q[b * 10 + i] += Q[a * 10 + i]; A[b] += A[a]; lock[a] = lock[b] = 1; done++;
-        for (let j = off[b]; j < off[b + 1]; j++) { const t = lst[j] * 3; for (let e = 0; e < 3; e++) { const p = pt[T[t + e]]; fail1[p] = fail2[p] = -1; } }
-      }
-      let m = 0; for (let t = 0; t < nt; t++) { const x = T[t * 3], y = T[t * 3 + 1], z = T[t * 3 + 2], a = pt[x], b = pt[y], c = pt[z]; if (a === b || b === c || a === c) continue; T[m * 3] = x; T[m * 3 + 1] = y; T[m * 3 + 2] = z; m++; } nt = m; if (done < np * .002 + 1) break;
-    }
-    return { I: T.slice(0, nt * 3), had, now: nt };
-  };
-  if (typeof document === 'undefined') self.onmessage = e => { let r; try { r = slim(e.data); } catch (x) { r = { err: String(x) }; } self.postMessage({ id: e.data.id, I: r.I, had: r.had, now: r.now, err: r.err }, r.I ? [r.I.buffer] : []); };
-  return slim;
-};
-
-const slims = VR.slims = { on: true, w: null, id: 0, wait: new Map(), by: new Map(), list: [], use: null, had: 0, now: 0, welds: 0, left: 0 };
-VR.startSlim = () => { slims.on = VR.tier.id === 'high' && VR.q.get('slim') !== '0' && typeof Worker !== 'undefined'; if (!slims.on) return; try { slims.w = new Worker(URL.createObjectURL(new Blob(['(' + slimWork + ')()'], { type: 'text/javascript' }))); } catch (e) { slims.on = false; return; }
-  slims.w.onerror = () => { slims.on = false; slims.wait.clear(); }; slims.w.onmessage = e => { const d = e.data, k = slims.wait.get(d.id); slims.wait.delete(d.id); slims.left = slims.wait.size; if (!k || d.err || d.now > d.had * .8) return; const I = k.I; k.twin = new THREE.BufferAttribute(I.array instanceof Uint16Array ? new Uint16Array(d.I) : d.I, 1); slims.had += d.had; slims.now += d.now; for (const r of slims.list) if (r.k === k) slimPut(r); }; };
-/* the twin of one thing: all of its corners are the full shape's own */
-const slimOf = r => { if (r.twin) return r.twin; const g = r.g, s = g.isInstancedBufferGeometry ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(); if (g.isInstancedBufferGeometry) Object.defineProperty(s, 'instanceCount', { get: () => g.instanceCount, set: v => { g.instanceCount = v; } }); s.attributes = g.attributes; s.index = r.k.twin; s.boundingSphere = g.boundingSphere; s.boundingBox = g.boundingBox; s.userData = g.userData; s.name = g.name; return r.twin = s; };
-const slimPut = r => { const o = r.o, want = slims.on && slims.use && r.k.twin; if (want) { if (o.geometry === r.g) o.geometry = slimOf(r); } else if (r.twin && o.geometry === r.twin) o.geometry = r.g; };
-VR.slimUse = v => { if (slims.use === v) return; slims.use = v; for (const r of slims.list) slimPut(r); };
-/* shapes that came without a list of triangles repeat every corner three to six times. Corners that are alike in everything become one: the picture is the same to the dot */
-VR.weld = g => {
-  if (g.index || !g.attributes.position || !g.attributes.position.array) return false; const A = g.attributes, names = Object.keys(A).filter(k => !A[k].isInstancedBufferAttribute), n = A.position.count; if (names.some(k => A[k].isInterleavedBufferAttribute || !A[k].array)) return false;
-  const of = new Map(), to = new Uint32Array(n), keep = []; for (let i = 0; i < n; i++) { let s = ''; for (const k of names) { const a = A[k], z = a.itemSize, f = a.array instanceof Float32Array ? 1e4 : 1; for (let q = 0; q < z; q++) s += Math.round(a.array[i * z + q] * f) + ','; } let c = of.get(s); if (c === undefined) { of.set(s, c = keep.length); keep.push(i); } to[i] = c; }
-  if (keep.length > n * .8) return false; for (const k of names) { const a = A[k], z = a.itemSize, d = new a.array.constructor(keep.length * z); keep.forEach((i, j) => { for (let q = 0; q < z; q++) d[j * z + q] = a.array[i * z + q]; }); const b = new THREE.BufferAttribute(d, z, a.normalized); b.usage = a.usage; g.setAttribute(k, b); } g.setIndex(new THREE.BufferAttribute(keep.length < 65536 ? Uint16Array.from(to) : to, 1)); return true;
-};
-/* goes through a game's worlds and orders a twin for everything heavy. tol: how far the surface may be off, in the world's units */
-VR.slimAll = (scenes, tol, own) => {
-  if (!slims.on) return; const ask = []; const floats = a => !a || a.isInterleavedBufferAttribute || !a.array ? null : a.array instanceof Float32Array && !a.normalized ? a.array.slice() : Float32Array.from({ length: a.count * a.itemSize }, (_, i) => a.getComponent(i / a.itemSize | 0, i % a.itemSize));
-  /* everything a corner carries besides its place, its direction and its bone, each on a scale from 0 to 1 */
-  const rest = A => { const L = Object.keys(A).filter(k => !/^(position|normal|uv\d?|skinIndex|skinWeight|tangent)$/.test(k) && !A[k].isInstancedBufferAttribute && A[k].array), n = A.position.count; let z = 0; for (const k of L) z += A[k].itemSize; if (!z) return null; const out = new Float32Array(n * z); let at = 0; for (const k of L) { const a = A[k]; for (let q = 0; q < a.itemSize; q++, at++) { let lo = 1e30, hi = -1e30; for (let i = 0; i < n; i++) { const v = a.getComponent(i, q); out[i * z + at] = v; if (v < lo) lo = v; if (v > hi) hi = v; } const f = hi - lo > 1 ? 1 / (hi - lo) : 1; if (f !== 1) for (let i = 0; i < n; i++) out[i * z + at] *= f; } } return out; };
-  const heavy = (o, g) => { let n = 1; if (o.isInstancedMesh) n = o.instanceMatrix.count; else if (g.isInstancedBufferGeometry) { n = g.instanceCount < 1e6 ? g.instanceCount : 0; for (const k in g.attributes) if (g.attributes[k].isInstancedBufferAttribute) n = Math.max(n, g.attributes[k].count); } return n; };
-  for (const sc of scenes) sc.traverse(o => {
-    if (!o.isMesh || !o.geometry || o.__slim) return; const g = o.geometry; if (!g.index && g.attributes.position && !g.__welded && g.attributes.position.count > 60 && g.attributes.position.count * heavy(o, g) > 9000 && g.attributes.position.usage !== THREE.DynamicDrawUsage && g.drawRange.count === Infinity && !g.groups.length) { g.__welded = 1; if (VR.weld(g)) slims.welds++; } const P = g.attributes.position, I = g.index; if (!P || !I || P.isInterleavedBufferAttribute || P.usage === THREE.DynamicDrawUsage || g.groups.length > 1 || g.drawRange.count !== Infinity || Array.isArray(o.material) || (o.material.isShaderMaterial && (!own || /texture2D\s*\(|texture\s*\(|textureLod\s*\(/.test(o.material.vertexShader.replace(/#include <[a-z_]+>/g, '').split('void main').pop()))) /* those may shape their surface themselves */ || g.morphAttributes.position || o.userData.noSlim || !P.array || !I.array) return;
-    const n = heavy(o, g), tris = I.count / 3; if (tris < 90 || tris * n < 3000) return; o.__slim = 1; let k = slims.by.get(I); if (!k) { slims.by.set(I, k = { I, n: 0, g, o, big: 0 }); ask.push(k); } k.n += tris * n;
-    if (o.isInstancedMesh) { const M = o.instanceMatrix.array; for (let i = 0; i < Math.min(o.instanceMatrix.count, 80); i++) k.big = Math.max(k.big, Math.hypot(M[i * 16], M[i * 16 + 1], M[i * 16 + 2]), Math.hypot(M[i * 16 + 4], M[i * 16 + 5], M[i * 16 + 6])); } else if (!g.isInstancedBufferGeometry) { const s = o.getWorldScale(_a); k.big = Math.max(k.big, Math.abs(s.x), Math.abs(s.y), Math.abs(s.z)); } slims.list.push({ o, g, k, twin: null });
-  });
-  ask.sort((a, b) => b.n - a.n); for (const k of ask) { const A = k.g.attributes, S = A.skinIndex, id = ++slims.id, m = { id, P: floats(A.position), N: floats(A.normal), C: rest(A), B: S ? Uint16Array.from({ length: S.count }, (_, i) => S.getX(i)) : null, I: new Uint32Array(k.I.array), tol: tol / vrClamp(k.big || 1.2, .05, 20) }; slims.wait.set(id, k); slims.w.postMessage(m, [m.P.buffer, m.I.buffer]); } slims.left = slims.wait.size;
-};
-
 /* ---------- Pictures packed for the graphics chip ----------
    A picture is small on its way here and four bytes a pixel once it lies in the graphics memory. The headset's chip can also
    read a packed form, ASTC, a quarter that size: less memory, and less to fetch for every pixel of every frame. The page packs
@@ -377,7 +299,7 @@ const flatHead = { x: 0, y: .64, z: .97, tx: 0, ty: .015, tz: .03, fov: 58, up: 
 VR.toWorld = new M4().makeScale(20, 20, 20); VR.S = 20; VR.frameN = 0; VR.now = 0; VR.xr = null; VR.ar = false; VR.cur = null; VR.mode = 'boot';
 
 VR.init = canvas => {
-  VR.tier = VR.pickTier(); VR.startShades(); VR.startSlim();
+  VR.tier = VR.pickTier(); VR.startShades();
   const r = VR.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: true, preserveDrawingBuffer: !!VR.q.get('shots') }); VR.gl = r.getContext();
   /* a shader that does not compile leaves a hole in the world without a word: it is noted with the other faults */
   r.debug.onShaderError = (gl, p, vs, fs) => { const of = (s, k) => { const l = (gl.getShaderInfoLog(s) || '').trim(); if (!l) return ''; const m = /ERROR: \d+:(\d+)/.exec(l), src = gl.getShaderSource(s).split('\n'); return k + ': ' + l.split('\n')[0] + (m ? ' in: ' + (src[m[1] - 1] || '').trim().slice(0, 160) : ''); }; VR.fault('shader', new Error(of(vs, 'vertex') || of(fs, 'fragment') || gl.getProgramInfoLog(p) || 'link')); };
@@ -544,7 +466,7 @@ const viewKey = id => 'vr:view:' + id;
 VR.canView = (id, v) => v !== 'first' || !!(VR.games[id] && VR.games[id].first && VR.games[id].first.by) || VR.q.get('view') === 'first';
 VR.viewFor = id => { const q = VR.q.get('view'); if (VIEWS[q]) return q; try { const v = localStorage.getItem(viewKey(id)); if (VIEWS[v] && VR.canView(id, v)) return v; } catch (e) { } return 'chest'; };
 const putView = p => {
-  const g = VR.cur, w = VR.u.vrWin.value; if (vw.part && vw.part.leave) vw.part.leave(); vw.part = null; VR.persp = p; VR.slimUse(p !== 'first'); VR.im = p === 'chest' ? 0 : 1; VR.u.vrNear.value = 0; VR.wide = VR.im ? { high: 5, mid: 3.4, low: 2.6 }[VR.tier.id] || 3 : 1; VR.turn = 0; vw.cut = 1; vw.zoom = 1; vw.y = null; vw.body = 0; seat.ready = false;
+  const g = VR.cur, w = VR.u.vrWin.value; if (vw.part && vw.part.leave) vw.part.leave(); vw.part = null; VR.persp = p; VR.im = p === 'chest' ? 0 : 1; VR.u.vrNear.value = 0; VR.wide = VR.im ? { high: 5, mid: 3.4, low: 2.6 }[VR.tier.id] || 3 : 1; VR.turn = 0; vw.cut = 1; vw.zoom = 1; vw.y = null; vw.body = 0; seat.ready = false;
   VR.im ? w.set(1e4, 1e4, -1e4, .052) : w.set(WIN.x, WIN.z, WIN.y0, .052); if (g && g.first && g.first.view) g.first.view(p); if (!VR.im) { dome.removeFromParent(); hand3.forEach(h => h.grp.removeFromParent()); }
 };
 /* changes the view behind a short darkness, or at once */
@@ -1222,7 +1144,6 @@ VR.warmGame = async (g, tell) => {
   for (const st of steps) {
     st.go && st.go(); await VR.breath(); const sc = g.scene(), L = [], O = [], more = st.extra ? st.extra() : []; if (!n && g.sky && Rm && Rm.sky[1]) { const q = new THREE.Mesh(Rm.sky[1].geometry, VR.raw(g.sky())); more.push(q); } const home = more.map(o => o.parent); more.forEach(o => sc.add(o));
     if (!st.last) sc.traverse(o => { if (o.isLight) { L.push(o); return; } if (!(o.isMesh || o.isPoints || o.isLine) || !o.material) return; const mk = o.userData.vkL === undefined ? o.layers.mask : o.userData.vkL; if (!(mk & 1025)) return; let p = o; while (p && p !== rigS) p = p.parent; if (p) return; const k = was.get(o); if (k && k.has(sc)) return; if (!k) was.set(o, new Set([sc])); else k.add(sc); O.push(o); });
-    VR.slimAll([sc], g.slimTol || .0035, g.id === 'kn');   /* before the card has the corners: the page lets go of them then */
     await VR.brew(g.id, sc, O, L, cam, rt, f => say(n, f * .7));
     for (let i = 0, size = 3; i < O.length;) {
       const part = O.slice(i, i + size), up = [], cull = part.map(o => o.frustumCulled), t0 = performance.now();
