@@ -50,12 +50,13 @@ const yLin = (h, k = 1) => [h >> 16 & 255, h >> 8 & 255, h & 255].map(v => Math.
 
 Object.assign(VkY, {
   solidMat() {
-    const m = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...this.u, uTime: U.uTime, uNoise: U.uNoise }, vertexShader: `${this.LIGHT} attribute vec4 aC, aK, aO; varying highp vec3 vP, vO; varying vec3 vN; varying vec4 vC, vF, vL, vD; varying vec3 vK; varying float vM, vB;
+    const m = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...this.u, uTime: U.uTime, uNoise: U.uNoise }, vertexShader: `${this.LIGHT} attribute vec4 aC, aK, aO; varying highp vec3 vP, vO; varying vec3 vN; varying vec4 vC, vF, vL, vD; varying vec3 vK; varying float vM, vB; uniform vec4 uYT, uYTh;
 void main(){ vec3 p = position, n = normal;
 #ifdef USE_INSTANCING
   p = (instanceMatrix * vec4(p, 1.)).xyz; n = normalize(mat3(instanceMatrix) * n);
 #endif
   if (aK.z > 254.) { float a = uTime * .9 + .8 * sin(uTime * .31 + aK.w), c = cos(a), s = sin(a); p.xy -= vec2(aO.x, aO.w); p.xy = vec2(c * p.x - s * p.y + aO.x, s * p.x + c * p.y + aO.w); n.xy = vec2(c * n.x - s * n.y, s * n.x + c * n.y); }
+  else if (aK.z > 253.5) { /* a wagon on the toy railway */ float a = aO.w - uTime * .21, c = cos(a), s = sin(a); vec2 f = normalize(vec2(s * 1.35, -c)); vec3 q = p; p = vec3(uYT.x + c * 1.35 * uYT.z + f.x * q.z + f.y * q.x, uYT.w + dot(uYTh, vec4(c, s, c * c - s * s, 2. * s * c)) + .07 + q.y, uYT.y + s * uYT.z + f.y * q.z - f.x * q.x); n = vec3(f.x * n.z + f.y * n.x, n.y, f.y * n.z - f.x * n.x); }
   else if (aK.z > .5) { float a = aK.z * .0016 * (sin(uTime * 1.25 + aK.w * .37) + .45 * sin(uTime * 2.7 + aK.w)), h = aO.w - p.y; if (mod(aK.w, 2.) < .5) p.x += a * h; else p.z += a * h; }
   vP = p; vN = n; vC = vec4(aC.rgb * aC.rgb, aC.a); vO = aO.xyz; vK = vec3(aK.x, aK.y / 255., aK.w); vM = yMoonAt(p + n * .07); vB = (uYF.w * .7 + uYL[0].w + uYL[1].w) * smoothstep(5.8, 6.7, p.z) * (.034 * smoothstep(21., 8., p.z) * smoothstep(19., 7., abs(p.x)) + .05 * (uYD.x + uYD.y) * .5 / (1. + .12 * dot(p.xz - vec2(0., 7.6), p.xz - vec2(0., 7.6)))); yWarm(p + n * .03, vF, vL, vD); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`, fragmentShader: `${this.FRAG} varying highp vec3 vP, vO; varying vec3 vN; varying vec4 vC, vF, vL, vD; varying vec3 vK; varying float vM, vB; uniform sampler2D uNoise; uniform float uTime;
 void main(){ vec3 N = normalize(vN), to = cameraPosition - vP; float far = length(to); vec3 E = to / far, C = vC.rgb; if (!gl_FrontFacing) N = -N; float kd = floor(vK.x + .5), ao = vC.a, gl = .05, sp = 16., near_ = 1. - smoothstep(9., 26., far), sn = 0., thr = 0.; vec3 bump = vec3(0.), em = vec3(0.);

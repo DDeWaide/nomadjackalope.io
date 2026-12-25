@@ -13,6 +13,7 @@ const VkY = {
     uYH: { value: new T.Vector4(8.75, 9.1, 0, 1) },   /* inner and outer half of the width, the chimney's middle and half its width */
     uYF: { value: new T.Vector4() }, uYL: { value: [0, 1, 2].map(() => new T.Vector4()) }, uYD: { value: new T.Vector2(1, 1) }, uYK: { value: new T.Vector4() }, uYC: { value: [0, 1, 2, 3].map(() => new T.Vector4()) },   /* hearth, lanterns and tree, lamps by the door, Krampus, candles and embers in the yard */
     uYHt: { value: null }, uYN: { value: null }, uYV: { value: null }, uYR: { value: new T.Vector4(-22, -16, 1 / 44, 1 / 44) },
+    uYT: { value: new T.Vector4() }, uYTh: { value: new T.Vector4() },   /* the toy railway: middle, size, height, and how it rises and falls */
     uYFoot: { value: new T.Color() }, uYMoon: { value: V(.135, .205, .365) }, uYAt: { value: Array.from({ length: 24 }, () => new T.Vector4(0, 0, 0, 0)) }, uYGl: { value: Array.from({ length: 24 }, () => new T.Vector2(0, 0)) }
   },
   sky: { value: new T.Vector4(0, 0, 0, 1) },   /* the sky's own idea of how dark it is: the set of a room is painted and stays as it is */
@@ -59,8 +60,10 @@ vec3 yHaze(vec3 c, float far, float glow) { float f = 1. - exp(-max(far - 15., 0
   own(Y, x, z) {
     const [x0, z0, w] = this.RECT, e = sstep(0, 5, Math.min(x - x0, x0 + w - x, z - z0, z0 + w - z)); if (e <= 0) return 0; const i = Y.R.idx * 7.3, d = Math.hypot(Math.max(Math.abs(x) - Y.XE, 0), Math.max(Math.abs(z) - 6.45, 0)), p = this.lane(Y, x, z);
     let y = (fbm(x * .21 + i, z * .21 + 5, 3) - .44) * .62 * sstep(.4, 6, d) + (fbm(x * .95 + i, z * .95 + 3, 2) - .37) * .13, front = z > 6.2 ? 1 - .92 * sstep(4.4, 2.5, Math.abs(x)) : 1; y += .40 * Math.exp(-d * d / .8) * (.35 + fbm(x * .7 + i, z * .7, 2)) * front;
-    y = mix(y, -.075 + (fbm(x * 2.1, z * 2.1 + i, 2) - .37) * .05, p.on); y += .19 * Math.exp(-Math.pow((p.d - p.w - .44) / .30, 2)) * sstep(7.6, 8.8, z) * (.45 + fbm(x * 1.3 + 9, z * 1.3 + i, 2)) * e; for (const [a, b, r, k] of Y.dents) { const q = ((x - a) ** 2 + (z - b) ** 2) / (r * r); if (q < 7) y += k * Math.exp(-q); } return y * e;
+    y = mix(y, -.075 + (fbm(x * 2.1, z * 2.1 + i, 2) - .37) * .05, p.on); y += .19 * Math.exp(-Math.pow((p.d - p.w - .44) / .30, 2)) * sstep(7.6, 8.8, z) * (.45 + fbm(x * 1.3 + 9, z * 1.3 + i, 2)) * e; for (const [a, b, r, k] of Y.dents) { const q = ((x - a) ** 2 + (z - b) ** 2) / (r * r); if (q < 7) y += k * Math.exp(-q); } if (Y.track) { const k = Y.track, X = (x - k.c[0]) / 1.35, Z = z - k.c[1], w = sstep(.75, .34, Math.abs(Math.hypot(X, Z) - k.c[2])); if (w > 0) y = mix(y, this.level_(k, Math.atan2(Z, X)) - this.far(x, z), w); } return y * e;
   },
+  /* how high the toy railway lies at angle a */
+  level_(k, a) { return k.c[3] + k.h[0] * Math.cos(a) + k.h[1] * Math.sin(a) + k.h[2] * Math.cos(a * 2) + k.h[3] * Math.sin(a * 2); },
   lane(Y, x, z) { const c = Y.bend * 4.6 * sstep(9.5, 27, z) + .22 * Math.sin(z * .55 + Y.R.idx), w = 1.22 - .25 * sstep(9, 22, z) + .10 * Math.sin(z * 1.7 + x), d = Math.abs(x - c); return { c, w, d, on: z > 6.4 ? sstep(w + .30, w - .16, d) : 0 }; },
   h(Y, x, z) { const X = this.GX, Z = this.GZ, at = (L, v) => { let a = 0, b = L.length - 1; while (b - a > 1) { const m = a + b >> 1; L[m] <= v ? a = m : b = m; } return a; }, i = at(X, x), j = at(Z, z), y = (a, b) => this.far(X[a], Z[b]) + this.own(Y, X[a], Z[b]), u = clamp((x - X[i]) / (X[i + 1] - X[i])), v = clamp((z - Z[j]) / (Z[j + 1] - Z[j])); return u + v < 1 ? y(i, j) * (1 - u - v) + y(i + 1, j) * u + y(i, j + 1) * v : y(i + 1, j + 1) * (u + v - 1) + y(i, j + 1) * (1 - u) + y(i + 1, j) * (1 - v); },
 
@@ -115,7 +118,7 @@ void main(){ vec2 q_ = (vP.xz - uYR.xy) * uYR.zw, e_ = min(q_, 1. - q_); float v
      the rays into one tile of a sheet; then the tiles are added up. Red: moon, green: hearth, blue: lanterns, alpha: open sky */
   shade(Y, geo) {
     const r = renderer, TX_ = 5, TY_ = 4, S_ = 512, [x0, z0, w] = this.RECT; if (!this.sheet) {
-      this.sheet = new T.WebGLRenderTarget(TX_ * S_, TY_ * S_, { depthBuffer: false, format: T.RedFormat, type: T.UnsignedByteType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); this.sheet.scissorTest = true; this.flat = new T.ShaderMaterial({ side: T.DoubleSide, depthTest: false, depthWrite: false, uniforms: { uS: { value: new T.Vector4() }, uR: this.u.uYR, uG: { value: this.G0 } }, vertexShader: `uniform vec4 uS, uR; uniform float uG; void main(){ vec3 p = position;
+      this.sheet = new T.WebGLRenderTarget(TX_ * S_, TY_ * S_, { depthBuffer: false, format: T.RedFormat, type: T.UnsignedByteType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); this.sheet.scissorTest = true; this.flat = new T.ShaderMaterial({ side: T.DoubleSide, depthTest: false, depthWrite: false, uniforms: { uS: { value: new T.Vector4() }, uR: this.u.uYR, uG: { value: this.G0 } }, vertexShader: `attribute vec4 aK; uniform vec4 uS, uR; uniform float uG; void main(){ if (aK.z > 253.5) { gl_Position = vec4(3., 3., 0., 1.); return; } vec3 p = position;
 #ifdef USE_INSTANCING
   p = (instanceMatrix * vec4(p, 1.)).xyz;
 #endif
@@ -145,7 +148,7 @@ void main(){ vec4 o = vec4(0.); for (int i = 0; i < 6; i++) o.r += u(i) / 6.; fo
     const L = [], hw = R.W / 2 - .35; for (const t of VkWorld.groups.get(R).list) { const g = t.m.geometry, P = g.attributes.aP.array, N = g.attributes.aN.array, I = g.index.array, k = 1 / 600, J = []; for (let i = 0; i < I.length; i += 3) { const a = I[i] * 4, b = I[i + 1] * 4, c = I[i + 2] * 4; if (!P[a + 3]) { const y0 = Math.min(P[a + 1], P[b + 1], P[c + 1]) * k, y1 = Math.max(P[a + 1], P[b + 1], P[c + 1]) * k, z0 = Math.min(P[a + 2], P[b + 2], P[c + 2]) * k, x0 = Math.min(Math.abs(P[a]), Math.abs(P[b]), Math.abs(P[c])) * k, sn = N[a + 3] >> 1 === 2; if (y1 < -.03 || (z0 > 6.16 && y1 < .05) || (sn && (y1 < .03 || y0 > 4.2 || (y0 > .3 && x0 > hw)))) continue; } J.push(I[i], I[i + 1], I[i + 2]); }
       if (J.length < I.length) L.push([g, g.index, new T.BufferAttribute(new I.constructor(J), 1)]); } return L;
   },
-  enter(r) { const Y = this.of.get(r), u = this.u; for (const q of Y.set) q[0].setIndex(q[2]); Y.grp.visible = true; u.uYHt.value = Y.ht; u.uYN.value = Y.nt; u.uYV.value = Y.vt.texture; u.uYH.value.set(Y.HW, Y.XE, Y.hx, Y.hw); u.uYC.value.forEach((v, i) => { const q = Y.lamps[i]; q ? v.set(...q) : v.set(0, 0, 0, 0); }); if (this.lay) this.lay(Y); },
+  enter(r) { const Y = this.of.get(r), u = this.u; for (const q of Y.set) q[0].setIndex(q[2]); Y.grp.visible = true; u.uYHt.value = Y.ht; u.uYN.value = Y.nt; u.uYV.value = Y.vt.texture; u.uYH.value.set(Y.HW, Y.XE, Y.hx, Y.hw); if (Y.track) { u.uYT.value.set(...Y.track.c); u.uYTh.value.set(...Y.track.h); } u.uYC.value.forEach((v, i) => { const q = Y.lamps[i]; q ? v.set(...q) : v.set(0, 0, 0, 0); }); if (this.lay) this.lay(Y); },
 
   /* --- built while the title says "packing" --- */
   async build() {
