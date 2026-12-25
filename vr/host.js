@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '98f49d4b', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'e6a48475', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -2540,7 +2540,7 @@ VR.order = () => { let a = VR.want || VR.q.get('first'); if (!a) try { a = local
   /* a timer of nought comes back after four milliseconds, as long as the helping before it; a letter to oneself comes back at once, after whatever else was waiting */
   const post = new MessageChannel(), who = []; post.port1.onmessage = () => { const f = who.shift(); if (f) go(f); };
   VR.breath = () => new Promise(ok => { who.push(ok); post.port2.postMessage(0); }); VR.nap = ms => new Promise(ok => setTimeout(() => go(ok), ms)); }
-VR.packBoth = async () => { const [a, b] = VR.order(); if (!VR.light()) { await VR.pack('fp'); await VR.pack('kn'); return; } VR.which && VR.which(false); await VR.pack(a); VR.later = b; try { await VR.pack(b); } finally { VR.later = null; } };
+VR.packBoth = async () => { const [a, b] = VR.order(); if (!VR.light()) { await VR.pack('fp'); await VR.pack('kn'); return; } VR.which && VR.which(false); await VR.pack(a); VR.later = b; try { await VR.pack(b); } finally { VR.later = null; VR.noiseTab = {}; } };
 /* a long maker, step by step (slowly() in build.py puts the steps in). t: { gen, done } */
 VR.slowly = async (t, ...a) => { if (!VR.light()) return; const g = t.gen(...a); let r, t0 = performance.now(); for (;;) { r = g.next(); if (r.done) break; if (performance.now() - t0 > 4) { await VR.breath(); t0 = performance.now(); } } t.done = { v: r.value }; };
 /* Large pictures are unpacked by a helper beside the page. In the page itself the last step, turning ten million points upside down, held everything up for a tenth of a second, for each of them */

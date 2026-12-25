@@ -46,7 +46,13 @@ A web game goes in as a packaged web app that starts straight into VR. The tool 
 | Developer account and organization, app page, release channel for testers | open, Damon's own |
 | Credits for the instruments (VSCO 2 CE and FluidR3) and both warnings inside the app | done, on the front page; the VR rooms need them too, because a package never shows the front page |
 
-Order that saves work: numbers from a real headset (open the page there without a PC, play both boxes, then the minute record with the left stick), then Fliegenpilz alone as a test package in a private channel, then the store.
+### What only Damon can do
+
+1. **Try it without a PC.** Open the test page in the Quest's own browser, wait until it says that the first box is packed, press *Enter VR*, play both boxes in god mode and in first person. Left stick pressed shows the numbers, the trigger on that plate records a minute; the record stands on the page afterwards. Three things to look out for: does the headset ever say that the page does not answer, how many pictures a second, does the headset get hot.
+2. **Decide what goes in.** Fliegenpilz alone first, or Krampusnacht too in a tame version. Meta's content rules decide that, not the technique.
+3. **Accounts and names:** a Meta developer account with an organization, the app's name, the address the players' page shall have. Then the signing key, which must be kept for good, the questionnaire for the age rating, a privacy page, the pictures for the store.
+
+Everything else on the list can be prepared without him. The order that saves work: 1, then Fliegenpilz as a test package in a private channel, then the store.
 
 ## Opening the page
 
