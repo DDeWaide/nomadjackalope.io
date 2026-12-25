@@ -3618,7 +3618,7 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
     }
     if (q) return spot(q.x, q.y, q.z, q.ref, 1, q.who, q.up); return spot(HEAD.x, HEAD.y - .5, HEAD.z, 2, 1, HEAD, -.5);
   };
-  { const f0 = Snd.play; Snd.play = function (k, o) { if (!on()) return f0.call(this, k, o); const c = cur, p = curP; cur = c === ROUND ? ROUND : where(k, o); curP = null; try { return f0.call(this, k, o); } finally { cur = c; curP = p; } }; }
+  { const f0 = Snd.play; Snd.play = function (k, o) { if (!on()) return f0.call(this, k, o); const c = cur, p = curP; cur = c === ROUND ? ROUND : where(k, o); curP = null; try { const r = f0.call(this, k, o); if (k === 'step' && curP && E.first && E.rich && dice() < .11) E.tone('tick', dice(5) | 0, curP, dice(.10, .22), dice(1.15, 1.7), dice(.05), .15); /* a twig under his boot */ return r; } finally { cur = c; curP = p; } }; }
   /* one recording: to its place instead of the bus. The small bells of the flight are called without a word before them */
   { const f0 = Snd.clip; Snd.clip = function (bank, k, o = {}) {
     if (!on() || bank !== 'sfx') return f0.call(this, bank, k, o); let P = curP; if (!P) { const w = cur || (/^(bell|ding)/.test(k) && !wood() ? team() : where('', o)); if (w === ROUND) P = E.magic; else { w.o.hold = .4; P = E.take(w.x, w.y, w.z, w.o); } if (cur) curP = P; }
