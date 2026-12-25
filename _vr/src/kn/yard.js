@@ -80,7 +80,7 @@ void main(){ vec3 p = position; vec2 q = (p.xz - uYR.xy) * uYR.zw, e = min(q, 1.
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`, fragmentShader: `${this.FRAG} varying highp vec3 vP; varying vec3 vN, vG; varying vec4 vF, vL, vD; varying float vIn; uniform sampler2D uNoise, uYN, uYV; uniform vec4 uYR;
 void main(){ vec3 to = cameraPosition - vP; float far = length(to); vec3 E = to / far, N = normalize(vN), g1 = texture2D(uNoise, vP.xz * .23).rgb, g2 = texture2D(uNoise, vP.xz * 1.7).rgb; float near_ = 1. - smoothstep(9., 34., far), pk = 0.; vec4 s4 = vec4(1.);
   if (vIn > 0.) { vec2 q = (vP.xz - uYR.xy) * uYR.zw; vec4 n4 = texture2D(uYN, q); vec2 xz = n4.rg * 2.0078 - 1.0039; N = normalize(mix(N, vec3(xz.x, sqrt(max(1. - dot(xz, xz), .02)), xz.y), vIn)); pk = n4.b * vIn; s4 = mix(s4, texture2D(uYV, q), vIn); s4.a *= mix(1., n4.a, vIn); }
-  N = normalize(N + vec3(g1.g - .5, 0., g1.b - .5) * .15 + vec3(g2.g - .5, 0., g2.b - .5) * mix(.05, .13 + .22 * pk, near_));
+  N = normalize(N + vec3(g1.g - .5, 0., g1.b - .5) * .15 + vec3(g2.g - .5, 0., g2.b - .5) * mix(.04, .085 + .25 * pk, near_));
   /* fresh snow, and what boots and the broom have left of it: grey, hard, a little gravel in it */
   vec3 A = mix(vec3(.80, .84, .93), vec3(.50, .51, .56) * (.72 + .56 * g2.g), pk * .72); A *= mix(1., .50, pk * smoothstep(.57, .68, g2.b));
   float ml = max(dot(N, YM), 0.); vec3 c = A * uYMoon * (ml * s4.r + .165 * (.55 + .45 * N.y) * s4.a);
