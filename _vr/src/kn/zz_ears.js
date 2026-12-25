@@ -95,19 +95,23 @@
   const SONG = {};
   const sing = k => { if (k !== 'calm' || !SONG.calm || !E.tree) return; if (E.hum) { const h = E.hum; h.g.gain.setTargetAtTime(0, E.c.currentTime, .05); setTimeout(() => h.stop(), 400); E.runs.splice(E.runs.indexOf(h), 1); E.hum = null; } const b = beat.calm; if (b) E.hum = E.loop(SONG.calm, E.tree, b.at + E.c.currentTime - b.t); };
 
+  /* what needs the recordings: at once, or as soon as they are there */
+  const fill = () => {
+    const one = E.first, m = Snd.map; if (E.whole || !Snd.buf || !m) return; E.whole = 1; E.fireS = E.slices(E.thin(E.fire, 130), Snd.buf, m.loops.fire[0], m.loops.fire[1], { lo: 2, hi: 4.2, fade: .7 }); E.crowd = E.fix(0, 1, 0, { ref: 4, who: MOB, up: 1.3 }); E.crowdS = E.slices(E.crowd, Snd.buf, m.loops.mob[0], m.loops.mob[1], { lo: 2.4, hi: 4.4 });
+    E.often(4, 15, () => { const p = beam(); if (!p) return 2; const n = dice() < .25 ? 2 : 1; const P = E.take(p.x, p.y, p.z, { ref: 2.6, hold: .8 }); if (P) for (let i = 0; i < n; i++) E.tone('tick', dice(5) | 0, P, dice(.05, .16), dice(.8, 1.25), i * dice(.1, .4), .3); });
+    if (!E.rich) return; E.windOn(); E.grit = E.slices(E.thin(E.W[0].P, 95), Snd.buf, m.loops.wind[0], m.loops.wind[1], { lo: 3, hi: 6, fade: 1.4 }); E.grit2 = E.slices(E.thin(E.W[1].P, 95), Snd.buf, m.loops.wind[0], m.loops.wind[1], { lo: 3, hi: 6, fade: 1.4, rate: .92 }); E.roar = E.voice(E.fire, 'lowpass', { take: 1, rate: .8, hz: 130 });
+    E.hush = E.voice(E.round, 'highpass', { tone: 'hush', hz: 2600 }); E.flue = E.voice(E.W[2].P, 'bandpass', { take: 0, rate: .7, hz: 170, q: 6 }); if (one) { E.belt = E.fix(K.x, 1, K.z, { ref: 3, who: K, up: 1.05 }); E.wrist = E.fix(0, 0, 0, { ref: 2, who: HANDS[1] }); } E.clock = E.fix(0, 0, 0, { ref: 1.8, v: 0 });
+    E.feet = WALK.map((f, i) => { WALK[i] = null; return E.fix(0, 0, 0, { ref: 2 }); }); E.tree = E.fix(0, 0, 0, { ref: 3.2, roll: 1.1, who: CHOIR, up: 1.4 }); sing('calm'); E.inn = E.fix(0, 0, 0, { ref: 2.6, roll: 1.5, v: 0 });
+    /* his voice comes back from the mountains */
+    const c = E.c; E.call = E.gain(0); for (const [s, a, v] of [[.78, -2.6, .7], [1.32, 2.3, .42]]) { const d = c.createDelay(2), P = E.fix(Math.sin(a) * 60, 9, Math.cos(a) * 60, { ref: 1e9, dull: .72, v }); d.delayTime.value = s; E.call.connect(d); d.connect(P.g); } (E.mouth.g || E.mouth).connect(E.call);
+    E.often(26, 64, () => { if (G.room || G.dawn > .5) return 8; const a = dice(TAU), k = dice(4) | 0, w = bark(a, k, 2 + (dice(4) | 0), .5); if (dice() < .6) bark(a + dice(1.4, 4.6), (k + 1 + (dice(2) | 0)) % 4, 1 + (dice(4) | 0), .4, w + dice(.6, 2.2)); });
+    E.often(34, 80, () => { if (G.room || G.dawn > .4) return 9; const a = dice(TAU), P = E.take(Math.sin(a) * 38, 9, -.6 + Math.cos(a) * 31, { ref: 13, v: .30, dull: .12, hold: 6 }); E.tone('owl', dice(3) | 0, P, 1, dice(.97, 1.02), 0, .5); });
+  };
   A.game.kn = {
     open(e, B) {
-      E = e; const t = E.c.currentTime, one = E.first, m = Snd.map; E.out.gain.value = one ? .62 : .80; E.head.gain.value = .60;   /* as loud as the box was, no louder */ E.boxT = undefined; E.home = null; E.hum = E.puff = null; E.set = undefined; E.homeV = 0; E.hidden = one ? hidden : null;
+      E = e; const one = E.first; E.out.gain.value = one ? .62 : .80; E.head.gain.value = .60;   /* as loud as the box was, no louder */ E.boxT = undefined; E.home = null; E.hum = E.puff = null; E.set = undefined; E.homeV = 0; E.hidden = one ? hidden : null;
       E.chest = E.gain(1, E.head); E.mouth = one ? E.gain(1, E.head) : E.fix(K.x, 2, K.z, { ref: 3, who: HEAD, v: .72 }); B.fx = one ? E.head : E.mouth;
-      E.fire = E.fix(0, 1, 0, { ref: 2.4, roll: 1.2 }); E.feet = null; if (!Snd.buf || !m) return; E.fireS = E.slices(E.thin(E.fire, 130), Snd.buf, m.loops.fire[0], m.loops.fire[1], { lo: 2, hi: 4.2, fade: .7 }); E.crowd = E.fix(0, 1, 0, { ref: 4, who: MOB, up: 1.3 }); E.crowdS = E.slices(E.crowd, Snd.buf, m.loops.mob[0], m.loops.mob[1], { lo: 2.4, hi: 4.4 });
-      E.often(4, 15, () => { const p = beam(); if (!p) return 2; const n = dice() < .25 ? 2 : 1; const P = E.take(p.x, p.y, p.z, { ref: 2.6, hold: .8 }); if (P) for (let i = 0; i < n; i++) E.tone('tick', dice(5) | 0, P, dice(.05, .16), dice(.8, 1.25), i * dice(.1, .4), .3); });
-      if (!E.rich) return; E.windOn(); E.grit = E.slices(E.thin(E.W[0].P, 95), Snd.buf, m.loops.wind[0], m.loops.wind[1], { lo: 3, hi: 6, fade: 1.4 }); E.grit2 = E.slices(E.thin(E.W[1].P, 95), Snd.buf, m.loops.wind[0], m.loops.wind[1], { lo: 3, hi: 6, fade: 1.4, rate: .92 }); E.roar = E.voice(E.fire, 'lowpass', { take: 1, rate: .8, hz: 130 });
-      E.hush = E.voice(E.round, 'highpass', { tone: 'hush', hz: 2600 }); E.flue = E.voice(E.W[2].P, 'bandpass', { take: 0, rate: .7, hz: 170, q: 6 }); if (one) { E.belt = E.fix(K.x, 1, K.z, { ref: 3, who: K, up: 1.05 }); E.wrist = E.fix(0, 0, 0, { ref: 2, who: HANDS[1] }); } E.clock = E.fix(0, 0, 0, { ref: 1.8, v: 0 });
-      E.feet = WALK.map((f, i) => { WALK[i] = null; return E.fix(0, 0, 0, { ref: 2 }); }); E.tree = E.fix(0, 0, 0, { ref: 3.2, roll: 1.1, who: CHOIR, up: 1.4 }); sing('calm'); E.inn = E.fix(0, 0, 0, { ref: 2.6, roll: 1.5, v: 0 });
-      /* his voice comes back from the mountains */
-      const c = E.c; E.call = E.gain(0); for (const [s, a, v] of [[.78, -2.6, .7], [1.32, 2.3, .42]]) { const d = c.createDelay(2), P = E.fix(Math.sin(a) * 60, 9, Math.cos(a) * 60, { ref: 1e9, dull: .72, v }); d.delayTime.value = s; E.call.connect(d); d.connect(P.g); } (E.mouth.g || E.mouth).connect(E.call);
-      E.often(26, 64, () => { if (G.room || G.dawn > .5) return 8; const a = dice(TAU), k = dice(4) | 0, w = bark(a, k, 2 + (dice(4) | 0), .5); if (dice() < .6) bark(a + dice(1.4, 4.6), (k + 1 + (dice(2) | 0)) % 4, 1 + (dice(4) | 0), .4, w + dice(.6, 2.2)); });
-      E.often(34, 80, () => { if (G.room || G.dawn > .4) return 9; const a = dice(TAU), P = E.take(Math.sin(a) * 38, 9, -.6 + Math.cos(a) * 31, { ref: 13, v: .30, dull: .12, hold: 6 }); E.tone('owl', dice(3) | 0, P, 1, dice(.97, 1.02), 0, .5); });
+      E.fire = E.fix(0, 1, 0, { ref: 2.4, roll: 1.2 }); E.feet = null; E.whole = 0; fill();
     },
     close() { E.boxT = undefined; },
     step(e, dt, t) {
@@ -121,7 +125,7 @@
       E.fresh = 0;
     },
     slow(e, t) {
-      const r = G.room, one = E.first, a = E.air, f = G.place.fires[0]; a.inside = r ? 1 : 0; const rough = .55 + .45 * A.slow(t / .37, 5) + .35 * A.slow(t / .13, 6);
+      if (!E.whole) { fill(); if (!E.whole) return; } const r = G.room, one = E.first, a = E.air, f = G.place.fires[0]; a.inside = r ? 1 : 0; const rough = .55 + .45 * A.slow(t / .37, 5) + .35 * A.slow(t / .13, 6);
       if (f) { E.fire.x = f.x; E.fire.y = f.y + (r ? .5 : 1.1); E.fire.z = f.z; E.fire.ref = r ? 1.7 : 2.6; } E.fireS && E.fireS.set(f ? (r ? (one ? .62 : .74) : .80) : 0); E.roar && E.roar.set(f ? (r ? .06 : .16) * rough : 0, 110 + 60 * rough, 0, .09); E.crowdS && E.crowdS.set(Math.min(.46, mobN * .075));
       const near = E.home ? clamp(1.25 - E.homeD / 8) : 0; E.tune.gain.setTargetAtTime(Snd.mood === 'fight' ? .96 : r ? (one ? .82 : .95) : (one ? .80 : .88) * (1 - .55 * near), t, .5); if (!E.rich) return; if (E.feet) walkers();
       const up_ = one ? .25 : .85; if (!r) { E.windStep(t, one ? .34 : .40, up_); const g = A.gust(t), h = A.gust(t - 1.3); E.grit.set((one ? .15 : .18) * (.22 + 1.15 * g)); E.grit2.set((one ? .11 : .13) * (.22 + 1.15 * h)); E.hush.set(.055 * (1 - .4 * g)); E.flue.set(0); E.clock.v = 0; E.clocked = 0; }
