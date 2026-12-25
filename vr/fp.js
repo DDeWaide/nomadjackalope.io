@@ -5147,7 +5147,7 @@ if (vkYou.on) {
 
   function beard() {
     const J = Y.J, ch = Y.tab([[1.04, .286], [1.10, .282], [1.22, .252], [1.31, .206], [1.37, .160], [1.41, .124], [1.50, .080]]), bone = (p, t) => [J.chin, J.tip, sstep(.05, .85, t)], LOCK = Array.from({ length: 24 }, (_, i) => { const s = (i + .5) / 24 * 2 - 1; return { s: s + rn(-.03, .03), ph: rn(0, TAU), f: rn(.55, 1.15), a: rn(.6, 1.5), l: rn(.66, 1.12), out: rn(-.5, 1), tw: rn(-.06, .06), c: rn(.84, 1.12), nx: rn(-.45, .45), ny: rn(-.35, .35) }; }), spots = [];
-    const line = (s, d, L, n, jit) => { const a = s * 1.28, sa = Math.sin(a), ca = Math.cos(a), x0 = sa * .066 * (1 - .22 * d) + jit[0], y0 = 1.512 + .026 * s * s + jit[1] - .010 * d, z0 = .062 + (ca - 1) * .070 - .030 * d, pa = [], pb = [], s2 = s * s, la = mix(.128, .070, s2) * L.l * jit[2], lb = mix(.350, .14, Math.pow(Math.abs(s), 1.25)) * L.l * jit[2];
+    const line = (s, d, L, n, jit) => { const a = s * 1.28, sa = Math.sin(a), ca = Math.cos(a), x0 = sa * .066 * (1 - .22 * d) + jit[0], y0 = 1.512 + .026 * s * s + jit[1] - .010 * d, z0 = .062 + (ca - 1) * .070 - .030 * d, pa = [], pb = [], s2 = s * s, la = mix(.128, .070, s2) * L.l * jit[2], lb = mix(.318, .125, Math.pow(Math.abs(s), 1.15)) * L.l * jit[2];
       for (let i = 0; i <= n; i++) { const t = i / n, go = 1 - Math.exp(-3.2 * t), pull = Math.pow(t, 1.6) * .84, xs = mix(x0, Math.sin(L.s * 1.28) * .058 + L.tw * .4, pull), wv = Math.sin(t * L.f * TAU + L.ph) * t, wz = Math.cos(t * L.f * TAU * .9 + L.ph) * t;
         pa.push([xs * (1 + .22 * go) + wv * .0045 * L.a + jit[3] * t * .010, y0 - la * Math.pow(t, 1.15), z0 + ca * .062 * go * (1 - .35 * d) + wz * .003 * L.a + jit[4] * t * .010 + .006 * L.out * t * t]);
         const y = y0 - lb * Math.pow(t, 1.08), xb = xs * (1 + .42 * Math.sin(Math.min(1, t * 1.25) * Math.PI * .84)) + wv * .0130 * L.a + jit[3] * t * .012 + L.tw * t * .3, zf = ch(y) - 1.1 * xb * xb + .012 + .034 * Math.exp(-xb * xb / .0024) * sstep(1.46, 1.40, y) + (.040 * (1 - d) + .016 * L.out) * Math.sin(Math.min(1, .12 + t) * Math.PI * .86) + wz * .0110 * L.a + jit[4] * t * .014 + .016 * t * t * t * L.out; const zr = z0 + ca * .062 * go * (1 - .5 * d); pb.push([xb, y, mix(zr, Math.max(zr, zf), sstep(0, .46, t))]); }
@@ -5236,18 +5236,19 @@ if (vkYou.on) {
   /* --- chest, beard and what they do when he moves --- */
   function upper(yaw, y, off, dt, wind) {
     const e = VR.me.eye, l = VR.me.look, bx = Math.sin(yaw), bz = Math.cos(yaw), t = U.uTime.value; left.set(bz, 0, -bx); ahead.set(bx, 0, bz); q0.setFromAxisAngle(UP, yaw); /* he breathes, and when he laughs his belly laughs with him */ const br = Math.sin(t * 1.5) * .006 + (man.laugh > 0 ? Math.sin(t * 23) * .009 : 0); chest.compose(p0.set(e.x - bx * off, y, e.z - bz * off), q0, p1.set(1 + br, 1 + br * .15, 1 + br * 1.6)); B(J.chest).copy(chest);
-    const rot = Math.atan2(VR.me.flat.x, VR.me.flat.z), d = clamp(wrap(rot - yaw), -.95, .95), back = (off - .105) * .30; if (!D.on) { D.tip = 0; D.tv = 0; D.sx = D.sy = D.sz = D.vx = D.vy = D.vz = 0; D.x = e.x; D.y = e.y; D.z = e.z; D.on = 1; }
+    const rot = Math.atan2(VR.me.flat.x, VR.me.flat.z), d = clamp(wrap(rot - yaw), -.95, .95), back = (off - .105) * .24; if (!D.on) { D.tip = 0; D.tv = 0; D.sx = D.sy = D.sz = D.vx = D.vy = D.vz = 0; D.x = e.x; D.y = e.y; D.z = e.z; D.on = 1; }
     /* the end of the beard comes after the chin, and swings past it a little */
     const n = Math.max(1, Math.ceil(dt / .012)), h = Math.min(dt, .06) / n, k = 1 / Math.max(dt, .004); let vx = clamp((e.x - D.x) * k, -7, 7), vy = clamp((e.y - D.y) * k, -3, 3), vz = clamp((e.z - D.z) * k, -7, 7); D.x = e.x; D.y = e.y; D.z = e.z; if (wind) { vx = wind.x; vy = wind.y; vz = wind.z; }
     const gx = -vx * .0085 + Math.sin(t * 2.1) * .0015, gy = -vy * .012 - Math.abs(vx + vz) * .0008, gz = -vz * .0085 + Math.cos(t * 1.7) * .0015; for (let i = 0; i < n; i++) { D.tv += ((d * .30 - D.tip) * 70 - D.tv * 6.5) * h; D.tip += D.tv * h; D.vx += ((gx - D.sx) * 95 - D.vx * 7) * h; D.sx += D.vx * h; D.vy += ((gy - D.sy) * 120 - D.vy * 9) * h; D.sy += D.vy * h; D.vz += ((gz - D.sz) * 95 - D.vz * 7) * h; D.sz += D.vz * h; }
     /* it never swings into him */ const into = D.sx * bx + D.sz * bz, s = into < -.012 ? -.012 - into : 0; u.uSway.value.set(D.sx + bx * s, D.sy, D.sz + bz * s);
-    p0.set(e.x - bx * back, e.y - .004, e.z - bz * back); m0.compose(p0, q0.setFromAxisAngle(UP, yaw + d * .80), ONE); B(J.chin).multiplyMatrices(m0, HANG); m0.compose(p0, q0.setFromAxisAngle(UP, yaw + clamp(D.tip, -.6, .6)), ONE); B(J.tip).multiplyMatrices(m0, HANG);
+    p0.set(e.x - bx * back, e.y - .004, e.z - bz * back); m0.compose(p0, q0.setFromAxisAngle(UP, yaw + d * .80), ONE); B(J.chin).multiplyMatrices(m0, HANG); /* its end lies on the breast, wherever the chin goes */ p0.set(e.x - bx * (off - .105), e.y - .004, e.z - bz * (off - .105)); m0.compose(p0, q0.setFromAxisAngle(UP, yaw + clamp(D.tip, -.6, .6)), ONE); B(J.tip).multiplyMatrices(m0, HANG);
     /* how far the trip has gone with him, read off the flat game's own figure */
     const f = man.n; u.uBe.value = clamp((f.beard.scale.y - .34) / .78); u.uBd.value = clamp((f.belly.scale.x - .8) / .42); Y.fleeceC.setRGB(.17, .165, .155).lerp(Y.white, clamp(U.uFur.value * 1.3));
     /* what cannot be seen is not sent: no fur in autumn, no skirt on the bench, no plaid on his feet */
     const on_ = u.uSit.value > .5; cloth.geometry.setDrawRange(0, on_ ? Infinity : Y.tail); hair.geometry.setDrawRange(0, Y.hairEnd[U.uFur.value < .03 && !on_ ? 0 : on_ ? 1 : 2]);
   }
-  const offOf = () => .105 + .085 * sstep(.25, .97, -VR.me.look.y);
+  /* who looks down at himself puts his head forward: the body stays behind his eyes */
+  const offOf = () => .105 + .130 * sstep(.25, .97, -VR.me.look.y);
 
   /* --- on his feet --- */
   const feet = [1, -1].map(e => ({ e, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, up: 0, air: 0, t: 0, fx: 0, fz: 0, fa: 0, px: 0, pz: 0 })), BALL = .135; let last = null;
