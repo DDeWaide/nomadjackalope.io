@@ -145,15 +145,18 @@ if (vkYou.on) {
     const g = new T.BufferGeometry(), F = (k, a, n) => g.setAttribute(k, new T.Float32BufferAttribute(a, n)); F('position', Q.A, 3); F('aPb', Q.B, 3); F('normal', Q.NA, 3); F('aNb', Q.NB, 3); F('uv', Q.uv, 2); F('color', Q.c, 3); F('aK', Q.k, 2); g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(Q.si), 4)); F('skinWeight', Q.sw, 4); g.setIndex(Q.ix); Y.tris = Q.ix.length / 3; Y.tail = Q.tail; for (const k in Q) Q[k] = 0; return g;
   };
 
+  /* the plaid's loose edges in the wind of the flight; its fringe follows by the same rule */
+  Y.flap = 'vec3 yFlap(vec3 p){ float h = smoothstep(1.20, .88, p.y); return (vec3(.2, .2, 1.) * sin(uTime * 8.3 + p.x * 11. + p.y * 9.) * .012 + vec3(sign(p.x), 0., 0.) * sin(uTime * 6.1 + p.z * 13. + p.y * 7.) * .009) * h; }';
+
   /* --- the stuff it is made of: one shader, which asks each corner what it is --- */
   Y.shadowless = s => { /* the sun is stopped by trees and houses, not by the plain figure that throws his shadow and stands where he stands */ s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += uS2M * 2.4;\n#endif\n#include <shadowmap_vertex>'); };
   Y.cloth = () => {
     const linen = new T.Color(0xc9b98f), brass = new T.Color(0xe0a440), white = new T.Color(0xf2efe8), horn = new T.Color(0xb89a6a), plaid = new T.Color(1, 1, 1);
     Y.fleeceC = new T.Color(0x77756f); Y.white = white; Y.u.uSC.value = [M.coat.color, linen, M.trouser.color, M.leather.color, M.boot.color, brass, Y.fleeceC, M.scarf.color, horn, plaid];
     const m = painted(new T.MeshLambertMaterial({ vertexColors: true, normalMap: TX.cloth_n }), { rim: .10, hue: .05, tint: .01, wave: .08, sat: .12, uniforms: { ...vkS2.u, ...Y.u },
-      vHead: 'attribute vec3 aPb, aNb; attribute vec2 aK; uniform float uBd, uSit; uniform vec3 uS2M; varying float vKd; varying vec3 vLP; varying vec2 vLU;',
-      vBody: 'transformed = mix(position, aPb, uBd); vKd = aK.x; vLP = transformed; vLU = uv; { float go_ = aK.y > 1.5 ? 1. - uSit : aK.y > .5 ? uSit : 0.; transformed *= 1. - go_; }',
-      fHead: S2.gl + `uniform vec3 uSC[10]; varying float vKd; varying vec3 vLP; varying vec2 vLU; float kd_ = 0., hg_ = 0.;
+      vHead: 'attribute vec3 aPb, aNb; attribute vec2 aK; uniform float uBd, uSit; uniform vec3 uS2M; varying float vKd; varying vec3 vLP; varying vec2 vLU; ' + Y.flap,
+      vBody: 'transformed = mix(position, aPb, uBd); if (aK.x > 8.5) transformed += yFlap(position); vKd = aK.x; vLP = transformed; vLU = uv; { float go_ = aK.y > 1.5 ? 1. - uSit : aK.y > .5 ? uSit : 0.; transformed *= 1. - go_; }',
+      fHead: S2.gl + `uniform vec3 uSC[10]; uniform float uSit; varying float vKd; varying vec3 vLP; varying vec2 vLU; float kd_ = 0., hg_ = 0.;
 float yKnit(vec2 p){ float a = abs(fract(p.x) - .5), v = fract(p.y - a * 1.7), h = (1. - (2. * v - 1.) * (2. * v - 1.)) * smoothstep(0., .13, a) * smoothstep(.5, .40, a); return mix(h, .42, smoothstep(.30, .80, fwidth(p.y))); }
 vec3 yPlaid(vec2 p){ vec3 g = vec3(.020, .085, .045), r = vec3(.33, .018, .022), n = vec3(.012, .022, .055), w = vec3(.62, .55, .40), y = vec3(.60, .33, .05); vec2 q = fract(p); vec3 a = q.x < .36 ? g : q.x < .44 ? n : q.x < .80 ? r : q.x < .88 ? n : g, b = q.y < .36 ? g : q.y < .44 ? n : q.y < .80 ? r : q.y < .88 ? n : g; vec2 l = abs(q - .62), k = abs(q - .18); if (l.x < .012 || k.x < .010) a = l.x < .012 ? y : w; if (l.y < .012 || k.y < .010) b = l.y < .012 ? y : w; float s_ = (p.x + p.y) * 46., t = step(.5, fract(s_)); return mix(a, b, mix(.5, t, smoothstep(.45, .20, fwidth(s_)))); }`,
       fColor: `{ kd_ = floor(vKd + .5); float nr_ = distance(vWP, cameraPosition); cov_ *= smoothstep(.085, .175, nr_); if (cov_ < .02) discard; diffuseColor.rgb *= uSC[int(kd_)]; vec2 q_ = vNormalMapUv; vec4 n4_ = texture2D(uNoise, vLU * .31 + vLP.xz * .4);
@@ -165,6 +168,7 @@ vec3 yPlaid(vec2 p){ vec3 g = vec3(.020, .085, .045), r = vec3(.33, .018, .022),
   else if (kd_ == 7.) { float k_ = yKnit(vLU * vec2(52., 33.)); diffuseColor.rgb *= (.26 + 1.0 * k_) * (.75 + .5 * n4_.g) * mix(vec3(1.), vec3(1.7, 1.35, .85), step(.5, fract(vLU.y * 1.9)) * step(fract(vLU.y * 1.9), .62)); hg_ = k_; }
   else if (kd_ == 8.) { diffuseColor.rgb *= .5 + .8 * texture2D(uNoise, vLP.xy * 21. + vLP.z * 13.).g; }
   else { float w_ = texture2D(normalMap, q_ * 1.3).b, sn_ = smoothstep(.80, .92, texture2D(uNoise, vLU * .9).r * .55 + n4_.b * .55) * uSnow; diffuseColor.rgb = yPlaid(vLU * vec2(2.2, 1.5)) * mix(.45, 1.35, w_) * (.72 + .5 * n4_.g) * vColor * 1.25; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .87, .97), sn_ * .8); }
+  /* snow he has walked through clings to his boots */ if (kd_ == 4. && uSnow > .02) { float sn_ = smoothstep(.50, .74, n4_.g * .55 + texture2D(uNoise, vLP.xz * 4.3 + vLP.y * 2.).b * .35 + .26 * normalize(vWN).y + .16 * smoothstep(.22, .0, vLP.y)) * uSnow * (1. - .7 * uSit); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.74, .82, .95), sn_ * .92); hg_ += sn_ * .5; }
   diffuseColor.rgb *= mix(.62, 1., smoothstep(.10, .36, nr_)); }`,
       fNormal: `{ if (kd_ < 2.5 || kd_ == 9.) { vec3 q_ = texture2D(normalMap, vNormalMapUv * (kd_ == 1. ? 1.9 : 1.)).xyz; normal = normalize(normalize(vNormal) + (tbn[0] * (q_.x * 2. - 1.) + tbn[1] * (q_.y * 2. - 1.)) * (kd_ == 1. ? .7 : kd_ == 2. ? .65 : 1.05)); } else normal = normalize(vNormal); if (hg_ > 0. && kd_ > .5) normal = normalize(mat3(viewMatrix) * s2Bump(s2N(normal), hg_, kd_ == 7. ? .0024 : kd_ == 6. ? .010 : .0016)); }`,
       fGlow: `{ vec3 N_ = s2N(normal), R_ = reflect(-vd_, N_); float e_ = 1. - max(dot(N_, vd_), 0.); if (kd_ == 5.) outgoingLight = outgoingLight * .30 + (s2Env(R_, .22) * 1.3 + s2Glint(vWP, R_, 40.) + s2Lamp(vWP, N_) * .35 + uSunC * pow(max(dot(R_, uS2M), 0.), 24.) * .8) * diffuseColor.rgb;
