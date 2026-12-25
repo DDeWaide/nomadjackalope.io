@@ -33,7 +33,7 @@ if (vkWi.on) {
     if (l > .5) { for (const t of forest.trees) if (t.st !== 'gone') push(t.x, t.z, .25 * t.s); for (const s of forest.solids) push(s.x, s.z, s.r); } if (o.shy !== 0) { const e = far(A.p.x, A.p.z), w = o.shy || 3; if (e < w) { ax += (A.p.x - him.x) / (e || 1) * (w - e); az += (A.p.z - him.z) / (e || 1) * (w - e); } }
     const y = Math.atan2(dx + ax, dz + az), d = angDiff(A.yaw, y); A.tn = d; const mx = (o.turn || 4) * dt; A.yaw += clamp(d * (1 - Math.exp(-dt * 9)), -mx, mx); A.v = damp1(A.v, v, o.acc || 7, dt); A.p.x += S1(A.yaw) * A.v * dt; A.p.z += C1(A.yaw) * A.v * dt; return l; };
   /* sounds, made in code by the helper that has them, if it is there: very quiet, and none when the sound is off */
-  const hear = W.hear = (kind, x, y, z, v = 1) => { if (!Snd.live()) return; if (VR.soundAt) { try { VR.soundAt(x, y, z, { kind, v: v * .5, wild: 1 }); } catch (e) { } } };
+  const hear = W.hear = (kind, x, y, z, v = 1) => { if (!Snd.live()) return; if (W.voice) try { W.voice(kind, x, y, z, v); } catch (e) { W.voice = null; VR.fault('wild voices', e); } };
   const stir = (x, z, k) => { if (vkW2.on && L_.snow < .4) { vkW2U.uW2K.value[vkW2.kick].set(x, z, U.uTime.value, k); vkW2.kick = (vkW2.kick + 1) % 4; } }, print = (x, z, a, b, r, k = .8) => { if (L_.snow > .16) Stamps.add(x, z, a, b, r, 3, k); };
   /* leaves or snow that fly up */
   const splash = (x, y, z, n, v) => { const sn = L_.snow > .25; Bits.burst(sn ? 2 : 3, c_.set(x, y, z), n, v, { s: sn ? .05 : .06, t: sn ? .7 : 1.3, spread: .12, wide: 1, c: sn ? 0xeaf2ff : () => _c.clone().set(mpick([0xd98a16, 0xb8481a, 0x8a4a1c])) }); };
