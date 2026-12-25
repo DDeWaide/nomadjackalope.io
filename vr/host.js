@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '186db1b0', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'e2213d55', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -589,7 +589,7 @@ VR.input = (dt, xf) => {
   /* what the pointer touches: a panel first, then the miniature's ground */
   let far = 1.4, over = null; if (ray) { over = VR.uiHit ? VR.uiHit(ray, trig) : null; if (over) far = over.t; else if (VR.stage && VR.persp !== 'first') { const t = boxHit(ray.o, ray.d); if (t) { far = t; inp.ray = rayW; rayW.o.copy(ray.o).applyMatrix4(VR.toWorld); rayW.d.copy(ray.d).transformDirection(VR.toWorld); } } }
   if (trig && !over) { if (inp.ray && Math.hypot(inp.mx, inp.mz) < .1) inp.pick = 1; else inp.act = 1; } if (over) { inp.act = inp.pick = 0; }
-  const show = xf && ray && (over || inp.ray); beam.visible = bead.visible = !!show; if (show) { const h = hands[aimHand]; beam.matrixAutoUpdate = false; beam.matrix.copy(h.m).scale(_s.set(1, 1, far)); beam.matrixWorldNeedsUpdate = true; bead.position.copy(ray.o).addScaledVector(ray.d, far); const on = !!(over || (inp.ray && inp.on)); bead.scale.setScalar(on && !over ? 2.3 : 1); beam.material.uniforms.uA.value = on ? .95 : .5; if (on && !beadOn.v && !over) VR.buzz(.16, 14); beadOn.v = on; }
+  const show = xf && ray && (over || inp.ray); beam.visible = bead.visible = !!show; if (show) { const h = hands[aimHand]; beam.matrixAutoUpdate = false; bead.position.copy(ray.o).addScaledVector(ray.d, far); if (h.stick && h.stick.visible) { /* the thread starts at the tip of the giant's stick */ _b.copy(STICK.tip).applyMatrix4(h.m); _a.copy(bead.position).sub(_b); const l = _a.length(); if (far < STICK.long + .06) beam.visible = false; else beam.matrix.compose(_b, _q.setFromUnitVectors(_v1.set(0, 0, -1), _a.divideScalar(l)), _s.set(1, 1, l)); } else beam.matrix.copy(h.m).scale(_s.set(1, 1, far)); beam.matrixWorldNeedsUpdate = true; const on = !!(over || (inp.ray && inp.on)); bead.scale.setScalar(on && !over ? 2.3 : 1); beam.material.uniforms.uA.value = on ? .95 : .5; if (on && !beadOn.v && !over) VR.buzz(.16, 14); beadOn.v = on; }
   if (inp.both && xf) VR.arrange && VR.arrange(dt, ls, rs); else if (VR.arranging) VR.arrange && VR.arrange(0, null, null);
   inp.on = false; if (VR.mode === 'play' && VR.cur && !inp.both) { if (VR.im) VR.viewInput(inp, dt, ls, rs); else VR.cur.input(inp); } if (inp.pause) VR.on && VR.on('pause');
 };
