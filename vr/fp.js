@@ -5139,18 +5139,18 @@ if (vkYou.on) {
     /* snow crystals caught in it: three short bars across each other */
     for (const q of spots.slice(0, 74)) { const i = 2 + Math.floor(rn(0, 8.99)), a = q[0][i], b = q[1][i], z = rn(.0011, .0021), r = rn(0, Math.PI); for (let k = 0; k < 3; k++) { const c = Math.cos(r + k * Math.PI / 3) * z, d = Math.sin(r + k * Math.PI / 3) * z; strand([[a[0] - c, a[1] - d * .7 + .002, a[2] - d * .7 + .003], [a[0] + c, a[1] + d * .7 + .002, a[2] + d * .7 + .003]], [[b[0] - c, b[1] - d * .7 + .002, b[2] - d * .7 + .004], [b[0] + c, b[1] + d * .7 + .002, b[2] + d * .7 + .004]], .00030, FLAKE, 1, q[2], q[3], p => bone(p, i / 11), { blunt: 1, even: 1 }); } }
   }
-  /* fur on a roll. P: its line, r: how thick it is, n strands of length l and half width w. span: which part of the way round */
-  function pelt(P, r, n, l, w, bone, up, k = FUR, span = [0, TAU], off = 0) {
-    for (let i = 0; i < n; i++) { const v = (i + rn(0, 1)) / n, q = rn(span[0], span[1]) + off, p = P(v, 1), o0 = P(v, 0), a = P(Math.min(1, v + .004), 1), b = P(Math.max(0, v - .004), 1), t = unit(a[0] - b[0], a[1] - b[1], a[2] - b[2]), sx = t[1] * up[2] - t[2] * up[1], sy = t[2] * up[0] - t[0] * up[2], sz = t[0] * up[1] - t[1] * up[0], sl = Math.hypot(sx, sy, sz) || 1, S_ = [sx / sl, sy / sl, sz / sl], U_ = [S_[1] * t[2] - S_[2] * t[1], S_[2] * t[0] - S_[0] * t[2], S_[0] * t[1] - S_[1] * t[0]], c = Math.cos(q), d = Math.sin(q), D = [0, 1, 2].map(j => S_[j] * c + U_[j] * d);
+  /* fur on a roll. P: its line, r: how thick it is, n strands of length l and half width w. back: none further behind him than this, where he cannot see it */
+  function pelt(P, r, n, l, w, bone, up, k = FUR, back = -9) {
+    for (let i = 0; i < n; i++) { const v = (i + rn(0, 1)) / n, q = rn(0, TAU), p = P(v, 1); if (p[2] < back) continue; const o0 = P(v, 0), a = P(Math.min(1, v + .004), 1), b = P(Math.max(0, v - .004), 1), t = unit(a[0] - b[0], a[1] - b[1], a[2] - b[2]), sx = t[1] * up[2] - t[2] * up[1], sy = t[2] * up[0] - t[0] * up[2], sz = t[0] * up[1] - t[1] * up[0], sl = Math.hypot(sx, sy, sz) || 1, S_ = [sx / sl, sy / sl, sz / sl], U_ = [S_[1] * t[2] - S_[2] * t[1], S_[2] * t[0] - S_[0] * t[2], S_[0] * t[1] - S_[1] * t[0]], c = Math.cos(q), d = Math.sin(q), D = [0, 1, 2].map(j => S_[j] * c + U_[j] * d);
       const L = l * rn(.55, 1.15), E = unit(D[0] + rn(-.55, .55) + t[0] * rn(-.4, .4), D[1] + rn(-.55, .55) + t[1] * rn(-.4, .4), D[2] + rn(-.55, .55) + t[2] * rn(-.4, .4)), F = unit(E[0] + rn(-.5, .5), E[1] + rn(-.5, .5), E[2] + rn(-.5, .5)), R0 = r * .80, p0 = [0, 1, 2].map(j => p[j] + D[j] * R0), p1 = p0.map((x, j) => x + E[j] * L * .52), p2 = p1.map((x, j) => x + F[j] * L * .48); strand([o0, o0, o0], [p0, p1, p2], w * rn(.7, 1.25), k, rn(.84, 1.10), D, D, () => bone(o0, p0)); } }
   function fur() {
     const R_ = Y.rolls, J = Y.J, UP = [0, 1, 0], hang = (a, b) => Y.hang(a[0], a[1], a[2]);
-    for (const [i, e] of [[0, 1], [1, -1]]) pelt(R_.cuff(e, i), Y.CUFF.h, 2000, .0240, .0021, (a, b) => [J.arm[i], J.arm[i] + 1, clamp(b[1] / Y.AY[1])], UP);
-    pelt(R_.neck, .034, 760, .030, .0027, () => [0, 0, 0], UP); for (const e of [-1, 1]) pelt(R_.trim(e, 0), .0215, 560, .026, .0026, hang, [1, 0, 0]);
+    for (const [i, e] of [[0, 1], [1, -1]]) pelt(R_.cuff(e, i), Y.CUFF.h, 1750, .0240, .0023, (a, b) => [J.arm[i], J.arm[i] + 1, clamp(b[1] / Y.AY[1])], UP);
+    pelt(R_.neck, .034, 760, .030, .0027, () => [0, 0, 0], UP, FUR, -.02); for (const e of [-1, 1]) pelt(R_.trim(e, 0), .0215, 560, .026, .0026, hang, [1, 0, 0]);
     for (const [e, b] of [[1, 2], [-1, 5]]) pelt((v, s) => { const a = v * TAU; return [e * .1023 + Math.sin(a) * .075, .374, .003 + Math.cos(a) * .078]; }, .017, 150, .026, .0044, () => [b + 1, 0, 0], UP);
     /* the ends of the plaid */
     for (let i = 0; i < 84; i++) { const u = (i + .5) / 84, p = Y.plaidAt(u, 1), q = [p[0] + rn(-.004, .004), p[1] - rn(.020, .030), p[2] + rn(0, .006)], r = [q[0] + rn(-.006, .006), q[1] - rn(.018, .030), q[2] + rn(-.004, .004)]; strand([p, q, r], [p, q, r], .0021, FRINGE, i % 7 < 3 ? [.05, .16, .09] : i % 7 < 5 ? [.42, .035, .04] : [.6, .5, .32], [0, 0, 1], [0, 0, 1], () => [J.sleigh, 0, 0], { blunt: 1, even: 1 }); }
-    H.sit = H.ix.length; for (const e of [-1, 1]) pelt(R_.trim(e, 1), .0225, 250, .028, .0034, hang, [1, 0, 0], SKIRT); pelt(R_.hem, .026, 900, .032, .0042, hang, UP, SKIRT);
+    H.sit = H.ix.length; for (const e of [-1, 1]) pelt(R_.trim(e, 1), .0225, 250, .028, .0034, hang, [1, 0, 0], SKIRT); pelt(R_.hem, .026, 900, .032, .0042, hang, UP, SKIRT, -.05);
   }
 
   Y.hair = () => {
