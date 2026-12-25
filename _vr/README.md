@@ -1,8 +1,9 @@
 # The Showman's Chest: Krampusnacht and Fliegenpilz in VR
 
-One WebXR page, `/vr/`, for the browser of a Meta Quest. Both games play as living miniatures inside a chest on a table. The two flat games are read, never changed.
+One WebXR page, `/vr/`, for a headset linked to a PC or for the headset's own browser. Both games play as living miniatures inside a chest on a table, in god mode or in first person. The two flat games are read, never changed.
 
 - `CONTRACT.md`: how the pieces fit (space, the chest, a game's adapter, the shader patch, the budget)
+- `VIEWS.md`: the three views and what each game adds to them (`src/fp/`, `src/kn/`)
 - `PROGRESS.md`: where things stand, what was decided and why, what is measured, what is next
 - `src/`: `05` wrapper round the flat games, `10` shader patch, `11` pictures packed on the graphics chip, `12` engine, `14` hands, `16` counters and menus, `20` Fliegenpilz, `30` Krampusnacht, `40` room and chest, `45` the flow of an evening, `48` warm-up and sound, `50` the numbers and the hand that keeps it smooth, `80` the page
 - `build.py`: `python3 _vr/build.py` writes `vr/index.html`, `vr/host.js`, `vr/fp.js`, `vr/kn.js`. Run it after any change here or in a flat game's `src/`

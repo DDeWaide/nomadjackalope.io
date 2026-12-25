@@ -6,6 +6,7 @@ Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2
 
 - Test address, always the newest push of the branch `vr`: https://vr-nj-site.ddewaide.workers.dev/vr/
 - The whole evening works in the emulated headset: the closed chest with its two framed titles, choosing by pointer and trigger, the opening, both games, pausing, the numbers, closing the chest, the other game.
+- **Three views of each game**, asked for at its start and in the pause menu, remembered for each game: in the chest, god mode, first person. See `VIEWS.md`.
 - **Fliegenpilz** is complete: woods, trip, winter, take-off, flight, and an ending over a sea of cloud in front of a great moon.
 - **Krampusnacht** is complete: the village and eight houses as real shapes with their Cycles pictures on them.
 - **The parlour, table and chest** are modelled and baked, all the way round: stove, window, tree with lit candles, dresser, coat, skis, Advent wreath, a Krampus mask.
@@ -28,6 +29,15 @@ Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2
 
 | Decision | Why | How to undo |
 | --- | --- | --- |
+| Each game asks for the view when it starts, with the last answer first. The first time first person stands on top | He asked for the choice | `VR.askView` in `45_flow.js`, `?view=` |
+| God mode: the world at a bit more than a quarter of the chest's scale (the woodsman about 36 cm tall), its ground 1.5 m under the eyes. The flight has its own, closer frame | Big enough to look into faces, small enough to see the whole place | `VR.place` in `13_view.js`, `first.god` |
+| First person: the eyes are where the hero's are, 1.62 m for the woodsman, 2.35 m for Krampus, however tall the player is | Krampus is a giant and should feel like one | `EYE` in `fp/first.js`, `kn/first.js` |
+| The stick walks to where the player looks. The right stick turns by 30 degrees at a time. While he moves, the edge of the view darkens; the pause menu turns that off | Smooth turning and a rushing edge of the view are what makes people sick | `VR.viewInput`, the shell in `13_view.js` |
+| A real swing of the arm strikes as well as the trigger does. In the woods a swing whose edge bites counts as the well-timed second press, so chopping by hand is quicker | It is the point of standing there. The rules and times are the flat game's | `fp/first.js`, `kn/first_play.js` |
+| On the bench: pulling a rein or the left stick steers, a held trigger holds a present, letting go inside a gold hoop throws it. No barrel roll and a gentler way down in first person | A roll with the eyes in it is the surest way to feel ill | `fp/fly.js` |
+| At the end the player leaves the bench and watches from a cloud. The team flies an oval, whole, inside the chest too | From the bench he would not see himself before the moon, and the old path ran through the chest's walls | `fp/fly.js` |
+| The eight houses have a ceiling, a front wall and a door in first person only | The chest is looked into from above | `kn/shells.js` |
+| Snow fields, firs and mountains all round the village, more firs round the forest, both only outside the chest | The flat games' worlds end just out of the picture | `kn/land.js`, `fp/first.js` |
 | The player is scaled, not the world, by moving each eye's position | A scale on the camera's parent breaks lights and sizes in Three.js 160 (measured) | no reason to |
 | Fliegenpilz's forest is shown at 18 units to the metre, the flight at 46 | The woodsman stands about 10 cm tall | `view()` in `20_fp.js` |
 | The lid is a window into the game's sky, as far away as a real sky, with a skyline the flat games do not have (firs, mountains) | Depth behind the miniature; the flat games hid this with haze | `vkLand` in `20_fp.js`, `sky()` in `30_kn.js` |
@@ -65,9 +75,24 @@ Plan: the Claude doc "VR build plan: Krampusnacht and Fliegenpilz". On Dec 24, 2
 - Five switches between the games: no growth in shaders or pictures.
 - The flat games' folders are byte for byte as on `main`.
 
+### The three views, on the desktop card (Dec 24, 2026)
+
+One eye, 851 by 910, the whole frame with the game's own work in it. The budget at 90 pictures a second is 11 ms.
+
+| | In the chest | God mode | First person |
+| --- | --- | --- | --- |
+| Fliegenpilz, camp | 3.5 ms, 465,000 triangles | 3.6 ms, 1,391,000 | 4.1 ms, 1,478,000 |
+| Fliegenpilz, flight | 3.1 ms, 295,000 | 3.6 ms, 654,000 | 3.1 ms, 634,000 |
+| Fliegenpilz, moon | 2.9 ms, 492,000 | 3.1 ms, 597,000 | 3.5 ms, 552,000 |
+| Krampusnacht, village | 2.7 ms, 196,000 | 3.1 ms, 865,000 | 3.1 ms, 899,000 |
+
+- 118 to 195 draw calls for one eye. No shader is compiled after packing, in any view; the first picture after a change of view takes 10 ms at most.
+- The test players finish in first person too: 17 of 17 children, 40 of 40 chimneys, 56 logs, 8 reindeer, 12 mushrooms.
+
 ## Open
 
-- Everything only a headset can tell: frame rate, comfort, reach of the sticks, size of the lettering, brightness, sound balance.
+- **God mode and first person are too heavy for a headset on its own**: two to four times the budget of a Quest 3's chip. They are made for a PC with a headset linked to it. For the headset alone they need simpler trees, houses and people farther away.
+- Everything only a headset can tell, above all for god mode and first person, which nobody has seen in one: frame rate, comfort, reach of the sticks, size of the lettering, brightness, sound balance.
 - Whether the headset's browser changes the picture's size live (`requestViewportScale`). The emulator does not. If it does not either, the next visit starts smaller.
 - Quest 2 is over its own budget of 400,000 triangles; the lowest tier helps with sharpness and shadows only.
 - Passthrough (On my own table) was only checked as a picture: the chest is solid, the parlour is left out.
