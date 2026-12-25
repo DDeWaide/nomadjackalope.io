@@ -1,0 +1,3 @@
+# made by the bake scripts from tiles/, grid.json and route.json: rebuilt, never committed
+*.npy
+*.npz

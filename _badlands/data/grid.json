@@ -1,0 +1,17 @@
+{
+ "crs": "EPSG:26913",
+ "cell": 8.0,
+ "w": 1536,
+ "h": 960,
+ "e0": 714400.0,
+ "n1": 4861760.0,
+ "far_cell": 64.0,
+ "far_w": 400,
+ "far_h": 400,
+ "far_e0": 707744.0,
+ "far_n1": 4870720.0,
+ "min": 777.31,
+ "max": 990.0,
+ "sheet_top_n": 4861559.7,
+ "source": "Terrain Tiles (Mapzen, hosted by AWS Open Data), zoom 14 and 11; in the United States built from USGS 3DEP elevation"
+}
