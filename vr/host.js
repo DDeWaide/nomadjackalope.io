@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '72293e60', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'fc46f5a5', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -2101,7 +2101,7 @@ VR.pack = async id => { const s = VR.state[id]; if (s.ok || s.go) return s.go; s
 VR.askView = (id, asked) => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') return; const D = DOORS.find(d => d.id === id), kept = VR.games[id].first && VR.games[id].first.keep;
   /* a night that was broken off (kn/zz_keep.js) */
   if (!asked && kept) { kept.fresh = 0; if (kept.has()) { ui.panel(D.name, kept.tell(), [{ t: 'Go on with the night', f: () => VR.askView(id, 1) }, { t: 'A new night', f: () => { kept.fresh = 1; VR.askView(id, 1); } }, { t: 'Back', f: () => ui.panel() }]); return; } }
-  if (VR.q.get('view')) { VR.choose(id); return; } const was = VR.viewFor(id), go = v => () => { ui.panel(); VR.rememberView(id, v); VR.choose(id); }; ui.panel(D.name, (id === 'kn' ? 'Blood and gore, not for small children.' : 'Strong, moving colors. Real fly agarics are poisonous.') + ' How do you want to be there?', ['first', 'god', 'chest'].filter(v => VR.canView(id, v)).map(v => ({ t: VIEWS[v] + (v === was ? '  *' : ''), f: go(v) })).concat({ t: 'Back', f: () => ui.panel() })); };
+  if (VR.q.get('view')) { VR.choose(id); return; } const was = VR.viewFor(id), go = v => () => { ui.panel(); VR.rememberView(id, v); VR.choose(id); }; ui.panel(D.name, [id === 'kn' ? 'Blood and gore, not for small children.' : 'Strong, moving colors. Real fly agarics are poisonous.', 'How do you want to be there?'], ['first', 'god', 'chest'].filter(v => VR.canView(id, v)).map(v => ({ t: VIEWS[v] + (v === was ? '  *' : ''), f: go(v) })).concat({ t: 'Back', f: () => ui.panel() })); };
 VR.choose = id => { const s = VR.state[id]; if (!s.ok || VR.mode !== 'doors') return; VR.pending = id; VR.mode = 'opening'; opening.want = 1; const g = VR.games[id]; VR.cur = g; VR.stage = true; VR.fade = 0; { const k = g.first && g.first.keep; if (k) { k.want = k.fresh ? 0 : 1; k.fresh = 0; } } g.start(false); g.sound && g.sound(VR.snd); g.gentle && g.gentle(VR.soft); drawWings(id); Rm.sky.forEach(m => { m.material = g.sky ? VR.raw(g.sky()) || m.material : m.material; }); ui.panel(); };
 VR.toDoors = () => { if (VR.im) { ui.panel(); VR.setPersp('chest', false, VR.toDoors); return; } const g = VR.cur; ui.panel(); if (g && g.quit) g.quit(); VR.mode = 'closing'; opening.want = 0; };
 /* the next of the three views, from the pause */
