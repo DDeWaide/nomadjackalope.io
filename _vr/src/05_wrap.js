@@ -28,7 +28,8 @@ VR.env = (id, base, shell) => {
   /* one shared renderer. The games size it and pick its colour space at boot; in the headset neither is theirs to set */
   const T = Object.assign({}, THREE);
   T.WebGLRenderer = function () { return VR.rendererFor(id); };
-  T.TextureLoader = class extends THREE.TextureLoader { load(u, a, b, c) { return super.load(rel(u), a, b, c); } };
+  /* on a headset of its own a picture is unpacked beside the page, not in the middle of it at the moment when it goes to the chip */
+  T.TextureLoader = class extends THREE.TextureLoader { load(u, a, b, c) { if (!(VR.tier && VR.tier.id !== 'high') || !window.createImageBitmap) return super.load(rel(u), a, b, c); const t = new THREE.Texture(); t.flipY = false; fetch(rel(u)).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.blob(); }).then(f => createImageBitmap(f, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then(im => { t.image = im; t.needsUpdate = true; a && a(t); }).catch(e => { console.error('picture', e); c && c(e); }); return t; } };
   const own = { FPTEST: 1, KNTEST: 1, VRHOST: 1, THREE: T, claude: undefined, FP_HOME: undefined, njStat: undefined, localStorage: store, document: doc, location: loc };
   const win = new Proxy(own, { get(o, k) { if (k in o) return o[k]; const v = window[k]; return typeof v === 'function' && !/^[A-Z]/.test(String(k)) ? v.bind(window) : v; }, has: (o, k) => k in o || k in window, set(o, k, v) { o[k] = v; return true; } });
   const mm = q => ({ matches: /coarse/.test(q) ? !!(VR.tier && VR.tier.phone) : /reduced-motion/.test(q) ? VR.calm : false, addEventListener() { }, addListener() { } });

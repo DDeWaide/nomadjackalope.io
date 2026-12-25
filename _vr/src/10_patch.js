@@ -17,6 +17,8 @@ VR.u = {
 VR.eyes = false; VR.clipHW = null; VR.lookId = 'host';
 VR.look.host = { glsl: 'vec3 vrGrade(vec3 c){ return c; }', uniforms: {} };
 
+/* what a material may say in userData.vr: cut (it ends at the chest's walls), grade (the game's own colours), see (it gives way in front of the hero), grow (crowds fold up at the edges),
+   near: false for a ground, which never comes near the giant's eyes (a third of a millisecond), front (12_front.js) */
 VR.optOf = m => { const o = m.userData && m.userData.vr; return o === false ? { cut: false, grade: false } : Object.assign({ cut: true, grade: true, see: false, grow: true }, o || {}); };
 /* Whatever stands in the world by the hundred (trees, houses, fences) folds away at the window's edges and grows up out of the
    ground as it comes in, like a pop-up book. Without this a tree at the front edge is a black shape cut in half.
@@ -58,10 +60,10 @@ void main(){
 ${VR.pairs && (dots || !hw) ? '  if (vrHalf.y > .5 && (gl_FragCoord.x > vrHalf.x) != (vrEye_ > .5)) discard;   /* a flake at the inner edge of one eye must not reach into the other */' : ''}
 ${o.cut && !hw ? '  if (abs(vrP.x) > vrWin.x || abs(vrP.z) > vrWin.y || vrP.y < vrWin.z) discard;' : ''}
 ${o.see ? `  if (vrHero.w > 0.) { vec3 a_ = vrHero.xyz - vrHead, b_ = vrW - vrHead; float t_ = dot(a_, b_) / dot(a_, a_); if (t_ < .985 && t_ > .1 && vrW.y > vrHero.y - .65) { float r_ = length(b_ - a_ * t_) / (vrHero.w * (.35 + .65 * t_)); if (r_ < 1.) { float k_ = smoothstep(.62, 1., r_) * smoothstep(.985, .97, t_) + smoothstep(.97, .985, t_); if (k_ < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .001) discard; } } }` : ''}
-${o.cut && VR.tier && VR.tier.id === 'high' ? '  if (vrNear > 0.) { float d_ = distance(vrW, cameraPosition) / (vrNear * mix(vrNearLo, 1., smoothstep(2.6, 4.4, vrW.y))); if (d_ < 1. && smoothstep(.62, 1., d_) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + vrGrain) + .001) discard; }\n' : ''}  vr_main_();
+${o.cut && o.near !== false && VR.tier && VR.tier.id === 'high' ? '  if (vrNear > 0.) { float d_ = distance(vrW, cameraPosition) / (vrNear * mix(vrNearLo, 1., smoothstep(2.6, 4.4, vrW.y))); if (d_ < 1. && smoothstep(.62, 1., d_) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + vrGrain) + .001) discard; }\n' : ''}  vr_main_();
 ${o.front ? '  if (vrPre > .5) return;' : ''}
 ${o.cut ? `  float e_ = min(vrWin.x - abs(vrP.x), vrP.z > 0. ? (vrWin.y - vrP.z) * 3.4 : (vrWin.y + vrP.z)${o.add ? ' * .45' : ' + 9. * vrHaze.w'}); e_ = smoothstep(0., vrWin.w, e_); e_ *= e_ * (3. - 2. * e_);
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, vrHaze.rgb, vrHaze.w * ${o.add ? '0.' : 'smoothstep(-vrWin.y + .20, -vrWin.y + .01, vrP.z)'});` : ''}
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, vrHaze.rgb, vrHaze.w * ${o.add ? '0.' : 'smoothstep(-vrWin.y + .20, -vrWin.y + .01, vrP.z) * (1. - .72 * smoothstep(.06, .30, vrP.y))'});   /* the mist lies low: the top of a tall tree stands out of it, dark like the woods painted behind */` : ''}
 ${VR_LAMP(o) ? VR_LAMPED : ''}
 ${o.grade ? '  gl_FragColor.rgb = vrGrade(max(gl_FragColor.rgb, 0.));' : ''}
 ${o.cut ? `  gl_FragColor.rgb *= e_ * vrDim; ${o.fade ? 'gl_FragColor.a *= e_;' : ''}` : ''}
@@ -77,8 +79,11 @@ VR.patch = (s, m) => {
   if (!vrMain.test(s.vertexShader) || !vrMain.test(s.fragmentShader)) { console.warn('VR: no main in', m.type, m.name); return; }
   Object.assign(s.uniforms, VR.u, o.grade ? look.uniforms : {}); if (VR.shadeHW && m.lights !== false && !m.isRawShaderMaterial) s.fragmentShader = '#define VR_SHADE\n' + s.fragmentShader;
   if (o.front) VR.frontPatch(s, m);
+  /* Three.js tells only the first half of a shader that the thing has bones. A villager's second half wants to know it too: his wounds and the snow on his hat hang on it */
+  if (s.skinning && m.isShaderMaterial && s.fragmentShader.includes('#ifdef USE_SKINNING')) s.fragmentShader = '#define USE_SKINNING\n' + s.fragmentShader;
   const dots = /gl_PointSize/.test(s.vertexShader) || !!m.isPointsMaterial; s.vertexShader = (o.cut ? VR_DECL : '') + s.vertexShader.replace(vrMain, 'void vr_main_(){') + VR_VERT(o.cut, hw, o.cut && o.grow, dots);
   if (o.cut || o.grade || o.see || (VR.pairs && (dots || !hw))) s.fragmentShader = s.fragmentShader.replace(vrMain, 'void vr_main_(){') + VR_FRAG(o, look, hw, dots);
+  VR.blockPatch(s);
   if (VR.lab) s.fragmentShader = VR.lab(s.fragmentShader, m);   /* for measuring: _vr/test/cost.js, TRY() */
 };
 /* A shader's name must be the same before and after the patch, or Three.js compiles it twice. So the name a game gives its

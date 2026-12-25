@@ -27,7 +27,7 @@
   };
 
   /* --- the people. After a long night there are dozens: those behind him are left out, those farther off have a third of the corners, and only near ones throw a shadow --- */
-  const far = new Map(), light = g => { let h = far.get(g); if (!h) { h = VR.fewer(g, .085, 'skinIndex'); h.boundingSphere = g.boundingSphere; far.set(g, h); } return h; }; let swapped = false;
+  const far = new Map(), light = g => { let h = far.get(g); if (!h) { h = vkS.far && vkS.far(g) || VR.fewer(g, .085, 'skinIndex'); h.boundingSphere = g.boundingSphere; far.set(g, h); } return h; }; let swapped = false;
   const figs0 = vkFigures; vkFigures = () => {
     figs0(); if (!open()) { if (swapped) { swapped = false; for (const r of VkFigs.values()) if (r.full) r.m.geometry = r.full; } return; } swapped = true; const e = VR.me.eye;
     for (const [f, r] of VkFigs) { if (!r.m.visible) continue; const M_ = f.b.root.matrixWorld.elements, d = Math.hypot(M_[12] - e.x, M_[14] - e.z), full = r.full || (r.full = r.m.geometry), want = d > 7.5 ? light(full) : full; if (r.m.geometry !== want) r.m.geometry = want; r.m.visible = d < 46 && sees(M_[12], M_[13] + .9, M_[14], 1.6); if (r.c) r.c.visible = d < 9; }

@@ -399,11 +399,11 @@ function kidParts(v) {
     if (v.cap) { a(tube([V(0, .235, 0), V(.01, .36, -.02), V(.05, .47, -.09), V(.11, .46, -.17), V(.13, .35, -.2)], t => .148 * Math.pow(1 - t, .65) + .012, 20, 14), v.cap); a(new T.TorusGeometry(.145, .034, 8, 22), 0xf6efe0, 0, .245, 0, Math.PI / 2 - .12); a(ball(.048, 8), 0xf6efe0, .13, .32, -.2); } else for (const e of [-1, 1]) { a(tube([V(e * .13, .16, -.03), V(e * .2, .08, -.02), V(e * .2, -.06, .02)], t => .042 * (1 - t * .5) * (1 + .22 * Math.sin(t * 18)), 16, 8), v.hair); a(rbox(.08, .035, .03, .01), 0xb0141b, e * .195, .0, .0); } });
   P.arm = part((B, a) => { a(cyl(.05, .058, .2, 9), g, 0, -.09, 0); a(new T.TorusGeometry(.05, .014, 6, 14), 0xf6efe0, 0, -.18, 0, Math.PI / 2); a(ball(.036, 8), v.skin, 0, -.215, 0); for (let i = 0; i < 3; i++) a(cyl(.01, .011, .045, 5), v.skin, (i - 1) * .018, -.255, .005); }); P.leg = part((B, a) => { a(cyl(.038, .045, .16, 8), v.skin, 0, -.07, 0); a(rbox(.075, .06, .15, .028), 0x8c4a36, 0, -.16, .025); }); return P;
 }
-function makeFigureParts() {
+function* makeFigurePartsG() {
   // Behind a roof or a tree he shows as a woven silhouette; hidden children show in gold
   M.ghost = new T.ShaderMaterial({ depthFunc: T.GreaterDepth, depthWrite: false, uniforms: { uC: { value: V(.3, .025, .015) } }, vertexShader: 'void main(){ vec4 c = modelViewMatrix * vec4(position, 1.); c.z += .7; gl_Position = projectionMatrix * c; }', fragmentShader: 'uniform vec3 uC; void main(){ if (mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.) < .5) discard; gl_FragColor = vec4(uC, 1.); }' }); M.ghostKid = M.ghost.clone(); M.ghostKid.uniforms.uC.value = V(1., .62, .16);
-  for (let i = 0; i < 12; i++) { const f = i % 2 === 1; PARTS.people.push(personParts({ sex: f ? 'f' : 'm', coat: COATS[(i * 3) % 8], skirt: [0x7a2b34, 0x2f4d68, 0x6b5232, 0x39603a, 0x54365e][i % 5], skin: SKIN[i % 4], hair: [0x3a2618, 0x8a8078, 0x6b4526, 0xb48a4a, 0xd8d4cc][i % 5], pants: [0x4a3b2e, 0x2c2f38, 0x5e4a34][i % 3], vest: [0xc9a25a, 0xe4dcc8, 0x6d2a2a, 0x7d8a6a][i % 4], scarf: [0xa8191f, 0xd9b35c, 0x22513e, 0xe4dcc8][(i >> 1) % 4], hat: (i >> 1) % (f ? 3 : 4), beard: (i >> 1) % 3, cape: i % 4 === 0 })); }
-  const g = [0xe9e2d2, 0xb9cbe0, 0xd9a9a0, 0xe8d29a, 0xc4d6bd]; for (let i = 0; i < 9; i++) PARTS.kids.push(kidParts({ gown: g[i % 5], skin: SKIN[i % 4], hair: [0x6b4526, 0xb48a4a, 0x3a2618, 0x9c5a2a][i % 4], cap: i % 3 === 2 ? 0 : [0xa8191f, 0x22513e, 0x2d4470, 0xb98435][i % 4] }));
+  for (let i = 0; i < 12; i++) { yield; const f = i % 2 === 1; PARTS.people.push(personParts({ sex: f ? 'f' : 'm', coat: COATS[(i * 3) % 8], skirt: [0x7a2b34, 0x2f4d68, 0x6b5232, 0x39603a, 0x54365e][i % 5], skin: SKIN[i % 4], hair: [0x3a2618, 0x8a8078, 0x6b4526, 0xb48a4a, 0xd8d4cc][i % 5], pants: [0x4a3b2e, 0x2c2f38, 0x5e4a34][i % 3], vest: [0xc9a25a, 0xe4dcc8, 0x6d2a2a, 0x7d8a6a][i % 4], scarf: [0xa8191f, 0xd9b35c, 0x22513e, 0xe4dcc8][(i >> 1) % 4], hat: (i >> 1) % (f ? 3 : 4), beard: (i >> 1) % 3, cape: i % 4 === 0 })); }
+  const g = [0xe9e2d2, 0xb9cbe0, 0xd9a9a0, 0xe8d29a, 0xc4d6bd]; for (let i = 0; i < 9; i++) yield, PARTS.kids.push(kidParts({ gown: g[i % 5], skin: SKIN[i % 4], hair: [0x6b4526, 0xb48a4a, 0x3a2618, 0x9c5a2a][i % 4], cap: i % 3 === 2 ? 0 : [0xa8191f, 0x22513e, 0x2d4470, 0xb98435][i % 4] }));
   PARTS.mouth = part((B, a) => { a(ball(.04, 9), 0x1a0406, 0, 0, 0, 0, 0, 0, 1, 1, .45, { k: SKINK }); a(rbox(.05, .012, .012, .004), 0xf1e6cc, 0, .026, .012); a(ball(.022, 7), 0xa0303a, 0, -.02, .008, 0, 0, 0, 1, .5, .5, { k: SKINK }); });
   PARTS.stump = part((B, a) => { a(ball(.088, 11), 0x8e0a10, 0, 0, 0, 0, 0, 0, 1, .55, 1); a(ball(.052, 9), 0xc4323a, 0, .03, 0, 0, 0, 0, 1, .6, 1); a(cyl(.024, .024, .07, 8), 0xf3e6d0, 0, .055, 0); for (let i = 0; i < 5; i++) a(cone(.018, .07, 5), 0x8e0a10, Math.cos(i * 1.26) * .06, .03, Math.sin(i * 1.26) * .06, .4 * Math.sin(i * 2), 0, .4 * Math.cos(i * 3)); });
   PARTS.fork = part((B, a) => { a(cyl(.022, .024, 1.9, 8), 0x8a6240, 0, 0, .3, Math.PI / 2); a(cyl(.032, .026, .16, 9), 0x7d8088, 0, 0, 1.2, Math.PI / 2); a(tube([V(-.15, 0, 1.36), V(-.12, 0, 1.28), V(0, 0, 1.25), V(.12, 0, 1.28), V(.15, 0, 1.36)], .017, 16, 7), 0x7d8088); for (const x of [-.15, 0, .15]) a(tube([V(x, 0, x ? 1.34 : 1.25), V(x * 1.04, .015, 1.5), V(x * .95, 0, 1.74)], t => .016 * (1 - t) + .003, 12, 7), 0xb5bac4); });
@@ -411,9 +411,11 @@ function makeFigureParts() {
   PARTS.lamp = part((B, a) => { a(new T.TorusGeometry(.05, .009, 6, 16), 0x4a4644, 0, -.3, .02, 0, Math.PI / 2); a(cone(.075, .08, 6), 0x4a4644, 0, -.39, .02); a(cyl(.052, .062, .13, 6), [0xffc46a, 2.1], 0, -.49, .02, 0, 0, 0, 1, 1, 1, { k: GLOW }); a(cyl(.072, .072, .03, 6), 0x4a4644, 0, -.57, .02); for (let i = 0; i < 6; i++) a(cyl(.007, .007, .15, 5), 0x4a4644, Math.cos(i * 1.047) * .063, -.49, .02 + Math.sin(i * 1.047) * .063); });
   PARTS.axe = part((B, a) => { a(tube([V(0, -.27, -.14), V(0, -.26, .2), V(0, -.28, .5), V(0, -.27, .72)], .025, 14, 8), 0x8a6240); const s = new T.Shape(); s.moveTo(0, .05); s.lineTo(.12, .07); s.quadraticCurveTo(.2, .1, .27, .19); s.quadraticCurveTo(.33, 0, .27, -.17); s.quadraticCurveTo(.2, -.09, .12, -.06); s.lineTo(0, -.05); s.lineTo(-.06, -.045); s.lineTo(-.06, .045); const g3 = new T.ExtrudeGeometry(s, { depth: .02, bevelEnabled: true, bevelThickness: .012, bevelSize: .008, bevelSegments: 2 }); g3.translate(0, 0, -.01); a(g3, 0xb5bac4, 0, -.27, .62, 0, Math.PI / 2, -Math.PI / 2); });
   // shelter shading, from each figure standing with its arms at its sides
-  PARTS.people.forEach((P, i) => { const b = new Body(i); b.root.scale.setScalar(1); b.root.updateMatrixWorld(true); const seen = new Set(), l = []; b.root.traverse(m => { if (m.isMesh && m.geometry !== PARTS.mouth && !seen.has(m.geometry)) { seen.add(m.geometry); l.push({ g: m.geometry, m: m.matrixWorld }); } }); bakeAO(l); });
-  PARTS.kids.forEach(P => { const l = [[P.body, mat4(0, .42, 0)], [P.head, mat4(0, .82, 0)], [P.arm, mat4(.15, .74, 0, 0, 0, .25)], [P.leg, mat4(.07, .22, 0)]]; bakeAO(l.map(([g, m]) => ({ g, m })), .045); });
+  for (const [i, P] of PARTS.people.entries()) { yield; const b = new Body(i); b.root.scale.setScalar(1); b.root.updateMatrixWorld(true); const seen = new Set(), l = []; b.root.traverse(m => { if (m.isMesh && m.geometry !== PARTS.mouth && !seen.has(m.geometry)) { seen.add(m.geometry); l.push({ g: m.geometry, m: m.matrixWorld }); } }); bakeAO(l); }
+  for (const P of PARTS.kids) { yield; const l = [[P.body, mat4(0, .42, 0)], [P.head, mat4(0, .82, 0)], [P.arm, mat4(.15, .74, 0, 0, 0, .25)], [P.leg, mat4(.07, .22, 0)]]; bakeAO(l.map(([g, m]) => ({ g, m })), .045); }
 }
+var makeFigureParts_ = { gen: makeFigurePartsG, done: null };
+function makeFigureParts(...a_) { if (makeFigureParts_.done) { const v = makeFigureParts_.done.v; makeFigureParts_.done = null; return v; } const g_ = makeFigurePartsG(...a_); let r_; do r_ = g_.next(); while (!r_.done); return r_.value; }
 const G3 = (p, x = 0, y = 0, z = 0) => { const g = new T.Group(); g.position.set(x, y, z); if (p) p.add(g); return g; };
 const mesh = (geo, p, mat = M.figure, cast = true) => { const m = new T.Mesh(geo, mat); m.castShadow = cast; p.add(m); return m; };
 
@@ -703,11 +705,13 @@ const cols = () => G.room ? G.room.col : village.col;
 /* Ground he can really walk: flood-filled from the way in. He can never be anywhere else, so no gap between
    two pieces of furniture can swallow him, however hard he lunges. */
 const NAV = new Map(), CELL = .2;
-function survey(room) {
+function* surveyG(room) {
   const was = G.room; G.room = room; const x0 = room ? -room.W / 2 - 1 : -27, z0 = room ? -room.D / 2 - 1 : -21, nx = Math.ceil((room ? room.W + 2 : 54) / CELL), nz = Math.ceil((room ? room.D + 4 : 42) / CELL), ok = new Uint8Array(nx * nz), list = room ? room.col : village.col;
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const o = { x: x0 + i * CELL, z: z0 + j * CELL, hit: 0 }, x = o.x, z = o.z; collide(list, o, .52); ok[j * nx + i] = Math.hypot(o.x - x, o.z - z) < .02 ? 1 : 0; }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (i === 0 && j % 8 === 0) yield; const o = { x: x0 + i * CELL, z: z0 + j * CELL, hit: 0 }, x = o.x, z = o.z; collide(list, o, .52); ok[j * nx + i] = Math.hypot(o.x - x, o.z - z) < .02 ? 1 : 0; }
   const q = [Math.round(((room ? room.D / 2 - .9 : 9.6) - z0) / CELL) * nx + Math.round(-x0 / CELL)], open = new Uint8Array(nx * nz); open[q[0]] = 1; while (q.length) { const k = q.pop(), i = k % nx, j = k / nx | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b, m = v * nx + u; if (u >= 0 && v >= 0 && u < nx && v < nz && ok[m] && !open[m]) { open[m] = 1; q.push(m); } } } G.room = was; NAV.set(room, { x0, z0, nx, nz, open, ok, ok0: ok.slice(), open0: open.slice() });
 }
+var survey_ = { gen: surveyG, done: null };
+function survey(...a_) { if (survey_.done) { const v = survey_.done.v; survey_.done = null; return v; } const g_ = surveyG(...a_); let r_; do r_ = g_.next(); while (!r_.done); return r_.value; }
 function reopen(room, c) { // something came down: let him walk where it stood
   const n = NAV.get(room), R_ = (c.t === 'c' ? c.r : Math.hypot(c.hw, c.hd)) + .8, list = cols(), i0 = Math.max(0, Math.floor((c.x - R_ - n.x0) / CELL)), i1 = Math.min(n.nx - 1, Math.ceil((c.x + R_ - n.x0) / CELL)), j0 = Math.max(0, Math.floor((c.z - R_ - n.z0) / CELL)), j1 = Math.min(n.nz - 1, Math.ceil((c.z + R_ - n.z0) / CELL)), near_ = list.filter(q => Math.hypot(q.x - c.x, q.z - c.z) < R_ + 1 + (q.t === 'c' ? q.r : Math.hypot(q.hw, q.hd))), q = [];
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const m = j * n.nx + i; if (n.ok[m]) { if (n.open[m]) q.push(m); continue; } const o = { x: n.x0 + i * CELL, z: n.z0 + j * CELL, hit: 0 }, x = o.x, z = o.z; collide(near_, o, .52); if (Math.hypot(o.x - x, o.z - z) < .02) n.ok[m] = 1; }
@@ -1098,7 +1102,7 @@ async function boot() {
   try {
     if (!window.THREE) throw new Error('The 3D library did not load. Check the connection and open the page again.'); await tell('Lighting the candles', .03); renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance', stencil: false }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.outputColorSpace = T.LinearSRGBColorSpace; $('view').addEventListener('webglcontextlost', e => { e.preventDefault(); G.run = false; $('hud').classList.remove('on'); $('title').hidden = false; $('start').hidden = true; $('loading').hidden = false; $('load').hidden = true; $('loadmsg').textContent = 'The phone ran short of memory and dropped the picture. Close other apps, then open the page again.'; }); camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 160); camera.rotation.x = -PITCH; scene = new T.Scene();
     const names = ['Hanging the ornaments', 'Letting the snow settle', 'Setting the tables', 'Stoking the fires', 'Bolting the doors']; Files.tell = f => { bar(.05 + f * .7); $('loadmsg').textContent = names[Math.min(names.length - 1, f * names.length | 0)]; }; const plan = Files.json('stage.json'), behind = plan.then(d => n => n === 'village' ? d.village.cs : d.rooms[+n.slice(4)].cs, () => () => 0), pics = async n => { const a = [`${n}.webp`, `${n}_l.webp`, `${n}_h.webp`, `${n}_e.png`, `${n}_b.webp`].map(f => Files.img(f)); if ((await behind)(n)) a.push(Files.img(`${n}_c.webp`), Files.img(`${n}_ch.webp`)); return Promise.all(a); }; const jobs = [plan, pics('village'), Files.img('fire_big.jpg'), Files.img('fire_torch.jpg')], rj = Array.from({ length: 8 }, (_, i) => pics('room' + i)); const [data, vi, fb, ft] = await Promise.all(jobs), ri = await Promise.all(rj); DATA = data; const snd = Snd.load(); window.KNSND = snd;
-    await tell('Waking Krampus', .8); await makeTextures(); makeMaterials(); await VR.breath(); makeFigureParts(); await tell('Waking Krampus', .88); await VR.breath(); Stamps.init(); await VR.breath(); Bodies.init(); await VR.breath(); Post.init(); await VR.breath(); openPlaces(); await VR.breath(); village.img = vi; rooms.forEach((r, i) => r.img = ri[i]); Stage.init(); await VR.breath(); Bits.init(); await VR.breath(); fire = new Fire(fb, ft); await VR.breath(); makeAmbience(); await VR.breath(); kr = new Krampus(); await VR.breath(); kr.to(scene); for (const r of [null, ...rooms]) { survey(r); await VR.breath(); } Wreck.init(); for (const r of rooms) { fillRoom(r); await VR.breath(); } resize(); await VR.breath(); place(null); await VR.breath(); K.y = groundH(K.x, K.z); await VR.breath(); populate(); await tell('Waking Krampus', .95);
+    await tell('Waking Krampus', .8); await makeTextures(); makeMaterials(); await VR.breath(); await VR.slowly(makeFigureParts_); makeFigureParts(); await tell('Waking Krampus', .88); await VR.breath(); Stamps.init(); await VR.breath(); Bodies.init(); await VR.breath(); Post.init(); await VR.breath(); openPlaces(); await VR.breath(); village.img = vi; rooms.forEach((r, i) => r.img = ri[i]); await VR.slowly(VkN.slow); Stage.init(); await VR.breath(); Bits.init(); await VR.breath(); fire = new Fire(fb, ft); await VR.breath(); makeAmbience(); await VR.breath(); kr = new Krampus(); await VR.breath(); kr.to(scene); for (const r of [null, ...rooms]) { await VR.slowly(survey_, r); survey(r); await VR.breath(); } Wreck.init(); for (const r of rooms) { fillRoom(r); await VR.breath(); } resize(); await VR.breath(); place(null); await VR.breath(); K.y = groundH(K.x, K.z); await VR.breath(); populate(); await tell('Waking Krampus', .95);
     G.mode = 'title'; if (!window.KNTEST) { const f = new Foe('torch', 0, 0); for (const r of [rooms[0], null]) { place(r); step(.001); draw(.001); } f.b.root.removeFromParent(); for (const q of foes) q.b.root.removeFromParent(); foes = []; const L = hang(new Body(0).root, 0, V(), V(), {}); loose.pop(); scene.add(L.o); Bodies.stamp(village, L.o, 1.5); Bodies.clear(village); rooms.forEach(r => r.kids.forEach(k => k.st = 'play')); populate(); await Promise.race([snd, new Promise(r => setTimeout(r, 9000))]); } // draw everything once, so nothing has to be prepared mid-fight
     $('title').classList.remove('boot'); $('loading').hidden = true; $('start').hidden = false; howTo(); if (!PHONE) $('start').focus({ preventScroll: true }); if (hud.saved) $('start').textContent = 'Back to the night'; if (!window.KNTEST) requestAnimationFrame(t => { lastT = t; frame(t); }); G.ready = true;
   } catch (e) { $('loadmsg').textContent = /WebGL/i.test(e.message) ? 'This browser could not start 3D graphics. Try another browser or turn on hardware acceleration.' : e.message; $('load').hidden = true; console.error(e); }
@@ -1780,6 +1784,71 @@ const VkC = { st: 0, t: 0, dur: 1, b: 0, kid: null, aim: null, want: 0, reach: 7
   { const hint0 = hint; hint = t => hint0(vkFirst.on ? t.replace(/^Get close to a child.*$/, 'Look at a child, or point your left hand, and squeeze the grip').replace(/^Squeeze the grip to put.*$/, 'Squeeze the grip: the chain flies across the room and fetches the child') : t); }
 }
 
+/* ---------- Fire in Krampusnacht ----------
+   The bonfire on the square, the hearth of the house he is in and the torches of the villagers burn in the round (17_fire.js). Where a
+   fire stands, how big it is and how it flickers is still the game's own: the flames only follow its numbers. What lies under them is
+   here too: the bonfire's own logs once more, charred and cracked, with a heart that breathes; ash, coals; soot on the back of a hearth. */
+const VkFire = {
+  f: null, bed: [], beat: 1, was: null, n: 0,
+  on() { return !!(VR.tier && VR.tier.id === 'high'); },
+  make() {
+    if (this.f || !this.on()) return this.f; const f = this.f = VR.fire.make({ n: 18, sparks: 130, noise: U.uNoise, time: U.uTime, smoke: [.040, .050, .078] }); f.body.name = 'flames'; f.body.visible = f.bits.visible = false; scene.add(f.body, f.bits); this.beds(); return f;
+  },
+
+  /* --- logs, coals, ash. aK: kind (0 charred wood, 1 coal, 2 ash, 3 soot on a wall), its own number, how near the heat it lies --- */
+  mat() {
+    const m = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { uNoise: U.uNoise, uTime: U.uTime, uB: this.uB = { value: 1 }, uM: { value: V(.10, .15, .27) } }, vertexShader: 'attribute vec3 aK; varying vec3 vN, vK, vL; varying highp vec3 vP, vO; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vO = position; vN = mat3(modelMatrix) * normal; vK = aK; vL = (modelMatrix * vec4(0., .55, 0., 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `varying vec3 vN, vK, vL; varying highp vec3 vP, vO; uniform sampler2D uNoise; uniform float uTime, uB; uniform vec3 uM;
+void main(){ vec3 N = normalize(vN), E = normalize(cameraPosition - vP); if (dot(N, E) < 0.) N = -N; vec3 an = abs(N); vec2 q = an.y > .7 ? vO.xz : an.x > an.z ? vO.zy : vO.xy; vec3 a = texture2D(uNoise, q * .55 + vK.y).rgb, b = texture2D(uNoise, q * vec2(2.6, 1.5) + vK.y * 3.).rgb; float hot = vK.z, dist_ = length(vP - cameraPosition);
+  vec3 to = vL - vP; float l = length(to), li = (dot(N, to / l) * .5 + .5) / (1. + 1.6 * l * l) * uB, br = .62 + .38 * sin(uTime * 1.7 + a.g * 31.) * sin(uTime * .83 + b.g * 17.); vec3 c, gl = vec3(0.);
+  if (vK.x > 2.5) { /* soot: thick low in the middle, thin toward the edges */ float s = smoothstep(.95, .35, length(vec2(vO.x / hot, (vO.y - .62) / 1.05)) + (a.g - .46) * .9); if (s < .25 + b.b * .5) discard; c = vec3(.055, .036, .026) * (.6 + .9 * b.g); c += c * vec3(9., 3.6, 1.0) * li * 1.6; }
+  else if (vK.x > 1.5) { float r = b.g * .6 + a.b * .5; c = mix(vec3(.17, .16, .155), vec3(.40, .385, .37), smoothstep(.35, .75, r)); c = c * (uM + vec3(1.5, .72, .24) * li * 1.5); float e = smoothstep(.62, .30, a.g + (1. - hot) * .9) * smoothstep(.40, .62, b.b); gl = vec3(1.0, .20, .02) * e * br * 1.1; }
+  else { /* wood burnt to scales: dark plates, the glow between them; grey where it has cooled */
+    float n = b.g + (a.b - .46) * .25, cr = smoothstep(.055, .008, abs(n - .46)), cr2 = smoothstep(.03, .004, abs(b.b - .47)) * .6, h = hot * (.55 + .8 * smoothstep(.36, .62, a.g)); if (vK.x < .5 && h < .16 + .30 * b.b) discard;
+    float grey = smoothstep(.50, .72, a.b + N.y * .16) * (1. - .7 * h); c = mix(vec3(.020, .016, .014), vec3(.24, .23, .225), grey * .75) * (.55 + .9 * b.g); c = c * (uM * 1.2 + vec3(2.0, .86, .24) * li * 2.2) + vec3(.9, .42, .14) * li * pow(max(dot(reflect(-to / l, N), E), 0.), 12.) * .10;
+    float g = max(cr, cr2) * smoothstep(.30, .85, h) + smoothstep(.70, 1.05, h * (.75 + .5 * b.g)) * .55; if (vK.x > .5) g = max(g, smoothstep(.25, .95, h * (.6 + .8 * a.g)) * .8); gl = mix(vec3(.85, .07, .004), vec3(1.15, .50, .08), smoothstep(.25, .95, g * br)) * g * (.45 + .75 * br); }
+  gl_FragColor = vec4(c + gl * mix(.85, 1.1, uB), 1.); }` }); m.name = 'coals'; m.userData.vr = { grade: false, grow: false }; return m;
+  },
+  beds() {
+    const mt = this.mat(), S0 = seed; seed = 777; const heap = () => ({ p: [], n: [], k: [], ix: [] }), end = (h, name) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(h.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(h.n, 3)); g.setAttribute('aK', new T.Float32BufferAttribute(h.k, 3)); g.setIndex(h.ix); const m = new T.Mesh(g, mt); m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = false; m.visible = false; scene.add(m); return m; };
+    const put = (h, g, m4, kind, no, hot) => { const P = g.attributes.position, N = g.attributes.normal, n0 = h.p.length / 3, nm = new T.Matrix3().getNormalMatrix(m4); for (let i = 0; i < P.count; i++) { _a.fromBufferAttribute(P, i).applyMatrix4(m4); _n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); h.p.push(_a.x, _a.y, _a.z); h.n.push(_n.x, _n.y, _n.z); h.k.push(kind, no, typeof hot === 'function' ? hot(_a) : hot); } const I = g.index; for (let i = 0, n = I ? I.count : P.count; i < n; i++) h.ix.push(n0 + (I ? I.getX(i) : i)); };
+    const at = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), V(sx, sy, sz));
+    /* a coal: a small stone with flat sides. A log: a stick with a rough skin, nine corners round */
+    const coal = i => { const g = new T.IcosahedronGeometry(1, 0), P = g.attributes.position, m = new Map(); for (let k = 0; k < P.count; k++) { const key = [P.getX(k), P.getY(k), P.getZ(k)].map(v => v.toFixed(2)).join(), s = m.get(key) || (.72 + rnd() * .5); m.set(key, s); P.setXYZ(k, P.getX(k) * s, P.getY(k) * s * .75, P.getZ(k) * s); } g.computeVertexNormals(); return g; }, stones = [0, 1, 2, 3].map(coal);
+    const log = (a, b, r0, r1, no) => { const A = V(...a), B = V(...b), D = B.clone().sub(A), L = D.length(), g = new T.CylinderGeometry(r1, r0, L, 10, 7), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), an = Math.atan2(z, x), w = 1 + (vnoise(Math.cos(an) * 2.2 + no * 9, y * 7 + Math.sin(an) * 2.2) - .5) * .46 + (vnoise(an * 3 + no, y * 19) - .5) * .16; P.setXYZ(i, x * w, y, z * w); } g.computeVertexNormals(); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 1, 0), D.normalize())); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); return g; };
+    const ash = (h, rx, rz, y, up) => { const g = new T.BufferGeometry(), n = 6, P = [], I = []; for (let j = 0; j <= n; j++) for (let i = 0; i < 28; i++) { const a = i / 28 * TAU, r = j / n * (.94 + .12 * vnoise(i * .9, 3)); P.push(Math.cos(a) * r * rx, y + up * (1 - r * r) + (vnoise(Math.cos(a) * r * 6 + 5, Math.sin(a) * r * 6 + 5) - .5) * .05 * (1 - r * .6) - (j === n ? .05 : 0), Math.sin(a) * r * rz); } for (let j = 0; j < n; j++) for (let i = 0; i < 28; i++) { const q = j * 28 + i, w = j * 28 + (i + 1) % 28; I.push(q, w, q + 28, w, w + 28, q + 28); } g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); put(h, g, new T.Matrix4(), 2, .3, p => clamp(1.15 - Math.hypot(p.x / rx, p.z / rz) * 1.1)); };
+    const coals = (h, n, rx, rz, y) => { for (let i = 0; i < n; i++) { const a = rnd() * TAU, r = Math.sqrt(rnd()) * .92, s = R(.022, .062) * (1.15 - r * .4); put(h, stones[i % 4], at(Math.cos(a) * r * rx, y + (1 - r) * .06 + rnd() * .03, Math.sin(a) * r * rz, rnd() * 6, rnd() * 6, rnd() * 6, s), 1, rnd(), clamp(1.15 - r * .95 + R(-.25, .2))); } };
+    { /* the bonfire. Its logs are the village's own: their triangles are taken from the set, a hair outside of them */
+      const f = village.fires[0], h = heap(), hot = p => clamp(1.18 - p.y * .62 - Math.max(0, Math.hypot(p.x, p.z) - .30) * .9); if (f) { const Q = 1 / 600; for (const t of (VkWorld.groups.get(village) || { list: [] }).list) { const b = t.b; if (b.max.x < f.x - 1 || b.min.x > f.x + 1 || b.max.z < f.z - 1 || b.min.z > f.z + 1 || t.m.material.name === 'leaf') continue; const G_ = t.m.geometry, P = G_.attributes.aP.array, N = G_.attributes.aN.array, I = G_.index.array, to = new Map(); for (let i = 0; i < I.length; i += 3) { let ok = true, top = -9, far = 0; for (let e = 0; e < 3 && ok; e++) { const v = I[i + e] * 4, x = P[v] * Q - f.x, y = P[v + 1] * Q, z = P[v + 2] * Q - f.z; if ((P[v + 3] && P[v + 3] < 1024) || Math.hypot(x, z) > 1.0 || y > 2.4 || y < f.y - .1) ok = false; top = Math.max(top, y); far = Math.max(far, Math.hypot(x, z)); } if (!ok || (top < .34 && far > .60)) continue;
+          for (let e = 0; e < 3; e++) { const v = I[i + e]; let j = to.get(v); if (j === undefined) { j = h.p.length / 3; to.set(v, j); const nx = N[v * 4] / 127, ny = N[v * 4 + 1] / 127, nz = N[v * 4 + 2] / 127; _a.set(P[v * 4] * Q - f.x + nx * .005, P[v * 4 + 1] * Q - f.y + ny * .005, P[v * 4 + 2] * Q - f.z + nz * .005); h.p.push(_a.x, _a.y, _a.z); h.n.push(nx, ny, nz); h.k.push(0, .17, hot(_a)); } h.ix.push(j); } } } this.taken = h.ix.length / 3; }
+      ash(h, .74, .74, .055, .07); coals(h, 74, .60, .60, .10); this.bed[0] = end(h, 'coals, bonfire'); }
+    { /* a hearth two units wide: it is stretched to each fireplace */
+      const h = heap(), hot = p => clamp(1.12 - Math.abs(p.x) * .62 - Math.max(0, p.y - .22) * 1.2 - Math.max(0, p.z - .10) * 1.6); ash(h, 1.02, .40, .035, .05); coals(h, 84, .84, .29, .075); let i = 0; for (const [a, b, r0, r1] of [[[-.80, .10, -.12], [.66, .16, -.16], .088, .070], [[.78, .11, .06], [-.58, .24, .02], .076, .062], [[-.62, .13, .17], [.30, .32, -.04], .060, .046], [[.55, .30, -.13], [-.16, .30, .13], .050, .042]]) put(h, log(a, b, r0, r1, ++i), new T.Matrix4(), 0, i * .23, p => Math.max(.30, hot(p)));
+      { const g = new T.PlaneGeometry(2.3, 1.75); g.translate(0, .84, -.44); put(h, g, new T.Matrix4(), 3, .4, 1.12); } this.bed[1] = end(h, 'coals, hearth'); }
+    seed = S0;
+  },
+
+  /* --- once a picture, in place of the game's cards --- */
+  step() {
+    const f = this.make(); if (!f) return; const t = U.uTime.value, S = Math.sin, p = G.place, F = p.fires[0], room = !!G.room, air = VR.airOf('kn'), w = air.inside > .5 ? 0 : air.wind, wx = -S(air.from) * w, wz = -Math.cos(air.from) * w; f.begin(); f.u.uWi.value.set(wx * .8, wz * .8, 0, 0);
+    /* one rhythm: a hearth burns as its light does (kn/rooms2.js), the bonfire as the game's halo */
+    let b = .9 + .1 * S(t * 9.1) * S(t * 5.3 + 1) + .05 * S(t * 23), lx = wx * .30, lz = wz * .30; if (room && typeof VkR2 !== 'undefined' && VkR2.u.uR2On.value > .5) { const q = VkR2.u.uR2F.value; b = q[0].w / 1.15 + .08; if (F) lx = ((q[0].x + q[1].x) * .5 - F.x - .01) * .5; } this.beat = b; f.u.uFi.value.y = 1 + (b - .9) * 1.6; if (this.uB) this.uB.value = 1 + (b - .9) * 1.4;
+    this.bed.forEach((m, i) => { const v = !!F && (F.kind === 'bonfire' ? 0 : 1) === i && (Stage.cur === p); if (m.visible !== v) m.visible = v; }); if (F && this.was !== F) { this.was = F; const m = this.bed[F.kind === 'bonfire' ? 0 : 1]; if (F.kind === 'bonfire') m.position.set(F.x, F.y, F.z); else { m.position.set(F.x, F.y - .02, F.z + .02); m.scale.set(F.s / 2.2, 1, 1); } m.updateMatrix(); m.updateMatrixWorld(true); }
+    if (F && F.kind === 'bonfire') { f.flame(F.x, F.y + .06, F.z, 2.75, .80, .80, .21, 1, lx, lz); for (let i = 0; i < 44; i++) f.spark(F.x, F.y + .3, F.z, 2.7, .62, i / 44); for (let i = 0; i < 6; i++) f.spark(F.x, F.y, F.z, 2.6, .80, i / 6 + .03, 1, .85); }
+    else if (F) { const k = F.s / 2.2; f.flame(F.x - .30 * k, F.y + .10, F.z + .03, 1.22, .56 * k, .25, .37, 1, lx, .02); f.flame(F.x + .34 * k, F.y + .10, F.z + .05, 1.05, .52 * k, .24, .71, 1, lx * .8, .02); for (let i = 0; i < 16; i++) f.spark(F.x, F.y + .1, F.z + .06, 1.0, .55, i / 16, 0, .8); }
+    /* the smith's brazier, in the yard that is seen in god mode (kn/yard_own.js) */ if (room && typeof VkY !== 'undefined' && VkY.cur === p) { const Y = VkY.of.get(p), q = Y && Y.embers; if (q) f.flame(q[0], q[1] - .16, q[2], .74, .21, .21, .57, 1, wx * .3 + .04, wz * .3, .02); }
+  },
+  /* a torch, where the game says its flame is */
+  torch(x, y, z, s, no, lx, lz) { const f = this.f; if (!f) return; f.flame(x, y + .01, z, s * .95, s * .21, s * .21, no, 1, lx * 1.6 + f.u.uWi.value.x * .5, lz * 1.6 + f.u.uWi.value.y * .5, .04); for (let i = 0; i < 4; i++) f.spark(x, y + .1, z, s, .10, no + i * .27, 0, .8); }
+};
+{ const F1 = Fire; Fire = class extends F1 {
+  begin() { super.begin(); if (VkFire.on()) VkFire.step(); }
+  put(x, y, z, s, type = 0, no = .3, lx = 0, lz = 0) { if (VkFire.f) { if (type < .5) return; if (type < 1.5) return VkFire.torch(x, y, z, s, no, lx, lz); if (s > 8) s = 6.5; } super.put(x, y, z, s, type, no, lx, lz); }
+  end() { super.end(); if (VkFire.f) VkFire.f.end(); } };
+  /* the game throws round sparks out of every fire; here they come out of the flames themselves */
+  const a1 = ambient; ambient = dt => { if (!VkFire.f) return a1(dt); const o1 = Bits.one; Bits.one = function (k, ...q) { if (k !== 1) o1.call(this, k, ...q); }; try { a1(dt); } finally { if (Object.prototype.hasOwnProperty.call(Bits, 'one')) Bits.one = o1; } };
+  const p0 = vkPrepare; vkPrepare = async tell => { await p0(tell); try { VkFire.make(); } catch (e) { console.error('VR fire', e); } }; }
+
 /* ---------- With his own eyes: the player is Krampus ----------
    His body is hidden from him but keeps its shadow, and below him go his own legs. His arms follow the player's hands: the birch in
    the right, a claw with the broken chain on the left. Every blow, grab and rule is the game's own; here is only where it aims. */
@@ -2324,14 +2393,16 @@ const VkN = { dark: .86, lamps: [], parts: [], root: null, near: null,
     /* snow in lamp light stays snow: cream to soft gold where it is bright, blue-grey where the light runs out, never the brown of dim orange */
     + 'vec3 vknSnow(vec3 c, float k) { float l = dot(c, vec3(.30, .59, .11)), b = smoothstep(.015, .22, l); return mix(c, l * mix(vec3(.80, .93, 1.24), vec3(1.10, 1.0, .82), b) * (1. + .22 * b), k * mix(.86, .56, b)); } '
     + 'float vknLit(vec4 v, vec3 N) { return max(dot(N, v.xyz), 0.) * .82 + v.w * .16; } float vknShine(vec4 v, vec3 N, vec3 E, float p) { float l = length(v.xyz); return l < .001 ? 0. : l * pow(max(dot(N, normalize(v.xyz / l + E)), 0.), p); }\n',
-  volume() {
+  /* in steps for a headset on its own (VR.slowly, asked for by build.py), in one go for everybody else */
+  slow: { gen: () => VkN.volumeG(), done: null }, volume() { if (this.slow.done) { this.slow.done = null; return; } for (const _ of this.volumeG()); },
+  * volumeG() {
     const X = 108, Y = 11, Z = 90, st = .5, x0 = -27, y0 = 0, z0 = -25, D = new Float32Array(X * Y * Z * 4), L = this.lamps = DATA.village.lamps.map(l => ({ x: l[0], y: l[1], z: l[2], k: l[3], r: l[4] })); const H = village.houses.map(h => ({ x: h.x, z: h.z, c: Math.cos(h.r), s: Math.sin(h.r), w: h.w / 2 - .35, d: h.d / 2 - .35 }));
     /* does the way from a to b lead through a house? */
     const shut = (h, ax, az, bx, bz) => { const f = (x, z) => [(x - h.x) * h.c - (z - h.z) * h.s, (x - h.x) * h.s + (z - h.z) * h.c], a = f(ax, az), b = f(bx, bz); let t0 = 0, t1 = 1; for (const [p, d, m] of [[a[0], b[0] - a[0], h.w], [a[1], b[1] - a[1], h.d]]) { if (Math.abs(d) < 1e-6) { if (Math.abs(p) > m) return false; continue; } let u = (-m - p) / d, v = (m - p) / d; if (u > v) { const q = u; u = v; v = q; } t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 >= t1) return false; } return true; };
-    for (const l of L) { const R_ = l.r * 1.15, near_ = H.filter(h => Math.hypot(h.x - l.x, h.z - l.z) < R_ + 5), i0 = Math.max(0, Math.ceil((l.x - R_ - x0) / st)), i1 = Math.min(X - 1, Math.floor((l.x + R_ - x0) / st)), k0 = Math.max(0, Math.ceil((l.z - R_ - z0) / st)), k1 = Math.min(Z - 1, Math.floor((l.z + R_ - z0) / st));
+    for (const l of L) { yield; const R_ = l.r * 1.15, near_ = H.filter(h => Math.hypot(h.x - l.x, h.z - l.z) < R_ + 5), i0 = Math.max(0, Math.ceil((l.x - R_ - x0) / st)), i1 = Math.min(X - 1, Math.floor((l.x + R_ - x0) / st)), k0 = Math.max(0, Math.ceil((l.z - R_ - z0) / st)), k1 = Math.min(Z - 1, Math.floor((l.z + R_ - z0) / st));
       for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) { const dx = l.x - x0 - i * st, dz = l.z - z0 - k * st, h2 = dx * dx + dz * dz; if (h2 > R_ * R_) continue; if (near_.some(h => shut(h, l.x, l.z, x0 + i * st, z0 + k * st))) continue;
         for (let j = 0; j < Y; j++) { const dy = l.y - y0 - j * st, q = h2 + dy * dy, w = 1 - q / (R_ * R_); if (w <= 0) continue; const d = Math.sqrt(q + .02), a = l.k * w * w / (1 + q * .85), o = (k * X * Y + j * X + i) * 4; D[o] += dx / d * a; D[o + 1] += dy / d * a; D[o + 2] += dz / d * a; D[o + 3] += a; } } }
-    const F = new Uint16Array(D.length); for (let i = 0; i < D.length; i++) F[i] = D[i] ? T.DataUtils.toHalfFloat(D[i]) : 0; const t = new T.Data3DTexture(F, X, Y, Z); t.format = T.RGBAFormat; t.type = T.HalfFloatType; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = t.wrapT = t.wrapR = T.ClampToEdgeWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
+    const F = new Uint16Array(D.length); for (let i = 0; i < D.length; i++) { if (i % 60000 === 0) yield; F[i] = D[i] ? T.DataUtils.toHalfFloat(D[i]) : 0; } const t = new T.Data3DTexture(F, X, Y, Z); t.format = T.RGBAFormat; t.type = T.HalfFloatType; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = t.wrapT = t.wrapR = T.ClampToEdgeWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
     this.u.uNV.value = t; const S = [X, Y, Z]; this.u.uNS.value.set(1 / (X * st), 1 / (Y * st), 1 / (Z * st)); this.u.uNR.value.set(x0 - st / 2, y0 - st / 2, z0 - st / 2); return S;
   },
   /* how dark it is this moment: not in a room, and dawn takes it away */
@@ -2480,11 +2551,12 @@ Object.assign(VkN, {
   inst(geo, n, keys) { const g = new T.InstancedBufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); if (geo.index) g.setIndex(geo.index); for (const k of keys) { const a = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(T.DynamicDrawUsage); g.setAttribute(k, a); } g.instanceCount = 0; g.boundingSphere = new T.Sphere(V(), 99); return g; },
   /* the stones he walks on: the village's own, each in its place. They take their colour from the painted picture, which was made with them */
   cobbles() {
-    const S = this.stones, n = S.length / 8; if (!n) return; const half = d => { const g = new T.IcosahedronGeometry(1, d), p = g.attributes.position, P = []; for (let i = 0; i < p.count; i += 3) { if (Math.max(p.getY(i), p.getY(i + 1), p.getY(i + 2)) < -.05) continue; for (let k = 0; k < 3; k++) { const x = p.getX(i + k), y = p.getY(i + k), z = p.getZ(i + k); P.push(x * (1 + .10 * Math.sin(y * 5)), y * (1 + .10 * Math.sin(z * 5)), z * (1 + .10 * Math.sin(x * 5))); } } const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(P.slice(), 3)); return q; };
+    const S = this.stones, n = S.length / 8; if (!n) return; const half = d => { const g = new T.IcosahedronGeometry(1, d), p = g.attributes.position, P = []; for (let i = 0; i < p.count; i += 3) { if (Math.max(p.getY(i), p.getY(i + 1), p.getY(i + 2)) < -.05) continue; for (let k = 0; k < 3; k++) { const x = p.getX(i + k), y = p.getY(i + k), z = p.getZ(i + k); P.push(x * (1 + .10 * Math.sin(y * 5)), y * (1 + .10 * Math.sin(z * 5)), z * (1 + .10 * Math.sin(x * 5))); } } /* every corner once: a stone has a fifth of the corners that way */ const at = new Map(), Q = [], I = []; for (let i = 0; i < P.length; i += 3) { const k = P.slice(i, i + 3).map(v => Math.round(v * 1e4)).join(); let j = at.get(k); if (j === undefined) { at.set(k, j = Q.length / 3); Q.push(P[i], P[i + 1], P[i + 2]); } I.push(j); }
+      const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(Q, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(Q.slice(), 3)); q.setIndex(I); return q; };
     const mat = new T.ShaderMaterial({ uniforms: Stage.u, vertexShader: `attribute vec4 iA, iB; uniform vec4 uMap; varying highp vec3 vP; varying vec3 vN; varying highp vec2 vT; varying float vF, vI;
 void main(){ vec3 r = vec3(iB.x, .085, iB.y), p = position * r, n = normal / r; float c = cos(iA.w), s = sin(iA.w); p = vec3(c * p.x + s * p.z, p.y + iB.z * p.x, c * p.z - s * p.x) + iA.xyz; n = vec3(c * n.x + s * n.z, n.y, c * n.z - s * n.x); float k = smoothstep(12., 8.5, distance(cameraPosition.xz, iA.xz)); p.y -= (1. - k) * .13;
   vP = p; vN = normalize(n); vT = vec2((p.x - uMap.x) * uMap.z, (p.y * ${CP.toFixed(6)} - p.z * ${SP.toFixed(6)} - uMap.y) * uMap.w); vF = 0.; vI = -1. - iB.w; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`, fragmentShader: VK_WORLD_FRAG.replace('@NIGHT@', VkN.glsl) }); mat.name = 'cobble'; mat.userData.vr = { grow: false };
-    this.cob = [[3, 900], [2, 3400]].map(([d, m]) => { const q = new T.Mesh(this.inst(half(d), m, ['iA', 'iB']), mat); q.frustumCulled = false; q.matrixAutoUpdate = false; q.renderOrder = -9; q.name = 'cobble'; this.root.add(q); return q; });
+    this.cob = [[3, 900], [2, 2200], [1, 3400]].map(([d, m]) => { const q = new T.Mesh(this.inst(half(d), m, ['iA', 'iB']), mat); q.frustumCulled = false; q.matrixAutoUpdate = false; q.renderOrder = -9; q.name = 'cobble'; this.root.add(q); return q; });
   },
   icicles() {
     const n = this.spikes.length / 5, all = []; for (let i = 0; i < n; i++) { const a = i * 5, S = this.spikes; all.push([S[a] / 1000, S[a + 1] / 1000 + .02, S[a + 2] / 1000, S[a + 3] / 10000 * 1.12 + .02, Math.max(.012, S[a + 4] / 1e5 * 1.05), 0]); } all.push(...this.ice); const g = this.inst(VkNGeo.turn('icicle', [[0, -1], [.1, -.93], [.22, -.72], [.38, -.62], [.42, -.45], [.66, -.33], [.72, -.18], [1, -.05], [1.1, 0], [0, .02]], 8), all.length, ['iA', 'iB']); all.forEach((q, i) => { g.attributes.iA.setXYZW(i, q[0], q[1], q[2], q[3]); g.attributes.iB.setXYZW(i, q[4], q[5], Math.random() * 6, 0); }); g.instanceCount = all.length;
@@ -2532,10 +2604,10 @@ void main(){ vec3 r = vec3(iB.x, .085, iB.y), p = position * r, n = normal / r; 
     slide([.7, 21], [2.2, 7.6], .9); slide([-.6, 21], [-11.2, 1.2], 2.2); slide([15.2, 6.2], [9.2, 3.2], .8); slide([-16.6, 5.4], [-9.2, 4.8], -.7);
     for (const h of village.houses) if (h.idx % 3 === 1) { const e = h.x < 0 ? -1 : 1, w = [h.x + e * (h.w / 2 + 1.1), h.z]; hoof([clamp(h.x + e * 13, -26, 26), h.z - 6], w, 1.1); hoof(w, [clamp(h.x + e * 12, -26, 26), h.z + 6], .9); }
   },
-  /* the stones round him: fine ones close by, plain ones farther out */
+  /* the stones round him: fine ones close by, plain ones farther out, and for the giant, who looks from above, none of the finest */
   near(x, z, now) {
-    if (!this.cob || (!now && Math.hypot(x - this.seen.x, z - this.seen.z) < .6)) return; this.seen.x = x; this.seen.z = z; const S = this.stones, [A, B] = this.cob, n = [0, 0], cap = [900, 3400], at = [A.geometry.attributes, B.geometry.attributes], X = x * 1000, Z = z * 1000; for (let i = 0; i < S.length; i += 8) { const dx = S[i] - X, dz = S[i + 2] - Z, d = dx * dx + dz * dz; if (d > 1.6e8) continue; let k = d < 1.3e7 ? 0 : 1; if (n[k] >= cap[k]) { if (k) continue; k = 1; if (n[1] >= cap[1]) continue; } const j = n[k]++ * 4, a = at[k].iA.array, c = at[k].iB.array; a[j] = S[i] / 1000; a[j + 1] = S[i + 1] / 10000 + .012; a[j + 2] = S[i + 2] / 1000; a[j + 3] = S[i + 3] / 10000; c[j] = S[i + 4] / 1e5; c[j + 1] = S[i + 5] / 1e5; c[j + 2] = -S[i + 6] / 20000; c[j + 3] = S[i + 7] / 30000; }
-    [A, B].forEach((m, k) => { m.geometry.instanceCount = n[k]; for (const q of ['iA', 'iB']) { const b = m.geometry.attributes[q]; if (b.addUpdateRange) { b.clearUpdateRanges(); b.addUpdateRange(0, n[k] * 4); } b.needsUpdate = true; } });
+    const one = VR.persp === 'first'; if (!this.cob || (!now && one === this.seen.one && Math.hypot(x - this.seen.x, z - this.seen.z) < .6)) return; this.seen.x = x; this.seen.z = z; this.seen.one = one; const S = this.stones, n = [0, 0, 0], cap = [900, 2200, 3400], at = this.cob.map(m => m.geometry.attributes), X = x * 1000, Z = z * 1000, e0 = one ? 1.3e7 : 0, e1 = one ? 4.9e7 : 2.5e7; for (let i = 0; i < S.length; i += 8) { const dx = S[i] - X, dz = S[i + 2] - Z, d = dx * dx + dz * dz; if (d > 1.6e8) continue; let k = d < e0 ? 0 : d < e1 ? 1 : 2; while (k < 3 && n[k] >= cap[k]) k++; if (k > 2) continue; const j = n[k]++ * 4, a = at[k].iA.array, c = at[k].iB.array; a[j] = S[i] / 1000; a[j + 1] = S[i + 1] / 10000 + .012; a[j + 2] = S[i + 2] / 1000; a[j + 3] = S[i + 3] / 10000; c[j] = S[i + 4] / 1e5; c[j + 1] = S[i + 5] / 1e5; c[j + 2] = -S[i + 6] / 20000; c[j + 3] = S[i + 7] / 30000; }
+    this.cob.forEach((m, k) => { m.geometry.instanceCount = n[k]; for (const q of ['iA', 'iB']) { const b = m.geometry.attributes[q]; if (b.addUpdateRange) { b.clearUpdateRanges(); b.addUpdateRange(0, n[k] * 4); } b.needsUpdate = true; } });
   },
   show() { const on = !!VR.im && !G.room && this.rich(); if (on && !this.root) this.make(); if (!this.root) return; this.root.visible = on; if (on) { const q = VR.persp === 'first' ? VR.me.eye : K; this.near(q.x, q.z); const t = U.uTime.value; this.prowl(clamp(t - (this.at0 || t), 0, .1)); this.at0 = t; } }
 });
@@ -2631,9 +2703,10 @@ void main(){ vec4 t = texture2D(uR2C, vU, -.6); float a = clamp((t.a - .42) / ma
 void main(){ float k = vI.y; vec3 c; if (k < .5) { vec4 t = texture2D(uR2C, vU); vec3 E = normalize(cameraPosition - vP); float s1, s2; vec3 f = r2fire(vP, normalize(vN), E, .2, s1), l = r2lamp(vP, normalize(vN), E, .2, s2); c = t.rgb * t.a * vC.rgb * vC.a * (vec3(.05, .07, .12) + f * .5 + l * .5 + vI.w / 255. * vec3(.32, .50, .95)); }
   else if (k < 1.5) { float n = texture2D(uNoise, vec2(vU.x * .9 + uTime * .010, vU.y * .5 - uTime * .013) + vI.z * .13).g * texture2D(uNoise, vU * 1.7 + vec2(-uTime * .02, uTime * .008)).b; float d = smoothstep(.985, 1., texture2D(uNoise, vU * 3.1 + vec2(uTime * .004, uTime * .006) + vI.z).r); c = vec3(.20, .34, .70) * uR2T.w * vC.a * smoothstep(1., .55, abs(vC.r * 2. - 1.)) * smoothstep(0., .1, vU.y) * smoothstep(2.0, .9, vU.y) * (.35 + 1.6 * n) * .10; }
   else if (k > 2.5) { float d = length(vU); if (d > 1.) discard; c = vec3(3., 1.1, .25) * (1. - d) * vC.a * vC.r; }
-  else { vec2 q = vU; float s = vI.z * .37, w = sin(uTime * 7.3 + s) * .5 + sin(uTime * 12.1 + s * 2.) * .3; q.x += w * .16 * (q.y + 1.) * (q.y + 1.) * .5; float d = length(vec2(q.x * 2.7 / (1.15 - q.y * .55), q.y * 1.02 + .05)); float b = smoothstep(1., .55, d), i = smoothstep(.62, .1, length(vec2(q.x * 3.2, q.y + .45))); c = (vec3(2.6, 1.35, .34) * b + vec3(1.5, 1.3, .9) * i) * .9 + vec3(.55, .25, .07) * pow(max(1. - length(vU * vec2(.62, .5)), 0.), 3.); c *= vC.rgb; }
+  else { /* a candle: blue at the foot of the wick, then a bright drop that is soft at its edge and drawn out to a point */ vec2 q = vU; float s = vI.z * .37, y = (q.y + .16) / (1.03 + .07 * sin(uTime * 5.1 + s * 3.)), small = step(vI.w, 40.), w = sin(uTime * 7.3 + s) * .5 + sin(uTime * 12.1 + s * 2.) * .3; q.x += w * .11 * y * y; float in_ = step(0., y) * step(y, 1.) * small, y_ = clamp(y, 0., 1.), e = abs(q.x) / (.44 * pow(y_ + .001, .52) * pow(1. - y_ + .001, .66) + .002), b = in_ * smoothstep(1.05, .30, e), lit = b * smoothstep(.03, .30, y_), hot = smoothstep(.15, .85, b) * smoothstep(.10, .34, y_) * smoothstep(1.05, .62, y_);
+    c = mix(vec3(1.25, .46, .08), vec3(2.5, 1.95, 1.05), hot) * lit * .95 + vec3(.05, .13, .55) * in_ * smoothstep(1.2, .7, e) * smoothstep(.20, .02, y_) * .8 + vec3(.55, .25, .07) * pow(max(1. - length(vU * vec2(.62, .5)), 0.), 3.) * mix(.35, 1., small); c *= vC.rgb; }
   gl_FragColor = vec4(c, 0.); }`;
-  const VVERT = VERT.replace('gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }', 'if (aI.y > 2.5) { float s = aI.z * .0393, f = fract(uTime * (.22 + s * .035) + s * 3.7); p += vec3(sin(uTime * 1.7 + s * 9.) * .13 * f + sin(s * 40.) * .1 * f, f * f * .5 + f * 1.15, .22 * f + cos(uTime * 1.3 + s * 7.) * .08 * f); vC.a = (1. - f) * smoothstep(0., .06, f) * (.6 + .4 * sin(uTime * 17. + s * 50.)); vP = p; } if (aI.y > 1.5) { vec4 c = viewMatrix * vec4(p, 1.); c.xy += aU * aI.w * .004; gl_Position = projectionMatrix * c; } else gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }');
+  const VVERT = VERT.replace('gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }', 'if (aI.y > 2.5) { float s = aI.z * .0393, f = fract(uTime * (.22 + s * .035) + s * 3.7); p += vec3(sin(uTime * 1.7 + s * 9.) * .13 * f + sin(s * 40.) * .1 * f, f * f * .5 + f * 1.15, .22 * f + cos(uTime * 1.3 + s * 7.) * .08 * f); vC.a = (1. - f) * smoothstep(0., .06, f) * (.6 + .4 * sin(uTime * 17. + s * 50.)); vP = p; } if (aI.y > 1.5) { vec4 c = viewMatrix * vec4(p, 1.); float k_ = aI.y < 2.5 ? mix(.56, 1., smoothstep(1.1, 4.5, -c.z)) : 1.; c.xy += vec2(aU.x * k_, aU.y * k_ - .16 * (1. - k_)) * aI.w * .004; gl_Position = projectionMatrix * c; } else gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }');
 
   /* the drawn sheet: a fir twig, a herb, straw and dried grass, a cobweb, frost */
   const sheet = () => { const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'), S = 512; g.lineCap = 'round'; const line = (x0, y0, x1, y1, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
@@ -3194,13 +3267,15 @@ if (VkWee.on) {
     s = put(s, 'glow = 0., snow = 1.; vec2 h = vec2(0.);', `glow = 0., snow = 1.; vec2 h = vec2(0.); vec4 kd_ = vec4(0.), ke_ = vec4(0.), kf_ = vec4(0.);
   kd_ = wt_(7); if (kd_.w < -.5) { ke_ = wt_(8); kf_ = wt_(9); } else kd_ = vec4(0.);
   bool wee = kd_.w < -.5;`);
-    /* three.js tells only the first half of a shader that a figure has bones, so the second half gets its own way to the numbers. Grown-ups never have -1 there */
+    /* the second half gets its own way to the numbers. Grown-ups never have -1 there */
     s = put(s, 'float gau_(vec2 d, float s) {', `
 #ifndef USE_SKINNING
 uniform highp sampler2D boneTexture;
 #endif
 vec4 wt_(int i) { int z = textureSize(boneTexture, 0).x, j = 52 + i; return texelFetch(boneTexture, ivec2(j % z, j / z), 0); }
 float gau_(vec2 d, float s) {`);
+    /* a child has no wounds and never wears blood, whatever else changes here */
+    s = put(s, 'C = mix(C, vec3(.20, .004, .008) * (.6 + .8 * n2), bw * .95);', 'if (wee) bw = 0.; C = mix(C, vec3(.20, .004, .008) * (.6 + .8 * n2), bw * .95);');
     s = put(s, 'float d = acos(clamp(dot(q, L), -1., 1.)), sd', 'float d = acos(clamp(dot(q, L), -1., 1.)) * (wee ? .82 : 1.), sd');
     s = put(s, 'if (b == 2.) { vec2 ck', `if (b == 2. && wee) { /* red cheeks, a red tip of the nose, freckles for some */ float f = step(.03, vO.z), bl = gau_(vec2(abs(vO.x) - .082, vO.y - .098), .034) * f; C = mix(C, C * vec3(1.06, .54, .46) + vec3(.02, 0., 0.), bl * (.50 + .20 * fn)); C = mix(C, C * vec3(1.06, .62, .54), gau_(vec2(vO.x, vO.y - .112), .016) * step(.158, vO.z) * .55);
         vec2 fq = vO.xy * 92. + vec2(0., vO.x * 14.), fi = floor(fq); vec2 fh = fract(sin(vec2(dot(fi, vec2(12.99, 78.23)), dot(fi, vec2(39.35, 11.13)))) * 43758.5); float fz = smoothstep(.30, .12, length(fract(fq) - .3 - fh * .4)) * step(.40, fract(fh.x * 7. + fh.y * 3.)) * f * smoothstep(.105, .075, abs(vO.x)) * smoothstep(.036, .012, abs(vO.y - .118 + abs(vO.x) * .12)); C = mix(C, C * vec3(.50, .30, .18), fz * kf_.z * near); }
@@ -4205,6 +4280,249 @@ VkY.OWN = {
   }
 };
 
+/* ---------- His own fell and body, as Krampus sees them (first person, PC) ----------
+   No shells any more: tufts of long hair with a line of their own lie over a dark hide, wet and matted, with frost at their ends while he is
+   out in the night. Every tuft is a narrow band that turns its flat side to the eyes and is painted as a bundle of fine hairs.
+   Here is what they grow on, chest, belly, arms, legs, and what he wears: the strap of the basket, a belt with bells, hooves.
+   you2_steps.js puts it where he stands. */
+const vkYou = { on: !!(VR.tier && VR.tier.id === 'high') };
+if (vkYou.on) {
+  const Y = vkYou, u = Y.u = { uFrost: { value: 1 }, uWet: { value: .5 } };
+  let sd = 4711; const rn = Y.rn = (a = 0, b = 1) => { sd = (sd * 16807) % 2147483647; return a + (b - a) * sd / 2147483647; };
+  const unit = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; }, pickOf = l => l[Math.floor(rn(0, l.length - .001))];
+  /* numbers along a line, eased from one to the next */
+  const tab = Y.tab = T_ => { const n = T_.length, sl = (i, k) => (T_[i + 1][k + 1] - T_[i][k + 1]) / (T_[i + 1][0] - T_[i][0]), D = T_.map((r, i) => r.slice(1).map((v, k) => i === 0 ? sl(0, k) : i === n - 1 ? sl(n - 2, k) : sl(i - 1, k) * sl(i, k) <= 0 ? 0 : (sl(i - 1, k) + sl(i, k)) / 2));
+    return (y, k = 0) => { let i = 0; while (i < n - 2 && y > T_[i + 1][0]) i++; const a = T_[i], b = T_[i + 1], h = b[0] - a[0], t = clamp((y - a[0]) / h), q = t * t, c = q * t; return (2 * c - 3 * q + 1) * a[k + 1] + (c - 2 * q + t) * h * D[i][k] + (3 * q - 2 * c) * b[k + 1] + (c - q) * h * D[i + 1][k]; }; };
+
+  /* --- tufts --- */
+  const pile = () => ({ P: [], N: [], C: [], A: [], T: [], H: [], L: [], ix: [], n: 0 });
+  const band = (Q, pts, w, len, c, n) => { const m = pts.length - 1, b0 = Q.n, r = rn(.01, .99); for (let i = 0; i <= m; i++) { const t = i / m, last = i === m, a = pts[Math.max(0, i - 1)], b = pts[Math.min(m, i + 1)], d = unit(b[0] - a[0], b[1] - a[1], b[2] - a[2]), wd = w * (.80 + .35 * Math.sin(Math.min(1, t * 1.6) * 1.9)) * (last ? .25 : Math.pow(1 - t * .8, .5)); for (const e of last ? [0] : [-1, 1]) { Q.P.push(...pts[i]); Q.N.push(...n); Q.C.push(...c); Q.A.push(HAIR, 1); Q.T.push(...d); Q.H.push(e, wd, t, r); Q.L.push(len); Q.n++; } } for (let i = 0; i < m; i++) { const a = b0 + i * 2; if (i === m - 1) Q.ix.push(a, a + 1, a + 2); else Q.ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } };
+  /* surf(u, v) gives [place, outward, the way the hair lies]. o: n tufts of k bands, len, w, lift, per band spread du dv, col, skip */
+  function tufts(Q, surf, o) {
+    for (let i = 0; i < o.n; i++) { const a = rn(), b = rn(), [p, n, f] = surf(a, b); if (o.skip && o.skip(p, a, b)) continue; const L = (typeof o.len === 'function' ? o.len(p, a, b) : o.len) * rn(.70, 1.22), lift = o.lift * rn(.5, 1.5), d = unit(f[0] + n[0] * lift + rn(-.24, .24), f[1] + n[1] * lift + rn(-.24, .24), f[2] + n[2] * lift + rn(-.24, .24)), tip = [p[0] + d[0] * L, p[1] + d[1] * L, p[2] + d[2] * L], hue = pickOf(o.col), k0 = rn(.72, 1.25);
+      for (let j = 0; j < o.k; j++) { const s = surf((a + rn(-1, 1) * o.du + 1) % 1, clamp(b + rn(-1, 1) * o.dv)), q = s[0], m = s[1], g = s[2], t1 = [0, 1, 2].map(x => mix(tip[x], q[x] + d[x] * L, .34) + rn(-.10, .10) * L), up = L * lift * .55, mid = t => [0, 1, 2].map(x => mix(q[x], t1[x], t) + (m[x] * up + g[x] * L * .10) * 4 * t * (1 - t)); const k = k0 * rn(.8, 1.2); _c.set(hue); band(Q, [q, mid(.34), mid(.70), t1], o.w * rn(.7, 1.3), L, [_c.r * k, _c.g * k, _c.b * k], m); } } }
+  const hairGeo = Q => { const g = new T.BufferGeometry(), F = (k, a, n) => g.setAttribute(k, new T.Float32BufferAttribute(a, n)); F('position', Q.P, 3); F('normal', Q.N, 3); F('color', Q.C, 3); F('aK', Q.A, 2); F('aTan', Q.T, 3); F('aH', Q.H, 4); F('aLen', Q.L, 1); g.setIndex(Q.ix); Y.tufts = (Y.tufts || 0) + Q.ix.length / 3; return g; };
+  /* a turned shape, as many tufts everywhere for the same piece of hide. list: [radius, along]. axis 1: along y, the hair runs down the list */
+  const turned = (list, sx = 1, sz = 1, zAxis = 0) => { const c = new T.CatmullRomCurve3(list.map(p => V(p[0], p[1], 0)), false, 'catmullrom', .4).getPoints(60), W = [0]; for (let i = 1; i < c.length; i++) W.push(W[i - 1] + Math.hypot(c[i].x - c[i - 1].x, c[i].y - c[i - 1].y) * (c[i].x + c[i - 1].x)); const all = W[W.length - 1];
+    return (a, b) => { const w = b * all; let i = 1; while (i < W.length - 1 && W[i] < w) i++; const t = (w - W[i - 1]) / (W[i] - W[i - 1] || 1), A = c[i - 1], B = c[i], r = mix(A.x, B.x, t), y = mix(A.y, B.y, t), dr = B.x - A.x, dy = B.y - A.y, l = Math.hypot(dr, dy) || 1, q = a * TAU, s = Math.sin(q), k = Math.cos(q), n = unit(s * -dy / l / sx, dr / l, k * -dy / l / sz), f = unit(s * dr / l * sx, dy / l, k * dr / l * sz), P = [s * r * sx, y, k * r * sz]; return zAxis ? [[P[0], -P[2], P[1]], [n[0], -n[2], n[1]], [f[0], -f[2], f[1]]] : [P, n, f]; }; };
+
+  /* --- the trunk, from the neck down to where the thighs begin. x to his right, z behind him, heights from the ground --- */
+  const TR = tab([[1.14, .10, .08, .08], [1.22, .20, .15, .15], [1.32, .285, .215, .20], [1.44, .325, .265, .225], [1.58, .345, .290, .232], [1.74, .358, .278, .238], [1.90, .372, .248, .240], [2.02, .330, .195, .215], [2.10, .235, .145, .165], [2.17, .130, .100, .115]]);
+  const at = Y.at = (a, y, d = 0) => { const c = Math.cos(a), s = Math.sin(a), k = Math.pow(Math.pow(Math.abs(s), 2.3) + Math.pow(Math.abs(c), 2.3), -1 / 2.3); return [s * k * (TR(y, 0) + d), y, -c * k * ((c > 0 ? TR(y, 1) : TR(y, 2)) + d)]; };
+  const nrm = (a, y) => { const p = at(a + .02, y), q = at(a - .02, y), r = at(a, y + .01), s = at(a, y - .01), x1 = p[0] - q[0], z1 = p[2] - q[2], x2 = r[0] - s[0], y2 = r[1] - s[1], z2 = r[2] - s[2]; return unit(z1 * y2, x1 * z2 - z1 * x2, -x1 * y2); };
+  const trunk = (a0, a1, y0, y1) => (a, b) => { const q = mix(a0, a1, a), y = mix(y0, y1, b), n = nrm(q, y), s = Math.sin(q), t = [-s * .22, -1, -Math.cos(q) * .05], d = t[0] * n[0] + t[1] * n[1] + t[2] * n[2]; return [at(q, y), n, unit(t[0] - n[0] * d, t[1] - n[1] * d, t[2] - n[2] * d)]; };
+  /* the strap: over the left shoulder, across the breast, to the right hip */
+  const SA = tab([[0, -2.35, 1.98], [.16, -1.75, 2.075], [.30, -1.05, 2.03], [.46, -.42, 1.885], [.62, .12, 1.835], [.78, .72, 1.770], [.90, 1.30, 1.725], [1, 1.95, 1.71]]), strapAt = (t, d) => at(SA(t, 0), SA(t, 1), d);
+  const nearStrap = p => { let m = 9; for (let i = 0; i <= 26; i++) { const q = strapAt(i / 26, 0); m = Math.min(m, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])); } return m; };
+
+  /* --- solid pieces --- */
+  const box = () => ({ P: [], N: [], C: [], A: [], ix: [], n: 0 });
+  const grid = (Q, nu, nv, f, kind, col, o = {}) => { const b0 = Q.n, E = .0016, sg = o.flip ? -1 : 1; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = i / nu, b = j / nv, p = f(a, b); let e = E, x, y, z, l = 0; for (const bb of [b, b < .5 ? b + .02 : b - .02]) { const q = f(a + e, bb), r = f(a - e, bb), s = f(a, bb + e), t = f(a, bb - e), x1 = q[0] - r[0], y1 = q[1] - r[1], z1 = q[2] - r[2], x2 = s[0] - t[0], y2 = s[1] - t[1], z2 = s[2] - t[2]; x = (y1 * z2 - z1 * y2) * sg; y = (z1 * x2 - x1 * z2) * sg; z = (x1 * y2 - y1 * x2) * sg; l = Math.hypot(x, y, z); if (l > 1e-11) break; } l = l || 1; const k = o.tint ? o.tint(a, b, p) : 1; _c.set(col); Q.P.push(...p); Q.N.push(x / l, y / l, z / l); Q.C.push(_c.r * k, _c.g * k, _c.b * k); Q.A.push(kind, o.ao ? o.ao(a, b, p) : 1); Q.n++; }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = b0 + j * (nu + 1) + i, b = a + nu + 1; o.flip ? Q.ix.push(a, b, a + 1, a + 1, b, b + 1) : Q.ix.push(a, a + 1, b, a + 1, b + 1, b); } };
+  const cord = (Q, P, r, n, m, kind, col, up = [0, 1, 0], o = {}) => grid(Q, m, n, (a, b) => { const p = P(b), s = P(b + .004), t = P(b - .004), d = unit(s[0] - t[0], s[1] - t[1], s[2] - t[2]), x = unit(d[1] * up[2] - d[2] * up[1], d[2] * up[0] - d[0] * up[2], d[0] * up[1] - d[1] * up[0]), y = [x[1] * d[2] - x[2] * d[1], x[2] * d[0] - x[0] * d[2], x[0] * d[1] - x[1] * d[0]], q = a * TAU, R_ = typeof r === 'function' ? r(b, q) : r, c = Math.cos(q) * R_, e = Math.sin(q) * R_; return [p[0] + x[0] * c + y[0] * e, p[1] + x[1] * c + y[1] * e, p[2] + x[2] * c + y[2] * e]; }, kind, col, { ...o, flip: 1 });
+  const solidGeo = Q => { const g = new T.BufferGeometry(), F = (k, a, n) => g.setAttribute(k, new T.Float32BufferAttribute(a, n)); F('position', Q.P, 3); F('normal', Q.N, 3); F('color', Q.C, 3); F('aK', Q.A, 2); g.setIndex(Q.ix); Y.solids = (Y.solids || 0) + Q.ix.length / 3; return g; };
+  const stud = (Q, c, r, kind, col, flat = 1) => grid(Q, 8, 5, (a, b) => { const q = a * TAU, w = (b - .5) * Math.PI; return [c[0] + Math.cos(q) * Math.cos(w) * r, c[1] + Math.sin(q) * Math.cos(w) * r, c[2] + Math.sin(w) * r * flat]; }, kind, col);
+
+  Y.trunkGeo = () => { const Q = box(); /* the hide under the hair */
+    grid(Q, 30, 22, (a, b) => at(a * TAU, mix(2.165, 1.145, b), -.006), HAIR, 0x1d130e, { flip: 0, ao: (a, b) => .45 + .4 * b }); grid(Q, 16, 3, (a, b) => { const p = at(a * TAU, 2.165, -.006); return [p[0] * (1 - b), 2.165 + .03 * Math.sin(b * 1.6), p[2] * (1 - b)]; }, HAIR, 0x140c09, { flip: 1, ao: () => .3 });
+    /* the strap, worn at its edges, with rivets and an iron buckle on the breast */
+    const W = .031, side = t => { const a = strapAt(t + .01, .03), b = strapAt(t - .01, .03), n = nrm(SA(t, 0), SA(t, 1)), d = unit(a[0] - b[0], a[1] - b[1], a[2] - b[2]); return [unit(d[1] * n[2] - d[2] * n[1], d[2] * n[0] - d[0] * n[2], d[0] * n[1] - d[1] * n[0]), n]; };
+    const on = (t, w, d) => { const q = clamp(t, 0, 1), p = strapAt(q, .030 + d), [s] = side(q); return [p[0] + s[0] * w, p[1] + s[1] * w, p[2] + s[2] * w]; };
+    grid(Q, 6, 52, (a, b) => { const w = (a * 2 - 1) * W * (1 + .05 * Math.sin(b * 40)), e = Math.abs(a * 2 - 1); return on(b, w, .006 * (1 - e * e * e * e) + .0015 * Math.sin(b * 90 + a * 3)); }, WOOD, 0x3a2115, { tint: (a, b) => (a < .06 || a > .94 ? .55 : a < .22 || a > .78 ? 1.35 : 1) * rn(.86, 1.14) }); for (const e of [-1, 1]) grid(Q, 1, 52, (a, b) => on(b, e * W, -.012 * a), WOOD, 0x24140d, { flip: e > 0 });
+    for (let i = 0; i < 9; i++) for (const e of [-1, 1]) stud(Q, on(.20 + i * .085, e * .019, .008), .0052, METAL, 0x8d8272, .8);
+    { const t0 = .515, [s, n] = side(t0), c = on(t0, 0, .012), a = strapAt(t0 + .01, 0), b = strapAt(t0 - .01, 0), d = unit(a[0] - b[0], a[1] - b[1], a[2] - b[2]), P = (x, y, z) => [0, 1, 2].map(k => c[k] + d[k] * x + s[k] * y + n[k] * z), R_ = t => { const q = t * TAU, k = Math.pow(Math.pow(Math.abs(Math.cos(q)), 5) + Math.pow(Math.abs(Math.sin(q)), 5), -.2); return P(Math.cos(q) * k * .034, Math.sin(q) * k * .043, .004); }; cord(Q, R_, .0058, 30, 7, METAL, 0x6f665a, n); cord(Q, t => P(mix(-.036, .034, t), 0, .010 + .004 * Math.sin(t * 3)), .0042, 6, 6, METAL, 0x8d8272, s); }
+    /* the belt: broad, cracked, with a dull iron ring in front */
+    const B = (a, w, d) => { const p = at(a, 1.735 - .022 * Math.cos(a) + w, .026 + d); return p; }; grid(Q, 60, 5, (a, b) => { const w = b * 2 - 1; return B(a * TAU, -w * .040, .008 * (1 - w * w * w * w) + .002 * Math.sin(a * 150)); }, WOOD, 0x2a1811, { tint: (a, b) => (b < .1 || b > .9 ? .55 : b < .3 || b > .7 ? 1.3 : 1) * rn(.86, 1.14) });
+    { const c = B(0, 0, .016), R_ = t => { const q = t * TAU; return [c[0] + Math.sin(q) * .050, c[1] + Math.cos(q) * .050, c[2]]; }; cord(Q, R_, .0080, 30, 8, METAL, 0x6f665a, [0, 0, 1]); cord(Q, t => [mix(-.05, .05, t), c[1], c[2] - .004], .006, 6, 6, METAL, 0x7f7567); } for (let i = 0; i < 12; i++) if (i) stud(Q, B(i / 12 * TAU, .020, .010), .007, METAL, 0x8d8272, .8);
+    return solidGeo(Q); };
+  /* where the bells hang, and one of them: a cast mouth-down bell or a round one with a slit. It swings from its own loop */
+  Y.bells = [-1.32, -.92, -.56, -.27, .27, .56, .92, 1.32].map((a, i) => { const p = at(a, 1.735 - .022 * Math.cos(a) - .036, .072); return { p, a, big: i % 2 === 1, r: i % 2 === 1 ? .052 : .034 }; });
+  Y.bellGeo = b => { const Q = box(), r = b.r, L = tab(b.big ? [[0, .012], [.10, .40], [.22, .54], [.55, .66], [.85, .88], [.97, 1.06], [1, 1.02]] : [[0, .10], [.12, .56], [.3, .88], [.5, 1], [.7, .88], [.88, .56], [1, .05]]), h = r * (b.big ? 1.75 : 1.9); cord(Q, t => { const q = t * TAU; return [Math.cos(q) * .011, -.006 + Math.sin(q) * .013, 0]; }, .0034, 14, 5, METAL, 0x5b5148, [0, 0, 1]); grid(Q, 20, 14, (a, v) => { const q = a * TAU, k = L(clamp(v)) * r * (1 + (b.big ? .05 * Math.exp(-Math.pow((v - .72) / .03, 2)) : .06 * Math.exp(-Math.pow((v - .5) / .05, 2)))); return [Math.cos(q) * k, -.018 - v * h, Math.sin(q) * k]; }, METAL, 0xc08a35, { tint: (a, v) => mix(1.1, .62, v) * rn(.88, 1.12) }); if (b.big) { grid(Q, 16, 2, (a, v) => { const q = a * TAU, k = r * mix(1.0, .55, v); return [Math.cos(q) * k, -.018 - h + v * .03, Math.sin(q) * k]; }, METAL, 0x2a1d10, {}); stud(Q, [0, -.018 - h - .004, 0], r * .26, METAL, 0x5b5148); } else for (const e of [0, 1]) grid(Q, 1, 10, (a, v) => { const q = mix(-1.35, 1.35, v), w = (a - .5) * .0075, x = Math.sin(q) * r * 1.02, y = -.018 - h / 2 - Math.cos(q) * h / 2 * 1.02; return e ? [w, y, x] : [x, y, -w]; }, METAL, 0x120a06, { flip: 1 }); return solidGeo(Q); };
+  /* a cloven hoof, ringed, dark, worn at the edge. In the measures of the flat figure's last joint */
+  Y.hoofGeo = () => { const Q = box(); for (const e of [-1, 1]) { grid(Q, 20, 12, (a, b) => { const q = a * TAU, s = Math.sin(q), c = Math.cos(q), hl = mix(.060, .112, b), w = mix(.040, .050, b) * (1 + .018 * Math.sin(b * 34)), z = mix(.004, .046, b) + c * hl * (c > 0 ? 1.12 : .86), x = s * w * (1 - .52 * Math.pow(Math.max(0, c), 2.2)); return [e * Math.max(.0045, .050 + e * x * 1.0 - .012 * Math.max(0, c) * b), mix(-.415, -.545, b), z]; }, BONE, 0x2b201a, { tint: (a, b) => mix(.8, 1.15, b) * (.82 + .30 * Math.sin(b * 34 + 1)) * rn(.92, 1.08), flip: 1 }); grid(Q, 20, 2, (a, b) => { const q = a * TAU, s = Math.sin(q), c = Math.cos(q), k = 1 - b; return [e * Math.max(.0045, .050 + e * s * .040 * k), -.415 + .012 * b, .004 + c * .060 * k]; }, BONE, 0x1a120e, {}); } return solidGeo(Q); };
+
+  Y.capGeo = () => { const Q = box(); stud(Q, [0, .118, 0], .062, HAIR, 0x1d130e); return solidGeo(Q); };
+
+  /* --- the hair on each piece --- */
+  const BROWN = [0x2b1c14, 0x33221a, 0x3d2a1e, 0x241812, 0x40291c], GREY = [...BROWN, 0x3a312a, 0x241812];
+  Y.trunkHair = () => { const Q = pile(), skip = p => nearStrap(p) < .044 || Math.abs(p[1] - 1.735 - .02) < .060; tufts(Q, trunk(-2.1, 2.1, 1.20, 2.10), { n: 1050, k: 3, len: p => mix(.120, .085, sstep(1.6, 2.0, p[1])), w: .0040, lift: .20, du: .008, dv: .012, col: GREY, skip }); /* the mane on his breast */ tufts(Q, trunk(-.95, .95, 1.76, 2.04), { n: 170, k: 3, len: .150, w: .0036, lift: .27, du: .012, dv: .02, col: GREY, skip: p => nearStrap(p) < .060 });
+    /* and long shags from under the belt, over the place where the thighs begin */ tufts(Q, trunk(-2.0, 2.0, 1.56, 1.690), { n: 300, k: 3, len: .270, w: .0052, lift: .42, du: .010, dv: .05, col: GREY }); return hairGeo(Q); };
+  Y.foreHair = () => { const Q = pile(); tufts(Q, turned([[.060, .385], [.080, .30], [.085, .21], [.074, .12], [.059, .04], [.049, -.012]], 1, 1, 1), { n: 460, k: 3, len: p => mix(.058, .092, sstep(0, .2, p[2])), w: .0027, lift: .19, du: .020, dv: .022, col: BROWN });
+    /* thick at the wrist, so that it lies over the edge of the bare hand */ tufts(Q, turned([[.060, .055], [.053, .010], [.048, -.012], [.030, -.027], [.006, -.032]], 1, 1, 1), { n: 210, k: 3, len: .078, w: .0026, lift: .24, du: .03, dv: .05, col: BROWN }); return hairGeo(Q); };
+  Y.upperHair = () => { const Q = pile(); tufts(Q, turned([[.090, .47], [.112, .38], [.108, .28], [.094, .16], [.080, .05], [.050, -.045]], 1, 1, 1), { n: 300, k: 3, len: .115, w: .0040, lift: .22, du: .022, dv: .020, col: BROWN }); return hairGeo(Q); };
+  Y.handHair = s => { const Q = pile(); tufts(Q, (a, b) => { const q = a * TAU, w = mix(-.9, 1.1, b), x = Math.cos(q) * Math.cos(w), y = Math.sin(q) * Math.cos(w), z = Math.sin(w), n = unit(x / .7, y, z / 1.2), d = -n[2]; return [[s * .020 + x * .036, .004 + y * .051, .040 + z * .061], n, unit(-n[0] * d, -n[1] * d, -1 - n[2] * d)]; }, { n: 80, k: 3, len: .050, w: .0024, lift: .20, du: .03, dv: .04, col: BROWN }); return hairGeo(Q); };
+  Y.thighHair = () => { const Q = pile(); tufts(Q, turned([[.004, .172], [.15, .135], [.235, .06], [.252, -.12], [.20, -.36], [.155, -.53], [.12, -.63]]), { n: 620, k: 3, len: .180, w: .0058, lift: .20, du: .014, dv: .014, col: GREY }); return hairGeo(Q); };
+  Y.shinHair = () => { const Q = pile(); tufts(Q, turned([[.09, .08], [.145, .03], [.145, -.15], [.105, -.38], [.082, -.52]]), { n: 260, k: 2, len: .140, w: .0070, lift: .20, du: .018, dv: .018, col: BROWN }); return hairGeo(Q); };
+  /* long feathers fall over the hoof */
+  Y.footHair = () => { const Q = pile(); tufts(Q, turned([[.09, .02], [.082, -.15], [.078, -.29], [.098, -.38], [.090, -.42]]), { n: 150, k: 2, len: p => p[1] < -.30 ? .130 : .105, w: .0070, lift: .26, du: .02, dv: .02, col: BROWN }); return hairGeo(Q); };
+
+  /* --- paint --- */
+  const swap = (m, k, a, b) => { if (!m[k].includes(a)) console.warn('VR: his body: not found:', a.slice(0, 40)); m[k] = m[k].replace(a, b); };
+  const open = m => { swap(m, 'fragmentShader', 'shade_(vP + N * .03', 'shade_(vP + uSun * 2.8'); swap(m, 'fragmentShader', 'gl_FragColor = vec4(aces(c * uExp) * 1.02, 1.);', 'gl_FragColor = vec4(aces(c * uExp) * 1.02, ya_);'); m.alphaToCoverage = true; m.userData.vr = { cut: false, grow: false }; return m; };
+  Y.skin = () => { const m = open(live({ uniforms: u, fHead: 'float ya_ = 1.; uniform float uFrost, uWet;', fColor: `{ float nr_ = distance(vP, cameraPosition); ya_ = smoothstep(.10, .20, nr_); if (ya_ < .03) discard; float n_ = texture2D(uNoise, vO.xy * 1.7 + vO.z * 1.3).g; if (k == ${WOOD}.) { gl = .10 + .34 * uWet; sp = 22.; C *= .65 + .7 * n_; } if (k == ${METAL}.) C *= .55 + .8 * n_; C = mix(C, vec3(.50, .60, .78), smoothstep(.62, .80, n_ + .16 * N.y) * smoothstep(-.1, .7, N.y) * uFrost * (k == ${METAL}. ? .30 : .55)); }` })); m.name = 'his body'; return m; };
+  Y.fell = () => { const m = open(live({ side: T.DoubleSide, uniforms: u, vHead: 'attribute vec3 aTan; attribute vec4 aH; attribute float aLen; varying vec3 vYH, vYT;', fHead: 'float ya_ = 1.; uniform float uFrost, uWet; varying vec3 vYH, vYT;',
+      vBody: `vec3 yt_ = normalize(mat3(m) * aTan + 1e-6), yw_ = (m * vec4(p, 1.)).xyz; float yl_ = aLen * aH.z * aH.z; yw_ += (uGust * .26 + vec3(0., -.42, 0.) + vec3(sin(uTime * 2.1 + aH.w * 40.), 0., cos(uTime * 1.7 + aH.w * 31.)) * .06) * yl_;
+  vec3 ye_ = normalize(cameraPosition - yw_), ys_ = normalize(cross(yt_, ye_) + 1e-6), yh_ = normalize(ye_ - yt_ * dot(ye_, yt_) + 1e-6), yn_ = normalize(normalize(mat3(m) * n + 1e-6) * .80 + yh_ * .34 + ys_ * aH.x * .36); yw_ += ys_ * aH.x * aH.y; vYH = aH.xzw; vYT = yt_; if (dot(m[0].xyz, m[0].xyz) < .01) yw_ = vec3(0., -60., 0.);`,
+      fColor: `{ float nr_ = distance(vP, cameraPosition), t_ = vYH.y, hr_ = texture2D(uNoise, vec2((vYH.x * .5 + .5) * .034 + vYH.z * 7.3, t_ * .020 + vYH.z * 3.7)).r; ya_ = smoothstep(.10, .20, nr_) * smoothstep(0., .28, hr_ - t_ * 1.32 + .42) * smoothstep(1.06, .62, abs(vYH.x) + (hr_ - .5) * .85); if (ya_ < .03) discard;
+  N = normalize(vN + cross(normalize(vYT), normalize(cameraPosition - vP)) * (hr_ - .5) * 1.4); C = vC * mix(.22, 1.55, smoothstep(0., .85, t_)) * mix(.45, 1.45, hr_); ao = .30 + .70 * t_; gl = (.08 + .70 * uWet * hr_) * t_; sp = 26.; soft = .25;
+  float fr_ = smoothstep(.55, 1.05, t_ + (hr_ - .5) * .6) * smoothstep(.30, .85, fract(vYH.z * 9.7)) * smoothstep(-.45, .45, N.y) * uFrost; C = mix(C, vec3(.46, .56, .74), fr_ * .66); gl += fr_ * .5;
+  float gn_ = texture2D(uNoise, vO.xy * .9 + vO.z).g, gb_ = smoothstep(1. - uGore * .7, 1.2 - uGore * .7, gn_ + .2); C = mix(C, vec3(.2, .003, .006), gb_ * .85); gl += gb_ * .7 * t_; }` })); swap(m, 'vertexShader', 'vec4 w = m * vec4(p, 1.);', 'vec4 w = vec4(yw_, 1.);'); swap(m, 'vertexShader', 'vN = normalize(mat3(m) * n);', 'vN = yn_;'); m.name = 'his fell'; return m; };
+}
+
+/* ---------- His own body where he stands ----------
+   The trunk hangs under his head and turns with his shoulders, the legs are the flat figure's own, so that hooves come down with their sound and
+   on their prints. When he ducks they fold. His shadow lifts its arms as he does and carries the birch in the hand that holds it. */
+if (vkYou.on) {
+  const Y = vkYou, me = VkMe, u = Y.u, DOWN = V(0, -1, 0), p0 = V(), p1 = V(), p2 = V(), p3 = V(), q0 = new T.Quaternion(), q1 = new T.Quaternion(), W = { x: 0, z: 0, vx: 0, vz: 0, a: 0, b: 0, va: 0, vb: 0, on: 0, low: 0, swing: 0 };
+  let ready = false, trunk = null; const bells = [];
+  function setup() {
+    if (ready || !me.root || !me.rigs) return; ready = true; const hair = [], solid = [], skin = Y.skin(), fell = Y.fell(), put = (p, g, l, arm) => { const m = new T.Mesh(g, l === hair ? fell : skin); if (arm !== undefined) m.userData.arm = arm; m.userData.fig = 1; p.add(m); l.push(m); return m; };
+    trunk = Y.trunk = G3(scene); trunk.name = 'his trunk'; trunk.matrixAutoUpdate = false; put(trunk, Y.trunkGeo(), solid); put(trunk, Y.trunkHair(), hair);
+    const G_ = [Y.bellGeo(Y.bells[0]), Y.bellGeo(Y.bells[1])]; for (const b of Y.bells) { const g = G3(trunk, b.p[0], b.p[1], b.p[2]); g.rotation.order = 'YXZ'; g.rotation.y = -b.a; put(g, G_[b.big ? 1 : 0], solid); bells.push({ g, b, x: 0, z: 0, vx: 0, vz: 0, f: Y.rn(0, 6) }); }
+    const F = [Y.foreHair(), Y.upperHair()], H_ = [Y.handHair(-1), Y.handHair(1)]; me.arm.forEach((A, i) => { put(A.fore, F[0], hair, i); put(A.upper, F[1], hair, i); put(A.hand, H_[i], hair, i); });
+    const L = [Y.thighHair(), Y.shinHair(), Y.footHair(), Y.hoofGeo(), Y.capGeo()]; for (const s of ['L', 'R']) { const t = kr.leg[s], a = t.fore, b = a.fore; put(t, L[0], hair); put(a, L[1], hair); put(b, L[2], hair); put(b, L[3], solid); put(t, L[4], solid); }
+    /* the hide of his legs, darker than the flat figure's; its hooves and all the old shells stay away */
+    const old = me.rigs.filter(r => r.m.name === 'his arms' || r.m.name === 'his legs' || r.m.name === 'his legs fur'); for (const r of old) if (r.m.name === 'his legs') for (const m of r.meshes) if (m.geometry.attributes.aFur) { const g = m.geometry.clone(), c = g.attributes.color; for (let i = 0; i < c.array.length; i++) c.array[i] *= .34; const o = put(m.parent, g, solid); o.position.copy(m.position); o.quaternion.copy(m.quaternion); o.scale.copy(m.scale); }
+    { const r = me.rigs.find(q => q.m.name === 'his hands'), c = r.m.geometry.attributes.color; let v = 0; for (const m of r.meshes) { const n = m.geometry.attributes.position.count; if (m.geometry.attributes.aFur) for (let i = v * 3; i < (v + n) * 3; i++) c.array[i] *= .34; v += n; } c.needsUpdate = true; }
+    const vis = old[0] ? old[0].m.visible : false; for (const r of old) r.drop(); me.rigs = me.rigs.filter(r => !old.includes(r)); const add = [new VkRig(null, solid, skin, { name: 'his body' }), new VkRig(null, hair, fell, { name: 'his fell', extra: [['aTan', 3], ['aH', 4], ['aLen', 1]] })]; for (const r of add) { r.show(vis); me.rigs.push(r); } Y.rigs = add;
+  }
+
+  /* --- the plain figure behind it all: it folds its legs when he ducks, and lifts its arms with his. All that is seen of it is its shadow --- */
+  const fold = k => { for (const s of ['L', 'R']) { const t = kr.leg[s]; t.rotation.x += 1.1 * k; t.fore.rotation.x -= 2 * k; t.fore.fore.rotation.x += .85 * k; } };
+  { const a0 = animKrampus; animKrampus = (dt, real) => { if (W.low) { fold(-W.low); W.low = 0; } a0(dt, real); if (!me.on || !ready) return; const A = K.atk, s = clamp(VR.me.tilt * .75, -.62, 0); if (s < -.03 && !(A && A.k === 'vkStamp')) { W.low = s; fold(s); kr.body.position.y += s; kr.root.updateMatrixWorld(true); } }; }
+  const limb = (o, to) => { o.parent.getWorldQuaternion(q0).invert(); o.getWorldPosition(p0); p0.subVectors(to, p0).normalize().applyQuaternion(q0); o.quaternion.setFromUnitVectors(DOWN, p0); o.updateMatrixWorld(true); };
+  function shade() { for (let i = 0; i < 2; i++) { const A = me.arm[i], a = kr.arm[i ? 'R' : 'L']; if (!A.on) continue; A.upper.getWorldPosition(p1); A.fore.getWorldPosition(p2); limb(a, p1); limb(a.fore, p2); } }
+  const birch = own => { const h = kr.arm[own ? 'R' : 'L'].fore.hand; if (kr.birch && kr.birch.parent !== h) h.add(kr.birch); };
+
+  const BACK = .17; { const s0 = Stamps.add; Stamps.add = function (m, x, z, a, b, c, cell, ...q) { if (cell === 12 && me.on) { x += Math.sin(me.body) * BACK; z += Math.cos(me.body) * BACK; } return s0.call(this, m, x, z, a, b, c, cell, ...q); }; }
+  function stand(H, dt) {
+    const e = VR.me.eye, b = me.body, sn = Math.sin(b), cs = Math.cos(b), off = .235 + .085 * sstep(.25, .97, -VR.me.look.y), t = U.uTime.value, v = Math.hypot(K.vx, K.vz), run = clamp(v / 6.5), br = Math.sin(t * 1.7) * .008;
+    /* where he looks he goes, but his legs stay under his shoulders */
+    kr.root.rotation.y = b + Math.PI + vkTurnTo(K.rot - b - Math.PI) * .25; if (Math.abs(kr.body.rotation.y) > .5) kr.body.rotation.y = 0; /* hips under the belly, not under his eyes */ kr.root.position.x = K.x + sn * BACK; kr.root.position.z = K.z + cs * BACK; /* the flat figure stands a hand's breadth deep in the ground */ if (kr.body.position.y !== W.by) W.by = kr.body.position.y += .075; kr.root.updateMatrixWorld(true);
+    /* sway: what hangs on him comes after */
+    const k = 1 / Math.max(dt, .004); if (!W.on) { W.on = 1; W.x = e.x; W.z = e.z; W.vx = W.vz = 0; } const vx = clamp((e.x - W.x) * k, -9, 9), vz = clamp((e.z - W.z) * k, -9, 9), f = 1 - Math.exp(-dt * 14), ax = (vx - W.vx) * f * k, az = (vz - W.vz) * f * k; W.vx += (vx - W.vx) * f; W.vz += (vz - W.vz) * f; W.x = e.x; W.z = e.z; const s = Math.sin(kr.phase) * run;
+    trunk.matrix.compose(p0.set(e.x + sn * off, e.y - me.eye, e.z + cs * off), q0.setFromAxisAngle(p1.set(0, 1, 0), b + s * .07).multiply(q1.setFromAxisAngle(p2.set(0, 0, 1), s * .035)), p3.set(1 + br, 1, 1 + br * 1.6)); trunk.matrixWorldNeedsUpdate = true;
+    const n = Math.max(1, Math.ceil(dt / .012)), h = Math.min(dt, .05) / n, lx = (ax * cs - az * sn), lz = (ax * sn + az * cs), beat = Math.abs(Math.cos(kr.phase)) * run; for (const q of bells) { const c = Math.cos(q.b.a), d = Math.sin(q.b.a), out = -(lx * d - lz * c) * .020 + beat * .10, side = -(lx * c + lz * d) * .020 + s * .30 * Math.sin(q.f); for (let i = 0; i < n; i++) { q.vx += ((clamp(out, -.8, .8) - q.x) * (q.b.big ? 70 : 120) - q.vx * 3.2) * h; q.x += q.vx * h; q.vz += ((clamp(side, -.8, .8) - q.z) * (q.b.big ? 70 : 120) - q.vz * 3.2) * h; q.z += q.vz * h; } q.x = clamp(q.x, -.12, .9); q.z = clamp(q.z, -.7, .7); q.g.rotation.set(q.x, -q.b.a, q.z); }
+    trunk.updateMatrixWorld(true);
+    /* indoors the frost goes, and leaves him wet */
+    const inn = G.room ? 1 : 0; u.uFrost.value += ((inn ? .05 : 1) - u.uFrost.value) * (1 - Math.exp(-dt * (inn ? .16 : .10))); u.uWet.value += ((inn ? .95 : .45) - u.uWet.value) * (1 - Math.exp(-dt * (inn ? .20 : .05)));
+  }
+
+  { const Q = vkFirst.by.play, e0 = Q.enter, l0 = Q.leave, h0 = Q.hands; Q.enter = () => { e0(); setup(); W.on = 0; birch(1); for (const r of me.rigs) r.show(true); }; Q.leave = () => { l0(); birch(0); for (const s of ['L', 'R']) { const f = kr.arm[s].fore; f.rotation.set(f.rotation.x, 0, 0); } }; Q.hands = (H, dt) => { if (!ready) setup(); h0(H, dt); stand(H, dt); shade(); }; }
+  vkFirst.early.push(w => { if (w === 'out') setup(); return []; });
+}
+
+/* ---------- What a headset on its own does differently while the village is packed ---------- */
+if (VR.light()) {
+  vkFirst.lean = () => VR.leanPics(Object.values(TX));   /* painted once, never again */
+  /* a picture goes to the chip and is packed there without the page waiting for an answer (squeeze.soon in 11_squeeze.js) */
+  vkUpload = async t => { const im = t.image, w = im.width, h = im.height; t.needsUpdate = true; renderer.initTexture(t); await VR.breath(); if (t.vk.o.pic && VR.squeeze) await VR.squeeze.soon(t); if (t.vk.rec.blob !== undefined) { if (im.close) im.close(); t.image = { width: w, height: h }; } t.vk = null; return w * h; };
+
+  /* --- the people ---
+     Closing the needless edges of every arm, coat and hat (vkFewer) is the longest work in the whole village: it stood in the way for
+     seconds when Krampus and the first villagers were made, and once more for every new face in the middle of the night. So a body is put
+     together from its full parts first. The parts are made lighter here, one after the other with a breath between, for all twelve
+     villagers and whatever they carry, and then each body gets its lighter skin */
+  const few0 = vkFewer, all = [], redo = [], made = new WeakMap(); let late = null;
+  vkFewer = (g, err) => late && !VkFew.has(g.uuid + err) ? (late.push(g), g) : few0(g, err);
+  { const R0 = VkRig; VkRig = class extends R0 { constructor(key, meshes, mat, o = {}) { const was = late, mine = late = vkS.ready ? null : []; super(key, meshes, mat, o); late = was; if (key && !made.has(this.m.geometry)) made.set(this.m.geometry, meshes.map(m => m.geometry)); if (!vkS.ready) all.push(this); if (mine && mine.length) redo.push({ r: this, key, meshes, o }); } }; }
+  /* a villager far off: his parts on a coarse grid. zz_light.js asks for it */
+  vkS.far = g => {
+    const L = made.get(g); if (!L) return null; const R_ = L.map(q => vkThin(q, .085)); let nv = 0, ni = 0; for (const r of R_) { nv += r.n; ni += r.i.length; } const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), A = new Float32Array(nv * 2), B = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4), I = new Uint16Array(ni); let v = 0, i = 0;
+    R_.forEach((r, b) => { P.set(r.p, v * 3); N.set(r.q, v * 3); C.set(r.c, v * 3); A.set(r.k, v * 2); for (let q = 0; q < r.n; q++) { B[(v + q) * 4] = b; W[(v + q) * 4] = 255; } for (const x of r.i) I[i++] = v + x; v += r.n; });
+    const h = new T.BufferGeometry(), at = (k, a, s, n) => h.setAttribute(k, new T.BufferAttribute(a, s, n)); at('position', P, 3); at('normal', N, 3); at('color', C, 3); at('aK', A, 2); at('skinIndex', B, 4); at('skinWeight', W, 4, true); h.setIndex(new T.BufferAttribute(I, 1)); return h;
+  };
+  vkFirst.ready = async () => {
+    let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 4) { await VR.breath(); t0 = performance.now(); } };
+    for (const P of PARTS.people) for (const k of ['hips', 'torso', 'head', 'upA', 'foA', 'thigh', 'shin']) { const g = P[k]; if (!g) continue; few0(g, k === 'head' ? .024 : .032); await rest(); vkThin(g, .11); vkThin(g, .085); await rest(); vkLean(g); await rest(); }
+    for (const k of ['mouth', 'fork', 'torch', 'axe', 'lamp', 'stump']) { const g = PARTS[k]; if (!g) continue; few0(g, k === 'mouth' ? .024 : .032); await rest(); vkThin(g, .11); vkThin(g, .085); vkLean(g); await rest(); }
+    for (const q of redo) { const L = []; for (let i = 0; i < q.meshes.length; i++) { const m = q.meshes[i], c = q.o.few && q.o.few(m, i); L.push(c ? few0(m.geometry, c) : m.geometry); await rest(); } const old = q.r.m.geometry, g = vkMerge(L, q.o.extra); if (q.key) { VkSkins.set(q.key, g); made.set(g, q.meshes.map(m => m.geometry)); } for (const r of all) if (r.m.geometry === old) r.m.geometry = g; old.dispose(); await rest(); }
+    all.length = redo.length = 0;
+  };
+}
+
+/* ---------- Snow in the hand, in the village (18_snowball.js) ----------
+   What the snow looks like in this night's light, how his claws hold it, and what the village says to a snowball: roofs and firs let go of their
+   snow, things knock and tinkle, a villager looks round, children giggle behind the shutters, Krampus growls at the giant. It is all look and
+   sound. No blow, no fright that counts, no number of the game is touched. */
+{
+  const SN = VR.snow, A = V(), B = V(), UP = V(0, .4, 0), DN = V(0, -.4, 0), S = Math.sin, C = Math.cos; let at = null, him = 0, kidT = 0, bellT = 0, told = 0, tellT = 0;
+  const inside = (x, z) => x > -26 && x < 26 && z > -20 && z < 20, floor = (x, z) => inside(x, z) || !VkLand.at ? groundH(x, z) : VkLand.at(x, z);
+  const icy = (x, z) => { const p = DATA.village.POND; return ((x - p.x) / p.rx) ** 2 + ((z - p.z) / p.rz) ** 2 < 1; };
+
+  /* ---------- how it is painted: moon, lamps, torches and the great fire, as on the snow of the firs ---------- */
+  const HEAD = `uniform sampler2D uNoise, uKM; uniform vec4 uER, uPL[4], vrLamp, vrLampC; uniform vec3 uFl, uMoonC, uHL, uHF, uSun; ${VkN.glsl}
+vec3 sbWarm(vec3 P, vec3 N, float all) { float lamp = uFl.y * (1. - textureLod(uKM, (P.xz - uER.xy) * uER.zw, 0.).r); vec4 nv = vknAt(P + N * .10) * lamp; vec3 w = uHL * mix(max(dot(N, nv.xyz), 0.) * .78 + nv.w * (.07 + .05 * max(N.y, 0.)), length(nv.xyz) * .30 + nv.w * .12, all);
+  { vec3 d = vec3(5.4, .9, 2.8) - P; float r2 = dot(d, d); w += uHF * uFl.z * 2.6 / (1. + r2 * .42) * mix(clamp(dot(N, d) / sqrt(r2 + .01) * .75 + .25, 0., 1.), .5, all); } for (int i = 0; i < 4; i++) { vec3 d = uPL[i].xyz - P; float r2 = dot(d, d); w += uHF * uPL[i].w * .8 / (1. + r2 * .9) * mix(clamp(dot(N, d) / sqrt(r2 + .001) * .7 + .3, 0., 1.), .5, all); } return w; }
+vec3 sbMoon(vec3 N) { float md = max(dot(N, uSun), 0.), up = N.y * .5 + .5; return uMoonC * uFl.x * mix(.34 * up + .82 * md * md, .36 * up + .80 * md * md, uNight.x); }
+vec3 sbLit(vec3 P, vec3 N, vec3 C) { return C * (sbMoon(N) * 1.18 + vec3(.014, .021, .038)) + vknSnow(C * sbWarm(P, N, 0.) * 1.12, 1.); }
+`;
+  const mat = (name, vertexShader, fragmentShader, o = {}) => { const m = new T.ShaderMaterial({ uniforms: { ...Stage.u, ...VkN.u, vrLamp: VR.u.vrLamp, vrLampC: VR.u.vrLampC }, vertexShader, fragmentShader, ...o }); m.name = name; m.userData.vr = { cut: false }; return m; };
+  const paint = {
+    lump: () => mat('snowball', `${SN.VERT} varying vec3 vP, vN; void main() { ${SN.BODY} vec4 w = instanceMatrix * vec4(sbP_, 1.); vP = w.xyz; vN = mat3(instanceMatrix) * objectNormal; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      `${HEAD}${SN.FRAG} varying vec3 vP, vN; void main() { vec3 E = normalize(cameraPosition - vP), N0 = normalize(vN); float pit, sp; vec3 N = sbGrain(N0, E, uSun, pit, sp), C = mix(vec3(.50, .60, .82), vec3(.86, .91, .98), pit); vec3 c = sbLit(vP, N, C); c += ${SN.LAMP('vP', 'N', 'C')}; c += C * uMoonC * pow(1. - max(dot(N0, E), 0.), 3.) * .10; c += sp * (dot(c, vec3(1.3)) + .10) * vec3(.92, .96, 1.); gl_FragColor = vec4(c, 1.); }`),
+    crumb: () => mat('snow crumb', 'varying vec3 vP, vN; void main() { vec4 w = instanceMatrix * vec4(position, 1.); vP = w.xyz; vN = mat3(instanceMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }', `${HEAD} varying vec3 vP, vN; void main() { vec3 N = normalize(vN), C = vec3(.84, .90, .98); gl_FragColor = vec4(sbLit(vP, N, C) + ${SN.LAMP('vP', 'N', 'C')}, 1.); }`),
+    air: () => { const s = SN.AIR(`${HEAD} vec3 sbAir(vec3 P, float steam) { vec3 C = mix(vec3(.84, .90, .98), vec3(.60, .62, .66), steam); return C * uMoonC * uFl.x * .62 + vknSnow(C * sbWarm(P, vec3(0., 1., 0.), 1.), 1. - steam) + ${SN.LAMP('P', 'vec3(0., 1., 0.)', 'C')}; }`); return mat('snow powder', s.vertexShader, s.fragmentShader, { transparent: true, depthWrite: false }); }
+  };
+
+  /* ---------- what a ball meets: the game's own list of things, houses and people ---------- */
+  const roof = (h, x, z) => { const sh = VkN.SHAPE[h.kind] || VkN.SHAPE.baker, X = x - h.x, Z = z - h.z, c = C(h.r), n = S(h.r), u = c * X - n * Z, v = n * X + c * Z, jet = sh[1] > 1 ? .22 : 0, rx = sh[2] === 'x', span = (rx ? h.d : h.w) + jet * 2, over = Math.abs(rx ? v : u); return VkLand.height(h.x, h.z) + sh[0] * sh[1] + Math.max(0, span / 2 - over) * (rx ? 1.02 : 1.16) + .30; };
+  const SKIP = { string: 1, arch: 1, window: 1, door: 1 }, THIN = { post: .13, pillar: .34, guard: .32 };
+  const outOf = (o, dx, dy, dz) => { o.n.set(dx, dy, dz); if (o.n.lengthSq() < 1e-8) o.n.set(0, 1, 0); o.n.normalize(); };
+  const box = (o, x, z, r, hw, hd) => { const c = C(r), n = S(r), X = o.p.x - x, Z = o.p.z - z, u = c * X - n * Z, v = n * X + c * Z; if (Math.abs(u) > hw || Math.abs(v) > hd) return false; const s = hw - Math.abs(u) < hd - Math.abs(v) ? [Math.sign(u) || 1, 0] : [0, Math.sign(v) || 1]; outOf(o, c * s[0] + n * s[1], 0, -n * s[0] + c * s[1]); return true; };
+  const hit = o => {
+    const p = o.p, r = o.r, x = p.x, y = p.y, z = p.z; o.house = o.foe = null;
+    for (const q of foes) { if (!q.standing) continue; const dx = x - q.x, dz = z - q.z, R = .27 + r; if (dx * dx + dz * dz > R * R) continue; const f = G.floorAt(q.x, q.z); if (y < f - .1 || y > f + 1.80 + r) continue; outOf(o, dx, .12, dz); o.on_ = 'body'; o.foe = q; o.who = { get x() { return q.x; }, get z() { return q.z; }, get y() { return G.floorAt(q.x, q.z); }, get rot() { return q.rot; }, gone_: () => !q.standing }; return true; }
+    if (!vkFirst.on && Math.hypot(x - K.x, z - K.z) < .40 + r && y > K.y + .1 && y < K.y + 2.6) { outOf(o, x - K.x, .15, z - K.z); o.on_ = 'body'; o.foe = K; o.who = { get x() { return K.x; }, get z() { return K.z; }, get y() { return K.y; }, get rot() { return K.rot; } }; return true; }
+    const f = floor(x, z); if (Math.hypot(x - 5.4, z - 2.8) < .95 && y < f + 1.3) { o.on_ = 'fire'; return true; }
+    { const b = DATA.village.bell; if (b && Math.hypot(x - b[0], y - b[1], z - b[2]) < .9 + r) { outOf(o, x - b[0], y - b[1], z - b[2]); o.on_ = 'wall'; o.thing = BELL; return true; } }
+    if (y < f + 12) for (const q of village.things) {
+      if (q.dead || q.hang || SKIP[q.k]) continue; const top = q.top || 1, dx = x - q.x, dz = z - q.z, R0 = (q.r || .4) + r; if (Math.abs(dx) > R0 || Math.abs(dz) > R0 || y > f + top + r) continue;
+      if (q.k === 'greattree' || q.k === 'littletree') { const R = q.r * Math.max(.05, 1 - (y - f) / top) + r * .5; if (Math.hypot(dx, dz) < R) { outOf(o, dx, .5, dz); o.on_ = 'boughs'; o.thing = q; return true; } continue; }
+      const l = Math.hypot(dx, dz), thin = THIN[q.k]; if (thin) { const R = (q.k === 'post' && y > f + 2.4 ? .24 : thin) + r; if (l > R) continue; outOf(o, dx, 0, dz); }
+      else { let in_ = false; if (q.cols && q.cols.length) for (const c of q.cols) { if (c.t === 'c') { const X = x - c.x, Z = z - c.z; if (Math.hypot(X, Z) < c.r + r) { outOf(o, X, 0, Z); in_ = true; break; } } else if (box(o, c.x, c.z, c.r, c.hw + r, c.hd + r)) { in_ = true; break; } } else if (l < R0 * .8) { outOf(o, dx, 0, dz); in_ = true; } if (!in_) continue; if (o.was.y - r * .6 > f + top) o.n.set(0, 1, 0); }
+      o.on_ = 'wall'; o.thing = q; return true; }
+    for (const h of village.houses) { const X = x - h.x, Z = z - h.z; if (X * X + Z * Z > 40) continue; const c = C(h.r), n = S(h.r), u = c * X - n * Z, v = n * X + c * Z, w2 = h.w / 2, d2 = h.d / 2, a = Math.abs(u), b = Math.abs(v); if (a > w2 + .45 || b > d2 + .45) continue; const y1 = roof(h, x, z), wall = a < w2 + r && b < d2 + r; if (y > y1 + r || (!wall && y < y1 - .4)) continue;
+      o.house = h; o.thing = null; const W_ = o.was, Xw = W_.x - h.x, Zw = W_.z - h.z, uw = Math.abs(c * Xw - n * Zw), vw_ = Math.abs(n * Xw + c * Zw); if (!wall || W_.y > roof(h, W_.x, W_.z) - .1) { const e = .15, gx = (roof(h, x + e, z) - roof(h, x - e, z)) / (2 * e), gz = (roof(h, x, z + e) - roof(h, x, z - e)) / (2 * e); outOf(o, -gx, 1, -gz); p.y = Math.max(y, y1 - .02); o.on_ = 'wall'; o.roof = 1; return true; }
+      o.roof = 0; const side = uw - w2 > vw_ - d2 ? [Math.sign(u) || 1, 0] : [0, Math.sign(v) || 1], pu = side[0] ? side[0] * (w2 + .04) : u, pv = side[1] ? side[1] * (d2 + .04) : v; p.x = h.x + c * pu + n * pv; p.z = h.z - n * pu + c * pv; outOf(o, c * side[0] + n * side[1], 0, -n * side[0] + c * side[1]); o.on_ = 'wall'; return true; }
+    if (y - r * .55 < f) { const e = .2; outOf(o, floor(x - e, z) - floor(x + e, z), 2 * e, floor(x, z - e) - floor(x, z + e)); p.y = f + r * .3; o.on_ = 'ground'; return true; } return false;
+  };
+  const BELL = { k: 'bell', dead: false };
+
+  /* ---------- the answers ---------- */
+  const HOW = { greattree: ['step', .35, 34], littletree: ['step', .3, 18], post: ['tinkle', .32, 7], pillar: ['tinkle', .25, 8], pyramid: ['tinkle', .34, 8], stall: ['knock', .2, 14], well: ['knock', .22, 14], sleigh: ['tinkle', .34, 8], snowman: ['step', .3, 16], bridge: ['knock', .2, 9], fence: ['knock', .16, 6], log: ['knock', .16, 6], woodpile: ['knock', .18, 6], barrel: ['knock', .22, 6], pot: ['tinkle', .2, 5], reindeer: ['knock', .18, 8], guard: ['knock', .2, 4], bell: ['tinkle', .3, 3] };
+  const flakes = (p, n, wide, dir = DN) => Bits.burst(2, p, dir, n, 1.4, wide, .042, 1.4), wee = () => typeof VkWee !== 'undefined' && VkWee.on ? VkWee : null;
+  const look = (q, x, z, k) => { const w = wee(), t = w && w.town && w.town.get(q); if (t && t.shock < k) { t.shock = k; t.sx = x; t.sz = z; } return w; };
+  const land = o => {
+    const p = o.p, big = o.big, now = U.uTime.value; A.copy(p);
+    if (o.foe === K) { if (now > him) { him = now + 3; Snd.play('growl', { x: K.x, v: big ? .7 : .5 }); } return; }
+    if (o.foe) { const q = o.foe, w = look(q, q.x - o.v.x, q.z - o.v.z, 1); if (w && w.say) w.say('gasp', q.x, G.floorAt(q.x, q.z) + 1.5, q.z, null, { v: .9, r: q.f ? 1.2 : .92 }); }
+    if (o.thing) { const t = o.thing, h = HOW[t.k]; if (h) { Snd.play(h[0], { x: p.x, v: h[1] * (big ? 1.4 : 1) }); if (h[2]) flakes(A, h[2] * (big ? 2 : 1) | 0, t.k === 'greattree' ? 1.7 : 1); if (t.k === 'bell') { if (now > bellT) { bellT = now + 4; Snd.clip('bell', { v: .28, r: 1.02 }); } } else { t.shk = Math.max(t.shk || 0, big ? .9 : .6); if (Wreck.shaking && !Wreck.shaking.includes(t)) Wreck.shaking.push(t); } } }
+    if (o.house) { const h = o.house; if (o.roof) { Snd.play('step', { x: p.x, v: .25 }); flakes(A.setY(p.y + .1), big ? 30 : 12, 1.3, UP); }
+      else { let win = null, d = .85; for (const t of village.things) if ((t.k === 'window' || t.k === 'door') && !t.dead) { const l = Math.hypot(t.x - p.x, t.z - p.z); if (l < d) { d = l; win = t; } } Snd.play('knock', { x: p.x, v: (win ? .30 : .13) * (big ? 1.5 : 1) }); if (win) { win.shk = Math.max(win.shk || 0, .5); if (Wreck.shaking && !Wreck.shaking.includes(win)) Wreck.shaking.push(win); }
+        /* whoever lies awake in there has to laugh */ const R_ = rooms[h.idx], w = wee(); if (w && w.say && now > kidT && R_ && R_.kids.some(k => k.st !== 'gone' && k.st !== 'grab')) { kidT = now + 2.2; setTimeout(() => { if (G.mode === 'play' && !G.room) w.say('giggle', p.x - o.n.x * .8, p.y, p.z - o.n.z * .8, null, { v: 1, dull: win ? .25 : .5 }); }, 420); } } }
+    /* those who stand near turn their heads */
+    for (const q of foes) if (q.standing && q !== o.foe && Math.hypot(q.x - p.x, q.z - p.z) < (big ? 4.2 : 2.6)) look(q, p.x, p.z, big ? .8 : .4);
+  };
+
+  /* ---------- his hands ---------- */
+  const qz = new T.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI), sc = V(), lists = [null, null];
+  vkFirst.snow = { paint, size: .060, floor, hit, land, kind: () => 'snow', scene: () => scene, where: () => G.mode === 'pause' ? at : at = G.mode === 'play' && !G.room ? village : null,
+    may(h, god) { const p = h.p; const a = K.atk; if (G.mode !== 'play' || G.fade || G.room || icy(p.x, p.z) || (a && (god || a.a.grab || a.foe || a.kid))) return false; /* an arm that goes down fast is a blow to the game; at nobody it may still end in the snow */ if (god) { /* beside a villager the squeeze is the game's */ for (const q of foes) if (q.standing && Math.hypot(q.x - K.x, q.z - K.z) < 2.7) return false; return true; }
+      if (!VkMe.root || (h.i === 0 && VkC.st && VkC.st !== 5)) return false; const f = floor(p.x, p.z), e = VR.me.eye; return p.y - f < .45 * (e.y - f) || e.y - p.y > .80; },
+    scoop(x, z, w) { if (inside(x, z)) Stamps.add(G.surf, x, z, w, w * 1.1, MR(TAU), 14, 0, .85); },
+    palm(h, r, p, q) { const a = VkMe.arm[h.i]; a.hand.matrixWorld.decompose(p, q, sc); p.set(-a.s * (.030 + r * .90), .000, -.062).applyMatrix4(a.hand.matrixWorld); if (a.s > 0) q.multiply(qz); },
+    skin(i) { const a = VkMe.arm[i]; if (!a) return null; return lists[i] || (lists[i] = [0, 0, 1, 3, 5, 7, 9].map(k => a.skin[k]).filter(m => m && m.geometry && m.geometry.attributes.normal).map(m => [m, -a.s, 0, 0])); } };
+  /* the claws close round it as far as it lets them; the birch waits behind his back while its hand is full */
+  { const P = vkFirst.by.play, h0 = P.hands; P.hands = (H, dt) => { h0(H, dt); if (!SN || !SN.hands) return; for (const h of H) { const s = SN.hands[h.i], a = VkMe.arm[h.i], k = s.k; if (!(k > .01) || !a || !h.on) continue; const c = mix(a.curl, mix(.34, .435, s.press), k), i = a.s;
+      a.joints.forEach(([u, v, q]) => { u.rotation.set(q * (1 - c) * mix(1, .5, k), i * (.08 + c * 1.22), 0); v.rotation.y = i * (.20 + c * 1.42); }); a.thumb[0].rotation.set(.72 - c * .55, i * (.42 + c * .62), 0); a.thumb[1].rotation.y = i * (.18 + c * .85); a.hand.updateMatrixWorld(true);
+      if (h.i === 1 && a.twig && k > .3) { const r = VkMe.rigs[2]; r.meshes.forEach((m, n) => { let u = m.parent; while (u && u !== a.rod && u !== a.root) u = u.parent; if (u === a.rod) r.gone[n] = 1; }); if (VkMe.trail) VkMe.trail[1].m.visible = false; } } }; }
+  vkFirst.early.push(w => w === 'out' && SN && SN.early ? SN.early(vkFirst.snow) : []);
+
+  /* one line about it, once in an evening, when nothing else is being said */
+  { const s0 = step; step = real => { s0(real); if (told || !VR.im || VR.tier.id !== 'high' || G.mode !== 'play' || G.room || G.fade || vkS.hintT > 0 || vkS.sayT > 0) return; if (SN.thrown) { told = 1; return; } if ((tellT += real) > 9) { told = 1; hint(VR.persp === 'first' ? 'Let a hand hang down and squeeze its grip: snow to throw' : 'The stick in the snow, and squeeze its grip: a snowball'); } }; }
+}
+
 /* ---------- The village and its eight houses, for the ears ----------
    The flat game calls most of its sounds without a place. Here every call gets one: from the villager who is struck, the thing that
    breaks, the door that opens, the hoof that comes down, the tower. What nobody called for is new: the air of the place, the steps of the
@@ -4369,6 +4687,66 @@ VkY.OWN = {
     return f0(tell); }; }
 }
 
+/* ---------- Krampusnacht on a PC: the same picture with less work ---------- */
+{
+  VR.look.kn.shared = U; /* these numbers are the same for every shader of the game: they travel in one block (12_blocks.js) */
+  /* Fur is a stack of thin skins with holes. The game draws the innermost first and paints every one over the last; from outside in, most of
+     what lies below is never painted at all, and the picture is the same */
+  const mm = makeMaterials; makeMaterials = (...a) => { const r = mm(...a), s = M.fur && M.fur.vertexShader, w = '(float(gl_InstanceID) + 1.) / uShells'; if (VR.tier && VR.tier.id === 'high') { if (s && s.includes(w)) M.fur.vertexShader = s.replace(w, '(uShells - float(gl_InstanceID)) / uShells'); else console.warn('VR: the fur kept its old order'); } return r; };
+}
+
+/* ---------- The villagers' shader takes real turnings ----------
+   What a villager is made of is a long row of "if": paint, linen, wool, felt, leather, cloth, hair, wood, metal, glass. Windows translates it for the
+   graphics card, and a look at a picture that has to know its neighbours (which grain is fine enough?) may not stand behind such an "if". So the
+   translator went through all of them for every point, twenty five looks instead of three, and three villagers before his eyes cost 2.8 ms.
+   Here every look is told beforehand how wide a point is on the thing, and then the turnings are real. The picture stays the same. */
+{
+  const real = src => {
+    const has = (s, a) => { if (!s.includes(a)) throw new Error('not found: ' + a.slice(0, 40)); return a; }, put = (s, a, b) => s.replace(has(s, a), () => b);
+    let s = src; const pick = d => `g3.x > g3.y && g3.x > g3.z ? ${d}.zy : g3.y > g3.z ? ${d}.xz : ${d}.xy`, U0 = 'vec2 u = g3.x > g3.y && g3.x > g3.z ? vO.zy : g3.y > g3.z ? vO.xz : vO.xy;';
+    /* how far it is on the thing from one point to its neighbours: once, before the first turning */
+    s = put(s, U0, U0 + ` highp vec3 dX_ = dFdx(vO), dY_ = dFdy(vO); vec2 ux_ = ${pick('dX_')}, uy_ = ${pick('dY_')}, uw_ = abs(ux_) + abs(uy_), aw_ = fwidth(vA.xy);`);
+    s = put(s, 'max(fwidth(u.x), fwidth(u.y))', 'max(uw_.x, uw_.y)');
+    /* linen, wool and cloth ask how wide their own threads are */
+    const at = (a, b, f) => { const i = s.indexOf(has(s, a)), j = s.indexOf(b, i + 1); if (j < 0) throw new Error('no end: ' + b); s = s.slice(0, i) + f(s.slice(i, j)) + s.slice(j); };
+    at('/* cross-stitch', 'else if', t => put(t, 'max(fwidth(q.x), fwidth(q.y))', 'max(aw_.x * 20., aw_.y * 11.)')); at('* 118.', 'else if', t => put(t, 'max(fwidth(q.x), fwidth(q.y))', '(max(uw_.x, uw_.y) * 118.)')); at('u * 640.', 'else if', t => put(t, 'max(fwidth(q.x), fwidth(q.y))', '(max(uw_.x, uw_.y) * 640.)'));
+    /* every look: how much finer the picture lies there than the thing itself is the largest factor in its place */
+    let out = '', i = 0; const eye = s.indexOf('acos(clamp(dot(q, L)'), eyeEnd = s.indexOf('vec3 r, tg = normalize'); for (;;) { const m = /texture2D\((uNoise|uRelief), /g; m.lastIndex = i; const h = m.exec(s); if (!h) break; let j = h.index + h[0].length, d = 1; const a0 = j; while (d) { const c = s[j++]; if (c === '(') d++; else if (c === ')') d--; } const arg = s.slice(a0, j - 1), inMain = h.index > s.indexOf(U0); if (!inMain) { out += s.slice(i, j); i = j; continue; }
+      const N = [...arg.matchAll(/\*\s*(\d*\.\d+|\d+\.?)|(\d*\.\d+|\d+\.?)\s*\*/g)].map(q => parseFloat(q[1] || q[2])), k = (N.length ? Math.max(...N) : 1) * (h.index > eye && h.index < eyeEnd ? 30 : 1); out += s.slice(i, h.index) + `textureGrad(${h[1]}, ${arg}, ux_ * ${k.toFixed(2)}, uy_ * ${k.toFixed(2)})`; i = j; }
+    s = out + s.slice(i);
+    /* the shadow's picture has no finer and coarser grain at all */
+    s = s.replace(/texture2D\(uSh, /g, 'textureLod(uSh, ').replace(/(textureLod\(uSh, c\.xy \+ vec2\(x, y\) \* uShTx \* r)\)/g, '$1, 0.)'); return s;
+  };
+  const look1 = VkP.look; VkP.look = () => { look1(); for (const m of [VkP.mat, VkP.matTool]) try { m.fragmentShader = real(m.fragmentShader); } catch (e) { console.warn('VR: the villagers keep their old shader:', e.message); } };
+  /* A villager is coat over vest over shirt, and in a crowd one stands behind the other: each point was painted two and three times. So they all go
+     through once without colour first (as the firs do, 12_front.js), and after that only what is in front is painted. Three of them right before
+     his eyes: two milliseconds less */
+  let early = null; const g0 = VkP.grade; VkP.grade = (r, l) => {
+    g0(r, l); if (r.early !== undefined || !VR.frontOn() || !r.m || !r.m.material || r.m.material !== VkP.mat) return; r.early = null; const m = r.m;
+    if (!early || early.of !== VkP.mat) { early = new T.ShaderMaterial({ side: VkP.mat.side, uniforms: VkP.mat.uniforms, vertexShader: VkP.mat.vertexShader, fragmentShader: 'void main() { gl_FragColor = vec4(0., 0., 0., 1.); }', colorWrite: false }); early.of = VkP.mat; early.userData = VkP.mat.userData; early.name = 'folk, first'; }
+    const q = r.early = new T.SkinnedMesh(m.geometry, early); q.bind(m.skeleton, m.bindMatrix); q.bindMode = 'detached'; q.frustumCulled = false; q.boundingSphere = m.boundingSphere; q.matrixAutoUpdate = false; q.castShadow = q.receiveShadow = false; q.renderOrder = -55; q.layers = m.layers; q.name = 'folk, first'; q.userData = { front: true };
+    Object.defineProperty(q, 'geometry', { get: () => m.geometry, set() { }, configurable: true, enumerable: true }); m.add(q); };
+}
+
+/* ---------- A night that was broken off ----------
+   Fliegenpilz keeps the forest by itself. Krampusnacht forgot the night as soon as the chest was shut or the page was closed. The flat
+   game can go on with a night that somebody hands to it (begin0 and hud.saved: the hour, his strength, how many children are left in
+   which house), but nobody ever did. So the night is written down here every few seconds, as vr:krampusnacht-night, and thrown away
+   when it is over. The host asks vkFirst.keep (45_flow.js): has() and tell(), and says before start() whether he wants it back: want. */
+{
+  const NAME = 'krampusnacht-night', HOURS = ['at midnight', 'at one o’clock', 'at two o’clock', 'at three o’clock', 'at four o’clock', 'at five o’clock'], NUM = 'no,one,two,three,four,five,six,seven,eight,nine,ten,eleven,twelve,thirteen,fourteen,fifteen,sixteen'.split(','); let since = 0;
+  const read = () => { try { const s = JSON.parse(localStorage.getItem(NAME) || 'null'), whole = n => Number.isInteger(n) && n >= 0; if (s && s.t > 3 && s.t < NIGHT - 5 && s.hp > 0 && whole(s.kills) && Array.isArray(s.kids) && s.kids.length === rooms.length && s.kids.every(whole) && s.kids.some(n => n)) return s; } catch (e) { } return null; };
+  const drop = () => { try { localStorage.removeItem(NAME); } catch (e) { } };
+  const left = () => rooms.map(r => { let n = 0; for (const k of r.kids) if (k.st !== 'gone') n++; return n; });
+  const write = () => { if (G.mode !== 'play' && G.mode !== 'pause' || G.hp <= 0 || !(G.t > 8 || G.kids)) return; since = 0; try { localStorage.setItem(NAME, JSON.stringify({ t: Math.round(G.t * 10) / 10, hp: Math.max(1, Math.round(G.hp)), kills: G.kills, kids: left() })); } catch (e) { } };
+  const keep = vkFirst.keep = { want: 0, fresh: 0, has: () => !!read(), tell() { const s = read(); if (!s) return ''; const n = KIDS_TOTAL - s.kids.reduce((a, b) => a + b, 0); return `You left ${HOURS[Math.min(5, Math.floor(s.t / NIGHT * 6))]}, with ${NUM[n] || n} ${n === 1 ? 'child' : 'children'} in the sack`; } };
+  { const f0 = begin0; begin0 = () => { if (G.mode !== 'title') return; const s = keep.want ? read() : null; keep.want = 0; if (!s) drop(); hud.saved = s; f0(); if (s) say('The night goes on', `${KIDS_TOTAL - G.kids} still out there`); }; }
+  { const f0 = finish; finish = kind => { drop(); f0(kind); }; }
+  { const f0 = pause; pause = () => { f0(); write(); }; }
+  { const f0 = quit; quit = () => { write(); f0(); }; }
+  { const f0 = step; step = dt => { f0(dt); if ((since += dt) > 4) { since = 0; write(); } }; }
+}
+
 /* The giant's lantern (14_lamp.js) burns all night and fades as the morning comes */
 vkFirst.lamp = () => G.room ? .8 : clamp(1 - Post.fin.uniforms.uDawn.value * 1.4);
 
@@ -4401,7 +4779,7 @@ vkFirst.lamp = () => G.room ? .8 : clamp(1 - Post.fin.uniforms.uDawn.value * 1.4
   };
 
   /* --- the people. After a long night there are dozens: those behind him are left out, those farther off have a third of the corners, and only near ones throw a shadow --- */
-  const far = new Map(), light = g => { let h = far.get(g); if (!h) { h = VR.fewer(g, .085, 'skinIndex'); h.boundingSphere = g.boundingSphere; far.set(g, h); } return h; }; let swapped = false;
+  const far = new Map(), light = g => { let h = far.get(g); if (!h) { h = vkS.far && vkS.far(g) || VR.fewer(g, .085, 'skinIndex'); h.boundingSphere = g.boundingSphere; far.set(g, h); } return h; }; let swapped = false;
   const figs0 = vkFigures; vkFigures = () => {
     figs0(); if (!open()) { if (swapped) { swapped = false; for (const r of VkFigs.values()) if (r.full) r.m.geometry = r.full; } return; } swapped = true; const e = VR.me.eye;
     for (const [f, r] of VkFigs) { if (!r.m.visible) continue; const M_ = f.b.root.matrixWorld.elements, d = Math.hypot(M_[12] - e.x, M_[14] - e.z), full = r.full || (r.full = r.m.geometry), want = d > 7.5 ? light(full) : full; if (r.m.geometry !== want) r.m.geometry = want; r.m.visible = d < 46 && sees(M_[12], M_[13] + .9, M_[14], 1.6); if (r.c) r.c.visible = d < 9; }
