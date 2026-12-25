@@ -105,7 +105,7 @@ Sustained, both eyes at 2704 by 2736 with one shadow pass. At 72 pictures a seco
 | Fliegenpilz, flight | 6.9 to 7.3 ms | 2,558,000 |
 | Fliegenpilz, before the moon | 6.0 ms | 2,150,000 |
 
-- Krampusnacht's village: 2.9 to 4.1 ms for one eye, 1,900,000 triangles; a house 3.4 to 4.0 ms. The page's own work is 2 to 4 ms a picture.
+- Krampusnacht: the village 7.6 ms for both eyes, 2,011,000 triangles; with fourteen villagers close by 10.5 ms, 3,089,000 triangles; a house 6.6 to 7.1 ms. The page's own work is 1 to 4 ms a picture.
 - Both games are packed 9 to 10 seconds after opening the page. No shader is compiled after that, in any view.
 - The test players finish in first person too: 17 of 17 children, 40 of 40 chimneys, 56 logs, 8 reindeer, 12 mushrooms. In the wreck test nothing is left standing and every child is where it was, in both views.
 - In the emulated headset with `room=0` (the parlour takes seconds a picture in software): the question at the start, walking to where he looks, turning, chopping, steering, the pause menu, back to the chest, no errors.
