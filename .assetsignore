@@ -1,0 +1,7 @@
+# What a test build on Cloudflare leaves out (see _preview/). GitHub Pages never reads this file.
+/_*
+.git
+.github
+node_modules
+*.md
+CNAME

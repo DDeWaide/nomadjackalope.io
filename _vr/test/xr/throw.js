@@ -1,0 +1,9 @@
+const wait = async (f, ms = 120000) => { const t0 = performance.now(); while (!f()) { if (performance.now() - t0 > ms) throw new Error('waited too long: ' + f); await new Promise(r => setTimeout(r, 40)); } };
+await wait(() => VR.state.fp && (VR.state.fp.ok || VR.state.fp.err)); if (VR.mode !== 'play') { VR.askView('fp'); await F(4); if (ui.list && ui.list.length) ui.list[0].f(); } await wait(() => VR.mode === 'play'); VR.setPersp('first', true); await wait(() => VR.persp === 'first'); await F(6);
+VR.q.set('hold', '1'); const ev = s => VR.cur.test.eval(s), out = { throws: [] }; VR.cur.test.startFlight(); await F(6); let g = 0; while (ev('hump(F.s)') > .5 && g++ < 600) VR.cur.test.run(1); out.climb = [g, +ev('F.t').toFixed(1)];
+const next = () => ev('(() => { const a = aimAt(), q = village.all.filter(h => !h.lit && !h.aimed).map(h => [alongTo(h, a.s), h.lat - a.lat, h.lat]).filter(v => v[0] > -1).sort((p, q) => p[0] - q[0])[0]; return q || null; })()'), lit = () => ev('village.all.filter(h => h.lit).length');
+for (let n = 0; n < 5; n++) {
+  const hand = n % 2 ? 'left' : 'right'; g = 0; let r; while (g++ < 1500) { r = next(); if (r && r[0] < 9 && r[0] > 5 && ev('hump(F.s)') < 3) break; VR.cur.test.run(1); } if (!r) break; const L0 = lit(); ev('F.v = 0; F.lat = ' + (r[2] - 1.2)); BTN(hand, 'trigger', 1); await F(2);
+  const held = ev('vkHand.map(h => !!h.on)'); let k = 0; while (k++ < 60 && !ev('!!chimneyIn(aimAt(), .8)')) { const q = next(); if (q) ev('F.v = 0; F.lat = ' + (q[2] - .8)); await F(1); }
+  if (n === 1 && window.PIC) await PIC(); BTN(hand, 'trigger', 0); await F(3); const own = ev('F.gifts.filter(q => q.own).length'); await F(14); out.throws.push({ hand, held, frames: k, own, lit: [L0, lit()], missed: ev('F.missed') }); }
+out.mode = VR.cur.G.mode; out.faults = VR.faults; return out;

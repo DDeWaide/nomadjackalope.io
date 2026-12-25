@@ -1,0 +1,32 @@
+"""Runs the page inside an emulated Quest 3 (IWER) and photographs both eyes.
+usage: emu.py OUT.png "js to run once the session has started" [query]
+In the page: dev = the emulated headset, F(n) waits for n headset frames, HEAD(x, y, z, tx, ty, tz) moves the head (metres, floor at 0), BTN(hand, name, v), STICK(hand, x, y), POINT(hand, tx, ty, tz) aims a hand at a point of the chest."""
+import sys, time, threading, functools, http.server, socketserver, pathlib, base64
+from playwright.sync_api import sync_playwright
+ROOT = pathlib.Path('/home/claude/nomadjackalope.io')
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+class _S: server_address=('127.0.0.1',8432)
+srv=_S()
+
+out, js = sys.argv[1], sys.argv[2]; q = sys.argv[3] if len(sys.argv) > 3 else 'q=mid&scale=.5&game=fp'
+SETUP = open(ROOT / '_vr/test/lib/iwer.min.js').read() + """
+;window.dev = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); dev.installRuntime({ forceInstall: true });
+window.HEAD = (x, y, z, tx, ty, tz) => { const T = THREE, m = new T.Matrix4().lookAt(new T.Vector3(x, y, z), new T.Vector3(tx, ty, tz), new T.Vector3(0, 1, 0)), r = new T.Quaternion().setFromRotationMatrix(m); dev.position.set(x, y, z); dev.quaternion.set(r.x, r.y, r.z, r.w); };
+window.F = n => new Promise(ok => { const a = VR.frameN + n; const t = setInterval(() => { if (VR.frameN >= a) { clearInterval(t); ok(); } }, 20); });
+window.BTN = (h, b, v) => dev.controllers[h].updateButtonValue(b, v); window.STICK = (h, x, y) => dev.controllers[h].updateAxes('thumbstick', x, y);
+window.POINT = (h, tx, ty, tz) => { const T = THREE, inv = xrToRig.clone().invert(), p = new T.Vector3(h === 'left' ? -.18 : .18, .30, .78).applyMatrix4(inv), t = new T.Vector3(tx, ty, tz).applyMatrix4(inv), r = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(p, t, new T.Vector3(0, 1, 0))); dev.controllers[h].position.set(p.x, p.y, p.z); dev.controllers[h].quaternion.set(r.x, r.y, r.z, r.w); };
+"""
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio','--disable-background-networking','--disable-component-update','--disable-sync', '--autoplay-policy=no-user-gesture-required'])
+    pg = b.new_context(viewport={'width': 1400, 'height': 740}, device_scale_factor=1).new_page(); logs = []
+    pg.on('console', lambda m: logs.append(m.type + ': ' + m.text[:900]) if m.type in ('error', 'warning') and 'GPU stall' not in m.text and 'deprecated with r150' not in m.text and '404' not in m.text else None); pg.on('pageerror', lambda e: logs.append('PAGEERROR ' + str(e)[:1200]))
+    pg.add_init_script(SETUP); t = time.time(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/vr/index.html?{q}&shots=1'); pg.wait_for_function('window.VR && VR.ready', timeout=90000)
+    try:
+        pg.set_default_timeout(560000); print('result:', pg.evaluate('(async () => { VR.hold = false; HEAD(.2, 1.22, .1, .2, .7, -.9); await VR.enter(false); await F(3); ' + js + ' })()'))
+        d = pg.evaluate('new Promise(ok => { const f = VR.stats; VR.stats = (...a) => { f && f(...a); VR.stats = f; ok(document.getElementById("c").toDataURL("image/png")); }; })'); open(out, 'wb').write(base64.b64decode(d.split(',')[1]))
+    except Exception as e: print('SCRIPT ERROR', str(e)[:1500])
+    for i, u in enumerate(pg.evaluate('window.__pics || []')): open(out.replace('.png', f'_{i}.jpg'), 'wb').write(base64.b64decode(u.split(',')[1]))
+    print('saved', out, '%.1f s' % (time.time() - t))
+    for l in logs[:14]: print('  ', l)
+    b.close()

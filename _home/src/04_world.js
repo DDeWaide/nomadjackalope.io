@@ -1,6 +1,6 @@
 /* 4. The world: draws the road, from the sky down to the dark shapes close to the eye. Distances are in stops: 2.5 is half way from stop 2 to stop 3. */
 const TALL = { trailer: 178, drivein: 178, yard: 196, meter: 168, board: 200, site: 196 };        // on a short screen these step closer so their tops stay in view
-const FOOT = { mesa: 20, alps: 14, woods: 24, farm: 22, dune: 37, pines: 27 };      // how far each strip reaches behind the ground
+const FOOT = { mesa: 20, badl: 24, alps: 14, woods: 24, farm: 22, dune: 37, pines: 27 };      // how far each strip reaches behind the ground
 const FAR = STOP.map(q => q.far), LOW = STOP.map(q => q.low || 0), MID = STOP.map(q => q.mid), VILLAGE = where('krampusnacht');
 
 const wrap = (n, k) => ((n % k) + k) % k;
@@ -8,11 +8,11 @@ const World = {
   gap: 560, path: 190, back: 144, cap: 230, lead: .27, since: {}, 
   layout(w, h, capTop) {                // capTop = where the words begin
     V.w = w; V.h = h; this.gap = Math.round(clamp(w * 1.16, 330, 800)); this.path = Math.round(capTop - (h < 300 ? 13 : 17)); this.back = this.path - 46; this.cap = capTop;
-    this.lead = w < 240 ? .25 : .27; const thin = w < 240, side = n => thin ? { trailer: 12, drivein: 2, yard: 24, meter: 34, board: 4, site: 20, camp: 4, woodsman: 24 }[n] || 0 : n === 'woodsman' ? Math.round(w * .05) : Math.round(Math.min(n === 'camp' ? 24 : 58, w * (n === 'camp' ? .05 : .115)));
+    this.lead = w < 240 ? .25 : .27; const thin = w < 240, side = n => thin ? { trailer: 12, drivein: 2, yard: 24, meter: 34, board: 4, site: 20, camp: 4, woodsman: 24, bison: 72 }[n] || 0 : n === 'woodsman' || n === 'bison' ? Math.round(w * .05) : Math.round(Math.min(n === 'camp' ? 24 : 58, w * (n === 'camp' ? .05 : .115)));
     this.off = Math.round(376 - .45 * w - 16);          // puts the gap between the mesas, and so the sun, right behind him at the start
     // on a short screen the tall cacti and the biggest mushroom stand closer too
     this.poles = THINGS.filter(t => t[1] === 'pole').map(t => t[0] * this.gap);
-    this.list = THINGS.filter(t => !t[3] || w > 300).map(t => ({ x: Math.round(t[0] * this.gap), n: t[1], d: clamp(this.path - (MAP.k[t[1]] || [0, 0, 0, 0, 0, 0])[5] - 5, Math.min(/^(sag\d|joshua)/.test(t[1]) ? 6 : t[1] === 'fp_agaric0' ? 20.5 : 99, t[2]), t[2]) })).concat(STOP.filter(q => q.scene).map(({ i, id, scene: n }) => ({ x: Math.round(i * this.gap + side(n)), n, d: n === 'trailer' || n === 'camp' ? 30.5 : n === 'woodsman' ? 20 : 31, stop: id }))).sort((a, b) => b.d - a.d);
+    this.list = THINGS.filter(t => !t[3] || w > 300).map(t => ({ x: Math.round(t[0] * this.gap), n: t[1], d: clamp(this.path - (MAP.k[t[1]] || [0, 0, 0, 0, 0, 0])[5] - 5, Math.min(/^(sag\d|joshua)/.test(t[1]) ? 6 : t[1] === 'fp_agaric0' ? 20.5 : 99, t[2]), t[2]) })).concat(STOP.filter(q => q.scene).map(({ i, id, scene: n }) => ({ x: Math.round(i * this.gap + side(n)), n, d: n === 'trailer' || n === 'camp' ? 30.5 : n === 'woodsman' || n === 'bison' ? 20 : 31, stop: id }))).sort((a, b) => b.d - a.d);
   },
   // the distant hills change by sinking out of sight and rising again
   layer(names, s) { const i = Math.min(Math.floor(s), STOPS - 2), f = s - i, a = names[i], b = names[i + 1]; return a === b ? [a, 1] : f < .5 ? [a, 1 - step01(.22, .5, f)] : [b, step01(.5, .78, f)]; },

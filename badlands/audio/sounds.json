@@ -1,0 +1,125 @@
+{
+"hum": {
+"lead": 0.5,
+"loop": 15.5,
+"who": "VS Chamber Orchestra: Community Edition (CC0)"
+},
+"call": {
+"who": "VS Chamber Orchestra: Community Edition (CC0)"
+},
+"answer": {
+"who": "VS Chamber Orchestra: Community Edition (CC0)"
+},
+"chord": {
+"who": "VS Chamber Orchestra: Community Edition (CC0)"
+},
+"rise": {
+"who": "VS Chamber Orchestra: Community Edition (CC0)"
+},
+"go": {
+"who": "VS Chamber Orchestra: Community Edition (CC0)"
+},
+"orb": {
+"who": "VS Chamber Orchestra: Community Edition (CC0)"
+},
+"wind": {
+"lead": 0.5,
+"loop": 7.9,
+"who": "winter wind 01a.aiff by klangfabrik (freesound.org, CC0)"
+},
+"gust": {
+"lead": 0.5,
+"loop": 7.9,
+"who": "111224_04 wind.WAV by toiletrolltube (freesound.org, CC0)"
+},
+"crickets": {
+"lead": 0.5,
+"loop": 3.8,
+"who": "crickets by FreethinkerAnon (freesound.org, CC0)"
+},
+"flies": {
+"lead": 0.5,
+"loop": 4.0,
+"who": "Flies by miklovan (freesound.org, CC0)"
+},
+"birds": {
+"lead": 0.5,
+"loop": 8.3,
+"who": "binaural-birds-06-05-2013.flac by dwareing (freesound.org, CC0)"
+},
+"thrush": {
+"who": "Song thrush (pevchiy drozd) by urupin (freesound.org, CC0)"
+},
+"rain": {
+"lead": 0.5,
+"loop": 3.8,
+"who": "raininwoods.aiff by klangfabrik (freesound.org, CC0)"
+},
+"thunder1": {
+"who": "Thunder.wav by chrscrwfrd18 (freesound.org, CC0)"
+},
+"thunder2": {
+"who": "20120202 Bangkok Thunderstorm by kijjaz (freesound.org, CC0)"
+},
+"thunder3": {
+"who": "Lightening.wav by chrscrwfrd18 (freesound.org, CC0)"
+},
+"bellow1": {
+"who": "Two bulls singing in the desert of Arizona by felix.blume (freesound.org, CC0)"
+},
+"bellow2": {
+"who": "Two bulls singing in the desert of Arizona by felix.blume (freesound.org, CC0)"
+},
+"grunt1": {
+"who": "A pig grunting, grumbling and falling asleep (France, Limousin) by felix.blume (freesound.org, CC0)"
+},
+"grunt2": {
+"who": "A pig grunting, grumbling and falling asleep (France, Limousin) by felix.blume (freesound.org, CC0)"
+},
+"grunt3": {
+"who": "A pig grunting, grumbling and falling asleep (France, Limousin) by felix.blume (freesound.org, CC0)"
+},
+"snort": {
+"who": "Pig_Grunts_Snorts_Breathing_Hackney_City_Farm.wav by tompallant (freesound.org, CC0)"
+},
+"herd": {
+"who": "Cows herd walking in the bush in Africa (Mali) by felix.blume (freesound.org, CC0)"
+},
+"raven": {
+"who": "crow.wav by UncleSigmund (freesound.org, CC0)"
+},
+"fire": {
+"lead": 0.5,
+"loop": 4.0,
+"who": "Fire Crackling 01.wav by kingsrow (freesound.org, CC0)"
+},
+"step1": {
+"who": "01-21 Footsteps, sneakers on gravel and leaves.wav by MentalSanityOff (freesound.org, CC0)"
+},
+"step2": {
+"who": "01-21 Footsteps, sneakers on gravel and leaves.wav by MentalSanityOff (freesound.org, CC0)"
+},
+"step3": {
+"who": "01-21 Footsteps, sneakers on gravel and leaves.wav by MentalSanityOff (freesound.org, CC0)"
+},
+"step4": {
+"who": "01-21 Footsteps, sneakers on gravel and leaves.wav by MentalSanityOff (freesound.org, CC0)"
+},
+"chirp1": {
+"who": "bird chirps.wav by keweldog (freesound.org, CC0)"
+},
+"chirp2": {
+"who": "bird chirps.wav by keweldog (freesound.org, CC0)"
+},
+"bark": {
+"who": "bird chirps.wav by keweldog (freesound.org, CC0)"
+},
+"howl": {
+"who": "Dog barking at night (nice reflection).wav by rickyjezz (freesound.org, CC0)"
+},
+"rattle": {
+"lead": 0.5,
+"loop": 3.0,
+"who": "01-21 Footsteps, sneakers on gravel and leaves.wav by MentalSanityOff (freesound.org, CC0)"
+}
+}

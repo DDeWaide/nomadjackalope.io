@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Showman's Chest: two dark Christmas games in VR</title>
+<meta name="description" content="Krampusnacht and Fliegenpilz as living miniatures inside a showman's chest. For Meta Quest, in the headset's own browser.">
+<meta name="theme-color" content="#0b0806">
+<link rel="canonical" href="https://nomadjackalope.io/vr/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NomadJackalope">
+<meta property="og:title" content="The Showman's Chest: two dark Christmas games in VR">
+<meta property="og:description" content="Krampusnacht and Fliegenpilz as living miniatures inside a showman's chest. For Meta Quest, in the headset's own browser.">
+<meta property="og:url" content="https://nomadjackalope.io/vr/">
+<meta property="og:image" content="https://nomadjackalope.io/vr/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="An open chest on a table with candles on its rim. Inside, a snowy Christmas village at night, with Krampus beside the great tree">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/krampusnacht/icon.png">
+<style>
+@font-face{font-family:"UnifrakturCook";font-weight:700;src:url("/fliegenpilz/fonts/unifrakturcook-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Fondamento";src:url("/fliegenpilz/fonts/fondamento-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Fondamento";font-style:italic;src:url("/fliegenpilz/fonts/fondamento-latin-400-italic.woff2") format("woff2")}
+@font-face{font-family:"Grenze Gotisch";font-weight:700;src:url("/krampusnacht/fonts/grenze-gotisch-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"IM Fell English";src:url("/krampusnacht/fonts/im-fell-english-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"IM Fell English";font-style:italic;src:url("/krampusnacht/fonts/im-fell-english-latin-400-italic.woff2") format("woff2")}
+html,body{margin:0;height:100%;background:#0b0806;color:#f1e4c8;overflow:hidden;font-family:"IM Fell English",Georgia,serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#page{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding:0 20px max(28px,env(safe-area-inset-bottom));box-sizing:border-box;text-align:center;background:linear-gradient(180deg,rgba(11,8,6,.55) 0%,rgba(11,8,6,0) 26%,rgba(11,8,6,0) 48%,rgba(11,8,6,.9) 82%);pointer-events:none;transition:opacity .4s}
+#page>*{pointer-events:auto}
+h1{position:absolute;top:max(3vh,18px);left:0;right:0;margin:0;font:700 clamp(34px,6vw,72px)/1 "Grenze Gotisch",Georgia,serif;color:#f3cf86;text-shadow:0 2px 18px rgba(0,0,0,.8)}
+h1 small{display:block;font:italic 400 clamp(15px,1.9vw,22px)/1.3 "IM Fell English",Georgia,serif;color:#e6d6b4;margin-top:8px}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+button{font:700 clamp(21px,2.6vw,30px)/1 "Grenze Gotisch",Georgia,serif;color:#fff3dc;background:linear-gradient(180deg,#7c2114,#4f110a);border:2px solid #c99a48;border-radius:12px;padding:15px 30px 17px;cursor:pointer;box-shadow:0 5px 22px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,235,190,.35)}
+button:hover{background:linear-gradient(180deg,#9b2c1b,#651409)}button:focus-visible{outline:3px solid #ffe3a6;outline-offset:3px}
+button.alt{background:rgba(28,17,9,.86);font-weight:400;font-family:"IM Fell English",Georgia,serif;font-size:clamp(16px,1.7vw,20px);padding:14px 20px}
+button[hidden],#which[hidden]{display:none}#which{margin:0;font-size:clamp(16px,1.6vw,19px)}#which button{margin:0 4px}#which button[aria-pressed=true]{border-color:#ffe3a6;color:#ffe9c0}button:disabled{opacity:.55;cursor:default}
+#note{margin:0;max-width:62ch;font-size:clamp(15px,1.5vw,18px);line-height:1.4;color:#dccba6}
+#send{margin:0;font-size:clamp(15px,1.5vw,18px);line-height:1.4;color:#dccba6}#send[hidden]{display:none}#send a{color:#f3cf86;text-underline-offset:3px}#send a:focus-visible{outline:3px solid #ffe3a6;outline-offset:3px}
+#log{margin:0;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#e2b15c;max-width:96ch;user-select:text}
+#warn{margin:0;font-style:italic;font-size:15px;color:#c9b48a}
+body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body.look #page>*{pointer-events:none}
+#away{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;text-align:center;background:#0b0806}body.in #away{display:flex}#away h2{margin:0;font:700 clamp(28px,4.4vw,52px)/1.1 "Grenze Gotisch",Georgia,serif;color:#f3cf86}#away p{margin:0;max-width:52ch;font-size:clamp(16px,1.6vw,20px);line-height:1.45;color:#dccba6}
+#keys{position:fixed;left:16px;bottom:14px;margin:0;font-size:15px;color:#e6d6b4;opacity:0;transition:opacity .4s;text-shadow:0 1px 6px #000;pointer-events:none}body.look #keys{opacity:.8}
+@media (prefers-reduced-motion:reduce){#page,#keys{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="A showman's chest on a table, with two games inside"></canvas>
+<main id="page">
+  <h1>The Showman's Chest<small>Krampusnacht and Fliegenpilz, alive in a box on your table</small></h1>
+  <div class="row"><button id="vr" hidden>Enter VR</button><button id="ar" class="alt" hidden>On my own table</button><button id="look" class="alt" hidden>Look without a headset</button></div>
+  <p id="which" hidden>Which box shall be opened first? <button id="w-kn" class="alt" aria-pressed="false">Krampusnacht</button> <button id="w-fp" class="alt" aria-pressed="false">Fliegenpilz</button></p>
+  <p id="note">Packing the chest</p>
+  <p id="send" hidden>No PC needed: <a id="send-a" target="_blank" rel="noopener">send this page to your Meta Quest</a>, or type its address into the headset’s own browser.</p>
+  <p id="log" hidden></p>
+  <p id="warn">Krampusnacht: blood and gore, not for small children. Fliegenpilz: strong, moving colors. Real fly agarics are poisonous.</p>
+</main>
+<section id="away"><h2>The chest is open in the headset</h2><p id="how">Waiting for the headset's first look.</p><button id="leave" class="alt">Leave VR</button></section>
+<p id="keys">WASD to walk, Space to act, E for the second thing, Shift to creep, click to send him, right-drag to lean, wheel to come closer, Esc to pause</p>
+<script src="/fliegenpilz/three.min.js"></script>
+<script src="host.js?v=0b8dab17"></script>
+<script src="fp.js?v=0b8dab17" async></script>
+<script src="kn.js?v=0b8dab17" async></script>
+</body>
+</html>
