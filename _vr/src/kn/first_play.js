@@ -65,5 +65,5 @@ vkFirst.by.play = {
   }
 };
 /* above it all: a house lies round his feet, the village before them */
-vkFirst.god = q => { if (G.room) { q.x = 0; q.z = 0; q.s = G.room.W / 3.4; q.off = G.room.D / 2 / q.s - .10; q.up = 1.45; } else { q.s = 4.4; q.off = .7; } };
+vkFirst.god = q => { if (G.room) { q.x = 0; q.z = 0; q.s = G.room.W / 3.4; q.off = G.room.D / 2 / q.s - .10; q.up = 1.45; q.near = .45; } else { q.s = 4.4; q.off = .7; } };
 }
