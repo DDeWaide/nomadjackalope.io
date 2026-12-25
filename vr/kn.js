@@ -3138,6 +3138,7 @@ void main(){ highp float x = vQ_.x, y = vQ_.y; float n = texture2D(uNoise, vec2(
   /* does a house stand between his ear and it? 0 no, 1 yes, less for a corner */
   const hidden = (e, P) => { if (G.room || P.y > 7) return 0; let s = 0; for (const h of village.houses) { const c = Math.cos(h.r), n = Math.sin(h.r), ax = (e.x - h.x) * c - (e.z - h.z) * n, az = (e.x - h.x) * n + (e.z - h.z) * c, bx = (P.x - h.x) * c - (P.z - h.z) * n, bz = (P.x - h.x) * n + (P.z - h.z) * c; let a = 0, b = 1; for (let i = 0; i < 2; i++) { const p = i ? az : ax, d = (i ? bz : bx) - p, m = (i ? h.d : h.w) / 2 - .4; if (Math.abs(d) < 1e-6) { if (Math.abs(p) > m) b = -1; continue; } const u = (-m - p) / d, v = (m - p) / d; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); } if (b > a) s = Math.max(s, Math.min(1, (b - a) * Math.hypot(bx - ax, bz - az) / 2.4)); } return s; };
 
+  { const f0 = Snd.build; Snd.build = function () { A.cap(this, () => f0.call(this)); }; }
   /* ---------- made while the title says "packing" ---------- */
   const notes = (s, at, bpm, by = 0) => { const N = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, L = []; let b = 0; for (const w of s.split(' ')) { const [p, d] = w.split(':'), n = +d; if (p !== 'r') { const k = /^([A-G])([#b]?)(\d)$/.exec(p); L.push([at + b * 60 / bpm, N[k[1]] + (k[2] === '#' ? 1 : k[2] === 'b' ? -1 : 0) + 12 * (+k[3] + 1) + by, n * 60 / bpm]); } b += n; } return L; };
   /* the tunes, note for note as the orchestra plays them (_krampusnacht/audio/score.py) */
@@ -3147,12 +3148,15 @@ void main(){ highp float x = vQ_.x, y = vQ_.y; float n = texture2D(uNoise, vec2(
   const WISH = 'D4:1 G4:1 G4:.5 A4:.5 G4:.5 F#4:.5 E4:1 E4:1 E4:1 A4:1 A4:.5 B4:.5 A4:.5 G4:.5 F#4:1 D4:1 D4:1 B4:1 B4:.5 C5:.5 B4:.5 A4:.5 G4:1 E4:1 D4:.5 D4:.5 E4:1 A4:1 F#4:1 G4:2', TIDE = 'D4:1 G4:1 G4:1 G4:1 F#4:2 F#4:1 G4:1 F#4:1 E4:1 D4:2 A4:1 B4:1 A4:1 G4:1 D5:1 D4:1 D4:.5 D4:.5 E4:1 A4:1 F#4:1 G4:2';
   const STILL = 'G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1 G4:1 E4:1 G4:1.5 F4:.5 D4:1 C4:6';
   { const f0 = vkPrepare; vkPrepare = async tell => {
-    if (A.on && !SONG.done) { SONG.done = 1; const rich = VR.tier.id === 'high'; await VR.tone.make(rich ? ['noise', 'hush', 'owl', 'dog', 'breath', 'tick', 'clock', 'cuckoo', 'stone', 'board', 'jingle', 'skate'] : ['noise', 'tick']); if (rich) {
+    if (A.on && !SONG.done) { SONG.done = 1; const rich = VR.tier.id === 'high'; await VR.tone.make(rich ? ['noise', 'hush', 'owl', 'dog', 'breath', 'tick', 'clock', 'cuckoo', 'stone', 'board', 'jingle', 'skate', 'ring'] : ['noise', 'tick']); if (rich) {
       const b = 60, a2 = .4 + 36 * b / 98, p2 = a2 + 36 * b / 98 + .35, p3 = p2 + 75.5 * b / 124, p4 = p3 + 64 * b / 138 + .05, w = b / 164;
       SONG.calm = await VR.tone.choir([...notes(TANN, .4 - .5 * b / 98, 98), ...notes(TANN, a2 - .5 * b / 98, 98), ...notes(REST, p2 - b / 124, 124, -2), ...notes(DECK, p3, 138), ...notes(WISH, p4 - w, 164, -2), ...notes(TIDE, p4 + 23 * w, 164, -2), ...notes(WISH, p4 + 47 * w, 164, -2)].filter(n => n[0] >= 0), 136.4814, { sr: 12000, seed: 5, vowel: .55, who: [[0, 1], [0, .8], [0, .7], [-12, 1], [-12, .85]], rms: .1 });
       const s2 = .5 + 72 * b / 138 + .2; SONG.box = await VR.tone.choir([...notes(STILL, .5, 138), ...notes(STILL, s2, 134)], 65.1432, { sr: 8000, seed: 9, vowel: .25, who: [[0, 1], [0, .7], [-12, .9], [-12, .8], [-12, .5]], rms: .1 }); } }
     return f0(tell); }; }
 }
+
+/* The giant's lantern (14_lamp.js) burns all night and fades as the morning comes */
+vkFirst.lamp = () => G.room ? .8 : clamp(1 - Post.fin.uniforms.uDawn.value * 1.4);
 
 /* ---------- The village from inside, for a headset on its own (tiers mid and low) ----------
    In the two open views all of the village is in sight. The tiles that let the chest leave out what its window does not show are then

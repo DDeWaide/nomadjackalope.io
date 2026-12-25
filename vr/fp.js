@@ -1642,11 +1642,12 @@ const vkUp = (A, n) => { A.clearUpdateRanges(); A.addUpdateRange(0, n * A.itemSi
 const vkWood = { x: 0, z: 0, yaw: 0 };
 function vkCull(o, scene) { /* the window in world units, turned with it. The margin lets shadows fall in from outside */
   if (vkLite(o, scene)) return;   /* fp/light.js: inside the forest, on a headset's own chip */
-  /* in first person all of the forest up to where the haze closes stays, and the lists are made anew only every three steps. A headset alone leaves out what lies behind him */
-  const near = VR.persp === 'first' && scene === forest.scene, S = o.s, hx = near ? 52 : WIN.x * S * VR.wide, hz = near ? 52 : WIN.z * S * VR.wide, c = Math.cos(o.yaw), s = Math.sin(o.yaw), M = scene === forest.scene ? 5 : 7, back = near && VR.tier.id !== 'high' ? Math.round(VR.me.yaw / .2618) : null, bx = back === null ? 0 : -Math.sin(back * .2618), bz = back === null ? 0 : -Math.cos(back * .2618);
-  if (near) { vkWood.x = Math.round(K.x / 3) * 3; vkWood.z = Math.round(K.z / 3) * 3; vkWood.yaw = 0; o = vkWood; }
+  /* in first person all of the forest up to where the haze closes stays, and the lists are made anew only every three steps. A headset alone leaves out what lies behind him.
+     On a PC god mode and the flight do the same with their own reach: sending sixty lists to the card for every half step cost more than the few things too many */
+  const pc = VR.im && VR.tier.id === 'high', wood = scene === forest.scene, near = wood && (VR.persp === 'first' || pc), far = pc && !wood, S = o.s, reach = Math.max(WIN.x, WIN.z) * S * VR.wide + 8, hx = near ? VR.persp === 'first' ? 52 : 60 : far ? reach : WIN.x * S * VR.wide, hz = near || far ? hx : WIN.z * S * VR.wide, c = near || far ? 1 : Math.cos(o.yaw), s = near || far ? 0 : Math.sin(o.yaw), M = wood ? 5 : 7, back = near && VR.tier.id !== 'high' ? Math.round(VR.me.yaw / .2618) : null, bx = back === null ? 0 : -Math.sin(back * .2618), bz = back === null ? 0 : -Math.cos(back * .2618);
+  if (near || far) { const q = near ? 3 : 8, me = VR.persp === 'first' && near ? K : o; vkWood.x = Math.round(me.x / q) * q; vkWood.z = Math.round(me.z / q) * q; vkWood.yaw = 0; o = vkWood; }
   for (const t of vkTiles) if (t.scene === scene) { const b = t.b, cx = (b.min.x + b.max.x) / 2 - o.x, cz = (b.min.z + b.max.z) / 2 - o.z, ex = (b.max.x - b.min.x) / 2, ez = (b.max.z - b.min.z) / 2, lx = cx * c - cz * s, lz = cx * s + cz * c, rx = ex * Math.abs(c) + ez * Math.abs(s), rz = ex * Math.abs(s) + ez * Math.abs(c); t.m.visible = Math.abs(lx) < hx + rx + (t.m.castShadow ? M : 0) && Math.abs(lz) < hz + rz + (t.m.castShadow ? M : 0); }
-  const key = [o.x, o.z, o.yaw * 20, S * VR.wide].map(v => Math.round(v * 2)).join() + (near ? 'f' + back : '');
+  const key = [o.x, o.z, o.yaw * 20, near || far ? hx : S * VR.wide].map(v => Math.round(v * 2)).join() + (near ? 'f' + back : '');
   for (const t of vkInst) { const a = t.src; if (a.parent && a.parent !== t.m.parent) a.parent.add(t.m); let p = a.parent, on = a.visible; while (p && on && p !== scene) { on = p.visible; p = p.parent; } t.m.visible = on && p === scene; if (!t.m.visible) continue; let ver = a.instanceMatrix.version + (a.instanceColor ? a.instanceColor.version * 1e7 : 0) + a.count * 1e9; for (const q of t.own) ver += q[1].version * 1e4; if (t.key === key && t.ver === ver) continue; t.key = key; t.ver = ver;
     const A = a.instanceMatrix.array, B = t.m.instanceMatrix.array, C = a.instanceColor && a.instanceColor.array, D = C && t.m.instanceColor.array; let n = 0;
     for (let i = 0; i < a.count; i++) { const j = i * 16, k = Math.max(Math.abs(A[j]) + Math.abs(A[j + 1]) + Math.abs(A[j + 2]), Math.abs(A[j + 4]) + Math.abs(A[j + 5]) + Math.abs(A[j + 6])), r = t.r * k + (a.castShadow ? M : 0); if (k < 1e-4) continue; const x = A[j + 12] - o.x, z = A[j + 14] - o.z; if (Math.abs(x * c - z * s) > hx + r || Math.abs(x * s + z * c) > hz + r) continue; if (back !== null && x * bx + z * bz < .3 * Math.sqrt(x * x + z * z) - 8 - r) continue; const e = n * 16; for (let f = 0; f < 16; f++) B[e + f] = A[j + f]; if (C) { D[n * 3] = C[i * 3]; D[n * 3 + 1] = C[i * 3 + 1]; D[n * 3 + 2] = C[i * 3 + 2]; } for (const [, P, Q] of t.own) { const q = P.itemSize; for (let f = 0; f < q; f++) Q.array[n * q + f] = P.array[i * q + f]; } n++; }
@@ -3617,7 +3618,7 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
     }
     if (q) return spot(q.x, q.y, q.z, q.ref, 1, q.who, q.up); return spot(HEAD.x, HEAD.y - .5, HEAD.z, 2, 1, HEAD, -.5);
   };
-  { const f0 = Snd.play; Snd.play = function (k, o) { if (!on()) return f0.call(this, k, o); const c = cur, p = curP; cur = where(k, o); curP = null; try { return f0.call(this, k, o); } finally { cur = c; curP = p; } }; }
+  { const f0 = Snd.play; Snd.play = function (k, o) { if (!on()) return f0.call(this, k, o); const c = cur, p = curP; cur = c === ROUND ? ROUND : where(k, o); curP = null; try { return f0.call(this, k, o); } finally { cur = c; curP = p; } }; }
   /* one recording: to its place instead of the bus. The small bells of the flight are called without a word before them */
   { const f0 = Snd.clip; Snd.clip = function (bank, k, o = {}) {
     if (!on() || bank !== 'sfx') return f0.call(this, bank, k, o); let P = curP; if (!P) { const w = cur || (/^(bell|ding)/.test(k) && !wood() ? team() : where('', o)); if (w === ROUND) P = E.magic; else { w.o.hold = .4; P = E.take(w.x, w.y, w.z, w.o); } if (cur) curP = P; }
@@ -3674,8 +3675,9 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
       for (const r of E.rush) { const k = !w || G.mode === 'launch' ? 1 : 0; r.s.set(k * .42); r.n.set(k * .55, 520 + 500 * Math.min(1.3, fly.w)); r.lo.set(k * .62, 90 + 60 * fly.w); r.f.set(k * 2.4); }
     }
   };
+  { const f0 = Snd.build; Snd.build = function () { A.cap(this, () => f0.call(this)); }; }
   /* ---------- made while the title says "packing" ---------- */
-  { const L = vkFirst.land, f0 = L && L.load; if (f0) L.load = async function () { const r = await f0.apply(this, arguments); if (A.on) await VR.tone.make(VR.tier.id === 'high' ? ['noise', 'hush', 'leaves', 'brook', 'kettle', 'tick', 'creak', 'gallop'] : ['noise', 'tick']); return r; }; }
+  { const L = vkFirst.land, f0 = L && L.load; if (f0) L.load = async function () { const r = await f0.apply(this, arguments); if (A.on) await VR.tone.make(VR.tier.id === 'high' ? ['noise', 'hush', 'leaves', 'brook', 'kettle', 'tick', 'creak', 'gallop', 'ring'] : ['noise', 'tick']); return r; }; }
 }
 
 /* ---------- Fliegenpilz on a PC: the same picture with less paint ----------
@@ -3687,9 +3689,18 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
     G.onBeforeCompile = function (s, r) { f0.call(this, s, r); let f = s.fragmentShader, n = 0; const cut = (a, b) => { const t = f.replace(a, b); if (t !== f) n++; f = t; };
       cut(/(vec2 wd_ = [\s\S]*?)vec3 sn_ = (mix\([\s\S]*?)diffuseColor\.rgb = mix\(b_, sn_, s_\);/, 'vec3 sn_ = b_; if (uSnow > .002) { $1sn_ = $2} diffuseColor.rgb = mix(b_, sn_, s_);');
       cut(/float e_ = \.07; float hx_ = ([\s\S]*?), hz_ = ([\s\S]*?); vec2 fz_ = ([\s\S]*?);(\s*\{ vec2 w1_ = [\s\S]*?\* \.85; \}) vec2 q_ = /, 'float hx_ = 0., hz_ = 0.; vec2 fz_ = vec2(0.); if (uSnow > .002) { float e_ = .07; hx_ = $1; hz_ = $2; fz_ = $3;$4 } vec2 q_ = ');
-      if (n < 2) console.warn('VR: the floor kept its old shader', n); s.fragmentShader = f; }; };
+      /* and once the snow lies everywhere, nobody sees the leaves and the moss below it */
+      cut(/vec3 lf_ = (mix\(texture2D\(uLeaf, a_\)[\s\S]*?), ms_ = (mix\(texture2D\(uMoss, a_\)[\s\S]*?);\s*vec3 l1_ = ([^;]*?), l2_ = ([^;]*?), m1_ = ([^;]*?), m2_ = ([^;]*?);/, 'vec3 lf_ = vec3(.3), ms_ = lf_, l1_ = vec3(.5, .5, 1.), l2_ = l1_, m1_ = l1_, m2_ = l1_; if (uSnow < .985) { lf_ = $1; ms_ = $2; l1_ = $3; l2_ = $4; m1_ = $5; m2_ = $6; }');
+      if (n < 3) console.warn('VR: the floor kept its old shader', n); s.fragmentShader = f; }; };
+  /* the shafts of light are four steps wide and as tall as the trees. Whoever's head comes near one has it all over his eyes, sixteen times at the
+     take-off, and that cost 4 of 14 ms. So a shaft folds away before he reaches it */
+  const as0 = addShafts; addShafts = sc => { const m = as0(sc), s = m.material, v = s.vertexShader, w = '(uv.x - .5) * mix(1.2, 4.2, aP.z)'; if (!v.includes(w)) { console.warn('VR: the shafts kept their old shader'); return m; }
+    s.vertexShader = v.replace('vec3 p = b +', 'float nr_ = smoothstep(1.6, 6.5, length(cross(up, cameraPosition - b))); if (nr_ < .01) { vU = vec2(0.); vD = 0.; gl_Position = vec4(2., 2., 2., 1.); return; } vec3 p = b +').replace(w, w + ' * nr_'); return m; };
   vkFirst.early.push(() => { const g = forest.scene.children.find(o => o.material === M.ground); if (g && VR.tier.id === 'high') g.renderOrder = 800; return []; });
 }
+
+/* The giant's lantern (14_lamp.js) belongs to the winter night in the forest: with the sun up it stays away, in the flight and on the moon he needs neither hand for it */
+vkFirst.lamp = () => G.mode === 'play' || G.mode === 'launch' ? clamp((G.winter - .3) * 1.6) : 0;
 
 return {
   id: 'fp', title: 'Fliegenpilz',
@@ -3708,7 +3719,7 @@ return {
     VR.sortKinds([forest.scene, village.scene]); { const tiles = new Set(vkTiles.map(t => t.m)); for (const s of [forest.scene, village.scene]) VR.still(s, o => tiles.has(o) || (o.isMesh && o.material.isShaderMaterial && !o.frustumCulled && !o.position.lengthSq() && o !== vkSea && !o.userData.halo)); }
     for (const n of ['g_leaf', 'g_moss']) { VR.renderer.initTexture(TX[n]); VR.squeeze(TX[n]); } hero.visible = false; vkReady = 1; tell && tell(1);
   },
-  first: vkFirst, get bits() { return Bits.all; }, G, K, F, In, U, TUNE, Snd, Lq, forest, village, course, get scn() { return scene; }, get saved() { return saved; },
+  first: vkFirst, get keepShade() { return scene === forest.scene; }, get bits() { return Bits.all; }, G, K, F, In, U, TUNE, Snd, Lq, forest, village, course, get scn() { return scene; }, get saved() { return saved; },
   /* for the tests only: the same shortcuts the flat game's test page has */
   test: { run: n => { for (let i = 0; i < n; i++) { step(.033); } }, trip(t) { G.mush = Math.round(t * 12); G.trip = G.tripT = t; }, win(w) { G.wood = Math.round(w * 56); G.deer = Math.round(w * 8); G.winter = w; G.pile = G.wood; if (w > .2) G.sled = true; if (w >= 1) DEER.list.slice(0, 8).forEach((d, i) => { d.st = 'rail'; d.slot = i; d.x = RAIL.x - 1.25; d.z = RAIL.z - 3.9 + i * 1.1; }); }, at(x, z) { K.x = x; K.z = z; K.vx = K.vz = 0; K.trail = []; G.snap = 1; }, startFlight: () => { if (!G.team || !G.team.length) G.team = DEER.list.slice(0, 8); G.team.forEach(d => { d.st = 'team'; d.gone = false; }); startFlight(); }, moon: () => startMoon(), launch: () => launch(), eval: c => VR.q.get('hold') ? eval(c) : 0 },
   start(fresh) { if (G.mode === 'pause') { G.mode = pausedFrom; } if (G.mode !== 'title') { reset(); G.mode = 'title'; $('end').hidden = true; } if (fresh) { clearSave(); saved = null; } else if (!saved) saved = load(); begin(); vkYaw = null; vkStage = Math.min(4, G.mush / 3 | 0); },
