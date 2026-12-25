@@ -18,7 +18,7 @@ Yes, by opening the page in the headset's own browser. What each view asks of a 
 
 The fullest moments the test players met on this tier after the night's work, in god mode or first person: the forest 239 draws / 615,000 triangles, the village 115 / 610,000, a house 141 / 585,000, the flight 229 / 818,000. Only the flight lies above the plan.
 
-These are counts from a test machine. **No headset chip has drawn any of it.** How many pictures a second it makes, and how warm the headset gets, only a headset can say: left stick pressed shows the numbers, the trigger on that plate records a minute.
+These are counts from a test machine. On Dec 25, 2026 a Quest 3 ran both games in its own browser for the first time, and Damon could play them; three faults that only show there are repaired (`PROGRESS.md`, "The first time on a headset alone"). How many pictures a second it makes, and how warm the headset gets, only a headset can say: left stick pressed shows the numbers, the trigger on that plate records a minute.
 
 How it is done: `src/46_light.js`, `src/fp/light.js`, `src/kn/zz_light.js`. Full shapes near the eyes, light ones farther off, nothing behind the player. Tier `high` (a PC) never uses them.
 
