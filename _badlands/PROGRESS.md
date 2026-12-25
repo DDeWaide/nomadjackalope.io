@@ -17,7 +17,7 @@ Damon's go-ahead that day: build it and push the branch. His pictures are inspir
 - The numbers (left stick pressed, or N) and a one-minute recording (left trigger there, or R), which also lands on the front page.
 - Background music from recorded instruments. M or the right stick pressed turns it off and on.
 - Where you were, the hour and your size are kept in the browser for the next visit.
-- A machine that misses frames gets a smaller picture, then fewer plants; the numbers plate says so.
+- A machine that misses frames gets a smaller picture, then fewer plants, and gets them back when it keeps pace; the numbers plate says so. A desk machine whose graphics chip has time to spare keeps the full picture: there the misses come from the link to the headset.
 
 ### Checked, and how
 
@@ -25,7 +25,7 @@ Damon's go-ahead that day: build it and push the branch. His pictures are inspir
 - Emulated Quest 3 (IWER), software-drawn: the session starts by the classic way; both eyes are drawn 0.0117 m apart and 0.30 m over the ground; the left stick walks 6 m a second where the head looks; the right stick turns 30 degrees and turns the clock; A stands 0.62 m tall. No errors.
 - The green trail is the only way up (`test/reach.py`): on a 1.5 m lattice a walker that follows the rules reaches the mark and all of the plateau's top by the trail, and none of it (0 of 269,071 points) once the trail's own gap in the rim is walled off. The player's own feet walk the trail and the top to the mark without being stopped.
 - The music: every note is within 7 cents of pitch, the loudest moment is below full scale, and the page fetches and loops it. Nobody has listened to it yet.
-
+- The rules that draw less (`test/pace.py`): eleven frame patterns played to them end where they should. A link at half pace takes nothing away on a desk machine whose chip clock shows time to spare, and without that clock the full picture is back after 42 seconds and left alone; a headset on its own chip gets a smaller picture when pixels are late and fewer plants when plants are late.
 - On Damon's own PC, in Chrome on its flat screen (opened through Claude in Chrome, December 24): the card is an NVIDIA GeForce RTX 3090. The page loads without a shader error and runs at 60 of 60 frames a second with the graphics chip busy 0.6 ms a frame. Drawn at 4128 by 2208, the pixel count of both Quest 3 eyes, one view takes about 3 ms a frame.
 
 ### Not checked
