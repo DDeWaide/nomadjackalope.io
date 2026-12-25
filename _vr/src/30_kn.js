@@ -89,15 +89,25 @@ const VK_FOLD = `uniform highp sampler2D uFeet; uniform vec3 uWin; uniform vec4 
 /* toward the front of the window the land settles, so the snow meets the chest's rail in one straight line */
 const VK_SETTLE = `uniform sampler2D uG; uniform vec4 uGR; uniform vec2 uGN; uniform float uFlat, uFront; void vkSettle(inout vec3 p) { if (uFlat > .5) return; float k = smoothstep(uFront - 7., uFront - .8, p.z); if (k <= 0.) return; vec2 q = clamp((p.xz - uGR.xy) * uGR.zw, 0., 1.); p.y -= max(textureLod(uG, (q * (uGN - 1.) + .5) / uGN, 0.).r - .1, 0.) * k; }`;
 const VK_WORLD_VERT = `
-attribute vec4 aP, aN, aU; uniform highp sampler2D uLut; uniform float uQ; varying highp vec3 vP; varying vec3 vN; varying highp vec2 vT; varying float vF, vI; ${VK_SETTLE} ${VK_FOLD}
+attribute vec4 aP, aN, aU; uniform highp sampler2D uLut; uniform float uQ; varying highp vec3 vP; varying vec3 vN; varying highp vec2 vT; varying float vF, vI; uniform float uShell; ${VK_SETTLE} ${VK_FOLD}
 void main(){ vec3 p = aP.xyz * uQ; int id = int(aP.w + .5); vN = aN.xyz; vF = aN.w; vT = aU.xy; vI = float(id);
+  /* under a roof (first person, see kn/shells.js) no snow lies on the cut-off walls and on the chimney */
+  if (uShell > 0. && vF > 3.5 && vF < 5.5 && p.y > .1 && abs(p.x) < uShell + .9 && p.z < 6.3 && (abs(p.x) > uShell - .3 || p.z > 5.6 || p.y > 4.2)) { gl_Position = vec4(0., 0., -9., 1.); return; }
   if (id > 0) { bool after = id > 511 && id < 1024; vec4 st = texelFetch(uLut, ivec2(id & 511, 0), 0); bool top = uTop.x > .5 && id == int(uTop.x + .5); if (top) { float a = uTop.y, c = cos(a), s = sin(a); p.xy = vec2(uTop.z + (p.x - uTop.z) * c + p.y * s, -(p.x - uTop.z) * s + p.y * c); p.y = max(p.y, .02) * uTop.w; } else if ((st.x > .5) != after) { gl_Position = vec4(0., 0., -9., 1.); return; } if (id < 512) p.x += st.z * clamp(p.y * .8, .3, 2.2); }
   vkFold(p, int(aU.z * 65535. + .5)); vkSettle(p); vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 const VK_WORLD_FRAG = `
 varying highp vec3 vP; varying vec3 vN; varying highp vec2 vT; varying float vF, vI;
-uniform sampler2D uA, uL, uB, uS, uSL, uKM, uBody, uG, uDecal, uNoise, uShade; uniform highp sampler2D uK, uLut; uniform vec4 uGR, uRect, uER, uDim[8], uShR; uniform vec2 uGN; uniform float uFlat, uFront, uTx, uTime, uSnowy, uGlint; uniform vec3 uFl, uMoonC, uHF, uHL, uHM, uShK, uSun, uFoot, uWin; uniform sampler2D uE; ${LIGHT_GLSL}
+uniform sampler2D uA, uL, uB, uS, uSL, uKM, uBody, uG, uDecal, uNoise, uShade; uniform highp sampler2D uK, uLut; uniform vec4 uGR, uRect, uER, uDim[8], uShR; uniform vec2 uGN; uniform float uFlat, uFront, uTx, uTime, uSnowy, uGlint, uFine; uniform vec3 uFl, uMoonC, uHF, uHL, uHM, uShK, uSun, uFoot, uWin; uniform sampler2D uE; ${LIGHT_GLSL}
 vec3 h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 vec3 el2(vec2 q) { vec3 e = texture2D(uE, q).rgb; return e * e; }
+/* close to the eyes the painted pictures run out of detail: grain, pores or crust, chosen by what the picture shows there, and gone
+   beyond some seven metres. kd: 2 is snow. px: metres to a pixel, for the size at which the noise is read */
+vec3 fine_(vec3 c, vec3 a8, vec3 P, vec3 N, vec3 E, float kd, float far, float px) {
+  float k = uFine * (1. - smoothstep(2.5, 7.5, far)) * (kd > 2.5 ? .3 : 1.); if (k < .01) return c; vec3 an = abs(N); bool fl = an.y > .6; vec2 q = fl ? P.xz : an.x > an.z ? P.zy : P.xy; float lod = log2(px * 256.);
+  if (kd > 1.5 && kd < 2.5) { float l1 = max(lod + .8, 0.), l2 = max(lod + 2.9, 0.), a = textureLod(uNoise, q * 1.7, l1).g, b = textureLod(uNoise, q * 1.7 + vec2(.006, .004), l1).g, d = textureLod(uNoise, q * 7.3, l2).b, e = textureLod(uNoise, q * 7.3 + vec2(.010, .006), l2).b; r = textureLod(uNoise, q * 2.9, max(lod + 1.54, 0.)).r; /* crystals that flash as the head moves */ float sp = smoothstep(.965, .985, r) * smoothstep(.72, 1., fract(r * 97. + dot(E, vec3(17., 11., 23.)))); return c * (1. + k * (clamp((a - b) * 5.5 + (d - e) * 2.2 + (d - .5) * .16, -.34, .40) + 3.5 * sp)); }
+  float mx = max(a8.r, max(a8.g, a8.b)), /* on walls plaster in lamplight is as warm as wood, but brighter */ wood = fl ? smoothstep(.34, .58, (a8.r - a8.b) / max(mx, .04)) * step(a8.b, a8.g + .02) : smoothstep(1.3, 1.7, a8.r / max(a8.g, .02)) * smoothstep(.46, .28, mx) * .75, l1 = max(lod + 2.4, 0.); vec2 w = fl ? vec2(q.x * .55, q.y * 5.5) : vec2(q.x * 5.5, q.y * .55);
+  float g = textureLod(uNoise, w, max(l1 - .7, 0.)).b, h = textureLod(uNoise, q * 5.1, l1).g, s = (g - .5) * .85 - .30 * smoothstep(.40, .28, g), t_ = (h - .5) * .55; if (uFine > .8) { s += (textureLod(uNoise, w * 3.3 + .37, l1 + .9).g - .5) * .35; t_ += (textureLod(uNoise, q * 14.7, l1 + 1.5).b - .5) * .40; }
+  return c * (1. + k * clamp(mix(t_, s, wood), -.45, .45)); }
 float gnd(vec2 p) { if (uFlat > .5) return 0.; vec2 q = clamp((p - uGR.xy) * uGR.zw, 0., 1.); return texture2D(uG, (q * (uGN - 1.) + .5) / uGN).r; }
 void main() {
   highp vec3 P = vP; vec3 N = normalize(vN), E = normalize(cameraPosition - P); if (dot(N, E) < 0. && !gl_FrontFacing) N = -N; vec2 tc = vT, dx = dFdx(tc), dy = dFdy(tc); vec3 a8, k; float kind = floor(vF * .5 + .01), page = vF - kind * 2.;
@@ -120,7 +130,7 @@ void main() {
     if (b > .001) { float bx = texture2D(uDecal, du + vec2(uTx, 0.)).r - texture2D(uDecal, du - vec2(uTx, 0.)).r, bz = texture2D(uDecal, du + vec2(0., uTx)).r - texture2D(uDecal, du - vec2(0., uTx)).r; vec3 E_ = c / max(alb, .12); float le = dot(E_, vec3(.34, .45, .21)); E_ = mix(E_, vec3(le) * vec3(1.35, 1., .9), .55); vec3 bc = E_ * mix(vec3(.5, .011, .013), vec3(.11, .0015, .003), deep);
       vec3 bn = normalize(N + vec3(-bx, 0., -bz) * 1.6 + vec3(n2 - .5, 0., n1 - .5) * .5); vec3 hv = normalize(uSun + E); float gls = pow(max(dot(bn, hv), 0.), 60.) * 1.4 + pow(clamp(.62 + bx * 1.1 - bz * 1.6 + (n2 - .5) * .7, 0., 1.), 9.) * .55; bc += E_ * gls * deep * .5; c = mix(c, bc, b * .97); alb = mix(alb, mix(vec3(.6, .012, .014), vec3(.22, .003, .005), deep), b); } }
   if (page < .5) { vec4 bd = texture2D(uBody, tc); if (bd.a > .003) { vec3 bc = pow(bd.rgb / bd.a, vec3(2.2)); c = mix(c, bc * mix(1., shl, .4), bd.a); alb = mix(alb, bc * 2., bd.a); } }
-  c += alb * tl * .8;
+  c += alb * tl * .8; if (uFine > .01) { vec3 w_ = fwidth(P); c = fine_(c, a8, P, N, E, kind, distance(cameraPosition, P), clamp(max(w_.x, max(w_.y, w_.z)), .0003, .1)); }
   /* what moves with the head: glints in snow, the sky in the ice, shine on glass and paint */
   float moon = k.r * uFl.x * max(mc.g, 0.), ne = max(dot(N, E), 0.); vec3 R_ = reflect(-E, N), H = normalize(uSun + E);
   if (uSnowy > .5 && kind > 1.5 && kind < 2.5) { float w_ = fwidth(P.x) + fwidth(P.z) + fwidth(P.y), sn = smoothstep(.05, .22, dot(A, vec3(.33))) * (1. - smoothstep(1.7, 3., c.r / max(c.g, .01))); vec3 q = P * 21., ci = floor(q), r1 = h3(ci); float gli = 0.; if (r1.x > .86) { vec3 fn = normalize(N * 1.15 + (h3(ci + 17.) - .5) * 2.1); float d2 = length(fract(q) - .5 - (r1.yzx - .5) * .5); gli = pow(max(dot(fn, H), 0.), 260.) * smoothstep(.42, .10, d2) * 5. * (moon * 1.4 + .25 * k.g * lamp); gli *= clamp(1.6 - w_ * 16., 0., 1.); } c += vec3(.86, .93, 1.) * gli * sn * uGlint; c += vec3(.35, .5, .85) * moon * pow(1. - ne, 4.) * .10 * sn; }
@@ -165,7 +175,7 @@ const vkTexs = p => [vkTex(p.img[0], { mip: 1, pic: 1 }), vkTex(p.img[1]), null,
 
 Stage.init = function () {
   const g = DATA.village.gh, hf = new Uint16Array(g.n * g.m); for (let i = 0; i < hf.length; i++) hf[i] = T.DataUtils.toHalfFloat(g.h[i]); const gt = new T.DataTexture(hf, g.n, g.m, T.RedFormat, T.HalfFloatType); gt.magFilter = gt.minFilter = T.LinearFilter; gt.needsUpdate = true;
-  const z4 = n => Array.from({ length: n }, () => new T.Vector4(0, 0, 1, 0)); this.u = { ...U, uA: { value: null }, uL: { value: null }, uH: { value: null }, uB: { value: null }, uC: { value: TX.none }, uCH: { value: TX.none }, uCS: { value: new T.Vector4(1, 1, 1, 1) }, uS: { value: TX.none }, uSL: { value: TX.none }, uLut: { value: null }, uK: { value: TX.none }, uFeet: { value: TX.none }, uWin: { value: V(0, 0, 24) }, uTop: { value: new T.Vector4(0, 0, 0, 1) }, uFoot: VkSky.foot, uBody: { value: TX.none }, uMap: { value: new T.Vector4() }, uG: { value: gt }, uGR: { value: new T.Vector4(g.x0, g.z0, 1 / g.w, 1 / g.d) }, uGN: { value: new T.Vector2(g.n, g.m) }, uFlat: { value: 0 }, uDim: { value: z4(8) }, uSnowy: { value: 1 }, uShK: { value: V(.8, .15, .1) }, uShade: VkShade.u, uShR: VkShade.uR, uQ: { value: 1 / 600 }, uGlint: { value: 1 }, uFront: { value: 99 } };
+  const z4 = n => Array.from({ length: n }, () => new T.Vector4(0, 0, 1, 0)); this.u = { ...U, uA: { value: null }, uL: { value: null }, uH: { value: null }, uB: { value: null }, uC: { value: TX.none }, uCH: { value: TX.none }, uCS: { value: new T.Vector4(1, 1, 1, 1) }, uS: { value: TX.none }, uSL: { value: TX.none }, uLut: { value: null }, uK: { value: TX.none }, uFeet: { value: TX.none }, uWin: { value: V(0, 0, 24) }, uTop: { value: new T.Vector4(0, 0, 0, 1) }, uFoot: VkSky.foot, uBody: { value: TX.none }, uMap: { value: new T.Vector4() }, uG: { value: gt }, uGR: { value: new T.Vector4(g.x0, g.z0, 1 / g.w, 1 / g.d) }, uGN: { value: new T.Vector2(g.n, g.m) }, uFlat: { value: 0 }, uDim: { value: z4(8) }, uSnowy: { value: 1 }, uShell: { value: 0 }, uFine: { value: 0 }, uShK: { value: V(.8, .15, .1) }, uShade: VkShade.u, uShR: VkShade.uR, uQ: { value: 1 / 600 }, uGlint: { value: 1 }, uFront: { value: 99 } };
   const m = new T.ShaderMaterial({ uniforms: this.u, vertexShader: VK_WORLD_VERT, fragmentShader: VK_WORLD_FRAG }); m.name = 'world'; const lf = new T.ShaderMaterial({ uniforms: { ...this.u, uLeaf: VkWorld.leaf }, vertexShader: VK_LEAF_VERT, fragmentShader: VK_LEAF_FRAG, side: T.DoubleSide, alphaToCoverage: true }); this.mat = m; lf.name = 'leaf'; VkWorld.mats = { set: m, leaf: lf };
   const s = this.sun = new T.DirectionalLight(0xffffff, 1); s.castShadow = true; const k = VR.tier && VR.tier.shadow || 1280; s.shadow.mapSize.set(k, k); const c = s.shadow.camera; c.left = c.bottom = -14; c.right = c.top = 14; c.near = 1; c.far = 60; c.updateProjectionMatrix(); s.shadow.autoUpdate = true; scene.add(s, s.target); U.uShTx.value = 1 / s.shadow.mapSize.x;
 };
@@ -180,28 +190,31 @@ Stage.draw = function () { const c = cam, s = this.sun, d = U.uSun.value; this.b
 /* ---------- Part C: the sky in the lid ----------
    A window into a deep winter night: stars, a moon low over two mountain ridges, thin cloud, and the dawn that ends the hunt.
    The direction is taken from each eye, so the mountains are as far away as mountains are. */
-const VkSky = { mat: null, peaks: { value: null }, haze: new T.Color(), foot: { value: new T.Color(.05, .085, .19) } };
+const VkSky = { mat: null, peaks: { value: null }, haze: new T.Color(), foot: { value: new T.Color(.05, .085, .19) }, all: { value: 0 } }; /* all: 1 when one stands under the sky and may turn round */
 VkSky.make = () => {
-  const m = VkSky.mat = new T.ShaderMaterial({ uniforms: { uTime: U.uTime, uNoise: U.uNoise, uDawn: Post.fin.uniforms.uDawn, uFoot: VkSky.foot, uPeaks: VkSky.peaks, uUp: { value: .43 }, uIn: { value: 0 } },
-    vertexShader: 'uniform float uUp; attribute vec3 aOpen; varying highp vec3 vD; varying vec3 vS; void main(){ vS = aOpen; vec4 w = modelMatrix * vec4(position, 1.); vD = (w.xyz - cameraPosition) / length(modelMatrix[0].xyz); vD.y += uUp; gl_Position = projectionMatrix * viewMatrix * w; }',
+  const m = VkSky.mat = new T.ShaderMaterial({ uniforms: { uTime: U.uTime, uNoise: U.uNoise, uDawn: Post.fin.uniforms.uDawn, uFoot: VkSky.foot, uPeaks: VkSky.peaks, uUp: { value: .43 }, uIn: VkSky.all },
+    vertexShader: 'uniform float uUp, uIn; attribute vec3 aOpen; varying highp vec3 vD; varying vec3 vS; void main(){ vS = aOpen; vec4 w = modelMatrix * vec4(position, 1.); vD = (w.xyz - cameraPosition) / length(modelMatrix[0].xyz); vD.y += uUp * (1. - uIn); gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `
-varying highp vec3 vD; varying vec3 vS; uniform sampler2D uNoise; uniform highp sampler2D uPeaks; uniform float uTime, uDawn; uniform vec3 uFoot;
+varying highp vec3 vD; varying vec3 vS; uniform sampler2D uNoise; uniform highp sampler2D uPeaks; uniform float uTime, uDawn, uIn; uniform vec3 uFoot;
 float h1(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 vec3 stars(vec2 q, float cell, float seed, float px) { vec2 c = floor(q * cell), f = fract(q * cell) - .5; vec3 s = vec3(0.); float r = h1(c + seed); vec2 o = (vec2(h1(c + seed + 7.7), h1(c + seed + 3.1)) - .5) * .7; float b = pow(r, 14.) * 1.6 + step(.86, r) * .22, d = length(f - o) / cell, w = max(.0008 + b * .0006, px * .8), t = .82 + .18 * sin(uTime * (1.3 + 3. * h1(c + 9.)) + r * 90.); float a = exp(-d * d / (w * w)) * b * t * min(1., .0016 / w + .25); return a * mix(vec3(1., .82, .62), vec3(.72, .84, 1.), h1(c + seed + 1.3)); }
 void main(){
   vec3 d = normalize(vD); float e = d.y, a = atan(d.x, -d.z); vec2 q = d.xy / max(-d.z, .15); float px = max(fwidth(q.x), fwidth(q.y));
+  /* under the open sky the stars lie on the six sides of a cube, each side as it is in front */
+  if (uIn > .5) { vec3 b = abs(d), w = fwidth(d); float m = max(b.x, max(b.y, b.z)); px = max(w.x, max(w.y, w.z)) / m; q = b.z >= m ? vec2(d.z < 0. ? d.x : -d.x, d.y) / m + (d.z < 0. ? 0. : 7.3) : b.x >= m ? vec2(d.x > 0. ? d.z : -d.z, d.y) / m + (d.x > 0. ? 17.1 : 31.7) : d.xz / m + 43.9; }
   vec3 zen = mix(vec3(.0028, .0062, .022), vec3(.035, .062, .16), uDawn), mid_ = mix(vec3(.0095, .021, .066), vec3(.17, .15, .25), uDawn), hor = mix(vec3(.034, .062, .152), vec3(.62, .30, .19), uDawn * uDawn);
   float t = clamp(e * 1.45, 0., 1.); vec3 c = mix(mix(hor, mid_, smoothstep(0., .34, t)), zen, smoothstep(.22, 1., t)); c += vec3(1., .36, .12) * exp(-max(e, 0.) * 9.) * exp(-pow((a - .28) * 1.7, 2.)) * uDawn * .85;
   /* the moon */
   vec3 M = normalize(vec3(-.245, .43, -.92)); vec3 mx = normalize(cross(vec3(0., 1., 0.), M)), my = cross(M, mx); vec2 mq = vec2(dot(d, mx), dot(d, my)) / .046; float mr = length(mq), md = max(dot(d, M), 0.), dim = 1. - uDawn * .6;
-  vec2 cu = vec2(q.x * .11 + uTime * .0011, q.y * .34); float cl = texture2D(uNoise, cu).g * .62 + texture2D(uNoise, cu * 2.7 + .4).b * .38; cl = smoothstep(.47, .74, cl) * smoothstep(.05, .3, e);
+  vec2 cu = uIn > .5 ? d.xz / (max(e, 0.) + .24) * .15 + vec2(uTime * .0011, 0.) : vec2(q.x * .11 + uTime * .0011, q.y * .34); float cl = texture2D(uNoise, cu).g * .62 + texture2D(uNoise, cu * 2.7 + .4).b * .38; cl = smoothstep(.47, .74, cl) * smoothstep(.05, .3, e);
   float st_ = (1. - cl * .8) * smoothstep(.02, .22, e) * (1. - uDawn * .92) * smoothstep(1., 1.5, mr); if (st_ > .01) c += (stars(q, 13., 0., px) * 1.5 + stars(q + .37, 29., 40., px) + stars(q + 1.7, 61., 90., px) * .8) * st_;
-  float band = texture2D(uNoise, vec2(q.x * .35 + q.y * .5, q.y * .3 - q.x * .16) * .6).g; c += vec3(.016, .02, .038) * smoothstep(.42, .8, band) * exp(-pow((q.x * .55 - q.y + .72) * 2.4, 2.)) * (1. - uDawn);
+  vec2 bq = uIn > .5 ? vec2(d.x * .4 + d.y * .55, d.y * .3 - d.x * .18 + d.z * .45) : vec2(q.x * .35 + q.y * .5, q.y * .3 - q.x * .16); float band = texture2D(uNoise, bq * .6).g, bx = uIn > .5 ? dot(d, vec3(.55, -1., -.72)) * 1.15 : q.x * .55 - q.y + .72; c += vec3(.016, .02, .038) * smoothstep(.42, .8, band) * exp(-pow(bx * 2.4, 2.)) * (1. - uDawn);
   c += (vec3(.17, .235, .42) * pow(md, 120.) + vec3(.030, .048, .105) * pow(md, 9.)) * dim; float aa = px / .046 * 1.2, disc = 1. - smoothstep(1. - aa, 1. + aa, mr);
   if (disc > 0.) { float z = sqrt(max(1. - mr * mr, 0.)); vec2 mu = mq * (.55 + .12 * (1. - z)); float sea = texture2D(uNoise, mu * .33 + .21).g * .7 + texture2D(uNoise, mu * .9 + .6).b * .3; vec3 mc = mix(vec3(1.02, 1., .92), vec3(.60, .64, .70), smoothstep(.44, .6, sea) * .8) * (.62 + .38 * z); c = mix(c, mc * mix(1.25, .75, uDawn), disc); }
   c = mix(c, mix(vec3(.055, .078, .14) + vec3(.34, .40, .52) * pow(md, 14.) * dim, vec3(.75, .36, .24), uDawn * exp(-max(e, 0.) * 3.)), cl * .55);
   /* the range across the valley, its fir ridges and a hamlet with its lamps lit: a picture of a real height field, one spot for each pixel of the headset */
-  vec4 pk = texture2D(uPeaks, vec2(a * .44762465 + .5, (atan(e, length(d.xz)) * 57.29578 + 4.) / 24.)); vec3 pl = pow(pk.rgb * .625, vec3(2.2)); float lu = dot(pl, vec3(.3, .59, .11)); pl = mix(pl, vec3(lu) * vec3(6.2, 3.9, 3.3) + vec3(.045, .030, .036), uDawn); pl = mix(pl, hor * .9, .34 * smoothstep(.15, .0, e));
+  float ua = a * .44762465 + .5; if (uIn > .5) ua = a > 1.11701 ? 1. - (a - 1.11701) * .49395 : a < -1.11701 ? .5 - abs((-1.11701 - a) * .49395 - .5) : ua; /* the same range goes on round him */
+  vec4 pk = texture2D(uPeaks, vec2(ua, (atan(e, length(d.xz)) * 57.29578 + 4.) / 24.)); vec3 pl = pow(pk.rgb * .625, vec3(2.2)); float lu = dot(pl, vec3(.3, .59, .11)); pl = mix(pl, vec3(lu) * vec3(6.2, 3.9, 3.3) + vec3(.045, .030, .036), uDawn); pl = mix(pl, hor * .9, .34 * smoothstep(.15, .0, e));
   c = mix(c, pl, pk.a * smoothstep(.36, .33, e));
   c = mix(c, uFoot, 1. - smoothstep(-.01, .15, vS.y)); gl_FragColor = vec4(c, 1.); }` });
   m.name = 'sky'; m.userData.vr = { cut: false }; return m;
@@ -450,7 +463,7 @@ const vkHud = { kids: 0, total: 17, hp: 100, t: 0, say: null, hint: '', mode: 't
 const VkSides = ['village', ...Array.from({ length: 8 }, (_, i) => 'room' + i)];
 const vkText = id => { const e = $(id); return e ? e.textContent : ''; };
 /* what the player's own eyes and hands need. Filled by the files in _vr/src/kn/, used by 13_view.js */
-const vkFirst = {};
+const vkFirst = { early: [] };
 /* @parts */
 return {
   id: 'kn', title: 'Krampusnacht', first: vkFirst, G, K, In, U, Snd, Wreck, Stage, village, rooms, VkWorld, vkS, get foes() { return foes; }, get loose() { return loose; }, get scn() { return scene; }, get kr() { return kr; },
@@ -470,8 +483,8 @@ return {
   warm() {
     const o = {}, see = () => { this.view(o); vkDraw(.016); this.view(o); for (const m of Bits.all) m.count = Math.max(1, m.count); vkStars.count = Math.max(1, vkStars.count); };
     return [
-      { go: () => { place(null); K.x = 0; K.z = 3; G.snap = 1; const F = ['fork', 'torch', 'axe'].map((k, i) => new Foe(k, i * 1.4 - 1.4, 1)); for (const k of [0, 1, 2, 3]) Bits.burst(k, V(0, 1, 3), V(0, 1, 0), 3, 1, 1, .05); { const q = new Body(0).root; q.position.set(1, 1, 3); scene.add(q); hang(q, 0, V(), V()); } Bodies.stamp(village, new Body(1).root, 1.5); Stamps.add(G.surf, 0, 3, 1, 1, 0, 3, .5); wallMark(0, 1, 3, .5); for (const t of trails) for (let i = 0; i < 4; i++) t.step(.001, 1, V(i * .1, 1, 3), V(i * .1, 1.5, 3)); for (let i = 0; i < 3; i++) step(.016); see(); } },
-      { go: () => { place(rooms[0]); K.x = 0; K.z = 3; G.snap = 1; Bodies.stamp(rooms[0], new Body(2).root, 1.5); Stamps.add(G.surf, 0, 2, 1, 1, 0, 3, .5); wallMark(0, 1, 2, .5); step(.016); see(); } },
+      { go: () => { place(null); K.x = 0; K.z = 3; G.snap = 1; const F = ['fork', 'torch', 'axe'].map((k, i) => new Foe(k, i * 1.4 - 1.4, 1)); for (const k of [0, 1, 2, 3]) Bits.burst(k, V(0, 1, 3), V(0, 1, 0), 3, 1, 1, .05); { const q = new Body(0).root; q.position.set(1, 1, 3); scene.add(q); hang(q, 0, V(), V()); } Bodies.stamp(village, new Body(1).root, 1.5); Stamps.add(G.surf, 0, 3, 1, 1, 0, 3, .5); wallMark(0, 1, 3, .5); for (const t of trails) for (let i = 0; i < 4; i++) t.step(.001, 1, V(i * .1, 1, 3), V(i * .1, 1.5, 3)); for (let i = 0; i < 3; i++) step(.016); see(); }, extra: () => vkFirst.early.flatMap(f => f('out') || []) },
+      { go: () => { place(rooms[0]); K.x = 0; K.z = 3; G.snap = 1; Bodies.stamp(rooms[0], new Body(2).root, 1.5); Stamps.add(G.surf, 0, 2, 1, 1, 0, 3, .5); wallMark(0, 1, 2, .5); step(.016); see(); }, extra: () => vkFirst.early.flatMap(f => f('in') || []) },
       { last: 1, go: () => { reset(); G.mode = 'title'; populate(); G.snap = 1; vkS.end = null; vkS.goal = null; vkS.say = null; vkS.hint = ''; step(.016); see(); } }
     ];
   },
