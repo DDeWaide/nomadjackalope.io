@@ -122,7 +122,7 @@ if (vkYou.on) {
     }
   }
   /* what the fur of coat, cuffs and boots grows from: a soft white roll. Its lines are used again in you2_hair.js */
-  const CUFF = Y.CUFF = { y: .030, r: .0635, h: .0215 };
+  const CUFF = Y.CUFF = { y: .030, r: .0610, h: .0190 };
   const lump = (t, q, k) => 1 + .16 * Math.sin(t * k + Math.sin(q * 2 + t * k * .37) * 1.3) * Math.sin(q * 3 + t * k * .6);
   Y.rolls = {
     hem: (v, s) => { const o = open(.572, s), a = o + (TAU - 2 * o) * v; return coatAt(a, .572, s, s ? .012 : 0); },
@@ -137,7 +137,7 @@ if (vkYou.on) {
     for (const [i, e] of [[0, 1], [1, -1]]) { const J = Y.J.arm[i]; cord(R_.cuff(e, i), rad(CUFF.h, 24), 34, 9, { ...o, bone: (u, v, p) => [J, J + 1, clamp(p[1] / Y.AY[1])] }, [0, 1, 0]); }
   }
   /* on the bench: a plaid over his knees. In the sleigh's own measures */
-  Y.plaidAt = (u, v) => { const x = (u - .5) * .92, ax = Math.abs(x), l = v * 1.02, over = l < .50 ? 0 : l - .50, z = l < .50 ? -.24 + l : .26 + .085 * Math.min(1, over / .10) + .02 * Math.sin(over * 9), leg = .072 * bell(ax - mix(.125, .172, clamp(l * 2)), .098), side = sstep(.255, .46, ax), top = 1.262 + leg + .012 * Math.sin(x * 21 + l * 8) * sstep(0, .25, l) + .006 * Math.sin(x * 47 - l * 13), y = mix(top - over * 1.0 - .02 * sstep(0, .06, over), mix(1.02, top - over - .16, sstep(.42, .6, l)), side); return [x * (1 - .10 * side), y, z + .018 * Math.sin(x * 26 + over * 5) * sstep(.52, .8, l) + .030 * leg * 10 * sstep(.44, .6, l)]; };
+  Y.plaidAt = (u, v) => { const x = (u - .5) * .92, ax = Math.abs(x), l = v * 1.02, over = l < .50 ? 0 : l - .50, z = l < .50 ? -.24 + l : .26 + .085 * Math.min(1, over / .10) + .02 * Math.sin(over * 9), leg = .072 * bell(ax - mix(.125, .172, clamp(l * 2)), .098), side = sstep(.255, .46, ax), top = 1.255 + leg - .060 * sstep(.12, .50, l) + .012 * Math.sin(x * 21 + l * 8) * sstep(0, .25, l) + .006 * Math.sin(x * 47 - l * 13), y = mix(top - over * 1.0 - .02 * sstep(0, .06, over), mix(1.02, top - over - .16, sstep(.42, .6, l)), side); return [x * (1 - .10 * side), y, z + .018 * Math.sin(x * 26 + over * 5) * sstep(.52, .8, l) + .030 * leg * 10 * sstep(.44, .6, l)]; };
   function plaid() { Q.tail = Q.ix.length; grid(38, 40, (u, v) => Y.plaidAt(u, v), { kind: KIND.plaid, bone: Y.J.sleigh, gone: 2, flip: 1, su: .92, sv: 1.02, tint: (u, v) => mix(.55, 1, sstep(0, .14, v)) }); }
 
   Y.shape = () => {

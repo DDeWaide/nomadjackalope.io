@@ -6,7 +6,7 @@
 if (vkYou.on) {
   const Y = vkYou, J = Y.J, u = Y.u, bones = Array.from({ length: J.n }, () => ({ matrixWorld: new T.Matrix4() })), B = i => bones[i].matrixWorld, UP = V(0, 1, 0), ZERO = new T.Matrix4().makeScale(0, 0, 0);
   const p0 = V(), p1 = V(), p2 = V(), p3 = V(), p4 = V(), p5 = V(), p6 = V(), q0 = new T.Quaternion(), q1 = new T.Quaternion(), m0 = new T.Matrix4(), m1 = new T.Matrix4(), chest = new T.Matrix4(), hips = new T.Matrix4(), ONE = V(1, 1, 1), DOWN = V(0, -1, 0);
-  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), D = { sx: 0, sy: 0, sz: 0, vx: 0, vy: 0, vz: 0, tip: 0, tv: 0, on: 0, side: 0, x: 0, y: 0, z: 0 };
+  const HANG = new T.Matrix4().makeTranslation(0, -1.62, -.115), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), D = { sx: 0, sy: 0, sz: 0, vx: 0, vy: 0, vz: 0, tip: 0, tv: 0, on: 0, side: 0, x: 0, y: 0, z: 0 };
   let cloth = null, hair = null;
   function make() {
     const sk = new T.Skeleton(bones, bones.map(() => new T.Matrix4())); sk.update = function () { const A = this.boneMatrices; for (let i = 0; i < bones.length; i++) bones[i].matrixWorld.toArray(A, i * 16); if (this.boneTexture !== null) this.boneTexture.needsUpdate = true; };
@@ -46,7 +46,7 @@ if (vkYou.on) {
     const n = Math.max(1, Math.ceil(dt / .012)), h = Math.min(dt, .06) / n, k = 1 / Math.max(dt, .004); let vx = clamp((e.x - D.x) * k, -7, 7), vy = clamp((e.y - D.y) * k, -3, 3), vz = clamp((e.z - D.z) * k, -7, 7); D.x = e.x; D.y = e.y; D.z = e.z; if (wind) { vx = wind.x; vy = wind.y; vz = wind.z; }
     const gx = -vx * .0085 + Math.sin(t * 2.1) * .0015, gy = -vy * .012 - Math.abs(vx + vz) * .0008, gz = -vz * .0085 + Math.cos(t * 1.7) * .0015; for (let i = 0; i < n; i++) { D.tv += ((d * .30 - D.tip) * 70 - D.tv * 6.5) * h; D.tip += D.tv * h; D.vx += ((gx - D.sx) * 95 - D.vx * 7) * h; D.sx += D.vx * h; D.vy += ((gy - D.sy) * 120 - D.vy * 9) * h; D.sy += D.vy * h; D.vz += ((gz - D.sz) * 95 - D.vz * 7) * h; D.sz += D.vz * h; }
     /* it never swings into him */ const into = D.sx * bx + D.sz * bz, s = into < -.012 ? -.012 - into : 0; u.uSway.value.set(D.sx + bx * s, D.sy, D.sz + bz * s);
-    for (const [j, a] of [[J.chin, d * .80], [J.tip, clamp(D.tip, -.6, .6)]]) { q0.setFromAxisAngle(UP, yaw + a); m0.compose(p0.set(e.x - bx * back, e.y - .004, e.z - bz * back), q0, ONE); B(j).multiplyMatrices(m0, m1.makeTranslation(0, -1.62, -.115)); }
+    p0.set(e.x - bx * back, e.y - .004, e.z - bz * back); m0.compose(p0, q0.setFromAxisAngle(UP, yaw + d * .80), ONE); B(J.chin).multiplyMatrices(m0, HANG); m0.compose(p0, q0.setFromAxisAngle(UP, yaw + clamp(D.tip, -.6, .6)), ONE); B(J.tip).multiplyMatrices(m0, HANG);
     /* how far the trip has gone with him, read off the flat game's own figure */
     const f = man.n; u.uBe.value = clamp((f.beard.scale.y - .34) / .78); u.uBd.value = clamp((f.belly.scale.x - .8) / .42); Y.fleeceC.setRGB(.17, .165, .155).lerp(Y.white, clamp(U.uFur.value * 1.3));
     /* what cannot be seen is not sent: no fur in autumn, no skirt on the bench, no plaid on his feet */
@@ -59,8 +59,8 @@ if (vkYou.on) {
   const lead = () => (K.creep > .5 ? .42 : .74) * .40, floorAt = (x, z) => groundH(x, z) + U.uSnow.value * .05;
   function walk(dt, S, cx, cz, yaw) {
     const v = Math.hypot(K.vx, K.vz), ride = clamp(K.ride || 0), go = v > .5 && ride < .3 && !K.act, sn = Math.sin(yaw), cs = Math.cos(yaw), len = K.creep > .5 ? .42 : .74, dx = v > .01 ? K.vx / v : 0, dz = v > .01 ? K.vz / v : 0; if (last === null || Math.hypot(cx - D.cx, cz - D.cz) > 1.2) { last = null; } D.cx = cx; D.cz = cz;
-    const home = f => { f.hx = cx + cs * f.e * .118 + sn * .070; f.hz = cz - sn * f.e * .118 + cs * .070; f.ha = yaw + f.e * .13; };
-    for (const f of feet) home(f); if (last === null) for (const f of feet) { f.x = f.hx; f.z = f.hz; f.yaw = f.ha; f.air = 0; f.up = f.pitch = 0; f.fx = f.x; f.fz = f.z; f.fa = f.yaw; }
+    for (const f of feet) { f.hx = cx + cs * f.e * .118 + sn * .070; f.hz = cz - sn * f.e * .118 + cs * .070; f.ha = yaw + f.e * .13; }
+    if (last === null) for (const f of feet) { f.x = f.hx; f.z = f.hz; f.yaw = f.ha; f.air = 0; f.up = f.pitch = 0; f.fx = f.x; f.fz = f.z; f.fa = f.yaw; }
     if (go) {
       const phi = clamp(K.foot / len), next = K.side > 0 ? 1 : 0, sw = feet[next], st = feet[1 - next];
       if (last !== K.side && last !== null) { /* one foot has come down, the other leaves the ground */ if (st.air) { st.air = 0; st.up = 0; } sw.fx = sw.x; sw.fz = sw.z; sw.fa = sw.yaw; }
@@ -70,7 +70,7 @@ if (vkYou.on) {
     } else for (let i = 0; i < 2; i++) { const f = feet[i], o = feet[1 - i];
       if (ride > .05) { f.x = f.hx; f.z = f.hz; f.yaw = f.ha; f.air = 0; f.up = ride * .16; f.pitch = 0; continue; }
       if (!f.air) { f.up = 0; f.pitch *= Math.exp(-dt * 12); if (!o.air && (Math.hypot(f.hx - f.x, f.hz - f.z) > .135 || Math.abs(wrap(f.ha - f.yaw)) > .5)) { f.air = 2; f.t = 0; f.fx = f.x; f.fz = f.z; f.fa = f.yaw; } }
-      else { if (f.air === 1) { f.air = 2; f.t = .35; f.fx = f.x; f.fz = f.z; f.fa = f.yaw; } f.t = Math.min(1, f.t + dt * 3.7); const k = f.t * f.t * (3 - 2 * f.t); f.x = mix(f.fx, f.hx, k); f.z = mix(f.fz, f.hz, k); f.yaw = f.fa + wrap(f.ha - f.fa) * k; f.up = Math.sin(Math.PI * f.t) * .055; f.pitch = .35 * sstep(.5, 0, f.t); if (f.t >= 1) { f.air = 0; f.up = 0; if (dt > 0 && K.still > .1) { /* a soft sound of its own is not made: the game's steps are sounds of the way he goes */ } } } }
+      else { if (f.air === 1) { f.air = 2; f.t = .35; f.fx = f.x; f.fz = f.z; f.fa = f.yaw; } f.t = Math.min(1, f.t + dt * 3.7); const k = f.t * f.t * (3 - 2 * f.t); f.x = mix(f.fx, f.hx, k); f.z = mix(f.fz, f.hz, k); f.yaw = f.fa + wrap(f.ha - f.fa) * k; f.up = Math.sin(Math.PI * f.t) * .055; f.pitch = .35 * sstep(.5, 0, f.t); if (f.t >= 1) { f.air = 0; f.up = 0; } } }
     last = K.side;
   }
   function stand(dt, S, H) {
@@ -94,16 +94,16 @@ if (vkYou.on) {
 
   /* --- in the wood --- */
   { const W = vkFirst.by.play, e0 = W.enter, l0 = W.leave, h0 = W.hands, own = () => vkFirst.own; W.enter = () => { e0(); D.on = 0; last = null; show(1); for (const m of own().S.fused) m.visible = false; }; W.leave = () => { l0(); show(0); for (const m of own().S.fused) m.visible = true; unbend(); };
-    W.hands = (H, dt) => { h0(H, dt); const O = own(), S = O.S; O.beard.visible = false; stand(dt, S, H); for (let i = 0; i < 2; i++) { const a = O.arms[i]; a.fore.visible = a.up.visible = a.fur.visible = false; arm(i, a.wr, a.hand.visible, S.body); if (a.hand.visible) { a.rib.matrix.copy(B(J.arm[i])); a.rib.matrixWorldNeedsUpdate = true; if (!i) { const E = O.lap.matrixWorld.elements, L = armAt[0].el; for (const [k, q] of [[12, 'x'], [13, 'y'], [14, 'z']]) E[k] += (L[q] - a.el[q]) * .52; } } } shade(S, O.axe); };
+    W.hands = (H, dt) => { h0(H, dt); const O = own(), S = O.S; O.beard.visible = false; stand(dt, S, H); for (let i = 0; i < 2; i++) { const a = O.arms[i]; a.fore.visible = a.up.visible = a.fur.visible = false; arm(i, a.wr, a.hand.visible, S.body); if (a.hand.visible) { a.rib.matrix.copy(B(J.arm[i])); a.rib.matrixWorldNeedsUpdate = true; if (!i) { const E = O.lap.matrixWorld.elements, L = armAt[0].el; E[12] += (L.x - a.el.x) * .52; E[13] += (L.y - a.el.y) * .52; E[14] += (L.z - a.el.z) * .52; } } } shade(S, O.axe); };
     /* his prints lie where his boots come down */
     const s0 = Stamps.add; Stamps.add = function (x, z, sx, sz, rot, cell, k) { if (cell === 0 && VR.persp === 'first' && G.mode === 'play') { const v = Math.hypot(K.vx, K.vz) || 1, l = lead() + .05; x += K.vx / v * l; z += K.vz / v * l; } return s0.call(this, x, z, sx, sz, rot, cell, k); }; }
 
   /* --- on the bench, and later on his cloud --- */
   const wind = V(), wrist = V(), fw = V();
   function onBench(H, dt) {
-    if (!vkSeat.arms) return; show(1); u.uSit.value = 1; const r = sleigh.root, M_ = r.matrixWorld, yaw = r.rotation.y, e = VR.me.eye, off = offOf() - .005, t = U.uTime.value; if (r.parent) r.updateMatrixWorld(true); fw.set(Math.sin(yaw), 0, Math.cos(yaw)); const sp = G.mode === 'fly' ? speed() * .28 : 1.5; wind.copy(fw).multiplyScalar(sp * (1 + .35 * Math.sin(t * 5.3) * Math.sin(t * 3.1))); wind.x += Math.sin(t * 4.1) * .8; wind.y = -.6 + Math.sin(t * 6.7) * .7;
+    if (!vkSeat.arms) return; show(1); u.uSit.value = 1; if (vkS2.lap) vkS2.lap.visible = false; const r = sleigh.root, M_ = r.matrixWorld, yaw = r.rotation.y, e = VR.me.eye, off = offOf() - .005, t = U.uTime.value; if (r.parent) r.updateMatrixWorld(true); fw.set(Math.sin(yaw), 0, Math.cos(yaw)); const sp = G.mode === 'fly' ? speed() * .28 : 1.5; wind.copy(fw).multiplyScalar(sp * (1 + .35 * Math.sin(t * 5.3) * Math.sin(t * 3.1))); wind.x += Math.sin(t * 4.1) * .8; wind.y = -.6 + Math.sin(t * 6.7) * .7;
     upper(yaw, e.y - 1.62, off, dt, wind); hips.copy(M_).multiply(m0.makeTranslation(0, 1.20 - Y.HIP[1], -.47)); B(J.hip).copy(hips); B(J.sleigh).copy(M_);
-    for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, w = Math.sin(t * 1.3 + i * 2) * .008; hj.set(s * .105, 1.20, -.47).applyMatrix4(M_); p3.set(s * (.172 + w), 1.205, .185).applyMatrix4(M_); an.set(s * .168, .598, .325).applyMatrix4(M_); leg(i, hj, an, yaw + s * .16, 0, p3.clone()); }
+    for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, w = Math.sin(t * 1.3 + i * 2) * .008; hj.set(s * .105, 1.20, -.47).applyMatrix4(M_); p3.set(s * (.172 + w), 1.145, .185).applyMatrix4(M_); an.set(s * .168, .598, .325).applyMatrix4(M_); leg(i, hj, an, yaw + s * .16, 0, p3); }
     sleeves(H, yaw);
   }
   function sleeves(H, yaw) { for (let k = 0; k < 2; k++) { const a = vkSeat.arms[k]; a.fore.visible = a.up.visible = false; H[k].grp.updateMatrixWorld(true); wrist.copy(a.fore.position).applyMatrix4(H[k].grp.matrixWorld); arm(k, wrist, H[k].on, yaw); } }
