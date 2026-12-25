@@ -32,8 +32,8 @@ jb = cv2.GaussianBlur(jun.astype(np.float32), (0, 0), 5); x, z = best(jb, near(t
 p, d_ = along(.80); add('The steep of the green trail', p[0], p[1], yaw(*d_))
 # 6 the top of the trail, looking back over the basin
 p = tr[-1]; add('The top of the green trail', p[0], p[1], yaw(*(tr[-6] - p)))
-# 7 the mark on the plateau, looking north
-add('The plateau, where the lights will come', mk[0], mk[1], 0.0)
+# 7 the level ground beside the mark on the plateau, looking out over the basin
+add('The table, where the lights come', w['stage'][0], w['stage'][1], 38.0)
 # 8 the open prairie, far from any wall, looking back at the plateau
 far = ndi.distance_transform_edt(slope < 22) * C; x, z = best(grass - np.abs(np.hypot(XX - mk[0], ZZ - mk[1]) - 3200) / 2000, (far > 500) & (slope < 4) & (np.abs(XX) < Wn * C / 2 - 900) & (np.abs(ZZ) < Hn * C / 2 - 900) & (ZZ > mk[1])); add('The open prairie', x, z, yaw(mk[0] - x, mk[1] - z))
 w['places'] = places; (OUT / 'world.json').write_text(json.dumps(w, indent=1))

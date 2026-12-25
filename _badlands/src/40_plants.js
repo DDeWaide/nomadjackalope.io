@@ -44,8 +44,8 @@ vec3 stood(float d){ vec3 q = turned(position) * aI.z; float g = sin(uT * 1.1 + 
 const leafVert = () => `uniform vec3 uCamP, uSun; uniform float uLogFC; varying vec3 vP, vN; varying vec4 vU; varying float vF, vS, vH;` + GLSL.noise + GLSL.where + GLSL.near() + plantIn + GLSL.eye + GLSL.shade + `
 void main(){ float d = distance(aI.xy, uCamP.xz); if (gone(d)){ gl_Position = vec4(2., 2., 2., 1.); return; } vF = smoothstep(uCut.x, uCut.y, d) * (1. - smoothstep(uCut.z, uCut.w, d)); vP = stood(d); vN = turned(normal); vU = aU; vH = aI.w; vS = hillLit(vP) * veilLit(vP); gl_Position = toScreen(vP); }`;
 /* leaves let some light through; with the sun behind them they glow */
-GLSL.leafy = `
-vec3 leafOn(vec3 alb, vec3 n, vec3 v, float lit, float open, float thin){ float a = dot(n, uSun), w = max(0., (a + .28) / 1.28), b = pow(max(dot(v, uSun), 0.), 5.) * .85 + max(-a, 0.) * .22; return alb * (uSunCol * lit * (w + b * thin * vec3(1.15, 1.2, .55)) + ambOn(n) * open); }`;
+GLSL.leafy = GLSL.glow + `
+vec3 leafOn(vec3 alb, vec3 n, vec3 v, float lit, float open, float thin){ float a = dot(n, uSun), w = max(0., (a + .28) / 1.28), b = pow(max(dot(v, uSun), 0.), 5.) * .85 + max(-a, 0.) * .22; return alb * (uSunCol * lit * (w + b * thin * vec3(1.15, 1.2, .55)) + ambOn(n) * open + glowOn(vP, n) * (.6 + .4 * open)); }`;
 const leafFrag = () => `precision highp float; varying vec3 vP, vN; varying vec4 vU; varying float vF, vS, vH; uniform sampler2D tLeaf; uniform vec3 uTint;` + GLSL.noise + GLSL.where + GLSL.air() + GLSL.shade + GLSL.leafy + `
 void main(){ vec3 v = normalize(vP - uCamP), n = normalize(vN), alb; float a = 1., thin = 0., open = vU.z; if (vU.w < .5){ vec4 t = texture2D(tLeaf, vU.xy); a = clamp((t.a - .42) / max(fwidth(t.a), .004) + .5, 0., 1.); alb = t.rgb * t.rgb * (t.rgb * .3 + .7) * mix(vec3(1.), uTint, fract(vH * 7.3)) * (.84 + .32 * fract(vH * 3.7)); thin = .75; }
   else { float s = vU.x + sin(vU.y * 9. + vU.x * 2.) * .25, f = vnoise(vec2(s * 5., vU.y * 11.)) * .6 + vnoise(vec2(s * 13., vU.y * 26.)) * .4; alb = mix(vec3(.10, .070, .052), vec3(.40, .335, .275), smoothstep(.25, .8, f)); n = normalize(n + vec3(f - .5) * .6); }

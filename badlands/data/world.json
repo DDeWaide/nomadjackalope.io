@@ -321,6 +321,10 @@
   -2046.2,
   870.5
  ],
+ "stage": [
+  -1996.0,
+  924.0
+ ],
  "start": [
   -2539.6,
   -929.5
@@ -334,8 +338,8 @@
  "trail_box": {
   "x0": -2604.0,
   "z0": -994.0,
-  "w": 624,
-  "h": 1929
+  "w": 655,
+  "h": 1964
  },
  "source": "Terrain Tiles (Mapzen, hosted by AWS Open Data), zoom 14 and 11; in the United States built from USGS 3DEP elevation",
  "places": [
@@ -376,10 +380,10 @@
    "yaw": -87.7
   },
   {
-   "name": "The plateau, where the lights will come",
-   "x": -2046.2,
-   "z": 870.5,
-   "yaw": 0.0
+   "name": "The table, where the lights come",
+   "x": -1996.0,
+   "z": 924.0,
+   "yaw": 38.0
   },
   {
    "name": "The open prairie",

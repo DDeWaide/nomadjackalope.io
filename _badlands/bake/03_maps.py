@@ -2,11 +2,9 @@
 Writes into badlands/data:
   height.png   heights of the ground, 8 m grid; red and green hold one 16-bit number, 5 cm steps above 700 m
   far.png      the same for the far land, 64 m grid
-  normal.png   which way the ground faces (red east, green south); blue is a slow random wobble that keeps edges from being ruled lines
   cover.png    red grass, green wash and creek bed (1 in the bed, 0 at the bank), blue juniper
   marks.png    red distance to the plateau's edge (128 on the edge, 4 to the metre, more on the plateau), green distance to the nearest trail (quarter metres), blue how big the nearest wash is
   trail.png    distance to the nearest marked trail on a 1 m grid round the trails, eighths of a metre (the 8 m maps are too coarse for a path a foot wide)
-  horizon.png  how high the land stands on the horizon in 16 directions, a 4 by 4 sheet at 16 m; grey = degrees * 4
   world.json   where everything lies, the trail, the mark, the rules of the ground"""
 import json, math, pathlib, sys
 import numpy as np, cv2
@@ -87,7 +85,10 @@ def dist_to(pts):
         J, K = jj[j0:j1, k0:k1], kk[j0:j1, k0:k1]; ab = b - a; t = np.clip(((J - a[0]) * ab[0] + (K - a[1]) * ab[1]) / max(1e-9, ab @ ab), 0, 1)
         d[j0:j1, k0:k1] = np.minimum(d[j0:j1, k0:k1], np.hypot(J - a[0] - t * ab[0], K - a[1] - t * ab[1]) * C)
     return d
-d_trail = np.minimum(dist_to(tr), dist_to(sp))
+# the mark lies on the table's edge; a few steps on the ground is level. That is the stage for the lights, and the path is drawn on to it
+def rim_dist(): return ndi.distance_transform_edt(plateau) * C
+JJ, KK = np.mgrid[0:Hn, 0:Wn]; nearm = np.hypot(JJ - mk[0], KK - mk[1]) * C; score = cv2.GaussianBlur(slope.astype(np.float32), (0, 0), 1.6) + nearm * .03 + 99 * ((nearm > 95) | (rim_dist() < 20)); st = np.array(np.unravel_index(int(np.argmin(score)), score.shape), float)
+d_trail = np.minimum(np.minimum(dist_to(tr), dist_to(sp)), dist_to(np.array([sp[-1], mk, .35 * mk + .65 * st])))
 # the rim as a distance: metres to the plateau's edge, counted up on the plateau and down outside it. It is measured on a 2 m copy of the ground, so the line is smooth
 js, ks = np.where(plateau); j0, j1 = max(0, js.min() - 12), min(Hn, js.max() + 13); k0, k1 = max(0, ks.min() - 12), min(Wn, ks.max() + 13)
 up = cv2.resize(h[j0:j1, k0:k1], None, fx=4, fy=4, interpolation=cv2.INTER_LINEAR); labu, _ = ndi.label(up >= RIM, structure=np.ones((3, 3)))
@@ -95,23 +96,12 @@ pu = labu == labu[int(round((mk[0] - j0) * 4 + 1.5)), int(round((mk[1] - k0) * 4
 sdu = np.where(pu, ndi.distance_transform_edt(pu) - .5, .5 - ndi.distance_transform_edt(~pu)) * (C / 4)
 sd = np.full(h.shape, -40.0); sd[j0:j1, k0:k1] = sdu.reshape(j1 - j0, 4, k1 - k0, 4)[:, 1:3, :, 1:3].mean(axis=(1, 3)); rim = np.abs(sd) < 6
 wob = cv2.GaussianBlur(rng.standard_normal(h.shape), (0, 0), 1.2); wob = np.clip(.5 + .22 * wob / wob.std(), 0, 1)
+# the table keeps its sod right up to the edge, as tables do here: it is what has held them up
+turf = smooth(sd, 1, 8) * smooth(slope, 30, 17) * (.66 + .30 * smooth(patch, -.9, .5)); grass = np.maximum(grass, turf * (1 - .5 * juniper))
 grass *= (1 - .9 * smooth(d_trail, 2.0, .6)); juniper *= smooth(d_trail, 3, 9)
 
-# ---- the horizon in 16 directions (for the long shadows): steps grow with distance
-steps = [8 * i for i in range(1, 26)] + [200 + 16 * i for i in range(1, 26)] + [600 + 32 * i for i in range(1, 29)] + [1496 + 64 * i for i in range(1, 40)]
-hf = h.astype(np.float32); sheets = []
-for k in range(16):
-    az = math.radians(k * 22.5); di, dj = math.sin(az), -math.cos(az); t = np.full(h.shape, -1.0, np.float32)
-    for s in steps:
-        M = np.float32([[1, 0, -di * s / C], [0, 1, -dj * s / C]])            # value at (j, i) = height s metres away toward the azimuth
-        sh = cv2.warpAffine(hf, M, (Wn, Hn), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-        np.maximum(t, (sh - hf) / s, out=t)
-    ang = np.degrees(np.arctan(np.clip(t, 0, None))); sheets.append(cv2.resize(ang, (Wn // 2, Hn // 2), interpolation=cv2.INTER_AREA))
-sheet = np.vstack([np.hstack(sheets[4 * q:4 * q + 4]) for q in range(4)])
-Image.fromarray(np.clip(np.round(sheet * 4), 0, 255).astype(np.uint8)).save(OUT / 'horizon.png', optimize=False)
-
 # ---- the trails again, finely: metres to the nearest one on a 1 m grid round them
-tw = np.array([[e - (g['e0'] + Wn * C / 2), -(n - (g['n1'] - Hn * C / 2))] for e, n in list(r['trail']) + list(r['spine']) + [r['mark']]])      # x east, z south
+tw = np.array([[e - (g['e0'] + Wn * C / 2), -(n - (g['n1'] - Hn * C / 2))] for e, n in list(r['trail']) + list(r['spine']) + [r['mark']]] + [[(.35 * mk[1] + .65 * st[1] + .5) * C - Wn * C / 2, (.35 * mk[0] + .65 * st[0] + .5) * C - Hn * C / 2]])     # it ends short of the level ground, so that keeps its grass      # x east, z south
 tb = dict(x0=float(np.floor(tw[:, 0].min()) - 64), z0=float(np.floor(tw[:, 1].min()) - 64)); tb['w'] = int(np.ceil(tw[:, 0].max()) + 64 - tb['x0']); tb['h'] = int(np.ceil(tw[:, 1].max()) + 64 - tb['z0'])
 td = np.full((tb['h'], tb['w']), 99.0); ZZ, XX = np.mgrid[0:tb['h'], 0:tb['w']].astype(np.float64); XX += tb['x0'] + .5; ZZ += tb['z0'] + .5
 for a, b in zip(tw[:-1], tw[1:]):
@@ -121,7 +111,6 @@ Image.fromarray(np.clip(np.round(td * 8), 0, 255).astype(np.uint8)).save(OUT / '
 
 # ---- write
 pack16(h, OUT / 'height.png'); pack16(far, OUT / 'far.png')
-rgb(OUT / 'normal.png', nrm[..., 0] * 127 + 128, nrm[..., 2] * 127 + 128, wob * 255)
 rgb(OUT / 'cover.png', grass * 255, wash * 255, juniper * 255)
 rgb(OUT / 'marks.png', 128 + sd * 4, np.clip(d_trail * 4, 0, 255), size * 255)
 ec, nc = g['e0'] + Wn * C / 2, g['n1'] - Hn * C / 2
@@ -130,7 +119,7 @@ def hat(p): j, k = cellf(*p); return float(h[int(round(j)), int(round(k))])
 lon, lat = __import__('pyproj').Transformer.from_crs(26913, 4326, always_xy=True).transform(ec, nc)
 world = dict(cell=C, w=Wn, h=Hn, base=BASE, step=STEP, far_cell=g['far_cell'], far_w=g['far_w'], far_h=g['far_h'], min=g['min'], max=g['max'],
              east=ec, north=nc, lat=round(lat, 4), lon=round(lon, 4), rim=round(RIM, 2), rim_ft=RIM_FT, climb=CLIMB, lift=LIFT,
-             trail=[w(*p) for p in r['trail']], spine=[w(*p) for p in r['spine']], mark=w(*r['mark']), start=w(*r['trail'][0]),
+             trail=[w(*p) for p in r['trail']], spine=[w(*p) for p in r['spine']], mark=w(*r['mark']), stage=[round((st[1] + .5) * C - Wn * C / 2, 1), round((st[0] + .5) * C - Hn * C / 2, 1)], start=w(*r['trail'][0]),
              heights=dict(start=round(hat(r['trail'][0]), 1), trail_top=round(hat(r['trail'][-1]), 1), mark=round(hat(r['mark']), 1)),
              plateau_km2=round(float(plateau.sum() * C * C / 1e6), 2), trail_box=tb, source=g['source'])
 (OUT / 'world.json').write_text(json.dumps(world, indent=1))

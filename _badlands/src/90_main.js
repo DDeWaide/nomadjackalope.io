@@ -44,7 +44,7 @@ BL.commands = dt => { const h = inp.hit;
   if (h.pause) { sky.paused = !sky.paused; BL.say((sky.paused ? 'Time stands still: ' : 'Time runs again: ') + BL.clock(), 3); }
   if (h.size) { const ids = Object.keys(SIZES); BL.setSize(ids[(ids.indexOf(me.size) + 1) % ids.length]); BL.say(SIZES[me.size].name, 3.5); }
   if (h.place) BL.goPlace(h.place - 1); if (h.next) BL.goPlace(me.place + 1);
-  if (h.nums) meter.on = !meter.on; if (h.rec && (meter.on || !BL.xr) && !meter.rec) BL.record();
+  if (h.nums) meter.on = !meter.on; if (h.rec && meter.on && !meter.rec) BL.record();
   if (h.music && BL.music) BL.music(); if (h.comfort) { me.comfort = !me.comfort; try { localStorage.setItem('bl:comfort', me.comfort ? '1' : '0'); } catch (e) { } BL.say(me.comfort ? 'Blinders while running: on' : 'Blinders while running: off', 3); }
 };
 /* where you were is kept, so the next visit goes on from there */

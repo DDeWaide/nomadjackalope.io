@@ -5,7 +5,7 @@ uniform sampler2D tDomeA, tDomeB; uniform float uDomeMix; uniform highp sampler3
 vec2 domeUV(vec3 d){ d /= abs(d.x) + abs(d.y) + abs(d.z); return vec2(d.x + d.z, d.x - d.z) * .5 + .5; }
 vec4 cloudAt(vec3 d){ vec2 u = domeUV(vec3(d.x, max(d.y, .0004), d.z)); return mix(textureLod(tDomeA, u, 0.), textureLod(tDomeB, u, 0.), uDomeMix); }
 vec3 withClouds(vec3 c, vec3 d){ if (d.y <= 0.) return c; vec2 q = d.xz / (d.y + .10); mat2 r = mat2(.82, -.57, .57, .82); vec2 s = r * q * vec2(.10, .032) + uWind * .006; float a = textureLod(tPuff, vec3(s, uCirrus.z), 0.).r, b = textureLod(tPuff, vec3(s * 3.1 + a * .12, uCirrus.z + .31), 0.).g, k = textureLod(tPuff, vec3(q * .021 + uWind * .002, .77), 0.).r, w = smoothstep(uCirrus.x, uCirrus.x + .30, a * .62 + b * .20 + k * .34) * smoothstep(.0, .22, d.y) * uCirrus.y;
-  c = mix(c, uCirrusC * (.7 + .6 * b), w); vec4 l = cloudAt(d); return c * l.a + l.rgb; }`;
+  c = mix(c, uCirrusC * (.7 + .6 * b), w); vec4 l = mix(vec4(0., 0., 0., 1.), cloudAt(d), smoothstep(.006, .045, d.y)); return c * l.a + l.rgb; }`;
 const puffs = BL.puffs = { tile: 0, wind: [0, 0], live: false };
 BL.initClouds = async () => {
   const T = BL.tier, N = T.puff, gl = BL.gl, P = +BL.q.get('dome') || T.dome; puffs.n = P;

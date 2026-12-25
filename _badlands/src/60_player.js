@@ -2,7 +2,7 @@
 const M4 = THREE.Matrix4, Q4 = THREE.Quaternion, UPY = new V3(0, 1, 0);
 /* eye: how high the eyes are carried. tall: on the hind legs. v: creeping, loping, running, in metres a second */
 const SIZES = { hare: { eye: .30, tall: .62, v: [1.6, 6, 12], name: 'A jackalope: eyes a foot above the ground' }, person: { eye: 1.7, tall: 1.7, v: [1.6, 5, 11], name: 'On two legs, as tall as a person' }, giant: { eye: 70, tall: 200, v: [45, 140, 340], name: 'High over the land' } };
-const me = BL.me = { x: 0, z: 0, y: 0, yaw: 0, size: 'hare', S: .19, vx: 0, vz: 0, speed: 0, blocked: 0, onTrail: false, steep: 0, place: 0, walked: 0, veil: 0, tunnel: 0, comfort: true };
+const me = BL.me = { x: 0, z: 0, y: 0, yaw: 0, size: 'hare', S: .19, vx: 0, vz: 0, speed: 0, blocked: 0, onTrail: false, steep: 0, place: 0, walked: 0, veil: 0, tunnel: 0, comfort: true, up: 0, white: 0 };
 const head = BL.head = { p: new V3(0, 1.6, 0), q: new Q4(), last: new V3(0, 1.6, 0), yaw: 0, H: 1.6, body: 0 };      /* the head in the player's own room, in metres, as the seat sees it */
 const seat = { o: new V3(), yaw: 0, ready: false }, xrToRig = new M4(), flat = BL.flat = { yaw: 0, pitch: -.04 };
 const rig = BL.rig = new THREE.Group(), cam = BL.cam = new THREE.PerspectiveCamera(72, 1.6, .02, 30000); rig.add(cam); rig.matrixAutoUpdate = false;
@@ -13,9 +13,9 @@ const yawOf = q => { _a.set(0, 0, -1).applyQuaternion(q); return Math.atan2(-_a.
 try { me.comfort = localStorage.getItem('bl:comfort') !== '0'; } catch (e) { }
 
 /* a shell close round the head: darkness between two places, blinders while the ground rushes by */
-const shell = new THREE.Mesh(new THREE.SphereGeometry(.16, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, uniforms: { uV: { value: 0 }, uB: { value: 0 } },
+const shell = new THREE.Mesh(new THREE.SphereGeometry(.16, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, uniforms: { uV: { value: 0 }, uB: { value: 0 }, uW: { value: 0 } },
   vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: 'precision highp float; varying vec3 vD; uniform float uV, uB; void main(){ float c = -normalize(vD).z, e = 1. - smoothstep(.50, .80, c); gl_FragColor = vec4(0., 0., 0., max(uV, e * uB)); }' }));
+  fragmentShader: 'precision highp float; varying vec3 vD; uniform float uV, uB, uW; void main(){ float c = -normalize(vD).z, e = 1. - smoothstep(.50, .80, c); gl_FragColor = vec4(vec3(1., .96, .88) * step(.001, uW), max(uW, max(uV, e * uB))); }' }));
 shell.renderOrder = 2000; shell.frustumCulled = false; shell.visible = false; rig.add(shell);
 
 BL.setSize = (id, now) => { if (!SIZES[id]) return; me.size = id; if (now) me.S = SIZES[id].eye / head.H; try { if (!BL.q.get('fresh')) localStorage.setItem('bl:size', id); } catch (e) { } };
@@ -27,17 +27,11 @@ BL.goPlace = i => { const P = W.places, n = P.length; me.place = ((i % n) + n) %
 BL.recentre = (p, q) => { const y = yawOf(q); seat.yaw = y; seat.o.set(p.x, 0, p.z); _q.setFromAxisAngle(UPY, y); _m.compose(seat.o, _q, _s.set(1, 1, 1)); xrToRig.copy(_m).invert(); head.H = clamp(p.y > .5 ? p.y : 1.6, 1.0, 2.0); seat.ready = true; head.last.set(0, p.y, 0); head.body = 0; me.S = SIZES[me.size].eye / head.H; };
 BL.unseat = () => { seat.ready = false; }; BL.seated = () => seat.ready;
 
-/* one small step, by the rules: steeper ground than W.climb is not climbed, only come down or crossed level; a trail always goes through */
+/* one small step. Nothing stops a jackalope, but the steeper the ground, the slower it goes: on a wall it is a scramble, hand over hand. A trail always goes easily */
 function tryStep(dx, dz) {
-  let nx = clamp(me.x + dx, -W.hx + EDGE, W.hx - EDGE), nz = clamp(me.z + dz, -W.hz + EDGE, W.hz - EDGE);
-  if (me.size === 'giant' || BL.ghost) { me.x = nx; me.z = nz; return true; }
-  const o = W.spot(nx, nz, 1, _o); me.onTrail = o.trail < W.trailWide;
-  if (!me.onTrail) { const st = W.steep(nx, nz, _g); me.steep = st;
-    if (st > W.climb) { const h0 = W.ground(me.x, me.z, 1);
-      if (o.h > h0 + .002) {                                         /* uphill: slide along the hillside instead, if that does not climb either */
-        const gl = Math.hypot(_g.gx, _g.gz) || 1, tx = -_g.gz / gl, tz = _g.gx / gl, d = dx * tx + dz * tz; nx = clamp(me.x + tx * d, -W.hx + EDGE, W.hx - EDGE); nz = clamp(me.z + tz * d, -W.hz + EDGE, W.hz - EDGE);
-        if (Math.abs(d) < 1e-4 || (W.ground(nx, nz, 1) > h0 + .002 && W.steep(nx, nz) > W.climb)) { if (me.blocked <= 0) BL.buzz && BL.buzz(.25, 30); me.blocked = .3; return false; } } } }
-  me.walked += Math.hypot(nx - me.x, nz - me.z); me.x = nx; me.z = nz; return true;
+  const l = Math.hypot(dx, dz); let k = 1; if (l < 1e-7) return true;
+  if (me.size !== 'giant' && !BL.ghost) { const o = W.spot(me.x, me.z, 1, _o); me.onTrail = o.trail < W.trailWide; const g = (W.ground(me.x + dx / l * .8, me.z + dz / l * .8, 1) - o.h) / .8, a = Math.atan(g) / DEG; me.steep = a; if (!me.onTrail) k = a > 15 ? Math.max(.045, Math.exp((15 - a) / 19)) : a < -25 ? Math.max(.22, Math.exp((a + 25) / 34)) : 1; if (a > 42 && !me.onTrail) { me.scramble = (me.scramble || 0) + l * k * g; if ((me.dug = (me.dug || 0) + l * k * g) > .35) { me.dug = 0; BL.buzz && BL.buzz(.22, 26); BL.scuff && BL.scuff(.9); } } else if (a < 20) me.scramble = Math.max(0, (me.scramble || 0) - l * .3); }
+  const nx = clamp(me.x + dx * k, -W.hx + EDGE, W.hx - EDGE), nz = clamp(me.z + dz * k, -W.hz + EDGE, W.hz - EDGE); me.slow = k; me.walked += Math.hypot(nx - me.x, nz - me.z); me.x = nx; me.z = nz; return true;
 }
 
 BL.tryStep = tryStep;
@@ -66,11 +60,11 @@ BL.playerStep = (dt, xrHead) => {
   if (BL.jumped || dt <= 0) { me.y = g; BL.jumped = false; } else me.y += (g - me.y) * (1 - Math.exp(-dt * (g > me.y ? 14 : 5) * (S > 6 ? .25 : 1)));
   me.y = Math.max(me.y, W.ground(me.x, me.z, 2) + Math.min(.11, .4 * sz.eye) - eyeH);
   /* the room is set into the world so that the head stands over that spot */
-  { const c = Math.cos(me.yaw), s = Math.sin(me.yaw), hx = head.p.x * S, hz = head.p.z * S; rig.position.set(me.x - (hx * c + hz * s), me.y, me.z - (-hx * s + hz * c)); rig.quaternion.setFromAxisAngle(UPY, me.yaw); rig.updateMatrix(); rig.matrixWorld.copy(rig.matrix); rig.matrixWorldNeedsUpdate = true; }
-  eyeP.set(me.x, me.y + eyeH, me.z);
+  { const c = Math.cos(me.yaw), s = Math.sin(me.yaw), hx = head.p.x * S, hz = head.p.z * S; rig.position.set(me.x - (hx * c + hz * s), me.y + me.up, me.z - (-hx * s + hz * c)); rig.quaternion.setFromAxisAngle(UPY, me.yaw); rig.updateMatrix(); rig.matrixWorld.copy(rig.matrix); rig.matrixWorldNeedsUpdate = true; }
+  eyeP.set(me.x, me.y + me.up + eyeH, me.z);
   /* the shell: dark between two places, blinders while the ground rushes by */
   me.veil = Math.max(0, me.veil - dt * 1.6); const fast = me.comfort && BL.xr && me.size !== 'giant' ? clamp((me.speed / S - 9) / 40) * .85 : 0; me.tunnel += (fast - me.tunnel) * (dt > 0 ? 1 - Math.exp(-dt * 5) : 1);
-  const u = shell.material.uniforms; u.uV.value = Math.min(1, me.veil * 1.4); u.uB.value = me.tunnel; shell.visible = u.uV.value > .004 || me.tunnel > .02; shell.position.copy(head.p).multiplyScalar(S); shell.quaternion.copy(head.q); shell.scale.setScalar(S);
+  const u = shell.material.uniforms; u.uV.value = Math.min(1, me.veil * 1.4); u.uB.value = me.tunnel; u.uW.value = me.white; shell.visible = u.uV.value > .004 || me.tunnel > .02 || me.white > .001; shell.position.copy(head.p).multiplyScalar(S); shell.quaternion.copy(head.q); shell.scale.setScalar(S);
   { let d = head.yaw - head.body; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > .6) head.body += (d - Math.sign(d) * .6) * (dt > 0 ? 1 - Math.exp(-dt * 6) : 1); }
   { const n = clamp(.1 * S, .012, 2); if (Math.abs(cam.near - n) > n * .12) { cam.near = n; cam.updateProjectionMatrix(); } }
 };
@@ -81,8 +75,8 @@ BL.eyes = () => { const S = me.S, r = BL.renderer;
 
 /* ---------- keys, mouse, fingers, and the two controllers ---------- */
 const keys = {}, was = [{}, {}]; let dragging = false, touchN = 0, tLast = null;
-const KEYHIT = { KeyQ: 'turnL', KeyE: 'turnR', KeyP: 'pause', KeyG: 'size', KeyN: 'nums', KeyR: 'rec', KeyM: 'music', KeyB: 'next', KeyV: 'comfort', KeyH: 'help' };
-addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; keys[e.code] = true; if (KEYHIT[e.code]) inp.hit[KEYHIT[e.code]] = true; if (/^Digit[1-9]$/.test(e.code)) inp.hit.place = +e.code.slice(5); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
+const KEYHIT = { KeyQ: 'turnL', KeyE: 'turnR', KeyP: 'pause', KeyG: 'size', KeyN: 'nums', KeyR: 'rec', KeyM: 'music', KeyB: 'next', KeyV: 'comfort', KeyH: 'help', KeyL: 'book' };
+addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; keys[e.code] = true; if (KEYHIT[e.code]) inp.hit[KEYHIT[e.code]] = true; if (BL.book && BL.book.open && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) { inp.hit[e.code === 'ArrowRight' ? 'pageR' : 'pageL'] = true; keys[e.code] = false; } if (/^Digit[1-9]$/.test(e.code)) inp.hit.place = +e.code.slice(5); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 BL.bindLook = cv => {
   cv.addEventListener('mousedown', () => { dragging = true; }); addEventListener('mouseup', () => { dragging = false; });
@@ -99,7 +93,7 @@ BL.input = () => {
   const s = BL.xr; if (!s) return;
   for (const src of s.inputSources) { const gp = src.gamepad; if (!gp || src.targetRayMode !== 'tracked-pointer') continue; const right = src.handedness !== 'left', w = was[right ? 1 : 0];
     const ax = gp.axes.length > 3 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0] || 0, gp.axes[1] || 0], b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), hit = i => { const d = b(i), h = d && !w[i]; w[i] = d; return h; };
-    if (!right) { inp.mx = dead(ax[0]); inp.mz = dead(ax[1]); if (hit(3)) inp.hit.nums = true; if (hit(4)) inp.hit.pause = true; if (hit(5)) inp.hit.size = true; if (hit(0)) inp.hit.rec = true; if (b(1)) inp.slow = true; }
+    if (!right) { inp.mx = dead(ax[0]); inp.mz = dead(ax[1]); if (BL.book && BL.book.open) { if (Math.abs(ax[0]) > .6) { if (!w.leaf) { inp.hit[ax[0] > 0 ? 'pageR' : 'pageL'] = true; w.leaf = true; } } else if (Math.abs(ax[0]) < .3) w.leaf = false; inp.mx = inp.mz = 0; } if (hit(3)) inp.hit.nums = true; if (hit(4)) inp.hit.pause = true; if (hit(5)) inp.hit.size = true; if (hit(0)) inp.hit.rec = true; if (b(1)) inp.slow = true; }
     else { const x = ax[0], y = ax[1]; if (Math.abs(x) > .65 && Math.abs(x) > Math.abs(y)) { if (!w.turned) { inp.hit[x < 0 ? 'turnL' : 'turnR'] = true; w.turned = true; BL.buzz(.2, 14); } } else if (Math.abs(x) < .3) w.turned = false;
       inp.time = Math.abs(y) > .35 && Math.abs(y) > Math.abs(x) ? -dead(y) : 0; if (b(0)) inp.run = true; if (b(4)) inp.stand = true; if (hit(5)) inp.hit.next = true; if (hit(3)) inp.hit.music = true; }
   }

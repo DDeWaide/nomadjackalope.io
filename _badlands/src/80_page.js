@@ -4,10 +4,12 @@
   const touch = 'ontouchstart' in window && !/Windows|Macintosh|X11/i.test(navigator.userAgent), lock = () => { vr.disabled = going || !BL.ready; look.disabled = !BL.ready; };
   /* the music starts with the first press of a button, as browsers ask, and M (or the right stick pressed) turns it off and on */
   /* The piece is a round. The file holds half a second before it and after it, so the loop can be cut exactly and no gap is heard */
-  BL.tune = async () => { if (!MUS.music) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    if (!actx) { actx = new AC(); vol = actx.createGain(); vol.gain.value = 0; vol.connect(actx.destination); } if (actx.state === 'suspended') actx.resume().catch(() => { });
-    if (!srcN && !busy && tuneOn) { busy = true; try { const buf = await actx.decodeAudioData(await (await fetch(MUS.music)).arrayBuffer()), s = actx.createBufferSource(), lead = +MUS.lead; s.buffer = buf; s.loop = true; s.loopStart = lead; s.loopEnd = lead + (+MUS.loop); s.connect(vol); s.start(0, lead); srcN = s; } catch (e) { console.warn('music', e); } busy = false; }
-    vol.gain.setTargetAtTime(tuneOn ? .85 : 0, actx.currentTime, .5); };
+  BL.tune = async () => { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    if (!actx) { actx = new AC(); vol = actx.createGain(); vol.gain.value = 0; vol.connect(actx.destination); } if (actx.state === 'suspended') actx.resume().catch(() => { }); BL.wakeEar && BL.wakeEar(actx);
+    if (!srcN && !busy && tuneOn && MUS.music) { busy = true; try { const buf = await actx.decodeAudioData(await (await fetch(MUS.music)).arrayBuffer()), s = actx.createBufferSource(), lead = +MUS.lead; s.buffer = buf; s.loop = true; s.loopStart = lead; s.loopEnd = lead + (+MUS.loop); s.connect(vol); s.start(0, lead); srcN = s; } catch (e) { console.warn('music', e); } busy = false; }
+    BL.tuneLevel(); };
+  /* it steps back while the visitors sing */
+  BL.tuneLevel = () => { if (vol) vol.gain.setTargetAtTime(tuneOn ? .85 * (1 - (BL.hushed || 0)) : 0, actx.currentTime, 1.2); }; setInterval(() => BL.tuneLevel(), 700);
   BL.music = () => { tuneOn = !tuneOn; try { localStorage.setItem('bl:music', tuneOn ? '1' : '0'); } catch (e) { } if (MUS.music) { BL.tune(); BL.say(tuneOn ? 'Music on' : 'Music off', 2.5); } else BL.say('This build has no music yet', 3); };
   const go = async () => { bad = ''; going = true; lock(); BL.tune(); try { await BL.enter(); } catch (e) { bad = 'The headset did not start: ' + (e && e.message || e); console.error(e); } going = false; BL.pageStep(); };
   vr.onclick = go;

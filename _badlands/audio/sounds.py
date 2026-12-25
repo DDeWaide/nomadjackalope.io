@@ -1,0 +1,98 @@
+"""Every sound but the music: the place itself, and the visitors.   python3 _badlands/audio/sounds.py VSCO_DIR ESC_DIR
+Nothing is synthesized. The place is made of field recordings, each given to the public domain (CC0) by the person who made it; the visitors sing with the same
+recorded harp, strings and flute as the music (see music.py for VSCO_DIR). ESC_DIR is a clone of github.com/karolpiczak/ESC-50: of its clips only those are used
+that its LICENSE file marks CC0. Writes badlands/audio/*.mp3 and sounds.json, which also says who recorded what."""
+import json, os, pathlib, subprocess, sys
+import numpy as np
+from scipy.io import wavfile
+from scipy import signal
+sys.path.insert(0, str(pathlib.Path(__file__).parent)); from music import Player, midi, gain, SR
+OUT = pathlib.Path(__file__).resolve().parents[2] / 'badlands' / 'audio'; LIST = {}; NOTE = 1.45
+def band(x, lo=None, hi=None, n=2):
+    if lo: b, a = signal.butter(n, lo / (SR / 2), 'high'); x = signal.lfilter(b, a, x, axis=0)
+    if hi: b, a = signal.butter(n, hi / (SR / 2)); x = signal.lfilter(b, a, x, axis=0)
+    return x
+class Tape:
+    def __init__(s, secs): s.n = int(secs * SR); s.dry = np.zeros((s.n, 2)); s.wet = np.zeros((s.n, 2))
+    def put(s, x, at, db=0., pan=0., wet=.5):
+        a = (pan + 1) * np.pi / 4; x = x * np.array([np.cos(a), np.sin(a)]) * 1.414 * gain(db); i = int(at * SR)
+        if i < 0: x = x[-i:]; i = 0
+        m = min(len(x), s.n - i)
+        if m > 0: s.dry[i:i + m] += x[:m] * (1 - wet * .5); s.wet[i:i + m] += x[:m] * wet
+    def mix(s, hall=5.5, hi=4200, amount=1.):
+        r = np.random.default_rng(4); n = int(hall * 1.4 * SR); t = np.arange(n) / SR; h = r.standard_normal((n, 2)) * np.exp(-6.9 * t / hall)[:, None]; h[:int(.02 * SR)] = 0; h = band(h, 140, hi); h /= np.sqrt((h ** 2).sum(0)).mean()
+        return s.dry + signal.fftconvolve(s.wet, h, axes=0)[:s.n] * .9 * amount
+def out(name, y, db=-20., loop=None, kbps=80, who=None, mono=False, lead=.5):
+    """loop: seconds of crossfade; the file then holds a bit before and after the round, so that it can be cut without a gap"""
+    if y.ndim == 1: y = np.stack([y, y], 1)
+    e = {}
+    if loop:
+        F = int(loop * SR); L = len(y) - F; k = np.sin(np.linspace(0, np.pi / 2, F))[:, None]; z = y[:L].copy(); z[:F] = y[:F] * k + y[L:L + F] * k[::-1]; q = int(lead * SR); y = np.concatenate([z[-q:], z, z[:q]]); e = dict(lead=lead, loop=round(L / SR, 6))
+    y = y * gain(db) / (np.sqrt((y ** 2).mean()) + 1e-9); p = np.abs(y).max()
+    if p > .8: y = np.tanh(y / p * 1.3) / np.tanh(1.3) * .8
+    if mono: y = y.mean(1)
+    w = OUT / (name + '.wav'); wavfile.write(w, SR, (y * 32767).astype(np.int16)); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(w), '-codec:a', 'libmp3lame', '-b:a', f'{kbps}k', str(OUT / (name + '.mp3'))], check=True); w.unlink(); LIST[name] = dict(e, who=who or 'VS Chamber Orchestra: Community Edition (CC0)')
+def swell(P, n, secs, back=.55, **k):
+    """a note that comes out of its own echo: first the recording backwards, then forwards"""
+    x = P.play(n, secs=secs, fade_in=.02, fade_out=secs * .5, **k)
+    r = x[:int(back * SR)][::-1] * (np.linspace(0, 1, len(x[:int(back * SR)])) ** 2.2)[:, None]; return np.concatenate([r, x]), back
+
+def visitors(V):
+    harp = Player(V + '/Strings/Harp/KSHarp_*.wav', r'KSHarp_([A-G])(\d)_', 4); cello = Player(V + '/Strings/Cello Section/susvib/susvib_*_v1_1.wav', r'susvib_([A-G])(\d)_', 3); viola = Player(V + '/Strings/Viola Section/susvib/ViolaEns_susvib_*_v1_1.wav', r'susvib_([A-G])(\d)_', 3); flute = Player(V + '/Woodwinds/Flute/expvib/LDFlute_expvib_*_v1_1.wav', r'expvib_([A-G])(\d)_', 3)
+    def deep(P, n, secs, k=2., **a): x = P.play(n, secs=secs / k, **a); i = np.arange(int(len(x) * k) - 2) / k; j = i.astype(int); f = (i - j)[:, None]; return x[j] * (1 - f) + x[np.minimum(j + 1, len(x) - 1)] * f          # the tape at half speed
+    # the hum: cellos at half speed, so low that it is felt, with a breath of violas far above
+    T = Tape(24); r = np.random.default_rng(2)
+    for k in range(5): T.put(deep(cello, 'D2', 9.6, start=.4, fade_in=1.6, fade_out=1.8), k * 4.6 - 1, -3, -.3, .5); T.put(deep(cello, 'A2', 9.2, start=.5, fade_in=1.8, fade_out=1.8), k * 4.6 + 1.3, -8, .4, .6); T.put(viola.play('E4', start=.6, secs=5.6, fade_in=2, fade_out=2.4), k * 4.6 + .6, -19, .1, .9)
+    y = T.mix(7, 2600); out('hum', y[int(2 * SR):int(21 * SR)], -19, loop=3.5, kbps=96)
+    # five notes, the fourth one strange; the same five as they ought to be; and what they make of it
+    def five(T, ns, t0, db=0.):
+        for i, n in enumerate(ns):
+            ln = 2.3 if i < 4 else 4.6; x, b = swell(cello, midi(n), ln, start=.12); T.put(x, t0 + i * NOTE - b, -1 + db, -.15, .75); x, b = swell(viola, midi(n) + 12, ln, start=.12); T.put(x, t0 + i * NOTE - b, -9 + db, .3, .85); x, b = swell(harp, midi(n) - 12, 3.2); T.put(x, t0 + i * NOTE - b, -5 + db, .0, .7); T.put(harp.play(midi(n) + 24, fade_out=1.5), t0 + i * NOTE + .03, -17 + db, .4, .95)
+    T = Tape(15); five(T, ['F#3', 'E3', 'D3', 'A#2', 'A2'], .3); out('call', T.mix(6.5), -18, kbps=96)
+    T = Tape(12)
+    for i, n in enumerate(['F#5', 'E5', 'D5', 'B4', 'A4']): T.put(flute.play(n, start=.10, secs=1.75 if i < 4 else 3.6, fade_in=.10, fade_out=.5 if i < 4 else 1.6), .3 + i * NOTE, 0, 0, .5); T.put(harp.play(midi(n) - 12, fade_out=1.5), .3 + i * NOTE, -11, .2, .6)
+    out('answer', T.mix(3.4, 5000), -20, kbps=80)
+    T = Tape(26); five(T, ['F#3', 'E3', 'D3', 'B2', 'A2'], .3); run = [38, 45, 50, 54, 57, 62, 66, 69, 74, 78, 81, 86, 90, 93, 98]
+    for i, n in enumerate(run): T.put(harp.play(n, fade_out=2.5), 7.6 + i * .17, -4 - i * .25, (i / 7 - 1) * .6, .6)
+    for n, db, p, P in (('D2', 0, -.3, cello), ('A2', -2, .2, cello), ('D3', -3, -.1, cello), ('F#3', -3, .4, viola), ('A3', -4, -.4, viola), ('D4', -5, .2, viola), ('F#4', -7, 0, viola)):
+        for k in range(3): T.put(P.play(n, start=.2, secs=6.6, fade_in=1.2, fade_out=2.6), 7.7 + k * 3.7, db - k * 2.5, p, .65)
+    T.put(flute.play('A5', start=.3, secs=5.5, fade_in=.8, fade_out=2), 9.2, -9, 0, .8); T.put(flute.play('F#5', start=.3, secs=5.5, fade_in=.8, fade_out=2), 12.6, -9, .2, .8); T.put(deep(cello, 'D2', 12, start=.3, fade_in=1.4, fade_out=2.5), 7.6, 0, 0, .5); out('chord', T.mix(6.5, 5200), -17.5, kbps=112)
+    # borne up: harp notes backwards, each a little higher, over violas that hold still
+    T = Tape(42); sc = [50, 54, 57, 59, 62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86, 88, 90, 93]
+    for i in range(62): x = harp.play(sc[int(min(i, 40) / 40 * 11) + int(r.integers(0, 6))], secs=2.2, fade_out=.8); T.put(x[::-1] * (np.linspace(0, 1, len(x)) ** 1.5)[:, None] if i % 2 else x, 1 + i * .56 + r.uniform(-.08, .08), -13 + r.uniform(-3, 1) - 6 * max(0, i - 48) / 14, r.uniform(-.7, .7), .9)
+    for k in range(7): T.put(viola.play(['D4', 'F#4', 'A4', 'F#4', 'E4', 'F#4', 'D4'][k], start=.4, secs=6.8, fade_in=2.4, fade_out=2.8), k * 5.0, -11, .25 * (-1) ** k, .8); T.put(cello.play(['D3', 'D3', 'G2', 'G2', 'A2', 'B2', 'D3'][k], start=.4, secs=6.8, fade_in=2.2, fade_out=2.8), k * 5.0 + .4, -8, -.2, .7)
+    out('rise', T.mix(6), -21, kbps=96)
+    # they go: everything drawn backwards into one point, and the lowest strings of the harp when it closes
+    T = Tape(22)
+    for i, n in enumerate([38, 45, 50, 54, 57, 62, 66, 69, 74]): P = cello if n < 55 else viola; x = P.play(n, start=.1, secs=5.4, fade_in=.01, fade_out=.3)[::-1]; T.put(x * (np.linspace(0, 1, len(x)) ** 2.4)[:, None], 9.3 - len(x) / SR, -2 - i * .3, (i / 4 - 1) * .6, .5)
+    for i in range(26): x = harp.play(sc[i % 18] + 12 * (i // 18), secs=.9, fade_out=.3); T.put(x[::-1], 5.4 + 3.6 * (i / 26) ** .7, -12, (-1) ** i * .5, .8)
+    T.put(deep(harp, 'E1', 9, fade_out=3), 9.3, 3, 0, .6); T.put(deep(cello, 'D2', 9, start=.0, fade_in=.02, fade_out=3), 9.3, 0, 0, .7); T.put(harp.play('D2'), 9.3, 0, 0, .7); out('go', T.mix(7, 4000), -19, kbps=112)
+    T = Tape(4); T.put(flute.play('A5', start=.4, secs=2.2, fade_in=.7, fade_out=1.2), .1, -6, 0, .7); x, b = swell(harp, 'A5', 2.4, back=.8); T.put(x, .1, 0, 0, .8); out('orb', T.mix(3.5, 6000), -23, kbps=64, mono=True)
+
+def place(E):
+    lic = (pathlib.Path(E) / 'LICENSE').read_text(); import re
+    def clip(n):
+        m = re.search(r'\[' + n + r'\.ogg\]:\s+clip derived from (.*?) \((http\S+?)\) by (.*?) \[CC0\]', lic); assert m, n + ' is not marked CC0'; f = next((pathlib.Path(E) / 'audio').glob(n + '-*.wav')); sr, x = wavfile.read(f); assert sr == SR; return x.astype(np.float64) / 32768, f'{m.group(1)} by {m.group(3)} (freesound.org, CC0)'
+    def join(ns, F=.5):
+        y, who = clip(ns[0])
+        for n in ns[1:]: x, w = clip(n); f = int(F * SR); k = np.sin(np.linspace(0, np.pi / 2, f)); y = np.concatenate([y[:-f], y[-f:] * k[::-1] + x[:f] * k, x[f:]])
+        return y, who
+    def wide(y, d=.013): k = int(d * SR); a = np.roll(y, k) * .5 + y * .7; b = np.roll(y, -int(k * 1.7)) * .5 + y * .7; return np.stack([a, b], 1)          # one microphone made two, a little apart
+    def fade(y, a=.01, b=.2): n, m = int(a * SR), int(b * SR); k = np.ones(len(y)); k[:n] = np.linspace(0, 1, n); k[-m:] *= np.linspace(1, 0, m); return y * (k if y.ndim == 1 else k[:, None])
+    cut = lambda y, a, b: y[int(a * SR):int(b * SR)]; slow = lambda y, r: np.interp(np.arange(int(len(y) / r)) * r, np.arange(len(y)), y)
+    y, w = join(['3-117504-A', '3-117504-B']); out('wind', wide(band(y, 60)), -22, loop=1.6, who=w); y, w = join(['5-179496-A', '5-179496-B']); out('gust', wide(band(y, 90)), -22, loop=1.6, who=w)
+    y, w = clip('3-129678-A'); out('crickets', wide(band(y, 1800)), -26, loop=1.2, who=w); y, w = clip('5-198278-A'); out('flies', band(y, 120), -26, loop=1., who=w, mono=True, kbps=56)
+    y, w = join(['4-187769-A', '4-187769-B']); out('birds', wide(band(y, 700)), -27, loop=1.2, who=w); y, w = clip('2-122616-A'); out('thrush', fade(band(y, 1100)), -24, who=w, mono=True, kbps=64)
+    y, w = clip('3-157149-A'); out('rain', wide(band(y, 150)), -22, loop=1.2, who=w)
+    for i, n in enumerate(['4-156993-A', '3-144891-B', '5-156999-A']): y, w = clip(n); y = slow(y, .82); t = np.concatenate([y, np.zeros(int(3 * SR))]); T = Tape(len(t) / SR); T.put(np.stack([t, t], 1), 0, 0, 0, .8); out(f'thunder{i + 1}', fade(T.mix(6, 900), .02, 2), -17, who=w)
+    y, w = clip('1-202111-A'); y = slow(band(y, 40), .74); out('bellow1', fade(cut(y, .55, 2.95), .06, .5), -17, who=w, mono=True); out('bellow2', fade(cut(y, 3.9, 6.5), .08, .5), -17, who=w, mono=True)
+    y, w = clip('2-158746-A'); y = slow(band(y, 50), .52)
+    for i, (a, b) in enumerate(((0, 2.0), (2.1, 3.9), (4.9, 6.5))): out(f'grunt{i + 1}', fade(band(cut(y, a, b), None, 1500), .04, .4), -21, who=w, mono=True, kbps=64)
+    y, w = clip('3-257858-A'); y = slow(band(y, 60), .60); out('snort', fade(cut(y, 3.9, 5.6), .04, .5), -20, who=w, mono=True, kbps=64)
+    y, w = clip('4-174860-B'); out('herd', fade(band(cut(y, .3, 2.6), 40, 2500), .05, .5), -22, who=w, mono=True, kbps=64)
+    y, w = clip('4-138344-A'); out('raven', fade(slow(cut(y, 0, 2.6), .72)), -23, who=w, mono=True, kbps=64); y, w = clip('4-181563-A'); out('fire', y, -25, loop=1., who=w, mono=True, kbps=64)
+    y, w = clip('4-218304-A'); e = np.convolve(np.abs(y), np.ones(900) / 900, 'same'); p, _ = signal.find_peaks(e, distance=int(.22 * SR), height=np.percentile(e, 70)); p = [q for q in p if .12 * SR < q < len(y) - .2 * SR][:4]
+    for i, q in enumerate(p): out(f'step{i + 1}', fade(band(y[q - int(.06 * SR):q + int(.14 * SR)], 180), .01, .08), -27, who=w, mono=True, kbps=56)
+
+if __name__ == '__main__':
+    OUT.mkdir(exist_ok=True); visitors(sys.argv[1]); place(sys.argv[2]); (OUT / 'sounds.json').write_text(json.dumps(LIST, indent=0)); print(len(LIST), 'sounds,', sum(f.stat().st_size for f in OUT.glob('*.mp3')) // 1024, 'KB with the music')

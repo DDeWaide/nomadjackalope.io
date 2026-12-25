@@ -43,7 +43,7 @@ class Player:
         want = midi(note) if isinstance(note, str) else note; near = min(self.notes, key=lambda k: abs(k - want)); x, off = self.notes[near]
         r = 2 ** ((want - (near + off)) / 12); a = int(start * SR * r); n_out = int(((len(x) - a) / r) if secs is None else min(secs * SR, (len(x) - a) / r))
         t = a + np.arange(n_out) * r; i = np.minimum(t.astype(np.int64), len(x) - 2); f = (t - i)[:, None]; y = x[i] * (1 - f) + x[i + 1] * f
-        k = np.ones(n_out); a_ = int(fade_in * SR); b_ = int(fade_out * SR)
+        k = np.ones(n_out); a_ = min(n_out, int(fade_in * SR)); b_ = min(n_out, int(fade_out * SR))
         if a_ > 1: k[:a_] *= .5 - .5 * np.cos(np.pi * np.arange(a_) / a_)
         if b_ > 1: k[-b_:] *= .5 + .5 * np.cos(np.pi * np.arange(b_) / b_)
         return y * k[:, None]
