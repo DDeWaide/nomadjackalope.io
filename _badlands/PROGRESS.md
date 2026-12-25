@@ -25,6 +25,15 @@ Damon ran through the first build on his PC, partly with the headset: "a really 
 - What was done: both eyes in one walk, a picture that gets smaller before one is missed, shadow sheets drawn by turns, lists made anew only when you move.
 - What it costs now, both eyes at full size, without the headset (build 5c454791, July, places 1, 2, 4 and 9): page 1.3 to 1.9 ms, from start to finished picture 6.7 to 8.2 ms. The juniper draw is the dearest, 8.2 in July and in snow. In the headset the card needs about 1.4 times as long, so there the picture will shrink a little: to about four fifths at most places, further in the junipers.
 
+- What his next visit said (Christmas morning, 5:04 to 5:20, build 48c0a9db, 16 minutes): 59 to 72 pictures a second, 0.2 to 20 % missed by place, page 2 ms, card 4 to 5 ms. The picture had gone down to 60 % of its size and stayed there, though the card's time did not come down with it: it goes into corners, not pixels. Now a smaller picture is kept only if it helps (`BL.sizePace`, `test/size.mjs`); otherwise the whole size comes back within seconds. Where the remaining misses come from is not known.
+
+### After his first visit without the PC
+
+- The page reached the Quest by Meta's link and ran there.
+- "A bighorn sheep that had tiny legs running around": the one that leads a herd was never told to get up. If it was resting when the herd left, it ran all the way lying down. True for bison and pronghorn too. Nobody goes anywhere lying down now.
+- Animals on steep walls keep their legs more upright, and stand on the ground as it is drawn, not as it is reckoned: with the headset's few triangles that was up to half a metre apart at forty metres, more farther off. Measured against the chip's own sheets: 1 cm off on average now.
+- The bighorn has sturdier legs, a heavier neck, a white rump and the white line down the back of every leg.
+
 ### Checked, and how
 
 - Software-drawn Chrome: nine places, all four seasons, many hours; the animals, the events and the visitors were looked at.
@@ -35,8 +44,7 @@ Damon ran through the first build on his PC, partly with the headset: "a really 
 
 ### Not checked
 
-- Damon has seen the lights and the Christmas mode, and liked both. No numbers from the headset have come back since build 8887470b, so whether it now keeps 72 pictures a second is not known.
-- The "Send to my Meta Quest" links follow Meta's documentation. Nobody has tried them yet.
+- Damon has seen the lights and the Christmas mode, and liked both. He has tried the "Send to my Meta Quest" link: it works. The numbers of his visit without the PC are still in the headset.
 - Speed in a Quest's own browser: not measured. On Christmas morning Damon tried it there; a setting of its own was built for it the same hour (0.7 million triangles for both eyes, the page's own work about 2 ms a picture on the test machine). It was looked at in all seasons, at night and at all three sizes, and walked through the year without errors, all in software-drawn Chrome and the emulated Quest 3.
 - Nobody has listened to the sounds in the game.
 
