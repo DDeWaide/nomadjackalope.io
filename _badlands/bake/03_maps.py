@@ -98,7 +98,7 @@ sd = np.full(h.shape, -40.0); sd[j0:j1, k0:k1] = sdu.reshape(j1 - j0, 4, k1 - k0
 wob = cv2.GaussianBlur(rng.standard_normal(h.shape), (0, 0), 1.2); wob = np.clip(.5 + .22 * wob / wob.std(), 0, 1)
 # the table keeps its sod right up to the edge, as tables do here: it is what has held them up
 turf = smooth(sd, 1, 8) * smooth(slope, 30, 17) * (.66 + .30 * smooth(patch, -.9, .5)); grass = np.maximum(grass, turf * (1 - .5 * juniper))
-grass *= (1 - .9 * smooth(d_trail, 2.0, .6)); juniper *= smooth(d_trail, 3, 9)
+juniper *= smooth(d_trail, 3, 9)          # the path itself is worn into the grass by the page, from the 1 m sheet
 
 # ---- the trails again, finely: metres to the nearest one on a 1 m grid round them
 tw = np.array([[e - (g['e0'] + Wn * C / 2), -(n - (g['n1'] - Hn * C / 2))] for e, n in list(r['trail']) + list(r['spine']) + [r['mark']]] + [[(.35 * mk[1] + .65 * st[1] + .5) * C - Wn * C / 2, (.35 * mk[0] + .65 * st[0] + .5) * C - Hn * C / 2]])     # it ends short of the level ground, so that keeps its grass      # x east, z south

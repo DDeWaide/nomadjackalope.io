@@ -47,7 +47,7 @@ def skin(S, P, nb, floor, reach):
         for i in range(S.shape[0]):
             s = S[i]
             if s[0] >= 2: continue
-            d = max(0., one(s, x, y, z)); w = np.exp(-d / (.32 * s[10] + .012 * reach)); c = np.exp(-d / (.16 * s[10] + .006 * reach)); Wt[v, int(s[11])] += w; sw += w; sc += c
+            d = max(0., one(s, x, y, z)); w = np.exp(-d / (.32 * s[10] + .012 * reach)); c = np.exp(-d / (.16 * s[10] + .0022 * reach)); Wt[v, int(s[11])] += w; sw += w; sc += c
             for k in range(3): C[v, k] += c * s[12 + k]; F[v, k] += c * s[17 + k]
             H[v] += c * s[15]; G[v] += c * s[16]
         for k in range(nb): Wt[v, k] /= sw

@@ -91,6 +91,16 @@ def place(E):
     y, w = clip('3-257858-A'); y = slow(band(y, 60), .60); out('snort', fade(cut(y, 3.9, 5.6), .04, .5), -20, who=w, mono=True, kbps=64)
     y, w = clip('4-174860-B'); out('herd', fade(band(cut(y, .3, 2.6), 40, 2500), .05, .5), -22, who=w, mono=True, kbps=64)
     y, w = clip('4-138344-A'); out('raven', fade(slow(cut(y, 0, 2.6), .72)), -23, who=w, mono=True, kbps=64); y, w = clip('4-181563-A'); out('fire', y, -25, loop=1., who=w, mono=True, kbps=64)
+    # a prairie dog's bark, from a small bird's: two of its chirps, taken down to a prairie dog's pitch. The alarm is the same, over and over
+    y, w = clip('3-181132-A'); y = band(y, 1500); e = np.convolve(np.abs(y), np.ones(600) / 600, 'same'); p, _ = signal.find_peaks(e, distance=int(.18 * SR)); p = sorted([q for q in p if .1 * SR < q < len(y) - .2 * SR], key=lambda q: -e[q])[:2]; ch = [fade(slow(y[q - int(.05 * SR):q + int(.09 * SR)], .62), .008, .06) for q in p]
+    for i, c in enumerate(ch): c = c / np.abs(c).max(); two = np.zeros(int(.42 * SR)); two[:len(c)] += c; d = slow(c, .80) * .7; two[int(.11 * SR):int(.11 * SR) + len(d)] += d[:len(two) - int(.11 * SR)]; ch[i] = two; out(f'chirp{i + 1}', two, -22, who=w, mono=True, kbps=64)
+    a = np.zeros(int(5.2 * SR)); r = np.random.default_rng(3)
+    for k in range(17): c = slow(ch[k % 2], r.uniform(.94, 1.1)); i = int((k * .27 + r.uniform(0, .05)) * SR); m = min(len(c), len(a) - i); a[i:i + m] += c[:m] * r.uniform(.5, 1)
+    out('bark', a, -21, who=w, mono=True, kbps=64)
+    # coyotes, from a dog that sang one night: the same voice at several pitches, far off, with the walls answering
+    y, w = clip('2-122104-A'); y = band(y, 260); T = Tape(17)
+    for k in range(11): v = slow(y, [1.42, 1.62, 1.30, 1.78, 1.5][k % 5] * r.uniform(.96, 1.04)); T.put(np.stack([v, v], 1) * (np.minimum(1, np.arange(len(v)) / (.2 * SR)))[:, None], .2 + k * 1.15 + r.uniform(-.3, .3), -4 + r.uniform(-7, 0), r.uniform(-.5, .5), .75)
+    out('howl', fade(T.mix(3.6, 3200, 1.3), .02, 3), -20, who=w, kbps=80, mono=True)
     y, w = clip('4-218304-A'); e = np.convolve(np.abs(y), np.ones(900) / 900, 'same'); p, _ = signal.find_peaks(e, distance=int(.22 * SR), height=np.percentile(e, 70)); p = [q for q in p if .12 * SR < q < len(y) - .2 * SR][:4]
     for i, q in enumerate(p): out(f'step{i + 1}', fade(band(y[q - int(.06 * SR):q + int(.14 * SR)], 180), .01, .08), -27, who=w, mono=True, kbps=56)
 

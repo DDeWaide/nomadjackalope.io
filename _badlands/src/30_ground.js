@@ -17,8 +17,8 @@ void groundIs(vec2 p, float d, vec2 dx, vec2 dz, out vec4 N, out vec4 M){ vec4 n
 /* what is written on a sheet: first the height, then from the heights round it the rest */
 const isOf = `
 void isWhat(vec2 p, float tx, vec2 gr, float open, out vec4 N, out vec4 M){ Land o = land(p, tx); float tn = length(gr); vec3 n = normalize(vec3(-gr.x, 1., -gr.y)); float a = vnoise(p * .083), b = vnoise(p * .37 + 5.), c = vnoise(p * 1.7), q = a * .5 + b * .32 + c * .18;
-  float path = (1. - smoothstep(.16, .62, o.trail + (vnoise(p * 1.9) - .5) * .25)) * o.e; float sod = o.sod * (1. - smoothstep(.55, .95, tn)) * (1. - .92 * path) * mix(1., smoothstep(.20, .42, q + .10 * o.grass), .8);
-  float big = smoothstep(.08, .34, o.size), silt = max(o.bed * mix(.25, 1., big), path * .8); float lag = smoothstep(.44, .60, b * .55 + a * .30 + c * .15) * (1. - smoothstep(.55, .95, tn)) * (1. - silt * .75) * (1. - path); lag = max(lag, o.bed * big * smoothstep(.52, .66, b * .6 + c * .4) * .9);
+  float path = (1. - smoothstep(.16, .62, o.trail + (vnoise(p * 1.9) - .5) * .25)) * o.e; float sod = o.sod * (1. - .94 * o.mound) * (1. - .34 * o.town) * (1. - smoothstep(.55, .95, tn)) * (1. - .92 * path) * mix(1., smoothstep(.20, .42, q + .10 * o.grass), .8);
+  float big = smoothstep(.08, .34, o.size), silt = max(max(o.bed * mix(.25, 1., big), path * .8), o.mound * .9); float lag = smoothstep(.44, .60, b * .55 + a * .30 + c * .15) * (1. - smoothstep(.55, .95, tn)) * (1. - silt * .75) * (1. - path); lag = max(lag, o.bed * big * smoothstep(.52, .66, b * .6 + c * .4) * .9);
   float duff = smoothstep(.34, .92, o.jun + (q - .5) * .75) * (1. - o.bed) * (1. - path); N = vec4(n.x * .5 + .5, n.z * .5 + .5, open, o.pool); M = vec4(sod, silt, lag, duff); }`;
 BL.initGround = async (scene, say) => {
   const T = BL.tier, gl = BL.gl, n = T.sheet; for (let k = 0; k < 3; k++) sheets.lv.push({ k, w: sheets.W[k], cur: 0, x: 0, z: 0, job: null, ok: false });
