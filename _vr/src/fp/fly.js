@@ -4,10 +4,11 @@
    In first person nothing in his view rolls or pitches. The sleigh leans round him, by eight degrees at the most. */
 vkFirst.by = vkFirst.by || {};
 const vkRiding = () => VR.persp === 'first', VK_LEAN = .14, vkUpY = V(0, 1, 0), vkZ1 = V(0, 0, 1), vkLim = (x, a) => clamp(x, -a, a), vkSoft = (v, a, b) => Math.sign(v) * clamp((Math.abs(v) - a) / (b - a)), vkEase = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const vkTierN = (h, m, l) => VR.tier.id === 'high' ? h : VR.tier.id === 'mid' ? m : l, vkHill = () => vkRiding() ? .55 : VR.im ? .7 : .45 * vkEase(7, 0, F.alt);
+const vkTierN = (h, m, l) => VR.tier.id === 'high' ? h : VR.tier.id === 'mid' ? m : l, vkHill = () => vkRiding() ? .42 : VR.im ? .7 : .45 * vkEase(7, 0, F.alt);
 
 /* --- the game's own path, tamed for someone who sits in it: lower hills of air, no barrel roll --- */
-{ const at0 = sleighAt; sleighAt = (d, o) => { const q = at0(d, o); q.y -= hump(F.s + d) * (1 - vkHill()) + (VR.im ? 0 : 1.4); if (vkRiding()) { q.roll = vkLim(F.roll, VK_LEAN); q.pitch = vkLim(q.pitch, VK_LEAN); q.rot += F.v * .028 - vkLim(F.v * .012, .09); q.y -= F.alt * .6; } return q; }; }
+const vkBow = (x, a) => a * Math.tanh(x / a), vkSl0 = {}, vkSl1 = {}, vkSlope = s => (course.at(s + .8, vkSl1).y - course.at(s - .8, vkSl0).y + (hump(s + .8) - hump(s - .8)) * vkHill()) / 1.6;   /* leans to a limit and never knocks against it */
+{ const at0 = sleighAt; sleighAt = (d, o) => { const q = at0(d, o); q.y -= hump(F.s + d) * (1 - vkHill()) + (VR.im ? 0 : 1.4); if (vkRiding()) { q.roll = vkBow(F.roll, VK_LEAN); q.pitch = vkBow(-Math.atan(vkSlope(F.s + d) + (F.vy || 0) * .03) * .8, VK_LEAN); q.rot += F.v * .028 - vkLim(F.v * .012, .09); q.y -= F.alt * .6; } return q; }; }
 { const h0 = hopY; hopY = t => vkRiding() && t < 2.34 ? h0(t) * .45 : h0(t); }
 { const l0 = stepLaunch; stepLaunch = dt => { l0(dt); if (vkRiding() && G.mode === 'launch') sleigh.root.rotation.x = vkLim(sleigh.root.rotation.x, VK_LEAN); }; }
 
@@ -149,7 +150,7 @@ vkFirst.by.launch = { enter() { vkSitDown(); vkSeat.yaw = null; if (VR.xr && VR.
   pose(o, dt) { vkBench(o, dt, Math.PI); if (Lq.t < .8) o.dim = 1 - vkEase(.1, .8, Lq.t); if (Lq.t > 7.4) o.dim = vkEase(7.4, 7.9, Lq.t); } };
 vkFirst.by.fly = { enter() { vkSitDown(); if (F.t < .5) vkSeat.yaw = null; hint('Pull the reins to steer. Hold the trigger for a present, and let go inside a gold hoop.', 'ride', 10); }, leave: vkStandUp, hands: (H, dt) => vkHands(H, dt),
   pose(o, dt) { const c = course.at(F.s + 5, vkC0); vkBench(o, dt, Math.atan2(c.tx, c.tz)); if (F.t < .9) o.dim = 1 - vkEase(.1, .9, F.t); village.aim.visible = false; for (const g of F.gifts) if (g.own && !g.end) g.m.scale.setScalar(mix(.46, 1.25, clamp(g.t / g.T * 1.3))); },
-  input(i, H) { const s = clamp((i.sx || 0) + vkSeat.steer, -1, 1); In.x = Math.abs(s) < .05 ? 0 : s; In.z = 0; F.want = null; if ((i.act && !H[0].trig && !H[1].trig) || (i.act2 && !H[0].grip && !H[1].grip)) vkSeat.quick = 1; } };
+  input(i, H) { const s = clamp((i.sx || 0) + vkSeat.steer, -1, 1); In.x = vkSoftEdge(Math.abs(s) < .05 ? 0 : s); In.z = 0; F.want = null; if ((i.act && !H[0].trig && !H[1].trig) || (i.act2 && !H[0].grip && !H[1].grip)) vkSeat.quick = 1; } };
 vkFirst.by.moon = vkFirst.by.end = { enter() { vkSeat.sh = 0; if (!Mn.sh) vkSitDown(); }, leave: vkStandUp, input() { In.x = In.z = 0; },
   pose(o, dt) { const Z = vkSeat; if (!Mn.sh) { vkBench(o, dt, Mn.rot); if (Mn.t > 4.6) o.dim = vkEase(4.6, 5.15, Mn.t); Z.sh = 0; return; }
     /* from a cloud of his own he sees himself fly past */
@@ -175,7 +176,7 @@ function vkHands(H, dt) {
   const raw = l && r ? vkSoft((xl + xr) * .5, .06, .26) - vkSoft(back, .06, .26) : l ? vkSoft(xl + .22, .08, .30) : r ? vkSoft(xr - .22, .08, .30) : 0; Z.steer = damp(Z.steer, fly ? clamp(raw, -1, 1) : 0, 9, dt); const st = Math.round(Math.abs(Z.steer) * 3); if (st > Z.step) VR.buzz(.14 + .1 * st, 16, true); Z.step = st;
   const hot = fly && vkNext[0] ? chimneyIn(aimAt()) : null; if (hot && hot !== Z.hot) VR.buzz(.45, 34, true); Z.hot = hot;
   /* the reins, with this frame's hands */
-  const m = sleigh.root.matrixWorld; for (let k = 0; k < 2; k++) { const p = Z.ropes[k], q = k ? 1 : -1, d = G.team && G.team[k]; p.visible = !!d && H[k].on; if (!p.visible) continue; const pull = clamp(q * Z.steer); vkPA.copy(H[k].p); vkPB.set(-q * .34, 1.70, 1.5).applyMatrix4(m); vkPC.set(q * .1, .22, .55).applyMatrix4(d.n.body.matrixWorld); const near = clamp(1 - vkPA.distanceTo(vkPB) / 1.75); vkRope(p, vkPA, vkPB, vkPC, mix(.05 + near * .5 + (vkHand[k].on ? .1 : 0), .01, pull), mix(.15 + .03 * Math.sin(U.uTime.value * 6 + k), .03, pull)); }
+  const m = sleigh.root.matrixWorld; for (let k = 0; k < 2; k++) { const p = Z.ropes[k], q = k ? 1 : -1, d = G.team && G.team[k]; p.visible = !!d && H[k].on; if (!p.visible) continue; const pull = clamp(q * Z.steer); vkPA.copy(H[k].p); (vkS2.on ? vkPB.set(-q * .30, 1.597, 1.622) : vkPB.set(-q * .34, 1.70, 1.5)).applyMatrix4(m); (vkS2.on ? vkPC.set(q * .085, .345, .10) : vkPC.set(q * .1, .22, .55)).applyMatrix4(d.n.body.matrixWorld); const near = clamp(1 - vkPA.distanceTo(vkPB) / 1.75); vkRope(p, vkPA, vkPB, vkPC, mix(.05 + near * .5 + (vkHand[k].on ? .1 : 0), .01, pull), mix(.15 + .03 * Math.sin(U.uTime.value * 6 + k), .03, pull)); }
 }
 /* as a giant: the sleigh flies an arm's length before his chest, close enough to look into, with the valley under it.
    His eyes are 2.05 m behind the point that is set here, and 1.5 m above it */

@@ -12,4 +12,8 @@
     const u = v0 * (t3 - 2 * t2 + t) + (3 * t2 - 2 * t3) + v1 * (t3 - t2), a = (i + u) / n * TAU;
     o = o || {}; spot(a, o); spot(a + half, P1); spot(a - half, P0); const q = Math.hypot(P1.x - P0.x, P1.z - P0.z) || 1; o.tx = (P1.x - P0.x) / q; o.tz = (P1.z - P0.z) / q; o.rx = -o.tz; o.rz = o.tx; return o;
   };
+  /* the hills of air: same place, same height, but he is lifted and set down without a push */
+  hump = s => { const u = ((s / segL()) % 1 + 1) % 1, q = (u > .5 ? u - .74 : u + .26) / .29; if (q <= 0 || q >= 1) return 0; const x = q < .5 ? q * 2 : 2 - q * 2; return 9 * x * x * x * (x * (x * 6 - 15) + 10); };
 }
+/* The way has an edge on both sides. The flat game stops the sleigh dead there, and whoever sits in it feels the wall. Here the reins give way before it */
+const vkSoftEdge = x => x * F.lat > 0 ? x * Math.min(1, Math.max(0, (TUNE.latMax - Math.abs(F.lat)) / 3.2)) : x;
