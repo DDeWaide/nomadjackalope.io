@@ -315,6 +315,12 @@ function camEye(g, x, y, open, hot, look, a) {
   for (let i = -2; i <= 2; i++) for (let q = 1; q < 4; q++) { const dx = i * 7 + Math.round(i * q * 0.45); R(g, x + dx, awake ? y - up(i * 7) - 1 - q : y + dn(i * 7) - 1 + q, 1, 1, rim); }
   g.globalAlpha = ga;
 }
+// How long the tape will hold: five small strips under the lens, one for every second. The last one gets nervous.
+function camCount(g, x, y, left, t) {
+  const n = Math.ceil(left - 0.001), x0 = Math.round(x) - 18, y0 = Math.round(y);
+  R(g, x0 - 1, y0 - 1, 37, 6, '#07050e');
+  for (let k = 0; k < 5; k++) R(g, x0 + 1 + k * 7, y0, 5, 4, k >= n ? '#2b2a38' : (n === 1 && (REDUCED || ((t * 9) | 0) % 2) ? '#ffb347' : TAPE_COL[0]));
+}
 function camCorners(g, x0, y0, x1, y1, n, col, a) {          // the four corners of a viewfinder, with a dark line around them
   const ga = g.globalAlpha;
   x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
@@ -469,6 +475,7 @@ RULES.cams.view = {
       if (!onScreen(x, 30)) continue;
       const a = camShown(V, i, c, st, t), sx = Math.sin(a), sy = Math.cos(a), lx = x + sx * 10 + sy * 3, ly = c.y * S + sy * 10 - sx * 3, dark = c.old || q.bl[i] > 0;
       if (dark ? mod(t, 1.6) < 0.12 : (q.who === i || q.red > 0 ? ((t * 14) | 0) % 2 : mod(t + i * 0.4, 1.3) < 0.8)) { R(g, Math.round(lx), Math.round(ly), 2, 2, dark ? '#7d1424' : '#ff5a68'); if (!dark) glow(g, lx + 1, ly + 1, 8, '#ff3b4e', 0.6); }
+      if (q.bl[i] > 0 && st.p.dead <= 0) camCount(g, x, c.y * S + 56, q.bl[i], t);
       if (c.old || q.bl[i] > CAM.peel) glow(g, x + sx * 32, c.y * S + sy * 32, 12, '#ff9a2e', (c.old ? 0.3 : 0.2) + 0.08 * Math.sin(t * 3.1 + i));        // it is still burning in there
     }
     if (V.stillT < 0.14 && !REDUCED) {                        // it takes his picture, with a flash

@@ -6,7 +6,7 @@
 // The number on the counter is signal.up, or else the first number in the level's line.
 // ---------------------------------------------------------------------------
 const TW_TURN = 3.4, TW_OTHERS = 40, TW_FULL = 85;                    // seconds a turn of the radar; planes nobody asked about; seconds until the sky is full
-const TW_CALM = 0.6, TW_DOWN = 3.1, TW_REST = 5.2;                    // the end, in seconds: the line forms, the first one touches down, the card may come
+const TW_CALM = 0.6, TW_DOWN = 2.8, TW_LOOK = 1, TW_REST = 6.1;       // the end, in seconds: the line forms, the first one touches down, so long he watches it roll, the card may come
 const TW_TUNE = [0.841, 1, 0.944, 1.26];                               // D F E A: his four notes, off the F the radar is tuned to
 const TW_TOP = { src: [0, 0, W, 178] };                                // the part of the painting with glass in it
 const TW_TAU = Math.PI * 2, TW_AT = { b: 0, r: 0, u: 0 }, TW_XY = { x: 0, y: 0, v: 0 };
@@ -17,7 +17,7 @@ const TW_ROOM = {
   panes: [[[0, 8], [18, 8], [28, 46], [0, 46]], [[37, 8], [441, 8], [403, 175], [130, 175], [130, 46], [46, 46]], [[462, 8], [480, 8], [480, 178], [420, 178]], [[136, 18], [356, 18], [356, 139], [136, 139]]],
   posts: [[[156, 8], [171, 8], [171, 18], [156, 18]], [[315, 8], [330, 8], [330, 18], [315, 18]]],
   sky: [358, 34, 122, 48], horizon: 83, sill: 176, free: [356, 436, 60], span: 33,          // where the far lights hang; where a near plane may (left, right, height) and half its span
-  glide: [360, 12, 407, 87], roll: 480, breath: [402, 90],               // the way down, the end of the runway, his mouth in the glass
+  glide: [360, 12, 387, 87], roll: 480, breath: [402, 90],               // the way down, the end of the runway, his mouth in the glass
   lamp: [37, 199], mug: [377, 250], count: [203, 140, 86, 19],
   slips: [[31, 232, 38, 12], [29, 245, 38, 11], [27, 258, 38, 10], [23, 277, 39, 10], [20, 289, 40, 12], [80, 232, 39, 12], [80, 245, 39, 11], [79, 258, 39, 10], [77, 277, 40, 10]],
   // parked planes that are not in the painting: far ones (nose, wheels), and tails that stand up from right below the tower (x, height, stripe).
@@ -214,6 +214,21 @@ function twDot(g, x, y, r, col, p) {
   const op = g.globalCompositeOperation, ga = g.globalAlpha;
   g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, p); g.drawImage(c, Math.round(x) - r, Math.round(y) - r); g.globalCompositeOperation = op; g.globalAlpha = ga;
 }
+// The first one down is a plane and not a lamp: windows lit, nose up, then the wheels are on the ground and it rolls out of the picture.
+const TW_LAND = ['.FFF.............................', '..FFf............................', '..FFFf...........................', '...FFff..........................', '...hhhhhhhhhhhhhhhhhhhhhhhhh.....', 'fFhbbbbbbbbbbbbbbbbbbbbbbbbbhh...', '.fbbbwbwbwbwbwbwbwbwbwbwbwbbbvvh.', '...dbbbbbWWWWWbbbbbbbbbbbbbbbbbbb', '.....dddWWWWWWWWdddddddddddddddd.', '.......WWWWWWeee........g........', '...........g.g..........g........', '..........oo.oo........oo........'];
+const TW_LANDC = { F: '#8db0de', f: '#4f719f', h: '#b4d0f5', b: '#5f83b4', w: '#ffd88f', v: '#e6f4ff', d: '#2c4568', W: '#1b2d49', e: '#0a1322', g: '#8ea6c6', o: '#04060a' };
+function twFirst(sc) { const tw = sc.tw; return sc.st.done && tw.line > 0.9 && tw.queue < 2.3 ? clamp((tw.queue + 1.25) * 2.4, 0, 1) : 0; }          // how much of it is to be seen
+function twLander(g, sc) {
+  const tw = sc.tw, a = twFirst(sc), k = tw.slot.indexOf(0);
+  if (a <= 0 || k < 0) return;
+  if (!TW_ART.land) { const c = TW_ART.land = makeCanvas(33, 12), q = c.getContext('2d'); TW_LAND.forEach((row, y) => { for (let x = 0; x < 33; x++) if (row[x] !== '.') R(q, x, y, 1, 1, TW_LANDC[row[x]]); }); }
+  const z = twSky(sc, k), up = 4 * clamp(1 - tw.queue * 2.2, 0, 1), x = Math.round(z.x) - 12, y = Math.round(z.y) - 10;
+  glow(g, x + 16, y + 6, 34, '#5f8fd0', 0.2 * a);
+  g.globalAlpha = a;
+  for (let i = 0; i < 33; i += 3) g.drawImage(TW_ART.land, i, 0, 3, 12, x + i, y - Math.round(up * (i - 11) / 21), 3, 12);
+  if (tw.queue > 0) for (let i = 0; i < 7; i++) { g.globalAlpha = 0.5 * (1 - i / 7) * clamp(1.6 - tw.queue, 0, 1); R(g, x + 8 - i * 4 - (i & 1), y + 11 - (i % 3), 3, 1, '#b9d2f2'); }          // the runway is wet
+  g.globalAlpha = 1;
+}
 function twLights(g, sc) {
   const tw = sc.tw, st = sc.st, t = G.t;
   for (let k = tw.fleet.length - 1; k >= 0; k--) {
@@ -221,6 +236,8 @@ function twLights(g, sc) {
     const p = tw.fleet[k], near = k < 9 ? tw.near[k] : 0, z = twSky(sc, k), mine = k < 9, done = mine && st.stations[k].state === 'logged';
     if (near > 0.04 || z.v < 0.05) continue;
     const x = Math.round(z.x), y = Math.round(z.y), v = Math.min(1, z.v * (mine ? 1.4 : 0.9)), beat = mod(t / p.per + p.ph, 1), pop = !REDUCED && (beat < 0.06 || (beat > 0.12 && beat < 0.17));
+    const down = tw.slot[k] ? 0 : twFirst(sc);                         // the one one sees as a plane: its lamp sits in the nose
+    if (down > 0.5) { const X = x + 20, Y = y - 4 - Math.round(4 * clamp(1 - tw.queue * 2.2, 0, 1) * 21 / 21); twDot(g, X, Y, 6, '#eaf4ff', 1); g.globalAlpha = 0.35; R(g, X, Y, 12, 1, '#cfe2ff'); g.globalAlpha = 1; for (let i = 0; i < 8; i++) { g.globalAlpha = 0.4 * (1 - i / 8) * (0.6 + 0.4 * hash01(i * 7 + Math.floor(t * 8))); R(g, X - (i % 3 === 1 ? 1 : 0), tw.at.glide[3] + 3 + i * 2, i % 2 ? 1 : 2, 1, '#cfe2ff'); } g.globalAlpha = 1; if (beat < 0.08) twDot(g, x - 10, y - 9, 4, '#ff3b3b', 1); continue; }
     if (mine) twDot(g, x, y, v > 0.75 ? 5 : 4, done ? '#7dffa0' : '#ffe2a8', 0.35 + 0.65 * v); else if (v > 0.4) twDot(g, x, y, 3, '#ffdf9e', v); else { g.globalAlpha = 0.3 + v; R(g, x, y, 1, 1, '#cdb98e'); g.globalAlpha = 1; }
     if (mine) R(g, x, y, 1, 1, '#ffffff');
     const j = tw.line > 0.9 ? tw.slot[k] - tw.queue : 9;
@@ -390,7 +407,7 @@ function twRunway(g, sc) {
   }
 }
 function twBreath(g, sc, fogged) {                                             // he has been holding it too: his face in the glass, a long breath, a patch of fog
-  const tw = sc.tw, u = sc.endT - TW_DOWN, A = tw.at.breath;
+  const tw = sc.tw, u = sc.endT - TW_DOWN - TW_LOOK, A = tw.at.breath;
   if (!sc.st.done || u < 0) return;
   const c = twFace('tired', u > 0.35 && u < 1.7 ? 1.8 : 0), a = Math.min(1, u / 0.5) * (1 - clamp((u - 0.7) / 2, 0, 1)), k = 1 - Math.pow(1 - clamp((u - 0.35) / 1.2, 0, 1), 2);
   if (c && !fogged) { twBack(g, A[0], A[1] - 10, 0.7 * Math.min(1, u / 0.4)); maAdd(g, 0.66 * Math.min(1, u / 0.4), () => g.drawImage(c, A[0] - 48, A[1] - 62)); }
@@ -406,7 +423,7 @@ function twOutside(g, sc) {
   drawImg(g, sc.art, 0, 0, TW_TOP);
   twField(g, sc); near(twHull);
   twBreath(g, sc, 0);
-  twFieldLights(g, sc); twRunway(g, sc); twLights(g, sc); near(twLamps);
+  twFieldLights(g, sc); twRunway(g, sc); twLander(g, sc); twLights(g, sc); near(twLamps);
   twMirror(g, sc); twBreath(g, sc, 1);
   g.restore();
 }

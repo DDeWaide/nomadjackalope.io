@@ -323,6 +323,12 @@ function brdBack(g, ox, oy, t) {
   R(g, 43 + ox, 42 + oy, 394, 1, '#2b2833'); R(g, 43 + ox, 145 + oy, 394, 2, '#24212b'); R(g, 43 + ox, 145 + oy, 394, 1, '#3a3643');
   if (K.page !== 'off') { if (!K.head || K.headDate !== K.date) brdHead(sc, K); g.drawImage(K.head, 45 + ox, 24 + oy); }
   for (let i = 0; i < 5; i++) g.drawImage(K.rows[i].c, K.rows[i].x + ox, K.rows[i].y + oy);
+  if (sc.msg && b.state !== 'down') {                             // what is shouted stands across the third row: its flaps are blank behind it, or nobody could read either
+    const q = sc.msg, w = txtW(q.s, 'head') / 2 + 9, r = K.rows[2], T = brdTile(32);
+    g.globalAlpha = 0.92 * clamp((q.l - q.t) * 6, 0, 1);
+    for (let i = 0; i < r.n; i++) { const x = r.x + i * BRD_PX; if (Math.abs(x + 6 - W / 2) < w) g.drawImage(T.c, T.x, T.y, BRD_FW, BRD_FH, x + ox, r.y + oy, BRD_FW, BRD_FH); }
+    g.globalAlpha = 1;
+  }
   if (K.page === 'end' && BRD_BIGT) for (let n = 0; n < 2; n++) {          // once a line stands, the light closes the cuts in its letters
     const k = clamp((b.t - (n ? 4.75 : 4.45)) / 0.5, 0, 1), y = n * 2 * BRD_PY;
     if (k > 0) { g.globalAlpha = 0.5 * k; g.drawImage(BRD_BIGT, 0, y, BRD_BIGT.width, 2 * BRD_PY, BRD_X0 + ox, BRD_Y0 + n * 3 * BRD_PY + oy, BRD_BIGT.width, 2 * BRD_PY); g.globalAlpha = 1; }

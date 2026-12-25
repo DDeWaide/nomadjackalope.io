@@ -17,7 +17,7 @@ const BRD_OUT = 0.9, BRD_WAVE = 1.6, BRD_SHAKE = 0.6;             // a ledge com
 const BRD_WGAP = [0.95, 0.72, 0.5];                               // the time between two waves of the floor, in each third
 const BRD_RUN = 1.2, BRD_GAP = 0.86;                              // his shadows: the first one starts, and the time between two
 // After the last hit, in seconds: everything stops, one long wave of flaps, the second line, the light, and life goes on.
-const BRD_END = { stop: 0.5, wave: 2.4, second: 4.55, light: 4.6, next: 8.1, over: 9.3 };
+const BRD_END = { stop: 0.5, wave: 2.4, second: 4.55, light: 4.6, next: 8.1, over: 10.1 };
 
 CHUNKS.arena_board = ['...............', '...............', '...............', '...............', '...............', '...............',
   '...............', '..P............', '###############', '###############'];

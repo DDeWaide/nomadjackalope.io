@@ -50,6 +50,12 @@ function crowdTape(q, p, dt) {
     if (c <= q[CW_C0]) { const s = q[CW_HEAD] - q[CW_S]; crowdBlank(q, p.x, p.y); q[CW_S] -= s; } else { q[CW_C1] = c; q[CW_EL] = nom; }
   }
   q[CW_EL] += (1 - done) * dt;
+  // On the ground his own height counts, not the one at which he once crossed this column. Or the first one would hang in the
+  // air above him for good, out of reach, when he has run back below an old jump or slid down a wall.
+  if (p.ground) {
+    const k = q[CW_C1], i = crowdSlot(k);
+    if (Math.abs(crowdY(q, k) - p.y) > 0.5) { q[i] = p.y; q[i + 1] = Math.max(q[i + 1], crowdT(q, k - 1) + Math.abs(p.y - crowdY(q, k - 1)) / 240); }
+  }
   q[CW_PX] = p.x; q[CW_PY] = p.y;
   crowdHead(q, p.x);
 }
@@ -102,8 +108,10 @@ RULES.crowd = {
     if (!solidT(tileAt(lv, Math.floor((x + b * PW / 2) / TILE), Math.floor((p.y - 1) / TILE)))) p.x = x;
   },
   after(lv, st, inp, dt) {
-    const q = st.x.crowd, p = st.p, n = crowdDoubled(st.t), was = q[CW_HEAD];
+    const q = st.x.crowd, p = st.p, n = crowdDoubled(st.t), was = q[CW_HEAD], X = lv.exit;
     if (st.done) return;
+    // Nobody turns round for a door with himself at his heels: whoever would jump over the way out drops into it.
+    if (X && !p.ground && p.x > X.x && q[CW_PX] <= X.x) { p.x = X.x; p.vx = 0; }
     crowdTape(q, p, dt);
     crowdPace(lv, st, q);
     if (n > crowdDoubled(st.t - dt)) {

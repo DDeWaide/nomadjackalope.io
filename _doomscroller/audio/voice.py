@@ -70,9 +70,10 @@ NUMBERS = [(r"\$2,000", "two thousand dollars"), (r"95%", "ninety-five percent")
            (r"\b700\b", "seven hundred"), (r"\b122\b", "one hundred twenty-two"), (r"\b50\b", "fifty"), (r"\b4\.2\b", "four point two"), (r"\b1960\b", "nineteen sixty"),
            (r"\b2026\b", "twenty twenty-six"), (r"\b13th\b", "thirteenth"), (r"\b13\b", "thirteen"), (r"\b3:54 p\.m\.", "three fifty-four p.m.,"), (r"\b3:54\b", "three fifty-four")]
 NAMES = "NASA Mom Tuesday I AI Iowa Russian England Siberia"
-# The word he leans on, where a plain reading would lean on another one.
+# The word he leans on, where a plain reading would lean on another one. In the middle of a sentence capitals alone did not move the
+# stress, a pause before the word did: "..." here goes into the prompt only.
 STRESS = ["MY job", "there IS a reason", "to WHO?", "the OTHER three", "on the IN.", "is no THEY", "become THEY", "Who CHECKED",
-          "kept this FROM me", "kept it FOR you", "lied FOR me. Or TO me"]
+          "kept this... FROM me", "kept it... FOR you", "lied FOR me. Or TO me"]
 
 
 def spoken(text):
@@ -89,7 +90,7 @@ def spoken(text):
     t = re.sub(r"^\.{3}\s*", "", re.sub(r"\.{4}$", "...", t))
     t = re.sub(r"(^|(?<!U\.S)[.?!] )([a-z])", lambda m: m.group(1) + m.group(2).upper(), t)
     for s in STRESS:
-        t = re.sub(re.escape(s), s, t, flags=re.I)
+        t = re.sub(re.escape(s.replace("...", "")), s, t, flags=re.I)
     return t.strip()
 
 
@@ -329,7 +330,7 @@ def loud(x, want=LOUD, top=PEAK):
 # Per kind of line: the longest wait between two fragments, the pace to reach (syllables a second while speaking), and how far
 # a take may be sped up to get there. He has not slept for 31 hours: quick and clipped. The crawl is a trailer, the endings are not.
 PACE = {"cold": (0.18, 5.2, 1.16), "snap": (0.26, 4.4, 1.08), "crawl": (0.42, 5.0, 1.09), "end": (0.42, 4.6, 1.09), "": (0.30, 5.0, 1.15)}
-TUNE = {"ep2/end2": {"take": "e2_a"}, "ep6/snap": {"tempo": 1.0, "wait": 0.24}}
+TUNE = {"ep2/end2": {"take": "e2_a"}, "ep6/snap": {"tempo": 1.0, "wait": 0.24}, "ep7/end3": {"take": "e7_from_fix"}, "ep7/end4": {"take": "e7_for_fix"}}
 
 
 def beats(text):

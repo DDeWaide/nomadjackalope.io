@@ -15,7 +15,7 @@ const POLY_SET = [
   { ask: 38, think: 0.7, say: 18, left: 3.2, run: 54, jump: 2.4 },
   { ask: 46, think: 0.5, say: 22, left: 2.4, run: 66, jump: 2.2 },
 ];
-const POLY_DEAF = 0.3, POLY_KNEE = 0.92, POLY_TRIAL = [0, 2.5, 5, 7.6];      // it hears no key this soon after it begins; how long his knee lasts; the trial run: calm, a spike, his knee, and off
+const POLY_DEAF = 0.3, POLY_TURN = 0.95, POLY_KNEE = 0.92, POLY_TRIAL = [0, 2.5, 5, 7.6];      // it hears no key this soon after it begins; nor one that would take a strip away before its own A shows on it; how long his knee lasts; the trial run: calm, a spike, his knee, and off
 
 // ---- the rules -------------------------------------------------------------------
 function newPolyState(def, hero, seed) {
@@ -26,7 +26,7 @@ function newPolyState(def, hero, seed) {
 }
 function emitY(st, name, a, b) { if (!st.sim) st.ev.push([name, a, b]); }
 function polyMult(st) { return 1 + Math.min(3, Math.floor(st.streak / 3)); }
-function polyRead(s) { return Math.max(2.8, 1.3 + String(s || '').length * 0.055); }                    // seconds a line stays up by itself
+function polyRead(s) { return Math.max(3.4, 1.9 + String(s || '').length * 0.062); }                    // seconds a line stays up by itself: the stamp and the red pencil take the first of them
 function polyTalk(def, k) { const q = (def.poly.thoughts || [])[k]; return q ? 2 + String(q.text || q).length * 0.055 : 0; }        // seconds he needs for a thought of his
 // It breathes after a full stop, and a little after a comma: how much each letter weighs in its time.
 function polyBeat(a, i) { const c = a[i]; return i + 1 < a.length && a[i + 1] === ' ' ? (c === ',' ? 4 : (/[.?!]/.test(c) ? 8 : 1)) : 1; }
@@ -128,8 +128,8 @@ function stepPoly(def, st, inp, dt) {
     if (st.left <= 0) { st.left = 0; polyWrong(def, st, 'late'); }
     return;
   }
-  if (st.phase === 'act') { if (st.pt >= st.hold || (key && st.pt > (d.fact !== undefined ? 0.75 : 0.45))) polyNext(def, st); return; }
-  if (st.pt < st.hold && !(key && st.pt > 0.8)) return;                // 'why': one line, read at his own pace
+  if (st.phase === 'act') { if (st.pt >= st.hold || (key && st.pt > (d.lie ? POLY_TURN : (d.fact !== undefined ? 0.75 : 0.45)))) polyNext(def, st); return; }
+  if (st.pt < st.hold && !(key && st.pt > POLY_TURN)) return;                // 'why': one line, read at his own pace
   if (st.hp > 0) { polyNext(def, st); return; }
   st.deaths++; st.hp = st.maxHp; st.streak = 0;                        // foil gone: the same four again, never a dead end
   st.score = st.mark.score; st.trues = st.mark.trues; st.kos = st.mark.kos; st.again = {};
@@ -503,7 +503,26 @@ PolyScene.prototype.drawNote = function (g) {                          // the ve
   uiPut(g, S0[h], x + w / 2, y + h / 2, { sh: 6 });
   uiTxt(g, b, q.head, x + 19, y + 7, 'hand', UI_MARK, { n: Math.floor((st.pt - q.wait) * 60) + 2 });
   uiPara(g, b, q.body, x + 19, y + 32, 'body', '#17111f', { lh: 19 });
-  if (st.pt > 0.95 && maBlink(2.5)) keycap(g, 'A', x + w - 32, y + 9);
+  if (st.pt > POLY_TURN && maBlink(2.5)) keycap(g, 'A', x + w - 32, y + 9);
+};
+// Above each key lies a snip of the roll: a level line is true, a leap is a lie. The trial run puts them there, and there they stay,
+// for whoever pressed on before he had read it.
+const POLY_SNIPS = {};
+function polySnip(lie) {
+  const key = lie ? 'b' : 'a', w = 48, h = 24;
+  if (POLY_SNIPS[key]) return POLY_SNIPS[key];
+  const c = POLY_SNIPS[key] = uiPaper(w, h, { base: '#b3a786', torn: 3, seed: lie ? 5 : 12, grain: 0.7, age: 9 }), g = c.getContext('2d');
+  g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.6; for (let x = 5; x < w; x += 8) R(g, x, 0, 1, h, '#93886c'); g.globalAlpha = 1;
+  for (let x = 0, was = 12; x < w; x++) { const y = Math.round(12 - (lie ? (x < 15 ? 0 : polySpike((x - 14) / 44) * 9) : Math.sin(x * 0.17) * 1.6)); R(g, x, Math.min(y, was), 1, Math.abs(y - was) + 2, POLY_INK[0]); was = y; }
+  g.globalCompositeOperation = 'source-over';
+  return c;
+}
+PolyScene.prototype.drawSnips = function (g) {
+  const st = this.st, trial = st.phase === 'rest' && st.card === 'rules';
+  for (let i = 0; i < 2; i++) {
+    const t = trial ? st.pt - POLY_TRIAL[i] - 0.35 : 9, k = REDUCED ? 1 : clamp(t / 0.14, 0, 1);
+    if (t > 0) uiPut(g, polySnip(i === 1), i ? 31 : 446, 223 - Math.round((1 - k) * 9), { sh: 3, a: (0.4 + 0.6 * k) * (1 - 0.7 * this.dark) });
+  }
 };
 PolyScene.prototype.draw = function (ctx) {
   if (!this.ok || !this.paper) { drawBuffering(ctx, this.need); return; }
@@ -516,13 +535,13 @@ PolyScene.prototype.draw = function (ctx) {
   this.drawGlass(ctx); this.drawVoice(ctx); FX.draw(ctx, 0);
   if (this.multT < 1.1 && polyMult(st) > 1) { const k = this.multT < 0.12 ? 1.6 - this.multT * 5 : 1; hudZoom(ctx, 38, 84, k, (a, c) => txt(ctx, 'x' + polyMult(st), a, c, 'big', maBlink(12) ? '#ffffff' : GOLD, { align: 'c', outline: '#3a0a12' })); }
   const step = st.phase === 'rest' && st.card === 'rules' ? ['A', 'B', ''][st.demo] : '', on = live && !REDUCED ? Math.round(Math.abs(Math.sin(G.t * 4)) * 1.4) : 0, lit = (k) => step === k || (this.hit.k === k && this.hit.t < 0.3);
-  if (!st.done && this.noteT <= 0) { maPrompt(ctx, 'B', 'LIE', 31, 240 - on, lit('B')); maPrompt(ctx, 'A', 'TRUE', 446, 240 - on, lit('A')); }
+  if (!st.done && this.noteT <= 0) { maPrompt(ctx, 'B', 'LIE', 31, 240 - on, lit('B')); maPrompt(ctx, 'A', 'TRUE', 446, 240 - on, lit('A')); this.drawSnips(ctx); }
   this.pops.draw(ctx, 0);
   ctx.restore();
   this.drawNote(ctx);
   if (this.cap && this.noteT <= 0) this.cap.draw(ctx);
-  if (this.clean > 0 && st.done) txt(ctx, 'NOT ONE MISTAKE. +500', W / 2, 294, 'body', maBlink(8) ? '#ffffff' : GOLD, { align: 'c', outline: '#07060c' });
-  drawHud(ctx, { hp: st.hp, maxHp: st.maxHp, score: ((G.run && G.run.score) || 0) + st.score, facts: maFactsFound(this.def), factsTotal: (this.def.facts || []).length, right: st.seen ? 'Q ' + Math.min(all, st.kos + st.trues + (st.phase === 'act' || st.done || (st.phase === 'rest' && !st.card) ? 0 : 1)) + '/' + all : '' });
+  if (this.clean > 0 && st.done && this.noteT <= 0) txt(ctx, 'NOT ONE MISTAKE. +500', W / 2, 294, 'body', maBlink(8) ? '#ffffff' : GOLD, { align: 'c', outline: '#07060c' });
+  drawHud(ctx, { hp: st.hp, maxHp: st.maxHp, score: ((G.run && G.run.score) || 0) + st.score, facts: maFactsFound(this.def), factsTotal: (this.def.facts || []).length, right: st.seen ? 'Q ' + clamp(st.kos + st.trues + (st.phase === 'act' || st.done || (st.phase === 'rest' && !st.card) ? 0 : 1), 1, all) + '/' + all : '' });
   this.drawLamps(ctx);
   if (this.cleared > 0) drawClear(ctx, this.cleared, [['FACTS', maFactsFound(this.def) + '/' + (this.def.facts || []).length], ['LIES CAUGHT', st.kos + '/' + this.cfg.rounds.filter((d) => d.lie).length], ['BEST STREAK', st.best], ['MISTAKES', st.slips], ['TIME', fmtTime(this.time)]]);
   if (G.paused) drawPauseMenu(ctx);

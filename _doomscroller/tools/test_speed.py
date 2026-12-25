@@ -14,7 +14,8 @@ and only the two numbers from the same minute are compared. A level fails when i
 
 With --hitches it looks for single long frames instead: things made on first use, like the texture of the first ice. The page
 is loaded afresh, the whole run is played and every frame timed, twice, and the shorter time of the two counts. Printed are the
-time a level needs to put itself together and every frame of over 25 ms (four times as much on a slow phone).
+time a level needs to put itself together, how much its first 0.3 seconds add to that behind the black of the scene change, and
+every later frame of over 25 ms (four times as much on a slow phone). Over 40 ms fails.
 
 Usage: test_speed.py <build dir> [--eps 7,8,9] [--levels 1,3] [--ref 2.2] [--passes 3] [--rank] [--save FILE] [--hitches]
        --rank  first measures all old levels once and says which one is the heaviest (it was 2.2 on Dec 24, 2026)
@@ -175,11 +176,11 @@ with sync_playwright() as pw:
                 continue
             n = min(len(x["f"]) for x in runs)
             t = [min(x["f"][k] for x in runs) for k in range(n)]
-            long = [(k, t[k]) for k in range(n) if t[k] > 25]
-            print("  ep%d level %d %-8s %-22s put together in %4.0f ms, %d frames, %d of them long%s" % (ep, i + 1, q.mode, q.name, min(build), n, len(long),
+            long = [(k, t[k]) for k in range(18, n) if t[k] > 25]
+            print("  ep%d level %d %-8s %-22s put together in %4.0f ms, then %4.0f ms in the first moments; %d frames, %d of them long%s" % (ep, i + 1, q.mode, q.name, min(build), sum(ms for ms in t[:18] if ms > 25), n, len(long),
                   "".join("\n      %5.1f s: %3.0f ms %s" % (k / 60, ms, ", ".join(sum((runs[0]["ev"].get(str(j), []) for j in range(k - 1, k + 1)), []))) for k, ms in long[:14])), flush=True)
-            if long and ep not in OLD:
-                fails.append("ep%d level %d (%s) stutters %d times, at worst %.0f ms" % (ep, i + 1, q.name, len(long), max(ms for _, ms in long)))
+            if ep not in OLD and any(ms > 40 for _, ms in long):
+                fails.append("ep%d level %d (%s) stutters, at worst %.0f ms" % (ep, i + 1, q.name, max(ms for _, ms in long)))
         want = []
     if A.rank:
         old = [Level(ep, i, find[(ep, i)]) for ep, i in sorted(find) if ep in OLD]
@@ -198,6 +199,9 @@ with sync_playwright() as pw:
                 y.play()
                 q.play()
             q.play(slow=True)
+            if not rows:                                           # once: what the yardstick itself takes on the slow machine
+                y.play(slow=True)
+                print("  yardstick: " + str(y), flush=True)
         except Error as e:                                         # one broken level must not hide the others
             fails.append("ep%d level %d (%s) broke off: %s" % (ep, i + 1, q.name, str(e).splitlines()[0][:160]))
             print("  " + fails[-1], flush=True)

@@ -427,7 +427,7 @@ function screensOn(sc, e) {
       descSfx(['tick'], { pan: pan }); fx('shard', x, y - 6, { n: 3, pow: 0.5, col: ['#c9cdd8', '#8d91a0', '#ffffff'] });
       if (!sc.msg && b.state !== 'down') { if (b.state === 'dizzy' && b.eye >= 0 && b.eye < 3 && V.high < 2) { V.high++; sc.shout('HIGHER.', PAPER, 1.1); } else if (b.state !== 'dizzy' && b.hp === b.maxHp && V.told < 2) { V.told++; sc.shout(sc.look.hint, PAPER, 1.4); } }
       return true;
-    case 'score': if (y < 70 && b.state !== 'down') { Pops.pop(x, 168, q, GOLD); return true; } return false;                // up there the number would lie on the tape
+    case 'score': if (y < 70 && b.state !== 'down') { Pops.pop(x, y < 0 ? 188 : 168, q, GOLD); return true; } return false;                // up there the number would lie on the tape
     case 'bossdown': return true;                                  // 'last' follows
     case 'last':
       V.tape[q] = 0; V.fuzz[q] = 0.9; sc.cap = sc.next = sc.msg = null; sc.due = 0;
