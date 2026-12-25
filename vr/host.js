@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'bf3f00c7', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '216fd024', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -840,13 +840,20 @@ VR.gloveShape = () => {
   const N = 24, GL = VR.gloves = { h: null, HOLD, show: [0, 0] };
 
   /* a hand's own space (metres) to a right hand's grip pose; the left one is seen in a mirror */
-  const gripOf = (m, gx, gy, gz, side) => { const x = gx * .001, y = gy * .001, z = gz * .001, e = m.elements; e[0] = 0; e[1] = -SF; e[2] = CT; e[4] = 0; e[5] = -CT; e[6] = -SF; e[8] = side; e[9] = e[10] = 0; e[12] = -z * side; e[13] = SF * x + CT * y; e[14] = -CT * x + SF * y; e[3] = e[7] = e[11] = 0; e[15] = 1; return m; };
+  const gripOf = (m, gx, gy, gz) => { const x = gx * .001, y = gy * .001, z = gz * .001, e = m.elements; e[0] = 0; e[1] = -SF; e[2] = CT; e[4] = 0; e[5] = -CT; e[6] = -SF; e[8] = 1; e[9] = e[10] = 0; e[12] = -z; e[13] = SF * x + CT * y; e[14] = -CT * x + SF * y; e[3] = e[7] = e[11] = 0; e[15] = 1; return m; };
+  /* On a Touch Plus controller the ray leaves the grip here and goes this way. Another controller may point a little differently: then the
+     hand turns and moves a little (28 degrees and 3 centimetres at most), so that stick and pointer still lie in it */
+  const RAY = { o: new V3(-.0100, -.0232, -.0457), d: new V3(-.1219, -.7018, -.7018).normalize() }, REST = RAY.o.clone().addScaledVector(RAY.d, -.055), _f = new M4(), _fq = new Q4(), _fp = new V3(), _fa = new V3(), NOQ = new Q4();
+  const fit = (H, h, q, on, dt) => {
+    if (on) { _fq.copy(q.rq).invert(); _fa.set(0, 0, -1).transformDirection(h.g.matrix).applyQuaternion(_fq); _fa.x *= H.side; _fp.setFromMatrixPosition(h.g.matrix).sub(q.rp).applyQuaternion(_fq); _fp.x *= H.side; _fp.addScaledVector(_fa, -.055); _fq.setFromUnitVectors(RAY.d, _fa); const a = 2 * Math.acos(Math.min(1, Math.abs(_fq.w))); if (a > .49) _fq.slerp(NOQ, 1 - .49 / a); _fa.copy(REST).applyQuaternion(_fq); _fp.sub(_fa).clampLength(0, .03); } else { _fq.identity(); _fp.set(0, 0, 0); }
+    const k = H.fresh ? 1 : 1 - Math.exp(-dt * 9); H.fq.slerp(_fq, k); H.fp.lerp(_fp, k); return _f.compose(H.fp, H.fq, ONE);
+  };
 
   GL.make = () => {
     const S = VR.gloveShape(), paint = VR.glovePaint(S.F), geo = new T.BufferGeometry(), F32 = (a, n) => new T.Float32BufferAttribute(a, n); GL.S = S;
     geo.setAttribute('position', F32(S.P, 3)); geo.setAttribute('normal', F32(S.N, 3)); geo.setAttribute('aF', F32(S.AF, 4)); geo.setAttribute('aW', F32(S.AW, 3)); geo.setAttribute('aX', F32(S.AX, 3)); geo.setAttribute('aS', F32(S.AS, 4)); geo.setIndex(S.I); geo.boundingSphere = new T.Sphere(new V3(0, .02, -.02), .23);
     GL.J = S.F.map(f => f.p.map(p => new V3(...p).multiplyScalar(.001))); GL.A = S.F.map(f => f.ax.map(a => new V3(...a))); GL.R = S.F.map(f => [f.r[0], f.r[2], f.r[4], f.r[5]].map(r => r * .001)); S.P = S.N = S.AF = S.AW = S.AX = S.AS = S.I = null;
-    for (const h of hands) if (h.stick) knob(h.stick); GL.h = [0, 1].map(i => { const m = new T.Mesh(geo, paint()); m.name = 'glove'; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 64.2; m.userData.vkR = -1; rigS.add(m); return { i, side: i ? 1 : -1, m, u: m.material.uniforms, cur: new Float32Array(N), want: new Float32Array(N), fresh: true, inv: new M4(), wr: new V3(), shut: 0, pull: 0, idle: 0, loose: 0 }; });
+    for (const h of hands) if (h.stick) knob(h.stick); GL.h = [0, 1].map(i => { const m = new T.Mesh(geo, paint()); m.name = 'glove'; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 64.2; m.userData.vkR = -1; rigS.add(m); return { i, side: i ? 1 : -1, m, u: m.material.uniforms, cur: new Float32Array(N), want: new Float32Array(N), fresh: true, inv: new M4(), wr: new V3(), fq: new Q4(), fp: new V3(), shut: 0, pull: 0, idle: 0, loose: 0 }; });
   };
 
   /* a hand holds the stick now, and its end looks him in the face: a turned brass knob closes it, smoother rings lie over the old ones */
@@ -905,7 +912,7 @@ VR.gloveShape = () => {
       const on = (n, d) => b && b[n] ? b[n].value : d, felt = n => !!(b && b[n] && (b[n].touched || b[n].pressed)); H.pull += (on(0, q.trigNow) - H.pull) * E; H.shut += (on(1, q.gripNow) - H.shut) * E; H.idle += ((b && !felt(0) ? 1 : 0) - H.idle) * E * .7; H.loose += ((b && !(felt(3) || felt(4) || felt(5) || felt(2)) ? 1 : 0) - H.loose) * E * .7;
       const t = VR.now, br = Math.sin(t * 1.55 + H.i * .8);
       for (let n = 0; n < N; n++) { let v = P.at[n] + (P.trig[n] || 0) * H.pull + (P.grip[n] || 0) * H.shut + (P.idle[n] || 0) * H.idle * (1 - H.pull) + (P.loose[n] || 0) * H.loose; if (n < 21) v += (Math.sin(t * NOISE[n] + n * 2.1 + H.i * 1.3) * .55 + Math.sin(t * NOISE[n] * 2.3 + n) * .25 + br * .30) * (k === 'free' ? 1.5 : 1); W[n] = v; C[n] += (v - C[n]) * E; }
-      gripOf(_g, C[21], C[22], C[23], H.side); H.m.matrix.compose(q.rp, q.rq, ONE).multiply(_g); H.m.matrixWorldNeedsUpdate = true; H.inv.copy(H.m.matrix).invert();
+      gripOf(_g, C[21], C[22], C[23]).premultiply(fit(H, h, q, k === 'stick' || k === 'rod', dt)); { const e = _g.elements; if (H.side < 0) for (let n = 0; n < 16; n += 4) e[n] = -e[n]; } H.m.matrix.compose(q.rp, q.rq, ONE).multiply(_g); H.m.matrixWorldNeedsUpdate = true; H.inv.copy(H.m.matrix).invert();
       const o = bones(H); if (k === 'stick') rodIn(H, o, h.g.matrix, .125, -.24, .0098); else if (k === 'rod') rodIn(H, o, h.g.matrix, .046, -.20, .0078); else rodIn(H, o, null, 0, 0, 0);
       wrist(H, dt); lit(H, god); H.fresh = false;
     }
