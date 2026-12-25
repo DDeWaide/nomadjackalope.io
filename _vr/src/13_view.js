@@ -19,7 +19,8 @@ const _v1 = new V3(), _v2 = new V3(), _q3 = new Q4(), _e3 = new THREE.Euler(0, 0
 
 /* the sky all round */
 const dome = new THREE.Mesh(new THREE.SphereGeometry(1400, 64, 40), new THREE.MeshBasicMaterial({ color: 0 })); { const g = dome.geometry, p = g.attributes.position.array, a = new Float32Array(p.length); for (let i = 0; i < p.length; i++) a[i] = p[i] / 1400; g.setAttribute('aOpen', new THREE.BufferAttribute(a, 3)); }
-dome.frustumCulled = false; dome.renderOrder = -30; dome.visible = false; dome.userData.vkR = -1; dome.name = 'dome';
+dome.frustumCulled = false; dome.renderOrder = 900;   /* after everything solid: most of it is hidden, and what is hidden is not painted */
+ dome.visible = false; dome.userData.vkR = -1; dome.name = 'dome';
 /* a shell close round the head: darkness between two views, blinders while the world rushes by, red when he is struck */
 const shell = new THREE.Mesh(new THREE.SphereGeometry(.16, 40, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, uniforms: { uV: { value: 0 }, uB: { value: 0 }, uH: { value: 0 }, uR: { value: new THREE.Vector2(.80, .55) } },
   vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 vD; uniform float uV, uB, uH; uniform vec2 uR; void main(){ float c = -normalize(vD).z, e = smoothstep(uR.x, uR.y, c), r = smoothstep(.93, .60, c) * uH; float a = max(uV, max(e * uB, r * .75)); gl_FragColor = vec4(vec3(.42, .01, .0) * r * (1. - uV) * (1. - e * uB), a); }' }));
