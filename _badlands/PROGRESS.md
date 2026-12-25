@@ -10,9 +10,9 @@ Damon ran through the first build on his PC, partly with the headset: "a really 
 - **Sky**: air, clouds on three floors, stars and Milky Way in their places, storms with lightning and a rainbow after.
 - **Plants**: junipers with real twigs, dead ones in silver, sagebrush, three kinds of grass, five kinds of flowers, prickly pear and yucca, in clusters of every size.
 - **The year**: late May, July, October, Christmas. Snow, frozen pools, falling flakes, your own track in it.
-- **Animals**: bison with calves, coyotes, a mountain lion, porcupines, prairie dogs in towns, bighorn sheep, pronghorn, other jackalopes, a black-footed ferret, eagle, vultures, meadowlarks, bluebirds, magpies, swallows, burrowing owls, bats, butterflies, grasshoppers, flies on the herd, a rattlesnake. Eyes shine in the dark.
-- **Encounters**: the lights on the table with their visitors (about four minutes, at any hour); a camp with a fire and someone singing; bulls fighting in late July; a coyote that has never seen a hare with antlers; the gathering on the table in a night storm; a dust devil; the creek when it runs after a storm; falling stars; northern lights; something on Christmas Eve.
-- **You**: a shadow with ears and antlers. You can climb anything, slowly where it is steep. The field book holds 48 things.
+- **Animals**: bison with calves, coyotes, a mountain lion, porcupines, badgers, prairie dogs in towns, bighorn sheep, pronghorn, other jackalopes, a black-footed ferret, eagle, vultures, meadowlarks, bluebirds, magpies, swallows, burrowing owls, bats, butterflies, grasshoppers, flies on the herd, a rattlesnake. Eyes shine in the dark.
+- **Encounters**: the lights on the table with their visitors (about four minutes, at any hour). They come to anyone who has been up on the table for half a minute, so the green trail leads to them; once seen, they come again only to the middle of it. Then a camp with a fire and someone singing; bulls fighting in late July; a coyote that has never seen a hare with antlers; the gathering on the table in a night storm; a dust devil; the creek when it runs after a storm; falling stars; northern lights; something on Christmas Eve; a badger digging while a coyote waits; bison rolling in the dust; a lion's tracks in soft ground; stones on clay stems after rain, one of them an agate. That is all 22 of the plan.
+- **You**: a shadow with ears and antlers. You can climb anything, slowly where it is steep. Trunks, toadstools and the larger animals are walked round, and blocks of stone are hopped onto. The field book holds 52 things. In the headset a few hints are given in the first two minutes.
 - **Sound**: wind, rain, thunder, crickets, birds, flies, bison, coyotes, fire, your own steps. All recorded.
 - **Speed**: see below.
 
@@ -20,7 +20,7 @@ Damon ran through the first build on his PC, partly with the headset: "a really 
 
 - What was wrong: his own recorded minute in the headset (build 8887470b) says 33 pictures a second and 56 % missed, though the page needed 3 ms and the card 5 to 7. Link gives every second beat only, once a picture comes late.
 - What was done: both eyes in one walk, a picture that gets smaller before one is missed, shadow sheets drawn by turns, lists made anew only when you move.
-- What it costs now, both eyes at full size, without the headset (build 1dc234ff, July, nine places): page 1.5 to 2.3 ms, from start to finished picture 6.5 to 7.6 ms. The juniper draw in snow takes 8.9. In the headset the card needs about 1.4 times as long, so there the picture will shrink a little: to about four fifths at most places, further in the junipers.
+- What it costs now, both eyes at full size, without the headset (build 5c454791, July, places 1, 2, 4 and 9): page 1.3 to 1.9 ms, from start to finished picture 6.7 to 8.2 ms. The juniper draw is the dearest, 8.2 in July and in snow. In the headset the card needs about 1.4 times as long, so there the picture will shrink a little: to about four fifths at most places, further in the junipers.
 
 ### Checked, and how
 
@@ -39,8 +39,8 @@ Damon ran through the first build on his PC, partly with the headset: "a really 
 ### Not in yet
 
 - Game trails other than the green one. They need aerial pictures, which this workspace could not fetch.
-- Trees and animals do not stop you; you pass through them. Pinnacles do stop you.
-- Badgers, foxes, frogs. A real recording of running water: the creek borrows the rain's, slowed down.
+- As a jackalope you can still run under a standing bison.
+- Foxes, frogs. A real recording of running water: the creek borrows the rain's, slowed down.
 
 ## December 24, 2026: first walkable build
 
