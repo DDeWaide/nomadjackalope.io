@@ -73,6 +73,7 @@ python3 _badlands/test/emu.py /tmp/eyes.jpg "STICK('left', 0, -1); await F(40); 
 python3 _badlands/test/pair.py /tmp/pair 900x420 "a=place=4&t=11"     # both eyes in one walk against one after the other
 python3 _badlands/test/soak.py 12           # the trail, a wall, and a long simulated walk through all four seasons
 python3 _badlands/test/pace.py              # the rules that draw less
+python3 _badlands/test/animals.py           # nobody travels lying down, and feet stand on the ground that is drawn
 python3 _badlands/test/nan.py               # sums without an answer, which a headset's own chip paints black
 node _badlands/test/size.mjs                # the rule that makes the eyes' picture smaller on a PC, only while that helps
 ```
