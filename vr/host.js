@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'c8958bb0', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '67413372', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -767,7 +767,7 @@ hands.forEach(h => { h.wand = h.g.children[0]; h.stick = makeStick(); h.g.add(h.
 const touch = VR.touch = [0, 1].map(() => ({ p: new V3(), was: new V3(), v: new V3(), spd: 0, fresh: true, on: false, lamp: false }));
 const _t1 = new V3(), _t2 = new V3(), _tq = new Q4();
 VR.touchStep = dt => {
-  const g = VR.cur, god = VR.im && VR.persp === 'god' && VR.stage, out = god && VR.mode === 'play' && !ui.menuOn && g && g.first && g.first.touch, long = god && !ui.menuOn;
+  const g = VR.cur, god = VR.im && VR.persp === 'god' && VR.stage, out = god && VR.mode === 'play' && !ui.menuOn && g && g.first && g.first.touch, long = !!god && !ui.menuOn; /* true or false: Three.js draws what is only 0 */
   for (const h of hands) { h.wand.visible = !long; h.stick.visible = long; }
   hand3.forEach((h, i) => {
     const t = touch[i]; if (!out || !h.on || !(dt > 0)) { t.fresh = true; t.on = false; return; } t.lamp = lamp.g.visible && lamp.hand === i && lamp.k > .6;
@@ -776,6 +776,296 @@ VR.touchStep = dt => {
   });
 };
 { const step0 = VR.viewStep; VR.viewStep = dt => { step0(dt); VR.touchStep(dt); }; }
+
+/* ---------- The showman's hands: their shape ----------
+   In god mode, at the chest and in the parlour the player is the travelling showman, and these are his hands: worn leather gloves, a brass
+   button at the wrist, a white cuff, the end of a dark sleeve with gold braid. This file makes the shape, 16_gloves_on.js moves and paints it.
+   Everything here is in the hand's own space, in millimetres: x across (thumb at -x, little finger at +x), y from the wrist to the
+   fingertips, z out of the back of the hand. It is a right hand, flat and open; the left one is its mirror image.
+   The glove is one skin: a field of distances to the bones and pads of a hand, blended softly, and the net where that distance is nothing.
+   Each point of the net knows its finger and how much of each joint's bend it takes, so a bent finger keeps its thickness. */
+VR.gloveShape = () => {
+  const cl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, st = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); }, soft = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * .5 + t * t * (3 - 2 * t) * .5; };
+  const len = v => Math.hypot(v[0], v[1], v[2]), nor = v => { const l = len(v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mad = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], mid = (a, b, t = .5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  /* the bones. p: the three joints of a finger and the middle of its tip. r: how thick it is at the joints and between them */
+  const chain = (p, deg, L) => { const a = deg * Math.PI / 180, e = [Math.sin(a), Math.cos(a), 0], o = [p]; for (const l of L) o.push(mad(o[o.length - 1], e, l)); return o; };
+  const F = [
+    { p: [[-19, 19, -10], [-46.5, 50.5, -21.5], [-62.5, 78, -27], [-70.5, 97.5, -29.5]], r: [14.5, 13.2, 12.2, 11.0, 10.9, 9.0], n: [-.66, -.10, .74] },
+    { p: chain([-25.5, 90, 2.5], -6.5, [44, 26, 18.5]), r: [11.0, 10.2, 10.0, 9.2, 8.8, 7.5], n: [0, 0, 1] },
+    { p: chain([-4, 94.5, 5.5], -1, [48.5, 30, 19]), r: [11.2, 10.4, 10.2, 9.4, 8.9, 7.6], n: [0, 0, 1] },
+    { p: chain([16.5, 89, 3.5], 5.5, [45, 28, 19]), r: [10.9, 9.9, 9.7, 8.9, 8.5, 7.3], n: [0, 0, 1] },
+    { p: chain([34.5, 79.5, -1.5], 13, [35.5, 21, 17]), r: [9.8, 8.7, 8.5, 7.8, 7.5, 6.5], n: [0, 0, 1] }];
+  for (const f of F) { f.e = []; f.nn = []; f.l = []; f.ax = []; f.at = [0]; for (let k = 0; k < 3; k++) { const d = sub(f.p[k + 1], f.p[k]), e = nor(d), n = nor(mad(f.n, e, -dt(f.n, e))); f.e.push(e); f.nn.push(n); f.l.push(crs(e, n)); f.ax.push(crs(n, e)); f.at.push(f.at[k] + len(d)); } }
+
+  /* ---------- the field ---------- */
+  const cone = (a, ra, b, rb) => { const d = sub(b, a); return [a[0], a[1], a[2], d[0], d[1], d[2], 1 / Math.max(dt(d, d), 1e-6), ra, rb - ra]; };
+  const dc = (c, x, y, z) => { x -= c[0]; y -= c[1]; z -= c[2]; let t = (x * c[3] + y * c[4] + z * c[5]) * c[6]; t = t < 0 ? 0 : t > 1 ? 1 : t; x -= c[3] * t; y -= c[4] * t; z -= c[5] * t; return Math.sqrt(x * x + y * y + z * z) - c[7] - c[8] * t; };
+  const sm = (a, b, k) => { const h = k - Math.abs(a - b); return h > 0 ? Math.min(a, b) - h * h / (4 * k) : a < b ? a : b; };
+  F.forEach((f, i) => {
+    const p = f.p, r = f.r, n = f.nn, c = f.c = []; c.push(cone(p[0], r[0], mid(p[0], p[1]), r[1]), cone(mid(p[0], p[1]), r[1], p[1], r[2]), cone(p[1], r[2], mid(p[1], p[2]), r[3]), cone(mid(p[1], p[2]), r[3], p[2], r[4]), cone(p[2], r[4], p[3], r[5]));
+    /* the soft pads on the inner side, the bones' heads on the outer one */
+    const pad = (k, a, b, off, q) => c.push(cone(mad(mid(p[k], p[k + 1], a), n[k], -off), q, mad(mid(p[k], p[k + 1], b), n[k], -off), q)); if (i) { pad(0, .46, .72, 2.9, r[1] - 1.9); pad(1, .34, .62, 2.5, r[3] - 1.7); pad(2, .30, .74, 1.6, r[5] - .1); } else { pad(1, .34, .66, 2.4, r[3] - 1.4); pad(2, .20, .74, 2.0, r[5] + .4); }
+    c.push(cone(mad(p[1], n[0], 1.7), r[2] - 1.2, mad(p[1], n[0], 1.7), r[2] - 1.2), cone(mad(p[2], n[1], 1.2), r[4] - .9, mad(p[2], n[1], 1.2), r[4] - .9)); f.big = cone(p[0], r[0] + 3, p[3], r[5] + (i ? 4 : 9));
+  });
+  /* the bones' own cones meet without a seam; what lies on them is blended */
+  const fd = (i, x, y, z) => { const c = F[i].c; let d = dc(c[0], x, y, z); for (let k = 1; k < 5; k++) d = Math.min(d, dc(c[k], x, y, z)); for (let k = 5; k < c.length; k++) d = sm(d, dc(c[k], x, y, z), 3); return d; }, near = (i, x, y, z, lim) => { const b = dc(F[i].big, x, y, z); return b > lim ? b : fd(i, x, y, z); };
+  const M = F.map(f => f.p[0]), pal = [
+    cone([-13, 17, 1], 14, M[1], 10.8), cone([-4, 15, 3.5], 14, M[2], 11), cone([6, 15, 2.5], 14, M[3], 10.6), cone([15, 17, -1.5], 13, M[4], 9.8),
+    cone([1, 42, -2.5], 12, [0, 72, -3], 10.6),                                        /* the middle of the palm */
+    cone([-12, 14, -11.5], 14, [-37, 45, -20.5], 12.2),                                /* the ball of the thumb */
+    cone([21.5, 14, -9], 13, [31, 60, -7.5], 10.8),                                    /* the edge of the hand */
+    cone([-20, 90, -5], 9, [30, 80, -6.5], 8.2),                                       /* the row of pads under the fingers */
+    cone([-31, 42, -8], 10, [-27.5, 72, -3], 8.8),                                     /* the muscle between thumb and forefinger */
+    cone([-10, 26, -1], 13.5, [-11.8, -8, -1.5], 17.9), cone([10, 26, -1], 13.5, [11.8, -8, -1.5], 17.7), cone([-11.8, -8, -1.5], 17.9, [-10, -52, -1], 19.6), cone([11.8, -8, -1.5], 17.7, [10, -52, -1], 19.6)];   /* the wrist */
+  const pd = (x, y, z) => { let d = dc(pal[0], x, y, z); for (let k = 1; k < pal.length; k++) d = sm(d, dc(pal[k], x, y, z), k > 10 ? 3 : k > 3 ? 14 : 9); return d; };
+  const knob = M.slice(1).map((m, i) => cone([m[0], m[1] - 3, m[2] + 3], F[i + 1].r[0] - 2.8, [m[0], m[1] + 2, m[2] + 2.6], F[i + 1].r[0] - 3));
+  const D = (x, y, z) => { let p = pd(x, y, z); if (p < 16) for (const k of knob) p = sm(p, dc(k, x, y, z), 7); let f = near(1, x, y, z, p + 8); for (let i = 2; i < 5; i++) f = sm(f, near(i, x, y, z, Math.min(p + 8, f + 3)), 2.2); return Math.min(sm(p, near(0, x, y, z, p + 12), 11), sm(p, f, 7)); };
+  const grad = (x, y, z, e = .45) => { const a = D(x + e, y - e, z - e), b = D(x - e, y - e, z + e), c = D(x - e, y + e, z - e), d = D(x + e, y + e, z + e); return nor([a - b - c + d, c - a - b + d, b - a - c + d]); };
+
+  /* ---------- who moves a point ---------- */
+  const place = (i, x, y, z) => { const f = F[i]; let k = 0; if (!i) { let b = 1e9; for (let j = 0; j < 3; j++) { const a = f.p[j], e = f.e[j], t = cl((x - a[0]) * e[0] + (y - a[1]) * e[1] + (z - a[2]) * e[2], 0, f.at[j + 1] - f.at[j]), d = Math.hypot(x - a[0] - e[0] * t, y - a[1] - e[1] * t, z - a[2] - e[2] * t); if (d < b - .01) { b = d; k = j; } } } const a = f.p[k], v = [x - a[0], y - a[1], z - a[2]]; return [f.at[k] + dt(v, f.e[k]), dt(v, f.l[k]), dt(v, f.nn[k])]; };
+  const share = (i, s) => { const a = F[i].at, r = F[i].r, j = i ? 1 : 1; return [i ? soft(-8.5, 11.5, s) : 0, soft(a[1] - r[2] * .82, a[1] + r[2] * .82, s), soft(a[2] - r[4] * .78, a[2] + r[4] * .78, s)]; };
+  const skin = (x, y, z) => {
+    const o = { a: 0, b: 0, k: 0, w0: 1 - soft(-19, 15, y), w: [0, 0, 0], x: [0, 0, 0], s: [0, 0, 0] }, d = [0, 1, 2, 3, 4].map(i => near(i, x, y, z, 26));
+    let a = 1; for (let i = 2; i < 5; i++) if (d[i] < d[a]) a = i; let b = a === 1 ? 2 : a === 4 ? 3 : d[a - 1] < d[a + 1] ? a - 1 : a + 1;
+    /* the thumb: all of it beyond its ball, less and less toward the palm and the forefinger */
+    const dT = Math.min(d[0], dc(pal[5], x, y, z) + 1.5), dI = Math.max(.01, Math.min(d[1], dc(pal[0], x, y, z), dc(pal[4], x, y, z) + 2)), pt = place(0, x, y, z), g = Math.max(st(.18, .80, dI / (dI + Math.max(dT, 0) + .01)) * (1 - st(4, 21, dT)), 1 - st(0, 5, d[0] + Math.max(0, 24 - pt[0]) * .8)) * st(-8, 20, pt[0]);
+    const pa = place(a, x, y, z), wa = share(a, pa[0]), by = 1 - st(4, 13, d[a]); wa[0] *= by; wa[1] *= by; wa[2] *= by;
+    if (g > .004 && wa[0] < .004) { o.a = 0; o.b = 0; o.w = share(0, pt[0]); o.w[0] = g; o.s = pt; if (g < .9) { o.w[1] *= g; o.w[2] *= g; } return o; }
+    o.a = a; o.w = wa; o.s = pa; o.b = b;
+    if (g > .004) { o.b = 0; o.k = -1; o.x = share(0, pt[0]); o.x[0] = g; o.x[1] *= g; o.x[2] *= g; return o; }
+    o.x = share(b, place(b, x, y, z)[0]); o.k = .5 * (1 - cl((d[b] - d[a]) / 7)) * (1 - st(13, 25, pa[0])); return o;
+  };
+
+  /* ---------- the net ---------- */
+  const P = [], N = [], AF = [], AW = [], AX = [], AS = [], I = [];
+  /* kinds: 0 leather, 1 linen, 2 coat, 3 braid, 4 brass, 5 a seam that stands out, 6 the strap */
+  const put = (p, n, kind, s, w) => { const k = w || skin(p[0], p[1], p[2]); P.push(...p); N.push(...n); AF.push(k.a, k.b, k.k, k.w0); AW.push(...k.w); AX.push(...k.x); const q = s || k.s; AS.push(q[0], q[1], q[2], kind); return P.length / 3 - 1; };
+  const h = 3, lo = [-90, -34, -48], nx = 53, ny = 86, nz = 26, val = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k), at = new Int32Array(nx * ny * nz).fill(-1);
+  for (let k = 0; k < nz; k += 4) for (let j = 0; j < ny; j += 4) for (let i = 0; i < nx; i += 4) { /* far from the skin one look is enough for a whole block */
+    const m = D(lo[0] + (i + 1.5) * h, lo[1] + (j + 1.5) * h, lo[2] + (k + 1.5) * h), far = Math.abs(m) > 13; for (let c = k; c < Math.min(nz, k + 4); c++) for (let b = j; b < Math.min(ny, j + 4); b++) for (let a = i; a < Math.min(nx, i + 4); a++) val[id(a, b, c)] = far ? m : D(lo[0] + a * h, lo[1] + b * h, lo[2] + c * h); }
+  const ED = []; for (let a = 0; a < 8; a++) for (const b of [1, 2, 4]) if (!(a & b)) ED.push([a, a | b]);
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    let x = 0, y = 0, z = 0, n = 0; for (const [a, b] of ED) { const va = val[id(i + (a & 1), j + (a >> 1 & 1), k + (a >> 2))], vb = val[id(i + (b & 1), j + (b >> 1 & 1), k + (b >> 2))]; if (va < 0 === vb < 0) continue; const t = va / (va - vb); x += (a & 1) + ((b & 1) - (a & 1)) * t; y += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; z += (a >> 2) + ((b >> 2) - (a >> 2)) * t; n++; }
+    if (!n) continue; let p = [lo[0] + (i + x / n) * h, lo[1] + (j + y / n) * h, lo[2] + (k + z / n) * h]; const g = grad(...p); p = mad(p, g, -D(...p)); p = mad(p, g, -D(...p) * .9); at[id(i, j, k)] = put(p, grad(...p, .8), 0);
+  }
+  const quad = (a, b, c, d, f) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; const v = q => [P[q * 3], P[q * 3 + 1], P[q * 3 + 2]], e = (m, n) => { const q = sub(v(m), v(n)); return dt(q, q); }; const T = e(a, c) < e(b, d) ? [a, b, c, a, c, d] : [b, c, d, b, d, a]; for (let i = 0; i < 6; i += 3) f ? I.push(T[i], T[i + 1], T[i + 2]) : I.push(T[i], T[i + 2], T[i + 1]); };
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const v = val[id(i, j, k)] < 0, X = val[id(i + 1, j, k)] < 0, Y = val[id(i, j + 1, k)] < 0, Z = val[id(i, j, k + 1)] < 0, A = (a, b, c) => at[id(i + a, j + b, k + c)]; if (v !== X) quad(A(0, -1, -1), A(0, 0, -1), A(0, 0, 0), A(0, -1, 0), v); if (v !== Y) quad(A(-1, 0, -1), A(-1, 0, 0), A(0, 0, 0), A(0, 0, -1), v); if (v !== Z) quad(A(-1, -1, 0), A(0, -1, 0), A(0, 0, 0), A(-1, 0, 0), v); }
+  const own = I.length / 3;
+
+  /* where a line from outside meets the glove */
+  const meet = (p, d, L = 60) => { let a = 0, b = L; for (let t = 0; t < L; t += 1.5) { const q = mad(p, d, t); if (D(...q) < 0) { b = t; a = Math.max(0, t - 1.5); break; } } for (let i = 0; i < 12; i++) { const m = (a + b) / 2; D(...mad(p, d, m)) < 0 ? b = m : a = m; } return mad(p, d, b); };
+  /* a net of rows. f(i, j) gives [place, kind, s]; its normals come from its neighbours */
+  const sheet = (n, m, f, wrap, flip, weigh) => {
+    const g = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) g.push(f(i / n, j / m)); const w = m + 1, b = P.length / 3;
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const q = (a, c) => g[cl(a, 0, n) * w + (wrap ? (c + m) % m : cl(c, 0, m))][0], u = sub(q(i + 1, j), q(i - 1, j)), v = sub(q(i, j + 1), q(i, j - 1)), k = g[i * w + (wrap ? j % m : j)], nn = nor(crs(u, v)); put(k[0], flip ? nn.map(x => -x) : nn, k[1], k[2], weigh && weigh(k[0])); }
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = b + i * w + j, c = a + w; flip ? I.push(a, a + 1, c, a + 1, c + 1, c) : I.push(a, c, a + 1, a + 1, c, c + 1); }
+  };
+  /* the three points on the back of the hand: raised seams that run from between the knuckles toward the wrist */
+  for (const L of [[[-15.5, 88], [-13, 66], [-9.5, 46]], [[6, 90], [4, 66], [2, 44]], [[25.5, 82], [19, 62], [13, 45]]]) {
+    const n = 18, c = []; for (let i = 0; i <= n; i++) { const t = i / n, a = (1 - t) * (1 - t), b = 2 * t * (1 - t), e = t * t, x = L[0][0] * a + L[1][0] * b + L[2][0] * e, y = L[0][1] * a + L[1][1] * b + L[2][1] * e, q = meet([x, y, 34], [0, 0, -1]); c.push([q, grad(...q)]); }
+    sheet(n, 6, (i, j) => { const k = Math.round(i * n), [q, g] = c[k], d = nor(sub(c[Math.min(n, k + 1)][0], c[Math.max(0, k - 1)][0])), l = crs(d, g), a = (j - .5) * Math.PI * 1.12, r = 1.05 * Math.min(1, .25 + 5 * Math.min(i, 1 - i)); return [mad(mad(q, l, Math.sin(a) * r * 1.25), g, Math.cos(a) * r - .25), 5, [i * 46, Math.sin(a), 0]]; }, false, true);
+  }
+  /* the strap over the back of the wrist, and its button. a goes round the wrist, 0 on top */
+  const round = (a, y) => meet([Math.sin(a) * 62, y, Math.cos(a) * 62 - 1], [-Math.sin(a), 0, -Math.cos(a)]), yS = -7;
+  sheet(26, 8, (i, j) => { const e = .5 - Math.abs(j - .5), t = i, tip = Math.sqrt(Math.max(0, 1 - Math.pow(cl((t - .87) / .13), 2))), wd = 5.4 * (t > .87 ? Math.max(.04, tip) : 1), a = -1.32 + 1.66 * t, y = yS + (j - .5) * 2 * wd, q = round(a, y), g = grad(...q), up = e < .01 || i > .999 ? -.6 : e < .13 ? .95 : 1.35; return [mad(q, g, up), 6, [t * 52, (j - .5) * 2 * wd, wd]]; }, false, false);
+  { const a = -1.32 + 1.66 * .885, q = round(a, yS), g = grad(...q), u = nor(crs(g, [0, 1, 0])), v = crs(g, u), c = mad(q, g, 1.1), R = [[4.5, -.3], [4.75, .5], [4.6, 1.25], [4.1, 1.7], [3.55, 1.75], [3.2, 1.45], [2.2, 1.75], [1.1, 1.95], [.02, 2.0]]; sheet(R.length - 1, 18, (i, j) => { const k = R[Math.round(i * (R.length - 1))], t = j * Math.PI * 2; return [mad(mad(mad(c, u, Math.cos(t) * k[0]), v, Math.sin(t) * k[0]), g, k[1]), 4, [k[0], Math.cos(t), Math.sin(t)]]; }, true, true); }
+
+  /* ---------- cuff and sleeve: rings round the arm, which goes on along -y ---------- */
+  const arm = { a: 0, b: 0, k: 0, w0: 1, w: [0, 0, 0], x: [0, 0, 0], s: [0, 0, 0] }, ring = (rows, m, f, kind) => sheet(rows.length - 1, m, (i, j) => { const k = rows[Math.round(i * (rows.length - 1))], t = j * Math.PI * 2, q = f(k, t); return [q, kind, [k[1], t, k[2] || 0]]; }, true, false, () => arm);
+  const oval = (t, a, b) => [Math.sin(t) * a, Math.cos(t) * b - 1.5], sn = Math.sin;
+  /* the cuff: linen, folded over at its edge. Its ends lie over each other on the little finger's side */
+  ring([[-2.6, -34], [-2.4, -23.5], [-1.9, -21.4], [-.9, -20.3], [.2, -20.2], [1.0, -21.2], [1.25, -23], [1.3, -27], [1.5, -33], [1.7, -40], [1.6, -52]], 44, (k, t) => { const o = oval(t, 33.4 + k[0], 23.6 + k[0]), w = 1 + .010 * sn(t * 3 + 1) + .006 * sn(t * 7 + k[1] * .1); return [o[0] * w, k[1] + .8 * sn(t * 2 + .6), o[1] * w]; }, 1);
+  /* the sleeve: heavy wool, wider toward the elbow, with folds that run round it */
+  const wool = (k, t) => { const y = k[1], b = -y - 30, a = 38.6 + k[0] + b * .100, c = 29.4 + k[0] + b * .125, f = st(8, 45, b), w = 1 + f * (.030 * sn(y * .16 + 2.2 * sn(t + .7) + .4) + .020 * sn(y * .27 - 1.6 * sn(t * 2 + 2)) + .014 * sn(t * 5 + y * .05)), o = oval(t, a, c); return [o[0] * w, y + .7 * sn(t + 2) , o[1] * w - b * .02]; };
+  const first = I.length; { const R = [[-3.6, -48], [-3.4, -34.5], [-2.8, -32.0], [-1.6, -30.6], [-.2, -30.4], [.9, -31.2], [1.3, -33]]; for (let y = -37; y > -190; y -= y > -60 ? 4.5 : 7) R.push([1.4, y]); ring(R, 48, wool, 2); }
+  /* the sleeve is painted first: where it has faded nothing inside it shows. Who looks in at its end sees the dark */
+  I.unshift(...I.splice(first)); sheet(3, 24, (i, j) => { const t = j * Math.PI * 2, r = (1 - i) * 1.02, q = wool([-1.5, -66], t); return [[q[0] * r, -66 + 4 * i, q[2] * r], 7, [0, 0, 0]]; }, true, false, () => arm);
+  /* the braid: a flat woven band and a thin cord behind it */
+  ring([[1.1, -36.0], [2.3, -36.3], [2.6, -37.4], [2.65, -39.2], [2.6, -41.0], [2.3, -42.1], [1.1, -42.4]], 48, wool, 3); ring([[1.0, -45.1], [2.1, -45.4], [2.35, -46.2], [2.1, -47.0], [1.0, -47.3]], 48, wool, 3);
+  return { F, P, N, AF, AW, AX, AS, I, own, D, palm: pd };
+};
+
+/* ---------- The showman's hands: how they hold, move and see their light ----------
+   Two gloves (16_gloves.js, painted by 16_gloves_paint.js) at the places of the player's own hands, in god mode, at the chest and in the
+   parlour. In first person the heroes have hands of their own, and these stay away. Tier high only; two draws.
+   A hand sits on the headset's grip pose: the palm round the handle, the thumb along it. The stick and the pointer lie on the pointing ray,
+   which leaves the fist at about 45 degrees on a Quest controller, just where a forefinger points. The poses below were worked out for that:
+   fingertips on the wood, the lantern's ring over the forefinger. Nothing here changes how lantern, stick or pointer move. */
+{
+  const T = THREE, rad = Math.PI / 180, TILT = .42, CT = Math.cos(TILT), SF = Math.sin(TILT);
+  /* 24 numbers: the thumb's turn (a vector, degrees), its two joints; for each finger three bends and a spread; where in the hand the grip pose lies (mm) */
+  const HOLD = {
+    stick: { at: [3.6, -16, -15.1, 5.9, 3, 15.1, 11, 6, 8.6, 54, 76, 50, -14, 80, 72, 30, -14, 85, 82, 52, -14, 12, 72, -28], trig: [0, 2, 0, 0, 6, -.8, 39.4, 25.3, 7.2, 1, 1, 2, 0, 1, 1, 2], grip: [0, 1, -1, 1, 5, 0, 1, 2, 0, 3, 5, 6, 0, 4, 5, 8, 0, 4, 6, 9], idle: [0, 0, 0, 0, 0, -9, -5, -3, 0], loose: [-3, -7, 7, -3, -4] },
+    lamp: { at: [-5.2, 1.1, -7.1, 17.8, 27.2, 76, 66, 36, 5, 56, 74, 40, -1, 52, 72, 40, -3, 47, 66, 36, -4, -11.3, 92.6, -28], trig: [0, 0, 0, 2, 5, 0, 8, 12, 0, 1, 2, 2], grip: [0, 0, 0, 0, 3, 0, 2, 2, 0, 5, 9, 8, 0, 8, 12, 10, 0, 10, 14, 12], idle: [0], loose: [-2, -5, 5, -3, -5] },
+    rod: { at: [-4.2, -11, -15.7, 3, 5, 5, 34.8, 21.7, 0, 18, 88, 52, 8, 22, 88, 36, -3, 20, 84, 33, -5, 6, 72, -29], trig: [0, 1, 0, 2, 10, 1, 9, 9, 0, 2, 2, 2], grip: [0, 0, 0, 0, 2, 0, 2, 2, 0, 4, 2, 4, 0, 16, 4, 8, 0, 20, 4, 10], idle: [0, 0, 0, 0, 0, -5, -4, -2, 0], loose: [-2, -4, 4, -2, -3] },
+    free: { at: [6, 12, -4, 12, 16, 20, 26, 12, 1, 27, 32, 16, 0, 32, 36, 18, -1, 35, 36, 18, -2, 6, 72, -29], trig: [0, 0, 0, 0, 0, 22, 40, 24, 0], grip: [4, 8, -4, 10, 18, 0, 0, 0, 0, 40, 50, 26, 0, 40, 50, 26, 0, 40, 48, 26], idle: [0], loose: [0] } };
+  const N = 24, GL = VR.gloves = { h: null, HOLD, show: [0, 0] };
+
+  /* a hand's own space (metres) to a right hand's grip pose; the left one is seen in a mirror */
+  const gripOf = (m, gx, gy, gz, side) => { const x = gx * .001, y = gy * .001, z = gz * .001, e = m.elements; e[0] = 0; e[1] = -SF; e[2] = CT; e[4] = 0; e[5] = -CT; e[6] = -SF; e[8] = side; e[9] = e[10] = 0; e[12] = -z * side; e[13] = SF * x + CT * y; e[14] = -CT * x + SF * y; e[3] = e[7] = e[11] = 0; e[15] = 1; return m; };
+
+  GL.make = () => {
+    const S = VR.gloveShape(), paint = VR.glovePaint(S.F), geo = new T.BufferGeometry(), F32 = (a, n) => new T.Float32BufferAttribute(a, n); GL.S = S;
+    geo.setAttribute('position', F32(S.P, 3)); geo.setAttribute('normal', F32(S.N, 3)); geo.setAttribute('aF', F32(S.AF, 4)); geo.setAttribute('aW', F32(S.AW, 3)); geo.setAttribute('aX', F32(S.AX, 3)); geo.setAttribute('aS', F32(S.AS, 4)); geo.setIndex(S.I); geo.boundingSphere = new T.Sphere(new V3(0, .02, -.02), .23);
+    GL.J = S.F.map(f => f.p.map(p => new V3(...p).multiplyScalar(.001))); GL.A = S.F.map(f => f.ax.map(a => new V3(...a))); GL.R = S.F.map(f => [f.r[0], f.r[2], f.r[4], f.r[5]].map(r => r * .001)); S.P = S.N = S.AF = S.AW = S.AX = S.AS = S.I = null;
+    GL.h = [0, 1].map(i => { const m = new T.Mesh(geo, paint()); m.name = 'glove'; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 64.2; m.userData.vkR = -1; rigS.add(m); return { i, side: i ? 1 : -1, m, u: m.material.uniforms, cur: new Float32Array(N), want: new Float32Array(N), fresh: true, inv: new M4(), wr: new V3(), shut: 0, pull: 0, idle: 0, loose: 0 }; });
+  };
+
+  const _g = new M4(), _p = [0, 1, 2, 3].map(() => new V3()), _q1 = new Q4(), _q2 = new Q4(), _q3 = new Q4(), _qs = new Q4(), _w = new V3(), _w2 = new V3(), _w3 = new V3(), _ax = new V3(), ZED = new V3(0, 0, 1), body = { yaw: 0, set: false };
+  /* the bones in this pose, as capsules for the shades */
+  const PALM = [[-13, 17, 1, 11.6, -25.5, 90, 2.5, 10.4], [11, 17, 1, 12, 27, 84, 1, 10]];
+  const bones = H => {
+    const a = H.cur, C = H.u.uC.value, A = H.u.uA.value; let o = 0;
+    { const x = a[0], y = a[1], z = a[2], l = Math.hypot(x, y, z); H.u.uT.value.set(l > 1e-3 ? x / l : 1, l > 1e-3 ? y / l : 0, l > 1e-3 ? z / l : 0, l * rad); } A[1] = a[3] * rad; A[2] = a[4] * rad; for (let k = 0; k < 16; k++) A[4 + k] = a[5 + k] * rad;
+    for (let f = 0; f < 5; f++) {
+      const J = GL.J[f], X = GL.A[f], R = GL.R[f], k = f * 4; if (f) { _q1.setFromAxisAngle(ZED, A[k + 3]); _q1.multiply(_qs.setFromAxisAngle(X[0], A[k])); } else { const t = H.u.uT.value; _ax.set(t.x, t.y, t.z); _q1.setFromAxisAngle(_ax, t.w); }
+      _q2.setFromAxisAngle(X[1], A[k + 1]).premultiply(_q1); _q3.setFromAxisAngle(X[2], A[k + 2]).premultiply(_q2); _p[0].copy(J[0]); _p[1].copy(J[1]).sub(J[0]).applyQuaternion(_q1).add(_p[0]); _p[2].copy(J[2]).sub(J[1]).applyQuaternion(_q2).add(_p[1]); _p[3].copy(J[3]).sub(J[2]).applyQuaternion(_q3).add(_p[2]);
+      for (let s = 0; s < 3; s++) { const p = _p[s], q = _p[s + 1]; C[o++] = p.x; C[o++] = p.y; C[o++] = p.z; C[o++] = R[s]; C[o++] = q.x; C[o++] = q.y; C[o++] = q.z; C[o++] = R[s + 1]; }
+    }
+    for (const p of PALM) for (let k = 0; k < 8; k++) C[o++] = p[k] * .001;
+    return o;
+  };
+  const rodIn = (H, o, m, z0, z1, r) => { const C = H.u.uC.value; if (!r) { C[o + 3] = 0; return; } _w.set(0, 0, z0).applyMatrix4(m).applyMatrix4(H.inv); C[o] = _w.x; C[o + 1] = _w.y; C[o + 2] = _w.z; C[o + 3] = r; _w.set(0, 0, z1).applyMatrix4(m).applyMatrix4(H.inv); C[o + 4] = _w.x; C[o + 5] = _w.y; C[o + 6] = _w.z; C[o + 7] = r; };
+  /* where the arm would come from: shoulder and elbow, guessed from the head. The sleeve goes that way, the glove bends at the wrist */
+  const wrist = (H, dt) => {
+    const c = Math.cos(body.yaw), s = Math.sin(body.yaw), x = H.side * .19; _w.set(headR.p.x + x * c + .03 * s, headR.p.y - .27, headR.p.z - x * s + .03 * c); _w2.setFromMatrixPosition(H.m.matrix); _w3.copy(_w2).sub(_w); const l = Math.max(.02, _w3.length()), h = Math.sqrt(Math.max(.0004, .29 * .29 - l * l * .25)); _w3.divideScalar(l);
+    _ax.set(H.side * .42 * c + .30 * s, -1, -H.side * .42 * s + .30 * c); _ax.addScaledVector(_w3, -_ax.dot(_w3)).normalize(); _w.addScaledVector(_w3, l * .5).addScaledVector(_ax, h); _w.applyMatrix4(H.inv).normalize();   /* the elbow, from the wrist, in the hand's space */
+    let a = Math.acos(vrClamp(-_w.y, -1, 1)); _ax.set(-_w.z, 0, _w.x); const n = _ax.length() || 1; a = .92 * Math.tanh(a / .92); _ax.multiplyScalar(a / n); if (H.fresh) H.wr.copy(_ax); else H.wr.lerp(_ax, 1 - Math.exp(-dt * 13)); a = H.wr.length(); const u = H.u.uW.value; if (a > 1e-4) u.set(H.wr.x / a, H.wr.y / a, H.wr.z / a, a); else u.set(1, 0, 0, 0);
+  };
+
+  /* the light where he stands */
+  const light = { sky: new T.Color(), low: new T.Color(), amb: new T.Color(), warm: new T.Color(), moon: 0 }, mixC = (c, r, g, b, r2, g2, b2, k) => c.setRGB(r + (r2 - r) * k, g + (g2 - g) * k, b + (b2 - b) * k), flame = new V3(), sun = new V3(.40, .80, .50).normalize();
+  const lights = god => {
+    const L = light, g = VR.cur; if (god) { const n = g && g.first && g.first.lamp ? vrClamp(g.first.lamp() * 1.1) : 1; mixC(L.sky, .58, .64, .74, .125, .170, .270, n); mixC(L.low, .20, .17, .13, .030, .036, .052, n); mixC(L.amb, .05, .045, .04, .012, .012, .016, n); L.warm.setRGB(1, .56, .24); L.moon = 1 - .25 * n; }
+    else { const U = Rm && Rm.uniforms, i = U && U.cIn ? U.cIn.value : null; L.sky.setRGB(.050, .046, .052); L.low.setRGB(.030, .020, .014); if (i) { L.low.r += i.x * .022; L.low.g += i.y * .022; L.low.b += i.z * .022; } L.amb.setRGB(.030, .020, .013); L.warm.setRGB(1, .58, .27); L.moon = 0; }
+  };
+  const lit = (H, god) => {
+    const u = H.u, L = light, inv = H.inv, Q = u.uQ.value; u.uSky.value.copy(L.sky); u.uLow.value.copy(L.low); u.uAmb.value.copy(L.amb); u.uWarm.value.copy(L.warm); u.uMoonK.value = L.moon; u.uE.value.copy(headR.p).applyMatrix4(inv); u.uUp.value.set(0, 1, 0).transformDirection(inv);
+    /* the moon stands still in the world while he turns */
+    { const c = Math.cos(-seen.yaw), s = Math.sin(-seen.yaw); u.uMoon.value.set(sun.x * c + sun.z * s, sun.y, -sun.x * s + sun.z * c).transformDirection(inv); }
+    Q[3] = Q[7] = u.uL.value.w = 0;
+    if (god && lamp.g.visible) { flame.set(0, LAMP_FLAME - .017, 0).applyMatrix4(lamp.g.matrix); _w.setFromMatrixPosition(H.m.matrix).sub(flame); const l = _w.length() || 1, hood = vrStep(.50, .86, -_w.dot(lamp.d) / l); flame.applyMatrix4(inv); u.uL.value.set(flame.x, flame.y, flame.z, lamp.u.uK.value * 3.1 * (1 - .60 * hood)); }
+    if (!god) { const U = Rm && Rm.uniforms, f = U && U.uFl ? U.uFl.value : null, cand = U && U.cCand ? U.cCand.value.x / 3.3 : 1, up = U && U.cLamp ? U.cLamp.value.x / 6 : .7; _w.set(H.side * .72, .47, .34).applyMatrix4(inv); Q[0] = _w.x; Q[1] = _w.y; Q[2] = _w.z; Q[3] = 1.15 * cand; _w.set(0, 1.50, .92).applyMatrix4(inv); Q[4] = _w.x; Q[5] = _w.y; Q[6] = _w.z; Q[7] = 2.3 * up; }
+  };
+
+  const NOISE = Float32Array.from({ length: N }, (_, i) => .55 + (i * .377) % 1 * .8);
+  VR.gloveStep = dt => {
+    if (!GL.h) return; const god = VR.im && VR.persp === 'god' && VR.stage, away = VR.persp === 'first'; let any = false;
+    for (let i = 0; i < 2; i++) { const h = hands[i], L = lamp.g.visible && lamp.hand === i; GL.show[i] = !away && (L || h.g.visible) ? L ? 'lamp' : h.stick && h.stick.visible ? 'stick' : h.wand && h.wand.visible ? 'rod' : 'free' : 0; if (GL.show[i]) any = true; if (h.wand) h.wand.position.z = GL.show[i] === 'rod' ? -.0815 : .03; }
+    if (any) { lights(god); const y = yawOf(headR.q); let d = y - body.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (!body.set) { body.yaw = y; body.set = true; } else if (Math.abs(d) > .5) body.yaw += (d - Math.sign(d) * .5) * (1 - Math.exp(-dt * 5)); }
+    for (const H of GL.h) {
+      const k = GL.show[H.i]; H.m.visible = !!k; if (!k) { H.fresh = true; continue; }
+      const h = hands[H.i], q = hand3[H.i], P = HOLD[k], gp = VR.xr && h.src && h.src.gamepad, b = gp && !h.src.hand ? gp.buttons : null, e = 1 - Math.exp(-dt * 24), E = H.fresh ? 1 : e, W = H.want, C = H.cur;
+      /* trigger and grip as far as they are pressed; and what his fingers only rest on, for the controllers that know */
+      const on = (n, d) => b && b[n] ? b[n].value : d, felt = n => !!(b && b[n] && (b[n].touched || b[n].pressed)); H.pull += (on(0, q.trigNow) - H.pull) * E; H.shut += (on(1, q.gripNow) - H.shut) * E; H.idle += ((b && !felt(0) ? 1 : 0) - H.idle) * E * .7; H.loose += ((b && !(felt(3) || felt(4) || felt(5) || felt(2)) ? 1 : 0) - H.loose) * E * .7;
+      const t = VR.now, br = Math.sin(t * 1.55 + H.i * .8);
+      for (let n = 0; n < N; n++) { let v = P.at[n] + (P.trig[n] || 0) * H.pull + (P.grip[n] || 0) * H.shut + (P.idle[n] || 0) * H.idle * (1 - H.pull) + (P.loose[n] || 0) * H.loose; if (n < 21) v += (Math.sin(t * NOISE[n] + n * 2.1 + H.i * 1.3) * .55 + Math.sin(t * NOISE[n] * 2.3 + n) * .25 + br * .30) * (k === 'free' ? 1.5 : 1); W[n] = v; C[n] += (v - C[n]) * E; }
+      gripOf(_g, C[21], C[22], C[23], H.side); H.m.matrix.compose(q.rp, q.rq, ONE).multiply(_g); H.m.matrixWorldNeedsUpdate = true; H.inv.copy(H.m.matrix).invert();
+      const o = bones(H); if (k === 'stick') rodIn(H, o, h.g.matrix, .125, -.24, .0098); else if (k === 'rod') rodIn(H, o, h.g.matrix, .046, -.20, .0078); else rodIn(H, o, null, 0, 0, 0);
+      wrist(H, dt); lit(H, god); H.fresh = false;
+    }
+  };
+  { const init0 = VR.init; VR.init = c => { init0(c); if (VR.tier.id === 'high' && VR.q.get('gloves') !== '0') try { GL.make(); } catch (e) { GL.h = null; VR.fault('gloves', e); } }; }
+  { const step0 = VR.viewStep; VR.viewStep = dt => { step0(dt); VR.gloveStep(dt); }; }
+}
+
+/* ---------- The showman's hands: leather, linen, wool and brass, and the light on them ----------
+   There are no lights for the things a player holds, so these gloves carry their own: the flame of his lantern where it hangs, or the candles
+   on the chest, the cold of the sky from above, a thin edge of it round the outline. The fingers throw soft shadows on each other and on the
+   palm; for that every point asks the bones (as capsules) how much of the sky and of the flame they take away.
+   All of it is worked out in the hand's own space, in metres, so it does not matter how large the player is in this world. */
+VR.gloveCaps = 18;
+VR.glovePaint = F => {
+  const v3 = a => `vec3(${a.map(x => x.toFixed(4)).join(', ')})`, all = k => F.flatMap(f => f[k].slice(0, 3)).map(v3).join(', '), NC = VR.gloveCaps;
+  /* the grain: small pebbles with pores between them, as slopes (red, green) and height (blue); alpha: large soft blotches of wear */
+  const n = 256, H = new Float32Array(n * n), B = new Float32Array(n * n), C = 24, rnd = (i, j, k) => { const s = Math.sin(((i + C) % C) * 127.1 + ((j + C) % C) * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const noise = (x, y, m, k) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), r = (p, q) => { const s = Math.sin(((p % m + m) % m) * 91.7 + ((q % m + m) % m) * 47.3 + k * 13.1) * 24634.6345; return s - Math.floor(s); }; return (r(i, j) * (1 - u) + r(i + 1, j) * u) * (1 - v) + (r(i, j + 1) * (1 - u) + r(i + 1, j + 1) * u) * v; };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const X = x / n * C, Y = y / n * C, i = Math.floor(X), j = Math.floor(Y); let a = 9, b = 9; for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) { const u = i + p + rnd(i + p, j + q, 1) - X, v = j + q + rnd(i + p, j + q, 2) - Y, d = Math.sqrt(u * u + v * v); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+    const e = Math.min(1, (b - a) * 2.6), k = y * n + x; H[k] = e * (2 - e) * (.72 + .28 * noise(X, Y, C, 5)) + .12 * noise(X * 4, Y * 4, C * 4, 6); B[k] = .52 * noise(x / n * 3, y / n * 3, 3, 1) + .30 * noise(x / n * 7, y / n * 7, 7, 2) + .18 * noise(x / n * 17, y / n * 17, 17, 3);
+  }
+  const px = new Uint8Array(n * n * 4), at = (x, y) => H[((y + n) % n) * n + (x + n) % n]; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const k = (y * n + x) * 4; px[k] = 127.5 + (at(x + 1, y) - at(x - 1, y)) * 150; px[k + 1] = 127.5 + (at(x, y + 1) - at(x, y - 1)) * 150; px[k + 2] = Math.min(255, at(x, y) * 235); px[k + 3] = B[y * n + x] * 255; }
+  const grain = new THREE.DataTexture(px, n, n, THREE.RGBAFormat); grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.minFilter = THREE.LinearMipmapLinearFilter; grain.magFilter = THREE.LinearFilter; grain.generateMipmaps = true; grain.anisotropy = 8; grain.needsUpdate = true;
+
+  const HAND = `const vec3 J[15] = vec3[15](${all('p')}); const vec3 AX[15] = vec3[15](${all('ax')}); const vec3 EE[15] = vec3[15](${all('e')}); const vec3 LT[5] = vec3[5](${F.map(f => v3([f.at[1], f.at[2], f.at[3] + f.r[5]])).join(', ')});`;
+  const vertexShader = `
+    attribute vec4 aF, aS; attribute vec3 aW, aX; uniform vec4 uA[5], uT, uW, uC[${NC * 2}], uL, uQ[2]; uniform vec3 uE, uUp;
+    varying vec3 vP, vN, vX, vY, vR, vM; varying vec4 vO; varying vec3 vS; varying vec2 vH; flat varying ivec2 vK; ${HAND}
+    vec4 qa(vec3 a, float t){ return vec4(a * sin(t * .5), cos(t * .5)); }
+    vec4 qm(vec4 a, vec4 b){ return vec4(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz)); }
+    vec3 qr(vec4 q, vec3 v){ return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+    /* a finger bends like a hose, not like a hinge: each point turns by its own share of the angle, so nothing collapses at the knuckles */
+    vec4 bend(int f, vec3 w, inout vec3 p){ int k = f * 3; vec4 a = uA[f], q, r;
+      q = qa(AX[k + 2], a.z * w.z); p = J[k + 2] + qr(q, p - J[k + 2]);
+      r = qa(AX[k + 1], a.y * w.y); p = J[k + 1] + qr(r, p - J[k + 1]); q = qm(r, q);
+      r = f == 0 ? qa(uT.xyz, uT.w * w.x) : qm(qa(vec3(0., 0., 1.), a.w * w.x), qa(AX[k], a.x * w.x)); p = J[k] + qr(r, p - J[k]); return qm(r, q); }
+    float shade(vec3 o, vec3 l, float L, float k){ float s = 1.; for (int i = 0; i < ${NC}; i++) { vec4 a = uC[i * 2], b = uC[i * 2 + 1]; if (a.w <= 0.) continue; vec3 ba = b.xyz - a.xyz, oa = o - a.xyz; float od = dot(oa, l), db = dot(l, ba), bb = dot(ba, ba), ob = dot(oa, ba), t = (db * ob - od * bb) / max(bb - db * db, 1e-9), h = clamp((ob + db * max(t, 0.)) / bb, 0., 1.); t = clamp(dot(a.xyz + ba * h - o, l), 1e-4, L); float d = length(a.xyz + ba * h - o - l * t) - mix(a.w, b.w, h), c = clamp(k * d / t + .5, 0., 1.); s = min(s, c * c * (3. - 2. * c)); } return s; }
+    void main(){
+      vec3 p = position, p1 = position, p2 = position; int f = int(aF.x + .5), g = int(aF.y + .5); vec4 q = bend(f, aW, p1), q2; p = p1;
+      if (aF.z > .001) { q2 = bend(g, aX, p2); p = mix(p1, p2, aF.z); if (dot(q, q2) < 0.) q2 = -q2; q = normalize(mix(q, q2, aF.z)); }
+      else if (aF.z < -.5) { q2 = bend(g, aX, p2); p = p1 + p2 - position; q = qm(q2, q); }
+      { vec4 w = qa(uW.xyz, uW.w * aF.w); p = qr(w, p); q = qm(w, q); }
+      vec3 n = qr(q, normal); vR = position; vM = normal; vX = qr(q, vec3(1., 0., 0.)); vY = qr(q, vec3(0., 1., 0.)); vN = n; vS = aS.xyz; vK = ivec2(int(aS.w + .5), f); p *= .001; vP = p;
+      float ao = 1.; for (int i = 0; i < ${NC}; i++) { vec4 a = uC[i * 2], b = uC[i * 2 + 1]; if (a.w <= 0.) continue; vec3 ba = b.xyz - a.xyz, pa = p - a.xyz; float t = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.), r = mix(a.w, b.w, t); vec3 d = ba * t - pa; float d2 = dot(d, d); ao *= 1. - clamp(dot(n, d) * inversesqrt(d2) * .85 + .15, 0., 1.) * min(r * r / d2, 1.) * .88; }
+      vec3 o = p + n * .003, l = uL.xyz - o; float L = length(l), s1 = 1., s2 = 1., s3 = 1.; if (uL.w > .003 && dot(l, n) > -.2 * L) s1 = shade(o, l / L, L, 5.);
+      if (uQ[0].w > .003) { l = uQ[0].xyz - o; L = length(l); s2 = shade(o, l / L, L, 4.); } if (uQ[1].w > .003) { l = uQ[1].xyz - o; L = length(l); s3 = shade(o, l / L, L, 4.); }
+      vO = vec4(ao, s1, s2, s3); vH = vec2(shade(o, uUp, 1., 1.6), aF.w); gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(p, 1.)); }`;
+  const fragmentShader = `
+    uniform sampler2D uG; uniform vec4 uA[5], uL, uQ[2]; uniform vec3 uE, uUp, uMoon, uSky, uLow, uWarm, uAmb; uniform float uMoonK, uTime;
+    varying vec3 vP, vN, vX, vY, vR, vM; varying vec4 vO; varying vec3 vS; varying vec2 vH; flat varying ivec2 vK; ${HAND}
+    vec3 lamp(vec3 n, vec3 v, vec3 l, float ro, float f0, float wrap, out float sp){ float nl = dot(n, l), a = ro * ro; a *= a; vec3 h = normalize(l + v); float nh = max(dot(n, h), 0.), lh = max(dot(l, h), .1), d = nh * nh * (a - 1.) + 1.; sp = max(nl, 0.) * a / (d * d) * (f0 + (1. - f0) * pow(1. - lh, 5.)) / (lh * lh * (ro + .5) * 4.); return vec3(max(nl + wrap, 0.) / (1. + wrap)); }
+    /* a seam d millimetres away: how high it stands, how steep it is */
+    vec2 ridge(float d, float w){ float h = exp(-d * d / (w * w)); return vec2(h, -2. * d / (w * w) * h); }
+    void main(){
+      vec3 n = normalize(vN), v = normalize(uE - vP), X = vX, Y = vY, Z = cross(vX, vY), nr = normalize(vM), slope = vec3(0.), alb, tint = vec3(1.); int kind = vK.x, f = vK.y; if (!gl_FrontFacing) n = -n;
+      float ro = .64, f0 = .04, groove = 0., thread = 0., wear = 0., alpha = 1., sheen = 0., ao = vO.x;
+      vec3 w = max(abs(nr) - .3, 0.); w /= w.x + w.y + w.z; vec3 r = vR; if (kind == 6 || kind == 5) r += 7.; vec4 a = texture2D(uG, r.yz * .040), b = texture2D(uG, r.xz * .040 + .37), c = texture2D(uG, r.xy * .040 + .71); vec4 big = texture2D(uG, r.xy * .0131 + r.z * .009);
+      vec3 gs = vec3(0., a.xy * 2. - 1.) * w.x + vec3(b.x * 2. - 1., 0., b.y * 2. - 1.) * w.y + vec3(c.xy * 2. - 1., 0.) * w.z; float gh = a.z * w.x + b.z * w.y + c.z * w.z, bl = big.w;
+      if (kind == 0 || kind == 5 || kind == 6) {
+        float grit = .55; vec3 E = X, sd = vec3(0.);
+        if (kind == 0) {
+          float s = vS.x, rr = max(length(vS.yz), 3.), ph = atan(vS.y, vS.z), ap = abs(ph), co = vS.z / rr; vec3 at = LT[f], e = EE[f * 3 + (s > at.y ? 2 : s > at.x ? 1 : 0)]; E = X * e.x + Y * e.y + Z * e.z; vec3 S = normalize(cross(n, E)) * (ph < 0. ? 1. : -1.); float fin = f == 0 ? smoothstep(at.x - 6., at.x + 6., s) : smoothstep(9., 18., s);
+          /* creases across the joints: many fine ones on the back, fewer and deeper ones on the inside, where the leather is pushed together */
+          vec3 j = s - vec3(1., at.xy), q = exp(-j * j / vec3(38., 26., 20.)), bn = clamp(uA[f].xyz * .75, 0., 1.); if (f == 0) q.x = 0.; float back = smoothstep(-.15, .55, co), inn = smoothstep(.10, -.60, co), wob = 1.1 * sin(ph * 1.9 + float(f) * 2.1) + (bl - .5) * 9.;
+          float eb = dot(q, vec3(.7, 1., .8) * (1. - .62 * bn)) * back, ei = dot(q, vec3(.0, 1., .85) * (.55 + .6 * bn)) * inn, x1 = (s + wob) * 2.75, x2 = (s + wob * .6) * 1.55, c1 = .5 + .5 * cos(x1), c2 = .5 + .5 * cos(x2); c1 *= c1; c2 *= c2;
+          float dn = eb * c1 * .55 + ei * c2 * .9, dd = -eb * .55 * (.5 + .5 * cos(x1)) * sin(x1) * 2.75 - ei * .9 * (.5 + .5 * cos(x2)) * sin(x2) * 1.55; slope -= E * dd * .30; groove += dn * .75;
+          wear += dot(q, vec3(.55, .9, .75)) * back * (.55 + .45 * bl) + smoothstep(at.z - 13., at.z, s) * .5; ro -= .07 * dot(q, bn) * back;
+          /* a strip is sewn in along both sides of every finger: two seams, with thread */
+          if (fin > 0.) { float s1 = f == 0 ? 1.55 : 1.02, s2 = f == 0 ? 9. : 2.12, d1 = (ap - s1) * rr, d2 = (ap - s2) * rr, d = abs(d1) < abs(d2) ? d1 : d2; vec2 k = ridge(d, .62); float end = fin * smoothstep(at.z - 1., at.z - 6., s); slope += S * k.y * .34 * end; groove += end * (exp(-pow(abs(d) - 1.15, 2.) * 5.) * .42); thread = end * smoothstep(.46, .26, abs(d)) * smoothstep(-.35, .15, cos(s * 2.75)); wear += k.x * end * .35; }
+          if (f == 0) { float d = s - (at.x - 13.) - 2.5 * sin(ph + .6); vec2 k = ridge(d, .7); float m = smoothstep(21., 15., rr) * smoothstep(-.2, .3, vO.x); slope += E * k.y * .34 * m; groove += m * exp(-pow(abs(d) - 1.2, 2.) * 5.) * .42; thread = max(thread, m * smoothstep(.46, .26, abs(d)) * smoothstep(-.35, .15, cos(ph * 14.))); }
+          /* down the outer edge of the hand, and twice round the hem */
+          float pm = 1. - smoothstep(4., 14., s) * step(.5, float(f)); if (pm > 0.) { float d = vR.z + 3.5 + vR.y * .01, m = pm * smoothstep(.45, .8, nr.x) * step(0., vR.x) * smoothstep(-14., -9., vR.y); vec2 k = ridge(d, .62); slope += Z * k.y * .34 * m; groove += m * exp(-pow(abs(d) - 1.15, 2.) * 5.) * .42; thread = max(thread, m * smoothstep(.46, .26, abs(d)) * smoothstep(-.35, .15, cos(vR.y * 2.75)));
+            float y = vR.y + 15.6; m = smoothstep(4., 2., abs(y)); k = ridge(y, .55); slope += Y * k.y * -.30 * m; groove += m * k.x * .5; thread = max(thread, m * smoothstep(.40, .22, abs(y)) * smoothstep(-.2, .3, cos(atan(vR.x, vR.z) * 62.))); }
+          /* the palm: a few long folds that open and close with the fist, and a shine from years of handles */
+          float palm = smoothstep(-.35, -.85, nr.z) * (1. - fin); if (palm > 0.) { float u = vR.y - 62. - vR.x * .22 + 5. * sin(vR.x * .05), t = vR.y - 74. + vR.x * .10 + 3. * sin(vR.x * .07 + 1.); vec2 k = ridge(u, .8), l = ridge(t, .7); slope -= Y * (k.y + l.y) * .30 * palm; groove += (k.x + l.x) * .6 * palm; wear += palm * .30 * bl; ro -= palm * .05; }
+        } else if (kind == 5) { thread = smoothstep(.62, .42, abs(vS.y)) * smoothstep(-.35, .15, cos(vS.x * 2.75)); wear = .35; grit = .3; groove = smoothstep(.72, 1., abs(vS.y)) * .7; }
+        else { float d = abs(vS.y) - (vS.z - 1.35); if (vS.x > 45.) d = max(d, length(vec2(vS.x - 45.4, vS.y)) - 4.); vec2 k = ridge(d, .5); groove = k.x * .4 + smoothstep(.6, 1.4, d) * .35; thread = smoothstep(.42, .25, abs(d)) * smoothstep(-.35, .15, cos(vS.x * 2.75)); wear = .25 + smoothstep(.3, 1.2, d) * .4; }
+        slope += (X * gs.x + Y * gs.y + Z * gs.z) * grit * (1. - .5 * min(wear, 1.));
+        wear = clamp(wear * (.55 + .9 * bl) + (gh - .55) * .25, 0., 1.); groove = clamp(groove + (.42 - gh) * .35, 0., 1.);
+        /* dark brown calf, handled for thirty winters: the dye has gone from the knuckles, and dirt sits in the folds */
+        alb = mix(vec3(.060, .030, .017), vec3(.235, .122, .060), wear) * (.74 + .55 * bl) * (1. - .72 * groove); alb = mix(alb, vec3(.42, .29, .15) * (.7 + .3 * gh), thread * .85); ro = clamp(ro + .06 - .10 * wear + .20 * groove + .16 * thread + (.5 - gh) * .16, .42, .9); f0 = .042; ao *= 1. - .35 * groove;
+      } else if (kind == 1) {
+        float y = vS.x, t = vS.y, d = y + 26.2; vec2 k = ridge(d, .4); slope += Y * k.y * .25 + (X * gs.x + Y * gs.y) * .10; float st = smoothstep(.34, .16, abs(d)) * smoothstep(-.1, .3, cos(t * 82.)); alb = vec3(.64, .60, .52) * (.90 + .14 * bl) * (1. - .22 * k.x) * (1. - .16 * st); alb *= mix(1., .82, smoothstep(-21.6, -20.2, y) * bl); ro = .82; f0 = .03; ao *= mix(.42, 1., smoothstep(-31.5, -26., y)); sheen = .05;
+      } else if (kind == 2) {
+        float y = vS.x; slope += (X * gs.x + Y * gs.y + Z * gs.z) * .5; alb = mix(vec3(.030, .0105, .0135), vec3(.050, .019, .021), bl) * (.75 + .5 * gh); ro = .9; f0 = .02; sheen = .32; alpha = smoothstep(-178., -92., y); alpha *= alpha; ao *= smoothstep(-29.8, -33., y) * .55 + .45;
+      } else if (kind == 3) {
+        float y = vS.x, t = vS.y, m = y > -43.5 ? 1. : 0., q = m > .5 ? abs(y + 39.2) : (y + 46.2) * .8, x = t * 92. + q * 2.6, h = .5 + .5 * cos(x); slope += Y * sin(x) * (m > .5 ? sign(y + 39.2) : 1.) * .42 + normalize(cross(n, Y)) * sin(x) * -.42; alb = mix(vec3(.17, .085, .020), vec3(.66, .42, .13), h) * (.8 + .3 * bl); alb *= m > .5 ? 1. - .55 * smoothstep(.35, .05, q) : 1.; f0 = .42; tint = vec3(1., .74, .36); ro = .40 - .08 * h; ao *= .55 + .45 * h;
+      } else if (kind == 7) { alb = vec3(.004, .002, .003); ro = 1.; f0 = 0.; ao = 0.;
+      } else { float q = vS.x; alb = mix(vec3(.50, .30, .095), vec3(.62, .40, .14), bl) * (1. - .5 * smoothstep(2.6, 3.3, q) * smoothstep(4., 3.5, q)); f0 = .55; tint = vec3(1., .78, .42); ro = .25 + .25 * bl; }
+      n = normalize(n - (slope - n * dot(slope, n)));
+      float nv = max(dot(n, v), 0.), up = dot(n, uUp), sp, sky = vH.x * .65 + .35; vec3 dif = vec3(0.), spe = vec3(0.), l; float wrap = kind == 2 ? .35 : kind == 1 ? .28 : .12;
+      if (uL.w > .003) { l = uL.xyz - vP; float d = length(l); l /= d; float I = uL.w / (1. + d * d * 13.); dif += lamp(n, v, l, ro, f0, wrap, sp) * uWarm * I * vO.y; spe += uWarm * sp * I * vO.y * (kind == 0 ? .6 : 1.); dif += uWarm * I * .10 * ao * (.6 + .4 * dot(n, l)); }
+      for (int i = 0; i < 2; i++) if (uQ[i].w > .003) { l = uQ[i].xyz - vP; float d = length(l), s = i == 0 ? vO.z : vO.w; l /= d; float I = uQ[i].w / (1. + d * d * 2.2); dif += lamp(n, v, l, ro, f0, wrap + .1, sp) * uWarm * I * s; spe += uWarm * sp * I * s; }
+      if (uMoonK > .003) { dif += lamp(n, v, uMoon, ro, f0, wrap, sp) * uSky * uMoonK * sky; spe += uSky * sp * uMoonK * sky; }
+      dif += (mix(uLow, uSky, smoothstep(-.8, 1., up)) * sky + uAmb) * ao;
+      /* what a dull surface mirrors of the sky, and the thin bright edge */
+      float fr = pow(1. - nv, 5.), edge = pow(1. - nv, 3.2); vec3 rf = reflect(-v, n); spe += mix(uLow, uSky, smoothstep(-.5, .8, dot(rf, uUp))) * (f0 + (1. - f0) * fr * .5) * (1.15 - ro) * ao * sky * 1.6; spe += uSky * edge * (.10 + .20 * max(up, 0.)) * ao;
+      vec3 col = alb * dif * (1. - f0) + spe * tint * mix(1., .55, groove); col += alb * uSky * sheen * edge * 6. * ao + alb * uWarm * sheen * edge * uL.w * 2.;
+      gl_FragColor = vec4(pow(col / (1. + col * .35), vec3(.4545)), alpha); }`;
+  const u = () => ({ uG: { value: grain }, uA: { value: new Float32Array(20) }, uT: { value: new THREE.Vector4(1, 0, 0, 0) }, uW: { value: new THREE.Vector4(1, 0, 0, 0) }, uC: { value: new Float32Array(NC * 8) }, uL: { value: new THREE.Vector4() }, uQ: { value: new Float32Array(8) }, uE: { value: new THREE.Vector3(0, 0, 1) }, uUp: { value: new THREE.Vector3(0, 0, 1) }, uMoon: { value: new THREE.Vector3(0, 0, 1) }, uSky: { value: new THREE.Color(.10, .14, .22) }, uLow: { value: new THREE.Color(.02, .02, .03) }, uWarm: { value: new THREE.Color(1, .56, .24) }, uAmb: { value: new THREE.Color(0, 0, 0) }, uMoonK: { value: 0 }, uTime: { value: 0 } });
+  return () => { const m = new THREE.ShaderMaterial({ transparent: true, uniforms: u(), vertexShader, fragmentShader }); m.userData.vr = false; m.name = 'glove'; return m; };
+};
 
 /* ---------- Plates: everything that was HTML is now a small painted board on or over the chest ---------- */
 class Plate {

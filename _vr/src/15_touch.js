@@ -19,7 +19,7 @@ hands.forEach(h => { h.wand = h.g.children[0]; h.stick = makeStick(); h.g.add(h.
 const touch = VR.touch = [0, 1].map(() => ({ p: new V3(), was: new V3(), v: new V3(), spd: 0, fresh: true, on: false, lamp: false }));
 const _t1 = new V3(), _t2 = new V3(), _tq = new Q4();
 VR.touchStep = dt => {
-  const g = VR.cur, god = VR.im && VR.persp === 'god' && VR.stage, out = god && VR.mode === 'play' && !ui.menuOn && g && g.first && g.first.touch, long = god && !ui.menuOn;
+  const g = VR.cur, god = VR.im && VR.persp === 'god' && VR.stage, out = god && VR.mode === 'play' && !ui.menuOn && g && g.first && g.first.touch, long = !!god && !ui.menuOn; /* true or false: Three.js draws what is only 0 */
   for (const h of hands) { h.wand.visible = !long; h.stick.visible = long; }
   hand3.forEach((h, i) => {
     const t = touch[i]; if (!out || !h.on || !(dt > 0)) { t.fresh = true; t.on = false; return; } t.lamp = lamp.g.visible && lamp.hand === i && lamp.k > .6;
