@@ -8,7 +8,7 @@ Damon ran through the first build on his PC, partly with the headset: "a really 
 
 - **Land**: the measured ground worn down to gullies, ledges and knife ridges; about 7,800 pinnacles on the crests; toadstools and fallen blocks; crumbled, cracked, silted and gravelled ground.
 - **Sky**: air, clouds on three floors, stars and Milky Way in their places, storms with lightning and a rainbow after.
-- **Plants**: junipers with real twigs, dead ones in silver, sagebrush, three kinds of grass, eight flowers, prickly pear and yucca, in clusters of every size.
+- **Plants**: junipers with real twigs, dead ones in silver, sagebrush, three kinds of grass, five kinds of flowers, prickly pear and yucca, in clusters of every size.
 - **The year**: late May, July, October, Christmas. Snow, frozen pools, falling flakes, your own track in it.
 - **Animals**: bison with calves, coyotes, a mountain lion, porcupines, prairie dogs in towns, bighorn sheep, pronghorn, other jackalopes, a black-footed ferret, eagle, vultures, meadowlarks, bluebirds, magpies, swallows, burrowing owls, bats, butterflies, grasshoppers, flies on the herd, a rattlesnake. Eyes shine in the dark.
 - **Encounters**: the lights on the table with their visitors (about four minutes, at any hour); a camp with a fire and someone singing; bulls fighting in late July; a coyote that has never seen a hare with antlers; the gathering on the table in a night storm; a dust devil; the creek when it runs after a storm; falling stars; northern lights; something on Christmas Eve.
