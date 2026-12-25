@@ -16,8 +16,8 @@ const keepSame = (q, o, sc, c) => {
   if (!same) { q.v = v; q.a = a; q.n = n; q.g = g; q.b = b; for (let i = 0; i < 15; i++) m[i] = e[i]; } return same;
 };
 /* everybody who throws a shadow. The kept picture is drawn from stand-ins without children, so that nobody brings his arms and legs along */
-const keepGather = sc => {
-  const seenNow = new Set(); sc.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || Array.isArray(o.material)) return; const q = keep.rec.get(o); if (!q && !o.castShadow) return; seenNow.add(o); if (!q) keep.rec.set(o, { m: new Float64Array(15), v: false, a: -1, n: -1, g: null, b: 0, heat: 1, calm: 0, still: false, join: false, in: false, ghost: Object.create(o, { children: { value: [] }, castShadow: { value: true, writable: true } }) }); });
+const keepGather = (sc, c) => {
+  const seenNow = new Set(); sc.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || Array.isArray(o.material)) return; const q = keep.rec.get(o); if (!q && !o.castShadow) return; seenNow.add(o); if (!q) { const w = { m: new Float64Array(15), v: false, a: -1, n: -1, g: null, b: 0, heat: 0, calm: 0, still: false, join: false, ghost: Object.create(o, { children: { value: [] }, castShadow: { value: true, writable: true } }) }; keepSame(w, o, sc, c); keep.rec.set(o, w); } });
   for (const [o, q] of keep.rec) if (!seenNow.has(o)) { if (q.still) { o.castShadow = true; keep.redo = true; } keep.rec.delete(o); }
 };
 const keepDrop = () => { for (const [o, q] of keep.rec) if (q.still) o.castShadow = true; keep.rec.clear(); keep.snap = keep.job = keep.view = null; keep.redo = false; keep.sc = keep.light = null; };
@@ -29,7 +29,7 @@ const _kp = new M4();
 VR.keepDraw = (draw, lights, sc, c) => {
   const K = keep, r = VR.renderer, sm = r.shadowMap, l = lights[0], g = VR.cur, can = K.on && VR.eyes && VR.shadeHW && !VR.thin && sm.needsUpdate && lights.length === 1 && l.isDirectionalLight && l.shadow.map && g && g.keepShade && VR.tier.id === 'high' && VR.stage;
   if (!can) { if (K.sc && !VR.thin && sm.needsUpdate) keepDrop(); draw(lights, sc, c); return; }
-  const s = l.shadow, main = s.map, n = VR.frameN; if (K.sc !== sc || K.light !== l) { keepDrop(); K.sc = sc; K.light = l; K.at = n + 20; keepGather(sc); } else if (n % 60 === 0) keepGather(sc);
+  const s = l.shadow, main = s.map, n = VR.frameN; if (K.sc !== sc || K.light !== l) { keepDrop(); K.sc = sc; K.light = l; K.at = n + 26; keepGather(sc, c); } else if (n % 60 === 0) keepGather(sc, c);
   if (!s.vrOwn) { s.vrOwn = 1; const um = s.updateMatrices; s.updateMatrices = function (q, i) { return um.call(this, keep.view && q === keep.light ? keep.view : q, i); }; }
   /* who moved, who has come to rest */
   let ready = 0; for (const [o, q] of K.rec) { const same = keepSame(q, o, sc, c); q.heat = q.heat * .96 + (same ? 0 : 1); if (q.still) { if (!same) { K.redo = true; if (q.heat > 2.7) { q.still = false; o.castShadow = true; } } } else if (!same) { q.calm = 0; q.join = false; } else if (++q.calm > 24 && q.heat < .4 && q.v && !q.join) ready++; }
