@@ -62,5 +62,5 @@ def main():
         print('faults:', pg.evaluate('VR.faults'))
         for n in pg.evaluate('Object.keys(TAPES)'):
             x = np.stack([np.frombuffer(base64.b64decode(pg.evaluate(f'BYTES({json.dumps(n)}, {k})')), np.float32) for k in (0, 1)], 1); sr = 48000; wavfile.write(out / f'{n}.wav', sr, x); print(f'  {n:22s}', tell(x, sr)); os.environ.get('PIC') and picture(out / f'{n}.png', x, sr, n)
-        print('%.0f s' % (time.time() - t)); [print('  ', l) for l in logs[:12]]; b.close()
+        print('%.0f s' % (time.time() - t)); [print('  ', l) for l in logs[:int(os.environ.get("LOG", 12))]]; b.close()
 if __name__ == '__main__': main()
