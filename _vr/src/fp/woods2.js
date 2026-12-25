@@ -90,7 +90,7 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
   const putBit = (dens, s0, s1, tilt, y) => (o, h) => { if (h > dens || Math.hypot(o.x - FIRE.x, o.z - FIRE.z) < 1.5 || wet(o.x, o.z) < 1 || inHut(o.x, o.z, 0)) return false; o.rx = q(-tilt, tilt); o.rz = q(-tilt, tilt); o.s = q(s0, s1); o.y = y * o.s; const v = q(.7, 1.2); o.r = o.g = o.b = v; };
   const shade = (x, z) => .35 + .9 * mask(x, z, 2), mossy = (x, z) => .25 + 1.5 * sstep(.35, .7, mask(x, z, 1)), open_ = (x, z) => 1.15 - .8 * mask(x, z, 2);
 
-  function make() {
+  function makeWoods() {
     if (W.made) return; W.made = true; const keep = seed, g = forest.scene.children.find(o => o.material === M.ground); GP = g.geometry.attributes.position.array; gN = Math.round(Math.sqrt(GP.length / 3)); gS = 124 / (gN - 1); const c = U.uMask.value.image; MK = c.getContext('2d').getImageData(0, 0, 256, 256).data; mats();
     const L1 = leafGeo(4), L3 = leafGeo(3), L2 = mapleGeo(); const lr = (n, geo, cell, per, R_, d, a, b) => { const r = new Ring(n, geo, mLeaf, cell, per, R_, putLeaf(d, a, b)); r.flex = .8; return r; };
     lr('leaves near', L1, .7, 34, 3.6, .92, .085, .15); lr('leaves far', L3, 1.15, 17, 8.6, .8, .10, .17); lr('maple', L2, .95, 10, 6.4, .72, .12, .19);
@@ -103,15 +103,15 @@ const vkW2U = { uW2P: { value: new T.Vector4(0, 0, 0, 0) }, uW2K: { value: [0, 1
     W.all.push(...W.rings.map(r => r.m)); seed = keep;
   }
 
-  function enter() { if (!W.rich) return; make(); W.on = true; for (const m of W.all) forest.scene.add(m); W.px = W.pz = 1e9; }
-  function leave() { W.on = false; for (const m of W.all) m.removeFromParent(); }
-  function step(dt) {
+  function enterWoods() { if (!W.rich) return; makeWoods(); W.on = true; for (const m of W.all) forest.scene.add(m); W.px = W.pz = 1e9; }
+  function leaveWoods() { W.on = false; for (const m of W.all) m.removeFromParent(); }
+  function stepWoods(dt) {
     if (!W.on) return; const x = K.x, z = K.z; UU.uW2P.value.set(x, K.y, z, 0); for (const r of W.rings) r.move(x, z);
     /* his boots stir the leaves: a kick every three quarters of a step */
     const d = Math.hypot(x - W.px, z - W.pz); if (d > 3) { W.px = x; W.pz = z; } else if (d > .62) { const l = d || 1, sx = -(z - W.pz) / l * .13 * W.side, sz = (x - W.px) / l * .13 * W.side; UU.uW2K.value[W.kick].set(x + sx + (x - W.px) * .25, z + sz + (z - W.pz) * .25, U.uTime.value, clamp(Math.hypot(K.vx, K.vz) / 4, .35, 1.3)); W.kick = (W.kick + 1) % 4; W.side = -W.side; W.px = x; W.pz = z; }
   }
-  W.leafGeo = leafGeo; W.LEAF = LEAF; W.putOn = putOn; W.ring = (n, geo, cell, per, R_, put, o) => { make(); const r = new Ring(n, geo, mBit, cell, per, R_, put, o); W.all.push(r.m); return r; };
-  W.make = make; W.q = q; W.kit = { mk, vert, fin, blade, leaf2, stick, lump, lathe2, col, lerp3, high, mask, clearOf };
-  { const P = vkFirst.by.play, e0 = P.enter, l0 = P.leave, h0 = P.hands; P.enter = () => { W.rich = VR.tier.id === 'high'; e0(); enter(); }; P.leave = () => { l0(); leave(); }; P.hands = (H, dt) => { h0(H, dt); step(dt); }; }
-  vkFirst.early.push(w => { W.rich = VR.tier.id === 'high'; if (w !== 'wood' || !W.rich) return []; make(); for (const r of W.rings) r.move(0, 9); return W.all.slice(); });
+  W.leafGeo = leafGeo; W.LEAF = LEAF; W.putOn = putOn; W.ring = (n, geo, cell, per, R_, put, o) => { makeWoods(); const r = new Ring(n, geo, mBit, cell, per, R_, put, o); W.all.push(r.m); return r; };
+  W.make = makeWoods; W.q = q; W.kit = { mk, vert, fin, blade, leaf2, stick, lump, lathe2, col, lerp3, high, mask, clearOf };
+  { const P = vkFirst.by.play, e0 = P.enter, l0 = P.leave, h0 = P.hands; P.enter = () => { W.rich = VR.tier.id === 'high'; e0(); enterWoods(); }; P.leave = () => { l0(); leaveWoods(); }; P.hands = (H, dt) => { h0(H, dt); stepWoods(dt); }; }
+  vkFirst.early.push(w => { W.rich = VR.tier.id === 'high'; if (w !== 'wood' || !W.rich) return []; makeWoods(); for (const r of W.rings) r.move(0, 9); return W.all.slice(); });
 }

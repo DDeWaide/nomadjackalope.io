@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'b175dc50', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'c36a8420', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -395,12 +395,18 @@ VR.viewInput = (i, dt, ls, rs) => {
 /* sets the player's frame into the world. v: the game's own idea of what the chest frames */
 /* chips, drops and sparks shrink away before they reach his face: nothing makes both eyes chase it a hand's breadth away */
 const softBits = L => { const e = VR.me.eye, S = VR.S || 1; for (const m of L) { const a = m.instanceMatrix.array; for (let i = 0, o = 0; i < m.count; i++, o += 16) { const d = Math.hypot(a[o + 12] - e.x, a[o + 13] - e.y, a[o + 14] - e.z) / S; if (d < .9) { let f = Math.min(1, Math.max(0, (d - .3) / .6)); f *= f * (3 - 2 * f); for (let j = 0; j < 11; j++) a[o + j] *= f; } } } };
+/* A wall, a table or a villager in the way changes his speed at once. His eyes take it softly: what is more than a firm step is spread over a fifth of a second */
+const knock = { on: 0, x: 0, z: 0, px: 0, pz: 0, vx: 0, vz: 0 };
+const softStep = (o, dt, fresh) => {
+  const k = knock; if (fresh || !k.on || !(dt > 0)) { k.on = 1; k.x = k.z = k.vx = k.vz = 0; k.px = o.x; k.pz = o.z; return; }
+  const dx = o.x - k.px, dz = o.z - k.pz, ex = dx - k.vx * dt, ez = dz - k.vz * dt, l = Math.hypot(ex, ez), lim = 26 * dt * dt; if (l > lim) { const q = 1 - lim / l; k.x += ex * q; k.z += ez * q; } const f = Math.exp(-dt * 5.5), m = Math.hypot(k.x, k.z) * f, w = f * (m > .45 ? .45 / m : 1); k.x *= w; k.z *= w; k.px = o.x; k.pz = o.z; k.vx = dx / dt; k.vz = dz / dt;
+};
 VR.place = (g, v, dt, scene) => {
   const o = vw.o, first = VR.persp === 'first', cut = vw.cut; vw.cut = 0; let S, yaw;
   if (dome.parent !== scene) scene.add(dome); const sky = VR.raw(g.sky()); if (dome.material !== sky) { sky.side = THREE.DoubleSide; dome.material = sky; } dome.visible = true; VR.u.vrHaze.value.w = 0;
   if (first) {
     const by = g.first && g.first.by, P = by && (by[g.G.mode] || vw.part || by.play) || VR.plainEyes; if (P !== vw.part) { if (vw.part && vw.part.leave) vw.part.leave(); vw.part = P; o.yaw = 0; o.s = 1; o.turn = 1; o.move = o.dim = o.hurt = 0; if (P.enter) P.enter(); vw.y = null; }
-    o.cut = 0; P.pose(o, dt, g); if (o.cut) { vw.veil = Math.max(vw.veil, 1); } S = o.s; yaw = o.yaw + VR.turn; const c = Math.cos(yaw), s = Math.sin(yaw); rig.position.set(o.x - S * (h0.x * c + h0.z * s), o.y - S * h0.y, o.z - S * (-h0.x * s + h0.z * c)); VR.u.vrHero.value.w = 0; if (g.bits) softBits(g.bits); for (const h of hand3) if (h.grp.parent !== scene) scene.add(h.grp);
+    const same = P === knock.of; knock.of = P; o.cut = 0; P.pose(o, dt, g); softStep(o, dt, cut || o.cut || !same); if (o.cut) { vw.veil = Math.max(vw.veil, 1); } S = o.s; yaw = o.yaw + VR.turn; const c = Math.cos(yaw), s = Math.sin(yaw); rig.position.set(o.x - knock.x - S * (h0.x * c + h0.z * s), o.y - S * h0.y, o.z - knock.z - S * (-h0.x * s + h0.z * c)); VR.u.vrHero.value.w = 0; if (g.bits) softBits(g.bits); for (const h of hand3) if (h.grp.parent !== scene) scene.add(h.grp);
   } else {
     const q = vw.g = vw.g || { x: 0, y: 0, z: 0, yaw: 0, s: 5 }; q.x = v.x; q.y = v.y; q.z = v.z; q.yaw = v.yaw; q.s = v.s * .28; q.up = VR.godEye; q.off = .55; q.near = .9; if (g.first && g.first.god) g.first.god(q, dt); S = q.s * vw.zoom; if (!cut && !v.snap) S = seen.s + (S - seen.s) * (1 - Math.exp(-dt * 2.4)); vw.y = vw.y === null || cut || v.snap ? q.y : vw.y + (q.y - vw.y) * (1 - Math.exp(-dt * 3)); yaw = q.yaw + VR.turn; /* the hero a step ahead of him, not under his nose */ rig.position.set(q.x + S * q.off * Math.sin(yaw), vw.y + S * (q.up - h0.y), q.z + S * q.off * Math.cos(yaw)); o.move = o.hurt = 0; o.dim = v.dim || 0; VR.u.vrNear.value = q.near * S;
   }
@@ -453,6 +459,7 @@ hands.forEach(h => { h.g.add(makeWand()); h.g.visible = false; h.g.matrixAutoUpd
 
 VR.buzz = (k = .5, ms = 40, all = false) => { for (const h of hands) { if (!h.src || !h.src.gamepad || (!all && h !== hands[aimHand])) continue; const a = h.src.gamepad.hapticActuators; if (a && a[0] && a[0].pulse) try { a[0].pulse(Math.min(1, k), ms); } catch (e) { } } };
 
+VR.buzzHand = (i, k = .5, ms = 40) => { const h = hands[i], a = h && h.on && h.src && h.src.gamepad && h.src.gamepad.hapticActuators; if (a && a[0] && a[0].pulse) try { a[0].pulse(Math.min(1, k), ms); } catch (e) { } };
 const edge = (h, k, v) => { const w = h.was[k]; h.was[k] = v; return v && !w; };
 VR.input = (dt, xf) => {
   inp.mx = inp.mz = 0; inp.act = inp.act2 = inp.pick = inp.pause = 0; inp.actHeld = inp.act2Held = 0; inp.ray = null; let trig = 0, ray = null, grips = 0, rs = [0, 0], ls = [0, 0];
@@ -896,6 +903,36 @@ VR.dress = dt => {
   roomS.time = VR.now; roomS.mood = g && VR.stage ? g.id : 'doors'; roomS.k = h && h.k ? h.k * e : 0; roomS.trip = h && h.trip || 0; roomS.night = h && h.night || 0; roomS.gentle = VR.soft; roomS.snap = VR.snapT || null; Rm.update && Rm.update(dt, roomS); { const out = VR.im && VR.stage; Rm.shell.visible = Rm.table.visible = !VR.ar && !out; Rm.chest.visible = !out; if (out) topG.visible = false; if (!out && dress.was) VR.viewUIBack(); dress.was = out; } VR.hear();
 };
 
+/* ---------- Lighter shapes for a headset that plays on its own ----------
+   Beside the chest a headset's own chip can draw everything as it is. Inside the world, god mode or first person, everything is in
+   sight at once, two to four times what it can carry. So there the tiers mid and low show the full shape only near the eyes. What is
+   farther off gets a shape with a tenth of the corners, and what lies behind the player is left out. Tier high never comes here.
+   The games' own parts are _vr/src/fp/light.js and _vr/src/kn/light.js. */
+VR.light = () => !!VR.tier && VR.tier.id !== 'high';
+/* fewer corners: all that lie in one cell of a grid and look the same way become one. cell: its size in the shape's own units */
+VR.fewer = (g, cell) => {
+  const A = g.attributes, P = A.position, N = A.normal, I = g.index, n = P.count, names = Object.keys(A).filter(k => !A[k].isInstancedBufferAttribute), of = new Map(), to = new Uint32Array(n), sum = {}, num = []; for (const k of names) sum[k] = [];
+  for (let i = 0; i < n; i++) {
+    const s = N ? (N.getX(i) > .35 ? 1 : N.getX(i) < -.35 ? 2 : 0) + 3 * (N.getY(i) > .35 ? 1 : N.getY(i) < -.35 ? 2 : 0) + 9 * (N.getZ(i) > .35 ? 1 : N.getZ(i) < -.35 ? 2 : 0) : 0, key = Math.floor(P.getX(i) / cell) + ',' + Math.floor(P.getY(i) / cell) + ',' + Math.floor(P.getZ(i) / cell) + ',' + (s % 2);
+    let c = of.get(key); if (c === undefined) { of.set(key, c = num.length); num.push(0); for (const k of names) for (let q = 0; q < A[k].itemSize; q++) sum[k].push(0); } to[i] = c; num[c]++; for (const k of names) { const z = A[k].itemSize; for (let q = 0; q < z; q++) sum[k][c * z + q] += A[k].getComponent(i, q); }
+  }
+  const out = new THREE.BufferGeometry(), seen_ = new Set(), ix = []; for (const k of names) { const z = A[k].itemSize; out.setAttribute(k, new THREE.Float32BufferAttribute(sum[k].map((v, i) => v / num[i / z | 0]), z)); }
+  for (let i = 0, m = I ? I.count : n; i < m; i += 3) { const a = to[I ? I.getX(i) : i], b = to[I ? I.getX(i + 1) : i + 1], c = to[I ? I.getX(i + 2) : i + 2]; if (a === b || b === c || a === c) continue; const k = [a, b, c].sort((x, y) => x - y).join(); if (seen_.has(k)) continue; seen_.add(k); ix.push(a, b, c); }
+  out.setIndex(ix); if (N) out.normalizeNormals(); return out;
+};
+/* the pieces a shape was put together from: lists of corners that hang together */
+VR.pieces = g => {
+  const n = g.attributes.position.count, I = g.index, up = new Uint32Array(n).map((_, i) => i), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, by = new Map(); for (let i = 0; i < I.count; i += 3) { const a = root(I.getX(i)); up[root(I.getX(i + 1))] = a; up[root(I.getX(i + 2))] = a; }
+  for (let i = 0; i < n; i++) { const r = root(i); if (!by.has(r)) by.set(r, []); by.get(r).push(i); } return [...by.values()];
+};
+/* a new shape from corners of an old one. add(i, p): corner i, moved to p if given; tri(a, b, c): the side its normals point to is the front */
+VR.recast = g => {
+  const A = g.attributes, names = Object.keys(A).filter(k => !A[k].isInstancedBufferAttribute), d = {}, ix = [], u = new V3(), v = new V3(), w = new V3(), n = new V3(); for (const k of names) d[k] = []; let m = 0; const at = i => new V3(d.position[i * 3], d.position[i * 3 + 1], d.position[i * 3 + 2]), nr = i => n.set(d.normal[i * 3], d.normal[i * 3 + 1], d.normal[i * 3 + 2]);
+  return { add(i, p) { for (const k of names) for (let q = 0; q < A[k].itemSize; q++) d[k].push(k === 'position' && p ? p.getComponent(q) : A[k].getComponent(i, q)); return m++; },
+    tri(a, b, c) { const p = at(a); u.copy(at(b)).sub(p); v.copy(at(c)).sub(p); w.crossVectors(u, v); let s = 0; for (const i of [a, b, c]) s += w.dot(nr(i)); s < 0 ? ix.push(a, c, b) : ix.push(a, b, c); },
+    done() { const o = new THREE.BufferGeometry(); for (const k of names) o.setAttribute(k, new THREE.Float32BufferAttribute(d[k], A[k].itemSize)); o.setIndex(ix); return o; } };
+};
+
 /* ---------- Before the first look: every shader compiled and every picture sent to the chip ----------
    The first time something is drawn the headset would stop for it. So everything in a game's worlds is prepared while the title
    pictures still say "packing". Shaders come first and take longest: the driver gets all of them at once and works on them beside
@@ -955,10 +992,10 @@ const steps = [
 /* Part of the picture's area can be left unused from one frame to the next, which is the gentlest way to save time. Not every
    browser does it. Where it does not, the next visit starts with a smaller picture. The step is remembered either way. */
 VR.sharp = 1; let sizeNow = 1, sizeWas = 0, sizeWorks = null, stepWas = 0;
-try { const o = JSON.parse(localStorage.getItem('vr:pace') || 'null'); if (o && o.v === 2 && o.tier === VR.pickTier().id) { VR.sharp = vrClamp(+o.sharp || 1, .7, 1); stepWas = vrClamp(o.level | 0, 0, 3); } } catch (e) { }
+try { const o = JSON.parse(localStorage.getItem('vr:pace') || 'null'); if (o && o.v === 3 && o.tier === VR.pickTier().id) { VR.sharp = vrClamp(+o.sharp || 1, .7, 1); stepWas = vrClamp(o.level | 0, 0, 3); } } catch (e) { }
 VR.sharpen = pose => { const want = steps[VR.level].size; if (want === 1 && sizeNow === 1) { const c = VR.renderer.xr.getCamera().cameras[0]; if (c && c.viewport) sizeWas = c.viewport.z; return; } sizeNow = want; for (const v of pose.views) v.requestViewportScale && v.requestViewportScale(want); const c = VR.renderer.xr.getCamera().cameras[0]; if (want < 1 && sizeWas && c && c.viewport && ++meter.sized > 10) { sizeWorks = c.viewport.z < sizeWas * .97; } };
-VR.keepLevel = () => { try { const n = meter.frames - (meter.f0 || 0), q = meterSum(Array.from(meter.ring.subarray(0, meter.n))); if (n > 200) localStorage.setItem('vr:last', JSON.stringify({ build: VR.stamp, when: new Date().toISOString().slice(0, 16), way: VR.way, view: VR.persp, game: VR.cur ? VR.cur.id : '', frames: n, seconds: Math.round((performance.now() - VR.since) / 1000), rate: meter.rate, fps: +q.fps.toFixed(1), missed: +q.miss.toFixed(1), worst: +q.worst.toFixed(1), chip: +chip.ms.toFixed(2), cpu: +meter.cpu.toFixed(2), level: VR.level })); meter.f0 = meter.frames; } catch (e) { } try { if (!sizeWorks && VR.level >= 2) VR.sharp = Math.max(.7, VR.sharp * .87); else if (VR.level === 0 && meter.good >= 60) VR.sharp = Math.min(1, VR.sharp * 1.07); localStorage.setItem('vr:pace', JSON.stringify({ v: 2, tier: VR.tier.id, level: VR.level, sharp: +VR.sharp.toFixed(3) })); stepWas = VR.level; } catch (e) { } };
-VR.setLevel = n => { VR.level = n; const s = steps[n], T0 = VR.tier; T0.every0 = T0.every0 || T0.every; T0.every = T0.every0 + s.every; VR.flakes = s.flakes; if (VR.xr) VR.renderer.xr.setFoveation(Math.min(1, T0.fov + s.fov)); };
+VR.keepLevel = () => { VR.keepDiary(); if (VR.noSave) return; try { const n = meter.frames - (meter.f0 || 0), q = meterSum(Array.from(meter.ring.subarray(0, meter.n))); if (n > 200) localStorage.setItem('vr:last', JSON.stringify({ build: VR.stamp, when: new Date().toISOString().slice(0, 16), way: VR.way, view: VR.persp, game: VR.cur ? VR.cur.id : '', frames: n, seconds: Math.round((performance.now() - VR.since) / 1000), rate: meter.rate, fps: +q.fps.toFixed(1), missed: +q.miss.toFixed(1), worst: +q.worst.toFixed(1), chip: +chip.ms.toFixed(2), cpu: +meter.cpu.toFixed(2), level: VR.level })); meter.f0 = meter.frames; } catch (e) { } try { if (!sizeWorks && VR.level >= 2) VR.sharp = Math.max(.7, VR.sharp * .87); else if (VR.level === 0 && meter.good >= 60) VR.sharp = Math.min(1, VR.sharp * 1.07); localStorage.setItem('vr:pace', JSON.stringify({ v: 3, tier: VR.tier.id, level: VR.level, sharp: +VR.sharp.toFixed(3) })); stepWas = VR.level; } catch (e) { } };
+VR.setLevel = n => { VR.level = n; const s = steps[n], T0 = VR.tier; T0.every0 = T0.every0 || T0.every; T0.every = T0.every0 + (VR.own ? s.every : 0); VR.flakes = VR.own ? s.flakes : Math.max(.7, s.flakes); /* a PC draws the shadows for every picture: under a flying sleigh anything less looks like a stutter */ if (VR.xr) VR.renderer.xr.setFoveation(Math.min(1, T0.fov + s.fov)); };
 VR.startPace = () => { if (stepWas > VR.level) VR.setLevel(stepWas); stepWas = 0; meter.wait = 6; meter.good = 0; meter.once = 0; };
 VR.flakes = 1;
 const pct = (a, p) => a.length ? a[Math.min(a.length - 1, a.length * p | 0)] : 0;
@@ -967,15 +1004,26 @@ function meterSum(list) { const a = Float32Array.from(list).sort(), s = a.reduce
 const chip = { ext: undefined, q: null, wait: [], ms: 0 };
 VR.chipOn = () => { if (chip.ext === undefined) chip.ext = VR.gl.getExtension('EXT_disjoint_timer_query_webgl2') || null; if (!chip.ext || !(VR.xr || VR.timeFlat) || VR.frameN % 7 || chip.wait.length > 3) return; chip.q = VR.gl.createQuery(); VR.gl.beginQuery(chip.ext.TIME_ELAPSED_EXT, chip.q); };
 VR.chipOff = () => { if (!chip.q) return; VR.gl.endQuery(chip.ext.TIME_ELAPSED_EXT); chip.wait.push(chip.q); chip.q = null; };
-const chipRead = () => { const gl = VR.gl; while (chip.wait.length && gl.getQueryParameter(chip.wait[0], gl.QUERY_RESULT_AVAILABLE)) { const q = chip.wait.shift(), bad = gl.getParameter(chip.ext.GPU_DISJOINT_EXT), ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); if (bad || !(ms > .2 && ms < 100)) continue; chip.ms += (ms - chip.ms) * (chip.ms ? .15 : 1); if (meter.rec) meter.rec.gpu.push(ms); } };
+const chipRead = () => { const gl = VR.gl; while (chip.wait.length && gl.getQueryParameter(chip.wait[0], gl.QUERY_RESULT_AVAILABLE)) { const q = chip.wait.shift(), bad = gl.getParameter(chip.ext.GPU_DISJOINT_EXT), ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); if (bad || !(ms > .2 && ms < 100)) continue; chip.ms += (ms - chip.ms) * (chip.ms ? .15 : 1); if (diary.at) { const d = diary.at; d.chip += ms; d.chips++; d.chipMax = Math.max(d.chipMax, ms); } if (meter.rec) meter.rec.gpu.push(ms); } };
 VR.stats = (dt, xf) => {
   chipRead();
-  const now = performance.now(), gap = meter.last ? now - meter.last : 0; meter.last = now; meter.cpu += ((now - (VR.t0 || now)) - meter.cpu) * .05; if (!xf || gap <= 0 || gap > 1000) return; const s = VR.xr; if (s && s.frameRate) meter.rate = s.frameRate;
+  const now = performance.now(), gap = meter.last ? now - meter.last : 0; meter.last = now; meter.cpu += ((now - (VR.t0 || now)) - meter.cpu) * .05; if (!xf || gap <= 0 || gap > 1000) return; const s = VR.xr; if (s && s.frameRate) meter.rate = s.frameRate; else if (VR.beatHz) meter.rate = VR.beatHz;
+  if (VR.mode === 'play' && VR.cur) VR.note(gap, now - VR.t0); else diary.at = null;
   meter.ring[meter.i] = gap; meter.i = (meter.i + 1) % meter.ring.length; meter.n = Math.min(meter.n + 1, meter.ring.length); meter.frames++; const inf = VR.renderer.info.render;
   if (meter.rec) { const r = meter.rec; r.g.push(gap); r.cpu += now - VR.t0; r.calls = Math.max(r.calls, inf.calls); r.tris = Math.max(r.tris, inf.triangles); if (now - r.t > 60000) VR.recordEnd(); }
   /* the governor looks at two seconds of play at a time, never at a loading hitch */
   if (VR.mode !== 'play') { meter.win.length = 0; meter.mark = now; } else meter.win.push(gap);
   if (now - meter.mark > 2000) { const q = meterSum(meter.win); meter.win = []; meter.mark = now; if (meter.wait > 0) meter.wait -= 2; else if (q.miss > 7 && !(chip.ms && chip.ms < 520 / meter.rate)) { const far = q.miss > 22; meter.good = 0; meter.bad += far ? 2 : 1; if (meter.bad >= 2 && VR.level < 3 && !VR.q.get('hold')) { meter.bad = 0; meter.wait = 4; VR.setLevel(Math.min(3, VR.level + (far ? 2 : 1))); } } else { meter.bad = 0; if (q.miss < 1) meter.good += 2; if (meter.good >= 40 && VR.level > 0 && !meter.once && (!chip.ms || chip.ms < 720 / meter.rate)) { meter.once = 1; meter.good = 0; meter.wait = 6; VR.setLevel(VR.level - 1); } } }
+};
+/* What each part of the evening cost: one line for every game, place and view, kept for the next visit (vr:diary, the last three evenings) */
+const diary = { at: null, key: '', all: {}, t: 0 };
+VR.note = (gap, js) => {
+  const g = VR.cur, key = g.id + ' ' + g.G.mode + (g.G.room ? ' room' : '') + ' ' + VR.persp; if (key !== diary.key || !diary.at) { diary.key = key; diary.at = diary.all[key] = diary.all[key] || { n: 0, ms: 0, miss: 0, worst: 0, js: 0, jsMax: 0, chip: 0, chips: 0, chipMax: 0, calls: 0, tris: 0, level: 0 }; diary.skip = 20; } if (diary.skip > 0) { diary.skip--; return; }
+  const d = diary.at, step = 1000 / meter.rate, inf = VR.renderer.info.render; d.n++; d.ms += gap; d.miss += Math.max(0, Math.round(gap / step) - 1); d.worst = Math.max(d.worst, gap); d.js += js; d.jsMax = Math.max(d.jsMax, js); d.calls = Math.max(d.calls, inf.calls); d.tris = Math.max(d.tris, inf.triangles); d.level = Math.max(d.level, VR.level); if (performance.now() - diary.t > 15000) { diary.t = performance.now(); VR.keepDiary(); }
+};
+VR.keepDiary = () => {
+  if (VR.noSave) return; const L = VR.renderer.xr.getBaseLayer && VR.renderer.xr.getBaseLayer(), list = {}; for (const k in diary.all) { const d = diary.all[k]; if (d.n < 60) continue; list[k] = { s: Math.round(d.ms / 1000), fps: +(1000 * d.n / d.ms).toFixed(1), miss: +(100 * d.miss / (d.n + d.miss)).toFixed(1), worst: Math.round(d.worst), js: +(d.js / d.n).toFixed(1), jsMax: +d.jsMax.toFixed(1), chip: d.chips ? +(d.chip / d.chips).toFixed(1) : 0, chipMax: +d.chipMax.toFixed(1), calls: d.calls, k: Math.round(d.tris / 1000), level: d.level }; } if (!Object.keys(list).length) return;
+  try { const old = JSON.parse(localStorage.getItem('vr:diary') || '[]').filter(o => o.id !== diary.id), id = diary.id = diary.id || Date.now().toString(36); localStorage.setItem('vr:diary', JSON.stringify([{ id, build: VR.stamp, when: new Date().toISOString().slice(0, 16), hz: meter.rate, way: VR.way, tier: VR.tier.id, sharp: +(VR.sharp || 1).toFixed(2), eyes: L ? (L.framebufferWidth || L.textureWidth || 0) + 'x' + (L.framebufferHeight || L.textureHeight || 0) : '', list }, ...old].slice(0, 3))); } catch (e) { }
 };
 VR.record = () => { meter.rec = { t: performance.now(), g: [], gpu: [], cpu: 0, calls: 0, tris: 0, game: VR.cur ? VR.cur.id : 'chest' }; };
 VR.recordEnd = () => { const r = meter.rec, q = meterSum(r.g); meter.rec = null; const L = VR.renderer.xr.getBaseLayer && VR.renderer.xr.getBaseLayer(), o = { game: r.game, build: VR.stamp, when: new Date().toISOString().slice(0, 16), rate: meter.rate, fps: +q.fps.toFixed(1), p95: +q.p95.toFixed(1), worst: +q.worst.toFixed(1), missed: +q.miss.toFixed(2), cpu: +(r.cpu / Math.max(1, r.g.length)).toFixed(2), calls: r.calls, tris: r.tris, tier: VR.tier.id, level: VR.level, scale: VR.tier.scale, size: steps[VR.level].size, sizeWorks, sharp: VR.sharp, gpu: r.gpu.length ? +(r.gpu.reduce((x, y) => x + y, 0) / r.gpu.length).toFixed(1) : null, gpu95: r.gpu.length ? +pct(Float32Array.from(r.gpu).sort(), .95).toFixed(1) : null, packed: VR.packInfo.form, eye: L ? (L.framebufferWidth || L.textureWidth || 0) + 'x' + (L.framebufferHeight || L.textureHeight || 0) : '', clip: !!VR.clipHW, ua: navigator.userAgent.replace(/^.*?\((.*?)\).*?(OculusBrowser\/[\d.]+)?.*$/, '$1 $2').slice(0, 90) };
