@@ -1,4 +1,5 @@
-"""A long day out, without drawing it: someone wanders, looks about, changes size, calls storms and seasons, and the page must never trip.
+"""A long day out, without drawing it. First the green trail, from its foot to the mark, and straight up a wall beside it. Then someone wanders, looks about, changes size,
+calls storms and seasons, and the page must never trip.
 usage: python3 _badlands/test/soak.py [minutes for each season, 12]      Prints what was met, how many animals there were, and every error. Exits non-zero if there was one."""
 import json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); from look import serve
@@ -10,11 +11,16 @@ JS = r"""async ([day, hour, mins, seed]) => { const nop = () => { }; if (!window
     try { BL.tick(dt); } catch (e) { bad++; const m = String(e.stack || e).split('\n').slice(0, 3).join(' | ').slice(0, 420); err[m] = (err[m] || 0) + 1; key('KeyW', 1); }
     if (!isFinite(me.x + me.y + me.z + me.yaw)) { err['not a number: where you are, step ' + i] = 1; break; } if (all.length > most) most = all.length; if (i % 2000 === 0) await new Promise(ok => setTimeout(ok, 0)); }
   key('KeyW', 0); key('ShiftLeft', 0); return { day: BL.clock(), ms: +((performance.now() - t0) / N).toFixed(2), animals: [n0, all.length, most], met: Object.keys(BL.book.got).length, which: Object.keys(BL.book.got).join(' '), errors: err, bad, faults: BL.faults.slice(0, 3) }; }"""
+TRAIL = r"""async () => { const nop = () => { }; window.QUIET = 1; BL.renderer.render = nop; for (const k of ['skyPress', 'hillStep', 'cloudStep', 'sheetStep', 'castStep', 'groundStep', 'stats', 'keep']) BL[k] = nop;
+  const W = BL.world, me = BL.me, dt = .05, key = (c, d) => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: c })), P = W.trail.map(q => [q[0], q[1]]), low = W.ground(...P[0], 1) < W.ground(...P[P.length - 1], 1) ? P : P.reverse();
+  const walk = async (pts, most) => { let i = 0, t = 0, slow = 99, far = 0, y0 = W.ground(pts[0][0], pts[0][1], 1); BL.goTo(pts[0][0], pts[0][1], 0); key('KeyW', 1); key('ShiftLeft', 1); for (; t < most; t += dt) { while (i < pts.length - 1 && Math.hypot(pts[i][0] - me.x, pts[i][1] - me.z) < 4) i++; const d = Math.hypot(pts[i][0] - me.x, pts[i][1] - me.z); if (i === pts.length - 1 && d < 4) break; me.yaw = Math.atan2(-(pts[i][0] - me.x), -(pts[i][1] - me.z)); const x = me.x, z = me.z; BL.tick(dt); const v = Math.hypot(me.x - x, me.z - z) / dt; if (t > 3) slow = Math.min(slow, v); far += v * dt; if (Math.round(t / dt) % 400 === 0) await new Promise(ok => setTimeout(ok, 0)); } key('KeyW', 0); key('ShiftLeft', 0); return { there: i === pts.length - 1 && t < most, seconds: Math.round(t), metres: Math.round(far), up: Math.round(W.ground(me.x, me.z, 1) - y0), slowest: +slow.toFixed(2) }; };
+  const S = W.stage, trail = await walk([...low, [S[0], S[1]]], 1500); let best = null; for (let a = 0; a < 64; a++) { const t = a / 64 * 6.283, x = S[0] + Math.cos(t) * 420, z = S[1] + Math.sin(t) * 420, h = W.ground(S[0], S[1], 1) - W.ground(x, z, 1); if (Math.hypot(x, z) < 6000 && (!best || h > best[2])) best = [x, z, h]; } const wall = await walk([[best[0], best[1]], [S[0], S[1]]], 1500); return { trail, wall }; }"""
 if __name__ == '__main__':
     mins = float(sys.argv[1]) if len(sys.argv) > 1 else 12; s = serve(); fail = 0
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio']); pg = b.new_page(viewport={'width': 160, 'height': 100}); pg.on('pageerror', lambda e: print('PAGE ERROR', str(e)[:600])); pg.set_default_timeout(1200000)
         pg.goto(f'http://127.0.0.1:{s.server_address[1]}/badlands/?hold=1&shots=1&fresh=1&dome=256&day=140'); pg.wait_for_function('window.BL && (BL.ready || BL.dead)')
+        r = pg.evaluate(TRAIL); print(json.dumps(r), flush=True); fail += (not r['trail']['there']) + (not r['wall']['there']) + (r['trail']['seconds'] >= r['trail']['metres'] / 3)
         for k, (day, hour) in enumerate(((140, 17), (209, 13), (283, 6), (359, 15))):
             r = pg.evaluate(JS, [day, hour, mins, 1234 + k * 77]); fail += r['bad'] + len(r['faults']); print(json.dumps(r)[:1500], flush=True)
         b.close()

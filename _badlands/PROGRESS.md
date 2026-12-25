@@ -1,5 +1,47 @@
 # Progress
 
+## The night of December 24 to 25, 2026
+
+Damon ran through the first build on his PC, partly with the headset: "a really good start", about 3 of 10 for looks, no encounters seen, nothing at the top of the table. He asked for 9 or 10 of 10, the encounters, live animals, scattered prairie dog towns, less regular clusters of plants, climbing anywhere but slowly, and a log of what was found. This is what has been built since.
+
+### In the build
+
+- **Land**: the measured ground worn down to gullies, ledges and knife ridges; about 7,800 pinnacles on the crests; toadstools and fallen blocks; crumbled, cracked, silted and gravelled ground.
+- **Sky**: air, clouds on three floors, stars and Milky Way in their places, storms with lightning and a rainbow after.
+- **Plants**: junipers with real twigs, dead ones in silver, sagebrush, three kinds of grass, eight flowers, prickly pear and yucca, in clusters of every size.
+- **The year**: late May, July, October, Christmas. Snow, frozen pools, falling flakes, your own track in it.
+- **Animals**: bison with calves, coyotes, a mountain lion, porcupines, prairie dogs in towns, bighorn sheep, pronghorn, other jackalopes, a black-footed ferret, eagle, vultures, meadowlarks, bluebirds, magpies, swallows, burrowing owls, bats, butterflies, grasshoppers, flies on the herd, a rattlesnake. Eyes shine in the dark.
+- **Encounters**: the lights on the table with their visitors (about four minutes, at any hour); a camp with a fire and someone singing; bulls fighting in late July; a coyote that has never seen a hare with antlers; the gathering on the table in a night storm; a dust devil; the creek when it runs after a storm; falling stars; northern lights; something on Christmas Eve.
+- **You**: a shadow with ears and antlers. You can climb anything, slowly where it is steep. The field book holds 48 things.
+- **Sound**: wind, rain, thunder, crickets, birds, flies, bison, coyotes, fire, your own steps. All recorded.
+- **Speed**: see below.
+
+### Speed on Damon's PC (RTX 3090)
+
+- What was wrong: his own recorded minute in the headset (build 8887470b) says 33 pictures a second and 56 % missed, though the page needed 3 ms and the card 5 to 7. Link gives every second beat only, once a picture comes late.
+- What was done: both eyes in one walk, a picture that gets smaller before one is missed, shadow sheets drawn by turns, lists made anew only when you move.
+- What it costs now, both eyes at full size, without the headset (build 1dc234ff, July, nine places): page 1.5 to 2.3 ms, from start to finished picture 6.5 to 7.6 ms. The juniper draw in snow takes 8.9. In the headset the card needs about 1.4 times as long, so there the picture will shrink a little: to about four fifths at most places, further in the junipers.
+
+### Checked, and how
+
+- Software-drawn Chrome: nine places, all four seasons, many hours; the animals, the events and the visitors were looked at.
+- Emulated Quest 3 (IWER): the session starts, walks, turns the clock and the days, opens the book. On the PC's way, one walk for both eyes gives the same picture as two (mean difference below 0.3 of 255).
+- `test/soak.py`: the green trail is walked from its foot to the mark in under four minutes, the wall beside it is climbed at about 0.6 m a second at its steepest, and 96 simulated minutes of wandering through all four seasons bring no error.
+- `test/pace.py` passes.
+- Damon's own PC, in Chrome without the headset (opened through Claude in Chrome, without sound): no shader errors, costs as above, and the winter, the northern lights and the bighorn sheep were looked at there.
+
+### Not checked
+
+- Nobody has worn the headset with any build after 8887470b. Whether it now keeps 72 pictures a second, and how the new things look and feel there, is not known.
+- Speed in a Quest's own browser: not measured.
+- Nobody has listened to the sounds in the game.
+
+### Not in yet
+
+- Game trails other than the green one. They need aerial pictures, which this workspace could not fetch.
+- Trees and animals do not stop you; you pass through them. Pinnacles do stop you.
+- Badgers, foxes, frogs. A real recording of running water: the creek borrows the rain's, slowed down.
+
 ## December 24, 2026: first walkable build
 
 Damon's go-ahead that day: build it and push the branch. His pictures are inspiration for how the place looks and are not shown; the finds are scenery, with nothing to do but see them; the light goes round the whole 24 hours with long shadows at low sun, and the clock can be turned by hand; the music is light, in the background, without words; the build is limited to the area of his topo sheet.
@@ -27,22 +69,3 @@ Damon's go-ahead that day: build it and push the branch. His pictures are inspir
 - The music: every note is within 7 cents of pitch, the loudest moment is below full scale, and the page fetches and loops it. Nobody has listened to it yet.
 - The rules that draw less (`test/pace.py`): eleven frame patterns played to them end where they should. A link at half pace takes nothing away on a desk machine whose chip clock shows time to spare, and without that clock the full picture is back after 42 seconds and left alone; a headset on its own chip gets a smaller picture when pixels are late and fewer plants when plants are late.
 - On Damon's own PC, in Chrome on its flat screen (opened through Claude in Chrome, December 24): the card is an NVIDIA GeForce RTX 3090. The page loads without a shader error and runs at 60 of 60 frames a second with the graphics chip busy 0.6 ms a frame. Drawn at 4128 by 2208, the pixel count of both Quest 3 eyes, one view takes about 3 ms a frame.
-
-### Not checked
-
-- Nothing has been seen in a real headset. How it looks and feels there is not known. The card has time to spare, so drawing should not be what limits the frame rate through Link; whether the link itself keeps pace is not known. The numbers plate is there to find out.
-- Speed on a Quest's own browser: the page writes depth in every pixel, which costs more there. Not measured.
-
-### Not in yet
-
-- Events of any kind: the alien encounter on the plateau, the mountain lion, coyotes, porcupines, prairie dogs, birds, flowers.
-- Game trails other than the green one. They need aerial pictures, which this workspace could not fetch.
-- Moving animals, sounds of the place (wind, birds, coyotes at dusk), water in the creeks.
-- Collision with trees and bison, and your own body.
-
-### Known rough edges
-
-- Beyond 26 m plants do not shade each other, and your own shadow does not darken the grass it falls on.
-- From inside a juniper you see through it.
-- Washes follow the 8 m squares of the map in places.
-- Far walls are smooth in outline: ledges and gullies are real shape within about 100 m and light and shade beyond.
