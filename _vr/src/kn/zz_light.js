@@ -26,6 +26,14 @@
     c0.call(this, o); const w = this.groups.get(village), on = open() && Stage.cur === village; if (!w) return; if (on && !w.big) join(w); if (w.big) { for (const b of w.big) b.m.visible = on && sees(b.c.x, b.c.y, b.c.z, b.r); if (on) for (const t of w.list) t.m.visible = false; } if (open()) Stage.u.uFine.value = 0;
   };
 
+  /* --- the people. After a long night there are dozens: those behind him are left out, those farther off have a third of the corners, and only near ones throw a shadow --- */
+  const far = new Map(), light = g => { let h = far.get(g); if (!h) { h = VR.fewer(g, .085, 'skinIndex'); h.boundingSphere = g.boundingSphere; far.set(g, h); } return h; }; let swapped = false;
+  const figs0 = vkFigures; vkFigures = () => {
+    figs0(); if (!open()) { if (swapped) { swapped = false; for (const r of VkFigs.values()) if (r.full) r.m.geometry = r.full; } return; } swapped = true; const e = VR.me.eye;
+    for (const [f, r] of VkFigs) { if (!r.m.visible) continue; const M_ = f.b.root.matrixWorld.elements, d = Math.hypot(M_[12] - e.x, M_[14] - e.z), full = r.full || (r.full = r.m.geometry), want = d > 7.5 ? light(full) : full; if (r.m.geometry !== want) r.m.geometry = want; r.m.visible = d < 46 && sees(M_[12], M_[13] + .9, M_[14], 1.6); if (r.c) r.c.visible = d < 9; }
+    for (const [k, [r, g]] of VkKids) if (r.m.visible) { const on = sees(k.x, .6, k.z, 1.3); r.m.visible = on; if (!on) g.m.visible = false; }
+  };
+
   /* --- the firs outside --- */
   const small = (tiers, n, sides) => { const P = [], C = [], green = k => [.030 * k, .062 * k, .060 * k], put = (v, c) => { P.push(...v); C.push(...c); }; let s = 3.7; const r = () => { s = Math.sin(s * 91.7 + 3.1) * 4375.5; s -= Math.floor(s); return s; };
     for (let t = 0; t < tiers; t++) { const u = t / tiers, y0 = .10 + u * .80, R_ = .27 * Math.pow(1 - u, .86) + .018, y1 = y0 + .9 / tiers * 1.7; for (let i = 0; i < n; i++) { const a0 = (i + t * .5) / n * TAU, a1 = (i + 1 + t * .5) / n * TAU, am = (a0 + a1) / 2, k0 = R_ * (.8 + .34 * r()), A = [Math.cos(am) * k0, y0 - .03, Math.sin(am) * k0], B = [Math.cos(a0) * R_ * .66, y0 + .012, Math.sin(a0) * R_ * .66], D = [Math.cos(a1) * R_ * .66, y0 + .012, Math.sin(a1) * R_ * .66], T_ = [0, y1, 0], top = r() > .42 ? [.40, .43, .60] : green(.8); for (const q of sides > 2 ? [[T_, D, A], [T_, A, B]] : [[T_, D, B]]) for (const v of q) put(v, v === T_ ? top : v === A ? green(1.7) : green(.75)); } }
@@ -40,5 +48,5 @@
     S.forEach((s, k) => { s.m.count = N[k]; s.m.visible = N[k] > 0; const I = s.m.instanceMatrix; I.clearUpdateRanges(); if (N[k]) I.addUpdateRange(0, N[k] * 16); I.needsUpdate = N[k] > 0; }); };
   const step0 = VkSky.step; VkSky.step = () => { step0(); if (open() && !G.room) firs(); };
   /* the large pieces are made while the title still says "packing" */
-  vkFirst.early.push(w => { const g = VkWorld.groups.get(village); if (w === 'out' && VR.light() && g && !g.big) join(g); return []; });
+  vkFirst.early.push(w => { const g = VkWorld.groups.get(village); if (w !== 'out' || !VR.light()) return []; if (g && !g.big) join(g); for (const [k, s] of VkSkins) if (/^foe[^|]*$/.test(k)) light(s); return []; });
 }
