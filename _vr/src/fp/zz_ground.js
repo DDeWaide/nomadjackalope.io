@@ -8,11 +8,11 @@
   const tile = () => {
     if (tile_) return tile_; const S = 512, H = new Float32Array(S * S), A = new Uint8Array(S * S).fill(128); let s0 = 77123; const r = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647, m_ = 2.6 / S;
     /* lumps: five sizes from half a metre down to two centimetres, each one round and without a direction */
-    for (const [n, a] of [[6, .030], [13, .0135], [29, .0062], [61, .0024], [127, .0010]]) { const L = new Float32Array(n * n); for (let i = 0; i < L.length; i++) L[i] = r(); const X0 = new Int32Array(S), X1 = new Int32Array(S), F = new Float32Array(S); for (let i = 0; i < S; i++) { const u = i / S * n, k = Math.floor(u), f = u - k; X0[i] = k % n; X1[i] = (k + 1) % n; F[i] = f * f * f * (f * (f * 6 - 15) + 10); }
+    for (const [n, a] of [[5, .052], [11, .021], [23, .0082], [53, .0030], [127, .0010]]) { const L = new Float32Array(n * n); for (let i = 0; i < L.length; i++) L[i] = r(); const X0 = new Int32Array(S), X1 = new Int32Array(S), F = new Float32Array(S); for (let i = 0; i < S; i++) { const u = i / S * n, k = Math.floor(u), f = u - k; X0[i] = k % n; X1[i] = (k + 1) % n; F[i] = f * f * f * (f * (f * 6 - 15) + 10); }
       for (let y = 0, i = 0; y < S; y++) { const y0 = X0[y] * n, y1 = X1[y] * n, g = F[y]; for (let x = 0; x < S; x++, i++) { const f = F[x], p = L[y0 + X0[x]], q = L[y0 + X1[x]], u = L[y1 + X0[x]], v = L[y1 + X1[x]]; H[i] += a * (p + (q - p) * f + (u - p) * g + (p - q - u + v) * f * g); } } }
-    const near = (cx, cy, R, f) => { const k = Math.ceil(R / m_); for (let y = -k; y <= k; y++) for (let x = -k; x <= k; x++) { const d = Math.hypot(x, y) * m_; if (d < R) f(((cy + y + S) % S) * S + (cx + x + S) % S, d); } };
+    const near = (cx, cy, R, f) => { const k = Math.ceil(R / m_); for (let y = -k; y <= k; y++) for (let x = -k; x <= k; x++) { const d = Math.hypot(x, y) * m_; if (d < R) f(((cy + y + S) % S) * S + (cx + x + S) % S, d, x, y); } };
     /* dents: a hole with a low rim, some in a row */
-    for (let i = 0; i < 26; i++) { const R = .012 + .030 * r() * r(), D = R * (.35 + .4 * r()); near(r() * S | 0, r() * S | 0, R * 3, (j, d) => { H[j] += -D * Math.exp(-d * d / R / R) + D * .28 * Math.exp(-((d - R * 1.6) ** 2) / (R * R * .30)); }); }
+    for (let i = 0; i < 17; i++) { const R = .012 + .034 * r() * r(), D = R * (.22 + .4 * r()), a = r() * TAU, w = .45 + .55 * r(), ca = Math.cos(a), sa = Math.sin(a), wob = r() * 9; near(r() * S | 0, r() * S | 0, R * 3.4, (j, d0, x, y) => { const u = (x * ca + y * sa) * m_, v = (y * ca - x * sa) * m_ / w, d = Math.hypot(u, v) * (1 + .16 * Math.sin(Math.atan2(v, u) * 3 + wob)); H[j] += -D * Math.exp(-d * d / R / R) + D * .20 * Math.exp(-((d - R * 1.6) ** 2) / (R * R * .34)); }); }
     /* grains */
     for (let i = 0; i < H.length; i++) H[i] += (r() - .5) * .0016;
     /* crystals: one point in seventy has a number of its own */
