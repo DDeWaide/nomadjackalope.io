@@ -76,6 +76,7 @@ python3 _badlands/test/soak.py 12           # the trail, a wall, and a long simu
 python3 _badlands/test/pace.py              # the rules that draw less
 python3 _badlands/test/animals.py           # nobody travels lying down, and feet stand on the ground that is drawn
 python3 _badlands/test/nan.py               # sums without an answer, which a headset's own chip paints black
+python3 _badlands/test/work.py              # how long the page itself is busy with a picture: before and after every round of better looks
 node _badlands/test/size.mjs                # the rule that makes the eyes' picture smaller on a PC, only while that helps
 ```
 `test/cost.js` is pasted into the open page on a real PC and says what a picture costs there.
