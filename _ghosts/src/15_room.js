@@ -1,13 +1,15 @@
 /* ---------- The house ----------
-   In a headset it is the player's own. What is known about it is kept on a flat map, ten centimetres to a field, and comes from three places, each of which may be missing:
+   In a headset it is the player's own. What is known about one storey of it is kept on a flat map, ten centimetres to a field and 29 metres across, and comes from three places, each of which may be missing:
    the headset's distance camera (17_see.js: where there is floor, where something stands), flat pieces from a room scan, and the plain fact that somebody just walked here.
    A haunting is only put where there is floor, nothing on it, and a way to it on foot. On a screen the practice house stands in (data/house). */
-const CELL = .1, GN = 192, HALF = GN * CELL / 2, grid = () => new Uint8Array(GN * GN);
-const ROOM = GH.room = { real: false, planes: [], boxes: [], rooms: [], path: [], samples: [], past: [], floor: 0, solid: grid(), walk: grid(), open: grid(), known: grid(), seen: grid(), tall: grid(), top: grid(), high: grid(), dirty: true, steps: 0, far: 0, area: 0, has: { planes: false, meshes: false, rays: false, depth: false, wide: false, map: false } };
+const CELL = .1, GN = 288, WIN = 192, HALF = GN * CELL / 2, grid = () => new Uint8Array(GN * GN);
+const ROOM = GH.room = { real: false, planes: [], boxes: [], rooms: [], path: [], samples: [], past: [], floor: 0, solid: grid(), walk: grid(), open: grid(), known: grid(), seen: grid(), tall: grid(), top: grid(), high: grid(), deep: grid(), edge: grid(), flat: grid(), dirty: true, steps: 0, far: 0, area: 0, has: { planes: false, meshes: false, rays: false, depth: false, wide: false, map: false } };
 const cell = (x, z) => { const i = floor((x + HALF) / CELL), j = floor((z + HALF) / CELL); return i < 0 || j < 0 || i >= GN || j >= GN ? -1 : j * GN + i; };
 const disc = (A, x, z, r, v) => { const n = Math.ceil(r / CELL); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (i * i + j * j <= n * n + .2) { const c = cell(x + i * CELL, z + j * CELL); if (c >= 0 && A[c] < v) A[c] = v; } ROOM.dirty = true; };
-/* solid: something stands here. known: what the room scan says (or the practice house), seen: what the distance camera or a ray has met. Where somebody walked there is nothing */
-const settle = c => { const s = max(ROOM.known[c], ROOM.seen[c]); ROOM.solid[c] = ROOM.walk[c] > 200 && s < 250 ? min(s, 40) : s; };
+/* what belongs to one storey and is forgotten on another */
+const LAYERS = ['seen', 'tall', 'top', 'high', 'open', 'walk', 'deep', 'edge', 'flat'];
+/* solid: something stands here. known: what the room scan says (or the practice house), seen: what the distance camera or a ray has met, edge: here it goes down. Where somebody walked there is nothing */
+const settle = c => { const s = max(ROOM.known[c], ROOM.seen[c], ROOM.edge[c]); ROOM.solid[c] = ROOM.walk[c] > 200 && s < 250 ? min(s, 40) : s; };
 ROOM.isFree = (x, z, r = .22) => { const n = Math.ceil(r / CELL); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { if (i * i + j * j > n * n + 1) continue; const c = cell(x + i * CELL, z + j * CELL); if (c < 0 || ROOM.solid[c] > 90) return false; } return true; };
 /* floor that one has seen or stood on */
 ROOM.ground = (x, z) => { const c = cell(x, z); return c >= 0 && (ROOM.walk[c] > 0 || ROOM.open[c] > 0); };
@@ -32,6 +34,10 @@ ROOM.ray = (o, d, far = 12, skip = '') => {
 };
 ROOM.sees = (a, b) => { _a.copy(b).sub(a); const l = _a.length(); if (l < .05) return true; const h = ROOM.ray(a, _a.multiplyScalar(1 / l).clone(), l); return !h || h.t > l - .2; };
 
+/* Stairs that lead down: something that faces up was seen well below the floor, more than once. Half a metre round it nothing is put and no way leads there */
+ROOM.falls = (x, z) => { const c = cell(x, z); if (c < 0 || ROOM.deep[c] >= 120) return; if ((ROOM.deep[c] += 40) < 120) return; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) if (i * i + j * j < 27) { const q = cell(x + i * CELL, z + j * CELL); if (q >= 0 && !ROOM.edge[q]) { ROOM.edge[q] = 140; settle(q); } } ROOM.dirty = true; };
+ROOM.brink = (x, z) => { const c = cell(x, z); return c >= 0 && ROOM.edge[c] > 0; };
+
 /* ---------- flat pieces from the headset's room scan, if there is one ---------- */
 const known = new Map(), kinds = l => String(l || '').toLowerCase().replace(/_/g, ' '), rigM = new M4(); let scans = 0;
 ROOM.scan = (xf, space) => {
@@ -47,6 +53,8 @@ ROOM.build = () => {
     const n = new V3().setFromMatrixColumn(k.mat, 1).normalize(), c = new V3((x0 + x1) / 2, 0, (z0 + z1) / 2).applyMatrix4(k.mat), P = { label: k.label, n, c, poly, mat: k.mat, inv: k.mat.clone().invert(), up: abs(n.y) > .7 };
     if (P.up) { P.w = x1 - x0; P.h = z1 - z0; } else { /* a wall: how wide along the floor, how high */ const X = new V3().setFromMatrixColumn(k.mat, 0), flat = abs(X.y) < .5; P.w = flat ? x1 - x0 : z1 - z0; P.h = flat ? z1 - z0 : x1 - x0; } P.side = new V3().crossVectors(UP, n).normalize(); ROOM.planes.push(P);
     if (!P.label) P.label = P.up ? (n.y > 0 ? (c.y < .15 ? 'floor' : 'table') : 'ceiling') : 'wall';
+    /* a scan can hold a whole house: what belongs to another storey is left out */
+    const y = c.y - ROOM.floor; if (ROOM.floorKnown && !(P.up ? (n.y > 0 ? y > -.35 && y < 1.9 : y > 1.7 && y < 4) : y - P.h / 2 < 1.4 && y + P.h / 2 > .5)) ROOM.planes.pop();
   }
   ROOM.has.planes = ROOM.planes.length > 0; if (ROOM.has.planes && !ROOM.has.map) { const f = ROOM.planes.filter(p => p.label === 'floor'); if (f.length) ROOM.foundFloor(f.reduce((a, b) => abs(b.c.y - ROOM.floor) < abs(a.c.y - ROOM.floor) ? b : a).c.y); } ROOM.stamp(); ROOM.geo && ROOM.geo();
 };
@@ -74,8 +82,12 @@ ROOM.feel = (xf, space) => {
 const clearAt = (x, z, by, floor_) => { const c = cell(x, z); if (c < 0) return; if (floor_) ROOM.open[c] = 1; if (ROOM.seen[c]) { ROOM.seen[c] = max(0, ROOM.seen[c] - by); ROOM.tall[c] = max(0, ROOM.tall[c] - by); settle(c); } };
 /* points on upright things, to find bare walls among them */
 ROOM.keep = (p, n) => { ROOM.samples.push({ p, n: n.setY(0).normalize() }); if (ROOM.samples.length > 1500) ROOM.samples.splice(0, 150); };
+/* the whole game comes along to this height: here the floor is from now on, and the map starts afresh */
+const moveTo = y => { LOCK.lift(-y); you.head.y -= y; ROOM.floor = 0; for (const k of LAYERS) ROOM[k].fill(0); ROOM.path = []; ROOM.samples = []; ROOM.past = []; way.at = -9; for (const k of known.values()) if (k.mat) k.mat.elements[13] -= y; if (known.size) ROOM.build(); else ROOM.stamp(); };
 /* where the floor is. The first time the whole world is moved there, afterwards only what is put on it */
-ROOM.foundFloor = y => { if (!ROOM.floorKnown && GH.live) { ROOM.floorKnown = true; LOCK.lift(-y); ROOM.floor = 0; for (const k of ['seen', 'tall', 'top', 'open', 'walk']) ROOM[k].fill(0); ROOM.path = []; ROOM.samples = []; for (const k of known.values()) if (k.mat) k.mat.elements[13] -= y; you.head.y -= y; GH.diaryNote && GH.diaryNote('floor found'); if (known.size) ROOM.build(); else ROOM.stamp(); } else if (abs(y - ROOM.floor) < .25) ROOM.floor = y; };
+ROOM.foundFloor = y => { if (!ROOM.floorKnown && GH.live) { ROOM.floorKnown = true; moveTo(y); GH.diaryNote && GH.diaryNote('floor found'); } else if (abs(y - ROOM.floor) < .25) ROOM.floor = y; };
+/* up or down the stairs, to another floor */
+ROOM.storey = y => { GH.floorSp = null; GH.diaryNote && GH.diaryNote('another storey, ' + round(y * 100) + ' cm'); ROOM.storeys = (ROOM.storeys || 0) + 1; moveTo(y); };
 
 /* ---------- the practice house ---------- */
 ROOM.practice = async () => {
@@ -87,7 +99,7 @@ ROOM.practice = async () => {
 /* ---------- where somebody walks ---------- */
 ROOM.step = (dt, xf, space) => {
   if (xf && GH.live) { ROOM.scan(xf, space); if (!ROOM.has.map) ROOM.feel(xf, space); if (!ROOM.floorKnown && GH.heads > 20) { /* no floor seen yet: after a while the headset is asked for its own idea of it, and at last it is taken to be where it was guessed */ ROOM.wait += dt; if (ROOM.wait > 3.5 && GH.canFloor && !ROOM.asked) { ROOM.asked = true; const me = GH.xr; me.requestReferenceSpace('local-floor').then(s => { if (GH.xr === me) GH.floorSp = s; }, () => { }); } if (ROOM.wait > 6) ROOM.foundFloor(ROOM.floor); } }
-  const h = you.head, P = ROOM.path, l = P[P.length - 1]; if (!l || flat2(l, h) > .3) { if (l && GH.now > 1) { const d = flat2(l, h); if (d < 1.5) ROOM.steps += d; } P.push({ x: h.x, y: ROOM.floor, z: h.z, t: GH.now }); if (P.length > 900) P.splice(0, 100); if (!GH.live || ROOM.floorKnown) { disc(ROOM.walk, h.x, h.z, .3, 255); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const c = cell(h.x + i * CELL, h.z + j * CELL); if (c >= 0) settle(c); } } let far = 0; for (let i = 0; i < P.length; i += 3) far = max(far, flat2(P[i], h)); ROOM.far = max(ROOM.far, far); }
+  const h = you.head, P = ROOM.path, l = P[P.length - 1]; if (!l || flat2(l, h) > .3) { if (l && GH.now > 1) { const d = flat2(l, h); if (d < 1.5) ROOM.steps += d; } P.push({ x: h.x, y: ROOM.floor, z: h.z, t: GH.now }); if (P.length > 900) P.splice(0, 100); if (!GH.live || (ROOM.floorKnown && !STAIR.on)) { disc(ROOM.walk, h.x, h.z, .3, 255); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const c = cell(h.x + i * CELL, h.z + j * CELL); if (c >= 0) settle(c); } } let far = 0; for (let i = 0; i < P.length; i += 3) far = max(far, flat2(P[i], h)); ROOM.far = max(ROOM.far, far); }
 };
 
 /* ---------- ways on foot ----------
