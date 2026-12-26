@@ -1,5 +1,23 @@
 # Progress
 
+## December 26, 2026, afternoon: the headset's own setting
+
+Damon loves the new look and asked to keep as much of it as possible. While the store pictures were being made, the setting for a headset alone was looked at in full size for the first time, beside the PC's. It was behind in several things, and two faults had been live since Christmas:
+
+- **The woods to the south were missing.** Far junipers were taken from north to south until the list was full. On a headset alone that happened at 32 of 39 places, on a PC at 33. Now they are taken from the middle outward, and where there are too many they are thinned out evenly on all sides and the remaining ones drawn a little larger.
+- **Whoever ran, ran over coarse land.** On a headset alone the finest of the three sheets of ground always came first and the wider ones starved. At 6 m/s the sheets reached 2, 9 and 372 m on average (full: 17, 96 and 480). Now whichever is worst off comes next, laid out ahead of the runner: 12, 94 and 480 m. The finest still drops out at times in a run.
+- **Far land has its relief.** It was measured every 4 m on a headset; now it is every 2 m as on a PC, with ground sheets of 1024 points instead of 512.
+- **Clouds without steps**, on a dome of 1024 points, and by night no more leopard spots of small ones.
+- **Wet clay** shines dully and shows the clouds; it had looked like poured metal. Storm clouds have no rings any more. Both settings.
+- **Nights** are a little darker, the Milky Way a little brighter. Both settings.
+- **The ram's skull**: the horns had been put on the wrong way round. They leave the brow, go back and down, and come forward.
+
+What it costs a headset alone, counted: heaviest place .59 million triangles (this noon .53, Christmas .88), middle .37 (.30, .43), lightest .25 (.19, .25). Chip memory at most 340 MB (291), the page while loading 224 to 299 MB (337), unpacked at once 194 MB (170). Loading with a processor four times slower: 31 s, the noon build 33 on the same machine. The PC's setting weighs what it did at noon.
+
+`test/keep.py` is new: do the lists of plants run full, and does the fine ground keep up with a runner? The noon build fails it on both counts.
+
+Passed: `animals`, `nan` on the headset's setting, `soak` (32 minutes), `size`, `pace`, `pair`, `memory`, `weigh` on three settings, `keep` on two, `wait` on the headset's setting, `emu` as a headset alone and as a PC with one. **Not seen in a headset by anyone yet.**
+
 ## December 26, 2026: the patchwork
 
 Damon sent 20 more pictures and asked for better looks: the land more random, not evenly grassy but a patchwork, small rocky areas, and real rock banding like in the first picture (a bed of cobbles in a cut bank). And what it takes to get into the Meta store.
@@ -24,8 +42,8 @@ So they were counted (`test/weigh.py`, 39 places, what one picture weighs with t
 | --- | --- | --- | --- |
 | Live since Christmas (ffd5479d) | 12.5 | 8.8 | 6.4 |
 | This morning (e12109a7) | 13.1 | 9.7 | 6.6 |
-| Now | 5.9 | 4.6 | 3.8 |
-| **A headset alone:** live / now | 0.88 / 0.53 | 0.43 / 0.30 | 0.25 / 0.19 |
+| Noon (a0afce91) | 5.9 | 4.6 | 3.8 |
+| **A headset alone:** live / noon | 0.88 / 0.53 | 0.43 / 0.30 | 0.25 / 0.19 |
 
 - Each of the light's four squares has a list of its own, with only what can throw a shadow into it. Before, every tree within 45 m was drawn, all its leaves, for a square of 12 m. `test/shade.py` draws ten views both ways: not one point differs.
 - Cactus, yucca and flowers have a plain shape beyond 7 to 11 m. Before, every spine was drawn at 70 m, and again in the shadow. Cobbles are plain beyond six metres.

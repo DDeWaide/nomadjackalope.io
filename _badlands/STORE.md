@@ -23,7 +23,7 @@ The game goes in as a packaged web app that starts straight in VR. The package i
 | `/.well-known/assetlinks.json` with the fingerprint of the signing key | open. Without it the app does not start. GitHub Pages leaves out folders that begin with a dot: `_config.yml` then needs `include: [".well-known"]` |
 | Signed package | open, see below |
 | Age rating (IARC questionnaire), age group | open, Damon, in the dashboard |
-| Pictures: icon 512 x 512, logo on nothing, covers 2560 x 1440, 1440 x 1440 and 1008 x 1440, hero 3000 x 900, five screenshots 2560 x 1440, a trailer of up to 2 minutes | icon done, the others open |
+| Pictures: icon 512 x 512, logo on nothing, covers 2560 x 1440, 1440 x 1440, 1008 x 1440 and 1080 x 360, hero 3000 x 900, five screenshots 2560 x 1440 without writing, a trailer of 30 seconds to 2 minutes with a cover of its own | icon, logo, hero and covers are drawn (by the game itself, title in DM Serif Display, OFL) and wait for Damon's yes. Screenshots and trailer are being made. None of them is in this repository |
 | Name (40 letters), short description (500), long one (1,500) | open |
 
 ## The package

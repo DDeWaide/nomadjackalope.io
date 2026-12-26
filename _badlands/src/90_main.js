@@ -4,9 +4,9 @@ BL.stamp = '%STAMP%'; BL.far = 40000; BL.stages = BL.stages || []; BL.drawn = { 
 BL.pickTier = () => {
   const ua = navigator.userAgent, quest = /Quest|OculusBrowser|Pico|Wolvic/i.test(ua), phone = /Android|iPhone|iPad/i.test(ua) && !quest, id = BL.q.get('q') || (quest ? 'solo' : phone ? 'low' : 'high');
   /* solo: a headset with no PC behind it. Its chip has about a twentieth of what a desk machine's has, for two eyes, 72 times a second */
-  const t = { solo: { fine: 2, sheet: 512, n: 56, cell: .25, levels: 12, skin: 512, puff: 48, dome: 512, hill: 4, cast: 512, blades: 18, grass: .1, trees: 5200, treeRange: 1150, scale: .8, fov: 1, ratio: 1 }, low: { fine: 2, sheet: 512, n: 64, cell: .125, levels: 12, skin: 512, puff: 48, dome: 512, hill: 4, cast: 1024, blades: 14, grass: .25, trees: 4000, treeRange: 900, scale: 1, fov: 1, ratio: 1 },
-    mid: { fine: 2, sheet: 1024, n: 96, cell: .125, levels: 12, skin: 1024, puff: 64, dome: 1024, hill: 2, cast: 1024, blades: 20, grass: .45, trees: 11000, treeRange: 1200, scale: 1, fov: .6, ratio: 1 },
-    high: { fine: 4, sheet: 2048, n: 256, cell: .0625, levels: 13, skin: 1024, puff: 96, dome: 2048, hill: 1, cast: 2048, blades: 48, grass: 1, trees: 26000, treeRange: 2600, scale: 1, fov: 0, ratio: 1.5 } }[id] || {}; t.id = id; if (BL.q.get('scale')) t.scale = +BL.q.get('scale'); return t;
+  const t = { solo: { fine: 4, sheet: 1024, n: 96, cell: .25, levels: 12, skin: 512, puff: 48, dome: 1024, hill: 2, cast: 512, blades: 18, grass: .1, trees: 15000, treesFew: 420, treeRange: 1150, scale: .8, fov: 1, ratio: 1 }, low: { fine: 2, sheet: 512, n: 64, cell: .125, levels: 12, skin: 512, puff: 48, dome: 512, hill: 4, cast: 1024, blades: 14, grass: .25, trees: 6500, treesFew: 250, treeRange: 900, scale: 1, fov: 1, ratio: 1 },
+    mid: { fine: 2, sheet: 1024, n: 96, cell: .125, levels: 12, skin: 1024, puff: 64, dome: 1024, hill: 2, cast: 1024, blades: 20, grass: .45, trees: 16000, treesFew: 420, treeRange: 1200, scale: 1, fov: .6, ratio: 1 },
+    high: { fine: 4, sheet: 2048, n: 256, cell: .0625, levels: 13, skin: 1024, puff: 96, dome: 2048, hill: 1, cast: 2048, blades: 48, grass: 1, trees: 64000, treesFew: 1100, treeRange: 2600, scale: 1, fov: 0, ratio: 1.5 } }[id] || {}; t.id = id; if (BL.q.get('scale')) t.scale = +BL.q.get('scale'); for (const kv of (BL.q.get('tier') || '').split(',').filter(Boolean)) { const [k, v] = kv.split(':'); if (k in t && k !== 'id') t[k] = +v; } return t;     /* ?tier=sheet:1024,n:96 tries out single numbers */
 };
 BL.init = canvas => {
   BL.tier = BL.pickTier();

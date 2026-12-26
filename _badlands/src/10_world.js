@@ -28,19 +28,21 @@ const bytes = d => new Uint8Array(d.data.buffer, d.data.byteOffset, d.data.lengt
 const grey = async d => { const n = d.width * d.height, a = new Uint8Array(n), s = d.data; await slowly(n, 65536, (i, e) => { for (; i < e; i++) a[i] = s[i * 4]; }); return a; };
 async function heights(d, step) { const n = d.width * d.height, a = new Float32Array(n), s = d.data; await slowly(n, 65536, (i, e) => { for (; i < e; i++) a[i] = (s[i * 4] * 256 + s[i * 4 + 1]) * step; }); return a; }
 
-/* the measured heights four times (or twice) finer by cubic sums, the same as up() in bake/05_erode.py, plus what the weather changed */
+/* the measured heights four times (or twice) finer by cubic sums, the same as up() in bake/05_erode.py, plus what the weather changed (px, one byte a spot; WORN says what each means in metres) */
+const WORN = new Float32Array(256); for (let v = 0; v < 256; v++) { const q = (v - 128) / 14; WORN[v] = Math.sign(q) * q * q; }
 const CUB = s => [((-.5 * s + 1) * s - .5) * s, (1.5 * s - 2.5) * s * s + 1, ((-1.5 * s + 2) * s + .5) * s, (.5 * s - .5) * s * s];
 async function fineUp(H, w, h, F, px) {
-  const nx = w * F, nz = h * F, G = new Float32Array(nx * nz), dec = new Float32Array(256), K = [], O = [], rows = new Map(); for (let v = 0; v < 256; v++) { const q = (v - 128) / 14; dec[v] = Math.sign(q) * q * q; }
+  const nx = w * F, nz = h * F, G = new Float32Array(nx * nz), K = [], O = [], rows = new Map();
   for (let s = 0; s < F; s++) { let u = (s + .5) / F - .5, o = 0; if (u < 0) { u += 1; o = -1; } K.push(CUB(u)); O.push(o); }
   const row = j => { j = clamp(j, 0, h - 1); let r = rows.get(j); if (r) return r; r = new Float32Array(nx); const b = j * w; for (let i = 0; i < w; i++) for (let s = 0; s < F; s++) { const k = K[s], a = i + O[s]; r[i * F + s] = k[0] * H[b + clamp(a - 1, 0, w - 1)] + k[1] * H[b + clamp(a, 0, w - 1)] + k[2] * H[b + clamp(a + 1, 0, w - 1)] + k[3] * H[b + clamp(a + 2, 0, w - 1)]; } rows.set(j, r); if (rows.size > 6) rows.delete(rows.keys().next().value); return r; };
-  await slowly(h, 8, (j0, j1) => { for (let j = j0; j < j1; j++) for (let s = 0; s < F; s++) { const k = K[s], a = j + O[s], r0 = row(a - 1), r1 = row(a), r2 = row(a + 1), r3 = row(a + 2), b = (j * F + s) * nx; for (let i = 0; i < nx; i++) G[b + i] = k[0] * r0[i] + k[1] * r1[i] + k[2] * r2[i] + k[3] * r3[i] + dec[px[(b + i) * 4]]; } });
+  await slowly(h, 8, (j0, j1) => { for (let j = j0; j < j1; j++) for (let s = 0; s < F; s++) { const k = K[s], a = j + O[s], r0 = row(a - 1), r1 = row(a), r2 = row(a + 1), r3 = row(a + 2), b = (j * F + s) * nx; for (let i = 0; i < nx; i++) G[b + i] = k[0] * r0[i] + k[1] * r1[i] + k[2] * r2[i] + k[3] * r3[i]; if (px) for (let i = 0; i < nx; i++) G[b + i] += WORN[px[b + i]]; } });
   return G;
 }
-/* which way the worn ground leans, on a 4 m grid: the runnels follow it */
-async function leanOf(G, gw, gh, F) {
-  const lw = W.w * 2, lh = W.h * 2, q = new Float32Array(lw * lh), t = new Float32Array(lw * lh), out = new Uint8Array(lw * lh * 2);
-  if (F === 4) await slowly(lh, 32, (j0, j1) => { for (let j = j0; j < j1; j++) for (let i = 0; i < lw; i++) { const k = 2 * j * gw + 2 * i; q[j * lw + i] = (G[k] + G[k + 1] + G[k + gw] + G[k + gw + 1]) * .25; } }); else q.set(G);
+/* what the weather changed, on a 2 m grid, in eight strips from north to south: a headset cannot have a picture this large unpacked in one piece */
+async function wornStrips(V) { const n = 8, w = W.w * 4, h = W.h * 4, a = new Uint8Array(w * h); await Promise.all([...Array(n)].map(async (_, k) => { const d = await pixels(`data/fine-${k}.webp` + V), s = d.data, at = k * h / n * w; await slowly(d.width * d.height, 65536, (i, e) => { for (; i < e; i++) a[at + i] = s[i * 4]; }); })); return a; }
+/* which way the worn ground leans, on a 4 m grid: the runnels follow it. q: the heights on that grid; it is used up */
+async function leanOf(q) {
+  const lw = W.w * 2, lh = W.h * 2, t = new Float32Array(lw * lh), out = new Uint8Array(lw * lh * 2);
   await slowly(lh, 32, (j0, j1) => { for (let j = j0; j < j1; j++) for (let i = 0, b = j * lw; i < lw; i++) t[b + i] = .25 * q[b + Math.max(0, i - 1)] + .5 * q[b + i] + .25 * q[b + Math.min(lw - 1, i + 1)]; });
   await slowly(lh, 32, (j0, j1) => { for (let j = j0; j < j1; j++) { const b = j * lw, u = Math.max(0, j - 1) * lw, d = Math.min(lh - 1, j + 1) * lw; for (let i = 0; i < lw; i++) q[b + i] = .25 * t[u + i] + .5 * t[b + i] + .25 * t[d + i]; } });
   await slowly(lh, 32, (j0, j1) => { for (let j = j0; j < j1; j++) { const b = j * lw, u = Math.max(0, j - 1) * lw, d = Math.min(lh - 1, j + 1) * lw; for (let i = 0; i < lw; i++) { const gx = (q[b + Math.min(lw - 1, i + 1)] - q[b + Math.max(0, i - 1)]) / 8, gz = (q[d + i] - q[u + i]) / 8, l = 127 / Math.sqrt(1 + gx * gx + gz * gz); out[(b + i) * 2] = Math.round(128 - gx * l); out[(b + i) * 2 + 1] = Math.round(128 - gz * l); } } });
@@ -49,12 +51,16 @@ async function leanOf(G, gw, gh, F) {
 
 const BED0 = 60, BEDD = .25, BEDN = 1024;
 BL.loadWorld = async (say) => {
-  const V = '?v=' + BL.stamp, D = 'data/', F = BL.tier.fine;
+  const V = '?v=' + BL.stamp, D = 'data/', F = BL.tier.fine, slim = W.slim = F === 4 && SOLO;
   Object.assign(W, await (await fetch(D + 'world.json' + V)).json()); W.hx = W.w * W.cell / 2; W.hz = W.h * W.cell / 2; W.fx = W.far_w * W.far_cell / 2; W.rimY = W.rim - W.base;
-  await say('Unrolling the map'); const [hi, fa, fi] = await Promise.all([pixels(D + 'height.png' + V), pixels(D + 'far.png' + V), pixels(D + (F === 4 ? 'fine.webp' : 'fine4.webp') + V)]);
-  W.H = await heights(hi, W.step); W.F = await heights(fa, W.step); W.GC = W.cell / F; W.gw = W.w * F; W.gh = W.h * F; await BL.breath(); W.G = await fineUp(W.H, W.w, W.h, F, fi.data); await BL.breath();
-  W.lw = W.w * 2; W.lh = W.h * 2; W.L = await leanOf(W.G, W.gw, W.gh, F); await BL.breath();
-  await say('Reading what grows there'); const [co, ma, op, fl, tp, be, so, ba] = await Promise.all(['cover.png', 'marks.png', 'open.webp', 'stony.webp', 'trail.png', 'beds.png', F === 4 ? 'sod.webp' : 'sod4.webp', 'bank.webp'].map(f => pixels(D + f + V)));
+  await say('Unrolling the map'); const [hi, fa, fi] = await Promise.all([pixels(D + 'height.png' + V), pixels(D + 'far.png' + V), F === 4 ? wornStrips(V) : pixels(D + 'fine4.webp' + V).then(grey)]);
+  W.H = await heights(hi, W.step); W.F = await heights(fa, W.step); W.GC = W.cell / F; W.gw = W.w * F; W.gh = W.h * F; W.lw = W.w * 2; W.lh = W.h * 2; await BL.breath();
+  /* The worn land. A PC writes all of it down, 4 bytes for each spot of 2 m (94 MB, on the page and on the card). A headset keeps the measured heights and the one byte a spot, and adds the
+     two up wherever somebody asks: the same land in a quarter of the room */
+  if (slim) { W.fi = fi; const q = await fineUp(W.H, W.w, W.h, 2, null), gw = W.gw; await slowly(W.lh, 32, (j0, j1) => { for (let j = j0; j < j1; j++) for (let i = 0; i < W.lw; i++) { const k = 2 * j * gw + 2 * i; q[j * W.lw + i] += (WORN[fi[k]] + WORN[fi[k + 1]] + WORN[fi[k + gw]] + WORN[fi[k + gw + 1]]) * .25; } }); W.L = await leanOf(q); }
+  else { W.G = await fineUp(W.H, W.w, W.h, F, fi); await BL.breath(); const G = W.G, gw = W.gw, q = F === 2 ? G.slice() : new Float32Array(W.lw * W.lh); if (F === 4) await slowly(W.lh, 32, (j0, j1) => { for (let j = j0; j < j1; j++) for (let i = 0; i < W.lw; i++) { const k = 2 * j * gw + 2 * i; q[j * W.lw + i] = (G[k] + G[k + 1] + G[k + gw] + G[k + gw + 1]) * .25; } }); W.L = await leanOf(q); }
+  await BL.breath();
+  await say('Reading what grows there'); const [co, ma, op, fl, tp, be, so, ba] = await Promise.all(['cover.png', 'marks.png', 'open.webp', 'stony.webp', 'trail.png', 'beds.png', F === 4 && !slim ? 'sod.webp' : 'sod4.webp', 'bank.webp'].map(f => pixels(D + f + V)));
   W.cov = bytes(co); W.mk = bytes(ma); W.tr = await grey(tp); const og = new Uint8Array(op.width * op.height * 2); await slowly(op.width * op.height, 65536, (i, e) => { for (; i < e; i++) { og[i * 2] = op.data[i * 4]; og[i * 2 + 1] = fl.data[i * 4]; } }); W.og = og; W.sod = await grey(so); W.sw = so.width; W.sh = so.height;
   { const n = W.w * W.h, b = ba.data; for (let i = 0; i < n; i++) { W.mk[i * 4 + 1] = b[i * 4]; W.cov[i * 4 + 3] = b[(n + i) * 4]; } }     /* how high the sod stands, and where a creek has cut its bank steep: they travel in two sheets that had room */
   /* the beds: colour, and from their hardness the small steps a slope takes where a hard one comes out */
@@ -62,7 +68,7 @@ BL.loadWorld = async (say) => {
     const av = run(hd, 9), s = new Float32Array(n); let a = 0; for (let i = 0; i < n; i++) s[i] = a += clamp((hd[i] - av[i]) * 1.5, -.85, 1.6) * BEDD; const m = run(s, 10); for (let i = 0; i < n; i++) s[i] = clamp(s[i] - m[i], -.5, .5); W.steps = s; W.hard = hd;
     W.tex = { tBeds: dataTex(c, n, 1, THREE.RGBAFormat, THREE.UnsignedByteType, true, true), tSteps: dataTex(s, n, 1, THREE.RedFormat, THREE.FloatType) }; }
   BL.layTowns(); await BL.breath();
-  Object.assign(W.tex, { tG: dataTex(W.G, W.gw, W.gh, THREE.RedFormat, THREE.FloatType, true), tF: dataTex(W.F, W.far_w, W.far_h, THREE.RedFormat, THREE.FloatType, true), tLean: dataTex(W.L, W.lw, W.lh, THREE.RGFormat, THREE.UnsignedByteType, true), tOpen: dataTex(og, op.width, op.height, THREE.RGFormat, THREE.UnsignedByteType, true), tSod: dataTex(W.sod, W.sw, W.sh, THREE.RedFormat, THREE.UnsignedByteType, true),
+  Object.assign(W.tex, slim ? { tHc: dataTex(W.H, W.w, W.h, THREE.RedFormat, THREE.FloatType), tFi: dataTex(W.fi, W.gw, W.gh, THREE.RedFormat, THREE.UnsignedByteType) } : { tG: dataTex(W.G, W.gw, W.gh, THREE.RedFormat, THREE.FloatType, true) }, { tF: dataTex(W.F, W.far_w, W.far_h, THREE.RedFormat, THREE.FloatType, true), tLean: dataTex(W.L, W.lw, W.lh, THREE.RGFormat, THREE.UnsignedByteType, true), tOpen: dataTex(og, op.width, op.height, THREE.RGFormat, THREE.UnsignedByteType, true), tSod: dataTex(W.sod, W.sw, W.sh, THREE.RedFormat, THREE.UnsignedByteType, true),
     tCover: dataTex(W.cov, W.w, W.h, THREE.RGBAFormat, THREE.UnsignedByteType, true, true), tMarks: dataTex(W.mk, W.w, W.h, THREE.RGBAFormat, THREE.UnsignedByteType, true, true), tTrail: dataTex(W.tr, tp.width, tp.height, THREE.RedFormat, THREE.UnsignedByteType, true, true) });
   await BL.breath();
 };
@@ -80,6 +86,7 @@ function vnoise(x, y) { const i = Math.floor(x), j = Math.floor(y); let u = x - 
 function bil(A, w, h, fx, fy) { const i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, i0 = clamp(i, 0, w - 1), i1 = clamp(i + 1, 0, w - 1), j0 = clamp(j, 0, h - 1) * w, j1 = clamp(j + 1, 0, h - 1) * w; return mix(mix(A[j0 + i0], A[j0 + i1], u), mix(A[j1 + i0], A[j1 + i1], u), v); }
 function bilN(A, w, h, fx, fy, n, ch) { const i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, i0 = clamp(i, 0, w - 1) * n + ch, i1 = clamp(i + 1, 0, w - 1) * n + ch, j0 = clamp(j, 0, h - 1) * w * n, j1 = clamp(j + 1, 0, h - 1) * w * n; return mix(mix(A[j0 + i0], A[j0 + i1], u), mix(A[j1 + i0], A[j1 + i1], u), v) / 255; }
 const bil4 = (A, w, h, fx, fy, ch) => bilN(A, w, h, fx, fy, 4, ch);
+const cubT = (A, T, w, h, fx, fy) => { const i = Math.floor(fx), j = Math.floor(fy), a = CUB(fx - i), b = CUB(fy - j); let s = 0; for (let n = 0; n < 4; n++) { const r = clamp(j + n - 1, 0, h - 1) * w; let t = 0; for (let m = 0; m < 4; m++) t += a[m] * T[A[r + clamp(i + m - 1, 0, w - 1)]]; s += b[n] * t; } return s; };     /* the same through a list of what each number means */
 function cub(A, w, h, fx, fy) { const i = Math.floor(fx), j = Math.floor(fy), a = CUB(fx - i), b = CUB(fy - j); let s = 0; for (let n = 0; n < 4; n++) { const r = clamp(j + n - 1, 0, h - 1) * w; let t = 0; for (let m = 0; m < 4; m++) t += a[m] * A[r + clamp(i + m - 1, 0, w - 1)]; s += b[n] * t; } return s; }
 
 /* Runnels: the small gullies that rain cuts straight down every bare slope. Round each spot stand nine little wave makers, their waves
@@ -103,6 +110,7 @@ const bankUp = (t, b) => { const a = t * t * (3 - 2 * t); return b <= 0 ? a : mi
 /* metres to the edge of the sod, more than nothing on it: the map's own line, frayed */
 W.sodAt = (x, z) => (bilN(W.sod, W.sw, W.sh, (x + W.hx) / (2 * W.hx) * W.sw - .5, (z + W.hz) / (2 * W.hz) * W.sh - .5, 1, 0) * 255 - 128) / 20 + (vnoise(x * .21 + 9, z * .21 + 9) - .5) * 2.4 + (vnoise(x * .67 + 3, z * .67 + 3) - .5) * 1.1 + (vnoise(x * 2.1, z * 2.1) - .5) * .35;
 W.stonyAt = (x, z) => bilN(W.og, W.lw, W.lh, (x + W.hx) / 4 - .5, (z + W.hz) / 4 - .5, 2, 1);
+W.worn = (x, z) => W.slim ? cub(W.H, W.w, W.h, (x + W.hx) / W.cell - .5, (z + W.hz) / W.cell - .5) + cubT(W.fi, WORN, W.gw, W.gh, (x + W.hx) / W.GC - .5, (z + W.hz) / W.GC - .5) : cub(W.G, W.gw, W.gh, (x + W.hx) / W.GC - .5, (z + W.hz) / W.GC - .5);
 /* everything known about one spot. o is filled and returned: h0 the worn ground, h the ground as walked on, and the cover and marks.
    lod 0: the ground as the far land shows it. 1: with ledges and runnels, as the feet meet it. 2: with the smallest things too, as the eye sees it close by */
 const _spot = {};
@@ -112,7 +120,7 @@ W.townAt = (x, z) => 1 - bil4(W.mk, W.w, W.h, (x + W.hx) / W.cell - .5, (z + W.h
 /* tx, if given: as on a sheet of ground whose dots are that wide, without what is finer (see land() below) */
 W.spot = (x, z, lod = 2, o = _spot, tx = 0) => {
   const e = clamp(Math.min(W.hx - Math.abs(x), W.hz - Math.abs(z)) / 256), hf = e >= 1 ? 0 : bil(W.F, W.far_w, W.far_h, (x + W.fx) / W.far_cell - .5, (z + W.fx) / W.far_cell - .5);
-  const fx = (x + W.hx) / W.cell - .5, fz = (z + W.hz) / W.cell - .5; o.e = e; o.h0 = e <= 0 ? hf : mix(hf, cub(W.G, W.gw, W.gh, (x + W.hx) / W.GC - .5, (z + W.hz) / W.GC - .5), e);
+  const fx = (x + W.hx) / W.cell - .5, fz = (z + W.hz) / W.cell - .5; o.e = e; o.h0 = e <= 0 ? hf : mix(hf, W.worn(x, z), e);
   o.grass = bil4(W.cov, W.w, W.h, fx, fz, 0); o.wash = bil4(W.cov, W.w, W.h, fx, fz, 1); o.jun = bil4(W.cov, W.w, W.h, fx, fz, 2);
   o.sd = (bil4(W.mk, W.w, W.h, fx, fz, 0) * 255 - 128) / 4; o.trail = W.trailAt(x, z); o.size = bil4(W.mk, W.w, W.h, fx, fz, 2);
   const nz = W.wob(x, z), cut = bil4(W.cov, W.w, W.h, fx, fz, 3), hw = Math.max(mix(.16, .045, cut), tx * .11), tb = clamp((.46 + hw - o.wash - (nz - .5) * .16) / (2 * hw)), bed = 1 - tb * tb * (3 - 2 * tb), gap = 1 - sstep(10, 30, o.trail), wd = 1.5 + 28 * gap, H = bil4(W.mk, W.w, W.h, fx, fz, 1) * 3.984, s = W.sodAt(x, z), Wd = Math.max(.25 + .9 * H, 1.5 * tx), t = clamp(s / Wd + .5), cb = sstep(.38, .50, vnoise(x * .019 + 31, z * .019 + 31));
@@ -146,12 +154,16 @@ float tallAt(vec2 p){ return smoothstep(.50, .68, vnoise(p * .045 + 60.)); }
 float greenIn(vec2 p, float n1, float n2){ return clamp(n1 * 1.30 - .20 + (n2 - .5) * .55, 0., 1.) * (1. - .62 * tallAt(p)); }`;
   /* W.spot in full, for drawing the sheets of ground. tx is how wide one dot of the sheet is: what is finer than that is left out */
   const B = W.trail_box; GLSL.land = GLSL.noise + GLSL.where + `
-uniform highp sampler2D tG; uniform highp sampler2D tF; uniform highp sampler2D tSteps; uniform sampler2D tCover; uniform sampler2D tMarks; uniform sampler2D tLean; uniform sampler2D tTrail; uniform sampler2D tSod;
+${W.slim ? 'uniform highp sampler2D tHc; uniform highp sampler2D tFi;' : 'uniform highp sampler2D tG;'} uniform highp sampler2D tF; uniform highp sampler2D tSteps; uniform sampler2D tCover; uniform sampler2D tMarks; uniform sampler2D tLean; uniform sampler2D tTrail; uniform sampler2D tSod;
 float trailD(vec2 p){ vec2 u = (p - vec2(${f(B.x0)}, ${f(B.z0)})) / vec2(${f(B.w)}, ${f(B.h)}); return u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1. ? 63.75 : textureLod(tTrail, u, 0.).r * 31.875; }
 float bilF(vec2 f){ vec2 mx = vec2(${f(W.far_w - 1)}, ${f(W.far_h - 1)}), i = floor(f), u = f - i; ivec2 a = ivec2(clamp(i, vec2(0.), mx)), b = ivec2(clamp(i + 1., vec2(0.), mx));
   return mix(mix(texelFetch(tF, a, 0).r, texelFetch(tF, ivec2(b.x, a.y), 0).r, u.x), mix(texelFetch(tF, ivec2(a.x, b.y), 0).r, texelFetch(tF, b, 0).r, u.x), u.y); }
 vec4 cw(float s){ return vec4(((-.5 * s + 1.) * s - .5) * s, (1.5 * s - 2.5) * s * s + 1., ((-1.5 * s + 2.) * s + .5) * s, (.5 * s - .5) * s * s); }
-float cubG(vec2 f){ vec2 i = floor(f), u = f - i; vec4 a = cw(u.x), b = cw(u.y); ivec2 q = ivec2(i), mx = ivec2(${W.gw - 1}, ${W.gh - 1}); float s = 0.; for (int n = 0; n < 4; n++){ float t = 0.; for (int m = 0; m < 4; m++) t += a[m] * texelFetch(tG, clamp(q + ivec2(m - 1, n - 1), ivec2(0), mx), 0).r; s += b[n] * t; } return s; }
+${W.slim ? `float cubH(vec2 f){ vec2 i = floor(f), u = f - i; vec4 a = cw(u.x), b = cw(u.y); ivec2 q = ivec2(i), mx = ivec2(${W.w - 1}, ${W.h - 1}); float s = 0.; for (int n = 0; n < 4; n++){ float t = 0.; for (int m = 0; m < 4; m++) t += a[m] * texelFetch(tHc, clamp(q + ivec2(m - 1, n - 1), ivec2(0), mx), 0).r; s += b[n] * t; } return s; }
+float byteAt(ivec2 q){ float v = (floor(texelFetch(tFi, clamp(q, ivec2(0), ivec2(${W.gw - 1}, ${W.gh - 1})), 0).r * 255. + .5) - 128.) / 14.; return v * abs(v); }
+/* seen from far off (tx over 3) the four bytes round a spot are simply added up */
+float wornAt(vec2 p, float tx){ vec2 f = (p + HALF) / ${f(W.GC)} - .5, i = floor(f), u = f - i; ivec2 q = ivec2(i); float s = 0.; if (tx > 3.) s = .25 * (byteAt(q) + byteAt(q + ivec2(1, 0)) + byteAt(q + ivec2(0, 1)) + byteAt(q + 1)); else { vec4 a = cw(u.x), b = cw(u.y); for (int n = 0; n < 4; n++){ float t = 0.; for (int m = 0; m < 4; m++) t += a[m] * byteAt(q + ivec2(m - 1, n - 1)); s += b[n] * t; } } return s + cubH((p + HALF) / ${f(W.cell)} - .5); }` : `float cubG(vec2 f){ vec2 i = floor(f), u = f - i; vec4 a = cw(u.x), b = cw(u.y); ivec2 q = ivec2(i), mx = ivec2(${W.gw - 1}, ${W.gh - 1}); float s = 0.; for (int n = 0; n < 4; n++){ float t = 0.; for (int m = 0; m < 4; m++) t += a[m] * texelFetch(tG, clamp(q + ivec2(m - 1, n - 1), ivec2(0), mx), 0).r; s += b[n] * t; } return s; }
+float wornAt(vec2 p, float tx){ return cubG((p + HALF) / ${f(W.GC)} - .5); }`}
 float stepAt(float y){ float f = clamp((y - ${f(BED0)}) / ${BEDD} - .5, 0., ${f(BEDN - 2)}), i = floor(f); return mix(texelFetch(tSteps, ivec2(int(i), 0), 0).r, texelFetch(tSteps, ivec2(int(i) + 1, 0), 0).r, f - i); }
 vec2 rill(vec2 p, vec2 d, float lam, float seed){ float cs = lam * 1.6, k = 6.2831853 * 1.6; vec2 q = p / cs, i = floor(q), s = vec2(0.);
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 a = i + vec2(float(x), float(y)), u = q - (a + .5 + (vec2(hash12(a + vec2(seed, 0.)), hash12(a + vec2(0., seed))) - .5) * .8); float w = 1. - dot(u, u) / 1.21; if (w <= 0.) continue; w *= w; float f = dot(u, d) * k + hash12(vec2(a.y, a.x + seed)) * 6.2831853; s += w * vec2(cos(f), sin(f)); }
@@ -159,7 +171,7 @@ vec2 rill(vec2 p, vec2 d, float lam, float seed){ float cs = lam * 1.6, k = 6.28
 struct Land { float town, mound, h, h0, e, sod, bed, rough, nz, trail, gap, sd, size, jun, grass, wash, pool, s, t, wd, H, tb, cut, band, bandB; };
 float bankUp(float t, float b){ return mix(t * t * (3. - 2. * t), .40 * min(t / .24, 1.) + .15 * clamp((t - .24) / .38, 0., 1.) + .45 * clamp((t - .62) / .38, 0., 1.), b); }
 float sodAt(vec2 p, vec2 uv){ return (textureLod(tSod, uv, 0.).r * 255. - 128.) / 20. + (vnoise(p * .21 + 9.) - .5) * 2.4 + (vnoise(p * .67 + 3.) - .5) * 1.1 + (vnoise(p * 2.1) - .5) * .35; }
-Land land(vec2 p, float tx){ Land o; o.e = edgeIn(p); float hf = o.e >= 1. ? 0. : bilF((p + ${f(W.fx)}) / ${f(W.far_cell)} - .5); o.h0 = o.e <= 0. ? hf : mix(hf, cubG((p + HALF) / ${f(W.GC)} - .5), o.e);
+Land land(vec2 p, float tx){ Land o; o.e = edgeIn(p); float hf = o.e >= 1. ? 0. : bilF((p + ${f(W.fx)}) / ${f(W.far_cell)} - .5); o.h0 = o.e <= 0. ? hf : mix(hf, wornAt(p, tx), o.e);
   vec2 uv = muv(p); vec4 cov = textureLod(tCover, uv, 0.); vec4 mk = textureLod(tMarks, uv, 0.); o.grass = cov.r; o.wash = cov.g; o.jun = cov.b; o.sd = (mk.r * 255. - 128.) * .25; o.size = mk.b; o.trail = trailD(p);
   o.nz = vnoise(p * .043) * .65 + vnoise(p * .117 + vec2(9., 0.)) * .35; o.cut = cov.a; float hw = max(mix(.16, .045, o.cut), tx * .11); o.tb = clamp((.46 + hw - o.wash - (o.nz - .5) * .16) / (2. * hw), 0., 1.); o.bed = 1. - o.tb * o.tb * (3. - 2. * o.tb); o.gap = 1. - smoothstep(10., 30., o.trail); float wd = 1.5 + 28. * o.gap;
   o.H = mk.g * 3.984; o.s = sodAt(p, uv); o.wd = max(.25 + .9 * o.H, 1.5 * tx); o.t = clamp(o.s / o.wd + .5, 0., 1.); float cb = smoothstep(.38, .50, vnoise(p * .019 + 31.)); o.band = cb * smoothstep(.34, .60, o.H); o.bandB = cb * o.cut * smoothstep(.12, .34, o.size); o.sod = smoothstep(.86, 1., o.t); o.pool = smoothstep(.80, .92, o.wash) * smoothstep(.45, .65, o.size);

@@ -2,8 +2,8 @@
 The elevation data knows the land every 10 m, so its walls are smooth. Here water runs over it: it cuts gullies where it gathers, the slopes
 beside them fall back to knife ridges, and hard beds stand out as ledges. What the data knows (the land over some 25 m) is put back after every
 round, so the hills stay where they are. Writes into badlands/data:
-  fine.webp    what the weather changed, on a 2 m grid: grey = 128 + 14 * sign * sqrt(metres)
-  fine4.webp   the same on a 4 m grid, for a headset's own chip
+  fine-0 to fine-7.webp   what the weather changed, on a 2 m grid: grey = 128 + 14 * sign * sqrt(metres). In eight strips, from north to south: a headset unpacks them one by one
+  fine4.webp   the same on a 4 m grid, for a telephone
   beds.png     the beds of rock from bottom to top, one pixel to a quarter metre: colour in the first row, hardness in the second
   open.webp    on a 4 m grid, how much of the sky a spot can see"""
 import ctypes, json, pathlib, subprocess, sys, tempfile, time
@@ -68,7 +68,8 @@ z = z + (cv2.GaussianBlur(z, (0, 0), .7) - z) * .35
 d = np.clip((z - dem), -80, 80) * smooth(r, 0, .06); print('changed: mean |d| %.2f m where worn, min %.1f max %.1f' % (np.abs(d[r > 0]).mean(), d.min(), d.max()))
 np.savez(DATA / 'fine.npz', d=d.astype(np.float16), r=r.astype(np.float16), area=np.log2(area).astype(np.float16))
 enc = lambda d: np.clip(np.round(128 + 14 * np.sign(d) * np.sqrt(np.abs(d))), 0, 255).astype(np.uint8)
-e2 = enc(d); Image.fromarray(e2, 'L').convert('RGB').save(OUT / 'fine.webp', lossless=True, quality=100, method=4)
+e2 = enc(d)
+for i in range(8): Image.fromarray(e2[i * nz // 8:(i + 1) * nz // 8], 'L').convert('RGB').save(OUT / f'fine-{i}.webp', lossless=True, quality=100, method=6)
 d4 = d.reshape(nz // 2, 2, nx // 2, 2).mean((1, 3)); Image.fromarray(enc(d4), 'L').convert('RGB').save(OUT / 'fine4.webp', lossless=True, quality=100, method=4)
 # ---- how open each spot is to the sky, and the water that runs there
 q = z.reshape(nz // 2, 2, nx // 2, 2).mean((1, 3)); op = np.zeros_like(q)
@@ -78,7 +79,7 @@ for a in range(12):
     op += 1 - hz / np.sqrt(1 + hz * hz)
 op /= 12
 Image.fromarray((np.clip(op, 0, 1) * 255).astype(np.uint8), 'L').save(OUT / 'open.webp', quality=88, method=4)
-for p in ('fine.webp', 'fine4.webp', 'open.webp', 'beds.png'): print(p, (OUT / p).stat().st_size // 1024, 'KB')
+for p in ('fine-0.webp', 'fine4.webp', 'open.webp', 'beds.png'): print(p, (OUT / p).stat().st_size // 1024, 'KB')
 def shade(cx, cz, w, hh, path):
     i0, j0 = int((cx + nx * C / 2) / C - w / 2), int((cz + nz * C / 2) / C - hh / 2); s = z[j0:j0 + hh, i0:i0 + w]; o = dem[j0:j0 + hh, i0:i0 + w]; out = []
     for a, k in ((o, 0), (s, 1)):
