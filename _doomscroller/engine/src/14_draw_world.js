@@ -7,13 +7,13 @@
 function hasSheet(n) { return !!(Assets.img(n) && Assets.meta(n)); }
 function onScreen(x, m) { return x > -m && x < W + m; }
 // A soft shadow on whatever ground lies below a thing that is in the air or on its feet.
-function groundBelow(lv, x, y) {                          // units in, px out; -1 over a pit
+function groundBelow(lv, x, y, st) {                      // units in, px out; -1 over a pit. st: to know whether a bridge of ice is there. Water counts from above; somebody in it stands on its bottom
   const tx = Math.floor(x / TILE);
-  for (let ty = Math.max(0, Math.floor((y - 1) / TILE)); ty < lv.h; ty++) { const t = tileAt(lv, tx, ty); if (t === T_SOLID || t === T_ONEWAY || t === T_BOX || t === T_VANISH) return ty * TPX; }
+  for (let ty = Math.max(0, Math.floor((y - 1) / TILE)); ty < lv.h; ty++) { const t = tileAt(lv, tx, ty); if (t === T_SOLID || t === T_ONEWAY || t === T_BOX || t === T_VANISH || (t === T_PUDDLE && y <= ty * TILE + 1) || (t === T_ICE && st && iceHolds(lv, st, tx))) return ty * TPX; }
   return -1;
 }
-function dropShade(g, lv, x, y, w, cam) {
-  const gy = groundBelow(lv, x, y);
+function dropShade(g, lv, x, y, w, cam, st) {
+  const gy = groundBelow(lv, x, y, st);
   if (gy < 0) return;
   const d = gy - y * S, k = clamp(1 - d / 110, 0, 1);
   if (k <= 0) return;
@@ -120,6 +120,7 @@ function drawPickup(g, lv, type, x, y, t, o) {
 // w: how wide its shadow is. up: how far a flyer floats above its own feet anchor. eyes: [dx, dy, w, h] facing right,
 // px from the feet, and their colour: what still shows in the dark.
 const ENEMY_LOOK = {
+  cart: { w: 38, eyes: [[13, -24, 3, 3], [17, -24, 2, 3]], col: '#ffb347' }, bag: { w: 30, eyes: [[19, -38, 3, 3]], col: '#ffb347' }, pplane: { w: 26, eyes: [[8, -11, 3, 2]], col: '#ffe27a' }, peas: { w: 24, eyes: [[-7, -15, 3, 2], [4, -15, 3, 2]], col: '#fff2c4' },
   marmot: { w: 34, eyes: [[12, -16, 3, 3]], col: '#ffe14a' }, pheasant: { w: 26, eyes: [[13, -27, 2, 2]], col: '#ffb01f' },
   minirover: { w: 32, eyes: [[13, -23, 4, 4]], col: '#4fe3ff' }, robodog: { w: 34, eyes: [[13, -18, 7, 2]], col: '#ff4326' },
   germ: { w: 20, eyes: [[-4, -14, 2, 2], [3, -14, 2, 2]], col: '#d2ffab' }, dust: { w: 22, eyes: [[-5, -14, 2, 2], [3, -14, 2, 2]], col: '#fff2c4' }, orb: { w: 20, eyes: [[-2, -15, 5, 5]], col: '#ff5a68' },
@@ -134,7 +135,8 @@ function enemyPose(e, i, st, t) {                            // fills ENEMY_AT a
   const o = EO, P = ENEMY_AT;
   P.anim = 'walk'; P.t = t + i * 0.31; P.dy = 0;
   o.flip = e.dir < 0; o.flash = e.flash > 0.05; o.rot = 0; o.sx = o.sy = 1; o.frame = undefined;
-  if (e.kind === 'germ') { P.anim = 'float'; o.flip = Math.cos(st.t * 1.1 + e.ph) < 0; P.dy = 4; const q = 1 + 0.06 * Math.sin(t * 5 + i); o.sx = q; o.sy = 2 - q; }
+  if (e.kind === 'germ') { P.anim = 'float'; o.flip = Math.cos(st.t * 1.1 + e.ph) < 0; P.dy = 4;
+    if (e.type === 'pplane') o.rot = 0.12 * Math.sin(t * 1.7 + i); else { const q = 1 + 0.06 * Math.sin(t * 5 + i); o.sx = q; o.sy = 2 - q; } }      // paper tilts, it does not breathe
   else if (e.kind === 'drone') { P.anim = e.cd > 1.45 ? 'drop' : 'fly'; o.rot = clamp(e.dir * 0.07, -0.1, 0.1); }
   else if (e.kind === 'suit') { if (e.wind > 0) { P.anim = 'wind'; P.t = 0.4 - e.wind; } else if (e.cd > 1.95) P.anim = 'spray'; else if (Math.abs(e.x - st.p.x) > 220) P.t = 0; }
   else if (e.kind === 'hopper') {
@@ -149,7 +151,7 @@ function drawEnemies(g, lv, st, cam, t, skins) {
     if (!onScreen(x, 60)) continue;
     const L = ENEMY_LOOK[e.type] || ENEMY_LOOK.marmot, n = enemyArt(e, skins), fl = e.flash > 0.05;
     if (e.life > 0 && e.life < 1.2 && ((t * 12) | 0) % 2) continue;                    // a summoned one about to fade
-    dropShade(g, lv, e.x, e.y, L.w, cam);
+    dropShade(g, lv, e.x, e.y, L.w, cam, st);
     const o = enemyPose(e, i, st, t);
     if (hasSheet(n)) drawSpr(g, n, ENEMY_AT.anim, ENEMY_AT.t, x, y + ENEMY_AT.dy, o);
     else drawEnemyStub(g, e, x, y, fl);
@@ -173,10 +175,12 @@ function drawCorpses(g, list, cam, skins) {
 }
 
 // ---- shots -------------------------------------------------------------------------------
+const SHOT_LOOKS = {};                                       // SHOT_LOOKS.tape = (g, s, x, y, t) draws a shot that is not a printout
 function drawShots(g, st, cam, t) {
   for (let i = 0; i < st.shots.length; i++) {
     const s = st.shots[i], x = Math.round(s.x * S - cam), y = Math.round(s.y * S);
     if (!onScreen(x, 60)) continue;
+    if (s.look && SHOT_LOOKS[s.look]) { SHOT_LOOKS[s.look](g, s, x, y, t); continue; }
     if (s.type === 'paper') {
       const k = Math.max(0, 1.3 - s.life), n = Math.min(14, k * 90), dx = -Math.sign(s.vx);
       g.globalAlpha = 0.35; R(g, x + dx * 4 - (dx < 0 ? n : 0), y - 8, n, 1, '#ffffff'); g.globalAlpha = 0.2; R(g, x + dx * 6 - (dx < 0 ? n * 0.7 : 0), y - 4, n * 0.7, 1, '#ffffff'); g.globalAlpha = 1;
@@ -279,7 +283,7 @@ function stepHeroView(A, st, lv, dt, scene) {
   } else { A.stride = p.ground ? 0.2 : A.stride; A.skid = 0; }
   A.prevVx = p.vx;
   if (p.dead > 0) {                                          // he drops where he was hit, down to whatever is there
-    const gy = groundBelow(lv, p.x, p.y), top = p.y * S;
+    const gy = groundBelow(lv, p.x, p.y, st), top = p.y * S;
     A.dead += dt; A.dv += 1500 * dt; A.dy += A.dv * dt;
     if (gy >= 0 && top + A.dy > gy) { if (A.dv > 260) scene.thump(p.x * S, gy); A.dy = Math.max(0, gy - top); A.dv = A.dv > 260 ? -A.dv * 0.28 : 0; }
   } else { A.dead = 0; A.dy = 0; A.dv = 0; }
@@ -374,7 +378,7 @@ function glowThings(g, lv, st, cam, t) {
   glowEyes(g, st, cam, t);
 }
 // Machines have lit eyes even where it is not dark.
-const LIT_EYES = { robodog: 0.55, orb: 0.3, drone: 0.5, minirover: 0.35 };
+const LIT_EYES = { robodog: 0.55, orb: 0.3, drone: 0.5, minirover: 0.35, cart: 0.45, bag: 0.45 };
 function glowEyes(g, st, cam, t) {
   for (let i = 0; i < st.ents.length; i++) {
     const e = st.ents[i], p = LIT_EYES[e.type], L = ENEMY_LOOK[e.type], x = e.x * S - cam;

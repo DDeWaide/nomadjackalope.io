@@ -75,7 +75,7 @@ MODE_SCENE = {"platform": "play", "boss": "play"}
 
 def first_scene(page, number=None):
     info = page.evaluate("""(n) => { const d = window.__ds, eps = d.EPISODES;
-        const ep = n ? eps.find((e) => e.number === n) : eps[eps.length - 1];
+        const ep = n ? eps.find((e) => e.number === n) : eps.filter((e) => !e.lost).pop() || eps[eps.length - 1];          // tonight's story, never a lost tape
         return { number: ep.number, mode: ep.stages[0].mode || 'platform', count: eps.length }; }""", number)
     info["scene"] = MODE_SCENE.get(info["mode"], info["mode"])
     return info

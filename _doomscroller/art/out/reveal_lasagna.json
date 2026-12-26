@@ -1,0 +1,1 @@
+{"type": "sprite", "cell": [136, 72], "cols": 2, "anchor": [68, 68], "anims": {"idle": {"f": [0], "fps": 2, "loop": true}, "big": {"f": [0], "fps": 2, "loop": true}, "small": {"f": [1], "fps": 2, "loop": true}}, "label": [-46, -19, 92, 15], "label_small": [-16, -9, 32, 6]}

@@ -3,7 +3,7 @@
    and a small mouth (four resonances). Soft, short, high and funny. Never a scream, never a sob. Made once while the chest is packed;
    when one is heard it comes from where the child is (VR.soundAt), or from the game's own box when that is not there. Silent when the
    sound is off or the game waits. */
-if (VkWee.on) {
+{ /* a headset of its own needs them for the five who look out of the sack on the long walk home (zz_home2_life.js) */
   const W = VkWee, HZ = 24000, S = Math.sin, PI2 = Math.PI * 2, R = Math.random, B = W.voice = {};
   /* a child's vowels, its three lowest resonances (Hz) */
   const VO = { i: [370, 3000, 3600], e: [690, 2500, 3400], a: [1000, 1400, 3150], o: [640, 1050, 3150], u: [430, 1100, 3200], n: [330, 1500, 2700] };

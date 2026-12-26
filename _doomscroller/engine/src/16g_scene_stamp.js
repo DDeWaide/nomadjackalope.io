@@ -4,6 +4,8 @@
 // shredder. A wrong call costs a layer of foil and says why; a paper that was
 // real after all comes back taped. Three piles with a breath between them.
 // stepStamp is a pure function of its state, so the test bots can replay it.
+// The same rules can wear another look: stamp.look names one of STAMP_LOOKS, and
+// that module draws the place, the thing with the sentence and both verdicts.
 // ---------------------------------------------------------------------------
 const STAMP_IN = 0.36, STAMP_ACT = 0.4, STAMP_WHY = 3.4;             // seconds: sliding in, the verdict, reading why
 
@@ -97,10 +99,17 @@ function stepStamp(def, st, inp, dt) {
 }
 HOOKS.newStampState = newStampState; HOOKS.stepStamp = stepStamp; HOOKS.stampMult = stampMult;
 
+// ---- other looks (the first is 16n_checkout.js) ----------------------------------------
+// STAMP_LOOKS.name = { assets: [names], and its words: keys, says, pile, kos (see STAMP_DESK); enter(sc); make(sc) -> true once everything it draws
+//   itself is there; on(sc, event) -> true if it has dealt with it; anim(sc, dt); draw(sc, ctx): the picture, without the counters }
+const STAMP_LOOKS = {};
+function stampLook(def) { return STAMP_LOOKS[def.stamp.look] || null; }
 // ---- the desk ----------------------------------------------------------------------
 LEVEL_MODES.stamp = (i) => ['stamp', new StampScene(i)];
-PAUSE_KEYS.stamp = [['A', 'STAMP IT. IT HAPPENED'], ['B', 'SHRED IT. I MADE IT UP']];
-LEVEL_ASSETS.stamp = (def) => [stampDesk(def), 'stamp_parts'];
+const STAMP_DESK = { keys: [['A', 'STAMP IT. IT HAPPENED'], ['B', 'SHRED IT. I MADE IT UP']], pile: 'PILE', kos: 'THEORIES SHREDDED',
+  says: { mine: ['NOT REAL. I WROTE THAT.', 'Nobody reported that.'], real: ['THAT ONE HAPPENED.', 'It is on the record. Taped up, back in the pile.'], late: ['TOO SLOW.', 'It went right by. It will come round again.'] } };
+PAUSE_KEYS.stamp = STAMP_DESK.keys;
+LEVEL_ASSETS.stamp = (def) => (stampLook(def) ? stampLook(def).assets : [stampDesk(def), 'stamp_parts']);
 function stampDesk(def) { const c = def.stamp; return c.art || (/INBOX|ALERT|MAIL/.test((c.title || '') + ' ' + (def.name || '')) ? 'scene_desk_inbox' : 'scene_desk'); }
 // Everybody stamps in his own sleeve: the blue towelling of the painting is mapped to the hero's colours once.
 const STAMP_SLEEVE = { researcher: ['#0c1730', '#5c80bd'], lurker: ['#0a231d', '#4fa384'], reseller: ['#33240a', '#d9a93c'], spotter: ['#1a2412', '#7f9a5a'], unplugger: ['#0b0c14', '#575c78'], astronaut: ['#3d4352', '#eceff5'], patcher: ['#0e2546', '#5f9fe6'],
@@ -168,12 +177,14 @@ StampScene.prototype.enter = function () {
   this.acc = 0; this.time = 0; this.endT = 0; this.cleared = 0; this.card = null; this.cap = null; this.sheets = {}; this.bits = []; this.pops = maPops();
   this.fly = []; this.eat = null; this.stack = []; this.strips = []; this.heap = 0; this.heapT = 9; this.arm = { x: 420, y: 300, t: 9, down: 0 }; this.hand = null; this.sway = 0; this.swayV = 0; this.belt = 0; this.run = 0; this.lamp = 1; this.pendFact = null; this.said = 0; this.note = 0; this.tickN = 0; this.jingled = false; this.grind = 0; this.multT = 9; this.tie = 0;
   this.again = false; this.clean = 0;
-  this.ink = maInk(this.cfg.yes || 'REAL', '#c41c30');
+  this.look = stampLook(this.def); this.says = this.look || STAMP_DESK; PAUSE_KEYS.stamp = this.says.keys;
+  if (this.look) this.look.enter(this); else this.ink = maInk(this.cfg.yes || 'REAL', '#c41c30');
   G.paused = false; Post.set({ bloom: 0.1, vignette: 0.5 });                    // print has to stay print: hardly any bloom on white paper
   playSong(this.def.music || 'desk'); ambience(this.def.amb || null);
 };
 StampScene.prototype.leave = function () { Sound.rate = 1; };
 StampScene.prototype.onEvent = function (e) {
+  if (this.look && this.look.on(this, e)) return;
   const st = this.st, docs = this.cfg.docs, yes = { x: STAMP_X + 52, y: STAMP_Y + 34 };
   switch (e[0]) {
     case 'pile': sfx(e[1] ? 'select' : 'page'); if (this.said === 0) { maThink(this, 0, 'neutral'); this.said = 1; } else if (this.said === 1 && e[1] === 1) { maThink(this, 1, 'alarmed'); this.said = 2; }
@@ -208,6 +219,7 @@ StampScene.prototype.slam = function () {                              // rubber
   } else this.sting();
 };
 StampScene.prototype.update = function (dt) {
+  if (!this.ok && this.look && !this.look.make(this)) return;
   if (!maReady(this)) return;
   if (this.card) { if (!this.card.update(dt)) this.card = null; return; }
   const st = this.st;
@@ -238,6 +250,7 @@ StampScene.prototype.update = function (dt) {
   }
 };
 StampScene.prototype.anim = function (dt) {
+  if (this.look) { this.look.anim(this, dt); return; }
   const st = this.st, a = this.arm, sliding = st.phase === 'in' || (st.phase === 'rest' && st.pt < 0.4);
   this.run += ((sliding || this.eat ? 1 : 0) - this.run) * Math.min(1, dt * 12);
   this.belt += this.run * dt * 640; if (this.run > 0.25) sfx('belt', { vol: this.run, rate: 1 + st.wave * 0.08 });
@@ -414,6 +427,10 @@ StampScene.prototype.drawLight = function (g) {
 };
 StampScene.prototype.draw = function (ctx) {
   if (!this.ok) { drawBuffering(ctx, this.need); return; }
+  if (this.look) this.look.draw(this, ctx); else this.drawDesk(ctx);
+  this.drawOver(ctx);
+};
+StampScene.prototype.drawDesk = function (ctx) {
   const st = this.st;
   R(ctx, 0, 0, W, H, '#050408'); drawImg(ctx, this.art, 0, 0);            // an unshaken copy, so a kick never bares the edge
   ctx.save(); ctx.translate(shakeX(), shakeY());
@@ -427,10 +444,13 @@ StampScene.prototype.draw = function (ctx) {
   const on = (st.phase === 'read' || st.phase === 'in') && !REDUCED ? Math.round(Math.abs(Math.sin(G.t * 4)) * 1.4) : 0;
   maPrompt(ctx, 'B', this.cfg.no || 'SHRED', 52, 199 - on); maPrompt(ctx, 'A', this.cfg.yes || 'REAL', 430, 223 - on);
   ctx.restore();
-  if (st.phase === 'why') this.drawWhy(ctx); else if (this.cap) this.cap.draw(ctx);
+};
+StampScene.prototype.drawOver = function (ctx) {                       // the words and counters, the same over every look
+  const st = this.st, P = this.says;
+  if (st.phase === 'why' && !st.done) this.drawWhy(ctx); else if (this.cap) this.cap.draw(ctx);
   if (this.clean > 0 && st.done) txt(ctx, 'NOT ONE MISTAKE. +500', W / 2, 60, 'body', maBlink(8) ? '#ffffff' : GOLD, { align: 'c', outline: '#07060c' });
-  drawHud(ctx, { hp: st.hp, maxHp: st.maxHp, score: ((G.run && G.run.score) || 0) + st.score, time: this.time, facts: maFactsFound(this.def), factsTotal: (this.def.facts || []).length, right: 'PILE ' + (st.wave + 1) + '/' + st.piles.length });
-  if (this.cleared > 0) drawClear(ctx, this.cleared, [['FACTS', maFactsFound(this.def) + '/' + (this.def.facts || []).length], ['THEORIES SHREDDED', st.kos + '/' + this.cfg.docs.filter((d) => !d.real).length], ['BEST STREAK', st.best], ['MISTAKES', st.slips], ['TIME', fmtTime(this.time)]]);
+  drawHud(ctx, { hp: st.hp, maxHp: st.maxHp, score: ((G.run && G.run.score) || 0) + st.score, time: this.time, facts: maFactsFound(this.def), factsTotal: (this.def.facts || []).length, right: P.pile + ' ' + (st.wave + 1) + '/' + st.piles.length });
+  if (this.cleared > 0) drawClear(ctx, this.cleared, [['FACTS', maFactsFound(this.def) + '/' + (this.def.facts || []).length], [P.kos, st.kos + '/' + this.cfg.docs.filter((d) => !d.real).length], ['BEST STREAK', st.best], ['MISTAKES', st.slips], ['TIME', fmtTime(this.time)]]);
   if (G.paused) drawPauseMenu(ctx);
   if (this.card) this.card.draw(ctx);
 };
@@ -446,7 +466,7 @@ StampScene.prototype.drawLamp = function (g) {                         // the sh
 };
 StampScene.prototype.drawWhy = function (g) {                          // one line, and whose fault it was
   const st = this.st, k = ease(clamp((st.pt - 0.12) / 0.18, 0, 1)), d = this.cfg.docs[st.cur], x = 34, w = W - 68, y = Math.round(lerp(H + 6, 250, k));
-  const head = this.why === 'mine' ? 'NOT REAL. I WROTE THAT.' : (this.why === 'real' ? 'THAT ONE HAPPENED.' : 'TOO SLOW.'), text = this.why === 'mine' ? (d && d.why) || 'Nobody reported that.' : (this.why === 'real' ? 'It is on the record. Taped up, back in the pile.' : 'It went right by. It will come round again.');
+  const w2 = this.says.says[this.why], head = w2[0], text = (this.why === 'mine' && d && d.why) || w2[1];
   const lines = wrapTxt(text, 'body', w - 28);
   panel(g, x, y, w, 26 + lines.length * 19, 'alert');
   txt(g, head, x + 14, y + 8, 'ui', '#ff8b96', { sp: 1 }); para(g, lines, x + 14, y + 23, w - 28, 'body', PAPER);

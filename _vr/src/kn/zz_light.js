@@ -31,7 +31,7 @@
   const figs0 = vkFigures; vkFigures = () => {
     figs0(); if (!open()) { if (swapped) { swapped = false; for (const r of VkFigs.values()) if (r.full) r.m.geometry = r.full; } return; } swapped = true; const e = VR.me.eye;
     for (const [f, r] of VkFigs) { if (!r.m.visible) continue; const M_ = f.b.root.matrixWorld.elements, d = Math.hypot(M_[12] - e.x, M_[14] - e.z), full = r.full || (r.full = r.m.geometry), want = d > 7.5 ? light(full) : full; if (r.m.geometry !== want) r.m.geometry = want; r.m.visible = d < 46 && sees(M_[12], M_[13] + .9, M_[14], 1.6); if (r.c) r.c.visible = d < 9; }
-    for (const [k, [r, g]] of VkKids) if (r.m.visible) { const on = sees(k.x, .6, k.z, 1.3); r.m.visible = on; if (!on) g.m.visible = false; }
+    for (const [k, [r, g]] of VkKids) if (r.m.visible) { const M = k.sack && k.root.matrixWorld.elements, on = M ? sees(M[12], M[13], M[14], 1.6) : sees(k.x, .6, k.z, 1.3); r.m.visible = on; if (!on) g.m.visible = false; }
   };
 
   /* --- the firs outside --- */

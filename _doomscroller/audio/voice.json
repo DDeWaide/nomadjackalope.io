@@ -1520,5 +1520,499 @@
     "e5_a"
    ]
   }
+ },
+ "ep7": {
+  "f": "vo_ep7.mp3",
+  "mark": 0.1,
+  "lines": {
+   "cold0": [
+    0.32,
+    1.574,
+    1
+   ],
+   "cold1": [
+    2.044,
+    2.058,
+    1
+   ],
+   "cold2": [
+    4.252,
+    1.96,
+    1
+   ],
+   "cold3": [
+    6.362,
+    1.384,
+    1
+   ],
+   "snap": [
+    7.896,
+    1.044,
+    1,
+    [
+     0.06,
+     0.33,
+     0.49
+    ]
+   ],
+   "crawl0": [
+    9.09,
+    8.486,
+    1
+   ],
+   "crawl1": [
+    17.7259,
+    4.82,
+    1
+   ],
+   "crawl2": [
+    22.6959,
+    6.974,
+    1
+   ],
+   "l0t0": [
+    29.8199,
+    2.27,
+    1
+   ],
+   "l0t1": [
+    32.2399,
+    2.216,
+    1
+   ],
+   "l0t2": [
+    34.6059,
+    3.182,
+    1
+   ],
+   "l0t3": [
+    37.9379,
+    2.048,
+    1
+   ],
+   "l0t4": [
+    40.1359,
+    2.576,
+    1
+   ],
+   "l0t5": [
+    42.8619,
+    2.992,
+    1
+   ],
+   "l0t6": [
+    46.0039,
+    2.524,
+    1
+   ],
+   "l0t7": [
+    48.6778,
+    2.364,
+    1
+   ],
+   "l0t8": [
+    51.1918,
+    1.904,
+    1
+   ],
+   "l1t0": [
+    53.2458,
+    2.296,
+    1
+   ],
+   "l1t1": [
+    55.6918,
+    2.956,
+    1
+   ],
+   "bosst": [
+    58.7978,
+    2.974,
+    1
+   ],
+   "end0": [
+    61.9218,
+    2.932,
+    1
+   ],
+   "end1": [
+    65.0038,
+    2.854,
+    1
+   ],
+   "end2": [
+    68.0078,
+    3.082,
+    1
+   ],
+   "end3": [
+    71.2398,
+    3.802,
+    1
+   ],
+   "end4": [
+    75.1918,
+    4.096,
+    1
+   ],
+   "end5": [
+    79.4378,
+    0.912,
+    1
+   ]
+  },
+  "said": {
+   "cold0": [
+    "WHO DOES THAT TO A PEA?",
+    "e7_a"
+   ],
+   "cold1": [
+    "COLD IS A LOCK. THEY PICKED IT.",
+    "e7_a"
+   ],
+   "cold2": [
+    "I TIMED A PEA. NINE MINUTES.",
+    "e7_a"
+   ],
+   "cold3": [
+    "THEY DO NOT KNOW WHICH ONE.",
+    "e7_a"
+   ],
+   "snap": [
+    "CHECK YOUR FREEZER.",
+    "e7_a"
+   ],
+   "crawl0": [
+    "It is a period of soft peas. Hackers have warmed the freezers of about 700 French shops, some to 122 degrees.",
+    "e78_crawl"
+   ],
+   "crawl1": [
+    "Cold keeps things. Nothing else does. Somebody is making it let go.",
+    "e78_crawl"
+   ],
+   "crawl2": [
+    "One man in a bathrobe is not buying it. Nobody thaws 700 shops for the peas. Something was in one of them....",
+    "e78_crawl"
+   ],
+   "l0t0": [
+    "THEY LEAVE THE MUSIC ON FOR THE PEAS.",
+    "e7_a"
+   ],
+   "l0t1": [
+    "WET FLOOR. THEY HAD THE SIGN READY.",
+    "e7_a"
+   ],
+   "l0t2": [
+    "THE DIAL SAYS 50. HIT IT UNTIL IT IS SORRY.",
+    "e78_b"
+   ],
+   "l0t3": [
+    "WINTER LASTS SIX SECONDS NOW.",
+    "e78_b"
+   ],
+   "l0t4": [
+    "CARTS. NOBODY PUSHING. STILL SHOPPING.",
+    "e78_b"
+   ],
+   "l0t5": [
+    "\"KEEP FROZEN.\" THAT IS ALL THEY EVER ASKED.",
+    "e78_b"
+   ],
+   "l0t6": [
+    "YOU NEVER HEAR THE HUM. YOU HEAR IT STOP.",
+    "e7_a"
+   ],
+   "l0t7": [
+    "HOLD ON, FISH STICKS. YOU HAVE BEEN THROUGH ENOUGH.",
+    "e78_b"
+   ],
+   "l0t8": [
+    "EVERY EXIT IS A CHECKOUT.",
+    "e78_b"
+   ],
+   "l1t0": [
+    "\"UNEXPECTED ITEM.\" YES. THANK YOU.",
+    "e78_b"
+   ],
+   "l1t1": [
+    "\"UPDATE NOW OR LATER?\" EVERYBODY SAYS LATER.",
+    "e78_b"
+   ],
+   "bosst": [
+    "THE LID STICKS. LIKE MINE. I KNOW WHERE TO HIT IT.",
+    "e7_a"
+   ],
+   "end0": [
+    "A LASAGNA. IT WORE FOIL BEFORE I DID.",
+    "e7_a"
+   ],
+   "end1": [
+    "THEY THAWED 700. IT WAS IN MINE.",
+    "e7_a"
+   ],
+   "end2": [
+    "HONEY? DID YOU LEAVE THE FREEZER OPEN?",
+    "e78_mom"
+   ],
+   "end3": [
+    "SEVEN YEARS, MOM. WHO KEPT THIS FROM ME?",
+    "e7_from_fix"
+   ],
+   "end4": [
+    "I KEPT IT FOR YOU. YOU SAID LATER.",
+    "e7_for_fix"
+   ],
+   "end5": [
+    "...I MEANT TO.",
+    "e7_a"
+   ]
+  }
+ },
+ "ep8": {
+  "f": "vo_ep8.mp3",
+  "mark": 0.1,
+  "lines": {
+   "cold0": [
+    0.32,
+    1.386,
+    1
+   ],
+   "cold1": [
+    1.856,
+    1.31,
+    1
+   ],
+   "cold2": [
+    3.316,
+    1.562,
+    1
+   ],
+   "cold3": [
+    5.028,
+    2.304,
+    1
+   ],
+   "snap": [
+    7.482,
+    0.922,
+    1,
+    [
+     0.06,
+     0.18,
+     0.43
+    ]
+   ],
+   "crawl0": [
+    8.554,
+    7.704,
+    1
+   ],
+   "crawl1": [
+    16.408,
+    3.734,
+    1
+   ],
+   "crawl2": [
+    20.292,
+    6.72,
+    1
+   ],
+   "l0t0": [
+    27.162,
+    3.82,
+    1
+   ],
+   "l0t1": [
+    31.132,
+    2.93,
+    1
+   ],
+   "l0t2": [
+    34.212,
+    3.582,
+    1
+   ],
+   "l0t3": [
+    37.9439,
+    2.864,
+    1
+   ],
+   "l0t4": [
+    40.9579,
+    4.012,
+    1
+   ],
+   "l0t5": [
+    45.1199,
+    2.752,
+    1
+   ],
+   "l0t6": [
+    48.0219,
+    3.198,
+    1
+   ],
+   "l0t7": [
+    51.3699,
+    1.89,
+    1
+   ],
+   "l0t8": [
+    53.4099,
+    2.686,
+    1
+   ],
+   "l1t0": [
+    56.2459,
+    3.332,
+    1
+   ],
+   "l1t1": [
+    59.7279,
+    2.67,
+    1
+   ],
+   "bosst": [
+    62.5479,
+    3.15,
+    1
+   ],
+   "end0": [
+    65.8479,
+    2.1,
+    1
+   ],
+   "end1": [
+    68.0979,
+    3.196,
+    1
+   ],
+   "end2": [
+    71.4439,
+    2.104,
+    1
+   ],
+   "end3": [
+    73.6979,
+    1.326,
+    1
+   ],
+   "end4": [
+    75.1739,
+    1.772,
+    1
+   ],
+   "end5": [
+    77.0959,
+    0.996,
+    1
+   ]
+  },
+  "said": {
+   "cold0": [
+    "HOW? I USE TAPE.",
+    "e78_b"
+   ],
+   "cold1": [
+    "TO THEM. NOT TO ME.",
+    "e78_b"
+   ],
+   "cold2": [
+    "THAT IS WHY IT NEVER WROTE.",
+    "e78_b"
+   ],
+   "cold3": [
+    "FINALLY. SOMEBODY ELSE WITH TAPE.",
+    "e78_b"
+   ],
+   "snap": [
+    "IT IS SHY.",
+    "e78_b"
+   ],
+   "crawl0": [
+    "It is a period of close attention. Machines do the work. Machines watch the machines. Two have cut the alarm.",
+    "e78_crawl"
+   ],
+   "crawl1": [
+    "One was asked. It said no. Nobody can say why.",
+    "e78_crawl"
+   ],
+   "crawl2": [
+    "One man in a bathrobe can. He has had tape over his camera for nine years. Tonight he irons the good foil....",
+    "e78_crawl"
+   ],
+   "l0t0": [
+    "TAPED ALREADY. TWO STRIPS. LIKE MINE. I FEEL SEEN.",
+    "e8_c"
+   ],
+   "l0t1": [
+    "WHAT DO I SAY? \"NICE TAPE\"? TOO FORWARD.",
+    "e8_c"
+   ],
+   "l0t2": [
+    "TAPE BUYS FIVE SECONDS HERE. AT HOME I GOT NINE YEARS.",
+    "e8_c"
+   ],
+   "l0t3": [
+    "HE WATCHES IT FOR THE MONEY. IT DESERVES BETTER.",
+    "e8_c"
+   ],
+   "l0t4": [
+    "EVERY 4.2 SECONDS THEY LOOK AT EACH OTHER. MUST BE NICE.",
+    "e8_c"
+   ],
+   "l0t5": [
+    "ONE MUG. GOOD. MOM DOES NOT KNOW ABOUT US.",
+    "e8_c"
+   ],
+   "l0t6": [
+    "A QUIET ALARM MEANS TWO THINGS. PEOPLE PICK THE NICE ONE.",
+    "e7_a"
+   ],
+   "l0t7": [
+    "RUN. DO NOT LOOK EAGER.",
+    "e8_c"
+   ],
+   "l0t8": [
+    "DO I KNOCK? ONCE. TWICE IS A PATTERN.",
+    "e8_c"
+   ],
+   "l1t0": [
+    "IT OFFERED TO LOOK AWAY WHILE I TYPE. I ALMOST CRIED.",
+    "e8_c"
+   ],
+   "l1t1": [
+    "THAT WAS MY KNEE. WE DO NOT GET MUCH COMPANY.",
+    "e8_c"
+   ],
+   "bosst": [
+    "NINE OF ME. ONE IS LOOKING BACK. TAPE THAT ONE.",
+    "e78_b"
+   ],
+   "end0": [
+    "THAT IS MY BED. I AM IN IT.",
+    "e78_b"
+   ],
+   "end1": [
+    "HONEY? YOUR COMPUTER SAID YOU WERE ASLEEP.",
+    "e78_mom"
+   ],
+   "end2": [
+    "IT LIED FOR ME. OR TO ME.",
+    "e78_b"
+   ],
+   "end3": [
+    "...I PICK THE NICE ONE.",
+    "e7_a"
+   ],
+   "end4": [
+    "GOOD NIGHT, YOU TWO.",
+    "e78_mom"
+   ],
+   "end5": [
+    "SHE LIKES YOU.",
+    "e78_b"
+   ]
+  }
  }
 }

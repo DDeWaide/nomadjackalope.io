@@ -236,9 +236,25 @@ What that session showed, and what was done:
 - The blanket hangs down from the hand now, wherever the arm points, and toys no longer look out through the boards of a box.
 - Checked: in every hiding place, in the sack, on the mountain; whole evenings in the emulated headset, 139 checks on the PC's tier and 106 on the headset's own, all right. Not seen in a headset.
 
+### The first time on a headset alone (Dec 25, about 7:20)
+
+He opened the page in the Quest 3's own browser and played both games there, without a PC. Until then no headset chip had drawn any of it. What he wrote: "the snow has big black dots on it now, the reindeer leads are missing. the krampus game doesn't have the climb into the mountains ending", and later: "The black dots I saw were all on the blobs of snow…"
+
+| What he saw | What it was | Now |
+| --- | --- | --- |
+| Black dots on the lumps of snow that fly up | On this tier the lump has fewer corners (`fp/zz_near.js`), and the one at the very top and the one at the bottom had a surface with no direction. The direction of nothing is not a number, and the six facets round it turned black. A PC's lump has no corner there | Repaired in the lump, and `46_sums.js` gives every shader on a headset an answer for sums that have none: a power of something below nought, the direction of nothing, a root below nought |
+| Not reported, found on the way | The same kind of fault: the ring of light over each chimney (`exp(-pow(x, 2.))` with x below nought; a PC's compiler makes x times x of it) was a black disc four metres wide, and half the sky over the village was black | The same, and the squares are written as squares |
+| No lead, no harness | All ropes are one shape that stands in the middle of the clearing. What stands far off or behind him is not drawn, so it was gone a few steps from the fire (`light.js`) | Never left out (`fp/zz_rope.js`), and painted as hemp and as stitched leather, on a PC too |
+| Not reported, found on the way | The sleigh stayed hidden for the whole flight if it was out of sight when the wood was left | Everything hidden comes back when the scene changes |
+| No mountain at the end | It was made for a PC only | The same mountain, hour, way, village and script with fewer corners and a simpler painter (`kn/zz_home1_lite.js`): 26 draws and 247,000 triangles for one eye. Five of the children look out of the sack, with the flat game's faces |
+
+- `test/nan.js` is new: it paints every point magenta whose sum has no answer, and names the shader. Both games in every view, the doors, the storm and the ending on tier `mid`: none left (about 250 pictures). **Run it after every new shader.** A software chip and a PC's card both hide such faults.
+- Checked: whole visits as a Quest (133 checks in the village with the ending, 101 in the wood) and as a PC (139 in the village), all right. The village packs in 15 seconds with a processor slowed down five times, and the longest time without an answer is a quarter of a second.
+- Not known: how many pictures a second the headset makes. He was asked for the line that the front page keeps after recording a minute.
+
 ## Open
 
-- **Whether god mode and first person run on a headset alone.** The light version is inside the plan's counts (at most 250 draws and 690,000 triangles for both eyes with shadows), but no headset chip has drawn it. See `STORE.md`.
+- **How smoothly the games run on a headset alone.** They do run: he played both on a Quest 3 on Dec 25. The counts are inside the plan (at most 250 draws and 690,000 triangles for both eyes with shadows), the pictures a second are not known. See `STORE.md`.
 - What only he can say: how the chain, the blows and the storm between the views feel, how dark the village is, comfort, how loud everything is. First person with everything that came in the night has not been played in a headset.
 - Whether the headset's browser changes the picture's size live (`requestViewportScale`). The emulator does not. If it does not either, the next visit starts smaller.
 - Quest 2 is over its own budget of 400,000 triangles; the lowest tier helps with sharpness and shadows only.

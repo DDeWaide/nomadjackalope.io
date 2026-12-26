@@ -118,7 +118,7 @@ function stepShots(lv, st, dt) {
     s.life -= dt;
     if (s.life <= 0) { s.gone = true; continue; }
     if (s.type === 'paper') {
-      s.vy += 620 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      s.vy += (lv.toss || TOSS).g * dt; s.x += s.vx * dt; s.y += s.vy * dt;
       if (solidT(tileAt(lv, Math.floor(s.x / TILE), Math.floor((s.y - 3) / TILE)))) {
         s.gone = true; emit(st, 'tick', s.x, s.y); continue;
       }
@@ -135,6 +135,7 @@ function stepShots(lv, st, dt) {
         if (!damageBoss(st, 1)) emit(st, b.state === 'dizzy' ? 'tick' : 'deflect', s.x, s.y);
         s.gone = true;
       }
+      for (let k = 0; k < lv.rules.length && !s.gone; k++) if (lv.rules[k].shot && lv.rules[k].shot(lv, st, s)) s.gone = true;
     } else if (s.type === 'bar') {
       s.vy = Math.min(s.vy + 520 * dt, 210); s.y += s.vy * dt;
       if (solidT(tileAt(lv, Math.floor(s.x / TILE), Math.floor(s.y / TILE)))) { s.gone = true; emit(st, 'tick', s.x, s.y); continue; }
@@ -234,6 +235,7 @@ function stepWorld(lv, st, inp, bossDef) {
   }
   for (const k in st.boxes) { const b = st.boxes[k]; if (b.t > 0) b.t = Math.max(0, b.t - dt); }
   for (let i = 0; i < st.spr.length; i++) if (st.spr[i] > 0) st.spr[i] = Math.max(0, st.spr[i] - dt);
+  for (let i = 0; i < lv.rules.length; i++) if (lv.rules[i].before) lv.rules[i].before(lv, st, inp, dt);
   if (p.ride >= 0 && p.dead <= 0) {                 // ride the lift we stood on last frame
     const m = lv.movers[p.ride], a = moverAt(m, st.t - dt), q = moverAt(m, st.t);
     const nx = p.x + (q[0] - a[0]), dir = Math.sign(q[0] - a[0]);
@@ -246,6 +248,7 @@ function stepWorld(lv, st, inp, bossDef) {
   stepEnemies(lv, st, inp, dt);
   stepShots(lv, st, dt);
   if (st.boss) (bossLook(bossDef).step || stepBoss)(lv, st, inp, dt, bossDef);
+  for (let i = 0; i < lv.rules.length; i++) if (lv.rules[i].after) lv.rules[i].after(lv, st, inp, dt);
 
   for (let i = 0; i < lv.pickups.length; i++) {
     if (st.taken[i]) continue;

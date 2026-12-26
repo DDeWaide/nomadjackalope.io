@@ -7,7 +7,7 @@
   const lump = () => {
     const g = new T.IcosahedronGeometry(1, VR.light() ? 1 : 2), P = g.attributes.position, N = g.attributes.normal, a = V(), b = V(), c = V(), t = V(), u = V(), v = V();
     const f = (o, x) => { const r = 1 + .15 * Math.sin(3.1 * x.x + 1.7) + .12 * Math.sin(4.3 * x.y + 2.1 * x.z) + .09 * Math.sin(6.1 * x.z - 3.3 * x.x + .6); return o.set(x.x * r, x.y * r * .84, x.z * r); };
-    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); t.set(-v.z, .3, v.x).cross(v).normalize(); u.crossVectors(v, t); f(a, v); f(b, V().copy(v).addScaledVector(t, .06).normalize()).sub(a); f(c, V().copy(v).addScaledVector(u, .06).normalize()).sub(a); b.cross(c).normalize(); if (b.dot(v) < 0) b.negate(); P.setXYZ(i, a.x, a.y, a.z); N.setXYZ(i, b.x, b.y, b.z); }
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); t.set(-v.z, .3, v.x).cross(v); if (t.lengthSq() < 1e-6) t.set(1, 0, 0); /* at the very top and bottom there is no such direction, and a corner without one made its six facets black on the headset */ t.normalize(); u.crossVectors(v, t); f(a, v); f(b, V().copy(v).addScaledVector(t, .06).normalize()).sub(a); f(c, V().copy(v).addScaledVector(u, .06).normalize()).sub(a); b.cross(c).normalize(); if (b.dot(v) < 0) b.negate(); P.setXYZ(i, a.x, a.y, a.z); N.setXYZ(i, b.x, b.y, b.z); }
     return white(g);
   };
   const init0 = Bits.init; Bits.init = function () { init0.call(this); const m = this.all[2], old = m.geometry; m.geometry = lump(); old.dispose(); };

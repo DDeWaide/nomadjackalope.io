@@ -90,6 +90,7 @@ function levelAssets(i) {
   const d = levelDef(i), m = levelMode(i), l = CORE_ASSETS.concat(EPISODE.heroes.map((h) => 'hero_' + h.id));
   if (d.theme) l.push.apply(l, themeAssets(d.theme));
   if (LEVEL_ASSETS[m]) l.push.apply(l, LEVEL_ASSETS[m](d));
+  (d.rules || []).forEach((n) => { const v = RULES[n] && RULES[n].view; if (v && v.assets) l.push.apply(l, v.assets); });
   return l;
 }
 // A thin loading line while pictures arrive. Scenes call it when something they need is not there yet.

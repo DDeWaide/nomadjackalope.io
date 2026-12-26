@@ -3,7 +3,8 @@
 Everything with a pitch belongs to D minor, the key of the score. The score's motif is a question, D F E A, that never
 comes home: clues play it note by note, a fact answers it (A to D), and the ending lets it rest.
 
-Each recipe returns a list of takes (mono arrays). R, at the end, says how each clip behaves in the game:
+Each recipe returns a list of takes (mono arrays). R, at the end, says how each clip behaves in the game (effects_tapes.py goes on
+with the sounds of episodes 7 to 9):
   loud   level of its loudest 100 ms, on the LUFS scale, when the game plays it at full volume
   j      random pitch spread, seq = takes in order instead of shuffled, ui = no room echo, gap = shortest time between two
   key    has a pitch: follows the key and the tape speed of the song that plays
@@ -741,7 +742,8 @@ STEP_LOUD = {"step_moon": -28, "step_snow": -30, "step_grass": -32, "step_metal"
 
 def recipes():
     """name -> (list of takes, behaviour)"""
-    out = {k: (f(), dict(m)) for k, (f, m) in R.items()}
+    from effects_tapes import R as TAPES                    # episodes 7 to 9 have a file of their own
+    out = {k: (f(), dict(m)) for k, (f, m) in {**R, **TAPES}.items()}
     for k, takes in steps().items():
         out[k] = (takes, dict(STEP, loud=STEP_LOUD.get(k, STEP["loud"])))
     return out
