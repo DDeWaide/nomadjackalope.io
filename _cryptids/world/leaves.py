@@ -1,10 +1,10 @@
 """Sprays of leaves for the trees, bushes and flowers, and blades of grass: every leaf is a small bent surface that lies on others.   python3 leaves.py OUTDIR [cell ...]
-leafc.jpg: color of 24 pictures of 512 pixels, four in a row, going on under the cut-out edges   leafa.png: what is cut out   leafn.jpg: which way each single leaf faces (half the size)
+leafc.jpg: color of 28 pictures of 512 pixels, four in a row, going on under the cut-out edges   leafa.png: what is cut out   leafn.jpg: which way each single leaf faces (half the size)
 leaf.json: for every picture how wide it is in meters and an outline of eight and of six corners around it, so that little empty space gets drawn. /tmp/plant_cells holds the finished pictures between runs"""
 import sys, pathlib, json, ctypes, subprocess, numpy as np, cv2
 HERE = pathlib.Path(__file__).resolve().parent; KEEP = pathlib.Path('/tmp/plant_cells'); KEEP.mkdir(exist_ok=True)
 subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', str(HERE / 'plant_raster.c'), '-o', '/tmp/plant_raster.so', '-lm'], check=True); LIB = ctypes.CDLL('/tmp/plant_raster.so'); FP = ctypes.POINTER(ctypes.c_float); F = lambda a: a.ctypes.data_as(FP)
-unit = lambda v: v / np.maximum(1e-9, np.linalg.norm(v, axis=-1, keepdims=True)); SS, CELL = 4, 512; K = SS * CELL; COLS, ROWS = 4, 6
+unit = lambda v: v / np.maximum(1e-9, np.linalg.norm(v, axis=-1, keepdims=True)); SS, CELL = 4, 512; K = SS * CELL; COLS, ROWS = 4, 7
 def raster(P, N, V, A, T, tex, cut, Z, out):
     P, N, V, A, tex = [np.ascontiguousarray(a, np.float32) for a in (P, N, V, A, tex)]; T = np.ascontiguousarray(T, np.int32); LIB.raster(F(P), F(N), F(V), F(A), A.shape[1], T.ctypes.data_as(ctypes.POINTER(ctypes.c_int)), len(T), F(tex), tex.shape[1], tex.shape[0], ctypes.c_float(cut), F(Z), F(out), Z.shape[1], Z.shape[0])
 # ---------- one leaf, flat: x from -.72 to .72, y from the stalk (0) to the tip (1) ----------
@@ -78,16 +78,50 @@ def tree(r, S, sides, side_l, side_a, subs, sub_l, wide=1., top=.62, bend=.35, z
         t = .02 + .96 * (i + r.uniform(.1, .9)) / sides; o, d = at(M, t); g = 1 if i % 2 else -1; l = S * side_l * (.66 + 1.15 * t - 1.35 * t * t) * r.uniform(.78, 1.2) * wide; B = polyline(r, o, turn(d, side_a * r.uniform(.8, 1.2) * (1.30 - .62 * t), g), l, 6, r.normal(-g * .25, .25), r.normal(0, zs)); T.append((B, .0042 * S, 1))
         for j in range(subs): t2 = .22 + .66 * (j + r.uniform(.2, .8)) / subs; o2, d2 = at(B, t2); T.append((polyline(r, o2, turn(d2, side_a * r.uniform(.7, 1.2), 1 if j % 2 else -1), l * sub_l * r.uniform(.7, 1.2) * (1.1 - .5 * t2), 5, r.normal(0, .3), r.normal(0, zs)), .0028 * S, 2))
     return T
-def spray(k, seed, S, L, tex, stem, gap, sides=9, side_l=.46, side_a=.95, subs=3, sub_l=.55, spread=1.0, tilt=.55, fold=(.15, .5), curl=(.1, .8), droop=.3, stalk=.35, young=.35, wide=1., flip=.10, deep=.62, hang=0., var=.13, warm=.08, pair=2, under=(1.9, 1.6, 2.2), top=.62, bend=.35):
-    r = np.random.default_rng(seed); H = Heap(); names = list(tex)
+def spray(k, seed, S, L, tex, stem, gap, sides=9, side_l=.46, side_a=.95, subs=3, sub_l=.55, spread=1.0, tilt=.55, fold=(.15, .5), curl=(.1, .8), droop=.3, stalk=.35, young=.35, wide=1., flip=.10, deep=.62, hang=0., var=.13, warm=.08, pair=2, under=(1.9, 1.6, 2.2), top=.62, bend=.35, bloom=None):
+    r = np.random.default_rng(seed); H = Heap(); names = list(tex); TW = []
     for P, w, o in tree(r, S, sides, side_l, side_a, subs, sub_l, wide, top, bend):
-        H.rod(P, w * 1.5 + .002, w * .6 + .0015, np.array(stem) * r.uniform(.8, 1.2)); ln = np.linalg.norm(np.diff(P, axis=0), axis=1).sum(); n = max(1, round(ln / gap)); st = .06 if o == 0 else .10
+        TW.append((P, o)); H.rod(P, w * 1.5 + .002, w * .6 + .0015, np.array(stem) * r.uniform(.8, 1.2)); ln = np.linalg.norm(np.diff(P, axis=0), axis=1).sum(); n = max(1, round(ln / gap)); st = .06 if o == 0 else .10
         for i in range(n + 1):
             t = st + (1 - st) * i / max(1, n); p, d = at(P, t)
             for g in ((0,) if i == n else ((1, -1) if pair == 2 else ((1,) if i % 2 else (-1,)))):
                 a = np.arctan2(d[0], d[1]) + g * spread * r.uniform(.7, 1.25) + r.normal(0, .22); l = L * r.uniform(.70, 1.18) * (.82 if i == n else 1); q = unit(np.array([np.sin(a), np.cos(a) - hang, r.normal(.0, .28)])); e = p + q * l * stalk * r.uniform(.6, 1.3) + [0, 0, r.uniform(0, .06)]; H.rod([p, (p + e) / 2 + [0, 0, .01], e], .0022, .0016, np.array(stem) * .6 + np.array([.05, .06, .02]) * .6)
                 nn = np.array([r.normal(0, tilt), r.normal(.12, tilt), 1.]); nn *= -1 if r.random() < flip else 1; y = young * t ** 3 * r.uniform(.3, 1.2) if o else young * .4 * t; c = np.exp(r.normal(0, var)) * np.array([1 + y * .9 + r.normal(0, warm), 1 + y * .62, 1 + y * .1 - r.normal(0, warm) * .5]); H.leaf(names[r.integers(len(names))], e, unit(q + np.array([0, -hang * .5, -r.uniform(0, .5)])), nn, l, c, r.uniform(*fold), r.uniform(*curl), droop * r.uniform(.4, 1.5), twist=r.normal(0, .18))
+    if bloom:                                        # heads: how many; each: blossoms in one; size of a petal; spread of a head; lift: how far above the leaves
+        T_ = [t for t in TW if t[1]]; top_ = max(p[..., 2].max() for g in H.G.values() for p in g[0])
+        for i in range(bloom['heads']):
+            P, o = T_[r.integers(len(T_))]; p, d = at(P, r.uniform(.45, 1.05) if bloom.get('spike') is None else r.uniform(.8, 1)); c = np.array(bloom['cols'][r.integers(len(bloom['cols']))]) * np.exp(r.normal(0, .10)); base = np.array([p[0], p[1], top_ * r.uniform(.35, 1.) + .01])
+            for j in range(bloom['each']):
+                if bloom.get('spike'): u = j / bloom['each']; q = base + np.array([d[0] * u + r.normal(0, .0045), d[1] * u + r.normal(0, .003), .004 * r.random()]) * [bloom['spike'], bloom['spike'], 1]; f = unit(np.array([r.normal(0, .8), r.normal(0, .5), 1.])); sz = bloom['petal'] * (1.15 - .7 * u)
+                else: a = r.uniform(0, 6.283); u = np.sqrt(r.random()) * bloom['spread']; q = base + np.array([np.cos(a) * u, np.sin(a) * u, .3 * (bloom['spread'] - u)]); f = unit(np.array([np.cos(a) * u * 14, np.sin(a) * u * 14, 1.]) + r.normal(0, .25, 3)); sz = bloom['petal'] * r.uniform(.8, 1.15)
+                e = unit(np.cross(f, [.1, 1, .2])); g_ = np.cross(f, e); a0 = r.uniform(0, 6)
+                for m in range(5): a = a0 + m * 1.2566; dd = e * np.cos(a) + g_ * np.sin(a); H.leaf('petal', q, dd + f * .25, f - dd * .25, sz, c * r.uniform(.86, 1.1), .1, .3, .1, 1, 2, width=1.5)
+                if bloom.get('eye'): H.leaf('grain', q + f * .001, [0, 1, .2], f, sz * .5, bloom['eye'], 0, 0, 0, 1, 1)
+        tex = dict(tex, petal=blade(PETAL, [], (1, 1, 1), px=32), grain=blade(SMALL, [], (1, 1, 1), px=32))
     draw(k, H, tex, deep, under=under)
+def tufts(k, seed, S, col, tip, stem, sides=11, L=.15):
+    """red pine: every twig ends in a brush of long needles"""
+    r = np.random.default_rng(seed); H = Heap(); px, q = 224, 4
+    def brush(n, sd):
+        g = np.random.default_rng(sd); im, m, nx = np.zeros((px * q, px * q, 3), np.float32), np.zeros((px * q, px * q), np.float32), np.zeros((px * q, px * q, 2), np.float32); to = lambda x, y: (int((x - X0) / (X1 - X0) * px * q * 16), int((Y1 - y) / (Y1 - Y0) * px * q * 16))
+        for i in range(n):
+            y0 = g.uniform(-.12, .42); a = g.normal(0, .62) * (1 - .4 * max(0, y0)); l = g.uniform(.42, .72); u = i / n; c = (np.array(col) * (1 - .5 * g.random()) + np.array(tip) * .5 * g.random()) * (.45 + .8 * u); e = to(np.clip(np.sin(a) * l, -.7, .7), min(1.04, y0 + np.cos(a) * l))
+            for A, v in ((im, c.tolist()), (m, 1.), (nx, (float(np.sin(a) * .6), .2))): cv2.line(A, to(0, y0), e, v, 6, cv2.LINE_AA, 4)
+        f = lambda a: cv2.resize(a, (px, px), interpolation=cv2.INTER_AREA); w = f(m); return np.dstack([f(im) / np.maximum(w[..., None], .02), np.clip(w * 1.3, 0, 1), f(nx)]).astype(np.float32)
+    for P, w, o in tree(r, S, sides, .56, .85, 3, .5, 1., .62, .35, .35):
+        H.rod(P, w * 1.6 + .004, w * .8 + .003, np.array(stem) * r.uniform(.8, 1.2))
+        for t in ((.55, .8, 1.) if o else (.5, .7, .9, 1.)):
+            p, d = at(P, t)
+            for j in range(3): a = np.arctan2(d[0], d[1]) + (r.normal(0, .75) if t < 1 else r.normal(0, .4)); H.leaf('ab'[r.integers(2)], p + [0, 0, r.uniform(0, .05)], [np.sin(a), np.cos(a), r.normal(.1, .3)], [r.normal(0, .5), r.normal(.2, .4), 1], L * r.uniform(.8, 1.2), np.exp(r.normal(0, .15)) * np.array([1 + r.normal(0, .06), 1, 1]), .15, .2, 0, 2, 3)
+    draw(k, H, dict(a=brush(150, 1), b=brush(130, 2)), .7, reach=(.012, .04, .10))
+def twigs(k, seed, S, stem):
+    """what is left of a dead ash: twigs, and theirs"""
+    r = np.random.default_rng(seed); H = Heap()
+    for P, w, o in tree(r, S, 13, .62, .72, 6, .52, 1., .66, .5, .3):
+        c = np.array(stem) * r.uniform(.65, 1.15); H.rod(P, w * 1.35 + .004, w * .5 + .0042, c)
+        if o:
+            for j in range(4 if o == 1 else 3): t = r.uniform(.25, .95); p, d = at(P, t); q = polyline(r, p, turn(d, r.uniform(.45, .95), 1 if j % 2 else -1), r.uniform(.07, .20) * S / 1.4, 4, r.normal(0, .4), r.normal(0, .3)); H.rod(q, .0052, .0036, c * r.uniform(.8, 1.1))
+    draw(k, H, {}, .35, reach=(.01, .04))
 def bough(k, seed, S, tex, stem, tl, sides=26, wide=.40, sub=.055, drop=.0, deep=.75, ang=.98, lace=0.):
     """spruce: a flat fishbone of needled fingers"""
     r = np.random.default_rng(seed); H = Heap(); M = polyline(r, (0, -.49 * S, 0), (r.normal(0, .04), 1), S * .97, 10, r.normal(0, .12), .0, .02); H.rod(M, .012 * S, .003 * S, stem); names = list(tex)
@@ -167,8 +201,8 @@ def cells(ONLY):
     if do(7): spray(7, 8, 2.6, .205, AS, bark, .098, sides=16, side_l=.62, subs=7, sub_l=.45, spread=.75, stalk=.05, tilt=.5, fold=(.05, .3), curl=(.3, 1.0), droop=.1, deep=.8, hang=.15)
     if do(8): spray(8, 9, 1.20, .072, BI, (.055, .035, .026), .034, sides=14, side_l=.60, side_a=.72, subs=6, sub_l=.50, spread=.95, pair=1, stalk=.35, tilt=.6, hang=.35, deep=.6, var=.15)
     if do(9): spray(9, 10, 2.4, .078, BI, (.055, .035, .026), .040, sides=19, side_l=.62, side_a=.72, subs=10, sub_l=.42, spread=.95, pair=1, stalk=.35, tilt=.6, hang=.35, deep=.8, var=.15)
-    if do(10): bough(10, 11, 2.0, dict(a=needles((.030, .052, .026), (.062, .105, .040), seed=1), b=needles((.026, .046, .024), (.050, .088, .036), seed=2)), (.07, .05, .035), .165, 25, .42, .046, lace=.06)
-    if do(11): bough(11, 12, 2.0, dict(a=needles((.040, .064, .070), (.092, .130, .128), seed=3), b=needles((.035, .057, .061), (.080, .115, .112), seed=4)), (.07, .05, .035), .165, 23, .46, .048, lace=.08)
+    if do(10): bough(10, 11, 2.0, dict(a=needles((.031, .054, .031), (.060, .102, .048), seed=1), b=needles((.027, .048, .028), (.050, .086, .042), seed=2)), (.07, .05, .035), .165, 25, .42, .046, lace=.06)
+    if do(11): bough(11, 12, 2.0, dict(a=needles((.050, .080, .068), (.115, .162, .134), seed=3), b=needles((.043, .070, .059), (.098, .142, .116), seed=4)), (.07, .05, .035), .165, 23, .46, .048, lace=.08)
     LI = dict(a=blade(HEART, ov, (.042, .086, .020), second=6), b=blade(OVAL, ov, (.046, .090, .021), second=6))
     if do(12): spray(12, 13, .52, .036, dict(a=blade(SMALL, ov, (.036, .074, .015), second=3, px=96), b=blade(OVAL, ov, (.041, .080, .017), second=3, px=96)), bark, .019, sides=15, side_l=.60, side_a=.80, subs=5, sub_l=.42, spread=.95, stalk=.08, tilt=.6, deep=1.0, young=.75, var=.18)
     if do(13): spray(13, 14, .85, .088, LI, bark, .056, sides=11, side_l=.60, subs=3, spread=.95, stalk=.2, tilt=.60, deep=.95, young=.55, var=.18)
@@ -177,11 +211,19 @@ def cells(ONLY):
     if do(16): grass(16, 17, .40, 210, .30, .0044, [(.050, .098, .018), (.062, .112, .022), (.042, .085, .016), (.076, .115, .030), (.14, .13, .055)], .17, 1.0, clover=16, strip=1, bloom=.12, base=.42)
     if do(17): grass(17, 18, 1.05, 120, .78, .0072, [(.060, .098, .024), (.080, .112, .032), (.052, .088, .022), (.13, .125, .050), (.21, .175, .080)], .13, .75, heads=.30)
     if do(18): grass(18, 19, 1.05, 95, .72, .0080, [(.058, .098, .024), (.074, .110, .030), (.048, .085, .021), (.11, .115, .045)], .15, .9, heads=.14, weeds=5)
-    if do(19): flowers(19, 20, .62, 150, LI['b'], .080, .9, 17, [(.62, .10, .20), (.70, .30, .38), (.55, .06, .12), (.72, .62, .60)], .046, (.05, .08, .02), low=.50, ht=.92)
-    if do(20): flowers(20, 21, .72, 130, blade(LANCE, ov, (.052, .100, .024), px=128), .34, .55, 13, [(.72, .36, .03), (.72, .20, .03), (.74, .52, .06)], .062, (.06, .09, .025), cup=0, flat=.55, low=.34, ht=.95, eye=(.5, .3, .03))
-    if do(21): flowers(21, 22, .62, 190, blade(OVAL, ov, (.055, .088, .036), px=96), .058, .9, 30, [(.16, .09, .42), (.24, .13, .50), (.12, .08, .36)], .019, (.05, .07, .03), spike=34, low=.40, ht=.92)
+    PE = dict(a=blade(HEART, ov, (.046, .092, .024), second=3, px=96), b=blade(OVAL, ov, (.052, .098, .026), second=3, px=96)); GR = dict(a=blade(OVAL, ov, (.058, .092, .042), second=3, px=96), b=blade(LANCE, ov, (.050, .084, .036), second=3, px=96)); FI = dict(a=blade(LANCE, ov, (.050, .096, .022), px=96), b=blade(SMALL, ov, (.044, .086, .020), px=96)); SM = dict(a=blade(SMALL, ov, (.040, .080, .018), second=3, px=96), b=blade(OVAL, ov, (.045, .086, .020), second=3, px=96)); low = dict(sides=14, side_l=.60, side_a=.85, subs=4, sub_l=.45, spread=.95, stalk=.12, tilt=.55, deep=.95, young=.4, var=.17)
+    if do(19): spray(19, 20, .50, .042, PE, bark, .026, bloom=dict(heads=30, each=1, petal=.0125, spread=.004, cols=[(.62, .22, .36), (.66, .34, .46), (.55, .14, .30), (.70, .62, .64)], eye=(.5, .42, .2)), **low)
+    if do(20): spray(20, 21, .52, .036, SM, bark, .022, bloom=dict(heads=17, each=15, petal=.0062, spread=.021, cols=[(.74, .72, .66), (.70, .69, .62), (.72, .64, .62)]), **low)
+    if do(21): spray(21, 22, .50, .034, GR, bark, .022, bloom=dict(heads=15, each=11, petal=.0080, spread=0, spike=.060, cols=[(.20, .13, .46), (.26, .16, .50), (.16, .11, .40)]), **low)
     if do(22): hostas(22, 23)
     if do(23): spray(23, 24, 1.35, .170, dict(a=compound(LANCE, 9, (.080, .116, .024)), b=compound(LANCE, 8, (.066, .102, .021))), bark, .052, sides=13, side_l=.64, side_a=.85, subs=5, sub_l=.5, spread=.95, stalk=.03, tilt=.42, fold=(.0, .15), curl=(.2, .9), droop=.03, deep=.55, hang=.25, var=.14, young=.45)
+def more(ONLY):
+    """the second list: pine, juniper, yellow perennials, dead twigs"""
+    ov = [((0, 0), (0, .97))]; do = lambda k: (not ONLY and not (KEEP / f'{k}.npz').exists()) or k in ONLY; bark = (.085, .065, .048)
+    if do(24): tufts(24, 25, 1.45, (.034, .062, .024), (.062, .100, .034), (.13, .085, .060))
+    if do(25): bough(25, 26, 1.10, dict(a=needles((.032, .060, .030), (.060, .102, .044), 420, .16, seed=7), b=needles((.028, .052, .027), (.050, .086, .038), 420, .16, seed=8)), (.08, .055, .035), .080, 26, .60, .025, lace=.0, deep=.7, ang=.80)
+    if do(26): spray(26, 27, .50, .046, dict(a=blade(LANCE, ov, (.050, .096, .022), px=96), b=blade(SMALL, ov, (.044, .086, .020), px=96)), bark, .024, sides=14, side_l=.60, side_a=.80, subs=4, sub_l=.45, spread=.85, stalk=.10, tilt=.55, deep=.95, young=.4, var=.17, bloom=dict(heads=22, each=1, petal=.0145, spread=.004, cols=[(.72, .50, .04), (.74, .56, .10), (.72, .70, .62)], eye=(.40, .22, .03)))
+    if do(27): twigs(27, 28, 1.45, (.26, .245, .22))
 def sheet(OUT):
     C, A, N, J = [], [], [], {}
     for k in range(COLS * ROWS):
@@ -192,4 +234,4 @@ def sheet(OUT):
     def save(name, im, *o): t = OUT / ('.new_' + name); cv2.imwrite(str(t), im, list(o)); t.rename(OUT / name)
     full = [cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]; save('leafc.jpg', c[..., ::-1], cv2.IMWRITE_JPEG_QUALITY, 90, *full); save('leafa.png', a, cv2.IMWRITE_PNG_COMPRESSION, 9); save('leafn.jpg', (np.dstack([np.zeros(n.shape[:2]) + .5, n[..., 1] * .5 + .5, n[..., 0] * .5 + .5]) * 255).clip(0, 255).astype(np.uint8), cv2.IMWRITE_JPEG_QUALITY, 80, *full); (OUT / '.new_leaf.json').write_text(json.dumps(J, separators=(',', ':'))); (OUT / '.new_leaf.json').rename(OUT / 'leaf.json')
     f = a[..., None] / 255.; b = c * f + np.array([196, 204, 212]) * (1 - f); pathlib.Path('/tmp/plants').mkdir(exist_ok=True); cv2.imwrite('/tmp/plants/leaf.jpg', cv2.resize(b[..., ::-1].astype(np.uint8), (1280, 1920), interpolation=cv2.INTER_AREA), [1, 90]); print({p.name: p.stat().st_size // 1024 for p in OUT.glob('leaf*')})
-if __name__ == '__main__': OUT = pathlib.Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True); cells([int(a) for a in sys.argv[2:]]); sheet(OUT)
+if __name__ == '__main__': OUT = pathlib.Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True); O_ = [int(a) for a in sys.argv[2:]]; cells(O_); more(O_); sheet(OUT)

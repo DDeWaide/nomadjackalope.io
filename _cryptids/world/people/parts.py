@@ -113,24 +113,18 @@ def cap(S, hair=None, **k):
         for j in range(n2): t = j / (n2 - 1); z = L * t; w = base + out * (z - .004); w[1] = base[1] + .003 - .026 * s * s * t - .13 * z - 1.6 * z * z; R[j, i] = w; R[2 * n2 - 2 - j, i] = w - [0, .0034 * (1 if j < n2 - 1 else .5) * (1 if 0 < i < m - 1 else .2), 0]
     u = np.stack(np.meshgrid(np.linspace(.02, .98, m), np.concatenate([np.linspace(.34, .18, n2), np.linspace(.16, .0, n2 - 1)])), 2); C = grid(R[:, ::-1], 'brim', S, False, wh, u, **k); return merge(A, C)
 
-def wisps(S, h, dirs, seed, front=30, loose=16, **k):
-    """fine loose strands: along the hairline, so that the hair does not end like a hood, and a few that stand off. dirs: which way the hair runs at each of its points"""
-    R = np.random.default_rng(seed); n = h.normals(); e = (S.eye[0] + S.eye[1]) / 2; F = h.pid[h.f]; E = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); u, c = np.unique(E, axis=0, return_counts=True); rim = np.zeros(h.pid.max() + 1, bool); rim[u[c == 1].ravel()] = True; first = np.zeros(h.pid.max() + 1, int); first[h.pid] = np.arange(len(h.pid)); T = cKDTree(S.skin.x[np.unique(S.skin.f)]); q = h.x[first]; near = T.query(q)[0] < .016; up = q[:, 1] - e[1]
-    fd = dirs[first]; A = np.nonzero(rim & near & (up > .012) & (q[:, 2] > e[2] - .085))[0]; O = np.nonzero((up > -.05) & (up < .075) & (fd[:, 1] < .15) & (((n[first] * [1, 0, 1]) ** 2).sum(1) > .5))[0]; P, N, W, G = [], [], [], []; hw = np.zeros(NBN); hw[ix['head']] = 1
-    def card(p, d, nn, L, w, lift, sag):
-        d = d - nn * (d @ nn); d /= np.linalg.norm(d) + 1e-9; s = np.cross(nn, d); r = []
-        for j in range(4): t = j / 3; x = p + d * L * t + nn * (lift[0] + (lift[1] - lift[0]) * t + .004 * np.sin(t * np.pi)) - np.array([0, sag * t * t, 0]); r += [x - s * w * (1 - .45 * t) / 2, x + s * w * (1 - .45 * t) / 2]
-        P.append(np.array(r)); N.append(np.tile(d, (8, 1))); G.append(R.random())
-    if len(A) and front:
-        for i in R.choice(A, front, replace=len(A) < front): v = first[i]; card(h.x[v] - dirs[v] * .004 + R.normal(size=3) * .002, dirs[v] + R.normal(size=3) * .16, n[v], .030 + R.random() * .024, .011 + R.random() * .008, (.0002, .0012), 0)
-    if len(O):
-        for i in R.choice(O, loose): v = first[i]; card(h.x[v], dirs[v] + R.normal(size=3) * .14, n[v], .045 + R.random() * .040, .008 + R.random() * .005, (.0002, .0025 + R.random() * .003), .002)
-    X = np.concatenate(P); m = len(P); uv = np.zeros((m * 8, 2)); f = []
-    for a in range(m):
-        z = int(G[a] * 3.999)
-        for j in range(4): uv[a * 8 + j * 2] = [z / 4 + .01, 1 - j / 3 * .98 - .01]; uv[a * 8 + j * 2 + 1] = [(z + 1) / 4 - .01, 1 - j / 3 * .98 - .01]
-        for j in range(3): b = a * 8 + j * 2; f += [[b, b + 1, b + 3], [b, b + 3, b + 2]]
-    p = Part('wisps', X, uv, np.arange(len(X)), np.array(f), np.repeat(hw[None], len(X), 0).astype(np.float32), **k); p.dirs = np.concatenate(N); return p
+def tube(pts, rad, sides=5, close=False):
+    """a thin wire: rows of points around a line"""
+    P = np.asarray(pts, float); n = len(P); T = np.gradient(P, axis=0) if not close else np.roll(P, -1, 0) - np.roll(P, 1, 0); T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-12; U = np.cross(T, [.1, .3, 1.]); U /= np.linalg.norm(U, axis=1, keepdims=True); V = np.cross(T, U); a = np.arange(sides + 1) / sides * 2 * np.pi; R = P[:, None] + (U[:, None] * np.cos(a)[None, :, None] + V[:, None] * np.sin(a)[None, :, None]) * rad; return np.concatenate([R, R[:1]]) if close else R
+def glasses(S, **k):
+    """thin metal glasses: two rims, a bridge, two arms to the ears"""
+    X = S.X[:mh.NB]; e = (S.eye[0] + S.eye[1]) / 2; wh = np.zeros(NBN); wh[ix['head']] = 1; O = None; z0 = max(S.eye[0][2], S.eye[1][2]) + S.eyeR + .0105; q = X - e; br = X[(np.abs(q[:, 0]) < .006) & (np.abs(q[:, 1] + .002) < .006) & (q[:, 2] > 0)][:, 2].max(); z0 = max(z0, br + .001)
+    def put(R, close=False):
+        nonlocal O
+        u = np.stack(np.meshgrid(np.linspace(.1, .9, R.shape[1]), np.linspace(.1, .9, R.shape[0])), 2); g = grid(R, 'glasses', S, False, wh, u, **k); O = g if O is None else merge(O, g)
+    for s, E in zip((1, -1), S.eye):
+        a = np.arange(18) / 18 * 2 * np.pi; c = np.array([E[0] + s * .0015, E[1] - .0035, z0]); w, h = .0235, .0185; sq = lambda v: np.sign(v) * np.abs(v) ** .72; rim = np.stack([c[0] + sq(np.cos(a)) * w, c[1] + sq(np.sin(a)) * h, z0 - np.abs(sq(np.cos(a)) * w + s * (E[0] * s)) * 0 - .0035 * (sq(np.cos(a)) * s) ** 3 * (sq(np.cos(a)) * s > 0)], 1); put(tube(rim, .0011, 4, True)); hx = c[0] + s * w; y = c[1] + .008; side = np.abs(X[(np.abs(q[:, 1]) < .02) & (q[:, 2] < -.05) & (q[:, 2] > -.075)][:, 0]).max() + .001; ear = e[2] - .082; put(tube([[hx, y, z0 - .004], [s * max(side, abs(hx)) , y, z0 - .012], [s * (side + .001), y + .001, e[2] - .045], [s * side, y, ear], [s * (side - .003), y - .018, ear - .014]], .0011, 4))
+    b0, b1 = S.eye[1][0] + .0235 - .0015, S.eye[0][0] - .0235 + .0015; put(tube([[b0, e[1] + .001, z0], [0, e[1] + .0045, z0 + .0018], [b1, e[1] + .001, z0]], .0011, 4)); O.name = 'glasses'; return O
 
 def merge(a, b):
     o, p = len(a.x), int(a.pid.max()) + 1; a.f = np.concatenate([a.f, b.f + o]); a.pid = np.concatenate([a.pid, b.pid + p])

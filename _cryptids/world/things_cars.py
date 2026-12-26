@@ -22,7 +22,24 @@ def doors(q, lower, dlo, split, frame=.045, cut=.034, end=None):
     r = [round_(poly(a.intersection(Polygon([*split, (5, split[-1][1]), (5, split[0][1])]))), .02)]; b = a.intersection(Polygon([*split, (-5, split[-1][1]), (-5, split[0][1])])); return r + ([round_(poly(b), .02)] if b.area > .1 else [])
 def seat(O, x, y, z, w=.50, h=.62, back=.30, skin='cloth', head=True):
     O.add('seats', skin, *soft((x, y + .12 + h / 2, z - .20), (w * .96, h, .15), .055, rx(-back))); head and O.add('seats', skin, *soft((x, y + .19 + h, z - .33), (.27, .17, .11), .04, rx(-back)))
+def lines(q, B, O):
+    """the gaps between the parts for the middle distance: thin ribbons laid on the skin instead of cuts"""
+    s2 = 2 ** -.5; ray = dict(S=lambda u, v: ((1.5, v, u), (-1, 0, 0)), T=lambda u, v: ((u, 2.6, v), (0, -1, 0)), R=lambda u, v: ((u, v, -3.5), (0, 0, 1)), F=lambda u, v: ((u, v, 3.5), (0, 0, -1)))
+    for view, P, closed, o in q.get('lines', []):
+        P = np.array(P, float); P = np.vstack([P, P[:1]]) if closed else P
+        from shapely.geometry import LineString
+        P = np.array(LineString(P).simplify(.011).coords); Q = [P[0]]
+        for a, b in zip(P[:-1], P[1:]): n = max(1, int(np.ceil(np.linalg.norm(b - a) / .34))); Q += [a + (b - a) * k / n for k in range(1, n + 1)]
+        V, N = [], []
+        for u, v in Q:
+            if view != 'S' and u < 0: V.append(None); N.append(None); continue
+            p, d = ray[view](u, v); h = hit(B, p, d, 4.5); ok = B.f(*h[:, None])[0] < .01; n = B.normals(np.array([h]))[0]; c = VIEW[view][1](np.array([h]), np.array([n]))[0]; y = o.get('y', (0, 9)); z = o.get('z', (-9, 9)); ok = ok and c and y[0] < h[1] < y[1] and z[0] < h[2] < z[1]; V.append(h if ok else None); N.append(n)
+        w = o.get('w', .008) / 2; sk = o.get('skin', 'gap')
+        for a, b, m, n in zip(V[:-1], V[1:], N[:-1], N[1:]):
+            if a is None or b is None or np.linalg.norm(a - b) > .6: continue
+            t = unit(b - a); s0, s1 = unit(np.cross(m, t)) * w, unit(np.cross(n, t)) * w; v = np.array([a - s0, b - s1, b + s1, a + s0]) + np.array([m, n, n, m]) * (.013 if sk == 'gap' else .010); f = np.cross(v[1] - v[0], v[2] - v[0]) @ m > 0; O.add('body', sk, v, [m, n, n, m], [(0, 1, 2), (0, 2, 3)] if f else [(0, 2, 1), (0, 3, 2)], True)
 def fit(q, B, O, lv):
+    if lv == 1: lines(q, B, O)
     side = lambda z, y: hit(B, (1.4, y, z), (-1, 0, 0)); front = lambda x, y: hit(B, (x, y, 3.4), (0, 0, -1), 4); back = lambda x, y: hit(B, (x, y, -3.4), (0, 0, 1), 4); up = lambda x, z: hit(B, (x, 2.3, z), (0, -1, 0), 2.2)
     # mirrors
     if 'mirror' in q:
@@ -47,7 +64,7 @@ def fit(q, B, O, lv):
     # front plate or its place, rear plate
     for nm, f, k in (('plateR', back, -1), ('plateF', front, 1)):
         if nm not in q: continue
-        y = q[nm][0]; d = q[nm][1]; p = f(0, y); w, h = .1525, .0765; tl = q[nm][2] if len(q[nm]) > 2 else 0; z = p[2] + k * d; v = np.array([[-w * k, y - h, z + k * tl * h], [w * k, y - h, z + k * tl * h], [w * k, y + h, z - k * tl * h], [-w * k, y + h, z - k * tl * h]]); O.add('body', 'plate' if nm == 'plateR' or q.get('frontplate') else 'plastic', v, np.tile([0, tl, k], (4, 1)), [(0, 1, 2), (0, 2, 3)])
+        y = q[nm][0]; d = q[nm][1]; p = f(0, y); d = d + .012 * (lv > 0); w, h = .1525, .0765; tl = q[nm][2] if len(q[nm]) > 2 else 0; z = p[2] + k * d; v = np.array([[-w * k, y - h, z + k * tl * h], [w * k, y - h, z + k * tl * h], [w * k, y + h, z - k * tl * h], [-w * k, y + h, z - k * tl * h]]); O.add('body', 'plate' if nm == 'plateR' or q.get('frontplate') else 'plastic', v, np.tile([0, tl, k], (4, 1)), [(0, 1, 2), (0, 2, 3)])
         if lv == 0: O.add('body', 'plastic', v * [1.05, 1, 1] + np.array([[0, -.005, -k * .003], [0, -.005, -k * .003], [0, .005, -k * .003], [0, .005, -k * .003]]), np.tile([0, tl, k], (4, 1)), [(0, 1, 2), (0, 2, 3)])
     # head lamps: bowls behind the glass
     if lv == 0:
@@ -74,6 +91,11 @@ def fit(q, B, O, lv):
     if lv < 2 and 'fin' in q: z, x = q['fin']; p = up(x, z); O.add('body', 'paint', *facet(np.array([[-.022, -.006, .075], [.022, -.006, .075], [.022, -.006, -.075], [-.022, -.006, -.075], [0, .058, -.062], [0, .05, -.03]]) + p, [(0, 1, 5), (1, 2, 4), (1, 4, 5), (2, 3, 4), (3, 0, 5), (3, 5, 4)]))
     if lv == 0 and 'mast' in q: z, x = q['mast']; p = up(x, z); O.add('body', 'plastic', *tube([p, p + [0, .07, -.05], p + [0, .22, -.19]], [.012, .006, .003], 4))
     if lv < 2 and 'wire' in q: z, x = q['wire']; p = up(abs(x), z) * [np.sign(x), 1, 1]; O.add('body', 'gloss', *tube([p, p + [0, .05, -.004], p + [0, .72, -.10]], [.011, .004, .0025], 4 if lv == 0 else 3))
+    if lv == 1:
+        s = q['seats']; bx = lambda c, w, h, d, t: O.add('seats', q.get('seatskin', 'cloth'), *facet((np.array([[x, y, z] for x in (-1, 1) for y in (0, 1) for z in (-1, 1)]) * [w / 2, h, d / 2]) @ rx(-t).T + c, [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (1, 5, 7), (1, 7, 3), (0, 2, 6), (0, 6, 4), (2, 3, 7), (2, 7, 6)]))
+        for x in (.37, -.37): bx((x, s['y'] + .12, s['front'] - .1), .46, s.get('h', .6) + .20, .14, .30)
+        for zb, w in s.get('rear', []): bx((0, s['y'] + .12, zb - .08), w, s.get('hr', .54) + .08, .14, .38)
+        yd, zd = q['dash']; bx((0, yd - .28, zd), 1.36, .28, .44, 0)
     for x, y, z, r, l in q.get('exhaust', []):
         if lv == 0: O.add('body', 'satin', *tube([(x, y, z + l), (x, y, z)], r, 10, False)); O.add('body', 'well', *(lambda a: (a[0], -a[1], a[2][:, ::-1]))(tube([(x, y, z + l), (x, y, z)], r * .88, 10, False)))
     for g in q.get('more', []): g(q, B, O, lv)
@@ -96,14 +118,25 @@ def dress(q, s):
     ps = [(9, 9, 0, 'glass')] + s['panes'] + ([(-9, -9, 0, 'glass')] if s['panes'][-1][0] > -5 else [])
     for i in range(len(ps) - 1):
         a, b = ps[i], ps[i + 1]; slab = Polygon([(a[0] - a[2] / 2, y0), (a[1] - a[2] / 2, y1), (b[1] + b[2] / 2, y1), (b[0] + b[2] / 2, y0)]); g = dlo.buffer(-.004).intersection(slab)
-        if g.area > .004: f('fill', 'S', round_(poly(g), .016), dict(part=s['names'][i] if 'names' in s else 'glass' + 'FRQQ'[i] + '*', skin=b[3], lv=1))
+        if g.area > .004: f('fill', 'S', round_(poly(g), .016), dict(part=s['names'][i] if 'names' in s else 'glass' + 'FRQQ'[i] + '*', skin=b[3], lv=0))
+    from shapely.geometry import LineString
+    f('fill', 'S', poly(dlo), dict(part='glassF*', skin='glass', lv=1, **{'from': 1})); posts = []
+    if ps[-1][3] == 'tint': a = [p for p in s['panes'] if p[0] > -5][0 if len(s['panes']) < 4 else 1]; f('fill', 'S', poly(dlo.intersection(Polygon([(a[0], y0), (a[1], y1), (-9, y1), (-9, y0)]))), dict(part='glassR*', skin='tint', lv=1, **{'from': 1}))
+    for p in s['panes']:
+        if p[2] > 0: c = LineString([(p[0], y0), (p[1], y1)]).intersection(dlo.buffer(.012)); posts.append(('S', list(c.coords), False, dict(w=p[2], skin='gloss')))
     for e in s.get('slits', []): f('slit', e[0], e[1], dict(dict(lv=1), **(e[2] if len(e) > 2 else {})))
     for e in s.get('fills', []): f('fill', e[0], round_(e[1], e[3] if len(e) > 3 else .012), e[2])
     if 'lampF' in s: v, P = s['lampF']; f('fill', v, round_(P, .006), dict(part='lampF*', skin='house', lv=0)); f('fill', v, round_(P, .006), dict(part='lampF*', skin='lampf', **{'from': 1}))
     if 'lampR' in s: v, P = s['lampR']; f('fill', v, round_(P, .008), dict(part='lampR*', skin='redin', lv=0)); f('fill', v, round_(P, .008), dict(part='lampR*', skin='redd', **{'from': 1}))
     if 'roofline' in s: f('slit', 'T', s['roofline'], dict(w=.012, skin='seal', lv=1))
     for e in s.get('last', []): F.append(e)
-    F += [('hole', 'X', arF), ('hole', 'X', arR)]; q['ops'] = F; q['inset'] = {**{('lampF', 'house'): (.055, 'gloss', 'lens'), ('lampR', 'redin'): (.035, 'redin', 'red'), 'mesh': ((0, 0, -.03), 'plastic', None), 'paint#': ((0, 0, .02), 'paint', None)}, **s.get('inset', {})}; q['fit'] = fit; q['side0'] = lambda z: float(Body(q).W(np.array([z]))[0]) + .002; return q
+    q['lines'] = posts; G = []
+    for op in F:
+        o = op[3] if len(op) > 3 else {}
+        if op[0] in ('gap', 'slit') and o.get('lv', 2) >= 1 and o.get('w') != .022: q['lines'].append((op[1], op[2], op[0] == 'gap', o)); op = (*op[:3], dict(o, lv=0))
+        elif op[0] == 'fill' and o.get('lv') == 1 and (o.get('skin') in ('redd', 'frit', 'gloss') or (o.get('skin') in ('plastic', 'chrome') and op[1] == 'F') or (o.get('skin') == 'plastic' and op[1] == 'T' and 'bed' not in str(q.get('more')))): op = (*op[:3], dict(o, lv=0))
+        G.append(op)
+    F = G; F += [('hole', 'X', arF), ('hole', 'X', arR)]; q['ops'] = F; q['inset'] = {**{('lampF', 'house'): (.055, 'gloss', 'lens'), ('lampR', 'redin'): (.035, 'redin', 'red'), 'mesh': ((0, 0, -.03), 'plastic', None), 'paint#': ((0, 0, .02), 'paint', None)}, **s.get('inset', {})}; q['fit'] = fit; q['side0'] = lambda z: float(Body(q).W(np.array([z]))[0]) + .002; return q
 bow = lambda P, n=4: curve(P, n).tolist()
 # ====================================================================== a mid-size sedan of about 2012
 def sedan():
@@ -216,7 +249,7 @@ def cross():
     s = dict(dlo=[(.93, 1.068), (.60, 1.262), (.25, 1.452), (-.2, 1.503), (-.8, 1.494), (-1.3, 1.44), (-1.60, 1.345), (-1.68, 1.27), (-1.54, 1.195), (-.9, 1.142), (0, 1.095)], panes=[(-.115, -.07, .13, 'glass'), (-1.08, -1.0, .10, 'tint'), (-9, -9, 0, 'tint')], names=['glassF*', 'glassR*', 'body'], end=[(-1.31, .2), (-1.29, 1.15), (-1.04, 1.6)],
         low=[(.95, .345), (1.0, .55), (.99, .85), (.93, 1.068), (-1.29, 1.155), (-1.29, .98), (-1.20, .82), (-.87, .345)], split=[(-.135, .2), (-.11, .9), (-.065, 1.6)], sill=[(2.2, .285), (1.8, .235), (-1.75, .255), (-2.2, .335)], clad=[(2.2, .40), (1.4, .335), (-1.3, .335), (-2.2, .46)], cladw=.046,
         cowl=[(-.1, .98), (.35, .965), (.735, .885), (.775, .955), (.735, 1.015), (.35, 1.085), (-.1, 1.10)], hood=[(-.3, 1.11), (.35, 1.09), (.70, 1.02), (.745, 1.055), (.735, 1.35), (.705, 1.65), (.645, 1.88), (.55, 2.02), (.38, 2.07), (-.3, 2.095)],
-        trunkR=[(-.3, .745), (.58, .745), (.62, .78), (.612, .89), (.64, .93), (.69, 1.12), (.61, 1.40), (.56, 1.495), (.51, 1.53), (-.3, 1.545)],
+        trunkR=[(-.3, .745), (.58, .745), (.62, .78), (.612, .89), (.635, .93), (.672, 1.12), (.605, 1.39), (.562, 1.48), (.51, 1.515), (-.3, 1.53)],
         ws=[(-.1, 1.085), (.3, 1.08), (.55, 1.065), (.71, 1.04), (.73, 1.065), (.68, 1.17), (.617, 1.35), (.572, 1.47), (.55, 1.495), (.3, 1.52), (-.1, 1.527)], bl=[(-.1, 1.135), (.52, 1.13), (.63, 1.145), (.64, 1.175), (.575, 1.385), (.535, 1.452), (.485, 1.475), (-.1, 1.487)], blskin='tint',
         slits=[('S', [(1.69, .55), (1.73, .68), (1.80, .83)], dict(z=(1.55, 2.1))), ('S', [(-1.68, .56), (-1.75, .68), (-1.92, .725), (-2.3, .73)], dict(z=(-2.4, -1.6)))], roofline=[(.565, .20), (.577, -.3), (.562, -1.0), (.535, -1.60)],
         fills=[('F', [(-.1, .70), (.365, .71), (.41, .765), (.38, .83), (-.1, .845)], dict(skin='mesh'), .02), ('F', [(-.1, .34), (.47, .34), (.56, .40), (.53, .54), (-.1, .555)], dict(skin='mesh'), .025), ('F', [(.62, .40), (.745, .43), (.75, .54), (.635, .51)], dict(skin='plastic', lv=1), .02),
@@ -227,7 +260,7 @@ def cross():
 def boxy():
     q = dict(ends='p', name='boxy', plateF=(.485, .012, 0), frontplate=1, fuel=(-1.72, .80, -1), wire=(1.02, .70), size=(.90, 1.41, 2.48), zf=1.45, zr=-1.29, yw=.318, tire=(.322, .195, .198), rim='cap', arch=.362, track=.755, wellx=.54, faces=[1700, 620, 150],
         top=[(2.46, .775), (2.36, .825), (2.0, .872), (1.5, .910), (1.0, .938), (0, .93), (-1.4, .965), (-2.0, .975), (-2.3, .965), (-2.46, .95)], crown=[(2.4, .022), (0, .02), (-2.4, .02)], W=[(2.46, .848), (1.9, .872), (1.45, .880), (0, .884), (-1.3, .882), (-1.9, .872), (-2.46, .842)], yU=.78, hU=.18, tU=.032, yL=.55, hL=.35, tL=.05, bottom=[(2.4, .22), (1.9, .18), (0, .175), (-1.9, .20), (-2.4, .26)],
-        crease=[dict(y=[(2.3, .725), (0, .755), (-2.3, .775)], h=[(2.4, .005), (0, .007), (-2.4, .005)], up=.035, dn=.03)], hood=[dict(x=[(2.4, .40), (1.0, .50)], h=[(2.42, .004), (2.0, .009), (1.0, .009), (.8, 0)], w=.05, r=.004)], flare=(.008, .03),
+        crease=[dict(y=[(2.3, .725), (0, .755), (-2.3, .775)], h=[(2.4, .004), (0, .006), (-2.4, .004)], up=.07, dn=.055, r=.016)], hood=[dict(x=[(2.4, .40), (1.0, .50)], h=[(2.42, .004), (2.0, .009), (1.0, .009), (.8, 0)], w=.05, r=.004)], flare=(.008, .03),
         front=[(.24, 2.36), (.33, 2.405), (.385, 2.455), (.42, 2.472), (.54, 2.472), (.575, 2.455), (.605, 2.395), (.66, 2.385), (.80, 2.372), (.86, 2.33)], planF=(.10, 3.4, .86), rear=[(.26, -2.33), (.35, -2.385), (.40, -2.44), (.44, -2.455), (.56, -2.455), (.595, -2.435), (.625, -2.385), (.70, -2.378), (.9, -2.368), (1.0, -2.36)], planR=(.07, 3.6, .86),
         ws=[(.87, 1.065), (.95, .94), (1.15, .63), (1.35, .32), (1.45, .165)], cw=.10, roof=[(.5, 1.33), (.25, 1.372), (-.1, 1.396), (-.6, 1.402), (-1.0, 1.388), (-1.3, 1.36)], cr=.07, bl=[(.95, -1.70), (1.05, -1.57), (1.2, -1.375), (1.35, -1.18), (1.45, -1.05)], cb=.05,
         yb=[(1, .92), (-1.3, .95)], yt=1.33, gb=[(1.1, .785), (.3, .795), (-.5, .795), (-1.3, .78), (-1.9, .75)], gt=[(1.0, .625), (.2, .63), (-.4, .63), (-1.2, .612), (-1.9, .59)], bulge=.012, k=dict(top=.035, front=.05, rear=.05, roof=.07, side=.045, join=.012, bl=.05, bot=.03),

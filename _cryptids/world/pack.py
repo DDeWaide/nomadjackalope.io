@@ -77,7 +77,8 @@ def bodies(c, M, n=99, cut=92, g=128):
 
 # ---------- what gets packed, and how ----------
 # of: the pictures it is made from. make: gives the layers, each a list of levels. block: pixels to a block of 16 bytes. weight: what an error in red, green, blue, alpha counts. squeeze: how much may be lost so that the file gets shorter (0 nothing, 10 a little, 40 more).
-# low: levels a Quest 2 leaves out. see: the numbers a shader reads (for the measuring). wrap: said here only as a note, the loader is told by its caller
+# low: levels a Quest 2 leaves out (none for the sky: its blur is asked for by level). see: the numbers a shader reads (for the measuring). alpha: color counts only where something is, and that many pixels around it; the rest turns black.
+# plantfarc must not have that: its shader mixes two views and also reads the color where one of them is empty. A new picture: one more line in JOBS, and a line in the loader that uses it
 def surfaces():
     a, m = pic('a.jpg'), one(pic('m.jpg')); s = a.shape[0] // 4
     for c, q in zip(cells(a, 4, 4), cells(m, 4, 4)): p = max(2, q.shape[0] // 16); q = cv2.resize(np.pad(q, p, 'wrap'), None, fx=s / q.shape[0], fy=s / q.shape[0], interpolation=cv2.INTER_CUBIC); p = p * s // (m.shape[0] // 4); q = q[p:p + s, p:p + s]; q = np.where(q > 251, 255, np.where(q < 4, 0, q)); yield color(c, q)
@@ -99,7 +100,7 @@ JOBS = {
     'n': job(['n.jpg'], lambda: (bumps(c, rough=True) for c in cells(pic('n.jpg'), 4, 4)), 4, layers=16, see='xyb'),
     'leafc': job(['leafc.jpg', 'leafa.png'], leaf, 4, light=1, squeeze=20, alpha=2, place='cells'),
     'leafn': job(['leafn.jpg', 'leafa.png'], leafn, 5, weight=(1, 1, 0, 1), see='xy'),
-    'plantfarc': job(['plantfarc.jpg', 'plantfara.png'], far, 5, light=1, low=0, squeeze=10, place='sheet'),
+    'plantfarc': job(['plantfarc.jpg', 'plantfara.png'], far, 5, light=1, squeeze=10, place='sheet'),
     'plantfart': job(['plantfart.jpg', 'plantfard.jpg'], thick, 5, low=0),
     'plantbark': job(['plantbark.jpg'], lambda: (color(c) for c in cells(pic('plantbark.jpg'), 4, 1)), 6, light=1, layers=4, see='rgb', squeeze=10),
     'plantbarkn': job(['plantbarkn.jpg'], lambda: (bumps(c) for c in cells(pic('plantbarkn.jpg'), 4, 1)), 5, layers=4, weight=(1, 1, 0, 1), see='xy'),
@@ -111,7 +112,7 @@ for s_ in ('evening', 'dusk'): JOBS[s_] = job([s_ + '.jpg'], lambda s_=s_: iter(
 # ---------- the packer ----------
 def tool():
     so, src = ASTC / 'build' / 'pack_astc.so', HERE / 'pack_astc.cpp'; run = lambda *a, **k: subprocess.run([str(x) for x in a], check=True, **k)
-    if not (ASTC / 'Source' / 'astcenc.h').exists(): run('git', 'clone', '--depth', 1, 'https://github.com/ARM-software/astc-encoder', ASTC)
+    if not (ASTC / 'Source' / 'astcenc.h').exists(): run('git', 'init', '-q', ASTC); run('git', '-C', ASTC, 'fetch', '-q', '--depth', 1, 'https://github.com/ARM-software/astc-encoder', '506714d329c53eeb0904fa1cfb41910e184f4a99'); run('git', '-C', ASTC, 'checkout', '-q', 'FETCH_HEAD')   # 5.7.1 and a little, December 2026
     isa = 'avx2' if 'avx2' in pathlib.Path('/proc/cpuinfo').read_text() else 'sse4.1'; lib = ASTC / 'build' / 'Source' / f'libastcenc-{isa}-shared.so'
     if not lib.exists(): (ASTC / 'build').mkdir(exist_ok=True); run('cmake', '-DCMAKE_BUILD_TYPE=Release', f"-DASTCENC_ISA_{isa.replace('.', '').upper()}=ON", '-DASTCENC_SHAREDLIB=ON', '..', cwd=ASTC / 'build', stdout=subprocess.DEVNULL); run('cmake', '--build', '.', '-j2', cwd=ASTC / 'build', stdout=subprocess.DEVNULL)
     if not so.exists() or so.stat().st_mtime < src.stat().st_mtime: run('g++', '-O2', '-std=c++17', '-shared', '-fPIC', '-I', ASTC / 'Source', src, lib, f'-Wl,-rpath,{lib.parent}', '-lpthread', '-o', so)
@@ -132,7 +133,7 @@ def off(a, b, see, m=None, all_=False):
 db = lambda s, n: min(99., 10 * np.log10(255 ** 2 / max(s / n, 1e-9)))
 def beside(name, x, y, see, n=3, s=120):
     """the three spots that came out worst, and one in the middle: original, packed, the difference eight times as strong"""
-    ch = 3 if see[0] != 'x' else 2; d = ((x.astype(np.float32) - y)[..., :ch] ** 2).sum(-1); d += (x[..., 3].astype(np.float32) - y[..., 3]) ** 2 if 'a' in see else 0; m = cv2.boxFilter(d, -1, (s, s)); H, W = d.shape; R = []; s = min(s, H, W)
+    ch = 3 if see[0] != 'x' else 2; d = ((x.astype(np.float32) - y)[..., :ch] ** 2).sum(-1); d *= x[..., 3] > 60; d += (x[..., 3].astype(np.float32) - y[..., 3]) ** 2 if 'a' in see else 0; m = cv2.boxFilter(d, -1, (s, s)); H, W = d.shape; R = []; s = min(s, H, W)
     for k in range(n + 1):
         j, i = np.unravel_index(m.argmax(), m.shape) if k < n else (H // 2, W // 2); j, i = int(np.clip(j - s // 2, 0, H - s)), int(np.clip(i - s // 2, 0, W - s)); m[max(0, j - s):j + 2 * s, max(0, i - s):i + 2 * s] = -1; a, b = x[j:j + s, i:i + s].astype(int), y[j:j + s, i:i + s].astype(int); r = [a[..., :3], b[..., :3], np.clip(128 + (b - a)[..., :3] * 8, 0, 255)]
         if see == 'rgba' and x[..., 3].min() < 255: r += [np.repeat(a[..., 3:], 3, 2), np.repeat(b[..., 3:], 3, 2)]
@@ -140,6 +141,10 @@ def beside(name, x, y, see, n=3, s=120):
     f = TMP / 'look' / (name + '.jpg'); f.parent.mkdir(parents=True, exist_ok=True); cv2.imwrite(str(f), cv2.resize(np.vstack(R).astype(np.uint8), None, fx=2, fy=2, interpolation=cv2.INTER_NEAREST)[..., ::-1], [1, 94]); return f
 
 sha = lambda b: hashlib.sha1(b).hexdigest()
+def mark(p):
+    """how a source is known again. Of people.bin only the places on the sheet count: new moves do not change the pictures"""
+    if not p.endswith('.bin'): return sha((OUT / p).read_bytes())[:12]
+    M = sheet(); return 'none' if M is None else sha(M.tobytes())[:12]
 def recipe(j): return sha(json.dumps([WAY, {k: v for k, v in j.items() if k != 'make'}, place(j['place']) if 'place' in j else 0], sort_keys=True).encode())[:10]
 def main():
     a = sys.argv[1:]; opt = lambda *k: any(a.remove(x) or True for x in k if x in a); force, look, check = opt('-f'), opt('-l'), opt('--check'); q = a.pop(a.index('-q') + 1) if '-q' in a else 'thorough'; opt('-q'); Q = dict(fast=20., medium=60., thorough=95.); rank = list(Q); todo = a or list(JOBS); assert all(n in JOBS for n in todo), f'known are {list(JOBS)}'
@@ -150,7 +155,7 @@ def main():
     for name in todo:
         j = JOBS[name]; gone = [p for p in j['of'] if not (OUT / p).exists()]
         if gone: print(f'{name}: {gone} not there, left out'); continue
-        now = {p: sha((OUT / p).read_bytes())[:12] for p in j['of']}; r = recipe(j); old = J.get(name, {}); same = old.get('from') == now and old.get('recipe') == r and (OUT / old.get('file', '-')).exists() and (OUT / old['file']).stat().st_size == old['bytes']
+        now = {p: mark(p) for p in j['of']}; r = recipe(j); old = J.get(name, {}); same = old.get('from') == now and old.get('recipe') == r and (OUT / old.get('file', '-')).exists() and (OUT / old['file']).stat().st_size == old['bytes']
         if check: late += not same; print(f"{name:11s} {'up to date (' + old['quality'] + ')' if same else 'OUT OF DATE'}"); continue
         if same and not force and rank.index(old['quality']) >= rank.index(q): print(f'{name:11s} unchanged'); continue
         t = time.time(); P = Packer(j, Q[q]); data = []; size = []; sums = []; layers = 0; show = None
@@ -162,7 +167,7 @@ def main():
                 if look and not k and (show is None or layers == 10): show = beside(name, x, y, j['see'])
         assert layers == max(1, j['layers']); body = b''; levels = [None] * len(data)
         for k in range(len(data) - 1, -1, -1): raw = b''.join(data[k]); assert len(raw) == P.size(*size[k]) * layers; z = zlib.compress(raw, 9); z = z if len(z) < len(raw) * .97 else raw; levels[k] = [len(body), len(z)]; body += z
-        file = name + '.astc'; new = OUT / ('.new_' + file); new.write_bytes(body); new.rename(OUT / file); w, h = size[0]; now2 = {p: sha((OUT / p).read_bytes())[:12] for p in j['of']}
+        file = name + '.astc'; new = OUT / ('.new_' + file); new.write_bytes(body); new.rename(OUT / file); w, h = size[0]; now2 = {p: mark(p) for p in j['of']}
         if now2 != now: print(f'  {name}: a picture changed while it was packed, run me again'); now = {}
         J[name] = {'file': file, 'stamp': sha(body)[:10], 'bytes': len(body), 'block': j['block'], 'light': j['light'], 'size': [w, h] + ([layers] if j['layers'] else []), 'low': j['low'], 'levels': levels, 'from': now, 'recipe': r, 'quality': q}
         (OUT / '.new_pack.json').write_text('{\n' + ',\n'.join(f'{json.dumps(n)}: {json.dumps(J[n], separators=(",", ":"))}' for n in JOBS if n in J) + '\n}\n'); (OUT / '.new_pack.json').rename(f)

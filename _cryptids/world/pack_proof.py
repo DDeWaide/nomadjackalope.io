@@ -4,11 +4,12 @@ Does a browser really get out of cryptids/world/*.astc what pack.py put in? Thre
  2. does Chrome, through 15_pack.js and three.js, show the same bytes as Arm's own unpacker, in every level and layer? (Chrome's usual software chip does not read ASTC. Mesa's does, as OpenGL ES on a virtual screen.)
  3. does a Quest 2 (?low=1) really leave the biggest level on the server, with a server that knows parts of files and with one that does not?
 browser(...) and Server are also useful for looking at the whole page with packed pictures: see street() below:  pack_proof.py --street OUT.jpg SITE [query]"""
-import functools, http.server, json, os, pathlib, subprocess, sys, threading, time, zlib
+import base64, fcntl, http.server, json, os, pathlib, subprocess, sys, threading, time, zlib
 import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent; ROOT = HERE.parents[1]; sys.path.insert(0, str(HERE)); import pack
 from playwright.sync_api import sync_playwright
 
+def queue(): f = open('/tmp/stage.lock', 'w'); fcntl.flock(f, fcntl.LOCK_EX); return f   # one browser at a time on this machine, together with stage.py
 class Server:
     """a plain file server; parts=True: understands Range. sent: how many bytes went out for each file"""
     def __init__(s, root=ROOT, parts=True, pages=None):
@@ -37,7 +38,7 @@ class browser:
         for n in range(80, 99):
             if not os.path.exists(f'/tmp/.X{n}-lock'): break
         s.x = subprocess.Popen(['Xvfb', f':{n}', '-screen', '0', '1400x1000x24'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2); s.p = sync_playwright().start()
-        s.b = s.p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=False, env=dict(os.environ, DISPLAY=f':{n}', LIBGL_ALWAYS_SOFTWARE='1', GALLIUM_DRIVER='llvmpipe'), args=['--use-gl=angle', '--use-angle=gles', '--ozone-platform=x11', '--ignore-gpu-blocklist', '--mute-audio', '--disable-gpu-sandbox', '--no-sandbox', '--disable-gpu-watchdog', '--disable-background-networking'], timeout=60000)
+        s.b = s.p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=False, env=dict(os.environ, DISPLAY=f':{n}', LIBGL_ALWAYS_SOFTWARE='1', GALLIUM_DRIVER='llvmpipe'), args=['--use-gl=angle', '--use-angle=gles', '--ozone-platform=x11', '--ignore-gpu-blocklist', '--mute-audio', '--disable-gpu-sandbox', '--no-sandbox', '--disable-gpu-watchdog', '--disable-background-networking', '--enable-precise-memory-info'], timeout=60000)
         s.page = s.b.new_page(viewport=dict(width=s.size[0], height=s.size[1])); s.page.on('console', lambda m: print('   page:', m.text[:400])); s.page.on('pageerror', lambda e: print('   PAGE ERROR', str(e)[:900])); return s.page
     def __exit__(s, *k): s.b.close(); s.p.stop(); s.x.terminate(); s.x.wait()
 
@@ -61,7 +62,7 @@ def paper(J, names):
     return ok
 
 def main(names):
-    J = json.loads((ROOT / 'cryptids' / 'world' / 'pack.json').read_text()); names = names or list(J); good = paper(J, names); P = {n: pack.Packer(pack.JOBS[n], 20.) if False else None for n in names}; cur = [None, None]
+    J = json.loads((ROOT / 'cryptids' / 'world' / 'pack.json').read_text()); names = names or list(J); good = paper(J, names); cur = [None, None]
     def ref(path):
         _, _, name, k, lay = path.split('/'); k, lay = int(k), int(lay); j = J[name]
         if cur[0] != name: cur[0] = name; cur[1] = pack.Packer(pack.JOBS[name], 20.)
@@ -70,6 +71,7 @@ def main(names):
         def __contains__(s, p): return p == '/proof.html' or p.startswith('/ref/')
         def __getitem__(s, p): return PAGE() if p == '/proof.html' else ref(p)
         def __bool__(s): return True
+    line = queue()
     with browser(400, 300) as g:
         for parts, low in ((True, 0), (True, 1), (False, 1)):
             S = Server(parts=parts, pages=Pages()); g.goto(f'{S.at}/proof.html?low={low}'); print(f"\nserver {'knows' if parts else 'does not know'} parts of files, {'Quest 2' if low else 'Quest 3'}: packed pictures possible: {g.evaluate('ON()')[0]}")
@@ -85,7 +87,7 @@ def main(names):
 
 def street(out, site, query=''):
     """one picture of the finished page (block.html in a copy of the site) with this browser. It waits in line with stage.py"""
-    import base64, fcntl; lock = open('/tmp/stage.lock', 'w'); fcntl.flock(lock, fcntl.LOCK_EX); S = Server(root=site)
+    line = queue(); S = Server(root=site)
     with browser() as g:
         t = time.time(); g.goto(f'{S.at}/cryptids/block.html?{query}'); g.wait_for_function('/^Ready|could not|cannot/.test(document.getElementById("note").textContent)', timeout=900000, polling=500); print('   note:', g.evaluate('document.getElementById("note").textContent'), f'after {time.time() - t:.0f} s')
         r = g.evaluate("""() => { WD.hold = false; const t = performance.now(); WD.tick(t); WD.tick(t + 16); const u = document.getElementById('c').toDataURL('image/jpeg', .93); WD.hold = true; const m = WD.R.info; return [u, m.memory.textures, m.render.calls, m.render.triangles, WD.pack ? WD.pack.bytes : 0, WD.packed, WD.R.getContext().getError()]; }"""); pathlib.Path(out).write_bytes(base64.b64decode(r[0].split(',')[1])); print('wrote', out, dict(textures=r[1], draws=r[2], triangles=r[3], packed_bytes=r[4], packed=r[5], error=r[6]), 'sent', S.sent)

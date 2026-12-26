@@ -127,6 +127,9 @@ def srcjoints(D, root):
     J = np.array([RP[b] if b in RP else np.zeros(3) for b in B]); 
     for s in 'lr': J[ix['forearm_' + s]] = J[ix['lowerarm_' + s]]; J[ix['shoulder_' + s]] = J[ix['upperarm_' + s]]; J[ix['eye_' + s]] = J[ix['head']]
     A = np.zeros((NBN, 4)); A[:, 3] = 1; return fk(D, root, J, A)[1]
+def mirror(D, r):
+    """left and right change places"""
+    o = np.array([ix[b[:-2] + ('_r' if b.endswith('_l') else '_l')] if b.endswith(('_l', '_r')) else i for i, b in enumerate(B)]); q = D[:, o] * [1, -1, -1, 1]; return q, r * [-1, 1, 1]
 def loop(D, root, k):
     """the last k frames run into the first, so that the move can go round"""
     n = len(D) - k; t = (np.arange(k) + 1) / (k + 1); t = t * t * (3 - 2 * t); D2 = D[:n].copy(); r = root[:n].copy()
@@ -180,11 +183,17 @@ def make():
         c = D[:, ix['spine_03']].copy(); one = np.array([0, 0, 0, 1.]); n0, h0 = mul(inv(c), D[:, ix['neck_01']]), mul(inv(c), D[:, ix['head']]); n1 = slerp(np.broadcast_to(one, n0.shape), n0 * np.sign(n0[:, 3:] + 1e-9), k); h1 = slerp(np.broadcast_to(one, h0.shape), h0 * np.sign(h0[:, 3:] + 1e-9), k); D[:, ix['neck_01']] = mul(c, n1); D[:, ix['head']] = mul(c, h1); f = rot(D[:, ix['head']], Z).mean(0); y = np.degrees(np.arctan2(f[0], f[2])); bend(D, 'neck_01', Y, -y * .4); bend(D, 'head', Y, -y * .6); D[:, ix['eye_l']] = D[:, ix['eye_r']] = D[:, ix['head']]; return level(D, -2)
     for g in ('walk', 'walk2', 'walk3', 'walk4', 'jog', 'jog2', 'run'): level(M[g]['D'], -4)
     D, r, e = still('113_21', .5, 11.3, 7, 10.5); add('stand', calm(D, .22), r, e, 'loop')
+    D3, r3 = mirror(M['stand']['D'], M['stand']['root']); add('stand3', np.concatenate([D3[90:], D3[1:91]]), np.concatenate([r3[90:], r3[1:91]]), M['stand']['end'], 'loop')
     D, r, e = still('111_28', 2.55, 8.4, 4.7, 5.4, blend=8); add('stand2', calm(D, .5), r, e, 'loop')
     D, r, e = still('113_21', .5, 11.3, 7, 10.5); calm(D, .15); n = len(D); t = np.arange(n) / (n - 1); K = [0, .05, .20, .27, .33, .47, .55, .63, .78, .88, 1]; yw = np.interp(t, K, [0, 40, 46, 16, -34, -58, -52, -8, 14, 0, 0]); ease = lambda y: np.convolve(np.r_[np.repeat(y[:1], 9), y, np.repeat(y[-1:], 9)], np.hanning(21)[1:-1] / np.hanning(21).sum(), 'valid'); yw = ease(yw); up = ease(np.interp(t, K, [0, -3, 5, -6, 1, -9, 4, -3, -10, 0, 0]))
     for b, k in (('spine_02', .12), ('spine_03', .14), ('neck_01', .30), ('head', .44)): bend(D, b, Y, yw * k)
     bend(D, 'head', X, up); add('look', D, r, e, 'loop')
-    D, r, e = still('19_08', 1.5, 16.5, 9, 14); add('talk', calm(D, .6), r, e, 'loop')
+    D, r, e = still('19_08', 1.5, 16.5, 9, 14); calm(D, .6); S0 = M['stand']['D'][:1]
+    for s in 'lr':   # the man in the recording waves his arms wide; most people do less
+        for b in ('clavicle_', 'shoulder_', 'upperarm_', 'lowerarm_', 'forearm_', 'hand_'): u = ix['spine_03']; a, z = mul(inv(D[:, u]), D[:, ix[b + s]]), mul(inv(S0[:, u]), S0[:, ix[b + s]]); a = a * np.sign((a * z).sum(1, keepdims=True)); D[:, ix[b + s] ] = mul(D[:, u], slerp(np.broadcast_to(z, a.shape), a, .66 if b != 'hand_' else .72))
+        for i in under('hand_' + s)[1:]: D[:, i] = D[:, ix['hand_' + s]]
+        curl(D, s, 20); twist(D, s)
+    add('talk', D, r, e, 'loop')
     D, r, e = still('18_08', .5, 10., 6, 9); add('listen', calm(D, .7), r, e, 'loop')
     # fright: hands come up to the chest (recorded), the face goes up to the sky and the body leans away
     D, r, e = rc.turns('79_73', 1.2, 5.6, FPS); D, r = D[::1], r[::1]; n = len(D); t = np.arange(n) / FPS * 2.1; keep = t < 1.9; idx = np.minimum((np.arange(n)[keep]), n - 1); g = np.arange(0, 1.75, 1 / FPS) * 2.0 * FPS; g = np.concatenate([g, g[-1] + np.arange(1, 50) * .55]); g = g[g < n - 1]; a = np.floor(g).astype(int); D = slerp(D[a], D[a + 1], (g - a)[:, None, None]); r = r[a]; n = len(D); fw = rot(D[:4, ix['spine_02']], Z).mean(0); q = axis(Y, -np.arctan2(fw[0], fw[2])); D = mul(q, D); r = rot(q, r); r = r - [r[0, 0], 0, r[0, 2]]; calm(D, .25); t = np.arange(n) / FPS; on = np.clip(t / .42, 0, 1); on = on * on * (3 - 2 * on); tr = np.sin(t * 41) * .5 + np.sin(t * 57 + 1) * .5

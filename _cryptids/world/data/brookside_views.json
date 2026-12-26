@@ -29,40 +29,36 @@
  "views": [
   {
    "photo": "506127170523664",
-   "east": -120.79,
-   "north": 66.66,
+   "east": -121.32,
+   "north": 66.7,
    "up": 1.14,
    "height": 1.37,
-   "heading": 91.13,
-   "pitch": 19.08,
-   "roll": 0.41,
+   "heading": 91.58,
+   "pitch": 18.75,
+   "roll": -0.96,
    "fov": 89.3,
    "name": "A16",
    "shows": "west leg, looking east at the bend: flagpole in its round bed at the right, yellow arrow sign, twin mailboxes",
    "fit": {
-    "marks_px": 0.7,
-    "marks": 7,
-    "corners_px": 0.0,
-    "corners": 2
+    "corners_px": 2.5,
+    "corners": 6
    }
   },
   {
    "photo": "139768831471236",
-   "east": -93.96,
-   "north": 66.21,
-   "up": 0.95,
-   "height": 1.2,
-   "heading": 92.3,
-   "pitch": 18.76,
-   "roll": -0.38,
+   "east": -93.74,
+   "north": 66.16,
+   "up": 1.19,
+   "height": 1.44,
+   "heading": 92.12,
+   "pitch": 18.8,
+   "roll": -0.92,
    "fov": 89.3,
    "name": "A18",
    "shows": "into the bend: black and white guard posts on the inside, separate garage with cars at the left, big silver maple and blue spruces",
    "fit": {
-    "marks_px": 0.4,
-    "marks": 1,
-    "corners_px": 2.0,
-    "corners": 4
+    "corners_px": 3.5,
+    "corners": 6
    }
   },
   {
@@ -248,62 +244,62 @@
   {
    "name": "A13",
    "photo": "784333462254836",
-   "east": -159.07,
-   "north": 64.97,
-   "up": 1.07,
-   "heading": 91.63,
-   "pitch": 18.74,
-   "roll": 0.65
+   "east": -157.21,
+   "north": 64.37,
+   "up": 1.11,
+   "heading": 91.59,
+   "pitch": 18.66,
+   "roll": -0.28
   },
   {
    "name": "A14",
    "photo": "852425292039836",
-   "east": -146.4,
-   "north": 64.93,
-   "up": 1.28,
-   "heading": 91.59,
-   "pitch": 18.82,
-   "roll": 1.25
+   "east": -144.84,
+   "north": 64.35,
+   "up": 1.02,
+   "heading": 91.19,
+   "pitch": 19.16,
+   "roll": -0.71
   },
   {
    "name": "A15",
    "photo": "211317183931808",
-   "east": -133.56,
-   "north": 65.75,
-   "up": 1.22,
-   "heading": 90.81,
-   "pitch": 19.3,
-   "roll": 0.08
+   "east": -132.94,
+   "north": 65.68,
+   "up": 1.14,
+   "heading": 90.84,
+   "pitch": 19.34,
+   "roll": -1.61
   },
   {
    "name": "A16",
    "photo": "506127170523664",
-   "east": -120.79,
-   "north": 66.66,
+   "east": -121.32,
+   "north": 66.7,
    "up": 1.14,
-   "heading": 91.13,
-   "pitch": 19.08,
-   "roll": 0.41
+   "heading": 91.58,
+   "pitch": 18.75,
+   "roll": -0.96
   },
   {
    "name": "A17",
    "photo": "1114118525746435",
-   "east": -107.65,
-   "north": 66.79,
-   "up": 1.2,
-   "heading": 92.05,
-   "pitch": 18.66,
-   "roll": 0.35
+   "east": -106.88,
+   "north": 66.78,
+   "up": 1.16,
+   "heading": 91.23,
+   "pitch": 18.91,
+   "roll": -0.82
   },
   {
    "name": "A18",
    "photo": "139768831471236",
-   "east": -93.96,
-   "north": 66.21,
-   "up": 0.95,
-   "heading": 92.3,
-   "pitch": 18.76,
-   "roll": -0.38
+   "east": -93.74,
+   "north": 66.16,
+   "up": 1.19,
+   "heading": 92.12,
+   "pitch": 18.8,
+   "roll": -0.92
   },
   {
    "name": "A19",

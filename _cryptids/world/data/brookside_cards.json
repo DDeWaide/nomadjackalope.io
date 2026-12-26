@@ -5,10 +5,12 @@
   "units": "meters; east and north from the middle of the block; colors are the material in neutral daylight",
   "seen": "3 clear view of the front, 2 a good part, 1 a glimpse, 0 no photo shows it (then everything is a guess that fits the neighbors)",
   "at": "0..1 from left to right as seen from outside, standing in front of that wall, over the whole length of that side of the outline",
+  "short_names": "four digits like 4545 in the texts are the last four digits of the id, not house numbers",
   "left_right": "the side at the left or right hand of somebody who stands in front and looks at the front",
   "sill": "height above the GROUND at that wall. floor = guessed height of the ground floor above the ground, so sill - floor is the height above the floor inside",
   "e_n": "e, n beside a window, door or garage: where its middle stands on the ground",
-  "accuracy": "measured on walls rectified with calibrated cameras: windows and doors of houses with seen 3 about 0.2 m in size, 0.4 m in place, heights 0.2 m; seen 2 about twice that. Entries with a note that says guess were not seen.",
+  "zero": "height, in the zero of houses.txt and ground.txt, of the ground line before the wall from which the sills were measured. The ground grid agrees within about 0.1 m at 3735, 3906 and 4605 and is about half a meter too low at 4545.",
+  "accuracy": "The openings were drawn back into the photos and fall on the real ones. Measured on walls rectified with calibrated cameras: windows and doors of houses with seen 3 about 0.2 m in size, 0.4 m in place, heights 0.2 m; seen 2 about twice that. Entries with a note that says guess were not seen.",
   "things": "things, road, trees and lawns of the street are at the end of this file; camera spots in brookside_views.json"
  },
  "houses": [
@@ -63,14 +65,14 @@
    "windows": [],
    "garage": {
     "doors": 2,
-    "w": 2.3,
-    "h": 2.3,
+    "w": 2.45,
+    "h": 2.2,
     "color": "#ECEAE4",
     "windows": false,
-    "note": "centers at 2.7 and 5.55 m",
-    "at": 0.52,
+    "note": "centers at 2.6 and 5.7 m from the left corner",
+    "at": 0.526,
     "wall": "front",
-    "e": -47.2,
+    "e": -47.1,
     "n": 93.8
    },
    "porch": null,
@@ -88,8 +90,10 @@
     -47.2,
     97.6
    ],
-   "floor": 0.1,
-   "eave": 2.4,
+   "floor": 0.05,
+   "zero": -0.13,
+   "eave": 2.1,
+   "ridge": 3.6,
    "shed": true
   },
   {
@@ -168,72 +172,65 @@
    "trim": "#4A3F38",
    "roof": "#7A6456",
    "door": {
+    "w": 0.9,
+    "h": 1.95,
     "color": "#EDEDEA",
     "kind": "storm",
     "storm": true,
-    "at": 0.494,
+    "at": 0.588,
     "wall": "front",
-    "e": -68.3,
-    "n": 99.0
+    "e": -68.4,
+    "n": 97.8
    },
    "windows": [
     {
      "wall": "front",
-     "at": 0.046,
-     "sill": 2.0,
+     "at": 0.182,
+     "sill": 1.85,
      "w": 0.9,
-     "h": 0.45,
+     "h": 0.38,
      "kind": "slider",
-     "e": -68.2,
-     "n": 104.9,
-     "grid": false,
-     "shutters": null
-    },
-    {
-     "wall": "front",
-     "at": 0.319,
-     "sill": 2.0,
-     "w": 0.8,
-     "h": 0.45,
-     "kind": "slider",
+     "note": "small, right under the eaves",
      "e": -68.3,
-     "n": 101.3,
+     "n": 103.1,
      "grid": false,
      "shutters": null
     },
     {
      "wall": "front",
-     "at": 0.615,
-     "sill": 0.95,
-     "w": 1.0,
-     "h": 1.3,
-     "kind": "casement",
-     "e": -68.4,
-     "n": 97.4,
+     "at": 0.41,
+     "sill": 1.85,
+     "w": 1.1,
+     "h": 0.38,
+     "kind": "slider",
+     "note": "small, right under the eaves",
+     "e": -68.3,
+     "n": 100.1,
      "grid": false,
      "shutters": null
     },
     {
      "wall": "front",
-     "at": 0.729,
-     "sill": 0.95,
-     "w": 0.8,
-     "h": 1.3,
+     "at": 0.771,
+     "sill": 1.2,
+     "w": 2.3,
+     "h": 1.1,
      "kind": "casement",
+     "note": "three dark-framed ones side by side",
      "e": -68.4,
-     "n": 95.9,
+     "n": 95.4,
      "grid": false,
      "shutters": null
     },
     {
      "wall": "right",
-     "at": 0.436,
-     "sill": 1.15,
-     "w": 5.0,
-     "h": 1.25,
+     "at": 0.458,
+     "sill": 1.2,
+     "w": 5.6,
+     "h": 1.3,
      "kind": "casement",
      "note": "a ribbon of about six dark-framed ones",
-     "e": -64.5,
+     "e": -64.3,
      "n": 92.3,
      "grid": false,
      "shutters": null
@@ -256,8 +253,9 @@
     -63.7,
     98.9
    ],
-   "floor": 0.35,
-   "eave": 2.8
+   "floor": 0.45,
+   "zero": -0.35,
+   "eave": 2.6
   },
   {
    "id": "1040733736",
@@ -291,14 +289,14 @@
    "windows": [
     {
      "wall": "front",
-     "at": 0.057,
+     "at": 0.059,
      "sill": 4.0,
      "w": 1.9,
-     "h": 1.7,
+     "h": 1.4,
      "kind": "casement",
-     "note": "under a small gable of its own",
+     "note": "under a small gable of its own, reaches .3 m higher than the others",
      "e": -70.8,
-     "n": -112.2,
+     "n": -112.1,
      "grid": false,
      "shutters": null
     },
@@ -354,14 +352,14 @@
    ],
    "garage": {
     "doors": 1,
-    "w": 4.9,
-    "h": 2.1,
+    "w": 4.95,
+    "h": 2.05,
     "color": "#D9D3C6",
     "windows": false,
-    "at": 0.825,
+    "at": 0.832,
     "wall": "front",
     "e": -68.8,
-    "n": -95.3
+    "n": -95.1
    },
    "porch": "deep porch under the long low front roof, about 8.5 m wide, brick pillars with ivy, low stone planter in front",
    "chimney": "left: very wide boxed chase in the brown siding on the end wall, metal cap; a second one on the ridge",
@@ -384,6 +382,7 @@
     -100.6
    ],
    "floor": 0.5,
+   "zero": 5.65,
    "eave": 2.8,
    "eave2": 5.5,
    "ridge": 7.0,
@@ -554,25 +553,26 @@
    "id": "1040733843",
    "seen": 2,
    "photos": [
+    "303566334644398",
     "967055994047352",
     "310663257174304",
     "1886190111569290"
    ],
    "front": 91.1,
    "stories": 1,
-   "wall": "stucco",
+   "wall": "lap",
    "wall2": {
-    "kind": "lap",
-    "where": "gable ends and back",
-    "color": "#8C7A6A"
+    "kind": "stucco",
+    "where": "smooth cream panels on the left half of the front",
+    "color": "#CFC6B4"
    },
-   "paint": "#CFC6B4",
+   "paint": "#BDB3A2",
    "trim": "#4E4035",
-   "roof": "#7A6A5E",
+   "roof": "#7A7068",
    "door": {
     "color": "#5A4334",
     "kind": "panel",
-    "at": 0.45,
+    "at": 0.5,
     "wall": "front",
     "note": "guess"
    },
@@ -590,19 +590,21 @@
    "chimney": null,
    "steps": 0,
    "extras": [
-    "cream panels with dark boards like the house to its right",
-    "low broad hip roof",
+    "low hip roof with wide eaves, gray-brown",
+    "right wall of wide gray-beige boards without big windows",
+    "cream front with dark trim",
     "seen from the north it hides behind the purple crabapple and the spruce of its neighbor",
-    "weeping birch, small shed, basketball hoop and a soccer goal on the lawn to the left"
+    "weeping birch, small shed, basketball hoop and a soccer goal on the lawn to the left",
+    "row of dark spruces behind"
    ],
-   "sure": 0.45,
-   "note": "Low, broad house with cream panels and dark boards, nearly hidden behind a purple tree and a spruce.",
+   "sure": 0.5,
+   "note": "Low, broad house with a gray-brown hip roof, gray-beige boards on the side and cream panels in front, half hidden behind trees.",
    "mid": [
     -76.2,
     -133.6
    ],
    "floor": 0.4,
-   "eave": 2.4,
+   "eave": 2.6,
    "roofkind": "hip"
   },
   {
@@ -678,6 +680,7 @@
     -105.4
    ],
    "floor": 0.7,
+   "zero": 4.76,
    "eave": 2.9
   },
   {
@@ -725,33 +728,33 @@
     "color": "#EEF0F0",
     "kind": "storm",
     "storm": true,
-    "at": 0.591,
+    "at": 0.649,
     "wall": "front",
     "e": -70.1,
-    "n": -70.5
+    "n": -69.4
    },
    "windows": [
     {
      "wall": "front",
-     "at": 0.411,
-     "sill": 0.9,
-     "w": 2.0,
+     "at": 0.459,
+     "sill": 0.95,
+     "w": 2.2,
      "h": 1.65,
      "kind": "casement",
-     "note": "three narrow ones side by side",
+     "note": "three narrow ones side by side, lower part hidden by the hedge",
      "e": -70.2,
-     "n": -73.9,
+     "n": -73.0,
      "grid": false,
      "shutters": null
     },
     {
      "wall": "right",
-     "at": 0.729,
+     "at": 0.737,
      "sill": 1.55,
-     "w": 1.3,
-     "h": 1.1,
+     "w": 1.35,
+     "h": 1.05,
      "kind": "slider",
-     "e": -77.0,
+     "e": -77.1,
      "n": -62.7,
      "grid": false,
      "shutters": null
@@ -759,15 +762,15 @@
    ],
    "garage": {
     "doors": 1,
-    "w": 4.7,
-    "h": 2.2,
+    "w": 4.3,
+    "h": 2.1,
     "color": "#DAD6CC",
     "windows": true,
     "note": "top row of 8 small lights with round tops; dark lamp bar above the door; louver vent with a round top in the gable, gable peak 5.75 m",
-    "at": 0.222,
+    "at": 0.257,
     "wall": "front",
     "e": -68.5,
-    "n": -77.5
+    "n": -76.9
    },
    "porch": "recess under the front roof slope with white posts, about 1.6 m deep, clipped hedge in front",
    "chimney": "middle of the front roof slope: tall boxed chase in the same blue siding, metal cap",
@@ -785,7 +788,8 @@
     -75.1,
     -72.8
    ],
-   "floor": 0.45,
+   "floor": 0.4,
+   "zero": 4.33,
    "eave": 2.9,
    "eave2": 5.8,
    "ridge": 7.4,
@@ -906,7 +910,7 @@
     {
      "wall": "front",
      "at": 0.781,
-     "sill": 4.7,
+     "sill": 4.85,
      "w": 0.9,
      "h": 1.5,
      "kind": "double-hung",
@@ -919,9 +923,9 @@
     {
      "wall": "front",
      "at": 0.597,
-     "sill": 1.4,
+     "sill": 1.9,
      "w": 1.75,
-     "h": 1.75,
+     "h": 1.8,
      "kind": "bay",
      "note": "bay one story high from 2.25 to 4.0 m, three tall windows with a small light above each",
      "e": 136.7,
@@ -948,7 +952,8 @@
     141.0,
     -96.0
    ],
-   "floor": 0.9,
+   "floor": 0.95,
+   "zero": 1.64,
    "eave": 6.4,
    "ridge": 8.8,
    "roofkind": "gable",
@@ -1053,6 +1058,7 @@
     -90.9
    ],
    "floor": 0.1,
+   "zero": 4.38,
    "eave": 2.6,
    "shed": true
   },
@@ -1077,7 +1083,7 @@
    "door": {
     "color": "#EDE8DC",
     "kind": "storm",
-    "at": 0.42,
+    "at": 0.62,
     "wall": "front",
     "note": "guess"
    },
@@ -1085,18 +1091,19 @@
    "garage": {
     "doors": 1,
     "w": 4.88,
-    "at": 0.2,
+    "h": 2.13,
+    "at": 0.29,
     "wall": "front",
-    "color": "#E0D6C6",
+    "color": "#8A4B3E",
     "windows": false,
-    "note": "guess, the concrete drive ends there"
+    "note": "a red-brown surface 3.8 m wide or more stands at the end of the concrete drive, from north -48.3 to -44.5: most likely the garage door, perhaps brick"
    },
    "porch": null,
    "chimney": null,
    "steps": 0,
    "extras": [
     "dark brown barge boards and corner boards",
-    "lantern on the left wall",
+    "lantern on the left wall, long low gable of tan boards with a very dark barge board",
     "black yard lamp near the left front corner",
     "big maples, tall pines across the road"
    ],
@@ -1107,7 +1114,8 @@
     -43.3
    ],
    "floor": 0.45,
-   "eave": 2.7
+   "eave": 2.7,
+   "zero": 3.7
   },
   {
    "id": "1040734322",
@@ -1373,6 +1381,7 @@
     24.6
    ],
    "floor": 0.45,
+   "zero": 1.66,
    "eave": 2.75,
    "eave2": 5.6
   },
@@ -1396,8 +1405,8 @@
     "color": "#F5F3EC",
     "kind": "glass",
     "w": 0.9,
-    "h": 2.0,
-    "sill": 0,
+    "h": 1.95,
+    "sill": 0.2,
     "side": "dark sidelight .3 m wide on each side",
     "at": 0.429,
     "wall": "front",
@@ -1408,9 +1417,9 @@
     {
      "wall": "front",
      "at": 0.19,
-     "sill": 0.1,
+     "sill": 0.25,
      "w": 1.7,
-     "h": 0.9,
+     "h": 1.05,
      "kind": "slider",
      "note": "lower level, just above the grass, under the overhang",
      "e": -20.9,
@@ -1421,7 +1430,7 @@
     {
      "wall": "front",
      "at": 0.432,
-     "sill": 3.0,
+     "sill": 3.1,
      "w": 0.62,
      "h": 0.62,
      "kind": "octagon",
@@ -1434,9 +1443,9 @@
     {
      "wall": "left",
      "at": 0.845,
-     "sill": 0.95,
+     "sill": 1.05,
      "w": 1.3,
-     "h": 1.05,
+     "h": 1.1,
      "kind": "slider",
      "e": -23.1,
      "n": 56.8,
@@ -1446,7 +1455,7 @@
     {
      "wall": "front",
      "at": 0.568,
-     "sill": 1.34,
+     "sill": 1.37,
      "w": 0.62,
      "h": 0.62,
      "kind": "octagon",
@@ -1459,7 +1468,7 @@
     {
      "wall": "front",
      "at": 0.173,
-     "sill": 1.95,
+     "sill": 2.1,
      "w": 1.9,
      "h": 1.15,
      "kind": "slider",
@@ -1502,7 +1511,8 @@
     -18.3,
     58.1
    ],
-   "floor": 0.1,
+   "floor": 0.2,
+   "zero": 1.8,
    "eave": 3.8
   },
   {
@@ -1559,15 +1569,15 @@
     },
     {
      "wall": "front",
-     "at": 0.514,
+     "at": 0.617,
      "sill": 5.3,
      "w": 2.2,
-     "h": 1.35,
+     "h": 1.45,
      "kind": "casement",
      "grid": true,
-     "note": "three in the dormer",
-     "e": 138.2,
-     "n": -33.5,
+     "note": "three in the dormer, whose front stands 2.85 m behind the front wall",
+     "e": 137.7,
+     "n": -30.6,
      "shutters": null
     },
     {
@@ -1577,7 +1587,7 @@
      "w": 0.95,
      "h": 1.4,
      "kind": "double-hung",
-     "note": "guess",
+     "note": "half behind a tree trunk",
      "e": 129.8,
      "n": -26.6,
      "grid": false,
@@ -1585,8 +1595,8 @@
     }
    ],
    "garage": null,
-   "porch": "full-width porch cut into the house under the front roof slope, square white posts, dark railing, wooden steps",
-   "chimney": null,
+   "porch": "full-width porch cut into the house under the front roof slope, square white posts, dark brown wooden railing and steps at the right end",
+   "chimney": "small, brick, on the ridge",
    "steps": 4,
    "extras": [
     "wide gable dormer in the middle of the front roof slope",
@@ -1605,6 +1615,7 @@
     -27.3
    ],
    "floor": 0.8,
+   "zero": -0.32,
    "eave": 3.5,
    "ridge": 8.0,
    "roofkind": "gable"
@@ -1707,6 +1718,7 @@
     -92.9
    ],
    "floor": 0.9,
+   "zero": 5.0,
    "eave": 3.6
   },
   {
@@ -1964,6 +1976,7 @@
  ],
  "near": [
   {
+   "id": "school",
    "name": "red brick school across Janesville Road",
    "seen": 3,
    "photos": [
@@ -1976,51 +1989,118 @@
     "270661678130862",
     "870453853683251"
    ],
-   "east": -5.3,
-   "north": -185.1,
+   "line": "school 9.7 9.6 0.557 | -14.6 -183.8, -8.2 -194.0, 4.0 -186.4, -2.4 -176.2 | -102.36 -154.31 14.37 12.04 3 5.2 9.0 0 0.2",
    "front": 328,
-   "corners_front": {
-    "right": [
-     -14.6,
-     -183.8
-    ],
-    "left": [
-     -2.4,
-     -176.2
-    ]
-   },
-   "corners_back": {
-    "right": [
-     -8.2,
-     -194.0
-    ],
-    "left": [
-     4.0,
-     -186.4
-    ]
-   },
-   "ground": 9.7,
    "stories": 1,
    "wall": "brick",
+   "wall2": null,
    "paint": "#98674A",
    "trim": "#C9C2AE",
    "roof": "#8C8475",
-   "roofkind": "hip, nearly a pyramid, short ridge 2.5 m",
+   "roofkind": "hip",
+   "floor": 1.1,
+   "zero": 9.7,
    "eave": 5.2,
-   "ridge": 9,
-   "entrance": "middle part 4.6 m wide stands out 1 to 1.5 m, round-arched doorway 2.5 m wide with its top at 3.9 m, fanlight, brown double door, keystone, lantern, two diamond stones, stone tablet with the word SCHOOL (2 x 0.8 m) between 4.4 and 5.4 m",
-   "windows": "three tall ones on each side of the entrance, 0.85 m wide, from 2.1 to 4.4 m; the upper third is a faded salmon-red panel (#B97561), below it a sash with two panes; limestone sills; small basement windows with red panels below",
+   "ridge": 9.0,
+   "door": {
+    "color": "#4A3426",
+    "kind": "panel, two leaves under a half-round fanlight",
+    "at": 0.5,
+    "wall": "front",
+    "w": 2.5,
+    "h": 2.8,
+    "note": "round arch, its top at 3.9 m, light keystone, lantern above"
+   },
+   "windows": [
+    {
+     "wall": "front",
+     "at": 0.06,
+     "sill": 2.1,
+     "w": 0.85,
+     "h": 2.3,
+     "kind": "double-hung",
+     "grid": false,
+     "shutters": null,
+     "note": "upper third is a faded salmon-red panel (#B97561), limestone sill; small basement window with a red panel right below"
+    },
+    {
+     "wall": "front",
+     "at": 0.155,
+     "sill": 2.1,
+     "w": 0.85,
+     "h": 2.3,
+     "kind": "double-hung",
+     "grid": false,
+     "shutters": null,
+     "note": "upper third is a faded salmon-red panel (#B97561), limestone sill; small basement window with a red panel right below"
+    },
+    {
+     "wall": "front",
+     "at": 0.25,
+     "sill": 2.1,
+     "w": 0.85,
+     "h": 2.3,
+     "kind": "double-hung",
+     "grid": false,
+     "shutters": null,
+     "note": "upper third is a faded salmon-red panel (#B97561), limestone sill; small basement window with a red panel right below"
+    },
+    {
+     "wall": "front",
+     "at": 0.75,
+     "sill": 2.1,
+     "w": 0.85,
+     "h": 2.3,
+     "kind": "double-hung",
+     "grid": false,
+     "shutters": null,
+     "note": "upper third is a faded salmon-red panel (#B97561), limestone sill; small basement window with a red panel right below"
+    },
+    {
+     "wall": "front",
+     "at": 0.845,
+     "sill": 2.1,
+     "w": 0.85,
+     "h": 2.3,
+     "kind": "double-hung",
+     "grid": false,
+     "shutters": null,
+     "note": "upper third is a faded salmon-red panel (#B97561), limestone sill; small basement window with a red panel right below"
+    },
+    {
+     "wall": "front",
+     "at": 0.94,
+     "sill": 2.1,
+     "w": 0.85,
+     "h": 2.3,
+     "kind": "double-hung",
+     "grid": false,
+     "shutters": null,
+     "note": "upper third is a faded salmon-red panel (#B97561), limestone sill; small basement window with a red panel right below"
+    }
+   ],
+   "garage": null,
+   "porch": null,
+   "chimney": null,
+   "steps": 4,
    "extras": [
+    "middle part 4.6 m wide stands out 1 to 1.5 m and carries the arched doorway",
+    "stone tablet with the word SCHOOL, 2 x 0.8 m, between 4.4 and 5.4 m, two diamond stones beside it",
+    "roof nearly a pyramid, short ridge of 2.5 m",
     "raised basement",
     "chain-link fence along the front",
     "message board on two posts",
     "two arborvitae at the left",
-    "long flat tan annex with a dark brown fascia to the left",
+    "long flat tan annex with a dark brown fascia to the left, about 35 m long and 3.5 m high",
     "low flat red-brick wing to the right",
     "flagpole of about 8 m without a flag at (-17, -177.5)"
    ],
+   "mid": [
+    -5.3,
+    -185.1
+   ],
    "sure": 0.8,
-   "note": "The building that closes the view down Brookside Drive. It is neither in houses.txt nor on the map today, so it was probably torn down after 2020; Woodland Place runs there now. left and right are as seen from the front."
+   "note": "The building that closes the view down Brookside Drive: small, square, red-brown brick on a raised basement, arched door in the middle, three tall windows on each side. It is neither in houses.txt nor on the map today, so it was probably torn down after 2020; Woodland Place runs there now. line = the same format as houses.txt (depth of 12 m is a guess)."
   },
   {
    "name": "white cape at Janesville Road",
@@ -2135,7 +2215,7 @@
    "north": 41.3,
    "sure": 0.9,
    "h": 10.5,
-   "note": "leaning gray wood with a gray transformer can, thick bundle of wires"
+   "note": "leaning gray wood, one insulator on top and no crossarm, rust-orange transformer can 2.3 m below the top, thick low cables with black splice cases at half height"
   },
   {
    "kind": "utility pole",
@@ -2143,7 +2223,7 @@
    "north": 11.6,
    "sure": 0.9,
    "h": 10.5,
-   "note": "three yellow plastic guards on guy wires at its foot"
+   "note": "leans to the south, short crossarm, three bright yellow plastic guards on guy wires at its foot, a knot of cables; four wires cross the road from here to the pole on the west side"
   },
   {
    "kind": "utility pole",
@@ -2159,7 +2239,7 @@
    "north": -53.3,
    "sure": 0.9,
    "h": 11,
-   "note": "double crossarm; green utility box at its foot"
+   "note": "two crossarms one above the other: the overhead line ends here and goes on underground through the green box at its foot"
   },
   {
    "kind": "utility box",
@@ -2174,23 +2254,30 @@
    "north": 9.2,
    "sure": 0.8,
    "h": 10,
-   "note": "on the west side, carries wires across the road to the houses"
+   "note": "the only one on the west side, gray, stands alone on the lawn before the dark trees"
+  },
+  {
+   "kind": "guy wire guards",
+   "east": -56,
+   "north": 12.5,
+   "sure": 0.7,
+   "note": "two, faded yellow, belong to the pole on the west side"
   },
   {
    "kind": "utility pole",
-   "east": -150,
-   "north": 58.3,
-   "sure": 0.5,
+   "east": -148.5,
+   "north": 57.8,
+   "sure": 0.7,
    "h": 10,
-   "note": "west leg, south side"
+   "note": "west leg, south side, leans to the road, small yellow tag"
   },
   {
    "kind": "utility pole",
-   "east": -37.5,
+   "east": -37,
    "north": 82,
-   "sure": 0.4,
+   "sure": 0.7,
    "h": 10,
-   "note": "behind the bend"
+   "note": "straight north of the bend, leans"
   },
   {
    "kind": "street lamp",
@@ -2250,8 +2337,8 @@
   },
   {
    "kind": "sign",
-   "east": -105.8,
-   "north": 63.7,
+   "east": -105.7,
+   "north": 63.4,
    "sure": 0.9,
    "faces": 270,
    "shape": "diamond, right turn",
@@ -2259,8 +2346,8 @@
   },
   {
    "kind": "sign",
-   "east": -99.2,
-   "north": 79.2,
+   "east": -102,
+   "north": 77,
    "sure": 0.8,
    "faces": 180,
    "shape": "street names",
@@ -2268,8 +2355,8 @@
   },
   {
    "kind": "sign",
-   "east": -94.5,
-   "north": 80.1,
+   "east": -98.5,
+   "north": 77.5,
    "sure": 0.8,
    "faces": 0,
    "shape": "stop",
@@ -2416,8 +2503,8 @@
   },
   {
    "kind": "mailbox",
-   "east": -100.2,
-   "north": 64.0,
+   "east": -98.8,
+   "north": 63.9,
    "sure": 0.9,
    "note": "three metal boxes side by side on a board, blue, dark red-brown and dark gray, on a perforated steel post; green newspaper tube on a second steel post .9 m away"
   },
@@ -2480,35 +2567,35 @@
   {
    "kind": "guard post",
    "east": -78.9,
-   "north": 63.2,
+   "north": 62.8,
    "sure": 0.85,
    "h": 1.35
   },
   {
    "kind": "guard post",
    "east": -74.8,
-   "north": 62.5,
+   "north": 62.7,
    "sure": 0.85,
    "h": 1.35
   },
   {
    "kind": "guard post",
    "east": -70.7,
+   "north": 62.4,
+   "sure": 0.85,
+   "h": 1.35
+  },
+  {
+   "kind": "guard post",
+   "east": -67.3,
    "north": 62.2,
    "sure": 0.85,
    "h": 1.35
   },
   {
    "kind": "guard post",
-   "east": -67.4,
-   "north": 62.0,
-   "sure": 0.85,
-   "h": 1.35
-  },
-  {
-   "kind": "guard post",
-   "east": -64.1,
-   "north": 61.1,
+   "east": -64.0,
+   "north": 61.2,
    "sure": 0.85,
    "h": 1.35
   },
@@ -2557,11 +2644,11 @@
   },
   {
    "kind": "flagpole",
-   "east": -105.8,
+   "east": -106.2,
    "north": 57.0,
    "sure": 0.9,
-   "h": 8,
-   "note": "white pole in a round bed of brown mulch, US flag and a dark blue flag below it"
+   "h": 5.5,
+   "note": "slim pole on a small mound with brown mulch and low plants, US flag and a dark blue flag below it"
   },
   {
    "kind": "hut",
@@ -2674,7 +2761,14 @@
    "east": -30.1,
    "north": 52.4,
    "sure": 0.8,
-   "note": "dark pole, at the drive of 4545"
+   "note": "dark pole and board, at the drive of 4545"
+  },
+  {
+   "kind": "garden chairs",
+   "east": -19.5,
+   "north": 66.5,
+   "sure": 0.7,
+   "note": "two blue and one orange, on the lawn at the left end of 4545"
   },
   {
    "kind": "basketball hoop",
@@ -2989,10 +3083,54 @@
    "note": "red-brown brick pavers (#8F6A5C) with white concrete borders cross the lanes at the junction, about 2.5 m wide, one across Brookside Drive and one on each side across Janesville Road"
   }
  ],
+ "wires": {
+  "note": "poles by their east, north",
+  "lines": [
+   {
+    "kind": "main line, one thin wire on top, two or three thick cables at 5.5 to 6.5 m",
+    "along": [
+     [
+      -37,
+      82
+     ],
+     [
+      -38.7,
+      41.3
+     ],
+     [
+      -39.5,
+      11.6
+     ],
+     [
+      -37.9,
+      -28.6
+     ],
+     [
+      -37.7,
+      -53.3
+     ]
+    ]
+   },
+   {
+    "kind": "four wires over the road",
+    "along": [
+     [
+      -39.5,
+      11.6
+     ],
+     [
+      -62.1,
+      9.2
+     ]
+    ]
+   }
+  ]
+ },
  "road": {
   "Brookside Drive": {
    "color": "#9C9890",
-   "half_width": 3.6,
+   "half_width": 3.5,
+   "width_note": "asphalt 7.0 m wide from edge to edge, measured at north 16 and -62 (3.2 m from the middle to the south edge on the west leg); white edge lines .3 m inside the edge",
    "surface": "old asphalt bleached to pale warm gray, black crack-seal lines like snakes, a few darker patches at the drives",
    "center": "double yellow line, worn to mustard #B8913F; on the west leg one of the two is dashed",
    "edge": "white edge lines only south of about north -38, broken at the drives on the west side; none in the bend and on the west leg",

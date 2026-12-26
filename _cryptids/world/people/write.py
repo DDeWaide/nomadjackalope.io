@@ -35,8 +35,8 @@ def cachewise(F, n, size=20):
                 i += 1
         f = best
     return F[out]
-def pack(SS, moves=None):
-    blob = bytearray(); J = dict(bones=B, parents=[], groups=[g[0] for g in GROUP], box=BOX, mid=[0, 1.05, 0], people=[])
+def pack(SS, pics):
+    blob = bytearray(); J = dict(pics=pics, bones=B, parents=[], groups=[g[0] for g in GROUP], box=BOX, mid=[0, 1.05, 0], people=[])
     import mh
     par = {b: (mh.RIG[b]['parent'] if mh.RIG[b]['parent'] in mh.BONES else None) for b in mh.BONES}
     for s in 'lr': par['forearm_' + s] = 'lowerarm_' + s; par['shoulder_' + s] = 'clavicle_' + s; par['eye_' + s] = 'head'
@@ -73,7 +73,7 @@ def pack(SS, moves=None):
     h = json.dumps(J, separators=(',', ':')).encode(); h += b' ' * (-(len(h) + 8) % 4); return gzip.compress(b'PPL1' + struct.pack('<I', len(h)) + h + bytes(blob), 9, mtime=0)
 def wide(S):
     """by what angle the arms must hang farther out than on a slim body, so that they do not go through the belly"""
-    X = np.concatenate([p.x for p in S.P if p.cls in (0, 1, 2)]); W = np.concatenate([p.w for p in S.P if p.cls in (0, 1, 2)]); arm = W[:, [ix[q + s] for q in ('upperarm_', 'lowerarm_', 'hand_', 'forearm_', 'shoulder_', 'clavicle_') for s in 'lr']].sum(1) > .2; y = S.J[ix['spine_01'], 1]; m = ~arm & (np.abs(X[:, 1] - y) < .10); sh = abs(S.J[ix['upperarm_l'], 0]); L = S.J[ix['upperarm_l'], 1] - y; k = S.height / 1.75; return round(float(np.clip(np.arctan((np.abs(X[m, 0]).max() - .158 * k) / L) + .02, 0, .22)), 3)
+    X = np.concatenate([p.x for p in S.P if p.cls in (0, 1, 2)]); W = np.concatenate([p.w for p in S.P if p.cls in (0, 1, 2)]); arm = W[:, [ix[q + s] for q in ('upperarm_', 'lowerarm_', 'hand_', 'forearm_', 'shoulder_', 'clavicle_', 'index_01_', 'index_02_', 'index_03_', 'middle_01_', 'middle_02_', 'middle_03_', 'ring_01_', 'ring_02_', 'ring_03_', 'pinky_01_', 'pinky_02_', 'pinky_03_', 'thumb_01_', 'thumb_02_', 'thumb_03_') for s in 'lr']].sum(1) > .15; y = S.J[ix['spine_01'], 1]; m = ~arm & (np.abs(X[:, 1] - y) < .10); sh = abs(S.J[ix['upperarm_l'], 0]); L = S.J[ix['upperarm_l'], 1] - y; k = S.height / 1.75; return round(float(np.clip(np.arctan((np.percentile(np.abs(X[m, 0]), 98.5) - .150 * k) / L) + .02, 0, .22)), 3)
 def body_radii(S):
     """how thick the body is around some joints: for lying down and for the shadow on the ground"""
     X = np.concatenate([p.x for p in S.P if p.cls not in (4, 5, 6, 7)]); r = {}

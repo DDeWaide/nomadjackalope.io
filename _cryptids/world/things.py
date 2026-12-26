@@ -100,11 +100,11 @@ def curve(P, n=8):
     """a smooth open or closed line through points"""
     P = np.array(P, float); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; f = CubicSpline(t, P, bc_type='natural') if len(P) > 2 else (lambda x: P[0] + (P[1] - P[0]) * (np.asarray(x) / t[-1])[:, None]); return f(np.linspace(0, t[-1], n * (len(P) - 1) + 1))
 R2 = 2 ** .5
-VIEW = {'S': (lambda p: (p[:, 2], p[:, 1]), lambda p, n: (np.abs(n[:, 0]) > .30) & (p[:, 0] > .3)), 'F': (lambda p: (p[:, 0], p[:, 1]), lambda p, n: (n[:, 2] > .15) & (p[:, 2] > 0)), 'R': (lambda p: (p[:, 0], p[:, 1]), lambda p, n: (n[:, 2] < -.15) & (p[:, 2] < 0)), 'T': (lambda p: (p[:, 0], p[:, 2]), lambda p, n: n[:, 1] > .2),
+VIEW = {'S': (lambda p: (p[:, 2], p[:, 1]), lambda p, n: (np.abs(n[:, 0]) > .30) & (p[:, 0] > .3)), 'F': (lambda p: (p[:, 0], p[:, 1]), lambda p, n: (n[:, 2] > .15) & (p[:, 2] > 0)), 'R': (lambda p: (p[:, 0], p[:, 1]), lambda p, n: (n[:, 2] < -.05) & (p[:, 2] < 0)), 'T': (lambda p: (p[:, 0], p[:, 2]), lambda p, n: n[:, 1] > .2),
         'A': (lambda p: ((p[:, 0] - p[:, 2]) / R2, p[:, 1]), lambda p, n: (n[:, 2] + n[:, 0] > .02) & (p[:, 2] > 0)), 'B': (lambda p: ((p[:, 0] + p[:, 2]) / R2, p[:, 1]), lambda p, n: (n[:, 0] - n[:, 2] > .02) & (p[:, 2] < 0)), 'X': (lambda p: (p[:, 2], p[:, 1]), lambda p, n: p[:, 0] > .52)}
 # ---------- skins: color as seen, layer, kind, a, b, c (see 05_build.js). kind 4: b = how much of the glass one looks through ----------
 SKIN = dict(paint=(255, 255, 255, 5, 3, 12, 70, 255), gloss=(9, 9, 10, 5, 3, 22, 0, 0), seal=(13, 13, 14, 5, 0, 0, 0, 0), plastic=(30, 30, 31, 5, 0, 0, 0, 0), gap=(52, 52, 52, 5, 3, 90, 1, 255), under=(17, 17, 17, 5, 0, 0, 0, 0), well=(12, 12, 12, 5, 0, 0, 0, 0), glass=(9, 12, 11, 5, 4, 0, 125, 0), tint=(5, 6, 6, 5, 4, 0, 60, 0), frit=(5, 5, 6, 5, 4, 0, 0, 0), chrome=(214, 216, 219, 5, 5, 16, 0, 0), satin=(150, 152, 155, 5, 5, 95, 0, 0), alloy=(150, 152, 155, 5, 3, 60, 170, 0), disc=(74, 75, 78, 5, 5, 130, 0, 0), alloyd=(64, 66, 69, 5, 3, 60, 110, 0), steel=(120, 122, 125, 5, 5, 120, 0, 0), rust=(92, 62, 44, 5, 0, 0, 0, 0), tire=(24, 24, 25, 5, 0, 0, 0, 0), tread=(19, 19, 19, 5, 0, 0, 0, 0), groove=(6, 6, 6, 5, 0, 0, 0, 0),
-            lens=(120, 126, 130, 5, 4, 0, 190, 0), bulb=(255, 252, 240, 5, 5, 40, 0, 0), bowl=(205, 208, 212, 5, 5, 45, 0, 0), house=(150, 154, 160, 5, 5, 70, 0, 0), housel=(190, 193, 198, 5, 5, 60, 0, 0), box=(16, 16, 17, 5, 0, 0, 0, 0), amber=(150, 58, 8, 5, 3, 30, 0, 0), red=(150, 8, 10, 5, 4, 0, 130, 0), redin=(205, 22, 20, 5, 3, 70, 190, 0), redd=(150, 8, 10, 5, 4, 0, 0, 0), white=(214, 216, 216, 5, 3, 40, 0, 0), plate=(214, 218, 222, 5, 3, 110, 0, 0), cloth=(62, 59, 56, 5, 0, 0, 0, 0), tan=(112, 98, 80, 5, 0, 0, 0, 0), dash=(28, 28, 30, 5, 0, 0, 0, 0), mirror=(158, 163, 168, 5, 5, 4, 0, 0), mesh=(8, 8, 9, 5, 0, 0, 0, 0), bed=(20, 20, 21, 5, 0, 0, 0, 0), lampf=(150, 154, 158, 5, 4, 0, 0, 0), far=(14, 17, 18, 5, 4, 0, 0, 0), lampd=(44, 47, 50, 5, 4, 0, 0, 0), wood=(150, 120, 80, 5, 0, 0, 0, 0))
+            lens=(120, 126, 130, 5, 4, 0, 190, 0), bulb=(255, 252, 240, 5, 5, 40, 0, 0), bowl=(205, 208, 212, 5, 5, 45, 0, 0), house=(150, 154, 160, 5, 5, 70, 0, 0), housel=(190, 193, 198, 5, 5, 60, 0, 0), box=(16, 16, 17, 5, 0, 0, 0, 0), back=(46, 47, 49, 5, 0, 0, 0, 0), rimfar=(98, 99, 101, 5, 3, 90, 60, 0), amber=(150, 58, 8, 5, 3, 30, 0, 0), red=(150, 8, 10, 5, 4, 0, 130, 0), redin=(205, 22, 20, 5, 3, 70, 190, 0), redd=(150, 8, 10, 5, 4, 0, 0, 0), white=(214, 216, 216, 5, 3, 40, 0, 0), plate=(172, 177, 182, 5, 3, 110, 0, 0), cloth=(62, 59, 56, 5, 0, 0, 0, 0), tan=(112, 98, 80, 5, 0, 0, 0, 0), dash=(28, 28, 30, 5, 0, 0, 0, 0), mirror=(112, 117, 122, 5, 5, 4, 0, 0), mesh=(8, 8, 9, 5, 0, 0, 0, 0), bed=(20, 20, 21, 5, 0, 0, 0, 0), lampf=(150, 154, 158, 5, 4, 0, 0, 0), far=(14, 17, 18, 5, 4, 0, 0, 0), lampd=(44, 47, 50, 5, 4, 0, 0, 0), wood=(150, 120, 80, 5, 0, 0, 0, 0))
 SKIN['paint#'] = SKIN['paint']; NAMES = list(SKIN)
 class Out:
     """what a car is made of: pieces with a part name and a skin"""
@@ -163,8 +163,8 @@ rx = lambda a: np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), n
 # ---------- a wheel: axis along x, face toward +x, middle at 0 ----------
 def wheel(R, w, rr, style, lv, skin='alloy'):
     o = Out(); h = w / 2; n = [20, 12, 8][lv]
-    if lv == 2: o.add('wheel', 'tire', *spin([(h * .95, rr), (h, R * .97), (-h, R)], n)); v = np.array([[h * .9, 0, 0]] + [[h * .9, np.cos(a) * rr, np.sin(a) * rr] for a in np.arange(n) / n * 2 * np.pi]); o.add('wheel', 'alloy' if style != 'steel' else 'steel', v, np.tile([1., 0, 0], (n + 1, 1)), [(0, i + 1, (i + 1) % n + 1) for i in range(n)]); return o
-    if lv == 1: o.add('wheel', 'tire', *spin([(h * .84, rr), (h, (rr + R) / 2), (h * .9, R * .985), (-h * .9, R)], n)); o.add('wheel', 'box', *spin([(h * .1, .03), (h * .1, rr * .98)], n))
+    if lv == 2: o.add('wheel', 'tire', *spin([(h * .95, rr), (h, R * .97), (-h, R)], n)); v = np.array([[h * .9, 0, 0]] + [[h * .9, np.cos(a) * rr, np.sin(a) * rr] for a in np.arange(n) / n * 2 * np.pi]); o.add('wheel', 'rimfar', v, np.tile([1., 0, 0], (n + 1, 1)), [(0, i + 1, (i + 1) % n + 1) for i in range(n)]); return o
+    if lv == 1: o.add('wheel', 'tire', *spin([(h * .84, rr), (h, (rr + R) / 2), (h * .9, R * .985), (-h * .9, R)], n)); o.add('wheel', 'back', *spin([(h * .3, .03), (h * .3, rr * .98)], n))
     else: s = R - rr; o.add('wheel', 'tire', *spin([(h * .82, rr + .003), (h * .97, rr + s * .28), (h * .985, rr + s * .70), (h * .82, R - .002)], n)); o.add('wheel', 'tread', *spin([(h * .82, R - .002), (h * .26, R)], n)); o.add('wheel', 'groove', *spin([(h * .26, R - .002), (h * .16, R - .002)], n)); o.add('wheel', 'tread', *spin([(h * .16, R), (-h * .9, R - .004)], n))
     inner = lambda pr, k, sk: o.add('wheel', sk, *(lambda v, m, t: (v, -m, t[:, ::-1]))(*spin(pr, k)))
     if style == 'steel' or style == 'cap':
@@ -178,8 +178,8 @@ def wheel(R, w, rr, style, lv, skin='alloy'):
         o.add('wheel', skin, *(lambda a: (a[0], a[1] * [-1, 1, 1] if a[1][:, 0].mean() < 0 else a[1], a[2]))(spin([(h * .80, rr - .022), (h * .87, rr - .012), (h * .82, rr + .005)], n))); inner([(h * .80, rr - .022), (-h * .5, rr - .034)], n, 'alloyd')
         o.add('wheel', 'disc', *spin([(h * .12, rr * .30), (h * .12, rr * .84)], 16)); o.add('wheel', 'box', *spin([(-h * .1, .02), (-h * .1, rr * .98)], 10)); o.add('wheel', 'box', *facet(np.array([[x, y, z] for x in (0, h * .14 + .035) for y in (-rr * .25, rr * .25) for z in (-.035, .035)]) @ rx(.55).T + rx(.55) @ [0, rr * .60, -rr * .30], [(4, 6, 7), (4, 7, 5), (2, 3, 7), (2, 7, 6), (1, 5, 7), (1, 7, 3), (0, 2, 6), (0, 6, 4)]))
         o.add('wheel', skin, *spin([(f + .006, .004), (f + .004, rr * .13), (f - .007, rr * .17), (f - .010, rr * .30)], 10))
-    else: o.add('wheel', skin, *spin([(h * .82, rr + .004), (h * .84, rr * .93)], n)); o.add('wheel', skin, *spin([(f, .004), (f - .004, rr * .27)], 8))
-    rows = [(.20, 1.30, -.010), (.55, .90, .000), (.93, 1.55, .008)] if lv == 0 else [(.2, 1.2, 0), (.97, 1.1, 0)]
+    else: o.add('wheel', skin, *spin([(h * .80, rr * .88), (h * .86, rr * .95), (h * .82, rr + .004)], n)); o.add('wheel', skin, *spin([(f, .004), (f - .004, rr * .27)], 6))
+    rows = [(.20, 1.30, -.010), (.55, .90, .000), (.93, 1.55, .008)] if lv == 0 else [(.2, 1.3, 0), (.92, 1.45, 0)]
     for i in range(NS):
         for j in ((-1, 1) if twin else (0,)):
             L = []
@@ -240,7 +240,7 @@ def skirt(v, t, off, drop=None):
 def car(q, lv, cache={}):
     key = q['name']
     if key not in cache: B = Body(q); cache[key] = (B, B.mesh(q.get('h', .017)))
-    B, M0 = cache[key]; M, L = cutbody(q, lv, M0, B); c = M.v[M.t].mean(1); wt = np.array([dict(under=.25, gap=.6, house=.4, redin=.4, seal=.5, mesh=.3).get(L[g][1], 1) for g in M.g]); m = M.coarse(M.nn, q.get('faces', [2500, 700, 165])[lv], wt, wb=[3., 1.5, .5][lv], wn=[4.5e-3, 1.5e-3, 4e-4][lv]); O = Out(); mid = lambda e: np.abs(e[:, 0]) < 2e-3
+    B, M0 = cache[key]; M, L = cutbody(q, lv, M0, B); c = M.v[M.t].mean(1); wt = np.array([dict(under=.25, gap=.6, house=.4, redin=.4, seal=.5, mesh=.3).get(L[g][1], 1) for g in M.g]); m = M.coarse(M.nn, q.get('faces', [2500, 700, 165])[lv] + 60 * (lv == 2), wt, err=[1e30, 1e30, 2.2e-3][lv], wb=[3., 2.5, 1.6][lv], wn=[4.5e-3, 1.5e-3, 4e-4][lv]); O = Out(); mid = lambda e: np.abs(e[:, 0]) < 2e-3
     for g in np.unique(m.g):
         part, skin = L[g]; part = part.rstrip("'"); t = m.t[m.g == g]; both = '*' in part; p = part
         if skin == 'none': continue
