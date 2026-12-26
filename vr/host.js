@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '0b8dab17', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: 'e560eb51', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -125,8 +125,8 @@ ${o.cut && !hw ? '  if (abs(vrP.x) > vrWin.x || abs(vrP.z) > vrWin.y || vrP.y < 
 ${o.see ? `  if (vrHero.w > 0.) { vec3 a_ = vrHero.xyz - vrHead, b_ = vrW - vrHead; float t_ = dot(a_, b_) / dot(a_, a_); if (t_ < .985 && t_ > .1 && vrW.y > vrHero.y - .65) { float r_ = length(b_ - a_ * t_) / (vrHero.w * (.35 + .65 * t_)); if (r_ < 1.) { float k_ = smoothstep(.62, 1., r_) * smoothstep(.985, .97, t_) + smoothstep(.97, .985, t_); if (k_ < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .001) discard; } } }` : ''}
 ${VR_CLOSE(o) ? `  float close_ = 1.; if (vrNear > 0.) { float d_ = distance(vrW, cameraPosition) / (vrNear * mix(vrNearLo, 1., smoothstep(2.6, 4.4, vrW.y))); ${o.add || o.fade ? 'close_ = smoothstep(.62, 1., d_); if (close_ < .004) discard;' /* light, smoke and glass fade; as a pattern of holes they would look like a sieve */ : 'if (d_ < 1. && smoothstep(.62, 1., d_) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + vrGrain) + .001) discard;'} }\n` : ''}  vr_main_();
 ${o.front ? '  if (vrPre > .5) return;' : ''}
-${o.cut ? `  float e_ = min(vrWin.x - abs(vrP.x), vrP.z > 0. ? (vrWin.y - vrP.z) * 3.4 : (vrWin.y + vrP.z)${o.add ? ' * .45' : ' + 9. * vrHaze.w'}); e_ = smoothstep(0., vrWin.w, e_); e_ *= e_ * (3. - 2. * e_);
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, vrHaze.rgb, vrHaze.w * ${o.add ? '0.' : 'smoothstep(-vrWin.y + .20, -vrWin.y + .01, vrP.z) * (1. - .72 * smoothstep(.06, .30, vrP.y))'});   /* the mist lies low: the top of a tall tree stands out of it, dark like the woods painted behind */` : ''}
+${o.cut ? `  float e_ = 1.; ${VR.light() ? 'if (vrWin.x < 1e3) ' : ''}{ e_ = min(vrWin.x - abs(vrP.x), vrP.z > 0. ? (vrWin.y - vrP.z) * 3.4 : (vrWin.y + vrP.z)${o.add ? ' * .45' : ' + 9. * vrHaze.w'}); e_ = smoothstep(0., vrWin.w, e_); e_ *= e_ * (3. - 2. * e_);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, vrHaze.rgb, vrHaze.w * ${o.add ? '0.' : 'smoothstep(-vrWin.y + .20, -vrWin.y + .01, vrP.z) * (1. - .72 * smoothstep(.06, .30, vrP.y))'}); }   /* the mist lies low: the top of a tall tree stands out of it, dark like the woods painted behind. In the world there are no walls, and a headset on its own does not look for them */` : ''}
 ${VR_LAMP(o) ? VR_LAMPED : ''}
 ${o.grade ? '  gl_FragColor.rgb = vrGrade(max(gl_FragColor.rgb, 0.));' : ''}
 ${o.cut ? `  gl_FragColor.rgb *= e_ * vrDim; ${o.fade ? 'gl_FragColor.a *= e_;' : ''}` : ''}
@@ -203,12 +203,14 @@ VR.startShades = () => {
   const lit = 'directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0';
   const ok = put('lights_fragment_begin', old, `\n#ifdef VR_SHADE\n\t\tdirectLight.color *= ( ${lit} ) ? vrShade( vDirectionalShadowCoord[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias ) : 1.0;\n#else\n\t\t${old.replace('directLight.visible && receiveShadow', lit)}\n#endif\n`);
   if (!ok || VR.q.get('shade') === '0') return; VR.shadeHW = true;
+  /* a headset on its own: ten steps away a dot of the shadow's picture (2.5 cm of forest) is two or three of his own dots wide, and one look, which weighs four dots by itself, will do */
+  const far = VR.light() && VR.q.get('spare') !== '0' ? '  if ( gl_FragCoord.w < .1 ) { vec2 e = min( c.xy, 1. - c.xy ); return mix( 1., textureLod( vrShadow, c, 0. ), smoothstep( 0., .07, min( e.x, e.y ) ) ); }\n' : '';
   C.shadowmap_pars_fragment += `
 #if defined( USE_SHADOWMAP ) && defined( VR_SHADE )
 uniform highp sampler2DShadow vrShadow;
 float vrShade( vec4 sc, vec2 size, float bias ) {
   vec3 c = sc.xyz / sc.w; c.z += bias; if ( c.x < 0. || c.x > 1. || c.y < 0. || c.y > 1. || c.z > 1. ) return 1.;
-  vec2 q = c.xy * size + .5, m = floor( q ), f = q - m, wa = 2. - f, wb = 1. + f, a = ( m - 1.5 + 1. / wa ) / size, b = ( m + .5 + f / wb ) / size;
+${far}  vec2 q = c.xy * size + .5, m = floor( q ), f = q - m, wa = 2. - f, wb = 1. + f, a = ( m - 1.5 + 1. / wa ) / size, b = ( m + .5 + f / wb ) / size;
   /* toward the edge of the sun's picture the shadows fade, so that they do not jump when it moves on */
   vec2 e = min( c.xy, 1. - c.xy ); float k = smoothstep( 0., .07, min( e.x, e.y ) );
   return 1. - k + k * ( wa.x * wa.y * textureLod( vrShadow, vec3( a, c.z ), 0. ) + wb.x * wa.y * textureLod( vrShadow, vec3( b.x, a.y, c.z ), 0. ) + wa.x * wb.y * textureLod( vrShadow, vec3( a.x, b.y, c.z ), 0. ) + wb.x * wb.y * textureLod( vrShadow, vec3( b, c.z ), 0. ) ) / 9.;
@@ -392,7 +394,7 @@ const blk = VR.blk = { on: false, pass: 0, fed: -1, lit: -1, cam: null, sets: {}
   };
 
   VR.startBlocks = r => {
-    if (VR.own || VR.tier.id !== 'high' || VR.q.get('blocks') === '0') return; const gl = VR.gl, C = THREE.ShaderChunk; let ok = true;
+    if (((VR.own || VR.tier.id !== 'high') && !VR.q.get('blocks')) || VR.q.get('blocks') === '0') return; const gl = VR.gl, C = THREE.ShaderChunk; let ok = true;
     const put = (k, a, b) => { if (!C[k].includes(a)) { ok = false; console.warn('VR: shader part changed:', k); return; } C[k] = C[k].replace(a, `\n#ifdef VR_BLOCKS\n\t${b}\n#else\n\t${a}\n#endif\n`); };
     put('lights_pars_begin', 'uniform DirectionalLight directionalLights[ NUM_DIR_LIGHTS ];', 'layout(std140) uniform VrDir { DirectionalLight directionalLights[ NUM_DIR_LIGHTS ]; };');
     put('lights_pars_begin', 'uniform PointLight pointLights[ NUM_POINT_LIGHTS ];', 'layout(std140) uniform VrPoint { PointLight pointLights[ NUM_POINT_LIGHTS ]; };');
@@ -423,15 +425,16 @@ const blk = VR.blk = { on: false, pass: 0, fed: -1, lit: -1, cam: null, sets: {}
    A crowd of firs hides itself many times over: each point of it would be painted three, four, five times, and only the last one seen. So
    such a crowd goes through twice. First without any colour, only to find out what is in front, and that costs next to nothing. Then with
    colour, after everything else that is solid, and each point is painted once. Both times it is the same shader, so both times every
-   needle is at the same place to the last digit. On a PC only. ?front=0 turns it off. */
-VR.frontOn = () => VR.tier && VR.tier.id === 'high' && VR.q.get('front') !== '0';
+   needle is at the same place to the last digit. ?front=0 turns it off.
+   A headset on its own needs it more than a PC: its far firs were painted fourteen times over (fp/zz_spare.js). */
+VR.frontOn = () => VR.tier && VR.q.get('front') !== '0';
 /* before a material is used for the first time. Its fragment shader has to have cov_, how much of the point it covers */
 VR.frontMat = m => { m.userData.vr = Object.assign({}, m.userData.vr, { front: true }); return m; };
-/* the first pass for a crowd m that is already in its scene. It shares everything with it */
+/* the first pass for a crowd m that is already in its scene, or for a single thing that stands still. It shares everything with it. The material must be this crowd's own: it stops writing how far away it is, and whoever used it without a first pass would be painted over */
 VR.frontFirst = m => {
   if (!VR.frontOn() || !m.userData || m.userData.front) return null; const a = m.material, p = a.__front || (a.__front = VR.twin(a)); p.__pre = true; p.colorWrite = false; p.name = a.name + ', first'; a.depthWrite = false;
-  const q = new THREE.InstancedMesh(m.geometry, p, 1); q.instanceMatrix = m.instanceMatrix; q.layers = m.layers; q.matrixWorld = m.matrixWorld; q.name = m.name + ', first'; q.receiveShadow = m.receiveShadow; q.frustumCulled = m.frustumCulled; q.matrixAutoUpdate = q.matrixWorldAutoUpdate = false; q.userData = { vkR: -1, vk: 1, front: true };
-  let shown = false; Object.defineProperty(q, 'count', { get: () => m.count, set() { }, configurable: true, enumerable: true }); Object.defineProperty(q, 'visible', { get: () => shown || m.visible, set(v) { shown = !!v; }, configurable: true, enumerable: true }); /* set only by the warm-up */
+  const q = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, p, 1) : new THREE.Mesh(m.geometry, p); if (m.isInstancedMesh) q.instanceMatrix = m.instanceMatrix; q.layers = m.layers; q.matrixWorld = m.matrixWorld; q.name = m.name + ', first'; q.receiveShadow = m.receiveShadow; q.frustumCulled = m.frustumCulled; q.matrixAutoUpdate = q.matrixWorldAutoUpdate = false; q.userData = { vkR: -1, vk: 1, front: true };
+  let shown = false; if (m.isInstancedMesh) Object.defineProperty(q, 'count', { get: () => m.count, set() { }, configurable: true, enumerable: true }); Object.defineProperty(q, 'visible', { get: () => shown || m.visible, set(v) { shown = !!v; }, configurable: true, enumerable: true }); /* set only by the warm-up */
   q.renderOrder = -60; m.renderOrder = 700; m.userData.front = true; m.parent.add(q); return q;
 };
 /* called by the shader patch (10_patch.js) */
@@ -499,7 +502,7 @@ VR.enter = async (ar = false) => {
   VR.renderer.xr.setFoveation(Math.min(1, VR.tier.fov + (VR.level ? steps[VR.level].fov : 0))); VR.startPace();
   { const rs = VR.renderer.xr.getReferenceSpace(); if (rs && rs.addEventListener) rs.addEventListener('reset', () => { seat.ready = false; }); }
   if (s.updateTargetFrameRate && s.supportedFrameRates && [...s.supportedFrameRates].includes(72)) s.updateTargetFrameRate(+VR.q.get('hz') || 72).catch(() => { });
-  s.addEventListener('end', () => { if (VR.way === 'layer' && !VR.heads && performance.now() - VR.since > 5000) { try { localStorage.setItem('vr:classic', VR.stamp); } catch (e) { } } VR.keepLevel && VR.keepLevel(); VR.sizeEnd(); VR.xr = null; VR.ar = false; seat.ready = false; VR.size(); VR.on && VR.on('left'); }); s.addEventListener('visibilitychange', () => { if (s.visibilityState !== 'visible') VR.on && VR.on('hidden'); }); VR.on && VR.on('entered'); return s;
+  s.addEventListener('end', () => { if (VR.way === 'layer' && !VR.heads && performance.now() - VR.since > 5000) { try { localStorage.setItem('vr:classic', VR.stamp); } catch (e) { } } VR.keepLevel && VR.keepLevel(); VR.pageLog && VR.pageLog(); VR.sizeEnd(); VR.xr = null; VR.ar = false; seat.ready = false; VR.size(); VR.on && VR.on('left'); }); s.addEventListener('visibilitychange', () => { if (s.visibilityState !== 'visible') VR.on && VR.on('hidden'); }); VR.on && VR.on('entered'); return s;
 };
 const _a = new V3(), _b = new V3(), _q = new Q4(), _q2 = new Q4(), _m = new M4(), _s = new V3(1, 1, 1), xrToRig = new M4();
 /* Puts the chest in front of the player: the middle of the miniature `up` below the eyes and `dist` ahead of them */
@@ -534,7 +537,7 @@ VR.tick = (dt, xf = null) => {
   const im = VR.im && g && VR.stage; if (im) VR.place(g, v, dt, scene); else { seen.s += (v.s / seat.size - seen.s) * kS; seen.x = v.x; seen.y = v.y; seen.z = v.z; seen.yaw = v.yaw; seen.dim = v.dim === undefined ? 1 : 1 - v.dim; }
   v.snap = 0; const S = seen.s; rig.position.set(seen.x, seen.y, seen.z); rig.quaternion.setFromAxisAngle(UPY, seen.yaw); rigS.scale.setScalar(S); rig.updateMatrix(); VR.S = S;
   _m.copy(rig.matrix).scale(_s.set(S, S, S)); VR.u.vrBox.value.copy(_m).invert(); VR.toWorld.copy(_m); VR.u.vrRoom.value.copy(_m); VR.u.vrHead.value.copy(headR.p).applyMatrix4(_m); VR.u.vrDim.value = seen.dim * (VR.fade === undefined ? 1 : VR.fade);
-  if (im) { meOut(); handsOut(S); const P = vw.part, on = VR.persp === 'first'; hand3.forEach(h => { h.grp.visible = on && h.on && !ui.menuOn; }); if (on && P && P.hands) P.hands(hand3, dt); }
+  if (im) { meOut(); handsOut(S); const P = vw.part, on = VR.persp === 'first'; hand3.forEach(h => { h.grp.visible = on && h.on; }); if (on && P && P.hands) P.hands(hand3, dt); }
   VR.dress && VR.dress(dt); VR.viewStep(dt);
   { const n = vrClamp(S * .03, .03, .5); if (Math.abs(vrCam.near - n) > n * .1) { vrCam.near = n; vrCam.updateProjectionMatrix(); } }
   /* the shadow map is drawn inside render(), before the eye buffer is cleared, so the eyes are still one unbroken pass */
@@ -564,7 +567,7 @@ VR.u.vrEyeL = { value: new THREE.Vector4(1, 0, 0, 0) };      /* for each eye: ho
 VR.u.vrEyeR = { value: new THREE.Vector4(1, 0, 0, 0) }; VR.u.vrHalf = { value: new THREE.Vector2() }; VR.u.vrOff = { value: new THREE.Vector3() };   /* from between the eyes to the right one, in the world */
 VR.pairs = false;
 VR.startPairs = gl => {
-  if (VR.own || VR.q.get('pair') === '0' || (VR.tier.id !== 'high' && !VR.q.get('pair'))) return; VR.pairs = true;
+  if (VR.q.get('pair') === '0' || ((VR.own || VR.tier.id !== 'high') && !VR.q.get('pair'))) return; VR.pairs = true;
   /* Windows gives a value that is flat over a triangle to its first corner, OpenGL to its last. Chrome bridges that with a step in between which loses the
      clip planes: whatever had a flat value (the chest, the table, the candles, his gloves) hung over into the other eye. So the first corner it is */
   { const X = gl.getExtension('WEBGL_provoking_vertex'); VR.firstCorner = !!X; if (X) X.provokingVertexWEBGL(X.FIRST_VERTEX_CONVENTION_WEBGL); }
@@ -736,7 +739,7 @@ const edge = (h, k, v) => { const w = h.was[k]; h.was[k] = v; return v && !w; };
 VR.input = (dt, xf) => {
   inp.mx = inp.mz = 0; inp.act = inp.act2 = inp.pick = inp.pause = 0; inp.actHeld = inp.act2Held = 0; inp.ray = null; let trig = 0, ray = null, grips = 0, rs = [0, 0], ls = [0, 0];
   if (xf) {
-    const ses = VR.xr, ref = VR.renderer.xr.getReferenceSpace(), list = ses ? [...ses.inputSources].filter(s => s.targetRayMode === 'tracked-pointer') : []; hands.forEach(h => { h.on = false; });
+    /* while the headset's own menu lies over the game it shows its own hands, and a press is meant for it: ours are gone and do nothing */ const ses = VR.xr, ref = VR.renderer.xr.getReferenceSpace(), list = ses && (!ses.visibilityState || ses.visibilityState === 'visible') ? [...ses.inputSources].filter(s => s.targetRayMode === 'tracked-pointer') : []; hands.forEach(h => { h.on = false; });
     list.forEach((s, i) => {
       const h = hands[s.handedness === 'left' ? 0 : s.handedness === 'right' ? 1 : i % 2], pose = xf.getPose(s.targetRaySpace, ref); h.src = s; h.side = s.handedness; if (!pose) return; h.on = true;
       h.m.fromArray(pose.transform.matrix).premultiply(xrToRig); h.p.setFromMatrixPosition(h.m); h.d.set(0, 0, -1).transformDirection(h.m); h.g.matrix.copy(h.m); h.g.matrixWorldNeedsUpdate = true;
@@ -746,7 +749,7 @@ VR.input = (dt, xf) => {
       if (edge(h, 'a', b(4))) inp.act = 1; if (b(4)) inp.actHeld = 1; if (edge(h, 'b', b(5))) inp.pause = 1; if (edge(h, 's', b(3))) VR.on && VR.on('stick', me);
     });
     /* a controller that was lost and is found again points again */ if (hands[aimWant].on) aimHand = aimWant; else if (!hands[aimHand].on) aimHand = hands[1].on ? 1 : 0; const h = hands[aimHand]; if (h.on) ray = { o: h.p, d: h.d };
-    hand3.forEach(q => { if (q.on && q.seen !== VR.frameN) VR.hold3(q, false, dt, 0, 0); }); hands.forEach(q => { q.g.visible = q.on && (!VR.im || VR.persp === 'god' || ui.menuOn); }); const pick = VR.im && hands[0].on ? ls : Math.hypot(...ls) > Math.hypot(...rs) ? ls : rs, l = Math.hypot(...pick), dz = .16; inp.both = grips > 1 && !VR.im; inp.ls = ls; inp.rs = rs;
+    hand3.forEach(q => { if (q.on && q.seen !== VR.frameN) VR.hold3(q, false, dt, 0, 0); }); /* first person has the hero's own hands, in a menu too: no stick, no pointer, only the thread of light */ hands.forEach(q => { q.g.visible = q.on && VR.persp !== 'first'; }); const pick = VR.im && hands[0].on ? ls : Math.hypot(...ls) > Math.hypot(...rs) ? ls : rs, l = Math.hypot(...pick), dz = .16; inp.both = grips > 1 && !VR.im; inp.ls = ls; inp.rs = rs;
     if (!inp.both && l > dz) { const k = Math.min(1, (l - dz) / (1 - dz)) / l; inp.mx = pick[0] * k; inp.mz = pick[1] * k; }
   } else {
     const k = flatIn.keys, x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), z = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0), l = Math.hypot(x, z) || 1; inp.mx = x / l; inp.mz = z / l; if (k.ShiftLeft || k.ShiftRight) inp.act2Held = 1;
@@ -827,32 +830,41 @@ VR.lampStep = dt => {
 { const step0 = VR.viewStep; VR.viewStep = dt => { step0(dt); VR.lampStep(dt); }; }
 
 /* ---------- God mode: what the giant's hands touch ----------
-   The hand that points carries a long hazel stick, the other one the lantern (14_lamp.js). Where the tip of the stick or the foot of the
+   The hand that points carries a short hazel stick, the other one the lantern (14_lamp.js). Where the tip of the stick or the foot of the
    lantern meets something in the small world, the world answers: snow is pressed down and flies up, trees shake, bells ring, and he feels it
-   in his fingers. Nothing breaks and nobody is hurt, and none of it counts in the games.
+   in his fingers. The stick was 64 cm long at first and stood like a mast in the picture; now it ends a hand's length before the fist, and
+   the thread of light that leaves its tip presses the snow where it meets the ground, as far away as the long stick reached.
+   Nothing breaks and nobody is hurt, and none of it counts in the games.
    A game says what its things do: first.touch(t, i, dt). t.p: the tip in the world, t.v: how fast it moves, t.fresh: it has just come. */
-const STICK = { long: .64, x: z => .010 * Math.sin(z * 5.1 + .4) + .004 * Math.sin(z * 14.3), y: z => .008 * Math.cos(z * 4.3) + .003 * Math.sin(z * 17.1 + 1) };
+const STICK = { long: .19, reach: .64, butt: .125, grip: [.015, .115], rg: .0105, x: z => .010 * Math.sin(z * 5.1 + .4) + .004 * Math.sin(z * 14.3), y: z => .008 * Math.cos(z * 4.3) + .003 * Math.sin(z * 17.1 + 1),
+  /* how thick the wood is, without its two knots, and the knots themselves (0..1), z in front of the fist below nought */
+  r: z => z > 0 ? .0078 + .0063 * z : .0078 + .019 * z, knot: [z => Math.exp(-Math.pow((z + .062) / .0118, 2)), z => Math.exp(-Math.pow((z + .131) / .0098, 2))], k: 1 };
+/* A headset on its own shows no gloves (16_gloves_on.js), and without a fist round it the thick grip hung in the air like a spyglass. There it is a thin twig without a grip, 21 cm in all, no thicker than a pencil and cut off straight at the hand's end, and it takes the place of the showman's thick wand as well: at the doors, over the chest and in every menu */
+if (VR.pickTier().id !== 'high') Object.assign(STICK, { long: .16, butt: .050, grip: null, r: z => .0036 + .0100 * z, k: .52 });
 /* drawn after the plate, which lies over the whole world: the stick is in front of it */
 const stickMat = wandMat.clone(); stickMat.transparent = true; stickMat.userData.vr = false;
 const makeStick = () => {
-  const P = [], N = [], C = [], I = [], c = new THREE.Color(), n = 9, R = 34, bark = [0x8a6a48, 0x74563a, 0x9a7a55], at = i => .125 - i / R * (STICK.long + .125), x0 = STICK.x(0), y0 = STICK.y(0);
-  for (let i = 0; i <= R; i++) { const z = at(i), t = i / R, knot = Math.exp(-Math.pow((t - .42) * 60, 2)) * .0022 + Math.exp(-Math.pow((t - .71) * 70, 2)) * .0016, grip = z > .015 && z < .115, r = (grip ? .0105 : .0086 - .0048 * t) + knot; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, u = Math.cos(a), v = Math.sin(a), w = 1 + .06 * Math.sin(k * 2.3 + i * 1.7); P.push(STICK.x(z) - x0 + u * r * w, STICK.y(z) - y0 + v * r * w, z); N.push(u, v, 0); c.set(grip ? (i % 2 ? 0x4a2414 : 0x5a2d18) : bark[(i * 7 + k * 3) % 3]).convertLinearToSRGB(); const d = grip ? 1 : 1 - knot * 170; C.push(c.r * d, c.g * d, c.b * d); } }
+  const P = [], N = [], C = [], I = [], c = new THREE.Color(), n = 9, R = 34, K = STICK.k, bark = [0x8a6a48, 0x74563a, 0x9a7a55], at = i => STICK.butt - i / R * (STICK.long + STICK.butt), x0 = STICK.x(0), y0 = STICK.y(0);
+  for (let i = 0; i <= R; i++) { const z = at(i), knot = (STICK.knot[0](z) * .0020 + STICK.knot[1](z) * .0014) * K, grip = STICK.grip && z > STICK.grip[0] && z < STICK.grip[1], r = (grip ? STICK.rg : STICK.r(z)) + knot; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, u = Math.cos(a), v = Math.sin(a), w = 1 + .06 * Math.sin(k * 2.3 + i * 1.7); P.push(STICK.x(z) - x0 + u * r * w, STICK.y(z) - y0 + v * r * w, z); N.push(u, v, 0); c.set(grip ? (i % 2 ? 0x4a2414 : 0x5a2d18) : bark[(i * 7 + k * 3) % 3]).convertLinearToSRGB(); const d = grip ? 1 : 1 - knot * 170; C.push(c.r * d, c.g * d, c.b * d); } }
   for (let i = 0; i < R; i++) for (let k = 0; k < n; k++) { const a = i * n + k, b = i * n + (k + 1) % n; I.push(a, a + n, b, b, a + n, b + n); }
   const add = (g, col, x, y, z) => { g.translate(x, y, z); const b = P.length / 3, p = g.attributes.position, m = g.attributes.normal; c.set(col).convertLinearToSRGB(); for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(m.getX(i), m.getY(i), m.getZ(i)); C.push(c.r, c.g, c.b); } for (const i of g.index.array) I.push(b + i); };
-  const zt = -STICK.long, xt = STICK.x(zt) - x0, yt = STICK.y(zt) - y0; add(new THREE.CylinderGeometry(.0050, .0044, .022, 12).rotateX(-Math.PI / 2), 0xc9973f, xt, yt, zt + .008); add(new THREE.SphereGeometry(.0062, 14, 10), 0xe0ae52, xt, yt, zt - .004); for (const z of [.012, .118]) add(new THREE.CylinderGeometry(.0118, .0118, .005, 14).rotateX(-Math.PI / 2), 0xc9973f, STICK.x(z) - x0, STICK.y(z) - y0, z);
+  const zt = -STICK.long, xt = STICK.x(zt) - x0, yt = STICK.y(zt) - y0; add(new THREE.CylinderGeometry(.0050 * K, .0044 * K, .022 * K, 12).rotateX(-Math.PI / 2), 0xc9973f, xt, yt, zt + .008 * K); add(new THREE.SphereGeometry(.0062 * K, 14, 10), 0xe0ae52, xt, yt, zt - .004 * K); if (!STICK.grip) add(new THREE.CylinderGeometry(STICK.r(STICK.butt), STICK.r(STICK.butt), .001, n).rotateX(-Math.PI / 2), 0xb89a6a, STICK.x(STICK.butt) - x0, STICK.y(STICK.butt) - y0, STICK.butt); else for (const z of [STICK.grip[0] - .003, STICK.grip[1] + .003]) add(new THREE.CylinderGeometry(STICK.rg + .0013, STICK.rg + .0013, .005 * K, 14).rotateX(-Math.PI / 2), 0xc9973f, STICK.x(z) - x0, STICK.y(z) - y0, z);
   STICK.tip = new V3(xt, yt, zt - .006); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); const m = new THREE.Mesh(g, stickMat); m.name = 'stick'; m.renderOrder = 64; m.visible = false; return m;
 };
-hands.forEach(h => { h.wand = h.g.children[0]; h.stick = makeStick(); h.g.add(h.stick); });
+hands.forEach(h => { h.wand = h.g.children[0]; h.stick = makeStick(); h.g.add(h.stick); if (!STICK.grip) { h.wand.visible = false; h.stick.visible = true; } });
 
-const touch = VR.touch = [0, 1].map(() => ({ p: new V3(), was: new V3(), v: new V3(), spd: 0, fresh: true, on: false, lamp: false }));
+const touch = VR.touch = [0, 1].map(() => ({ p: new V3(), was: new V3(), v: new V3(), spd: 0, r: STICK.long, fresh: true, on: false, lamp: false }));
 const _t1 = new V3(), _t2 = new V3(), _tq = new Q4();
 VR.touchStep = dt => {
-  const g = VR.cur, god = VR.im && VR.persp === 'god' && VR.stage, out = god && VR.mode === 'play' && !ui.menuOn && g && g.first && g.first.touch, long = !!god && !ui.menuOn; /* true or false: Three.js draws what is only 0 */
+  const g = VR.cur, god = VR.im && VR.persp === 'god' && VR.stage, out = god && VR.mode === 'play' && !ui.menuOn && g && g.first && g.first.touch, long = !STICK.grip || (!!god && !ui.menuOn); /* true or false: Three.js draws what is only 0 */
   for (const h of hands) { h.wand.visible = !long; h.stick.visible = long; }
   hand3.forEach((h, i) => {
     const t = touch[i]; if (!out || !h.on || !(dt > 0)) { t.fresh = true; t.on = false; return; } t.lamp = lamp.g.visible && lamp.hand === i && lamp.k > .6;
-    if (t.lamp) _t1.copy(h.rp).addScaledVector(lamp.d, LAMP_L + .134); else { _tq.setFromUnitVectors(_t2.set(0, 0, -1), h.rd); _t1.copy(STICK.tip).applyQuaternion(_tq).add(h.ro); }
-    t.p.copy(_t1).applyMatrix4(VR.toWorld); if (t.fresh || vw.cut || t.p.distanceTo(t.was) > VR.S * .8) { t.fresh = true; t.was.copy(t.p); t.v.set(0, 0, 0); } _t2.copy(t.p).sub(t.was).divideScalar(Math.max(dt, .004)); t.v.lerp(_t2, 1 - Math.exp(-dt * 30)); t.spd = t.v.length(); t.on = true; g.first.touch(t, i, dt); t.was.copy(t.p); t.fresh = false;
+    let slide = false; if (t.lamp) _t1.copy(h.rp).addScaledVector(lamp.d, LAMP_L + .134);
+    else { /* the tip, or the place where its light meets the ground. From one to the other it glides, and that is not the hand's own speed */
+      let r = STICK.long; if (h.rd.y < -.05) { const g = (h0.y - VR.godEye - h.ro.y) / h.rd.y; if (g > r && g < STICK.reach) r = g + .015; } t.r = t.fresh ? r : t.r + (r - t.r) * (1 - Math.exp(-dt * 24)); slide = Math.abs(r - t.r) > .02;
+      _tq.setFromUnitVectors(_t2.set(0, 0, -1), h.rd); _t1.set(STICK.tip.x, STICK.tip.y, -t.r).applyQuaternion(_tq).add(h.ro); }
+    t.p.copy(_t1).applyMatrix4(VR.toWorld); if (t.fresh || vw.cut || t.p.distanceTo(t.was) > VR.S * .8) { t.fresh = true; t.was.copy(t.p); t.v.set(0, 0, 0); } _t2.copy(t.p).sub(t.was).divideScalar(Math.max(dt, .004)); if (!slide) t.v.lerp(_t2, 1 - Math.exp(-dt * 30)); t.spd = t.v.length(); t.on = true; g.first.touch(t, i, dt); t.was.copy(t.p); t.fresh = false;
   });
 };
 { const step0 = VR.viewStep; VR.viewStep = dt => { step0(dt); VR.touchStep(dt); }; }
@@ -1014,8 +1026,8 @@ VR.gloveShape = () => {
   /* the hazel stick once more, on the same curve and to the same tip, but fine enough for eyes a forearm away: bark with pale dots and two knots,
      and a grip of dark cord wound round it */
   const hazel = m => {
-    const zs = [], S = 14, P = [], C = [], I = [], c = new T.Color(), c2 = new T.Color(), L = STICK.long; for (let z = .124; z > -L; z -= z > -.002 ? .00125 : z > -.2 ? .008 : .013) zs.push(z); zs.push(-L);
-    zs.forEach((z, i) => { const t = (.125 - z) / (L + .125), cord = z > .016 && z < .116, w = 6.2832 * z / .0050; for (let j = 0; j < S; j++) { const a = j / S * 6.2832, k1 = Math.exp(-Math.pow((t - .42) * 52, 2)), k2 = Math.exp(-Math.pow((t - .71) * 60, 2)), wind = cord ? .5 + .5 * Math.cos(w + a) : 0, r = cord ? .0099 + .0009 * Math.sqrt(wind) : (.0086 - .0048 * t) * (1 + .05 * Math.sin(a * 3 + z * 41) + .03 * Math.sin(a * 5 - z * 90)) + k1 * (.0021 + .0014 * Math.cos(a - 1)) + k2 * (.0015 + .0012 * Math.cos(a + 2));
+    const zs = [], S = 14, P = [], C = [], I = [], c = new T.Color(), c2 = new T.Color(), L = STICK.long; for (let z = .124; z > -L; z -= z > -.002 ? .00125 : .005) zs.push(z); zs.push(-L);
+    zs.forEach((z, i) => { const t = (.125 - z) / .765, cord = z > .016 && z < .116, w = 6.2832 * z / .0050; for (let j = 0; j < S; j++) { const a = j / S * 6.2832, k1 = STICK.knot[0](z), k2 = STICK.knot[1](z), wind = cord ? .5 + .5 * Math.cos(w + a) : 0, r = cord ? .0099 + .0009 * Math.sqrt(wind) : STICK.r(z) * (1 + .05 * Math.sin(a * 3 + z * 41) + .03 * Math.sin(a * 5 - z * 90)) + k1 * (.0021 + .0014 * Math.cos(a - 1)) + k2 * (.0015 + .0012 * Math.cos(a + 2));
       P.push(STICK.x(z) - STICK.x(0) + Math.cos(a) * r, STICK.y(z) - STICK.y(0) + Math.sin(a) * r, z); if (cord) c.set(0x5c3018).lerp(c2.set(0x1c0d06), 1 - wind); else { c.set(0x6a4c33).lerp(c2.set(0x94734e), .5 + .5 * Math.sin(a * 2 + z * 60 + Math.sin(z * 23) * 2)); if (h01(i, j) > .92) c.lerp(c2.set(0xc2a77e), .75); c.multiplyScalar(1 - .5 * Math.max(k1, k2) * (.5 + .5 * Math.cos(t * 900))); } c.convertLinearToSRGB(); C.push(c.r, c.g, c.b); } });
     for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < S; j++) { const a = i * S + j, b = i * S + (j + 1) % S; I.push(a, a + S, b, b, a + S, b + S); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
   };
@@ -1086,7 +1098,7 @@ VR.gloveShape = () => {
       const t = VR.now, br = Math.sin(t * 1.55 + H.i * .8);
       for (let n = 0; n < N; n++) { let v = P.at[n] + (P.trig[n] || 0) * H.pull + (P.grip[n] || 0) * H.shut + (P.idle[n] || 0) * H.idle * (1 - H.pull) + (P.loose[n] || 0) * H.loose; if (n < 21) v += (Math.sin(t * NOISE[n] + n * 2.1 + H.i * 1.3) * .55 + Math.sin(t * NOISE[n] * 2.3 + n) * .25 + br * .30) * (k === 'free' ? 1.5 : 1); W[n] = v; C[n] += (v - C[n]) * E; }
       gripOf(_g, C[21], C[22], C[23]).premultiply(fit(H, h, q, k === 'stick' || k === 'rod', dt)); { const e = _g.elements; if (H.side < 0) for (let n = 0; n < 16; n += 4) e[n] = -e[n]; } H.m.matrix.compose(q.rp, q.rq, ONE).multiply(_g); H.m.matrixWorldNeedsUpdate = true; H.inv.copy(H.m.matrix).invert();
-      const o = bones(H); if (k === 'stick') rodIn(H, o, h.g.matrix, .125, -.24, .0098); else if (k === 'rod') rodIn(H, o, h.g.matrix, .046, -.20, .0078); else rodIn(H, o, null, 0, 0, 0);
+      const o = bones(H); if (k === 'stick') rodIn(H, o, h.g.matrix, .125, -STICK.long, .0098); else if (k === 'rod') rodIn(H, o, h.g.matrix, .046, -.20, .0078); else rodIn(H, o, null, 0, 0, 0);
       wrist(H, dt); lit(H, god); H.fresh = false;
     }
   };
@@ -2185,6 +2197,43 @@ VR.recast = g => {
   const f0 = VR.init; VR.init = c => { f0(c); if (!VR.light() || VR.q.get('sums') === '0') return; const gl = VR.gl, src = gl.shaderSource.bind(gl); gl.shaderSource = (s, t) => src(s, VR.sums(t)); };
 }
 
+/* ---------- Less paint for a headset that plays on its own ----------
+   What a picture costs there is points times steps: how many points are painted, the hidden ones too, and how much is reckoned for each.
+   test/bill.py works out both. The shapes had been made light for the headset's own chip, the painting never was: every stone, sleeve and leaf went
+   through all of the mushroom trip, the snow, the lamps of the winter night and the chest's walls, on a clear autumn morning when none of it shows.
+   So here the parts that have nothing to say are skipped. The numbers that decide it (uTrip, uSnow, uLFOn) are the same for the whole picture, and a chip leaps
+   over such a part at next to no cost. What is painted stays what it was, but for changes far below what an eye tells apart: a turn of the hue
+   by three degrees, a tint of two in a hundred.
+   The rules change the shaders' text just before the chip gets it, for tiers mid and low only. ?spare=0 leaves them as they were. test/spare.js counts
+   how often each rule found its place, for a rule that finds nothing any more helps nobody. */
+{
+  const R = VR.spareRules = [], rule = (name, re, to) => R.push({ name, re, to, n: 0 });
+  /* --- painted(), the flat games' own look ---
+     the wandering colours: the wave they come from is only looked up while somebody is on his trip */
+  rule('wave', /float ph_ = (d_ \* \.045 - uTime \* \.11 \+ texture2D\(uNoise, vWP\.xz \* \.017\)\.g \* 1\.6 \+ vWP\.y \* \.03); vec3 rb_ = pal\(ph_\);/g, 'bool vkT_ = uTrip > .001; float ph_ = 0.; vec3 rb_ = vec3(0.); if (vkT_) { ph_ = $1; rb_ = pal(ph_); }');
+  rule('rim', /float rim_ = pow\(1\. - abs\(dot\(n_, vd_\)\), 3\.\); outgoingLight \+= mix\(uRim, rb_ \* 1\.5, uTrip \* uTrip \* \.8 \* uGent\) \* rim_ \* (-?[\d.]+) \* \(1\. \+ uTrip \* uGent\) \* \(\.3 \+ diffuseColor\.rgb\);/g,
+    (a, k) => +k ? `float rim_ = 1. - abs(dot(n_, vd_)); rim_ *= rim_ * rim_; outgoingLight += (vkT_ ? mix(uRim, rb_ * 1.5, uTrip * uTrip * .8 * uGent) * (1. + uTrip * uGent) : uRim) * (rim_ * ${k}) * (.3 + diffuseColor.rgb);` : '');
+  rule('trip', /float l_ = dot\(outgoingLight, vec3\(\.3, \.59, \.11\)\); outgoingLight = max\(mix\(vec3\(l_\), outgoingLight, 1\. \+ uTrip \* (-?[\d.]+)\), 0\.\);\s*float ht_ = uTrip \* uTrip \* uGent; outgoingLight = max\(hue\(outgoingLight, sin\(ph_ \* 6\.2832\) \* ht_ \* (-?[\d.]+)\), 0\.\); outgoingLight = mix\(outgoingLight, l_ \* 1\.5 \* rb_ \+ rb_ \* \.03, ht_ \* (-?[\d.]+)\);/g,
+    (a, s, h, t) => `float l_ = 0., ht_ = 0.; if (vkT_) { ht_ = uTrip * uTrip * uGent;${+s || +t > .021 ? ' l_ = dot(outgoingLight, vec3(.3, .59, .11));' : ''}${+s ? ` outgoingLight = max(mix(vec3(l_), outgoingLight, 1. + uTrip * ${s}), 0.);` : ''}${+h > .061 ? ` outgoingLight = max(hue(outgoingLight, sin(ph_ * 6.2832) * ht_ * ${h}), 0.);` : ''}${+t > .021 ? ` outgoingLight = mix(outgoingLight, l_ * 1.5 * rb_ + rb_ * .03, ht_ * ${t});` : ''} }`);
+  rule('pulse', /float pr_ = (length\(vWP\.xz - uPulse\.xy\) - uPulse\.z); float pk_ = exp\(-pr_ \* pr_ \* \.55\) \* uPulse\.w; outgoingLight = mix\(outgoingLight, \(l_ \* 1\.6 \+ \.12\) \* pal\(d_ \* \.12 \+ uTime \* \.2\) \* 1\.7, pk_ \* (-?[\d.]+)\);/g,
+    (a, r, k) => +k ? `if (uPulse.w > .001) { float pr_ = ${r}, pk_ = exp(-pr_ * pr_ * .55) * uPulse.w; outgoingLight = mix(outgoingLight, (dot(outgoingLight, vec3(.3, .59, .11)) * 1.6 + .12) * pal(d_ * .12 + uTime * .2) * 1.7, pk_ * ${k}); }` : '');
+  rule('haze', /vec3 hc_ = (mix\(uHaze, uHaze \* \.7 \+ pal\(ph_ \* \.5 \+ \.1\) \* \.16, ht_\));/g, 'vec3 hc_ = uHaze; if (vkT_) hc_ = $1;');
+  rule('sun in the haze', /float s_ = pow\(clamp\(dot\(-vd_, uSunD\) \* \.5 \+ \.5, 0\., 1\.\), 5\.\); hc_ \+= uSunC \* s_ \* \.16;/g, 'float s_ = dot(-vd_, uSunD) * .5 + .5, s2_ = s_ * s_; hc_ += uSunC * (s2_ * s2_ * s_ * .16);');
+  rule('lamplight', /\{ vec4 lf_ = texture2D\(uLF, \(vWP\.xz - uLFr\.xy\) \/ uLFr\.zw\); (float fl_ = [^;]+;\s*reflectedLight\.directDiffuse \+= uWarm \* lf_\.r[^;]+;)/g, '{ if (uLFOn > .001) { vec4 lf_ = texture2D(uLF, (vWP.xz - uLFr.xy) / uLFr.zw); $1 }');
+  rule('light through leaves', /float b_ = pow\(clamp\(dot\(vd2_, uSunD\) \* \.5 \+ \.5, 0\., 1\.\), 3\.\);/g, 'float b_ = dot(vd2_, uSunD) * .5 + .5; b_ *= b_ * b_;');
+  /* snow lies nowhere before a fifteenth of it has fallen, and a first pass that only looks what is in front (12_front.js) needs none */
+  rule('snow', /\{ float n_ = texture2D\(uNoise, vWP\.xz \* \.21 \+ vWP\.y \* \.13\)\.g; float u_ = /g, (a, at, all) => `if (uSnow > .069${all.includes('uniform float vrPre;') ? ' && vrPre < .5' : ''}) ${a}`);
+  rule('falling leaves', /if \(diffuseColor\.r > \.3 && texture2D\(uNoise, vWP\.xz \* 1\.3 \+ vWP\.y\)\.g/g, 'if (uSnow > .047 && diffuseColor.r > .3 && texture2D(uNoise, vWP.xz * 1.3 + vWP.y).g');
+  /* the hole the flat page cuts in front of him; here nobody ever opens it (uSeen.z is nought) */
+  rule('hole', /if \(uSeen\.z > 0\. && [^{]*\{ float r_ = [^}]*\}/g, '');
+  /* --- Three.js's lamps: one that is out, too far off or behind the surface adds nothing, so it is not asked --- */
+  rule('lamps', /(pointLight = pointLights\[ \d+ \];)(\s*getPointLightInfo\( pointLight, geometryPosition, directLight \);[\s\S]*?RE_Direct\( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight \);)/g,
+    '$1 { vec3 pl_ = pointLight.position - geometryPosition; if ( pointLight.color.r + pointLight.color.g > 0. && ( pointLight.distance == 0. || dot( pl_, pl_ ) < pointLight.distance * pointLight.distance ) && dot( geometryNormal, pl_ ) > 0. ) {$2 } }');
+  VR.spare = t => { if (!t.includes('vr_main_')) return t; for (const r of R) { const u = t.replace(r.re, r.to); if (u !== t) { r.n++; t = u; } } return t; };
+  VR.spareOn = () => VR.light() && VR.q.get('spare') !== '0';
+  const f0 = VR.init; VR.init = c => { f0(c); if (!VR.spareOn()) return; const gl = VR.gl, src = gl.shaderSource.bind(gl); gl.shaderSource = (s, t) => src(s, VR.spare(t)); };
+}
+
 /* ---------- On a PC: as sharp as the card can carry, and never a missed picture ----------
    Measured in the headset on December 24, 2026: a PC keeps 72 pictures a second as long as the page's own time and the card's time
    together stay under about 8.6 of the 13.9 milliseconds; the rest belongs to Link and its compositor. One missed picture and Link drops to every second
@@ -2532,10 +2581,12 @@ const steps = [
   { fov: 1, every: 3, flakes: .25, size: .74, name: 'three steps down' }];
 /* Part of the picture's area can be left unused from one frame to the next, which is the gentlest way to save time. Not every
    browser does it. Where it does not, the next visit starts with a smaller picture. The step is remembered either way. */
-VR.sharp = 1; let sizeNow = 1, sizeWas = 0, sizeWorks = null, stepWas = 0;
-try { const o = JSON.parse(localStorage.getItem('vr:pace') || 'null'); if (o && o.v === 5 && o.tier === VR.pickTier().id) { if (o.k) { sized.k = vrClamp(+o.k || 1, .6, 1); sized.limit = vrClamp(+o.limit || .62, .46, .62); } VR.sharp = vrClamp(+o.sharp || 1, .7, VR.own ? 1 : 1.2); stepWas = vrClamp(o.level | 0, 0, 3); } } catch (e) { }
+/* A headset on its own begins with a picture eight in a hundred larger than its browser would choose and earns the rest: an evening without a dropped picture
+   makes the next one sharper, up to a fifth larger. What it had saved before its shaders were made lean (v 5) does not count any more */
+VR.sharp = VR.own ? .9 : 1; let sizeNow = 1, sizeWas = 0, sizeWorks = null, stepWas = 0;
+try { const o = JSON.parse(localStorage.getItem('vr:pace') || 'null'); if (o && (o.v === 6 || (o.v === 5 && !VR.own)) && o.tier === VR.pickTier().id) { if (o.k) { sized.k = vrClamp(+o.k || 1, .6, 1); sized.limit = vrClamp(+o.limit || .62, .46, .62); } VR.sharp = vrClamp(+o.sharp || 1, .7, VR.own ? 1 : 1.2); stepWas = vrClamp(o.level | 0, 0, 3); } } catch (e) { }
 VR.sharpen = pose => { const want = steps[VR.level].size; if (want === 1 && sizeNow === 1) { const c = VR.renderer.xr.getCamera().cameras[0]; if (c && c.viewport) sizeWas = c.viewport.z; return; } sizeNow = want; for (const v of pose.views) v.requestViewportScale && v.requestViewportScale(want); const c = VR.renderer.xr.getCamera().cameras[0]; if (want < 1 && sizeWas && c && c.viewport && ++meter.sized > 10) { sizeWorks = c.viewport.z < sizeWas * .97; } };
-VR.keepLevel = () => { VR.keepDiary(); if (VR.noSave) return; try { const n = meter.frames - (meter.f0 || 0), q = meterSum(Array.from(meter.ring.subarray(0, meter.n))); if (n > 200) localStorage.setItem('vr:last', JSON.stringify({ build: VR.stamp, when: new Date().toISOString().slice(0, 16), way: VR.way, view: VR.persp, game: VR.cur ? VR.cur.id : '', frames: n, seconds: Math.round((performance.now() - VR.since) / 1000), rate: meter.rate, fps: +q.fps.toFixed(1), missed: +q.miss.toFixed(1), worst: +q.worst.toFixed(1), chip: +chip.ms.toFixed(2), cpu: +meter.cpu.toFixed(2), level: VR.level })); meter.f0 = meter.frames; } catch (e) { } try { const pc = VR.own || sized.on ? 0 : VR.pcLoad(); if (sized.on) VR.sharp = 1; else if (pc) VR.sharp = vrClamp(VR.sharp * (pc.share > .72 || (pc.miss > .06 && pc.share > .5) ? .9 : pc.share < .42 && pc.miss < .02 ? 1.07 : 1), .75, 1.2); else if (!sizeWorks && VR.level >= 2) VR.sharp = Math.max(.7, VR.sharp * .87); else if (VR.level === 0 && meter.good >= 60) VR.sharp = Math.min(1, VR.sharp * 1.07); localStorage.setItem('vr:pace', JSON.stringify({ v: 5, tier: VR.tier.id, level: VR.level, sharp: +VR.sharp.toFixed(3), k: sized.on ? +sized.k.toFixed(3) : 0, limit: +Math.min(.62, sized.limit + .02).toFixed(3) })); stepWas = VR.level; } catch (e) { } };
+VR.keepLevel = () => { VR.keepDiary(); if (VR.noSave) return; try { const n = meter.frames - (meter.f0 || 0), q = meterSum(Array.from(meter.ring.subarray(0, meter.n))); if (n > 200) localStorage.setItem('vr:last', JSON.stringify({ build: VR.stamp, when: new Date().toISOString().slice(0, 16), way: VR.way, view: VR.persp, game: VR.cur ? VR.cur.id : '', frames: n, seconds: Math.round((performance.now() - VR.since) / 1000), rate: meter.rate, fps: +q.fps.toFixed(1), missed: +q.miss.toFixed(1), worst: +q.worst.toFixed(1), chip: +chip.ms.toFixed(2), cpu: +meter.cpu.toFixed(2), level: VR.level })); meter.f0 = meter.frames; } catch (e) { } try { const pc = VR.own || sized.on ? 0 : VR.pcLoad(); if (sized.on) VR.sharp = 1; else if (pc) VR.sharp = vrClamp(VR.sharp * (pc.share > .72 || (pc.miss > .06 && pc.share > .5) ? .9 : pc.share < .42 && pc.miss < .02 ? 1.07 : 1), .75, 1.2); else if (!sizeWorks && VR.level >= 2) VR.sharp = Math.max(.7, VR.sharp * .87); else if (VR.level === 0 && meter.good >= 60) VR.sharp = Math.min(1, VR.sharp * 1.07); localStorage.setItem('vr:pace', JSON.stringify({ v: 6, tier: VR.tier.id, level: VR.level, sharp: +VR.sharp.toFixed(3), k: sized.on ? +sized.k.toFixed(3) : 0, limit: +Math.min(.62, sized.limit + .02).toFixed(3) })); stepWas = VR.level; } catch (e) { } };
 VR.setLevel = n => { VR.level = n; const s = steps[n], T0 = VR.tier; T0.every0 = T0.every0 || T0.every; T0.every = T0.every0 + (VR.own ? s.every : 0); VR.flakes = VR.own ? s.flakes : Math.max(.7, s.flakes); /* a PC draws the shadows for every picture: under a flying sleigh anything less looks like a stutter */ if (VR.xr) VR.renderer.xr.setFoveation(Math.min(1, T0.fov + s.fov)); };
 VR.startPace = () => { if (stepWas > VR.level) VR.setLevel(stepWas); stepWas = 0; meter.wait = 6; meter.good = 0; meter.once = 0; };
 VR.flakes = 1;
@@ -2567,10 +2618,10 @@ const diary = { at: null, key: '', all: {}, t: 0 };
 const stops = [], before = { js: 0, p: 0, t: 0, g: 0, h: 0 };
 /* whose shaders these are */
 const whose = L => { const out = new Set(); for (const root of [rigS, VR.cur && VR.cur.scene()]) root && root.traverse(o => { for (const m of [].concat(o.material || [])) { const c = VR.renderer.properties.get(m), q = c && c.programs; if (q) for (const e of q.values()) if (L.includes(e)) out.add((o.name || (o.parent && o.parent.name) || 'thing') + '/' + (m.name || m.type)); } }); return '(' + [...out].slice(0, 4).join(' ').slice(0, 120) + ')'; };
-const noteStop = (gap, js) => { const i = VR.renderer.info, b = before, p = i.programs.length, t = i.memory.textures, g = i.memory.geometries, h = performance.memory ? performance.memory.usedJSHeapSize / 1e6 : 0; if (gap > 90 && b.p && stops.length < 16) stops.push([Math.round((performance.now() - VR.since) / 1000) + ' s', diary.key, Math.round(gap) + ' ms', 'page ' + b.js.toFixed(0) + ' ' + js.toFixed(0), 'shaders ' + (p - b.p) + (p > b.p ? ' ' + whose(i.programs.slice(b.p)) : ''), 'pictures ' + (t - b.t), 'things ' + (g - b.g), 'memory ' + (h - b.h).toFixed(0)].join(', ')); b.js = js; b.p = p; b.t = t; b.g = g; b.h = h; };
+const noteStop = (gap, js) => { const i = VR.renderer.info, b = before, p = i.programs.length, t = i.memory.textures, g = i.memory.geometries, h = (gap > 90 || VR.frameN % 64 === 0) && performance.memory ? performance.memory.usedJSHeapSize / 1e6 : b.h; /* asking costs a tenth of a millisecond */ if (gap > 90 && b.p && stops.length < 16) stops.push([Math.round((performance.now() - VR.since) / 1000) + ' s', diary.key, Math.round(gap) + ' ms', 'page ' + b.js.toFixed(0) + ' ' + js.toFixed(0), 'shaders ' + (p - b.p) + (p > b.p ? ' ' + whose(i.programs.slice(b.p)) : ''), 'pictures ' + (t - b.t), 'things ' + (g - b.g), 'memory ' + (h - b.h).toFixed(0)].join(', ')); b.js = js; b.p = p; b.t = t; b.g = g; b.h = h; };
 VR.note = (gap, js) => {
   const g = VR.cur, key = g.id + ' ' + g.G.mode + (g.G.room ? ' room' : '') + ' ' + VR.persp; if (key !== diary.key || !diary.at) { diary.key = key; diary.at = diary.all[key] = diary.all[key] || { n: 0, ms: 0, miss: 0, worst: 0, js: 0, jsMax: 0, chip: 0, chips: 0, chipMax: 0, calls: 0, tris: 0, level: 0, beats: [0, 0, 0], fin: 0, fins: 0, finMax: 0, lead: 0, leads: 0 }; diary.skip = 20; } noteStop(gap, js); if (diary.skip > 0) { diary.skip--; return; }
-  const d = diary.at, step = 1000 / meter.rate, inf = VR.renderer.info.render; d.n++; d.ms += gap; { const b = Math.max(1, Math.round(gap / step)); d.miss += b - 1; d.beats[Math.min(b, 3) - 1]++; } d.worst = Math.max(d.worst, gap); d.js += js; d.jsMax = Math.max(d.jsMax, js); d.calls = Math.max(d.calls, inf.calls); d.tris = Math.max(d.tris, inf.triangles); d.level = Math.max(d.level, VR.level); if (sized.on) { d.k = (d.k || 0) + sized.k; d.ks = (d.ks || 0) + 1; d.kMin = Math.min(d.kMin || 1, sized.k); } if (performance.now() - diary.t > 15000) { diary.t = performance.now(); VR.keepDiary(); }
+  const d = diary.at, step = 1000 / meter.rate, inf = VR.renderer.info.render; d.n++; d.last = VR.frameN; d.ms += gap; { const b = Math.max(1, Math.round(gap / step)); d.miss += b - 1; d.beats[Math.min(b, 3) - 1]++; } d.worst = Math.max(d.worst, gap); d.js += js; d.jsMax = Math.max(d.jsMax, js); d.calls = Math.max(d.calls, inf.calls); d.tris = Math.max(d.tris, inf.triangles); d.level = Math.max(d.level, VR.level); if (sized.on) { d.k = (d.k || 0) + sized.k; d.ks = (d.ks || 0) + 1; d.kMin = Math.min(d.kMin || 1, sized.k); } if (performance.now() - diary.t > 15000) { diary.t = performance.now(); VR.keepDiary(); }
 };
 /* the busiest scene of the evening: how much of a picture's time the card needed, and how many pictures were missed. A PC with time to spare gets a sharper picture next time */
 VR.pcLoad = () => { let share = 0, miss = 0; for (const k in diary.all) { const d = diary.all[k]; if (d.n < 300 || d.chips < 20) continue; share = Math.max(share, d.chip / d.chips * meter.rate / 1000); miss = Math.max(miss, d.miss / (d.n + d.miss)); } return share ? { share, miss } : 0; };
@@ -2578,14 +2629,18 @@ VR.keepDiary = () => {
   if (VR.noSave) return; const L = VR.renderer.xr.getBaseLayer && VR.renderer.xr.getBaseLayer(), list = {}; for (const k in diary.all) { const d = diary.all[k]; if (d.n < 60) continue; list[k] = { s: Math.round(d.ms / 1000), fps: +(1000 * d.n / d.ms).toFixed(1), miss: +(100 * d.miss / (d.n + d.miss)).toFixed(1), worst: Math.round(d.worst), js: +(d.js / d.n).toFixed(1), jsMax: +d.jsMax.toFixed(1), chip: d.chips ? +(d.chip / d.chips).toFixed(1) : 0, chipMax: +d.chipMax.toFixed(1), calls: d.calls, k: Math.round(d.tris / 1000), level: d.level, beats: d.beats.map(v => Math.round(100 * v / d.n)).join('/'), fin: d.fins ? +(d.fin / d.fins).toFixed(1) : 0, finMax: Math.round(d.finMax), lead: d.leads ? +(d.lead / d.leads).toFixed(1) : 0, size: d.ks ? +(d.k / d.ks).toFixed(2) : 1, sizeMin: +(d.kMin || 1).toFixed(2) }; } if (!Object.keys(list).length) return;
   try { const old = JSON.parse(localStorage.getItem('vr:diary') || '[]').filter(o => o.id !== diary.id), id = diary.id = diary.id || Date.now().toString(36); localStorage.setItem('vr:diary', JSON.stringify([{ id, build: VR.stamp, when: new Date().toISOString().slice(0, 16), hz: meter.rate, way: VR.way, tier: VR.tier.id, sharp: +(VR.sharp || 1).toFixed(2), eyes: L ? (L.framebufferWidth || L.textureWidth || 0) + 'x' + (L.framebufferHeight || L.textureHeight || 0) : '', list, stops }, ...old].slice(0, 3))); } catch (e) { }
 };
+/* the evening in a few lines: the scenes played last, each with its pictures a second. One photograph of the panel then tells everything */
+const eveScene = { fp: { play: 'Forest', launch: 'Take-off', fly: 'Sleigh', moon: 'Moon', end: 'The end' }, kn: { play: 'Village', ending: 'Way home', end: 'The end' } }, eveView = { first: 'first person', god: 'god mode', chest: 'chest' };
+VR.evening = n => Object.entries(diary.all).filter(e => e[1].n >= 120).sort((a, b) => b[1].last - a[1].last).slice(0, n).map(([key, d]) => { const [id, mode, ...more] = key.split(' '), view = more.pop(); return [((more.length ? 'House' : (eveScene[id] || {})[mode]) || mode) + ', ' + (eveView[view] || view), Math.round(1000 * d.n / d.ms), d.js / d.n]; });
 VR.record = () => { meter.rec = { t: performance.now(), g: [], gpu: [], cpu: 0, calls: 0, tris: 0, game: VR.cur ? VR.cur.id : 'chest' }; };
 VR.recordEnd = () => { const r = meter.rec, q = meterSum(r.g); meter.rec = null; const L = VR.renderer.xr.getBaseLayer && VR.renderer.xr.getBaseLayer(), o = { game: r.game, build: VR.stamp, when: new Date().toISOString().slice(0, 16), rate: meter.rate, fps: +q.fps.toFixed(1), p95: +q.p95.toFixed(1), worst: +q.worst.toFixed(1), missed: +q.miss.toFixed(2), cpu: +(r.cpu / Math.max(1, r.g.length)).toFixed(2), calls: r.calls, tris: r.tris, tier: VR.tier.id, level: VR.level, scale: VR.tier.scale, size: sized.on ? +sized.k.toFixed(2) : steps[VR.level].size, sizeWorks, sharp: VR.sharp, gpu: r.gpu.length ? +(r.gpu.reduce((x, y) => x + y, 0) / r.gpu.length).toFixed(1) : null, gpu95: r.gpu.length ? +pct(Float32Array.from(r.gpu).sort(), .95).toFixed(1) : null, packed: VR.packInfo.form, eye: L ? (L.framebufferWidth || L.textureWidth || 0) + 'x' + (L.framebufferHeight || L.textureHeight || 0) : '', clip: !!VR.clipHW, ua: navigator.userAgent.replace(/^.*?\((.*?)\).*?(OculusBrowser\/[\d.]+)?.*$/, '$1 $2').slice(0, 90) };
   meter.log.unshift(o); meter.log.length = Math.min(meter.log.length, 6); try { localStorage.setItem('vr:log', JSON.stringify(meter.log)); } catch (e) { } VR.pageLog && VR.pageLog(); VR.buzz(.6, 120, true); };
 VR.statsDraw = dt => {
-  ui.stats.show(meter.on, dt, 9); if (!meter.on) return; meter.show -= dt; if (meter.show > 0) return; meter.show = .5; const inf = VR.renderer.info.render, q = meterSum(Array.from(meter.ring.subarray(0, meter.n))), sh = VR.shadowInfo || { calls: 0 }, L = VR.renderer.xr.getBaseLayer && VR.renderer.xr.getBaseLayer(); const k = UIK.host, rec = meter.rec, last = meter.log[0]; const calls = inf.calls, tris = inf.triangles;
+  ui.stats.show(meter.on, dt, 9); if (!meter.on) return; meter.seen = true; meter.show -= dt; if (meter.show > 0) return; meter.show = .5; const inf = VR.renderer.info.render, q = meterSum(Array.from(meter.ring.subarray(0, meter.n))), sh = VR.shadowInfo || { calls: 0 }, L = VR.renderer.xr.getBaseLayer && VR.renderer.xr.getBaseLayer(); const k = UIK.host, rec = meter.rec, last = meter.log[0]; const calls = inf.calls, tris = inf.triangles;
   ui.stats.draw(String(VR.frameN), (g, W, H) => { plaque(g, 5, 5, W - 10, H - 10, 26, k, { lw: 7 }); const row = (y, a, b, c) => { words(g, a, W * .07, H * y, F_(k, H * .072, 0), k.dim); words(g, b, W * .93, H * y, F_(k, H * .078, 0), c || k.ink, { al: 'right', max: W * .56 }); };
-    words(g, `${q.fps.toFixed(0)} of ${meter.rate}`, W * .07, H * .15, F_(k, H * .16, 1), q.miss < 1 ? '#a6e39a' : q.miss < 5 ? k.gold : '#ff8a6a'); words(g, 'frames a second', W * .93, H * .16, F_(k, H * .07, 0, 1), k.dim, { al: 'right' }); row(.285, 'Missed', q.miss.toFixed(1) + ' %', q.miss < 1 ? '#a6e39a' : '#ff8a6a'); row(.363, 'Slowest frame', q.worst.toFixed(1) + ' ms'); row(.441, 'Processor a frame', meter.cpu.toFixed(1) + ' ms'); row(.519, 'Graphics chip', chip.ms ? chip.ms.toFixed(1) + ' ms' : 'not told'); row(.597, 'Draw calls', calls + (sh.calls ? ` (${sh.calls} shadow)` : '')); row(.675, 'Triangles', Math.round(tris / 1000) + ' k'); row(.753, 'Quality', VR.tier.id + ', ' + (sized.on ? Math.round(sized.k * 100) + ' % sharp' : steps[VR.level].name) + (sized.on ? '' : sizeWorks || VR.sharp < 1 ? ', ' + Math.round((sizeWorks ? steps[VR.level].size : 1) * VR.sharp * 100) + ' %' : ''));
-    words(g, rec ? `Recording: ${Math.max(0, 60 - (performance.now() - rec.t) / 1000 | 0)}` : last ? `Last minute: ${last.fps} a second, ${last.missed} % missed` : 'Trigger here: record one minute', W / 2, H * .875, F_(k, H * .072, 0, 1), rec ? '#ff8a6a' : k.gold, { al: 'center', max: W * .88 }); words(g, 'build ' + VR.stamp, W / 2, H * .945, F_(k, H * .045, 0), k.dim, { al: 'center' }); }); };
+    words(g, `${q.fps.toFixed(0)} of ${meter.rate}`, W * .07, H * .15, F_(k, H * .16, 1), q.miss < 1 ? '#a6e39a' : q.miss < 5 ? k.gold : '#ff8a6a'); words(g, 'frames a second', W * .93, H * .16, F_(k, H * .07, 0, 1), k.dim, { al: 'right' }); row(.285, 'Missed', q.miss.toFixed(1) + ' %', q.miss < 1 ? '#a6e39a' : '#ff8a6a'); const list = [['Slowest frame', q.worst.toFixed(1) + ' ms'], ['Processor a frame', meter.cpu.toFixed(1) + ' ms'], ['Graphics chip', chip.ms ? chip.ms.toFixed(1) + ' ms' : 'not told'], ['Draw calls', calls + (sh.calls ? ` (${sh.calls} shadow)` : '')], ['Triangles', Math.round(tris / 1000) + ' k'], ['Quality', VR.tier.id + ', ' + (sized.on ? Math.round(sized.k * 100) + ' % sharp' : steps[VR.level].name) + (sized.on ? '' : sizeWorks || VR.sharp < 1 ? ', ' + Math.round((sizeWorks ? steps[VR.level].size : 1) * VR.sharp * 100) + ' %' : '')]];
+    /* a headset's browser never tells the chip's time: there the scenes of the evening take that room */ if (VR.own) { const eve = VR.evening(4).map(e => [e[0], e[1] + ' a second']); if (eve.length) list.splice(0, 6, list[1], list[5], ...eve); } list.forEach((e, i) => row(.363 + i * .078, e[0], e[1]));
+    words(g, rec ? `Recording: ${Math.max(0, 60 - (performance.now() - rec.t) / 1000 | 0)}` : last ? `Last minute: ${last.fps} a second, ${last.missed} % missed` : 'Trigger here: record one minute', W / 2, H * .875, F_(k, H * .072, 0, 1), rec ? '#ff8a6a' : k.gold, { al: 'center', max: W * .88 }); words(g, 'build ' + VR.stamp + (L ? ', ' + (L.framebufferWidth || L.textureWidth || 0) + ' x ' + (L.framebufferHeight || L.textureHeight || 0) : '') + (VR.clipHW ? '' : ', no clip'), W / 2, H * .945, F_(k, H * .045, 0), k.dim, { al: 'center' }); }); };
 
 /* ---------- The miniature seen from straight above, small: what the kaleidoscope on the walls is made of ---------- */
 let snapRT = null, snapCam = null, snapOK = 0;
@@ -2796,7 +2851,7 @@ VR.aside = null;
   /* A package from the store opens in the headset: its browser says "sessiongranted", and then the page may go in without a finger. It does as soon as the parlour stands; what is still being packed says so on its lid */
   let granted = false; if (navigator.xr && navigator.xr.addEventListener) navigator.xr.addEventListener('sessiongranted', () => { granted = true; });
   VR.pageStep = () => { lock(); if (VR.dead) { note.textContent = VR.dead; vr.hidden = ar.hidden = look.hidden = true; return; } if (granted && VR.ready && !VR.xr && !going) { granted = false; go(false); return; } const S = VR.state, f = S.fp, k = S.kn; if (bad) { note.textContent = bad; return; } if (!packed()) { note.textContent = 'Packing the chest: ' + (VR.light() ? Math.round(100 * (S[VR.order()[0]].f || 0)) : Math.round(50 * ((over(f) ? 1 : f.f || 0) + (over(k) ? 1 : k.f || 0)))) + ' %' + (can ? '. Then you can enter.' : ''); return; } note.textContent = f.ok && k.ok ? (can ? 'Both games are packed. ' + (VR.own ? 'Press Enter VR.' : 'Put the headset on.') : 'Both games are packed.' + (can === false ? ' No headset found. Link one to this PC, or open this page in the headset\u2019s own browser.' : '')) : VR.letIn() && !f.err && !k.err ? (f.ok ? 'Fliegenpilz' : 'Krampusnacht') + ' is packed.' + (can ? ' Press Enter VR. ' : ' ') + (f.ok ? 'Krampusnacht' : 'Fliegenpilz') + ' is packed here, or while you stand before the closed chest: ' + Math.round(100 * ((f.ok ? k : f).f || 0)) + ' %' : f.ok ? 'Fliegenpilz is ready.' + (k.err ? ' Krampusnacht could not be opened: ' + k.err : ' Krampusnacht is still being packed.') : f.err ? 'Fliegenpilz could not be opened: ' + f.err : 'Packing the chest'; };
-  VR.pageLog = () => { const e = $$('log'), l = meter.log.slice(0, 3); e.hidden = !l.length && !VR.faults.length; e.textContent = VR.faults.slice(0, 3).map(s => 'Error in ' + s + ', build ' + VR.stamp).concat(l.map(o => `${o.when} ${o.game}: ${o.fps} of ${o.rate} fps, ${o.missed} % missed, slowest ${o.worst} ms, processor ${o.cpu} ms, chip ${o.gpu ? o.gpu + ' to ' + o.gpu95 + ' ms' : 'not told'}, ${o.calls} calls, ${Math.round(o.tris / 1000)}k triangles, ${o.tier}/${o.level}, eye ${o.eye}${o.sizeWorks ? ' at ' + Math.round(o.size * 100) + ' %' : ''}, pictures ${o.packed || 'plain'}, scale ${o.scale}, build ${o.build}`)).join('  |  '); }; VR.pageLog();
+  VR.pageLog = () => { const e = $$('log'), l = meter.log.slice(0, 3), eve = meter.seen ? VR.evening(8) : []; e.hidden = !l.length && !VR.faults.length && !eve.length; e.textContent = VR.faults.slice(0, 3).map(s => 'Error in ' + s + ', build ' + VR.stamp).concat(eve.length ? 'This visit, pictures a second: ' + eve.map(v => v[0] + ' ' + v[1] + ' (processor ' + v[2].toFixed(1) + ' ms)').join('; ') + '; ' + VR.tier.id + '/' + VR.level + ', build ' + VR.stamp : [], l.map(o => `${o.when} ${o.game}: ${o.fps} of ${o.rate} fps, ${o.missed} % missed, slowest ${o.worst} ms, processor ${o.cpu} ms, chip ${o.gpu ? o.gpu + ' to ' + o.gpu95 + ' ms' : 'not told'}, ${o.calls} calls, ${Math.round(o.tris / 1000)}k triangles, ${o.tier}/${o.level}, eye ${o.eye}${o.sizeWorks ? ' at ' + Math.round(o.size * 100) + ' %' : ''}, pictures ${o.packed || 'plain'}, scale ${o.scale}, build ${o.build}`)).join('  |  '); }; VR.pageLog();
   /* a PC's own screen while the headset is on */
   $$('leave').onclick = () => { if (VR.xr) VR.xr.end().catch(() => { }); }; let at = 0, n0 = 0;
   const away = () => { if (!VR.xr) { at = 0; return; } const now = performance.now(), n = VR.heads, wait = now - VR.since; $$('how').textContent = VR.faults.length ? 'Something went wrong. Error in ' + VR.faults[0] : n ? 'It gets ' + (at && now > at ? Math.round((n - n0) * 1000 / (now - at)) + ' pictures a second.' : 'its pictures.') : wait < 8000 ? 'Waiting for the headset to look.' : 'The headset has not asked for a picture yet. Put it on. If it says that the page is not responding, press Leave VR and start again.'; at = now; n0 = n; };

@@ -5579,7 +5579,7 @@ vec3 sbLit(vec3 P, vec3 N, vec3 C) { return C * (sbMoon(N) + vec3(.020, .023, .0
      through once without colour first (as the firs do, 12_front.js), and after that only what is in front is painted. Three of them right before
      his eyes: two milliseconds less */
   let early = null; const g0 = VkP.grade; VkP.grade = (r, l) => {
-    g0(r, l); if (r.early !== undefined || !VR.frontOn() || !r.m || !r.m.material || r.m.material !== VkP.mat) return; r.early = null; const m = r.m;
+    g0(r, l); if (r.early !== undefined || VR.tier.id !== 'high' || !VR.frontOn() || !r.m || !r.m.material || r.m.material !== VkP.mat) return; r.early = null; const m = r.m;
     if (!early || early.of !== VkP.mat) { early = new T.ShaderMaterial({ side: VkP.mat.side, uniforms: VkP.mat.uniforms, vertexShader: VkP.mat.vertexShader, fragmentShader: 'void main() { gl_FragColor = vec4(0., 0., 0., 1.); }', colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 16 /* a hair further back: it is another shader, and a card may reckon its last digit differently; then the coloured one would lose against it here and there, and one saw through people */ }); early.of = VkP.mat; early.userData = VkP.mat.userData; early.name = 'folk, first'; }
     const q = r.early = new T.SkinnedMesh(m.geometry, early); q.bind(m.skeleton, m.bindMatrix); q.bindMode = 'detached'; q.frustumCulled = false; q.boundingSphere = m.boundingSphere; q.matrixAutoUpdate = false; q.castShadow = q.receiveShadow = false; q.renderOrder = -55; q.layers = m.layers; q.name = 'folk, first'; q.userData = { front: true };
     Object.defineProperty(q, 'geometry', { get: () => m.geometry, set() { }, configurable: true, enumerable: true }); m.add(q); };
