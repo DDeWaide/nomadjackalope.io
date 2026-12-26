@@ -2,7 +2,7 @@
    In the headset the player walks on his own feet and the controller is the handle of the detector. Whichever hand squeezes the trigger holds it. On a screen: W A S D and the
    mouse, the left button for the trigger, C to crouch. */
 const cam = GH.cam = new THREE.PerspectiveCamera(66, 1, .03, 60), rigG = GH.rig = new THREE.Group(); rigG.add(cam);
-const you = GH.you = { head: new V3(0, 1.5, 0), q: new Q4(), fwd: new V3(0, 0, -1), right: new V3(1, 0, 0), x: 0, y: 0, z: 0, yaw: 0, tall: 1.5, vel: 0, low: 0 };
+const you = GH.you = { head: new V3(0, 1.5, 0), q: new Q4(), q0: new Q4(), spin: 0, fwd: new V3(0, 0, -1), right: new V3(1, 0, 0), x: 0, y: 0, z: 0, yaw: 0, tall: 1.5, vel: 0, low: 0 };
 const flat = GH.flat = { yaw: 0, pitch: -.04, crouch: 0, keys: {}, click: 0, sway: new V2(), drag: null, go: 0 };
 const hand = i => ({ i, ok: false, src: null, bare: false, p: new V3(0, -9, 0), q: new Q4(), g: new V3(0, -9, 0), gq: new Q4(), v: new V3(), last: new V3(), acc: 0, trig: 0, was: 0, grip: 0, sx: 0, sy: 0, knockAt: 0, tip: new V3() });
 const hands = GH.hands = [hand(0), hand(1)];
@@ -50,9 +50,9 @@ GH.youStep = (dt, pose) => {
   GH.seat(); const h = you.head, ox = h.x, oz = h.z;
   if (pose) { _m.fromArray(pose.transform.matrix).premultiply(rigG.matrixWorld); _m.decompose(h, you.q, _a); }
   else { const y = 1.52 - .78 * flat.crouch; cam.position.set(0, y + (hypot(flat.vx || 0, 0) > .1 ? sin(GH.now * 8) * .008 : 0), 0); cam.rotation.set(flat.pitch, flat.yaw, 0, 'YXZ'); cam.updateMatrix(); cam.updateMatrixWorld(true); h.setFromMatrixPosition(cam.matrixWorld); you.q.setFromRotationMatrix(cam.matrixWorld); }
-  you.fwd.set(0, 0, -1).applyQuaternion(you.q); you.right.set(1, 0, 0).applyQuaternion(you.q); if (dt > 0) you.vel = damp(you.vel, hypot(h.x - ox, h.z - oz) / dt, 6, dt); flat.vx = you.vel; U.uHead.value.copy(h);
-  /* how tall the player stands: the height the head comes back to. Crouching is measured from there */
-  const e = h.y - ROOM.floor; if (GH.live && !ROOM.floorKnown) you.tall = max(1, e); else if (e > you.tall) you.tall = damp(you.tall, e, 2, dt); else if (e > you.tall * .86) you.tall = damp(you.tall, e, .15, dt); you.low = clamp((you.tall - e) / (you.tall * .42));
+  /* how fast the head turns */ if (dt > 0) { const w = 2 * Math.acos(min(1, abs(you.q.dot(you.q0)))) / dt; you.spin = w > you.spin ? w : damp(you.spin, w, 12, dt); you.q0.copy(you.q); } you.fwd.set(0, 0, -1).applyQuaternion(you.q); you.right.set(1, 0, 0).applyQuaternion(you.q); if (dt > 0) you.vel = damp(you.vel, hypot(h.x - ox, h.z - oz) / dt, 6, dt); flat.vx = you.vel; U.uHead.value.copy(h);
+  /* how tall the player stands: the height the head comes back to, and where it is while somebody walks about on this floor. Crouching is measured from there. Much higher than that is on a chair or on the stairs */
+  const e = h.y - ROOM.floor, up = e - you.tall; if (GH.live && !ROOM.floorKnown) you.tall = clamp(e, .85, 2); else if (up > 0 && up < .3) you.tall = damp(you.tall, e, SEE.here > 12 ? 1 : .15, dt); else if (up < 0 && e > you.tall * .86) you.tall = damp(you.tall, e, .15, dt); else if (SEE.here > 12 && you.vel > .35 && e > .75 && e < 2.1) you.tall = damp(you.tall, e, .25, dt); you.low = clamp((you.tall - e) / (you.tall * .42));
   if (!GH.xr) { TOOL.held = true; TOOL.size = 1; const g = TOOL.g; g.scale.setScalar(1); _a.copy(rest); if (!GH.playing && !GH.hold) { /* on the page it is shown, not held */ const w = GH.frontX, d = w === null ? .95 : clamp(.30 / max(.05, (1 - w) * .5 * cam.aspect), .56, .8); _a.set(w === null ? 0 : w * .649 * cam.aspect * d, -.170 * d / .56 + .01, -d); } const narrow = clamp((1.15 - cam.aspect) / .7); _a.x *= 1 - narrow; _a.y += narrow * .02; _a.x += flat.sway.x * .3; _a.y += flat.sway.y * .3 + sin(GH.now * 1.1) * .003; g.position.copy(_a).applyQuaternion(you.q).add(h); g.quaternion.copy(you.q).multiply(_q.setFromEuler(new E3(.10 - .02 * wob(GH.now * .8) - flat.sway.y * .6, .16 + flat.sway.x * .8 + (GH.playing || GH.hold ? 0 : .26 * sin(GH.now * .35) - .30), 0))); }
 };
 GH.lookKeys = cv => {

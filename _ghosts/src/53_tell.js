@@ -2,7 +2,7 @@
    An event is a generator: "yield 2" waits two seconds, "yield" one frame (and gets the frame's length), "yield* say('a1')" speaks and waits for the end. Several run at once. */
 const TALE = GH.tale = { runs: [], dusk: 0, duskNow: 0, sig: null, trig: null, pingAt: -9, found: 0, friends: {}, stage: '', idle: 0 };
 GH.run = (g, name = '') => { const r = { g, name, wait: 0, stop() { const i = TALE.runs.indexOf(this); if (i >= 0) TALE.runs.splice(i, 1); try { g.return(); } catch (e) { } } }; TALE.runs.push(r); return r; };
-const runAll = dt => { for (const r of [...TALE.runs]) { if (!TALE.runs.includes(r)) continue; if (r.wait > 0) { r.wait -= dt; if (r.wait > 0) continue; } try { const q = r.g.next(dt); if (q.done) r.stop(); else if (typeof q.value === 'number') r.wait = q.value; } catch (e) { GH.fault('event ' + r.name, e); r.stop(); if (r.name === 'evening') GH.run(evening(), 'evening'); } } };
+const runAll = dt => { for (const r of [...TALE.runs]) { if (!TALE.runs.includes(r)) continue; if (r.wait > 0) { r.wait -= dt; if (r.wait > 0) continue; } try { const q = r.g.next(dt); if (q.done) r.stop(); else if (typeof q.value === 'number') r.wait = q.value; } catch (e) { GH.fault('event ' + r.name, e); r.stop(); if (r.name === 'evening') { /* a slip must not end the evening: on with the next lamp that is not lit yet */ TALE.from = TALE.done || 0; TALE.again = TALE.stage !== 'start'; GH.run(evening(), 'evening'); } } } };
 function* say(id, o) { while (SAY.now && !(o && o.over)) yield; GH.say(id, o); while (SAY.now && SAY.now.id === id) yield; yield .12; }
 function* until(f, most = 1e9) { let t = 0; while (!f()) { t += (yield) || 0; if (t > most) return false; } return true; }
 /* from 0 to 1 in so many seconds */
