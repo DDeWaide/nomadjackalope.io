@@ -11,6 +11,9 @@
   /* is a ball in sight? The cone is wider than both eyes together, for the head may have turned since the last picture */
   const CO = Math.cos(1.2), SI = Math.sin(1.2), sees = (x, y, z, r) => { const e = VR.me.eye, f = VR.me.look, a = x - e.x, b = y - e.y, c = z - e.z, d = a * f.x + b * f.y + c * f.z, s = Math.sqrt(Math.max(0, a * a + b * b + c * c - d * d)); return s * CO - d * SI < r; };
 
+  /* the needles of the great tree and of the garlands lie behind each other many times over: they go through twice, first only to find out which are in front (12_front.js) */
+  let pair = null; const needles = a => { if (a.name !== 'leaf' || !Stage.lean.VK_LEAN || !VR.frontOn()) return a; if (!pair) { const make = pre => { const m = new T.ShaderMaterial({ defines: a.defines, uniforms: { ...a.uniforms, vrPre: { value: pre } }, vertexShader: a.vertexShader, fragmentShader: a.fragmentShader, side: a.side, alphaToCoverage: a.alphaToCoverage }); m.name = a.name; m.userData.vr = a.userData.vr; return m; }; pair = make(0); pair.__front = make(1); } return pair; };
+
   /* --- the set in large pieces --- */
   const PER = { aP: [Int16Array, 4, false], aN: [Int8Array, 4, false], aU: [Uint16Array, 4, true], aC: [Uint8Array, 4, true] };
   const join = w => {
@@ -19,7 +22,7 @@
       let nv = 0, ni = 0; for (const t of L) { nv += t.m.geometry.attributes.aP.count; ni += t.m.geometry.index.count; } const g = new T.BufferGeometry(), box = new T.Box3(); for (const t of L) box.union(t.b);
       for (const k in PER) { if (!L.some(t => t.m.geometry.attributes[k])) continue; const [A, z, norm] = PER[k], a = new A(nv * z); let o = 0; for (const t of L) { const s = t.m.geometry.attributes[k], n = t.m.geometry.attributes.aP.count; if (s) a.set(s.array, o); else for (let i = 0; i < n; i++) a[o + i * z + 3] = 255; o += n * z; } g.setAttribute(k, new T.BufferAttribute(a, z, norm)); }
       const ix = new (nv > 65535 ? Uint32Array : Uint16Array)(ni); let v = 0, q = 0; for (const t of L) { const I = t.m.geometry.index.array; for (let i = 0; i < I.length; i++) ix[q++] = I[i] + v; v += t.m.geometry.attributes.aP.count; } g.setIndex(new T.BufferAttribute(ix, 1));
-      const s = L[0].m, m = new T.Mesh(g, s.material); m.name = 'large tile'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = s.renderOrder; m.castShadow = s.castShadow; m.receiveShadow = s.receiveShadow; m.visible = false; g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new T.Sphere()); w.g.add(m); m.updateMatrixWorld(true); return { m, c: g.boundingSphere.center, r: g.boundingSphere.radius };
+      const s = L[0].m, m = new T.Mesh(g, needles(s.material)); m.name = 'large tile'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = s.renderOrder; m.castShadow = s.castShadow; m.receiveShadow = s.receiveShadow; m.visible = false; g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new T.Sphere()); w.g.add(m); m.updateMatrixWorld(true); if (m.material.__front) VR.frontFirst(m); return { m, c: g.boundingSphere.center, r: g.boundingSphere.radius };
     });
   };
   const c0 = VkWorld.cull; VkWorld.cull = function (o) {

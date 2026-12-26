@@ -96,7 +96,7 @@ if (vkYou.on) {
 
   /* --- in the wood --- */
   { const W = vkFirst.by.play, e0 = W.enter, l0 = W.leave, h0 = W.hands, own = () => vkFirst.own; W.enter = () => { e0(); D.on = 0; last = null; show(1); for (const m of own().S.fused) m.visible = false; }; W.leave = () => { l0(); show(0); for (const m of own().S.fused) m.visible = true; unbend(); };
-    W.hands = (H, dt) => { h0(H, dt); const O = own(), S = O.S; O.beard.visible = false; stand(dt, S, H); for (let i = 0; i < 2; i++) { const a = O.arms[i]; a.fore.visible = a.up.visible = a.fur.visible = false; arm(i, a.wr, a.hand.visible, S.body); if (a.hand.visible) { a.rib.matrix.copy(B(J.arm[i])); a.rib.matrixWorldNeedsUpdate = true; if (!i) { const E = O.lap.matrixWorld.elements, L = armAt[0].el; E[12] += (L.x - a.el.x) * .52; E[13] += (L.y - a.el.y) * .52; E[14] += (L.z - a.el.z) * .52; } } } shade(S, O.axe); };
+    W.hands = (H, dt) => { h0(H, dt); const O = own(), S = O.S; O.beard.visible = false; stand(dt, S, H); for (let i = 0; i < 2; i++) { const a = O.arms[i]; a.fore.visible = a.up.visible = a.fur.visible = false; arm(i, a.wr, a.hand.visible, S.body); if (a.hand.visible) { a.rib.matrix.copy(B(J.arm[i])); a.rib.matrixWorldNeedsUpdate = true; } } shade(S, O.axe); };
     /* his prints lie where his boots come down */
     const s0 = Stamps.add; Stamps.add = function (x, z, sx, sz, rot, cell, k) { if (cell === 0 && VR.persp === 'first' && G.mode === 'play') { const v = Math.hypot(K.vx, K.vz) || 1, l = lead() + .05; x += K.vx / v * l; z += K.vz / v * l; } return s0.call(this, x, z, sx, sz, rot, cell, k); }; }
 

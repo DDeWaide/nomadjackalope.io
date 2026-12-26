@@ -144,8 +144,10 @@
     trunks();
     /* the end of his own beard, when he looks down */
     { const b = man.n.beard.scale; a1.set(e.x + bx * .056, e.y - .225, e.z + bz * .056); q1.setFromAxisAngle(UP, S.body); beard.matrix.compose(a1, q1, a3.set(b.x * .58, b.y * .86, b.z * .62)); beard.matrixWorldNeedsUpdate = true; }
-    /* logs lie across the left forearm, level, their ends to left and right */
-    { const a = arms[0], k = .64; if (a.hand.visible) a1.copy(a.wr).lerp(a.el, .52); else a1.set(e.x - rx * .3 + bx * .2, e.y - .55, e.z - rz * .3 + bz * .2); a1.y += .150; a1.x += K.vx * dt; a1.z += K.vz * dt; const M_ = lap.matrixWorld; M_.makeBasis(a2.set(bx * k, 0, bz * k), a3.set(rx * k, 0, rz * k), a4.set(0, -k, 0)); M_.setPosition(a1.x - rx * .06, a1.y, a1.z - rz * .06); }
+    /* Firewood, until he has a sled. On his arm it was in the way, and at home it shot out of his beard right before his eyes. So it flies past him on the
+       side it comes from onto his back, where nobody draws it (a matrix without size; the plate counts it), and leaves him on the side where the pile is */
+    { const side = (x, z) => (x - e.x) * rx + (z - e.z) * rz < 0 ? -1 : 1, at = (v, k) => v.set(e.x + rx * .60 * k - bx * .35, S.y + 1.0, e.z + rz * .60 * k - bz * .35); let on = null; for (const l of logs) { if (l.st === 'toMe') on = on || l; else if (l.st === 'toPile' && !l.vkSide) { l.vkSide = 1; if (!hasSled()) { const p = PILE_SLOT(0); at(l.o, side(p[0], p[2])); } } }
+      if (!on) S.wood = 0; else if (!S.wood) S.wood = side(on.o.x, on.o.z); lap.matrixWorld.makeScale(0, 0, 0).setPosition(at(a1, S.wood || -1)); }
     /* what he holds: a mushroom goes to his mouth, a present is looked at before it goes into the sack */
     if (A && (A.k === 'eat' || A.k === 'find')) { const m = A.k === 'eat' ? A.s.mesh : A.f.m, a = arms[S.hand].hand.visible ? S.hand : 0, h = H[a], T_ = A.t; a1.set(0, .02, -.03).applyQuaternion(h.q).add(h.p); if (!h.on) a1.copy(e).addScaledVector(me.flat, .45).addScaledVector(UP, -.4); a1.y -= A.k === 'eat' ? .05 : -.02;
       if (A.k === 'eat') { a2.copy(e).addScaledVector(me.flat, .34); a2.y -= .13 + .62 * m.scale.y; a1.lerp(a2, sstep(.36, .62, T_)); } m.position.lerpVectors(S.from, a1, sstep(.02, .26, T_)); m.rotation.set(A.k === 'eat' ? -.15 : -.1, S.body, 0); }
