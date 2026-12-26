@@ -5,7 +5,7 @@
    So here the parts that have nothing to say are skipped. The numbers that decide it (uTrip, uSnow, uLFOn) are the same for the whole picture, and a chip leaps
    over such a part at next to no cost. What is painted stays what it was, but for changes far below what an eye tells apart: a turn of the hue
    by three degrees, a tint of two in a hundred.
-   The rules change the shaders' text just before the chip gets it, for tiers mid and low only. ?spare=0 leaves them as they were. test/spare.js counts
+   The rules change the shaders' text just before the chip gets it, for tiers mid and low only. ?spare=0 leaves them as they were. test/spare.py counts
    how often each rule found its place, for a rule that finds nothing any more helps nobody. */
 {
   const R = VR.spareRules = [], rule = (name, re, to) => R.push({ name, re, to, n: 0 });
