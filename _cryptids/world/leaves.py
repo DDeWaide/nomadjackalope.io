@@ -202,7 +202,7 @@ def cells(ONLY):
     if do(8): spray(8, 9, 1.20, .072, BI, (.055, .035, .026), .034, sides=14, side_l=.60, side_a=.72, subs=6, sub_l=.50, spread=.95, pair=1, stalk=.35, tilt=.6, hang=.35, deep=.6, var=.15)
     if do(9): spray(9, 10, 2.4, .078, BI, (.055, .035, .026), .040, sides=19, side_l=.62, side_a=.72, subs=10, sub_l=.42, spread=.95, pair=1, stalk=.35, tilt=.6, hang=.35, deep=.8, var=.15)
     if do(10): bough(10, 11, 2.0, dict(a=needles((.031, .054, .031), (.060, .102, .048), seed=1), b=needles((.027, .048, .028), (.050, .086, .042), seed=2)), (.07, .05, .035), .165, 25, .42, .046, lace=.06)
-    if do(11): bough(11, 12, 2.0, dict(a=needles((.050, .080, .068), (.115, .162, .134), seed=3), b=needles((.043, .070, .059), (.098, .142, .116), seed=4)), (.07, .05, .035), .165, 23, .46, .048, lace=.08)
+    if do(11): bough(11, 12, 2.0, dict(a=needles((.060, .092, .090), (.128, .180, .172), seed=3), b=needles((.052, .081, .079), (.110, .158, .150), seed=4)), (.07, .05, .035), .165, 23, .46, .048, lace=.08)
     LI = dict(a=blade(HEART, ov, (.042, .086, .020), second=6), b=blade(OVAL, ov, (.046, .090, .021), second=6))
     if do(12): spray(12, 13, .52, .036, dict(a=blade(SMALL, ov, (.036, .074, .015), second=3, px=96), b=blade(OVAL, ov, (.041, .080, .017), second=3, px=96)), bark, .019, sides=15, side_l=.60, side_a=.80, subs=5, sub_l=.42, spread=.95, stalk=.08, tilt=.6, deep=1.0, young=.75, var=.18)
     if do(13): spray(13, 14, .85, .088, LI, bark, .056, sides=11, side_l=.60, subs=3, spread=.95, stalk=.2, tilt=.60, deep=.95, young=.55, var=.18)

@@ -36,9 +36,9 @@ class Plant:
     def card(s, lod, c, N, up, size, cell, tint, bend, r, stiff=0., wide=1.):
         """a card of leaves, bent like a shallow umbrella and turned a little at every corner"""
         J = CELLS[cell]; h = np.array(J['h8' if lod == 0 else 'h6']); mid = h.mean(0); N = unit(N); up = unit(up - N * np.dot(up, N)); right = np.cross(up, N); uv = np.concatenate([h, mid[None]]); q = np.stack([uv[:, 0] - .5, .5 - uv[:, 1]], 1); q[:, 0] *= wide; d2 = ((q - [q[-1, 0], q[-1, 1]]) ** 2).sum(1) * 4; z = -bend * d2 * .30 + r.normal(0, .035, len(q)) * (np.arange(len(q)) < len(q) - 1) - bend * .36 * np.clip(q[:, 1] + .5, 0, 1) ** 2; flip = r.random() < .5; q2 = q * [-1 if flip else 1, 1]; P = c + (q2[:, :1] * right + q2[:, 1:] * up + z[:, None] * N) * size; lo = s.S['H'] * s.S.get('low', -1) * (.74 if lod else .66); P[:, 1] += max(0, lo - P[:, 1].min()) if lo > 0 else 0; s.leaf[lod].append((P, uv, cell, tint, stiff, N, up, size * size * J['cover'] * wide))
-    def tube(s, P, R, bark, lods, v0=0., lobes=None, stiff=(0, 0)):
+    def tube(s, P, R, bark, lods, v0=0., lobes=None, stiff=(0, 0), circ=None):
         """wood along a line. R: how thick at each point"""
-        P = np.asarray(P, float); R = np.array(R, float); R[-1] *= .30 if bark < 4 else 1; d = unit(np.gradient(P, axis=0)); e = unit(np.cross(d[0], [.3, .1, 1.])); E = []; circ = max(1, round(2 * np.pi * R[0] / .62)); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]) + v0
+        P = np.asarray(P, float); R = np.array(R, float); R[-1] *= .30 if bark < 4 else 1; d = unit(np.gradient(P, axis=0)); e = unit(np.cross(d[0], [.3, .1, 1.])); E = []; circ = circ or max(1, round(2 * np.pi * R[0] / .62)); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]) + v0
         for i in range(len(P)): e = unit(e - d[i] * np.dot(e, d[i])); E.append(e)
         E = np.array(E); G = np.cross(d, E)
         for lod in lods:
@@ -120,12 +120,14 @@ def broad(name, seed, S):
                 if abs(np.dot(g, NN)) > .92: g = unit(np.cross(NN, r.normal(0, 1, 3)))
                 p.card(lod, pt, NN, g, size, cell, np.clip(r.normal(.5, .17), 0, 1), bend * r.uniform(.6, 1.5), r)
     a_ = S.get('cards', 1.); cards(0, int(NEAR * a_), small, (.50, 1.0), (.62, .30), .24, 1.); cards(1, int(MID * a_ * S.get('mid', 1)), [big], (.30, .80), (.60, .28), .26, .98 * S.get('big', 1.)); cards(2, int(FAR_ * a_ * S.get('mid', 1)), [big], (.20, .66), (.70, .28), .26, 1.05 * S.get('big', 1.)); return p
-def spruce(name, seed, S):
+def spruce(name, seed, S, dense=False):
     """a closed cone down to the ground: branches at any height, of any length, over a dark inside. hang: how much the twigs hang (Norway spruce)"""
     r = np.random.default_rng(seed); H, R = S['H'], S['R']; p = Plant(S); wob = lambda y: np.array([np.sin(y * .5 + seed) * .03, 0, np.cos(y * .43 + seed) * .03]) * min(1, max(0, y)); ys = np.array([-.35, 0, .15, .4, .9, *np.linspace(1.8 * H / 8, H * .97, 15)]); tr = lambda y: (.011 * H + .05) * max(0, 1 - y / H) ** 1.15 + .006; G = np.array([[0, y, 0] + wob(y) for y in ys]); rr = np.array([tr(max(0, y)) for y in ys]); p.tube(G, rr, 3, (0,), lobes=(5, 1.)); p.tube(G[[0, 3, 6, 9, 12, 15, 19]], rr[[0, 3, 6, 9, 12, 15, 19]], 3, (1,)); p.tube(G[[0, 6, 12, 19]], rr[[0, 6, 12, 19]], 3, (2,)); cell = S['cells'][0]; hang = S.get('hang', 0.); low = S['low']
     shape = lambda t: (1.02 - t) ** .88 * (.86 + .14 * min(1, t * 5)) * (1 + .05 * np.sin(t * 17 + seed))
-    for lod, st in ((0, [0, .10, .24, .40, .56, .72, .86]), (1, [0, .22, .50, .84]), (2, [0, .35, .84])): c = np.array([[0, H * (low + .02 + (.97 - low) * t), 0] + wob(H * t) for t in st]); p.tube(c, np.array([R * shape(t) * (.56 - .10 * hang) for t in st]) * np.r_[.82, np.ones(len(st) - 2), .12], 4, (lod,))
-    for lod, (nb, wide) in enumerate(((153, 1.06), (50, 1.34), (27, 1.62))):
+    skin = 7 if cell == 11 else 8; inner = lambda lod, st, k: p.tube(np.array([[0, H * (low + .01 + (.97 - low) * t), 0] + wob(H * t) for t in st]), np.array([R * shape(t) * k for t in st]) * np.r_[.86, np.ones(len(st) - 2), .12], skin, (lod,), circ=8)
+    if dense: inner(0, [0, .10, .24, .40, .56, .72, .86], .42); return thick(p, r, shape, wob)
+    inner(0, [0, .10, .24, .40, .56, .72, .86], .56 - .10 * hang); inner(1, [0, .14, .32, .52, .72, .93], .74); inner(2, [0, .35, .93], .80)
+    for lod, (nb, wide) in enumerate(((153, 1.06),)):
         for i in range(nb):
             u = (i + r.uniform(.15, .85)) / nb; t = 1 - (1 - u) ** (.66 if lod == 0 else .74); an = i * 2.399963 + r.normal(0, .32); y = H * (low + (.985 - low) * t) + r.normal(0, .014) * H; full = R * shape(t); L = full * r.uniform(.80, 1.17) + .08; d0 = np.array([np.cos(an), 0, np.sin(an)]); side = np.array([-np.sin(an), 0, np.cos(an)]); sag = S['sag'] * (1 - 1.15 * t) * r.uniform(.6, 1.4) - .75 * t ** 2.4 + r.normal(0, .06); y = max(y, sag * L * .8 + .04 * H); r0 = .34 * (1 - t * .6)
             for g in (0, 1):
@@ -135,7 +137,33 @@ def spruce(name, seed, S):
                     f_ = r.uniform(.60, .80); c = np.array([0, y, 0]) + wob(y) + d0 * L * f_ - UP * sag * L * (f_ * 1.30 - .45 * f_ ** 3); c[1] = max(c[1], l * .30); p.card(lod, c, unit(d0 + UP * r.uniform(.10, .55) + side * r.normal(0, .30)), unit(-UP * (.75 + .5 * hang) + d0 * r.uniform(.25, .7) + side * r.normal(0, .35)), l * [1.05, 1.42, 1.62][lod] * r.uniform(.85, 1.15), cell, np.clip(r.normal(.5, .20), 0, 1), .30, r, .3); P_ = p.leaf[lod][-1][0]; P_[:, 1] = np.maximum(P_[:, 1], -.02 * H); continue
                 else: tilt = r.normal(0, .55); wv = w * (.74 + .35 * hang); P = o[:, None] * d0 + (x * wv * np.sin(tilt))[:, None] * side + (fall + (x - .10 - .22 * hang) * wv * np.cos(tilt))[:, None] * UP
                 P = P + np.array([0, y, 0]) + wob(y) + r.normal(0, .016 * l, (len(q), 3)); P[:, 1] = np.maximum(P[:, 1], -.02 * H); p.leaf[lod].append((P, uv, cell, np.clip(r.normal(.5, .20), 0, 1), .3, unit(UP * .8 + d0 * .6), d0, l * w * J['cover']))
-        for i in range(3 if lod < 2 else 2): an = i * 1.05 + r.uniform(0, 1); d = np.array([np.cos(an), 0, np.sin(an)]); s = min(.12 * H, 1.3); p.card(lod, np.array([0, H - s * .46, 0]) + wob(H), d, UP, s, cell, .55, .02, r, wide=.42)
+        for i in range(3): an = i * 1.05 + r.uniform(0, 1); d = np.array([np.cos(an), 0, np.sin(an)]); s = min(.12 * H, 1.3); p.card(lod, np.array([0, H - s * .46, 0]) + wob(H), d, UP, s, cell, .55, .02, r, wide=.42)
+    for lod, total in ((1, 101), (2, 48)): tiers(p, r, shape, wob, lod, total)
+    return p
+def tiers(p, r, shape, wob, lod, total):
+    """the middle form: bough ends that hang and face outward, and upright profiles that stick out at the edge. What lies between them is painted on the inner cone"""
+    S = p.S; H, R, low = S['H'], S['R'], S['low']; cell = S['cells'][0]; hang = S.get('hang', 0.); J = CELLS[cell]; h = np.array(J['h8' if lod == 0 else 'h6']); uv = np.concatenate([h, h.mean(0)[None]]); x = uv[:, 0] - .5; q = .99 - uv[:, 1]; big = 1. if lod == 1 else 1.45
+    for i in range(total):
+        u = (i + r.uniform(.2, .8)) / total; t = min(.97, 1 - (1 - u) ** .62); an = i * 2.399963 + r.normal(0, .22); y = H * (low + (.985 - low) * t) + r.normal(0, .008) * H; L = R * shape(t) * r.uniform(.90, 1.14) + .05; d0 = np.array([np.cos(an), 0, np.sin(an)]); side = np.array([-np.sin(an), 0, np.cos(an)]); sag = (S['sag'] * (1 - 1.05 * t) + .10) * r.uniform(.7, 1.3) - .55 * t ** 2.2; tint = np.clip(r.normal(.5, .16), 0, 1)
+        if i % 5 < 3: f_ = r.uniform(.74, .92); s = L * r.uniform(.62, .84) * big + .06; c = np.array([0, y, 0]) + wob(y) + d0 * L * f_ - UP * (sag * L * (f_ * 1.30 - .45 * f_ ** 3) + .05 * L); c[1] = max(c[1], s * .40); p.card(lod, c, unit(d0 + UP * r.uniform(.20, .65) + side * r.normal(0, .30)), unit(-UP * (.60 + .5 * hang) + d0 * .5 + side * r.normal(0, .65)), s, cell, tint, .25, r, .3); P = p.leaf[lod][-1][0]
+        else: r0 = .45; l = L * (1 - r0) * 1.12; w = l * r.uniform(.60, .85) * big; o = L * r0 + q * l; f = o / L; P = o[:, None] * d0 + (x * w * r.normal(0, .30))[:, None] * side + (-sag * L * (f * 1.30 - .45 * f ** 3) + r.uniform(.08, .20) * L * f ** 4 + (x - .12 - .15 * hang) * w)[:, None] * UP + np.array([0, y, 0]) + wob(y) + r.normal(0, .010 * l, (len(q), 3)); p.leaf[lod].append((P, uv, cell, tint, .3, unit(d0 + UP * .4), d0, l * w * J['cover']))
+        P[:, 1] = np.maximum(P[:, 1], -.02 * H)
+    for i in range(3): an = i * 1.05 + r.uniform(0, 1); d = np.array([np.cos(an), 0, np.sin(an)]); s = .105 * H; p.card(lod, np.array([0, H - s * .46, 0]) + wob(H), d, UP, s, cell, .5, .02, r, wide=.34)
+def thick(p, r, shape, wob):
+    """many more boughs than a headset could draw, for the pictures of the far trees: whorls close together, their ends a little up"""
+    S = p.S; H, R, low = S['H'], S['R'], S['low']; cell = S['cells'][0]; hang = S.get('hang', 0.); J = CELLS[cell]; h = np.array(J['h8']); t = 0.
+    while t < .985:
+        n = int(round(12 - 6.5 * t)); g0 = r.uniform(0, 6.283); tier = r.uniform(.90, 1.08)
+        for ring, (m, len_, up) in enumerate(((n, 1., 0.), (n, .80, .45))):
+            for i in range(m):
+                an = g0 + (i + ring * .5 + r.normal(0, .12)) / m * 6.283; tt = np.clip(t + up * .040 + r.normal(0, .004), 0, .985); y = H * (low + (.99 - low) * tt); L = R * shape(tt) * tier * len_ * r.uniform(.84, 1.17) + .04; d0 = np.array([np.cos(an), 0, np.sin(an)]); side = np.array([-np.sin(an), 0, np.cos(an)]); sag = (S['sag'] * (1 - 1.05 * tt) + .10) * r.uniform(.7, 1.3) - .50 * tt ** 2.2; y = max(y, sag * L * .85 + .02 * H); uv = np.concatenate([h, h.mean(0)[None]]); x = uv[:, 0] - .5; q = .99 - uv[:, 1]; r0 = .22; l = L * (1 - r0) * 1.05; w = 2 * np.pi * L * .72 / m * 1.55 * r.uniform(.9, 1.2); o = L * r0 + q * l; f = o / L; fall = -sag * L * (f * 1.30 - .45 * f ** 3) + r.uniform(.08, .20) * L * f ** 4
+                for g in (0, 1):
+                    if g == 0: fold = r.uniform(.30, .60) + .25 * hang; Y = fall - np.abs(x) * w * np.sin(fold) * (.35 + .65 * q) + x * w * np.sin(r.normal(0, .16)); X = x * w * np.cos(fold * .7)
+                    else: wv = w * (.42 + .22 * hang); Y = fall + (x - .22 - .16 * hang) * wv; X = x * wv * r.normal(0, .35)
+                    P = o[:, None] * d0 + X[:, None] * side + Y[:, None] * UP + np.array([0, y, 0]) + wob(y) + r.normal(0, .008 * l, (len(q), 3)); P[:, 1] = np.maximum(P[:, 1], -.015 * H); p.leaf[0].append((P, uv, cell, np.clip(r.normal(.5, .15), 0, 1), .3, unit(UP * .8 + d0 * .6), d0, l * w * J['cover']))
+                f_ = r.uniform(.52, .90); c = np.array([0, y, 0]) + wob(y) + d0 * L * f_ - UP * (sag * L * (f_ * 1.30 - .45 * f_ ** 3) + .04 * L); s = l * r.uniform(.42, .62); c[1] = max(c[1], s * .42); p.card(0, c, unit(d0 + UP * r.uniform(.15, .6) + side * r.normal(0, .35)), unit(-UP * (.55 + .5 * hang) + d0 * .5 + side * r.normal(0, .75)), s, cell, np.clip(r.normal(.55, .15), 0, 1), .25, r, .3)      # its end, for whoever stands before it
+        t += .043 * (.42 + .58 * (1 - t))
+    for i in range(3): an = i * 1.05; d = np.array([np.cos(an), 0, np.sin(an)]); s = .085 * H; p.card(0, np.array([0, H - s * .46, 0]) + wob(H), d, UP, s, cell, .5, .02, r, wide=.26)
     return p
 def pine(name, seed, S):
     """red pine: a bare straight trunk, green only in the upper third"""
@@ -163,16 +191,16 @@ def bush(name, seed, S):
             pt = S['parts'][i % len(S['parts'])] if 'parts' in S else None
             u = 1 - 1.52 * (i + r.uniform(.1, .9)) / m if not box else 1 - 1.80 * (i + r.uniform(.1, .9)) / m; a = i * 2.399963 + r.normal(0, .2); c, o = skin(u, a); mid = np.array([0, H * .4, 0]); c = mid + (c - mid) * r.uniform(*fr); c = c if pt is None else c * [pt[2], pt[3], pt[2]] + np.array([pt[0] * R, 0, pt[1] * R]); t = unit(np.cross(o, unit(r.normal(0, 1, 3)))); an = np.clip(r.normal(.50 if not box else .30, .22), .05, 1.1); NN = unit(o * np.cos(an) + t * np.sin(an)); g = unit(o * .8 + UP * .55 + r.normal(0, .3, 3)); g = unit(np.cross(NN, r.normal(0, 1, 3))) if abs(np.dot(g, NN)) > .93 else g; p.card(lod, c, NN, g, J['size'] * S.get('leaf', 1.) * sc * r.uniform(.85, 1.15), cell, np.clip(r.normal(.5, .2), 0, 1), .40, r, stiff=.4); Q = p.leaf[lod][-1][0]; Q[:, 1] += max(0, -.04 * H - Q[:, 1].min())
     return p
-def finish(p, tree=True):
+def finish(p, tree=True, like=None):
     """light: how thick the leaves stand toward every side of every corner, put into four numbers. Then pack"""
     S = p.S; H, R = S['H'], S['R']; s = max(H / 46, R / 13) if tree else max(H, R) / 14; lo = np.array([-1.5 * R, -.1 * H, -1.5 * R]) - s * 2; n = np.ceil((np.array([1.5 * R, 1.15 * H, 1.5 * R]) + s * 2 - lo) / s).astype(int); G = np.zeros(n, np.float32)
-    for P, uv, cell, tint, st, N, up, area in p.leaf[0]:
+    for P, uv, cell, tint, st, N, up, area in (like or p).leaf[0]:
         k = len(P) - 1; T = np.concatenate([P[-1:] * (1 - f) + P[:k] * f for f in (.3, .6, .9)] + [P[-1:]]); i = ((T - lo) / s).astype(int); np.add.at(G, tuple(i.T), area / len(T) / s ** 3 * .5)
     G *= 1. if tree else .48; G = cv2.GaussianBlur(G.reshape(n[0], -1), (1, 5), 0).reshape(n); G = np.stack([cv2.GaussianBlur(G[i], (5, 5), 0) for i in range(n[0])]).astype(np.float32); G = np.ascontiguousarray(G)
     def light(P):
         P = np.ascontiguousarray(P, np.float32); D = np.ascontiguousarray(DIR, np.float32); o = np.zeros((len(P), len(D)), np.float32); lo_ = np.ascontiguousarray(lo, np.float32); LIB.through(F(P), len(P), F(D), len(D), F(G), *[int(x) for x in n], F(lo_), ctypes.c_float(s), ctypes.c_float(s * .8), F(o)); t = np.minimum(o, 4.5); A = np.concatenate([np.ones((len(D), 1)), DIR], 1); q = np.linalg.lstsq(A, t.T, rcond=None)[0].T; w = np.clip(DIR[:, 1] * .7 + .42, 0, 1); return q, (np.exp(-o * .85) * w).sum(1) / w.sum()
     out = []; p.fit = []
-    for lod in range(3):
+    for lod in range(1 if like else 3):
         L = p.leaf[lod]; P = np.concatenate([l[0] for l in L]); q, ao = light(P); p.fit.append((q, ao)); W = []
         for n_, m, wp, wn, wu, wv, wb in wood_corners(p, lod): fq, wo = light(wp) if len(wp) else (np.zeros((0, 4)), np.zeros(0)); W.append((n_, m, wp, wn, wu, wv, wb, fq, wo))
         out.append((L, P, q, ao, W))
@@ -193,8 +221,8 @@ TW, TH, VIEWS = 168, 256, 8; FX, FY0, FY1 = 1.26, -.02, 1.05
 def sheet_level(k):
     """the leaf sheet, smaller, for the far pictures"""
     c = cv2.imread(str(OUT / 'leafc.jpg')).astype(np.float32)[..., ::-1] / 255; a = cv2.imread(str(OUT / 'leafa.png'), 0).astype(np.float32) / 255; c = np.where(c < .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); n = CELL >> k; f = lambda x: cv2.resize(x.astype(np.float32), (COLS * n, ROWS * n), interpolation=cv2.INTER_AREA); a2 = f(a); c2 = f(c * a[..., None]) / np.maximum(a2[..., None], 1e-3); c2 = np.where(a2[..., None] > .01, c2, f(c)); return np.dstack([c2, a2, np.zeros((*a2.shape, 2))]).astype(np.float32)
-BARKS = np.array([(.034, .034, .028), (.026, .025, .020), (.24, .235, .21), (.026, .023, .018), (.022, .036, .014), (.080, .064, .056), (.105, .100, .090)])
-def far(p, tex, views=VIEWS):
+BARKS = np.array([(.034, .034, .028), (.026, .025, .020), (.24, .235, .21), (.026, .023, .018), (.022, .036, .014), (.080, .064, .056), (.105, .100, .090), (.030, .046, .040), (.020, .034, .019)])
+def far(p, tex, views=VIEWS, turn=.72, soft=None):
     """the whole tree from eight sides, straight on"""
     SS = 4; w, h = TW * SS, TH * SS; S = p.S; L, P, q, ao, W = p.out[0]; T = []; V = np.concatenate([(l[1] + [l[2] % COLS, l[2] // COLS]) / [COLS, ROWS] for l in L]); tint = np.repeat([l[3] for l in L], [len(l[0]) for l in L]); T = np.concatenate([np.array([[i * 9 + 8, i * 9 + j, i * 9 + (j + 1) % 8] for j in range(8)]) for i in range(len(L))]); col = (1 + (tint[:, None] - .5) * np.array([.62, .42, .20])); res = []; white = np.dstack([np.ones((2, 2, 4)), np.zeros((2, 2, 2))]).astype(np.float32)
     for v in range(views):
@@ -202,8 +230,13 @@ def far(p, tex, views=VIEWS):
         for n_, m, wp, wn, wu, wv, wb, fq, wo in W:
             if len(wp): k = len(wp) // (2 * (n_ + 1)); t = np.concatenate([np.array([[i * 2 * (n_ + 1) + j, i * 2 * (n_ + 1) + j + 1, i * 2 * (n_ + 1) + n_ + 1 + j] for j in range(n_)] + [[i * 2 * (n_ + 1) + j + 1, i * 2 * (n_ + 1) + n_ + 2 + j, i * 2 * (n_ + 1) + n_ + 1 + j] for j in range(n_)]) for i in range(k)]); b = fq.copy(); b[:, 1:] = b[:, 1:] * .5 - wn * .8; raster(pr(wp), np.tile([[0, 0, 1.]], (len(wp), 1)), np.full((len(wp), 2), .5), np.concatenate([BARKS[wb.astype(int)], b], 1), t, white, .5, Z, O)
         # the same turn toward the eye as in the page's shader, so that no card shows its edge
-        Pc = P.reshape(-1, 9, 3); uc = np.concatenate([l[1] for l in L]).reshape(-1, 9, 2); mid = Pc[:, 8]; e1, e2 = Pc[:, 0] - mid, Pc[:, 3] - mid; u1, u2 = uc[:, 0] - uc[:, 8], uc[:, 3] - uc[:, 8]; dt = (u1[:, 0] * u2[:, 1] - u2[:, 0] * u1[:, 1])[:, None]; dt = np.where(np.abs(dt) < 1e-5, 1e-5, dt); X = unit((e1 * u2[:, 1:] - e2 * u1[:, 1:]) / dt); Y = -unit((e2 * u1[:, :1] - e1 * u2[:, :1]) / dt); Zc = unit(np.cross(X, Y)); cz = Zc @ toward; sg = np.where(cz < 0, -1., 1.); c0 = np.abs(cz); c1 = .72 + .28 * c0; s0, s1 = np.sqrt(np.maximum(0, 1 - c0 ** 2)), np.sqrt(np.maximum(0, 1 - c1 ** 2)); cd, sd = (c0 * c1 + s0 * s1)[:, None], (s0 * c1 - c0 * s1)[:, None]; Zs = Zc * sg[:, None]; tw = (toward - Zs * c0[:, None]) / np.maximum(s0, .02)[:, None]; Zn, tn = Zs * cd + tw * sd, tw * cd - Zs * sd; off = Pc - mid[:, None]; off = off + (off * Zs[:, None]).sum(2, keepdims=True) * (Zn - Zs)[:, None] + (off * tw[:, None]).sum(2, keepdims=True) * (tn - tw)[:, None]; k_ = np.clip(c0 / .13, 0, 1); P2 = (mid[:, None] + off * (k_ * k_ * (3 - 2 * k_))[:, None, None]).reshape(-1, 3)
-        raster(pr(P2), np.tile([[0, 0, 1.]], (len(P), 1)), V, np.concatenate([col, q], 1), T, tex, .42, Z, O); c = O[..., :3] * O[..., 7:10]; m = O[..., 3]; g = lambda x: cv2.resize(x.astype(np.float32), (TW, TH), interpolation=cv2.INTER_AREA); a0 = g(m); mm = m[..., None]; C = g(c * mm) / np.maximum(a0[..., None], 1e-3); w9 = cv2.GaussianBlur(a0, (0, 0), 1.3); C = np.where(a0[..., None] > .2, np.clip(C + .75 * (C - cv2.GaussianBlur(C * a0[..., None], (0, 0), 1.3) / np.maximum(w9, 1e-3)[..., None]), C * .45, C * 1.9), C); a_ = np.clip(a0 + 1.1 * (a0 - w9), 0, 1); B = g(O[..., 10:14] * mm) / np.maximum(a0[..., None], 1e-3); w_ = (a_ > .3).astype(np.float32); o2, have = np.dstack([C, B]) * w_[..., None], w_.copy(); s0 = np.dstack([C, B]) * w_[..., None]; o3 = o2.copy()
+        Pc = P.reshape(-1, 9, 3); uc = np.concatenate([l[1] for l in L]).reshape(-1, 9, 2); mid = Pc[:, 8]; e1, e2 = Pc[:, 0] - mid, Pc[:, 3] - mid; u1, u2 = uc[:, 0] - uc[:, 8], uc[:, 3] - uc[:, 8]; dt = (u1[:, 0] * u2[:, 1] - u2[:, 0] * u1[:, 1])[:, None]; dt = np.where(np.abs(dt) < 1e-5, 1e-5, dt); X = unit((e1 * u2[:, 1:] - e2 * u1[:, 1:]) / dt); Y = -unit((e2 * u1[:, :1] - e1 * u2[:, :1]) / dt); Zc = unit(np.cross(X, Y)); cz = Zc @ toward; sg = np.where(cz < 0, -1., 1.); c0 = np.abs(cz); c1 = turn + (1 - turn) * c0; s0, s1 = np.sqrt(np.maximum(0, 1 - c0 ** 2)), np.sqrt(np.maximum(0, 1 - c1 ** 2)); cd, sd = (c0 * c1 + s0 * s1)[:, None], (s0 * c1 - c0 * s1)[:, None]; Zs = Zc * sg[:, None]; tw = (toward - Zs * c0[:, None]) / np.maximum(s0, .02)[:, None]; Zn, tn = Zs * cd + tw * sd, tw * cd - Zs * sd; off = Pc - mid[:, None]; off = off + (off * Zs[:, None]).sum(2, keepdims=True) * (Zn - Zs)[:, None] + (off * tw[:, None]).sum(2, keepdims=True) * (tn - tw)[:, None]; k_ = np.clip(c0 / .13, 0, 1); P2 = (mid[:, None] + off * (k_ * k_ * (3 - 2 * k_))[:, None, None]).reshape(-1, 3)
+        raster(pr(P2), np.tile([[0, 0, 1.]], (len(P), 1)), V, np.concatenate([col, q], 1), T, tex, .42, Z, O); c = O[..., :3] * O[..., 7:10]; m = O[..., 3]
+        if soft:                                     # shade between the tiers, but the tree as a whole stays as light as it was
+            z0 = np.where(m > 0, Z, 0).astype(np.float32); occ = np.zeros((h, w), np.float32)
+            for rad, k9 in ((.05, .8), (.16, 1.), (.42, .8)): s9 = rad / S['H'] * h / (FY1 - FY0); w9 = cv2.GaussianBlur(m, (0, 0), s9); b9 = cv2.GaussianBlur(z0 * m, (0, 0), s9) / np.maximum(w9, 1e-3); occ += k9 * np.clip((b9 - z0) / (rad * 1.5) + .12, 0, 1.3) * np.clip(w9 * 1.4 - .2, 0, 1)
+            a9 = np.exp(-occ * soft); c = c * (a9 / ((a9 * m).sum() / max(1, m.sum())))[..., None]
+        g = lambda x: cv2.resize(x.astype(np.float32), (TW, TH), interpolation=cv2.INTER_AREA); a0 = g(m); mm = m[..., None]; C = g(c * mm) / np.maximum(a0[..., None], 1e-3); w9 = cv2.GaussianBlur(a0, (0, 0), 1.3); C = np.where(a0[..., None] > .2, np.clip(C + .75 * (C - cv2.GaussianBlur(C * a0[..., None], (0, 0), 1.3) / np.maximum(w9, 1e-3)[..., None]), C * .45, C * 1.9), C); a_ = np.clip(a0 + 1.1 * (a0 - w9), 0, 1); B = g(O[..., 10:14] * mm) / np.maximum(a0[..., None], 1e-3); w_ = (a_ > .3).astype(np.float32); o2, have = np.dstack([C, B]) * w_[..., None], w_.copy(); s0 = np.dstack([C, B]) * w_[..., None]; o3 = o2.copy()
         for s in (1.2, 3, 8, 24, 60):
             q1 = cv2.GaussianBlur(w_, (0, 0), s); b1 = np.dstack([cv2.GaussianBlur(s0[..., :4], (0, 0), s), cv2.GaussianBlur(s0[..., 4:], (0, 0), s)]) / np.maximum(q1, 1e-4)[..., None]; t = (have < .5) & (q1 > .01); o3[t] = b1[t]; have[t] = 1
         o3[have < .5] = s0.sum((0, 1)) / max(1, w_.sum()); res.append((o3[..., :3], a_, o3[..., 3:]))
@@ -239,7 +272,7 @@ if __name__ == '__main__':
     for name, seed, f, S in TREES + BUSHES:
         tag = f'{name}.{seed}'; tree = f is not bush; file = KEEP / (tag + '.pkl')
         if not file.exists() or not ONLY or tag in ONLY or name in ONLY:
-            t0 = time.time(); p = finish(f(name, seed, S), tree); d, J = pack(p); ft = far(p, tex) if tree else None; pickle.dump((d, J, ft), open(file, 'wb')); q, ao = p.fit[0]; print(tag, 'cards', [len(l) for l in p.leaf], 'wood', [[len(b[2]) for b in pieces(p, k)] for k in range(3)], 'of', len(p.wood[0][-1]), 'thick %.2f' % q[:, 0].mean(), 'open %.2f' % ao.mean(), 'fit', np.round(np.polyfit(q[:, 0], np.log(ao + 1e-3), 1), 2), '%.1f s' % (time.time() - t0), flush=True)
+            t0 = time.time(); p = finish(f(name, seed, S), tree); d, J = pack(p); ft = far(p, tex) if tree and f is not spruce else far(finish(spruce(name, seed, S, True), True, p), tex, turn=.38, soft=.52) if tree else None; pickle.dump((d, J, ft), open(file, 'wb')); q, ao = p.fit[0]; print(tag, 'cards', [len(l) for l in p.leaf], 'wood', [[len(b[2]) for b in pieces(p, k)] for k in range(3)], 'of', len(p.wood[0][-1]), 'thick %.2f' % q[:, 0].mean(), 'open %.2f' % ao.mean(), 'fit', np.round(np.polyfit(q[:, 0], np.log(ao + 1e-3), 1), 2), '%.1f s' % (time.time() - t0), flush=True)
         d, J, ft = pickle.load(open(file, 'rb')); ALL.append((name, S, d, J, ft))
     at = 0; J2 = dict(cells=[COLS, ROWS], near=NEAR, mid=MID, far=FAR_, wood=WOOD, ta=TA, tb=TB, tile=[TW, TH, VIEWS, FX, FY0, FY1], trees={}, bushes={}, bush=[BNEAR, BMID, BFAR]); rows = []; tiles = []
     for name, S, d, J, ft in ALL:

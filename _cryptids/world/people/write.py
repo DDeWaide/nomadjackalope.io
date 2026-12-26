@@ -55,7 +55,8 @@ def pack(SS, pics):
             for i in (0, 1, 2): L[i].append(at[p.lod[i]])
             w = p.w[k]; j = np.argsort(-w, 1)[:, :4]; v = np.take_along_axis(w, j, 1); v /= v.sum(1, keepdims=True); q = np.floor(v * 255).astype(int); q[:, 0] += 255 - q.sum(1); gw = np.zeros((len(k), len(GROUP))); [np.add.at(gw, (np.arange(len(k)), gid[j[:, a]]), v[:, a]) for a in range(4)]
             X['p'].append((p.x[k] - J['mid']) / BOX); X['n'].append(p.n[k]); X['t'].append(np.c_[p.tan[k], p.tw[k]]); X['u'].append(p.at[k] / 4096); X['j'].append(j); X['w'].append(q); X['m'].append(np.c_[np.full(len(k), p.cls), gw.argmax(1), np.clip(p.wet[k] * 255, 0, 255), np.clip(p.thick[k] * 255, 0, 255)]); X['f'].append(p.fear[k]); X['b'].append(p.blink[k]); lev.append(use[k])
-        X = {k: np.concatenate(v) for k, v in X.items()}; lev = np.concatenate(lev); F = [np.concatenate(l) for l in L]; ordr = np.argsort(-lev, kind='stable'); inv = np.empty(len(ordr), int); inv[ordr] = np.arange(len(ordr)); F = [cachewise(inv[f], len(ordr)) for f in F]
+        X = {k: np.concatenate(v) for k, v in X.items()}; lev = np.concatenate(lev); F = [np.concatenate(l) for l in L]; ordr = np.argsort(-lev, kind='stable'); inv = np.empty(len(ordr), int); inv[ordr] = np.arange(len(ordr)); # what has holes (hair, lashes) comes last, so that near by it can be drawn on its own
+        F = [inv[f] for f in F]; cl = X['m'][ordr][:, 0]; hole = [np.isin(cl[f[:, 0]], (4, 6)) for f in F]; F = [np.concatenate([cachewise(f[~h], len(ordr)), cachewise(f[h], len(ordr)) if h.any() else f[:0]]) for f, h in zip(F, hole)]
         # points in the order in which the triangles ask for them, inside their level
         seen = np.full(len(ordr), -1); c = 0
         for f in (F[2], F[1], F[0]):
@@ -63,7 +64,7 @@ def pack(SS, pics):
                 if seen[v] < 0: seen[v] = c; c += 1
         F = [seen[f] for f in F]; o2 = np.empty(len(ordr), int); o2[seen] = ordr; X = {k: v[o2] for k, v in X.items()}; n = len(o2); assert n < 65536; s8 = lambda a: np.clip(np.round(a * 127), -127, 127); mo = .03
         rec = dict(name=S.c['name'], sex=S.c['body']['sex'], years=S.c['body']['years'], n=n, height=round(float(S.height), 3), eye=round(float((S.eye[0][1] + S.eye[1][1]) / 2), 3), joints=[[round(float(v), 4) for v in q] for q in S.J], tails=[[round(float(v), 4) for v in q] for q in S.T], tris=[len(f) for f in F])
-        rec['p'] = put(np.round(X['p'] * 32767), np.int16); rec['n_'] = put(np.c_[s8(X['n']), np.zeros(n)], np.int8); rec['t'] = put(s8(X['t']), np.int8); rec['u'] = put(np.clip(np.round(X['u'] * 65535), 0, 65535), np.uint16); rec['j'] = put(X['j'], np.uint8); rec['w'] = put(X['w'], np.uint8); rec['m'] = put(X['m'], np.uint8); rec['f'] = put(np.c_[s8(X['f'] / mo), np.zeros(n)], np.int8); rec['b'] = put(np.c_[s8(X['b'] / mo), np.zeros(n)], np.int8); rec['i'] = [put(f, np.uint16) for f in F]
+        rec['p'] = put(np.round(X['p'] * 32767), np.int16); rec['n_'] = put(np.c_[s8(X['n']), np.zeros(n)], np.int8); rec['t'] = put(s8(X['t']), np.int8); rec['u'] = put(np.clip(np.round(X['u'] * 65535), 0, 65535), np.uint16); rec['j'] = put(X['j'], np.uint8); rec['w'] = put(X['w'], np.uint8); rec['m'] = put(X['m'], np.uint8); rec['f'] = put(np.c_[s8(X['f'] / mo), np.zeros(n)], np.int8); rec['b'] = put(np.c_[s8(X['b'] / mo), np.zeros(n)], np.int8); rec['i'] = [put(f, np.uint16) for f in F]; rec['cut'] = int(3 * (~hole[0]).sum())
         mv = [np.abs(np.linalg.norm(X['p'][f[:, [0, 1, 2]]] - X['p'][f[:, [1, 2, 0]]], axis=2)).max() * BOX for f in F]; rec['r'] = body_radii(S); rec['out'] = wide(S); J['people'].append(rec)
     m = pathlib.Path('/tmp/people/moves.pkl')
     if m.exists():

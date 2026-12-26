@@ -48,6 +48,7 @@ gap = lambda P, x, y: min(np.hypot(x - a[0] - (b[0] - a[0]) * t, y - a[1] - (b[1
 # trees that the street photos show, with their real trunks, heights and kinds: they take the place of the crowns that mean the same tree
 OTHER = {(-23, 63): 'locust', (-37, 38.5): 'oak', (-65, -80): 'ash', (141, -87): 'maple'}; real = []
 for t in CARDS['trees']['list']:
+    if (t['east'], t['north']) == (-95, 93): t = dict(t, east=-104, north=84, h=12.6, r=2.9)       # same direction from the camera, but not on the street
     x, y = t['east'], t['north']; k = t['kind'] if t['kind'] != 'other' else OTHER.get((x, y), 'maple'); c = t.get('crown')
     near = [q for q in near if not (c and np.hypot(q[0] - c[0], q[1] - c[1]) < 2.5) and np.hypot(q[0] - x, q[1] - y) > (1.2 if k in ('spruce', 'pine') else 2.2)]; real.append([x, y, t['h'], t['r'], k])
 near = real + near
@@ -85,7 +86,7 @@ if TINT or not (OUT / 'brookside_tint.jpg').exists():
     for s in (3, 6, 12, 24, 48, 96, 200): W_ = cv2.GaussianBlur(w, (0, 0), s); C_ = cv2.GaussianBlur(a * w[..., None], (0, 0), s); acc += amp * cv2.resize(C_, (n, n), interpolation=cv2.INTER_AREA); tot += amp * cv2.resize(W_, (n, n), interpolation=cv2.INTER_AREA)[..., None]; amp *= .12
     tint = acc / np.maximum(tot, 1e-9); cv2.imwrite(str(OUT / 'brookside_tint.jpg'), np.clip(tint, 0, 255).astype(np.uint8), [1, 92])
 # the junction as seen from above: brick crossings and a dark square between them, measured along (t) and across (n) Janesville Road from the middle of the junction
-c0, t0, n0 = np.array([-18.4, -158.8]), np.array([.852, .523]), np.array([-.523, .852]); at = lambda t, n: [round(float(v), 2) for v in c0 + t0 * t + n0 * n]; RED, DARK, FRESH = [.30, .155, .115], [.150, .143, .135], [.062, .061, .060]
+c0, t0, n0 = np.array([-18.4, -158.8]), np.array([.852, .523]), np.array([-.523, .852]); at = lambda t, n: [round(float(v), 2) for v in c0 + t0 * t + n0 * n]; RED, DARK, FRESH = [.30, .155, .115], [.150, .143, .135], [.050, .049, .048]
 BANDS = [dict(w=2.6, color=FRESH, p=[[-42.2, 40.6], [-43.1, 48.8]]), dict(w=17.6, color=DARK, p=[at(-9.0, .4), at(6.9, .4)]), dict(w=2.4, color=RED, p=[at(-11.6, 10.9), at(9.4, 10.9)]), dict(w=2.4, color=RED, p=[at(8.2, -9), at(8.2, 9.6)]), dict(w=2.4, color=RED, p=[at(-10.4, -9), at(-10.4, 9.6)])]
 to = lambda dx, dy: round(float(np.arctan2(dx, -dy)), 3)       # the turn of a thing whose front looks east dx, north dy
 face = lambda deg: to(np.sin(np.radians(deg)), np.cos(np.radians(deg)))
@@ -113,12 +114,12 @@ for t in CARDS['things']:
     elif k == 'guard post': g = nearest(x, y); put('guardpost', x, y, to(g[1], g[2]) + ((n * 37) % 11 - 5) * .05, seed=n)
     elif k == 'hydrant': g = nearest(x, y); put('hydrant', x, y, to(g[1], g[2]))
     elif k == 'flagpole': put('barepole' if 'no flag' in note else 'flagpole', x, y, 0, seed=n)
-    elif k == 'hut': put('shed', x, y, face(0), seed=2)
+    elif k == 'hut': put('shed', x - 2.5, y - 1.5, face(0), seed=2, color='#4b3a2b')
     elif k == 'trash cart': g = nearest(x, y); put('cart', x, y, to(g[1], g[2]) + .1, seed=n)
     elif k == 'culvert end':
         e = t.get('to')
         if e: put('culvert', x, y, to(x - e[0], y - e[1]), up=-.42); put('culvert', e[0], e[1], to(e[0] - x, e[1] - y), seed=1, up=-.42)
-    elif k == 'boulder': put('boulder', x, y, n, seed=n)
+    elif k == 'boulder': put('boulder', *((-56.4, 2.2) if x > -60 else (x, y)), n, seed=n)
     elif k == 'stone bed': [put('boulder', x + (i - 2) * .22, y + (i - 2) * 1.05, i * 1.7, seed=i + 3) for i in range(5)]
     elif k == 'basketball hoop': put('hoop', x, y, to(*((.45, -1) if x > -50 else (-1, -.2))), seed=0 if x > -50 else 1)
     elif k == 'garden chairs': [put('chair', x + i * 1.1, y - i * .5, to(-1, -.6 + i * .3), seed=i, color=c) for i, c in enumerate(['#3d6f96', '#3d6f96', '#c9692c'])]

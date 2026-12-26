@@ -242,7 +242,7 @@ def skirt(v, t, off, drop=None):
 def car(q, lv, cache={}):
     key = q['name']
     if key not in cache: B = Body(q); cache[key] = (B, B.mesh(q.get('h', .017)))
-    B, M0 = cache[key]; M, L = cutbody(q, lv, M0, B); c = M.v[M.t].mean(1); wt = np.array([dict(under=.25, gap=.6, house=.4, redin=.4, seal=.5, mesh=.3).get(L[g][1], 1) for g in M.g]); m = M.coarse(M.nn, q.get('faces', [2500, 700, 165])[lv] + 60 * (lv == 2), wt, err=[1e30, 1e30, 2.2e-3][lv], wb=[3., 2.5, 1.6][lv], wn=[4.5e-3, 1.5e-3, 4e-4][lv]); O = Out(); mid = lambda e: np.abs(e[:, 0]) < 2e-3
+    B, M0 = cache[key]; M, L = cutbody(q, lv, M0, B); c = M.v[M.t].mean(1); wt = np.array([dict(under=.25, gap=.6, house=.4, redin=.4, seal=.5, mesh=.3).get(L[g][1], 1) for g in M.g]); m = M.coarse(M.nn, q.get('faces', [2500, 700, 165])[lv] + 60 * (lv == 2), wt, err=[1e30, 1e30, 7e-3][lv], wb=[3., 2.5, 1.6][lv], wn=[4.5e-3, 1.5e-3, 4e-4][lv]); O = Out(); mid = lambda e: np.abs(e[:, 0]) < 2e-3
     for g in np.unique(m.g):
         part, skin = L[g]; part = part.rstrip("'"); t = m.t[m.g == g]; both = '*' in part; p = part
         if skin == 'none': continue
