@@ -16,6 +16,7 @@ VR.frontFirst = m => {
 };
 /* called by the shader patch (10_patch.js) */
 VR.frontPatch = (s, m) => {
+  if (s.uniforms.vrPre) return; /* a shader that brings a first pass of its own: the needles in Krampus's village */
   const at = '#include <specularmap_fragment>'; if (!s.fragmentShader.includes(at) || !s.fragmentShader.includes('cov_')) { console.warn('VR: no first pass for', m.name); return; }
   s.uniforms.vrPre = { value: m.__pre ? 1 : 0 };
   s.fragmentShader = 'uniform float vrPre;\n' + s.fragmentShader.replace(at, 'if (vrPre > .5) { gl_FragColor = vec4(0., 0., 0., clamp(cov_ + (ign(gl_FragCoord.xy) - .5) * .24 * step(.001, cov_) * step(cov_, .999), 0., 1.)); return; }\n' + at);

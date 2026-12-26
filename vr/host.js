@@ -2,7 +2,7 @@
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: 'e582c381', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '5d1169bb', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -439,6 +439,7 @@ VR.frontFirst = m => {
 };
 /* called by the shader patch (10_patch.js) */
 VR.frontPatch = (s, m) => {
+  if (s.uniforms.vrPre) return; /* a shader that brings a first pass of its own: the needles in Krampus's village */
   const at = '#include <specularmap_fragment>'; if (!s.fragmentShader.includes(at) || !s.fragmentShader.includes('cov_')) { console.warn('VR: no first pass for', m.name); return; }
   s.uniforms.vrPre = { value: m.__pre ? 1 : 0 };
   s.fragmentShader = 'uniform float vrPre;\n' + s.fragmentShader.replace(at, 'if (vrPre > .5) { gl_FragColor = vec4(0., 0., 0., clamp(cov_ + (ign(gl_FragCoord.xy) - .5) * .24 * step(.001, cov_) * step(cov_, .999), 0., 1.)); return; }\n' + at);
@@ -2207,7 +2208,7 @@ VR.recast = g => {
    The rules change the shaders' text just before the chip gets it, for tiers mid and low only. ?spare=0 leaves them as they were. test/spare.py counts
    how often each rule found its place, for a rule that finds nothing any more helps nobody. */
 {
-  const R = VR.spareRules = [], rule = (name, re, to) => R.push({ name, re, to, n: 0 });
+  const R = VR.spareRules = [], rule = (name, re, to, game = 'fp') => R.push({ name, re, to, game, n: 0 });
   /* --- painted(), the flat games' own look ---
      the wandering colours: the wave they come from is only looked up while somebody is on his trip */
   rule('wave', /float ph_ = (d_ \* \.045 - uTime \* \.11 \+ texture2D\(uNoise, vWP\.xz \* \.017\)\.g \* 1\.6 \+ vWP\.y \* \.03); vec3 rb_ = pal\(ph_\);/g, 'bool vkT_ = uTrip > .001; float ph_ = 0.; vec3 rb_ = vec3(0.); if (vkT_) { ph_ = $1; rb_ = pal(ph_); }');
@@ -2229,6 +2230,8 @@ VR.recast = g => {
   /* --- Three.js's lamps: one that is out, too far off or behind the surface adds nothing, so it is not asked --- */
   rule('lamps', /(pointLight = pointLights\[ \d+ \];)(\s*getPointLightInfo\( pointLight, geometryPosition, directLight \);[\s\S]*?RE_Direct\( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight \);)/g,
     '$1 { vec3 pl_ = pointLight.position - geometryPosition; if ( pointLight.color.r + pointLight.color.g > 0. && ( pointLight.distance == 0. || dot( pl_, pl_ ) < pointLight.distance * pointLight.distance ) && dot( geometryNormal, pl_ ) > 0. ) {$2 } }');
+  /* --- Krampus's village: a torch counts as far as it is seen to, and one that is out not at all (kn: VK_LEAN in 30_kn.js holds the rest) --- */
+  rule('torches', /(vec3 d = uPL\[i\]\.xyz - \w+; float (q|r2) = dot\(d, d\);)/g, '$1 if ($2 * .0015 >= uPL[i].w) continue;', 'kn');
   VR.spare = t => { if (!t.includes('vr_main_')) return t; for (const r of R) { const u = t.replace(r.re, r.to); if (u !== t) { r.n++; t = u; } } return t; };
   VR.spareOn = () => VR.light() && VR.q.get('spare') !== '0';
   const f0 = VR.init; VR.init = c => { f0(c); if (!VR.spareOn()) return; const gl = VR.gl, src = gl.shaderSource.bind(gl); gl.shaderSource = (s, t) => src(s, VR.spare(t)); };

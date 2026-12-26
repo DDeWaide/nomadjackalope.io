@@ -14,7 +14,7 @@ if (want.includes('autumn')) views('autumn');
 if (want.includes('trip')) { E('G.mush = 9; G.trip = G.tripT = .75; G.wood = 28; G.deer = 4; G.toys = 6; G.winter = .5; 0'); T(40, .05); E('G.trip = G.tripT = .75; G.winter = .5; 0'); views('trip'); }
 if (want.includes('winter')) { E('G.mush = 12; G.trip = G.tripT = 1; G.wood = 56; G.deer = 8; G.toys = 12; G.winter = 1; 0'); T(40, .05); E('G.trip = G.tripT = 1; G.winter = 1; 0'); views('winter'); }
 if (want.includes('fly')) { VR.setPersp('first', true); T(10, .04); VR.cur.test.startFlight(); for (let i = 0; i < 400 && VR.cur.G.mode !== 'fly'; i++) T(2, .05); T(40, .05); VR.sortKinds([VR.cur.scene()]); T(3, .03); KEEP('fly_1', 0, -.12); KEEP('fly_2', .8, -.4); GO('god', 10); KEEP('fly_3', 0, -.45); GO('chest', 10); KEEP('fly_4', 0, 0); }
-return { rules: (VR.spareRules || []).map(r => [r.name, r.n]), faults: VR.faults };"""
+return { rules: (VR.spareRules || []).filter(r => r.game === 'fp').map(r => [r.name, r.n]), faults: VR.faults };"""
 def run(pre, q):
     (out / 'seed.js').write_text(SEED); r = subprocess.run([sys.executable, str(HERE / 'look.py'), str(out / f'{pre}.png'), JS, '640', '660', f'q=mid&hold=1&room=0&pre={pre}_&sc={",".join(scenes)}{q}'], capture_output=True, text=True, env={**os.environ, 'EARLY': str(out / 'seed.js'), 'KEEP': os.environ.get('KEEP', '') and os.environ['KEEP'] + pre}); m = re.search(r'^result: (\{.*\})$', r.stdout, re.M)
     if not m: raise SystemExit(pre + ': ' + (r.stdout + r.stderr)[-900:])

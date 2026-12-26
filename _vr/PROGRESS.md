@@ -278,7 +278,8 @@ He measured the left column; what the right one gives in pictures a second is no
 **One photograph is enough now.** On a headset alone the panel lists the last four scenes of the visit with their pictures a second, and after the visit the front page shows up to eight, if the panel was open once.
 
 - Checked: four whole visits (481 checks, headset and PC), the five test players, `stands.py`, and `nan.js` in every season and view of both games: no fault, no point without an answer. Not seen in a headset.
-- Krampus's village costs 4,660 steps in first person and 4,250 in god mode by the same count, which takes both sides of many branches in full. How it runs on the headset he has not said. It has not had the lean treatment.
+- **Krampus's village, the same day:** 4,200 steps in first person became 3,260, and 3,770 in god mode 2,820. The needles of the great tree and the garlands go through twice (`kn/zz_light.js`, `VR.frontFirst`), and what stands behind them is not painted any more. On top of that, and not in these figures, because the count takes both sides of such a branch: no look for tracks where nobody trod and for blood where nobody bled, no torch beyond its reach, no glint finer than its point, no stars, moon and clouds behind a mountain (`VK_LEAN` in `30_kn.js`, rule `torches` in `46_thin.js`). How the village runs on the headset he has not said yet.
+- Corrected before anybody complained: from above the lean ground read its height out of the colours of leaves and moss with averages far too low, and half-fallen snow covered nearly everything. The numbers are fitted to the true heights now (`fp/zz_spare.js`), and the bare patches lie where they lay.
 
 ## Open
 
