@@ -86,7 +86,7 @@ if TINT or not (OUT / 'brookside_tint.jpg').exists():
     for s in (3, 6, 12, 24, 48, 96, 200): W_ = cv2.GaussianBlur(w, (0, 0), s); C_ = cv2.GaussianBlur(a * w[..., None], (0, 0), s); acc += amp * cv2.resize(C_, (n, n), interpolation=cv2.INTER_AREA); tot += amp * cv2.resize(W_, (n, n), interpolation=cv2.INTER_AREA)[..., None]; amp *= .12
     tint = acc / np.maximum(tot, 1e-9); cv2.imwrite(str(OUT / 'brookside_tint.jpg'), np.clip(tint, 0, 255).astype(np.uint8), [1, 92])
 # the junction as seen from above: brick crossings and a dark square between them, measured along (t) and across (n) Janesville Road from the middle of the junction
-c0, t0, n0 = np.array([-18.4, -158.8]), np.array([.852, .523]), np.array([-.523, .852]); at = lambda t, n: [round(float(v), 2) for v in c0 + t0 * t + n0 * n]; RED, DARK, FRESH = [.165, .066, .044], [.150, .143, .135], [.050, .049, .048]
+c0, t0, n0 = np.array([-18.4, -158.8]), np.array([.852, .523]), np.array([-.523, .852]); at = lambda t, n: [round(float(v), 2) for v in c0 + t0 * t + n0 * n]; RED, DARK, FRESH = [.088, .036, .025], [.150, .143, .135], [.050, .049, .048]
 BANDS = [dict(w=2.6, color=FRESH, p=[[-42.2, 40.6], [-43.1, 48.8]]), dict(w=17.6, color=DARK, p=[at(-9.0, .4), at(6.9, .4)]), dict(w=2.4, color=RED, p=[at(-11.6, 10.9), at(9.4, 10.9)]), dict(w=2.4, color=RED, p=[at(8.2, -9), at(8.2, 9.6)]), dict(w=2.4, color=RED, p=[at(-10.4, -9), at(-10.4, 9.6)])]
 to = lambda dx, dy: round(float(np.arctan2(dx, -dy)), 3)       # the turn of a thing whose front looks east dx, north dy
 face = lambda deg: to(np.sin(np.radians(deg)), np.cos(np.radians(deg)))

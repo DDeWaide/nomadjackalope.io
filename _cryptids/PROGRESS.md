@@ -6,7 +6,10 @@
 - **The museum leads there**: type a zip code, wait for the scout, press the red key, which now says STREET. The colors of the houses that show in street photos go along. 53150 leads to the block that was measured and built by hand.
 - What nobody can see from above is a guess: doors, windows, the other colors, who is out. The page says so.
 - Tried live on a PC: Point Pleasant, West Virginia (Mothman's home: 134 houses, 490 trees), Willow Creek, California (Bigfoot's), Fouke, Arkansas, a corner of Chicago. 60 pictures a second there.
-- For streets like Main Street there are shops, blocks of flats, halls and churches (`32_house_shop.js`), benches, meters and traffic lights (`51_things_town.js`), crosswalks and stop lines. Beyond the measured square the land goes on (`26_beyond.js`).
+- **Main streets**: shops with goods in the window, blocks of flats, halls and churches (`32_house_shop.js`, `33_house_hall.js`), traffic lights, benches, parking meters and 25 more things (`51_things_town.js`), sidewalks with their joints, crosswalks, stop lines. What a building is comes from the map and the national list of buildings; what a shop sells is made up.
+- **The land beyond** (`26_beyond.js`): the real town out to 1,100 m, every building of the national list, the woods from the photo, rivers that mirror the sky. It comes in about 10 to 17 seconds after the street.
+- **Light and colors measured** against six street photos: before, the lawn was twice as light as in the photos, the road too light and too gray, the sky too dark. New clouds, computed one by one (`sky.py --heaps`).
+- **An outside look** at the pictures of the morning, beside the photos: 6 of 10 for likeness, 5 of 10 for looks. What was named worst has been redone since: leaves two to three times too large, closed crowns, the colors, the clouds, faces in the shade, hands, hair, no shadow under the feet.
 
 ## December 26, 2026, later: the first street stands
 

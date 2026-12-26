@@ -46,6 +46,10 @@ In the address of the page: `?place=lat,lon` (any point in the United States; `&
 
 The twelve calibrated camera spots of the real photos are in `data/brookside_views.json`, with the recipe for three.js: a render from there lies on the photo almost pixel by pixel. That is how a change is judged: hold it next to the photo, never against memory. The photos stay out of the repository.
 
+## For the rooms, later
+
+Two visitors must stand in the same street: a place worked out twice can differ by up to half a meter, depending on which service answered first. So one of the two works it out and hands the description (`WD.J`, plain numbers and texts, plus the ground net `fine`) to the other.
+
 ## Rules
 
 As in `../README.md`. And: say nothing about how it looks or runs in a headset unless a person saw it there. After a visit in VR the page says how many pictures a second it was and how many came late.
