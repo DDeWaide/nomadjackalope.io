@@ -16,7 +16,7 @@ Damon sent 20 more pictures and asked for better looks: the land more random, no
 
 ### Speed
 
-- Triangles on a PC's setting: 8 to 16 million, 7 to 14 before. Not measured on Damon's card yet.
+- On Damon's PC in Chrome, both eyes at full size, without the headset (build 6f0d5d44, 10 am in May, five places): page 1.5 to 2.2 ms, card 5.7 to 7.2 ms, from start to finished picture 7.0 to 8.4 ms. On Christmas morning it was 6.7 to 8.2. The first build of the new land had 7.5 to 8.8: the ground looked up every surface even where another hides it. Triangles 8 to 16 million, 7 to 14 before.
 - A headset alone: 0.27 to 0.53 million for each eye, 82 to 105 draws. Not measured in a headset.
 - The page's own work: the new land first cost two to three times as much (median 3 ms a picture on the test machine, 1.3 before). Now what a square of ground was given is kept while it is in reach: 0.6 to 1.1 ms on a PC's setting, 0.5 to 0.8 on the headset's. That is a little less than before.
 
