@@ -1,0 +1,28 @@
+"""The store's covers, hero and logo: the game draws the picture, a browser sets the title on it.
+python3 _badlands/store/covers.py OUT FONT.woff2 [scale]     FONT: DM Serif Display (free under the OFL), from `npm pack @fontsource/dm-serif-display`, files/dm-serif-display-latin-400-normal.woff2
+Meta asks: hero 3000 x 900, covers 2560 x 1440, 1440 x 1440, 1008 x 1440 and 1080 x 360, the exact title and nothing else on them, the logo on nothing. Where who sits and looks is in covers.json"""
+import base64, json, os, pathlib, sys
+HERE = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parent / 'test'))
+from look import serve; from playwright.sync_api import sync_playwright; from PIL import Image
+out = pathlib.Path(sys.argv[1]).resolve(); out.mkdir(parents=True, exist_ok=True); font = pathlib.Path(sys.argv[2]).resolve(); sc = float(sys.argv[3]) if len(sys.argv) > 3 else 1; S = json.loads((HERE / 'covers.json').read_text())
+JS = r"""async o => { const D = Math.PI / 180; BL.setSize('hare', true); BL.sky.doy = o.day; BL.setTime(o.t); BL.sky.cloud = o.cloud; const p = BL.world.places[o.place - 1]; BL.goTo(p.x, p.z, o.yaw); BL.flat.yaw = 0; BL.flat.pitch = o.pitch * D; BL.cam.fov = o.fov; BL.cam.updateProjectionMatrix(); BL.life.still = true; BL.tick(1 / 60);
+ const y = BL.me.yaw, fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y); BL.beasts.all.length = 0; for (const h of o.who) { const b = new BL.Beast('hare', BL.me.x + fx * h.d + rx * h.s, BL.me.z + fz * h.d + rz * h.s, Object.assign({ yaw: y + h.yaw, seed: .37, ph: .2, tint: .4, t: 3 }, h.o)); b.y = BL.world.ground(b.x, b.z, 2); BL.beasts.all.push(b); }
+ for (let i = 0; i < 2; i++) { BL.tick(1 / 60); await new Promise(r => setTimeout(r, 0)); } BL.settle(); BL.tick(1 / 60); return BL.faults; }"""
+# picture, size, which part of it, title: x and y of the first line's top, size of "Jackalope", where it stands
+C = {'hero-3000x900': ('hero', (3000, 900), None, 200, 58, 236, 'left'), 'cover-landscape-2560x1440': ('land', (2560, 1440), None, 190, 78, 286, 'left'), 'cover-square-1440x1440': ('square', (1440, 1440), None, 720, 74, 222, 'center'), 'cover-portrait-1008x1440': ('port', (1008, 1440), None, 504, 104, 190, 'center'), 'cover-mini-1080x360': ('hero', (1080, 360), (.05, 0, .95, 1), 58, 22, 104, 'left')}
+def page(w, h, img, x, y, s, al, bare=False):     # a soft dusk behind the words, so that they hold on pale clouds; nothing else is changed in the picture
+    dusk = '' if bare else f'<div style="position:absolute;inset:0;background:radial-gradient(ellipse {s * (4.6 if al == "left" else 3.6)}px {s * 1.9}px at {x + s * 1.9 if al == "left" else w / 2}px {y + s * .85}px, rgba(22,38,74,.42), rgba(22,38,74,.26) 45%, rgba(22,38,74,0) 100%)"></div>'
+    return f'''<!doctype html><meta charset="utf-8"><style>@font-face{{font-family:T;src:url(file://{font})}}html,body{{margin:0;background:transparent}}.p{{position:relative;width:{w}px;height:{h}px;overflow:hidden;{'' if bare else f'background:url({img}) center/100% 100%;'}}}
+.t{{position:absolute;{f'left:{x}px;' if al == 'left' else f'left:0;width:{w}px;'}top:{y}px;text-align:{al};font-family:T;color:#fbeecb;font-size:{s}px;line-height:1;letter-spacing:.004em;text-shadow:0 {s * .012}px {s * .02}px rgba(14,22,44,.55),0 {s * .03}px {s * .16}px rgba(14,22,44,.55)}}.t span{{display:block;line-height:.86}}.t .b{{font-size:{s * .628}px;line-height:1;margin-top:{s * .17}px;letter-spacing:.006em}}</style><div class="p">{dusk}<div class="t"><span>Jackalope</span><span class="b">in the Badlands</span></div></div>'''
+srv = serve()
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio', '--disable-gpu-watchdog', '--disable-gpu-process-crash-limit', '--allow-file-access-from-files', '--force-color-profile=srgb'])
+    pg = b.new_page(viewport={'width': 800, 'height': 450}); pg.set_default_timeout(1800000); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/badlands/?hold=1&shots=1&fresh=1&fix=1&q=high'); pg.wait_for_function('window.BL && (BL.ready || BL.dead)')
+    for n, o in S.items(): pg.set_viewport_size({'width': round(o['size'][0] * sc), 'height': round(o['size'][1] * sc)}); pg.wait_for_timeout(300); r = pg.evaluate(JS, o); (out / f'_{n}.png').write_bytes(base64.b64decode(pg.evaluate("BL.renderer.domElement.toDataURL('image/png')").split(',')[1])); print(n, r, flush=True)
+    pg.close()
+    def shot(html, w, h, to, bare=False): f = out / '_.html'; f.write_text(html); q = b.new_page(viewport={'width': w, 'height': h}); q.goto('file://' + str(f)); q.evaluate('document.fonts.ready'); q.wait_for_timeout(300); q.screenshot(path=str(to), omit_background=bare); q.close(); f.unlink()
+    for n, (im, (w, h), part, x, y, s, al) in C.items():
+        I = Image.open(out / f'_{im}.png').convert('RGB'); W, H = I.size; I = I.crop(tuple(round(v * (W, H)[k % 2]) for k, v in enumerate(part))) if part else I; I = I if I.size == (w, h) else I.resize((w, h), Image.LANCZOS); t = out / '_part.png'; I.save(t); shot(page(w, h, 'file://' + str(t), x, y, s, al), w, h, out / f'{n}.png'); Image.open(out / f'{n}.png').convert('RGB').save(out / f'{n}.png'); t.unlink(); print(n)
+    shot(page(2360, 900, '', 40, 60, 520, 'left', True), 2360, 900, out / '_l.png', True); L = Image.open(out / '_l.png').convert('RGBA'); q = L.getchannel('A').point(lambda v: 255 if v > 3 else 0).getbbox(); L.crop((max(q[0] - 12, 0), max(q[1] - 12, 0), min(q[2] + 12, 2360), min(q[3] + 12, 900))).save(out / 'logo-transparent.png'); (out / '_l.png').unlink(); b.close()
+for n in S: (out / f'_{n}.png').unlink()
+srv.shutdown()

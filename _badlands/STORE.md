@@ -27,12 +27,29 @@ The game goes in as a packaged web app that starts straight in VR. The package i
 | Pictures: icon 512 x 512, logo on nothing, covers 2560 x 1440, 1440 x 1440, 1008 x 1440 and 1080 x 360, hero 3000 x 900, five screenshots 2560 x 1440 without writing, a trailer of 30 seconds to 2 minutes (MP4, H.264 and AAC, 1080 to 2K) with a cover of its own | made, by the game itself, title in DM Serif Display (OFL), and with Damon. The five screenshots and the trailer are drawn on the headset's own setting: the peak at 2554, 779; the herd at sunset; the gathering in the storm; the lights; northern lights over snow; in the trailer also first light on the table, a prairie dog and a calf. Only the icon is in this repository |
 | Name (40 letters), short description (500), long one (1,500), category, comfort, keywords and the rest of the form | written, in Damon's document "the store page". His to choose: name, price, support address |
 
+## The pictures, made again
+
+Everything the store shows is drawn by the game itself, without a graphics chip, with the scripts in `store/`. After a change to the look, or when Damon wants another scene:
+
+```
+npm pack @fontsource/dm-serif-display                                      # the title's letters; unpack it
+python3 _badlands/store/covers.py OUT/covers FONT.woff2                    # hero, four covers, logo
+python3 _badlands/store/film.py look OUT/shots 2560x1440 storm 6.45        # a screenshot: a scene of the trailer at a second. scenes.js has them all
+python3 _badlands/store/film.py first OUT/first 960x540 storm,peak         # always before filming: five pictures of each scene, as the film will have them
+python3 _badlands/store/film.py film OUT/film 1920x1080 storm,lights,north,dogs   # and dawn,bison,peak,calf beside it: 20 minutes on two cores
+python3 _badlands/store/cut.py OUT/film OUT/covers                         # cuts on the half bars of the music, title, sounds: OUT/film/trailer.mp4
+```
+
+The sounds and the music are in the public domain, so the trailer may use them.
+
 ## The package
 
 1. **After the merge**, when the live page has manifest and icons: the tool fetches them from there. The test address must not be used, its name would be baked in.
 2. Meta's own copy of Bubblewrap: `npm i -g @meta-quest/bubblewrap-cli` (Node 18 or newer), then `bubblewrap doctor` once in a real terminal. It fetches Java and the Android tools and asks to accept their licence.
 3. **The signing key is for good.** Every later version needs the same key and the same package name. Damon makes it and keeps it, with its password, in two places outside the repository. If it is lost, the game can never be updated, only replaced.
-4. `twa-manifest.json` by hand: `isMetaQuest: true`, `horizonOSAppMode: "immersive"`, `startUrl: "/badlands/?app=1"`, the number of the app from the dashboard as `applicationId`. Then `bubblewrap update` and `bubblewrap build`.
+4. `twa-manifest.json` by hand: `isMetaQuest: true`, `horizonOSAppMode: "immersive"`, `startUrl: "/badlands/?app=1"`, the number of the app from the dashboard as `applicationId`. Then `bubblewrap update` and `bubblewrap build`. The tool puts a permission for hand tracking into every Quest package. The game does not use hands: take that line out of `app/src/main/AndroidManifest.xml` between the two.
 5. The key's SHA-256 goes into `/.well-known/assetlinks.json` on the live site.
 6. Install it on the Quest and start it from the library. That is the only place where the start can be seen.
 7. Upload to a test channel first. The first upload is refused until an admin has accepted the Developer Distribution Agreement.
+
+Nothing of it has to be installed at home: read in the tool's own code (1.24.1), it takes the places of Java and of the Android tools from `~/.bubblewrap/config.json` and the key's passwords from `BUBBLEWRAP_KEYSTORE_PASSWORD` and `BUBBLEWRAP_KEY_PASSWORD`, so a GitHub machine, which has both tools, should be able to build it. Not tried yet. The key would then lie in the secrets of a private repository, and still in Damon's two places.

@@ -14,6 +14,7 @@ Test builds: every push to the branch `badlands` is served at https://badlands-n
 | `audio/music.py`, `audio/sounds.py` | The music and every other sound, cut from recordings (see below) |
 | `src/` | The page, joined in the order of the file names by `build.py`. The first lines of each file say what it is for |
 | `offline/` | The page one sees without the internet, and the small worker that shows it. `build.py` makes `../badlands/sw.js` of them |
+| `store/` | Films the trailer and draws the store's pictures and covers from the game itself. How to use it is in `STORE.md` |
 | `test/` | Checks and pictures without a headset (see below) |
 | `../badlands/` | What is served: `index.html`, `game.js`, `data/`, `audio/`. Built, never edited by hand |
 
