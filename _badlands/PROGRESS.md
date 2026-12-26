@@ -12,7 +12,14 @@ Damon loves the new look and asked to keep as much of it as possible. While the 
 - **Nights** are a little darker, the Milky Way a little brighter. Both settings.
 - **The ram's skull**: the horns had been put on the wrong way round. They leave the brow, go back and down, and come forward.
 
-What it costs a headset alone, counted: heaviest place .59 million triangles (this noon .53, Christmas .88), middle .37 (.30, .43), lightest .25 (.19, .25). Chip memory at most 340 MB (291), the page while loading 224 to 299 MB (337), unpacked at once 194 MB (170). Loading with a processor four times slower: 31 s, the noon build 33 on the same machine. The PC's setting weighs what it did at noon.
+And from looking at the store's pictures at full size, on both settings:
+
+- **The bison** are sculpted anew: a short, broad head in dark wool, a beard that hangs from the chin, a cape of light wool down to the shoulder, long wool in locks. The calves have a calf's face and larger ears. Both have round eyes of their own; the old ones were too coarse to be round and glittered like foil (`ball`, `balls` in `bake/08_beasts.py`). All other animals are byte for byte as before.
+- **The gathering in the storm**: the blue flames stood beside the antlers whenever a head was raised. Now they stand on the points (`beasts.onHead`).
+- Horn, hoof and eye mirrored the sky far too brightly in bad light.
+- Lightning has a glow. The halos of the lights fade out instead of ending at an edge. Blades of grass near a headset's eye have one joint more.
+
+What it costs a headset alone, counted: heaviest place .61 million triangles (this noon .53, Christmas .88), middle .38 (.30, .43), lightest .27 (.19, .25). Chip memory at most 340 MB (291), the page while loading 224 to 299 MB (337), unpacked at once 194 MB (170). Loading with a processor four times slower: 31 s, the noon build 33 on the same machine. The PC's setting weighs what it did at noon.
 
 `test/keep.py` is new: do the lists of plants run full, and does the fine ground keep up with a runner? The noon build fails it on both counts.
 
