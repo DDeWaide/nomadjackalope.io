@@ -119,7 +119,7 @@ def broad(name, seed, S):
                 pt = c[:3] + o * [1, fl, 1] * q * r.uniform(*fr); out = unit(o * .9 + of * .45 + UP * .18); t = unit(np.cross(out, unit(r.normal(0, 1, 3)))); an = np.clip(r.normal(*th), .05, 1.35); NN = unit(out * np.cos(an) + t * np.sin(an)); k = ((pos - pt) ** 2).sum(1).argmin(); g = unit(unit(pt - pos[k]) * .8 + o + of * .3 + np.array([0, -S.get('droop', .12), 0])); cell = cells[r.integers(len(cells))]; size = CELLS[cell]['size'] * scale * S.get('leaf', 1.) * r.uniform(.82, 1.16)
                 if abs(np.dot(g, NN)) > .92: g = unit(np.cross(NN, r.normal(0, 1, 3)))
                 p.card(lod, pt, NN, g, size, cell, np.clip(r.normal(.5, .17), 0, 1), bend * r.uniform(.6, 1.5), r)
-    a_ = S.get('cards', 1.); cards(0, int(NEAR * a_), small, (.50, 1.0), (.62, .30), .24, 1.); cards(1, int(MID * a_ * S.get('mid', 1)), [big], (.30, .80), (.60, .28), .26, .98 * S.get('big', 1.)); cards(2, int(FAR_ * a_ * S.get('mid', 1)), [big], (.20, .66), (.70, .28), .26, 1.05 * S.get('big', 1.)); return p
+    a_ = S.get('cards', 1.); cards(0, int(NEAR * a_), small, (.50, 1.0), (.62, .30), .24, 1.); cards(1, int(MID * a_ * S.get('mid', 1)), [big], (.30, .80), (.60, .28), .26, .98 * S.get('big', 1.) * (1 if S.get('mid', 1) < 1.2 else .80)); cards(2, int(FAR_ * a_ * S.get('mid', 1)), [big], (.20, .66), (.70, .28), .26, 1.05 * S.get('big', 1.)); return p
 def spruce(name, seed, S, dense=False):
     """a closed cone down to the ground: branches at any height, of any length, over a dark inside. hang: how much the twigs hang (Norway spruce)"""
     r = np.random.default_rng(seed); H, R = S['H'], S['R']; p = Plant(S); wob = lambda y: np.array([np.sin(y * .5 + seed) * .03, 0, np.cos(y * .43 + seed) * .03]) * min(1, max(0, y)); ys = np.array([-.35, 0, .15, .4, .9, *np.linspace(1.8 * H / 8, H * .97, 15)]); tr = lambda y: (.011 * H + .05) * max(0, 1 - y / H) ** 1.15 + .006; G = np.array([[0, y, 0] + wob(y) for y in ys]); rr = np.array([tr(max(0, y)) for y in ys]); p.tube(G, rr, 3, (0,), lobes=(5, 1.)); p.tube(G[[0, 3, 6, 9, 12, 15, 19]], rr[[0, 3, 6, 9, 12, 15, 19]], 3, (1,)); p.tube(G[[0, 6, 12, 19]], rr[[0, 6, 12, 19]], 3, (2,)); cell = S['cells'][0]; hang = S.get('hang', 0.); low = S['low']
@@ -127,7 +127,7 @@ def spruce(name, seed, S, dense=False):
     skin = 7 if cell == 11 else 8; inner = lambda lod, st, k: p.tube(np.array([[0, H * (low + .01 + (.97 - low) * t), 0] + wob(H * t) for t in st]), np.array([R * shape(t) * k for t in st]) * np.r_[.86, np.ones(len(st) - 2), .12], skin, (lod,), circ=8)
     if dense: inner(0, [0, .10, .24, .40, .56, .72, .86], .42); return thick(p, r, shape, wob)
     inner(0, [0, .10, .24, .40, .56, .72, .86], .56 - .10 * hang); inner(1, [0, .14, .32, .52, .72, .93], .74); inner(2, [0, .35, .93], .80)
-    for lod, (nb, wide) in enumerate(((153, 1.06),)):
+    for lod, (nb, wide) in enumerate(((139, 1.08),)):
         for i in range(nb):
             u = (i + r.uniform(.15, .85)) / nb; t = 1 - (1 - u) ** (.66 if lod == 0 else .74); an = i * 2.399963 + r.normal(0, .32); y = H * (low + (.985 - low) * t) + r.normal(0, .014) * H; full = R * shape(t); L = full * r.uniform(.80, 1.17) + .08; d0 = np.array([np.cos(an), 0, np.sin(an)]); side = np.array([-np.sin(an), 0, np.cos(an)]); sag = S['sag'] * (1 - 1.15 * t) * r.uniform(.6, 1.4) - .75 * t ** 2.4 + r.normal(0, .06); y = max(y, sag * L * .8 + .04 * H); r0 = .34 * (1 - t * .6)
             for g in (0, 1):
@@ -137,7 +137,9 @@ def spruce(name, seed, S, dense=False):
                     f_ = r.uniform(.60, .80); c = np.array([0, y, 0]) + wob(y) + d0 * L * f_ - UP * sag * L * (f_ * 1.30 - .45 * f_ ** 3); c[1] = max(c[1], l * .30); p.card(lod, c, unit(d0 + UP * r.uniform(.10, .55) + side * r.normal(0, .30)), unit(-UP * (.75 + .5 * hang) + d0 * r.uniform(.25, .7) + side * r.normal(0, .35)), l * [1.05, 1.42, 1.62][lod] * r.uniform(.85, 1.15), cell, np.clip(r.normal(.5, .20), 0, 1), .30, r, .3); P_ = p.leaf[lod][-1][0]; P_[:, 1] = np.maximum(P_[:, 1], -.02 * H); continue
                 else: tilt = r.normal(0, .55); wv = w * (.74 + .35 * hang); P = o[:, None] * d0 + (x * wv * np.sin(tilt))[:, None] * side + (fall + (x - .10 - .22 * hang) * wv * np.cos(tilt))[:, None] * UP
                 P = P + np.array([0, y, 0]) + wob(y) + r.normal(0, .016 * l, (len(q), 3)); P[:, 1] = np.maximum(P[:, 1], -.02 * H); p.leaf[lod].append((P, uv, cell, np.clip(r.normal(.5, .20), 0, 1), .3, unit(UP * .8 + d0 * .6), d0, l * w * J['cover']))
-        for i in range(3): an = i * 1.05 + r.uniform(0, 1); d = np.array([np.cos(an), 0, np.sin(an)]); s = min(.12 * H, 1.3); p.card(lod, np.array([0, H - s * .46, 0]) + wob(H), d, UP, s, cell, .55, .02, r, wide=.42)
+        for i in range(28):                          # the slim top: small twigs close together, and one shoot
+            t = .74 + .25 * (i + r.uniform(.2, .8)) / 28; an = i * 2.399963 + r.normal(0, .3); d0 = np.array([np.cos(an), 0, np.sin(an)]); side = np.array([-np.sin(an), 0, np.cos(an)]); L = R * shape(t) * r.uniform(.95, 1.2) + .02 * H; c = np.array([0, H * (low + (.99 - low) * t), 0]) + wob(H * t) + d0 * L * .50; p.card(lod, c, unit(d0 * .35 + UP * .5 + side * r.normal(0, .8)), unit(d0 + UP * r.uniform(-.05, .40)), L * 1.05, cell, np.clip(r.normal(.55, .14), 0, 1), .15, r, .3, wide=.72)
+        for i in range(3): an = i * 1.05 + r.uniform(0, 1); d = np.array([np.cos(an), 0, np.sin(an)]); s = .085 * H; p.card(lod, np.array([0, H - s * .46, 0]) + wob(H), d, UP, s, cell, .5, .02, r, wide=.28)
     for lod, total in ((1, 101), (2, 48)): tiers(p, r, shape, wob, lod, total)
     return p
 def tiers(p, r, shape, wob, lod, total):
@@ -222,7 +224,7 @@ def sheet_level(k):
     """the leaf sheet, smaller, for the far pictures"""
     c = cv2.imread(str(OUT / 'leafc.jpg')).astype(np.float32)[..., ::-1] / 255; a = cv2.imread(str(OUT / 'leafa.png'), 0).astype(np.float32) / 255; c = np.where(c < .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); n = CELL >> k; f = lambda x: cv2.resize(x.astype(np.float32), (COLS * n, ROWS * n), interpolation=cv2.INTER_AREA); a2 = f(a); c2 = f(c * a[..., None]) / np.maximum(a2[..., None], 1e-3); c2 = np.where(a2[..., None] > .01, c2, f(c)); return np.dstack([c2, a2, np.zeros((*a2.shape, 2))]).astype(np.float32)
 BARKS = np.array([(.034, .034, .028), (.026, .025, .020), (.24, .235, .21), (.026, .023, .018), (.022, .036, .014), (.080, .064, .056), (.105, .100, .090), (.030, .046, .040), (.020, .034, .019)])
-def far(p, tex, views=VIEWS, turn=.72, soft=None):
+def far(p, tex, views=VIEWS, turn=.72, soft=None, green=0):
     """the whole tree from eight sides, straight on"""
     SS = 4; w, h = TW * SS, TH * SS; S = p.S; L, P, q, ao, W = p.out[0]; T = []; V = np.concatenate([(l[1] + [l[2] % COLS, l[2] // COLS]) / [COLS, ROWS] for l in L]); tint = np.repeat([l[3] for l in L], [len(l[0]) for l in L]); T = np.concatenate([np.array([[i * 9 + 8, i * 9 + j, i * 9 + (j + 1) % 8] for j in range(8)]) for i in range(len(L))]); col = (1 + (tint[:, None] - .5) * np.array([.62, .42, .20])); res = []; white = np.dstack([np.ones((2, 2, 4)), np.zeros((2, 2, 2))]).astype(np.float32)
     for v in range(views):
@@ -235,7 +237,7 @@ def far(p, tex, views=VIEWS, turn=.72, soft=None):
         if soft:                                     # shade between the tiers, but the tree as a whole stays as light as it was
             z0 = np.where(m > 0, Z, 0).astype(np.float32); occ = np.zeros((h, w), np.float32)
             for rad, k9 in ((.05, .8), (.16, 1.), (.42, .8)): s9 = rad / S['H'] * h / (FY1 - FY0); w9 = cv2.GaussianBlur(m, (0, 0), s9); b9 = cv2.GaussianBlur(z0 * m, (0, 0), s9) / np.maximum(w9, 1e-3); occ += k9 * np.clip((b9 - z0) / (rad * 1.5) + .12, 0, 1.3) * np.clip(w9 * 1.4 - .2, 0, 1)
-            a9 = np.exp(-occ * soft); c = c * (a9 / ((a9 * m).sum() / max(1, m.sum())))[..., None]
+            a9 = np.exp(-occ * soft); a9 = a9 / ((a9 * m).sum() / max(1, m.sum())); c = c * (np.dstack([a9 * np.minimum(a9, 1) ** .7, a9, a9 * np.minimum(a9, 1) ** .4]) if green else a9[..., None])      # green: the shade between yellow leaves is green, not brown
         g = lambda x: cv2.resize(x.astype(np.float32), (TW, TH), interpolation=cv2.INTER_AREA); a0 = g(m); mm = m[..., None]; C = g(c * mm) / np.maximum(a0[..., None], 1e-3); w9 = cv2.GaussianBlur(a0, (0, 0), 1.3); C = np.where(a0[..., None] > .2, np.clip(C + .75 * (C - cv2.GaussianBlur(C * a0[..., None], (0, 0), 1.3) / np.maximum(w9, 1e-3)[..., None]), C * .45, C * 1.9), C); a_ = np.clip(a0 + 1.1 * (a0 - w9), 0, 1); B = g(O[..., 10:14] * mm) / np.maximum(a0[..., None], 1e-3); w_ = (a_ > .3).astype(np.float32); o2, have = np.dstack([C, B]) * w_[..., None], w_.copy(); s0 = np.dstack([C, B]) * w_[..., None]; o3 = o2.copy()
         for s in (1.2, 3, 8, 24, 60):
             q1 = cv2.GaussianBlur(w_, (0, 0), s); b1 = np.dstack([cv2.GaussianBlur(s0[..., :4], (0, 0), s), cv2.GaussianBlur(s0[..., 4:], (0, 0), s)]) / np.maximum(q1, 1e-4)[..., None]; t = (have < .5) & (q1 > .01); o3[t] = b1[t]; have[t] = 1
@@ -254,7 +256,7 @@ TREES = [
  ('oak', 9, broad, dict(H=21., R=3.5, low=.38, prof=oval(.52, .8), n=20, size=.43, flat=.85, forks=2, open=.55, limb=.20, wave=.07, cells=((3, 4), 5), bark=1, cards=.80)),
  ('ash', 10, broad, dict(H=14., R=3.9, low=.27, prof=oval(.50, .8), n=22, size=.35, flat=.95, forks=3, open=.55, limb=.22, cells=((6,), 7), bark=0, cards=.66, droop=.2)),
  ('ash', 11, broad, dict(H=18., R=3.4, low=.34, prof=oval(.52, .8), n=20, size=.40, flat=1.0, forks=2, open=.4, limb=.24, cells=((6,), 7), bark=0, cards=.64, droop=.2)),
- ('locust', 12, broad, dict(H=9., R=5., low=.26, prof=oval(.50, .7, .7), n=36, size=.235, flat=.58, gap=1.5, core=1, forks=4, open=1.0, limb=.24, cells=((23,), 23), big=1.45, mid=.92, bark=0, cards=.54, droop=.25, trunk=.15)),
+ ('locust', 12, broad, dict(H=9., R=5., low=.27, prof=oval(.52, .7, .65), n=44, size=.225, flat=.44, gap=1.9, core=1, forks=4, open=1.1, limb=.26, wave=.07, fine=.022, cells=((23,), 23), leaf=.82, big=1.62, mid=1.25, bark=0, cards=.92, droop=.10, trunk=.15)),
  ('birch', 13, broad, dict(H=12., R=3.2, low=.24, prof=oval(.40, 1.05), n=26, size=.32, flat=1.15, stems=3, lead=.74, wave=.05, cells=((8,), 9), bark=2, cards=.86, droop=.75, trunk=.15, lobes=3)),
  ('birch', 14, broad, dict(H=14., R=3.0, low=.28, prof=oval(.42, 1.05), n=24, size=.34, flat=1.2, stems=1, lead=.84, wave=.05, cells=((8,), 9), bark=2, cards=.84, droop=.75, trunk=.17, lobes=3)),
  ('spruce', 15, spruce, dict(H=6.5, R=2.5, low=.0, sag=.30, cells=(11,), bark=3)),
@@ -272,7 +274,7 @@ if __name__ == '__main__':
     for name, seed, f, S in TREES + BUSHES:
         tag = f'{name}.{seed}'; tree = f is not bush; file = KEEP / (tag + '.pkl')
         if not file.exists() or not ONLY or tag in ONLY or name in ONLY:
-            t0 = time.time(); p = finish(f(name, seed, S), tree); d, J = pack(p); ft = far(p, tex) if tree and f is not spruce else far(finish(spruce(name, seed, S, True), True, p), tex, turn=.38, soft=.52) if tree else None; pickle.dump((d, J, ft), open(file, 'wb')); q, ao = p.fit[0]; print(tag, 'cards', [len(l) for l in p.leaf], 'wood', [[len(b[2]) for b in pieces(p, k)] for k in range(3)], 'of', len(p.wood[0][-1]), 'thick %.2f' % q[:, 0].mean(), 'open %.2f' % ao.mean(), 'fit', np.round(np.polyfit(q[:, 0], np.log(ao + 1e-3), 1), 2), '%.1f s' % (time.time() - t0), flush=True)
+            t0 = time.time(); p = finish(f(name, seed, S), tree); d, J = pack(p); ft = far(finish(broad(name, seed, dict(S, cards=1.35, leaf=.84)), True, p), tex, soft=.15, green=1) if name == 'locust' else far(p, tex) if tree and f is not spruce else far(finish(spruce(name, seed, S, True), True, p), tex, turn=.38, soft=.52) if tree else None; pickle.dump((d, J, ft), open(file, 'wb')); q, ao = p.fit[0]; print(tag, 'cards', [len(l) for l in p.leaf], 'wood', [[len(b[2]) for b in pieces(p, k)] for k in range(3)], 'of', len(p.wood[0][-1]), 'thick %.2f' % q[:, 0].mean(), 'open %.2f' % ao.mean(), 'fit', np.round(np.polyfit(q[:, 0], np.log(ao + 1e-3), 1), 2), '%.1f s' % (time.time() - t0), flush=True)
         d, J, ft = pickle.load(open(file, 'rb')); ALL.append((name, S, d, J, ft))
     at = 0; J2 = dict(cells=[COLS, ROWS], near=NEAR, mid=MID, far=FAR_, wood=WOOD, ta=TA, tb=TB, tile=[TW, TH, VIEWS, FX, FY0, FY1], trees={}, bushes={}, bush=[BNEAR, BMID, BFAR]); rows = []; tiles = []
     for name, S, d, J, ft in ALL:

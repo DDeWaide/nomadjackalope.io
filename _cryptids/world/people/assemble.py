@@ -57,7 +57,7 @@ def build(c):
     # hair
     h = c['hair']
     if 'g' in h:
-        g = mh.garment(*h['g']); p = cloth(g, S, 'hair', cls=4, k=.27, spec=h, bud=h['bud'], dir=g['dir']); hw = np.zeros(NBN, np.float32); hw[ix['head']] = 1; low = smooth(J[ix['head'], 1] - .10, J[ix['head'], 1] - .02, p.x[:, 1])[:, None]; p.w = p.w * (1 - low) + hw * low
+        g = mh.garment(*h['g']); p = cloth(g, S, 'hair', cls=4, k=.27, spec=h, bud=h['bud'], dir=g['dir']); p.widen(); hw = np.zeros(NBN, np.float32); hw[ix['head']] = 1; low = smooth(J[ix['head'], 1] - .10, J[ix['head'], 1] - .02, p.x[:, 1])[:, None]; p.w = p.w * (1 - low) + hw * low
         if h.get('under'):
             e = (S.eye[0] + S.eye[1]) / 2; back = np.clip((e[2] - p.x[:, 2]) / .16, 0, 1); p.clip(e[1] + .040 - .012 * back - p.x[:, 1]); p.x[:, [0, 2]] = p.x[:, [0, 2]]
         P.append(p)

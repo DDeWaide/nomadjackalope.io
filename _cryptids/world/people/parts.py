@@ -15,6 +15,35 @@ class Part:
         s.f = s.f[keep]; u, q = np.unique(s.f, return_inverse=True); s.f = q.reshape(-1, 3)
         for k in Part.KEYS: setattr(s, k, getattr(s, k)[u])
         s.pid = np.unique(s.pid, return_inverse=True)[1]; return s
+    def widen(s):
+        """strips that join two sheets but have no width in the picture (the middle seam of a mirrored hair, the thickness of an edge) get a piece of the picture of their own, as wide as they are in life. Without it no strand has a direction there"""
+        e, g = s.x[s.f], s.uv[s.f]; d, h = g[:, 1] - g[:, 0], g[:, 2] - g[:, 0]; A3 = np.linalg.norm(np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]), axis=1); r = np.sqrt(np.abs(d[:, 0] * h[:, 1] - d[:, 1] * h[:, 0]) / np.maximum(A3, 1e-12)); per = np.median(r); flat = (r < .12 * per) & (A3 > 1e-9)
+        if not flat.any(): return s
+        key = lambda a, b: (min(a, b), max(a, b)); good = {key(t[i], t[(i + 1) % 3]) for t in s.f[~flat].tolist() for i in range(3)}; up = {}
+        def root(a):
+            while up.setdefault(a, a) != a: a = up[a]
+            return a
+        F = s.f[flat].tolist()
+        for t in F:
+            for i in range(3):
+                if key(t[i], t[(i + 1) % 3]) in good and np.abs(s.uv[t[i]] - s.uv[t[(i + 1) % 3]]).max() > 1e-3: up[root(t[i])] = root(t[(i + 1) % 3])
+        far = {}
+        for t in F:   # how far apart the two banks of a strip are
+            c = [root(v) for v in t]; k = (min(c), max(c))
+            for i in range(3):
+                a, b = t[i], t[(i + 1) % 3]
+                if root(a) != root(b) and np.abs(s.uv[a] - s.uv[b]).max() < 1e-3: far.setdefault(k, []).append(np.linalg.norm(s.x[a] - s.x[b]))
+        run = {}   # which way a strip runs in the picture: its width goes across that
+        for t in F: c = [root(v) for v in t]; k = (min(c), max(c)); run[k] = run.get(k, 0) + np.ptp(s.uv[t], axis=0)
+        new, src, uv, G = {}, [], [], []; n = len(s.x)
+        for t in F:
+            c = [root(v) for v in t]; k = (min(c), max(c)); w = float(np.median(far.get(k, [.004]))) * per; q = []
+            for v, z in zip(t, c):
+                if (v, k) not in new: new[v, k] = n + len(src); src.append(v); uv.append(s.uv[v] + (z != k[0]) * w * (np.array([1, 0]) if run[k][1] >= run[k][0] else np.array([0, -1])))
+                q.append(new[v, k])
+            G.append(q)
+        for k in Part.KEYS: setattr(s, k, np.concatenate([getattr(s, k), getattr(s, k)[src]]))
+        s.uv[n:] = uv; s.f = np.concatenate([s.f[~flat], np.array(G, s.f.dtype)]); return s.take(np.ones(len(s.f), bool))
     def normals(s):
         n = int(s.pid.max()) + 1; X = np.zeros((n, 3)); X[s.pid] = s.x; return raster.normals(X, s.pid[s.f])[s.pid]
     def pieces(s, by=None):

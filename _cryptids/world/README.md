@@ -1,0 +1,49 @@
+# The streets
+
+The second half of "Cryptids by zip code": a real block, rebuilt so that somebody who lives there knows it. The first one is Brookside Drive at Janesville Road in Muskego, Wisconsin (zip code 53150), as it looked in June 2020.
+The page is `../../cryptids/block.html`; test builds are served at https://cryptids-nj-site.ddewaide.workers.dev/cryptids/block. The bar Damon set: 8 out of 10, held next to the real photos.
+
+`BRIEF.md` holds the rules and the shared code that every part was built on (coordinates, `Build`, `WD.solid`, budget). Read it before writing a new part.
+
+## What is real and what is not
+
+- Measured: ground, ditches, roofs, heights and trees from the U.S. Geological Survey's laser survey; outlines of houses and roads from OpenStreetMap; the color of the lawns and what is paved from the public photo from above (USGS).
+- Read from free street photos (Mapillary, CC BY-SA 4.0, June 19, 2020, taken from a car): 20 of the 41 houses with colors, windows, doors, garages and porches; 110 things that stand in the street, from the poles to the nine guard posts; 59 trees; the school across the road, which has been torn down since. Only descriptions and numbers are kept (`data/brookside_cards.json`), no photo and no part of one.
+- Guessed: the 21 houses that no photo shows (`seen: 0`), all back yards, the cars, who lives there. The people are made up. No house numbers, no plates, no faces from photos.
+
+## Files
+
+| Path | What it is |
+| --- | --- |
+| `src/05_build.js`, `20_light.js` | Corners and surfaces; the one light: sun with its shadow map, sky, haze, the material of everything solid |
+| `src/12_place_*.js` | From any latitude and longitude to a description of the place, worked out beside the page from public data |
+| `src/15_pack.js`, `pack.py` | Pictures as the headset's chip reads them (ASTC): 54 MB there instead of 370 |
+| `src/25_ground.js` | Ground, ditches, roads with their lines, cracks and curbs, the far trees |
+| `src/30_house.js`, `31_house_school.js` | Houses from a line of measurements and a card |
+| `src/40_plants.js`, `grow.py`, `leaves.py`, `plant_bark.py` | Trees, bushes, grass |
+| `src/50_things.js`, `51_*.js`, `things*.py` | Cars, poles, wires, lamps, signs, yard things |
+| `src/60_people.js`, `people/` | Ten made-up adults who walk, talk, stare, run and fall |
+| `src/70_sound.js`, `../audio/street*.py` | Sounds of the street, cut from free recordings (`../../cryptids/audio/street_credits.txt`) |
+| `src/80_street.js`, `85_place.js` | Joins the parts; puts poles, signs, mailboxes and people in their places |
+| `src/90_page.js`, `00_shell.html` | The page: walking, flying, the hour, VR |
+| `brook.py`, `data/` | Packs the measured block, the hand-traced drives and the descriptions into `../../cryptids/world/brookside.json` and `brookside_cards.json` |
+| `sky.c`, `sky.py` | The skies: afternoon (as in the photos), evening, dusk |
+| `paint.py` | The surfaces: siding, brick, shingles, asphalt, lawn |
+
+## Build and look
+
+```
+python3 _cryptids/world/build.py                                   # joins src/ into cryptids/block.js and block.html
+python3 _cryptids/world/brook.py AERIAL.png cryptids/world         # after a change in data/ (--tint: also the color of the lawns)
+python3 _cryptids/world/pack.py                                    # after a change of any picture; --check says what is out of date
+python3 _cryptids/world/stage.py OUT.jpg 1600 900 FILES -e "js"    # a still without a screen, in the real light
+[OLD=1] python3 _cryptids/world/try_vr.py OUT.jpg "at=-46,-20,180" # both eyes in an emulated Quest (OLD=1: a Quest 2); says whether it runs, not how fast
+```
+
+In the address of the page: `?sky=afternoon|evening|dusk`, `?at=east,north,compass,height,tilt`, `?low=1` (the simple form for a Quest 2), `?scale=.9` (sharpness in the headset), `?pack=0`. On a PC the key N shows pictures a second, draws and triangles.
+
+The twelve calibrated camera spots of the real photos are in `data/brookside_views.json`, with the recipe for three.js: a render from there lies on the photo almost pixel by pixel. That is how a change is judged: hold it next to the photo, never against memory. The photos stay out of the repository.
+
+## Rules
+
+As in `../README.md`. And: say nothing about how it looks or runs in a headset unless a person saw it there. After a visit in VR the page says how many pictures a second it was and how many came late.

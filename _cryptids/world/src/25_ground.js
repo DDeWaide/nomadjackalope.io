@@ -43,11 +43,7 @@ WD.ground.make = J => { const G = WD.ground, H = J.half, roads = J.roads.map(r =
 
 WD.groundV = `varying vec3 vW; varying vec3 vN; void main(){ vec4 w = modelMatrix*vec4(position, 1.); vW = w.xyz; vN = normal; gl_Position = projectionMatrix*viewMatrix*w; }`;
 WD.groundF = `varying vec3 vW; varying vec3 vN; uniform sampler2D uG1, uG2; uniform float uGS; uniform vec4 uBig;
-#ifdef LOW
-vec3 two(vec2 p, float l, float s, float k){ return texture(uA, vec3(p/s, l)).rgb; }
-#else
-vec3 two(vec2 p, float l, float s, float k){ return mix(texture(uA, vec3(p/s, l)).rgb, texture(uA, vec3(mat2(.819, -.574, .574, .819)*p/(s*1.37) + .37, l)).rgb, k); }
-#endif
+vec3 two(vec2 p, float l, float s, float k){ vec3 a = texture(uA, vec3(p/s, l)).rgb; if (uFine > .5) a = mix(a, texture(uA, vec3(mat2(.819, -.574, .574, .819)*p/(s*1.37) + .37, l)).rgb, k); return a; }
 void main(){ vec2 p = vW.xz, q = p*uGS + .5; vec4 g = texture(uG1, q), t = texture(uG2, q); bool out_ = max(abs(q.x - .5), abs(q.y - .5)) > .4995; if (out_) { g = vec4(0., 0., 0., .25); t.a = .4; } vec3 v = normalize(cameraPosition - vW), n = normalize(vN); float far = length(cameraPosition - vW), s = sunlit(vW, vec3(0., 1., 0.));
   float a = texture(uNz, p/23.).r - .5, b = texture(uNz, p/3.7 + .3).g - .5, e = b*.20 + a*.05; vec3 d = (g.rgb*255. - 128.)*(4./127.); float w = max(fwidth(d.x), .012);
   float road = smoothstep(-w, w, d.x + e*.9), conc = smoothstep(-w, w, d.y + e*.16), grav = smoothstep(-.35, .35, d.z + e*3.), rim = max(mix(smoothstep(-.26, -.04, d.x + e*1.3)*.8, smoothstep(-.80, -.12, d.x + e*3.4), smoothstep(30., 44., p.y))*smoothstep(uBig.w - 1., uBig.w + 2., abs(dot(p, uBig.xy) + uBig.z)), smoothstep(-.20, -.02, d.y + e*1.4)*.6);
@@ -55,7 +51,7 @@ void main(){ vec2 p = vW.xz, q = p*uGS + .5; vec4 g = texture(uG1, q), t = textu
   if (road < .999 && conc < .999) { float k = smoothstep(-.12, .12, a + b*.4); vec3 m = two(p, 9., 3., k), hue = linear(vec3(1.))*t.rgb/vec3(.200, .235, .140); hue = mix(vec3(1.), clamp(hue, vec3(.55), vec3(2.2)), .62); m *= hue*(1. + a*.55); if (wild > .004) { vec3 y = two(p, 10., 3., k)*mix(vec3(1.), hue, .7); m = mix(m, y, wild); } if (leaf > .004) { vec3 y = two(p*1.1, 11., 3., k); m = mix(m, mix(vec3(dot(y, vec3(.333))), y, .72), leaf*.74); grass *= 1. - leaf*.6; } float x = max(grav, rim*.9); if (x > .004) { vec3 y = two(p, 12., 2., k)*vec3(1.02, .95, .84); m = mix(m, y, x); grass *= 1. - x; } c = m; L = x > .5 ? 12. : leaf > .55 ? 11. : wild > .5 ? 10. : 9.; uv = L > 11.5 ? p/2. : p/3.; r = .92; }
   if (road > .001) { float x = d.x, tr = exp(-pow((x - 1.05)/.36, 2.)) + exp(-pow((x - 2.75)/.36, 2.)); vec3 y = mix(vec3(.160, .150, .139), two(p, 7., 2., smoothstep(-.12, .12, a)), .62)*vec3(1.46, 1.36, 1.20)*(.95 + .07*tr + .10*a + .22*(texture(uNz, p/61. + .2).r - .5) + .07*b); y *= 1. - .30*smoothstep(.55, .0, x + e); c = mix(c, y, road); if (road > .5) { L = 7.; uv = p/2.; r = .84 - .08*tr; } grass *= 1. - road; }
   if (conc > .001) { vec3 y = texture(uA, vec3(p/3., 8.)).rgb*vec3(.70, .66, .59); float st = texture(uNz, p/17. + .6).r - .5; y *= .84 + .24*st + .09*b; y = mix(y, y*vec3(.88, .82, .73), smoothstep(.02, .34, st + b*.4)*.5); y *= 1. - .30*smoothstep(.30, .0, d.y + e*.5); c = mix(c, y, conc); if (conc > .5) { L = 8.; uv = p/3.; r = .8; } grass *= 1. - conc; }
-  if (far < 30.) { vec4 z = texture(uB, vec3(uv, L)); vec2 x = (z.xy*2. - 1.)*(1. - far/30.); n = normalize(n + vec3(x.x, 0., x.y)*(L == 7. ? .5 : .9)); r = mix(r, z.z, .5); }
+  if (far < mix(14., 30., uFine)) { vec4 z = texture(uB, vec3(uv, L)); vec2 x = (z.xy*2. - 1.)*(1. - far/mix(14., 30., uFine)); n = normalize(n + vec3(x.x, 0., x.y)*(L == 7. ? .5 : .9)); r = mix(r, z.z, .5); }
   float nl = max(dot(n, uSun), 0.), thru = pow(max(dot(-v, uSun), 0.), 3.); float stand = grass*(.30 + .45*thru + .10*(1. - v.y)); vec3 l = c*(uSunC*s*(nl*(1. - grass*.4) + stand) + skylight(n)*(1. - .12*grass)); float f = pow(1. - max(v.y, .02), 5.); l += uSunC*(3.14159*s*glint(n, v, max(r, .42)))*(.035 + .3*f)*(1. - grass*.75); l += horizon(normalize(vec3(-v.x, v.y + .12, -v.z)))*(f*gOpen*(.16 - .10*grass));
   o = vec4(film(haze(l + c*gLamp, vW)), 1.); }`;
 
