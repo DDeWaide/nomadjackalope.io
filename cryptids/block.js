@@ -2473,12 +2473,12 @@ void main(){ vec4 r0 = vec4(0.), r1 = vec4(0.), r2 = vec4(0.); for (int i = 0; i
 #endif
   gl_Position = projectionMatrix*viewMatrix*w; }`;
   const gone = `if (uGone > 0. && mod(floor(uGone/exp2(vK.y)), 2.) > .5) discard;`, fragment = `uniform sampler2D uC, uN; uniform float uGone; in vec3 vW; in vec3 vN; in vec4 vT; in vec2 vU; flat in vec2 vK; in vec3 vS;
-void main(){ int k = int(vK.x + .5); vec4 t = texture(uC, vU); float a = 1.;
+void main(){ int k = int(vK.x + .5); float lb = k == 4 ? 1.1 : 0.; /* hair is read a little softer, or its strands would twinkle as one moves */ vec4 t = texture(uC, vU, lb); float a = 1.;
 #ifndef SOLID
   ${gone}
-  if (k == 4 || k == 6) { float z = max(fwidth(t.a), .02); a = clamp((t.a - (k == 4 ? .36 : .30))/z + .5, 0., 1.); if (a < .04) discard; }
+  if (k == 4 || k == 6) { float z = max(fwidth(t.a)*(k == 4 ? 1.6 : 1.), .02); a = clamp((t.a - (k == 4 ? .36 : .30))/z + .5, 0., 1.); if (a < .04) discard; }
 #endif
-  vec3 v = normalize(cameraPosition - vW), n = normalize(vN), q = texture(uN, vU).xyz; float back = 1.; if (!gl_FrontFacing) { if (k == 4) back = .92; else { n = -n; back = .55; } } /* a lock seen from inside is lit through: so the outline of the hair is light, not black */ float ao = max(q.z, .06)*back; vec3 T = normalize(vT.xyz - n*dot(n, vT.xyz)), c = t.rgb, l;
+  vec3 v = normalize(cameraPosition - vW), n = normalize(vN), q = texture(uN, vU, lb).xyz; float back = 1.; if (!gl_FrontFacing) { if (k == 4) back = .92; else { n = -n; back = .55; } } /* a lock seen from inside is lit through: so the outline of the hair is light, not black */ float ao = max(q.z, .06)*back; vec3 T = normalize(vT.xyz - n*dot(n, vT.xyz)), c = t.rgb, l;
   if (k != 5) { vec2 e = (q.xy*2. - 1.003)*(k == 0 ? .9 : 1.); vec3 g = n; n = normalize(T*e.x + cross(n, T)*vT.w*e.y + n*sqrt(max(1. - dot(e, e), .05))); }
   float nl = dot(n, uSun), nv = max(dot(n, v), .02), sh = sunlit(vW, normalize(n + uSun*1.3))*vS.z, s = nl > 0. ? sh : 0.; /* the shadow is read once: slightly toward the sun, so that light can also go around the edge */
   /* people stand upright: lawn, road and walls in the sun shine into the shade under a tree from every side, and an eye gets used to the shade. So the shade is open for them, and a soft light comes from the side of the viewer */
@@ -2489,7 +2489,7 @@ void main(){ int k = int(vK.x + .5); vec4 t = texture(uC, vU); float a = 1.;
   else if (k == 5) { vec3 f = normalize(vT.xyz); float x = dot(n, f), i = smoothstep(.86, .90, x); vec3 m = normalize(n + (n - f*x)*.8*i); l = c*(uSunC*max(nl*.8 + .2, 0.)*s*ao*.8 + (skylight(n) + side*.8)*ao)*.90; l += c*i*.18*uSunC*s*max(dot(normalize(f*2. - n*1.6), uSun), 0.)*ao; vec3 r = reflect(-v, m); float F = .035 + .965*pow(1. - max(dot(m, v), 0.), 5.); l += around(r, .06)*F*smoothstep(.12, .75, ao)*1.6 + uSunC*(3.14159*s*F*min(pow(max(dot(r, uSun), 0.), 700.)*120., 50.)); /* the bright sky, mirrored small in the upper part of the eye: without it eyes are dead */ l += S0*(1.1*smoothstep(.972, .994, dot(r, normalize(v + vec3(0., .60, 0.) + cross(v, vec3(0., .38, 0.)))))*smoothstep(.15, .6, ao)); }
 #ifndef SOLID
   else if (k == 4) { /* hair: light runs along the strands in two bands, one white, one in the color of the hair */
-    vec3 H = normalize(uSun + v); float j = (q.x - .5)*.55, tl = dot(T, uSun), nn = clamp(nl*.7 + .3, 0., 1.), a1 = dot(normalize(T + n*(j - .10)), H), a2 = dot(normalize(T + n*(j + .14)), H), p1 = pow(max(1. - a1*a1, 0.), 90.), p2 = pow(max(1. - a2*a2, 0.), 22.); vec3 b = c*((.52 + .96*q.x)*(.42 + 1.16*vS.x)); /* vS.x: how light this lock is */ if (vT.w < 0.) { p1 *= .10; p2 *= .22; }
+    vec3 H = normalize(uSun + v); float j = (q.x - .5)*.55, tl = dot(T, uSun), nn = clamp(nl*.7 + .3, 0., 1.), a1 = dot(normalize(T + n*(j - .10)), H), a2 = dot(normalize(T + n*(j + .14)), H), p1 = pow(max(1. - a1*a1, 0.), 90.), p2 = pow(max(1. - a2*a2, 0.), 22.); vec3 b = c*((.64 + .72*q.x)*(.50 + 1.00*vS.x)); /* vS.x: how light this lock is */ if (vT.w < 0.) { p1 *= .10; p2 *= .22; }
     l = b*(uSunC*(sqrt(max(1. - tl*tl, 0.))*nn*nn*sh*.85) + (skylight(n) + gLamp + side*.9)*ao); l += uSunC*(sh*nn*(.35 + .65*ao))*(vec3(.040)*p1 + b*.72*p2); l += b*uSunC*(sh*pow(max(dot(-v, uSun), 0.), 5.)*.8); vec3 r = reflect(-v, normalize(n - T*dot(T, n))); l += around(normalize(r + n*.6), .7)*(.018 + b*.17)*ao*(.25 + 1.3*q.x); }
   else if (k == 6) l = c*((skylight(n) + side)*.5 + uSunC*.2*s);
 #endif
