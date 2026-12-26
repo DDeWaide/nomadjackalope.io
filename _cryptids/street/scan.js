@@ -12,7 +12,7 @@ export function raster(C, half, st = .5) {
   fill(g, gc); fill(lit, gc); const at = (a, x, y) => { const X = Math.max(0, Math.min(n - 1.001, (x + half) / st - .5)), Y = Math.max(0, Math.min(n - 1.001, (y + half) / st - .5)), i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j, k = j * n + i; return (a[k] * (1 - u) + a[k + 1] * u) * (1 - v) + (a[k + n] * (1 - u) + a[k + n + 1] * u) * v; };
   return { n, st, half, g, gc, top, one, multi, cnt, lit, ground: (x, y) => at(g, x, y) };
 }
-const inside = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
+export const inside = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
 
 /* An outline becomes a handful of rectangles, the largest first. They may overlap: where two wings cross, each keeps its own roof */
 export function wings(p) {
