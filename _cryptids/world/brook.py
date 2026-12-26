@@ -35,7 +35,9 @@ G = [[int(v) for v in l.split()] for l in line('ground.txt')]
 R = []
 for l in line('roads.txt'): n, k, h, p = [q.strip() for q in l.split('|')]; R.append(dict(name=n, kind=k, half=float(h), p=[[float(v) for v in q.split()] for q in p.split(',')]))
 for r in R: r['half'] = {'Janesville Road': 9.2, 'Brookside Drive': 4.0, 'Golden Country Drive': 4.6}.get(r['name'], r['half'])
-T = [[float(v) for v in q.split()] for l in line('trees.txt') for q in l.split(',') if q.strip()]
+for r in R:
+    if r['name'] == 'Brookside Drive' and len(r['p']) > 10: r.update(center='double', edge=.32)       # double yellow line and white edges, as the photos of June 2020 show them
+T = [[float(v) for v in q.split()] for f in ('trees.txt', 'trees_outer.txt') for l in line(f) for q in l.split(',') if q.strip()]
 # crowns seen by eye in the photo from above (radius, kind), how tall from the laser scan. The scan alone sees bare branches and so makes crowns too small, and it cannot tell a spruce from a maple
 KIND = dict(m='maple', o='oak', a='ash', s='spruce', c='crimson', l='locust', b='shrub'); near = []
 for l in line('crowns.txt'):

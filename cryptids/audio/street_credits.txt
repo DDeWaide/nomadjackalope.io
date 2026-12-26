@@ -1,0 +1,462 @@
+Recordings used in the street. Every one was given to the public domain by its maker. Nothing is synthesized.
+They were cut, filtered, tuned up or down and laid over each other by _cryptids/audio/street.py.
+364 recordings by 69 makers. After each: where it is heard.
+
+Agaxly | CC0 1.0 | http://www.freesound.org/people/Agaxly/sounds/233605/
+    Breaking Glass #3.wav   (glass)
+alienistcog | CC0 1.0 | http://www.freesound.org/people/alienistcog/sounds/123712/
+    creaking-wood-screws.AIF   (wood)
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/tree-creaking
+    Tree Creaking / tree_creak.flac   (doors, heavy, tree, wood)
+bart | CC0 1.0 | https://opengameart.org/content/68-workshop-sounds
+    68 Workshop Sounds / workshop - dragging metal.wav   (metal)
+    68 Workshop Sounds / workshop - loud clatter.wav   (metal)
+    68 Workshop Sounds / workshop - metal clatter.wav   (metal)
+    68 Workshop Sounds / workshop - scrapes.wav   (metal)
+    68 Workshop Sounds / workshop - wood clatter.wav   (wood)
+Benjamin Burnes | CC0 1.0 | https://gumroad.com/ben_burnes
+    Micro Pack - Record Fuzzies / Big Crackle.wav   (power)
+    bb - Fans and Drones (Jul 2021) / Outdoor AC Unit.wav   (cooler)
+Benjamin Burnes with NazdyNate | CC0 1.0 | https://gumroad.com/ben_burnes
+    Micro Pack - NazdyNate - Electromagnetic Sounds / NazdyNate - EM Room Noise 1.wav   (hum, power)
+blacklodgegames | CC0 1.0 | https://opengameart.org/content/27-metal-audio-samples-sfx
+    27 Metal Audio Samples (SFX) / dull_metal_collision_01_44k_32bit_stereo.wav   (metal)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_03_44k_32bit_stereo.wav   (metal)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_04_44k_32bit_stereo.wav   (metal)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_05_44k_32bit_stereo.wav   (metal)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_06_44k_32bit_stereo.wav   (metal)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_07_44k_32bit_stereo.wav   (metal)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_09_44k_32bit_stereo.wav   (metal)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_10_44k_32bit_stereo.wav   (metal)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_11_44k_32bit_stereo.wav   (metal)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_12_44k_32bit_stereo.wav   (metal)
+BMacZero | CC0 1.0 | https://opengameart.org/content/electricity-sound-effects-0
+    Electricity Sound Effects / spark.wav   (power)
+BMacZero | CC0 1.0 | https://opengameart.org/content/metal-impact-sounds
+    Metal Impact Sounds / bong1.wav   (metal)
+    Metal Impact Sounds / clink1_0.wav   (metal)
+    Metal Impact Sounds / clink3.wav   (metal)
+    Metal Impact Sounds / thud2.wav   (metal)
+    Metal Impact Sounds / thud3.wav   (metal)
+cicifyre | CC0 1.0 | https://opengameart.org/content/voice-clip-packs-for-visual-novels-and-rpgs
+    Voice Clip Packs for Visual Novels and RPGs / gasp1.wav   (people)
+davidmenke | CC0 1.0 | http://www.freesound.org/people/davidmenke/sounds/231762/
+    FX_Dog Barking.wav   (yard)
+Filipe Chagas | CC0 1.0 | http://www.freesound.org/people/Filipe%20Chagas/sounds/91912/
+    Dock,Wood,Creak,Water,Laping.wav   (doors)
+FreethinkerAnon | CC0 1.0 | http://www.freesound.org/people/FreethinkerAnon/sounds/129678/
+    crickets   (evening)
+FreqMan | CC0 1.0 | http://www.freesound.org/people/FreqMan/sounds/144510/
+    Door Knock - with urgency.wav   (doors)
+genel | CC0 1.0 | http://www.freesound.org/people/genel/sounds/178402/
+    honk2.mp3   (cars)
+gevaroy | CC0 1.0 | http://www.freesound.org/people/gevaroy/sounds/173559/
+    002.wav   (glass)
+gevaroy | CC0 1.0 | http://www.freesound.org/people/gevaroy/sounds/173607/
+    009.wav   (glass)
+gevaroy | CC0 1.0 | http://www.freesound.org/people/gevaroy/sounds/173618/
+    027.wav   (glass)
+GGBotNet | CC0 1.0 | https://opengameart.org/content/car-sound-effects-pack-low-quality
+    Car Sound Effects Pack (Low Quality) / Car_Door_Close.ogg   (cars)
+    Car Sound Effects Pack (Low Quality) / Car_Door_Open.ogg   (cars)
+    Car Sound Effects Pack (Low Quality) / Car_Engine_Start_Up.ogg   (cars)
+    Car Sound Effects Pack (Low Quality) / Car_Hood_Close.ogg   (cars)
+    Car Sound Effects Pack (Low Quality) / Car_Trunk_Open.ogg   (cars)
+gluckose | CC0 1.0 | https://freesound.org/s/333987/
+    stream2.wav   (hose, hydrant)
+guitarguy1985 | CC0 1.0 | http://www.freesound.org/people/guitarguy1985/sounds/54086/
+    horn.wav   (cars)
+HaelDB | CC0 1.0 | https://opengameart.org/content/male-gruntyelling-sounds
+    Male Grunt/Yelling sounds / 1yell3.wav   (people)
+    Male Grunt/Yelling sounds / 1yell8.wav   (people)
+    Male Grunt/Yelling sounds / 2yell1.wav   (people)
+    Male Grunt/Yelling sounds / 3yell11.wav   (people)
+    Male Grunt/Yelling sounds / 3yell14.wav   (people)
+    Male Grunt/Yelling sounds / 3yell3.wav   (people)
+    Male Grunt/Yelling sounds / 3yell4.wav   (people)
+    Male Grunt/Yelling sounds / 3yell9.wav   (people)
+    Male Grunt/Yelling sounds / yell10.wav   (people)
+    Male Grunt/Yelling sounds / yell11.wav   (people)
+    Male Grunt/Yelling sounds / yell12.wav   (people)
+    Male Grunt/Yelling sounds / yell13.wav   (people)
+HunteR4708 | CC0 1.0 | http://www.freesound.org/people/HunteR4708/sounds/256512/
+    Knock on the door 2   (doors)
+IgnasD | CC0 1.0 | https://opengameart.org/content/high-traffic-road-sounds
+    High traffic road sounds / gatve Varniu_2.ogg   (cars, road)
+IgnasD | CC0 1.0 | https://opengameart.org/content/ice-breakingshattering
+    Ice breaking/shattering / LedasLuzta.ogg   (glass)
+    Ice breaking/shattering / LedasLuzta2.ogg   (glass)
+    Ice breaking/shattering / LedasLuzta33.ogg   (glass)
+    Ice breaking/shattering / LedasLuzta4.ogg   (glass)
+    Ice breaking/shattering / LedasLuzta5.ogg   (glass)
+isaiah658 | CC0 1.0 | https://opengameart.org/content/ambient-bird-sounds
+    Ambient Bird Sounds / birds-isaiah658_0.ogg   (yard)
+JohnsonBrandEditing | CC0 1.0 | http://www.freesound.org/people/JohnsonBrandEditing/sounds/244310/
+    Walking on pavement.wav   (steps)
+jpkweli | CC0 1.0 | http://www.freesound.org/people/jpkweli/sounds/154758/
+    Car Engine Idling.wav   (engine)
+Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds
+    Impact Sounds / impactPlank_medium_000.ogg   (metal, stone)
+    Impact Sounds / impactPlank_medium_001.ogg   (metal, stone)
+    Impact Sounds / impactPlank_medium_002.ogg   (metal, steps, stone)
+    Impact Sounds / impactPlank_medium_003.ogg   (metal, steps, stone)
+    Impact Sounds / impactPlank_medium_004.ogg   (metal, stone)
+    Impact Sounds / impactPlate_heavy_000.ogg   (metal)
+    Impact Sounds / impactPlate_heavy_001.ogg   (metal)
+    Impact Sounds / impactPlate_heavy_002.ogg   (metal)
+    Impact Sounds / impactPlate_heavy_003.ogg   (metal)
+    Impact Sounds / impactPlate_heavy_004.ogg   (metal)
+    Impact Sounds / impactPunch_heavy_001.ogg   (body, doors, heavy, metal, wood)
+    Impact Sounds / impactPunch_heavy_003.ogg   (heavy, wood)
+    Impact Sounds / impactPunch_medium_000.ogg   (body)
+    Impact Sounds / impactPunch_medium_001.ogg   (body)
+    Impact Sounds / impactPunch_medium_002.ogg   (body)
+    Impact Sounds / impactPunch_medium_003.ogg   (body)
+    Impact Sounds / impactPunch_medium_004.ogg   (body)
+Kenney | CC0 1.0 | https://kenney.nl/assets/rpg-audio
+    RPG Audio / cloth1.ogg   (body)
+    RPG Audio / cloth2.ogg   (body)
+    RPG Audio / cloth3.ogg   (body)
+    RPG Audio / cloth4.ogg   (body)
+    RPG Audio / doorClose_4.ogg   (doors)
+    RPG Audio / doorOpen_1.ogg   (doors)
+    RPG Audio / doorOpen_2.ogg   (doors)
+    RPG Audio / footstep03.ogg   (steps)
+    RPG Audio / footstep07.ogg   (steps)
+    RPG Audio / footstep08.ogg   (steps)
+    RPG Audio / metalPot1.ogg   (metal)
+    RPG Audio / metalPot2.ogg   (metal)
+    RPG Audio / metalPot3.ogg   (metal)
+krissyeliot | CC0 1.0 | http://www.freesound.org/people/krissyeliot/sounds/125520/
+    car-horn.wav   (cars)
+kvgarlic | CC0 1.0 | https://freesound.org/s/156826/
+    WoodThrushinMorningShawneeForestMay272012.wav   (evening, yard)
+laleksic | CC0 1.0 | https://opengameart.org/content/various-sound-effects
+    Various Sound Effects / door_close.wav   (doors)
+    Various Sound Effects / door_open.wav   (doors)
+    Various Sound Effects / grind_metal.wav   (metal)
+Lisa Redfern | public domain | https://soundbible.com/2083-Crickets-Chirping-At-Night.html
+    Crickets Chirping At Night   (crickets)
+LittleBigSounds | CC0 1.0 | http://www.freesound.org/people/LittleBigSounds/sounds/163459/
+    LBS_FX DOG Small Alert Bark001.wav   (yard)
+looneybits | CC0 1.0 | https://opengameart.org/content/cardoorsfx
+    Car_door_SFX / door_closing.wav   (cars)
+    Car_door_SFX / door_opening.wav   (cars)
+lovretta | CC0 1.0 | http://www.freesound.org/people/lovretta/sounds/141240/
+    Renault 19 underhood acceleration   (cars)
+m1a2t3z4 | CC0 1.0 | http://www.freesound.org/people/m1a2t3z4/sounds/112213/
+    Window breaking.MP3   (glass)
+    Window breaking.MP3   (glass)
+magnus589 | CC0 1.0 | http://www.freesound.org/people/magnus589/sounds/184575/
+    Dog barking outside   (yard)
+MentalSanityOff | CC0 1.0 | http://www.freesound.org/people/MentalSanityOff/sounds/218304/
+    01-21 Footsteps, sneakers on gravel and leaves.wav   (steps)
+micadoe | CC0 1.0 | http://www.freesound.org/people/micadoe/sounds/170338/
+    Chainsaws (distant)   (yard)
+    Chainsaws (distant)   (yard)
+ngruber | CC0 1.0 | http://www.freesound.org/people/ngruber/sounds/204777/
+    Breaking Glass    (glass)
+    Breaking Glass    (glass)
+    Breaking Glass    (glass)
+nickrave | CC0 1.0 | http://www.freesound.org/people/nickrave/sounds/112557/
+    Frightened Breathing.aiff   (people)
+Nocturnal_Vanguard | CC0 1.0 | https://opengameart.org/content/female-scream-1
+    Female Scream 1 / female_scream_1.ogg   (people)
+Ogrebane | CC0 1.0 | https://opengameart.org/content/rain-gutter-loop
+    Rain in the Gutter Loop / rain-gutter-loop_0.mp3   (hydrant)
+Ogrebane | CC0 1.0 | https://opengameart.org/content/wood-and-metal-sound-effects-volume-2
+    Wood and Metal Sound Effects: Volume 2 / metal1.aif   (metal)
+    Wood and Metal Sound Effects: Volume 2 / metal3.aif   (metal)
+    Wood and Metal Sound Effects: Volume 2 / metal4.aif   (metal)
+    Wood and Metal Sound Effects: Volume 2 / metal5.aif   (metal)
+    Wood and Metal Sound Effects: Volume 2 / metal6.aif   (metal)
+    Wood and Metal Sound Effects: Volume 2 / metal7.aif   (metal)
+orsi | CC0 1.0 | https://opengameart.org/content/unleeched-sound-effects-pack
+    UnLeeched Sound Effects Pack / glass-break3.wav   (glass)
+OwlishMedia | CC0 1.0 | https://opengameart.org/content/202-more-sound-effects
+    202 More Sound Effects / Cloth_04.wav   (body)
+    202 More Sound Effects / Cloth_05.wav   (body)
+    202 More Sound Effects / Cloth_07.wav   (body)
+qubodup | CC0 1.0 | http://www.freesound.org/people/qubodup/sounds/183992/
+    Supermarket Dog.flac   (yard)
+qubodup | CC0 1.0 | https://opengameart.org/content/20-rustles-dry-leaves
+    20 Rustles of dry leaves / rustle01.flac   (tree)
+    20 Rustles of dry leaves / rustle02.flac   (heavy, tree, wind)
+    20 Rustles of dry leaves / rustle03.flac   (tree, wind)
+    20 Rustles of dry leaves / rustle04.flac   (tree)
+    20 Rustles of dry leaves / rustle05.flac   (tree)
+    20 Rustles of dry leaves / rustle06.flac   (tree, wind)
+    20 Rustles of dry leaves / rustle07.flac   (tree, wind)
+    20 Rustles of dry leaves / rustle08.flac   (tree, wind)
+    20 Rustles of dry leaves / rustle09.flac   (body, heavy, tree, wind)
+    20 Rustles of dry leaves / rustle11.flac   (tree, wind)
+    20 Rustles of dry leaves / rustle13.flac   (heavy, tree)
+    20 Rustles of dry leaves / rustle14.flac   (tree, wind)
+    20 Rustles of dry leaves / rustle15.flac   (body, tree)
+    20 Rustles of dry leaves / rustle16.flac   (body, tree)
+    20 Rustles of dry leaves / rustle17.flac   (body, heavy)
+    20 Rustles of dry leaves / rustle18.flac   (body, tree)
+    20 Rustles of dry leaves / rustle19.flac   (heavy)
+qubodup | CC0 1.0 | https://opengameart.org/content/35-wooden-crackshitsdestructions
+    35 wooden cracks/hits/destructions / crack01.mp3.flac   (tree, wood)
+    35 wooden cracks/hits/destructions / crack02.mp3.flac   (tree, wood)
+    35 wooden cracks/hits/destructions / crack03.mp3.flac   (tree, wood)
+    35 wooden cracks/hits/destructions / crack04.mp3.flac   (tree, wood)
+    35 wooden cracks/hits/destructions / crack05.mp3.flac   (tree, wood)
+    35 wooden cracks/hits/destructions / crack06.mp3.flac   (tree, wood)
+    35 wooden cracks/hits/destructions / crack07.mp3.flac   (heavy, wood)
+    35 wooden cracks/hits/destructions / crack08.mp3.flac   (tree, wood)
+    35 wooden cracks/hits/destructions / crack09.mp3.flac   (heavy, tree, wood)
+    35 wooden cracks/hits/destructions / crack10.mp3.flac   (heavy, wood)
+    35 wooden cracks/hits/destructions / impactwood01.mp3.flac   (wood)
+    35 wooden cracks/hits/destructions / impactwood02.mp3.flac   (wood)
+    35 wooden cracks/hits/destructions / impactwood03.mp3.flac   (wood)
+    35 wooden cracks/hits/destructions / impactwood05.mp3.flac   (wood)
+    35 wooden cracks/hits/destructions / impactwood07.mp3.flac   (metal, wood)
+    35 wooden cracks/hits/destructions / impactwood10.mp3.flac   (wood)
+    35 wooden cracks/hits/destructions / impactwood11.mp3.flac   (tree, wood)
+    35 wooden cracks/hits/destructions / impactwood12.mp3.flac   (tree, wood)
+    35 wooden cracks/hits/destructions / impactwood13.mp3.flac   (wood)
+    35 wooden cracks/hits/destructions / impactwood14.mp3.flac   (wood)
+    35 wooden cracks/hits/destructions / impactwood15.mp3.flac   (wood)
+    35 wooden cracks/hits/destructions / impactwood23.mp3.flac   (tree, wood)
+    35 wooden cracks/hits/destructions / impactwood24.mp3.flac   (wood)
+qubodup | CC0 1.0 | https://opengameart.org/content/37-hitspunches
+    37 hits/punches / hit02.mp3.flac   (body, heavy)
+    37 hits/punches / hit03.mp3.flac   (heavy)
+    37 hits/punches / hit06.mp3.flac   (heavy)
+    37 hits/punches / hit07.mp3.flac   (body, heavy)
+    37 hits/punches / hit08.mp3.flac   (heavy)
+    37 hits/punches / hit10.mp3.flac   (heavy)
+    37 hits/punches / hit12.mp3.flac   (body)
+    37 hits/punches / hit14.mp3.flac   (body, heavy)
+    37 hits/punches / hit16.mp3.flac   (heavy)
+    37 hits/punches / hit20.mp3.flac   (body)
+    37 hits/punches / hit21.mp3.flac   (body)
+    37 hits/punches / hit22.mp3.flac   (body, glass, heavy, metal, stone, tree, wood)
+    37 hits/punches / hit24.mp3.flac   (cars, doors, heavy, metal, stone, tree, wood)
+    37 hits/punches / hit26.mp3.flac   (body, heavy)
+    37 hits/punches / hit27.mp3.flac   (body)
+    37 hits/punches / hit28.mp3.flac   (body)
+    37 hits/punches / hit29.mp3.flac   (body, heavy)
+    37 hits/punches / hit30.mp3.flac   (body)
+    37 hits/punches / hit31.mp3.flac   (body, doors, glass, heavy, metal, stone, wood)
+    37 hits/punches / hit32.mp3.flac   (body)
+qubodup | CC0 1.0 | https://opengameart.org/content/5-break-crunch-impacts
+    5 break, crunch impacts / impactcrunch01.mp3.flac   (wood)
+    5 break, crunch impacts / impactcrunch02.mp3.flac   (wood)
+    5 break, crunch impacts / impactcrunch03.mp3.flac   (stone, wood)
+    5 break, crunch impacts / impactcrunch04.mp3.flac   (stone)
+qubodup | CC0 1.0 | https://opengameart.org/content/door-open-door-close
+    Door open, door close / door-04.flac   (doors)
+    Door open, door close / door-06.flac   (doors)
+    Door open, door close / door-07.flac   (doors)
+qubodup | CC0 1.0 | https://opengameart.org/content/door-open-door-close-set
+    Door Open, Door Close Set / qubodup-DoorOpen03.flac   (doors)
+qubodup | CC0 1.0 | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL1.flac   (heavy, steps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL2.flac   (heavy, steps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL3.flac   (steps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR1.flac   (heavy, steps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR2.flac   (heavy, steps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR3.flac   (heavy, steps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL1.flac   (heavy)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL2.flac   (heavy)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL3.flac   (heavy)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR1.flac   (heavy)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR2.flac   (heavy)
+qubodup | CC0 1.0 | https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
+    Swish - bamboo stick weapon swhoshes / swosh-05.flac   (body)
+    Swish - bamboo stick weapon swhoshes / swosh-19.flac   (body)
+    Swish - bamboo stick weapon swhoshes / swosh-22.flac   (body)
+    Swish - bamboo stick weapon swhoshes / swosh-33.flac   (body)
+    Swish - bamboo stick weapon swhoshes / swosh-42.flac   (body)
+    Swish - bamboo stick weapon swhoshes / swosh-43.flac   (body)
+rayjensen | CC0 1.0 | http://www.freesound.org/people/rayjensen/sounds/202749/
+    Soft, Chilled Crickets Field Recording   (crickets)
+rickyjezz | CC0 1.0 | http://www.freesound.org/people/rickyjezz/sounds/122104/
+    Dog barking at night (nice reflection).wav   (yard)
+    Dog barking at night (nice reflection).wav   (yard)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    100 CC0 metal and wood SFX / metal_close_01.ogg   (cars)
+    100 CC0 metal and wood SFX / metal_falling_01.ogg   (metal)
+    100 CC0 metal and wood SFX / metal_hit_03.ogg   (metal)
+    100 CC0 metal and wood SFX / metal_hit_04.ogg   (metal)
+    100 CC0 metal and wood SFX / metal_hit_05.ogg   (metal)
+    100 CC0 metal and wood SFX / metal_open_01.ogg   (metal)
+    100 CC0 metal and wood SFX / metal_sheet_01.ogg   (metal)
+    100 CC0 metal and wood SFX / metal_sheet_02.ogg   (metal)
+    100 CC0 metal and wood SFX / metal_sheet_03.ogg   (metal)
+    100 CC0 metal and wood SFX / metal_sheet_04.ogg   (metal)
+    100 CC0 metal and wood SFX / metal_sheet_05.ogg   (metal)
+    100 CC0 metal and wood SFX / metal_sheet_06.ogg   (metal)
+    100 CC0 metal and wood SFX / metal_slam_01.ogg   (metal)
+    100 CC0 metal and wood SFX / wood_breaking_01.ogg   (wood)
+    100 CC0 metal and wood SFX / wood_breaking_02.ogg   (wood)
+    100 CC0 metal and wood SFX / wood_close_01.ogg   (doors)
+    100 CC0 metal and wood SFX / wood_close_02.ogg   (doors)
+    100 CC0 metal and wood SFX / wood_cracking_02.ogg   (heavy, tree, wood)
+    100 CC0 metal and wood SFX / wood_cracking_04.ogg   (heavy, wood)
+    100 CC0 metal and wood SFX / wood_falling_01.ogg   (wood)
+    100 CC0 metal and wood SFX / wood_falling_02.ogg   (wood)
+    100 CC0 metal and wood SFX / wood_falling_03.ogg   (wood)
+    100 CC0 metal and wood SFX / wood_falling_04.ogg   (wood)
+    100 CC0 metal and wood SFX / wood_falling_05.ogg   (wood)
+    100 CC0 metal and wood SFX / wood_falling_06.ogg   (wood)
+    100 CC0 metal and wood SFX / wood_hammer_01.ogg   (heavy)
+    100 CC0 metal and wood SFX / wood_hit_04.ogg   (steps, wood)
+    100 CC0 metal and wood SFX / wood_hit_07.ogg   (wood)
+    100 CC0 metal and wood SFX / wood_hit_08.ogg   (heavy, steps, wood)
+    100 CC0 metal and wood SFX / wood_hit_09.ogg   (heavy, steps, wood)
+    100 CC0 metal and wood SFX / wood_misc_03.ogg   (heavy)
+    100 CC0 metal and wood SFX / wood_misc_06.ogg   (heavy)
+    100 CC0 metal and wood SFX / wood_misc_07.ogg   (heavy, wood)
+    100 CC0 metal and wood SFX / wood_slam_01.ogg   (heavy, wood)
+    100 CC0 metal and wood SFX / wood_slam_02.ogg   (doors, heavy)
+    100 CC0 metal and wood SFX / wood_slam_03.ogg   (heavy)
+    100 CC0 metal and wood SFX / wood_slam_04.ogg   (heavy)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx
+    100 CC0 SFX / door_close_01.ogg   (doors)
+    100 CC0 SFX / door_close_03.ogg   (doors)
+    100 CC0 SFX / door_close_04.ogg   (doors)
+    100 CC0 SFX / metal_05.ogg   (metal)
+    100 CC0 SFX / metal_06.ogg   (metal)
+    100 CC0 SFX / metal_07.ogg   (metal)
+    100 CC0 SFX / metal_09.ogg   (metal)
+    100 CC0 SFX / metal_10.ogg   (metal)
+    100 CC0 SFX / metal_12.ogg   (metal)
+    100 CC0 SFX / slam_01.ogg   (doors)
+    100 CC0 SFX / slam_02.ogg   (cars)
+    100 CC0 SFX / slam_03.ogg   (doors)
+    100 CC0 SFX / slam_06.ogg   (doors)
+    100 CC0 SFX / slam_07.ogg   (doors)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx-2
+    100 CC0 SFX #2 / sfx100v2_door_01.ogg   (doors)
+    100 CC0 SFX #2 / sfx100v2_door_03.ogg   (doors)
+    100 CC0 SFX #2 / sfx100v2_loop_highway.ogg   (cars)
+    100 CC0 SFX #2 / sfx100v2_metal_hit_01.ogg   (metal)
+    100 CC0 SFX #2 / sfx100v2_stones_01.ogg   (stone)
+    100 CC0 SFX #2 / sfx100v2_stones_02.ogg   (stone)
+    100 CC0 SFX #2 / sfx100v2_stones_03.ogg   (stone)
+rubberduck | CC0 1.0 | https://opengameart.org/content/25-cc0-bang-firework-sfx
+    25 CC0 bang / firework SFX / bang_01.ogg   (power)
+    25 CC0 bang / firework SFX / bang_04.ogg   (power)
+    25 CC0 bang / firework SFX / bang_06.ogg   (power)
+    25 CC0 bang / firework SFX / bang_07.ogg   (power)
+    25 CC0 bang / firework SFX / bang_09.ogg   (power)
+    25 CC0 bang / firework SFX / cannon_02.ogg   (power)
+    25 CC0 bang / firework SFX / cannon_04.ogg   (power)
+    25 CC0 bang / firework SFX / fw_02.ogg   (power)
+    25 CC0 bang / firework SFX / fw_03.ogg   (power)
+rubberduck | CC0 1.0 | https://opengameart.org/content/25-cc0-mud-sfx
+    25 CC0 mud sfx / mud_06.ogg   (body)
+    25 CC0 mud sfx / mud_08.ogg   (body)
+    25 CC0 mud sfx / mud_18.ogg   (body)
+    25 CC0 mud sfx / mud_24.ogg   (body)
+    25 CC0 mud sfx / mud_25.ogg   (body)
+rubberduck | CC0 1.0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+    40 CC0 water / splash / slime SFX / loop_rain.ogg   (hose, hydrant)
+    40 CC0 water / splash / slime SFX / splash_01.ogg   (water)
+    40 CC0 water / splash / slime SFX / splash_02.ogg   (water)
+    40 CC0 water / splash / slime SFX / splash_08.ogg   (water)
+    40 CC0 water / splash / slime SFX / splash_11.ogg   (water)
+    40 CC0 water / splash / slime SFX / splash_13.ogg   (water)
+    40 CC0 water / splash / slime SFX / splash_14.ogg   (water)
+rubberduck | CC0 1.0 | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+    75 CC0 breaking / falling / hit sfx / bfh1_breaking_01.ogg   (stone)
+    75 CC0 breaking / falling / hit sfx / bfh1_breaking_02.ogg   (stone)
+    75 CC0 breaking / falling / hit sfx / bfh1_falling_01.ogg   (stone)
+    75 CC0 breaking / falling / hit sfx / bfh1_falling_03.ogg   (wood)
+    75 CC0 breaking / falling / hit sfx / bfh1_glass_breaking_03.ogg   (glass)
+    75 CC0 breaking / falling / hit sfx / bfh1_glass_breaking_04.ogg   (glass)
+    75 CC0 breaking / falling / hit sfx / bfh1_glass_breaking_05.ogg   (glass)
+    75 CC0 breaking / falling / hit sfx / bfh1_glass_breaking_06.ogg   (glass)
+    75 CC0 breaking / falling / hit sfx / bfh1_glass_falling_01.ogg   (glass)
+    75 CC0 breaking / falling / hit sfx / bfh1_glass_falling_02.ogg   (glass)
+    75 CC0 breaking / falling / hit sfx / bfh1_glass_falling_03.ogg   (glass)
+    75 CC0 breaking / falling / hit sfx / bfh1_glass_falling_04.ogg   (glass)
+    75 CC0 breaking / falling / hit sfx / bfh1_glass_hit_01.ogg   (glass)
+    75 CC0 breaking / falling / hit sfx / bfh1_glass_hit_02.ogg   (glass)
+    75 CC0 breaking / falling / hit sfx / bfh1_metal_falling_02.ogg   (metal)
+    75 CC0 breaking / falling / hit sfx / bfh1_metal_falling_03.ogg   (metal)
+    75 CC0 breaking / falling / hit sfx / bfh1_metal_hit_01.ogg   (metal)
+    75 CC0 breaking / falling / hit sfx / bfh1_metal_hit_05.ogg   (metal)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_breaking_02.ogg   (stone)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_breaking_03.ogg   (stone)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_01.ogg   (heavy, wood)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_02.ogg   (heavy)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_03.ogg   (stone, wood)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_04.ogg   (stone)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_05.ogg   (heavy, stone)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_06.ogg   (stone)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_07.ogg   (stone)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_08.ogg   (heavy, stone)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_09.ogg   (heavy, stone, wood)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_hit_01.ogg   (stone)
+    75 CC0 breaking / falling / hit sfx / bfh1_wood_breaking_01.ogg   (heavy, tree)
+    75 CC0 breaking / falling / hit sfx / bfh1_wood_breaking_02.ogg   (wood)
+    75 CC0 breaking / falling / hit sfx / bfh1_wood_breaking_03.ogg   (heavy)
+    75 CC0 breaking / falling / hit sfx / bfh1_wood_falling_01.ogg   (wood)
+    75 CC0 breaking / falling / hit sfx / bfh1_wood_falling_02.ogg   (wood)
+RutgerMuller | CC0 1.0 | http://www.freesound.org/people/RutgerMuller/sounds/51149/
+    Footsteps Wooden Stairs Squeaking 1.wav   (steps)
+Ryding | CC0 1.0 | http://www.freesound.org/people/Ryding/sounds/94343/
+    Fotsteg p\xe5 asfalt.wav   (steps)
+Ryding | CC0 1.0 | http://www.freesound.org/people/Ryding/sounds/94344/
+    Fotsteg p\xe5 grus.wav   (heavy, steps)
+sinewave1kHz | CC0 1.0 | https://freesound.org/s/202989/
+    Wind_pine.wav   (wind)
+soundmary | CC0 1.0 | http://www.freesound.org/people/soundmary/sounds/117617/
+    fireworks.wav   (power)
+soundmary | CC0 1.0 | http://www.freesound.org/people/soundmary/sounds/117627/
+    footsteps - gravel pavement.wav   (steps)
+soundmary | CC0 1.0 | http://www.freesound.org/people/soundmary/sounds/117630/
+    footsteps woodland.wav   (steps)
+StarNinjas | CC0 1.0 | https://opengameart.org/content/cave-in
+    Cave In / cave_in_-_starninjas_0.ogg   (stone)
+StarNinjas | CC0 1.0 | https://opengameart.org/content/crowd-shoutingspeaking-ambience
+    Crowd Shouting/Speaking Ambience / crowd_shouting_0.ogg   (murmur)
+Team Forbidden | CC0 1.0 | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/warfork-cc0
+    Warfork CC0 assets / players/female/death.ogg   (people)
+    Warfork CC0 assets / players/female/falldeath.ogg   (people)
+    Warfork CC0 assets / players/female/gasp.ogg   (people)
+    Warfork CC0 assets / players/male/gasp.ogg   (people)
+TeamKill3r | CC0 1.0 | http://www.freesound.org/people/TeamKill3r/sounds/180147/
+    Knock   (doors)
+thecluegeek | CC0 1.0 | http://www.freesound.org/people/thecluegeek/sounds/140841/
+    Knocking on a Door   (doors)
+themightyglider | CC0 1.0 | https://opengameart.org/content/breaking-rock
+    Breaking Rock / rock_break_0.ogg   (stone)
+themightyglider | CC0 1.0 | https://opengameart.org/content/moving-boulder
+    Moving Boulder / boulder_drop_0.ogg   (doors, glass, heavy, metal, stone, tree, wood)
+Thimras | CC0 1.0 | https://opengameart.org/content/park-ambiences
+    Park ambiences / park_ambience_birds.wav   (evening)
+Timopy | CC0 1.0 | https://opengameart.org/content/misc-sfx-pack
+    Misc SFX Pack / DraggingMetallicObject.ogg   (metal)
+TinyWorlds | CC0 1.0 | https://opengameart.org/content/glass-break
+    Glass Break / glass_breaking.wav   (glass)
+tompallant | CC0 1.0 | http://www.freesound.org/people/tompallant/sounds/261068/
+    Window_Knocking_Door_Interior-perspective_Exterior_Bang_Aggressive.wav   (doors)
+TyberiusGames | CC0 1.0 | https://opengameart.org/content/waterflow-sound
+    Waterflow Sound / waterflow.mp3   (hose, hydrant)
+UncleSigmund | CC0 1.0 | http://www.freesound.org/people/UncleSigmund/sounds/30709/
+    breath.wav   (people)
+    breath.wav   (people)
+    breath.wav   (people)
+UnderlinedDesigns | CC0 1.0 | http://www.freesound.org/people/UnderlinedDesigns/sounds/191687/
+    Dog Barks.wav   (yard)
+Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
+    VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr1_Sum.wav   (body, doors, heavy, metal, wood)
+    VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr2_Sum.wav   (body, heavy, wood)
+w.forster.1@gmail.com | CC0 1.0 | https://opengameart.org/content/creaky-door-hinge-spooky
+    Creaky Door Hinge Spooky / creaky_door_hinge.wav   (doors)
+WuxiaScrub | CC0 1.0 | https://opengameart.org/content/female-high-pitched-scream-sfx
+    Female high-pitched scream SFX / screams_0.ogg   (people)
+XxBirdoxX | CC0 1.0 | http://www.freesound.org/people/XxBirdoxX/sounds/52290/
+    door knock.wav   (doors)
+Yaroslav_Novikov | CC0 1.0 | https://opengameart.org/content/car-1-1
+    Car 1 / car1.wav   (cars)
+Yoyodaman234 | CC0 1.0 | http://www.freesound.org/people/Yoyodaman234/sounds/223162/
+    wooden panel footstep 3   (steps)
+Znalac | CC0 1.0 | http://www.freesound.org/people/Znalac/sounds/163697/
+    Crickets Orchestra.flac   (crickets)

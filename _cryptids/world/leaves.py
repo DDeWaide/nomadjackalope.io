@@ -118,8 +118,8 @@ def grass(k, seed, S, n, h, w, cols, spread, bend, heads=0, clover=0, base=.30, 
     for i in range(weeds):
         x = r.normal(0, spread * 1.2) * S; hh = S * h * r.uniform(.55, .95); M = polyline(r, (x, 0, .05), (r.normal(0, .12), 1), hh, 8, r.normal(0, .3), 0); H.rod(M, .005, .002, (.055, .085, .025)); u0 = r.random()
         for t in np.linspace(.08, .92, 11): p, d = at(M, t); a = r.uniform(-1.5, 1.5); H.leaf('weed', p, [np.sin(a), .55, .3], [0, .4, 1], .10 * (1.15 - t) * r.uniform(.8, 1.3), np.exp(r.normal(0, .15)) * one, .3, .7, .1)
-        if u0 < .6:
-            for g in range(60): a = r.uniform(0, 6.28); q = np.sqrt(r.random()) * .035; H.leaf('floret', M[-1] + np.array([np.cos(a) * q, .012 + r.normal(0, .003) - q * q * 6, np.sin(a) * q * .7]), [r.normal(0, 1), 1, 0], [0, .3, 1], .008, np.array([.66, .65, .58] if u0 < .35 else [.62, .42, .05]) * r.uniform(.75, 1.1), 0, 0, 0, 1, 1)
+        if u0 < .42:
+            for g in range(60): a = r.uniform(0, 6.28); q = np.sqrt(r.random()) * .035; H.leaf('floret', M[-1] + np.array([np.cos(a) * q, .012 + r.normal(0, .003) - q * q * 6, np.sin(a) * q * .7]), [r.normal(0, 1), 1, 0], [0, .3, 1], .008, np.array([.66, .65, .58] if u0 < .26 else [.62, .42, .05]) * r.uniform(.75, 1.1), 0, 0, 0, 1, 1)
     draw(k, H, dict(grain=blade(LANCE, [], (1, 1, 1), px=32), clover=blade(HEART, [((0, 0), (0, 1))], (.045, .095, .022), px=64), floret=blade(SMALL, [], (1, 1, 1), px=32), weed=blade(LANCE, [((0, 0), (0, 1))], (.05, .095, .025), px=96)), .5, reach=(.008 * S, .03 * S, .1 * S))
 def flowers(k, seed, S, n, leaf, L, up, heads, petals, plen, stalk, cup=.4, flat=.35, spike=0, eye=(.45, .28, .04), low=.42, ht=.8):
     r = np.random.default_rng(seed); H = Heap()
@@ -168,20 +168,20 @@ def cells(ONLY):
     if do(8): spray(8, 9, 1.20, .072, BI, (.055, .035, .026), .034, sides=14, side_l=.60, side_a=.72, subs=6, sub_l=.50, spread=.95, pair=1, stalk=.35, tilt=.6, hang=.35, deep=.6, var=.15)
     if do(9): spray(9, 10, 2.4, .078, BI, (.055, .035, .026), .040, sides=19, side_l=.62, side_a=.72, subs=10, sub_l=.42, spread=.95, pair=1, stalk=.35, tilt=.6, hang=.35, deep=.8, var=.15)
     if do(10): bough(10, 11, 2.0, dict(a=needles((.030, .052, .026), (.062, .105, .040), seed=1), b=needles((.026, .046, .024), (.050, .088, .036), seed=2)), (.07, .05, .035), .165, 25, .42, .046, lace=.06)
-    if do(11): bough(11, 12, 2.0, dict(a=needles((.040, .066, .056), (.085, .125, .100), seed=3), b=needles((.036, .060, .050), (.074, .110, .092), seed=4)), (.07, .05, .035), .165, 23, .46, .048, lace=.08)
+    if do(11): bough(11, 12, 2.0, dict(a=needles((.040, .064, .070), (.092, .130, .128), seed=3), b=needles((.035, .057, .061), (.080, .115, .112), seed=4)), (.07, .05, .035), .165, 23, .46, .048, lace=.08)
     LI = dict(a=blade(HEART, ov, (.042, .086, .020), second=6), b=blade(OVAL, ov, (.046, .090, .021), second=6))
-    if do(12): spray(12, 13, .52, .036, dict(a=blade(SMALL, ov, (.036, .074, .015), second=3, px=96), b=blade(OVAL, ov, (.041, .080, .017), second=3, px=96)), bark, .019, sides=15, side_l=.60, side_a=.80, subs=5, sub_l=.42, spread=.95, stalk=.08, tilt=.6, deep=.75, young=.55, var=.16)
-    if do(13): spray(13, 14, .85, .088, LI, bark, .056, sides=11, side_l=.60, subs=3, spread=.95, stalk=.2, tilt=.55, deep=.7, young=.4)
+    if do(12): spray(12, 13, .52, .036, dict(a=blade(SMALL, ov, (.036, .074, .015), second=3, px=96), b=blade(OVAL, ov, (.041, .080, .017), second=3, px=96)), bark, .019, sides=15, side_l=.60, side_a=.80, subs=5, sub_l=.42, spread=.95, stalk=.08, tilt=.6, deep=1.0, young=.75, var=.18)
+    if do(13): spray(13, 14, .85, .088, LI, bark, .056, sides=11, side_l=.60, subs=3, spread=.95, stalk=.2, tilt=.60, deep=.95, young=.55, var=.18)
     if do(14): bough(14, 15, .55, dict(a=needles((.026, .050, .014), (.066, .112, .022), 150, .17, True, 5), b=needles((.022, .045, .013), (.046, .084, .018), 150, .17, True, 6)), (.05, .04, .025), .085, 24, .46, .021, lace=.0, deep=.6)
     if do(15): grass(15, 16, .42, 330, .19, .0040, [(.050, .098, .018), (.062, .112, .022), (.042, .085, .016), (.070, .115, .028), (.13, .125, .05)], .21, .8, clover=7, strip=1, bloom=0, base=.42)
     if do(16): grass(16, 17, .40, 210, .30, .0044, [(.050, .098, .018), (.062, .112, .022), (.042, .085, .016), (.076, .115, .030), (.14, .13, .055)], .17, 1.0, clover=16, strip=1, bloom=.12, base=.42)
     if do(17): grass(17, 18, 1.05, 120, .78, .0072, [(.060, .098, .024), (.080, .112, .032), (.052, .088, .022), (.13, .125, .050), (.21, .175, .080)], .13, .75, heads=.30)
-    if do(18): grass(18, 19, 1.05, 95, .72, .0080, [(.058, .098, .024), (.074, .110, .030), (.048, .085, .021), (.11, .115, .045)], .15, .9, heads=.12, weeds=9)
+    if do(18): grass(18, 19, 1.05, 95, .72, .0080, [(.058, .098, .024), (.074, .110, .030), (.048, .085, .021), (.11, .115, .045)], .15, .9, heads=.14, weeds=5)
     if do(19): flowers(19, 20, .62, 150, LI['b'], .080, .9, 17, [(.62, .10, .20), (.70, .30, .38), (.55, .06, .12), (.72, .62, .60)], .046, (.05, .08, .02), low=.50, ht=.92)
     if do(20): flowers(20, 21, .72, 130, blade(LANCE, ov, (.052, .100, .024), px=128), .34, .55, 13, [(.72, .36, .03), (.72, .20, .03), (.74, .52, .06)], .062, (.06, .09, .025), cup=0, flat=.55, low=.34, ht=.95, eye=(.5, .3, .03))
     if do(21): flowers(21, 22, .62, 190, blade(OVAL, ov, (.055, .088, .036), px=96), .058, .9, 30, [(.16, .09, .42), (.24, .13, .50), (.12, .08, .36)], .019, (.05, .07, .03), spike=34, low=.40, ht=.92)
     if do(22): hostas(22, 23)
-    if do(23): spray(23, 24, 1.35, .215, dict(a=compound(OVAL, 8, (.082, .122, .022)), b=compound(OVAL, 7, (.068, .108, .020))), bark, .072, sides=11, side_l=.62, subs=4, sub_l=.5, spread=.85, stalk=.03, tilt=.5, fold=(.0, .2), curl=(.2, .9), droop=.05, deep=.5, hang=.2, var=.14, young=.5)
+    if do(23): spray(23, 24, 1.35, .185, dict(a=compound(SMALL, 9, (.080, .116, .024)), b=compound(SMALL, 8, (.066, .102, .021))), bark, .088, sides=12, side_l=.64, side_a=.85, subs=4, sub_l=.5, spread=.95, stalk=.03, tilt=.42, fold=(.0, .15), curl=(.2, .9), droop=.03, deep=.55, hang=.25, var=.14, young=.45)
 def sheet(OUT):
     C, A, N, J = [], [], [], {}
     for k in range(COLS * ROWS):
