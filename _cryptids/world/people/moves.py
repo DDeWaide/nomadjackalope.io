@@ -1,5 +1,6 @@
-"""Moves for the ten people. Recorded and hand-made clips under CC0 (Mesh2Motion, see SOURCES.md) are read from their files, unpacked, and turned into moves for our bones; some more are posed here in code.
-Every bone keeps one rotation a frame, as seen from its parent, for a body whose bones all lie 'straight' in the rest pose of the clips. What each person's own bones need to get there is worked out per person (the 'fit')."""
+"""Moves for the ten people. The motion comes from recordings of real people (CMU, read by record.py) and is turned here into moves for our bones: loops are closed, walks are turned along +z and their way taken out, fright and looking around are bent on top in code.
+Every bone keeps one turn a frame, as seen from its parent, for a body whose bones all lie as in a T-pose (rest-pose.glb of Mesh2Motion, CC0). What each person's own bones need to get there is worked out per person (the 'fit').
+python3 moves.py writes /tmp/people/moves.pkl; write.py puts it into people.bin."""
 import sys, pathlib, json, struct, pickle
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import numpy as np

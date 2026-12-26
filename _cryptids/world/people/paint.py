@@ -1,4 +1,5 @@
 """Paints everything into one picture for all ten people: color + holes (4096), and small bumps + occlusion (2048).
+Hair has no bumps: there the second picture holds how light each strand is, and the points carry the way the hair runs.
 Every part keeps its own pieces of the picture; colors are our own (cloth, leather, hair) or the CC0 skin photographs, tinted and refined."""
 import sys, pathlib, time, os
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -148,7 +149,12 @@ def around(S, p, X, F, t, b):
         o, e = J[ix['upperarm_' + s]], J[ix['lowerarm_' + s]]; d = (e - o) / np.linalg.norm(e - o); m = (arm > .5) & ((X[:, 0] > 0) == (o[0] > 0)); q = X[m] - o; l = q @ d; r = q - l[:, None] * d; v = np.cross(d, [0, 0, 1.]); v /= np.linalg.norm(v); a[m] = np.arctan2(r @ v, r[:, 2]) * .055; y[m] = o[1] - l
     return a, y, arm
 def line(x, c, w, s): return 1 - smooth(w / 2 - s / 2, w / 2 + s / 2, np.abs(x - c))
-def cloth_paint(S, p, X, uv, ao, D, F, t, b, mpu):
+def seams(p, i):
+    """how far every pixel lies from the edge of its pattern piece, in meters"""
+    o = np.full(W * W, 9., np.float32); m = np.zeros(W * W, np.uint8); m[i] = 1; m = m.reshape(W, W); o = o.reshape(W, W); e = lambda a: np.c_[a, np.zeros(len(a))]; a3 = np.linalg.norm(np.cross(p.x[p.f[:, 1]] - p.x[p.f[:, 0]], p.x[p.f[:, 2]] - p.x[p.f[:, 0]]), axis=1).sum(); mpp = np.sqrt(a3 / max(np.abs(np.cross(e(p.at[p.f[:, 1]] - p.at[p.f[:, 0]]), e(p.at[p.f[:, 2]] - p.at[p.f[:, 0]]))[:, 2]).sum(), 1e-6))
+    for x, y, w, h, _ in p.rects: q = np.pad(m[y:y + h, x:x + w], 1); o[y:y + h, x:x + w] = np.maximum(cv2.distanceTransform(q, cv2.DIST_L2, 5)[1:-1, 1:-1] - 3., 0) * mpp
+    return o.reshape(-1)[i]
+def cloth_paint(S, p, X, uv, ao, D, F, t, b, mpu, edge=None):
     """color of cloth and a height for small bumps (meters)"""
     w = p.spec; k = w['paint']; base = hexc(w.get('base', '#888888')); n = len(X); U = uv * mpu; L = lum(D) if D is not None else np.ones(n, np.float32); h = np.zeros(n, np.float32); weave = n2(U[:, 0], U[:, 1], 900., 1) * .5 + n2(U[:, 0], U[:, 1], 380., 1, 3.) * .5; big = noise(X, 7., 3); q = np.percentile(L, [4, 50, 96]) if n else [0, .5, 1]; Ln = np.clip((L - q[0]) / max(q[2] - q[0], 1e-3), 0, 1); Lr = np.clip(L / max(q[1], .02), .15, 1.8); C = np.tile(base, (n, 1)); trim = hexc(w['trim']) if 'trim' in w else base * .6; J = S.J
     if k in ('tee', 'sport', 'legging', 'sweat', 'stripes'):
@@ -206,10 +212,13 @@ def cloth_paint(S, p, X, uv, ao, D, F, t, b, mpu):
             cx = np.where(s0, an[0][0] + (ftz[0][0] - an[0][0]) * np.clip(q3, 0, 2), an[1][0] + (ftz[1][0] - an[1][0]) * np.clip(q3, 0, 2)); tn = smooth(.021, .017, np.abs(X[:, 0] - cx)) * smooth(.30, .36, q3) * smooth(1.12, 1.05, q3) * (so > .045); la = line((q3 * 9) % 1, .5, .42, .15) * tn; up = up * (1 - .35 * tn[:, None]); up = up * (1 - la[:, None]) + np.array([.90, .89, .86]) * la[:, None]; h += la * .0016; gro = line(so, y1, .002, .0015) + .5 * line(so, y1 * .5, .0015, .0012); C = up * (1 - m[:, None]) + sole * (1 - .25 * gro)[:, None] * m[:, None]; C *= (1 - .5 * line(so, y1, .0018, .0014))[:, None]; m = smooth(.005, .002, so); C = C * (1 - m[:, None]) + np.array([.16, .15, .14]) * m[:, None]
         if 'sock' in w: ra = p.x[:, 1].max() > .14; sk = smooth(.0, .5, sock.astype(float)) if ra else 0; C = C * (1 - np.reshape(sk, (-1, 1))) + hexc(w['sock']) * (1 + .10 * np.sin(np.arctan2(X[:, 0] - np.where(s0, an[0][0], an[1][0]), X[:, 2] - ank) * 42))[:, None] * np.reshape(sk, (-1, 1))
     C = C * (1 + big * .045)[:, None]; dirt = smooth(.06, .0, X[:, 1]) * .10 * (k not in ('floral',)); C *= (1 - dirt)[:, None]
+    # sewn together from pieces: a groove where two meet, a row of stitches beside it
+    if edge is not None and k not in ('wire',):
+        g_ = line(edge, 0, .0040, .0036); st = line(edge, .0082, .0014, .0014) * (.75 + .25 * np.sin((U[:, 0] + U[:, 1]) * 2 * np.pi / .0052)); s_ = .7 if k in ('denim', 'twill', 'khaki', 'check') else 1.; C = C * (1 - (.20 * g_ + .15 * st) * s_)[:, None]; h -= g_ * .0011 * s_ + st * .0005 * s_
     # folds: broad ones that run slantwise, finer ones where cloth gathers
     if p.cls in (1, 2) and p.name not in ('cap',):
-        waist = J[ix['spine_01'], 1]; am = J[ix['spine_03'], 1]; q = X * np.array([1., .62, 1.], np.float32); q[:, 0] += .35 * X[:, 1] * np.sign(X[:, 0]); g1 = 1 - np.abs(noise(q, 11., 2)); g2 = 1 - np.abs(noise(q + 3.3, 26., 2)); wt = .35 + .65 * np.exp(-((X[:, 1] - waist) / .09) ** 2) + .5 * np.exp(-((X[:, 1] - am) / .07) ** 2) * smooth(.08, .15, np.abs(X[:, 0])); amt = dict(legging=.18, denim=.35, twill=.6, khaki=.25, check=.25, cap=0, sport=.7, sweat=1.1, floral=.45, wool=.35).get(k, .85) * w.get('folds', 1);
-        h += (g1 ** 3 * .0075 + g2 ** 4 * .0024) * wt * amt
+        waist = J[ix['spine_01'], 1]; am = J[ix['spine_03'], 1]; q = X * np.array([1., .62, 1.], np.float32); q[:, 0] += .35 * X[:, 1] * np.tanh(X[:, 0] / .07); g1 = 1 - np.abs(noise(q, 11., 2)); g2 = 1 - np.abs(noise(q + 3.3, 26., 2)); wt = .55 + .75 * np.exp(-((X[:, 1] - waist) / .10) ** 2) + .75 * np.exp(-((X[:, 1] - am) / .08) ** 2) * smooth(.07, .15, np.abs(X[:, 0])); amt = dict(legging=.18, denim=.35, twill=.6, khaki=.25, check=.25, cap=0, sport=.7, sweat=1.1, floral=.45, wool=.35).get(k, .85) * w.get('folds', 1);
+        h += (g1 ** 3 * .0092 + g2 ** 4 * .0030) * wt * amt; C = C * (1 - .15 * np.clip(wt * amt, 0, 1.3) * (1 - g1) ** 1.2)[:, None]
     return np.clip(C, .012, .97), h
 
 # ---------------------------------------------------------------- skin, hair, eyes
@@ -264,7 +273,7 @@ def run(only=None):
             i, t, b = cover(p, p.f); X = over(p.x, p.f, t, b); uv = over(p.uv, p.f, t, b); ao = over(p.ao, p.f, t, b)[:, 0]; N = unit(over(p.n, p.f, t, b)); A = np.ones(len(X), np.float32)
             ppu = float(np.sqrt(sum(r[2] * r[3] for r in p.rects) / max(sum((p.box[r[4]][2] - p.box[r[4]][0]) * (p.box[r[4]][3] - p.box[r[4]][1]) for r in p.rects), 1e-9))); smp = lambda f: raster.pick(soft(f, pic(f).shape[1] / ppu), uv[:, 0].astype(np.float64) % 1.0000001, uv[:, 1].astype(np.float64) % 1.0000001)
             if p.cls == 0: p.fnow = p.f[t]; C = skin_paint(S, p, X, N, uv, ao, 2048 / (p.k * 2048 * p.lo), over(p.deep if hasattr(p, 'deep') else np.zeros(len(p.x)), p.f, t, b)[:, 0])
-            elif p.cls in (1, 2, 3): D = smp(dif)[:, :3] if dif else None; C, hf = cloth_paint(S, p, X, uv, ao, D, p.f, t, b, per[p.room[p.f[t, 0]]])
+            elif p.cls in (1, 2, 3): D = smp(dif)[:, :3] if dif else None; C, hf = cloth_paint(S, p, X, uv, ao, D, p.f, t, b, per[p.room[p.f[t, 0]]], seams(p, i) if p.cls in (1, 2) and p.name not in ('cap', 'hood') else None)
             elif p.cls == 4:
                 if p.spec.get('paint') == 'shell': d, l = hexc(c['haircol'][0]), hexc(c['haircol'][1]); z = noise(X, 520., 2) * .5 + .5; C = d + (l - d) * (z ** 1.5)[:, None]; e = over(p.edge, p.f, t, b)[:, 0] if hasattr(p, 'edge') else 1; A = np.clip(e * 2.2 - .4 + (z - .5) * 1.2, 0, 1)
                 else:
