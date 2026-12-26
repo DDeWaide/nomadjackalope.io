@@ -1,5 +1,34 @@
 # Progress
 
+## December 26, 2026: the patchwork
+
+Damon sent 20 more pictures and asked for better looks: the land more random, not evenly grassy but a patchwork, small rocky areas, and real rock banding like in the first picture (a bed of cobbles in a cut bank). And what it takes to get into the Meta store.
+
+### In the build
+
+- **Patchwork**: water run over the ground cuts the sod into banks, pans, islands and strips. 48 % of the land has sod now, 60 % before; 23 % of what was grass is cut. The meadow of the lights and the turf round the great hare are whole.
+- **Banding**: in the high banks lies a bed of rounded cobbles between two of clay, with a shoulder of loose ones and an apron at the foot. The creeks have bends now, steep on the outside, and milky water.
+- **Stony ground**: fields of dark lag gravel on pale clay, gravel bars in the creek beds, quartz among them. Sizes and colours of the stones are measured from his pictures.
+- **Grass**: golden zones, green patches, seams where two kinds meet.
+- **New**: red willow along the creeks (leaves by season), junipers hanging off undercut banks with their roots in the air, swallows' nests under ledges of sandstone, a flock of wild turkeys, evening primroses in late May, red fruit on the prickly pears from late July. The field book holds 60 things (turkeys, nests, hanging juniper, cobble bed).
+- **Fixed on the way**: junipers were see-through for a moment while they changed from a plain to a full shape. A sheep that had been resting could take two steps before it stood.
+- **A headset alone**: the ground has the same colours as on a PC now, cracked pans, and soft edges where two surfaces meet (it looks at two of them there, at one everywhere else).
+
+### Speed
+
+- Triangles on a PC's setting: 8 to 16 million, 7 to 14 before. Not measured on Damon's card yet.
+- A headset alone: 0.27 to 0.53 million for each eye, 82 to 105 draws. Not measured in a headset.
+- The page's own work: the new land first cost two to three times as much (median 3 ms a picture on the test machine, 1.3 before). Now what a square of ground was given is kept while it is in reach: 0.6 to 1.1 ms on a PC's setting, 0.5 to 0.8 on the headset's. That is a little less than before.
+
+### Checked, and how
+
+- Looked at in software-drawn Chrome: the nine places, the banks, the stony flats, the creeks, the willows in May, October and winter, the great hare from high up, the camp, turkeys, nests, pears; the same on the headset's setting.
+- `test/soak.py` (trail, wall, 96 minutes through four seasons), `test/animals.py`, `test/nan.py` (146 shaders), `test/pace.py`, `test/size.mjs`, `test/pair.py`, `test/emu.py` pass.
+
+### Not checked
+
+- Nothing of this has been seen in a headset yet.
+
 ## The night of December 24 to 25, 2026
 
 Damon ran through the first build on his PC, partly with the headset: "a really good start", about 3 of 10 for looks, no encounters seen, nothing at the top of the table. He asked for 9 or 10 of 10, the encounters, live animals, scattered prairie dog towns, less regular clusters of plants, climbing anywhere but slowly, and a log of what was found. This is what has been built since.

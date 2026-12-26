@@ -5,7 +5,7 @@ round, so the hills stay where they are. Writes into badlands/data:
   fine.webp    what the weather changed, on a 2 m grid: grey = 128 + 14 * sign * sqrt(metres)
   fine4.webp   the same on a 4 m grid, for a headset's own chip
   beds.png     the beds of rock from bottom to top, one pixel to a quarter metre: colour in the first row, hardness in the second
-  open.webp    on a 4 m grid, how much of the sky a spot can see; flow.webp how much water runs through it"""
+  open.webp    on a 4 m grid, how much of the sky a spot can see"""
 import ctypes, json, pathlib, subprocess, sys, tempfile, time
 import numpy as np, cv2
 from PIL import Image
@@ -76,9 +76,9 @@ for a in range(12):
     ca, sa = np.cos(a * np.pi / 6), np.sin(a * np.pi / 6); hz = np.full(q.shape, 0., np.float32)
     for dd in (1, 2, 3, 5, 8, 13, 21, 34): M = np.float32([[1, 0, ca * dd], [0, 1, sa * dd]]); s = cv2.warpAffine(q, M, (q.shape[1], q.shape[0]), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE); hz = np.maximum(hz, (s - q) / (dd * 4.0))
     op += 1 - hz / np.sqrt(1 + hz * hz)
-op /= 12; la = np.log2(area.reshape(nz // 2, 2, nx // 2, 2).max((1, 3))); fl = smooth(la, 3, 13) * smooth(r.reshape(nz // 2, 2, nx // 2, 2).mean((1, 3)), 0, .2)
-Image.fromarray((np.clip(op, 0, 1) * 255).astype(np.uint8), 'L').save(OUT / 'open.webp', quality=88, method=4); Image.fromarray((np.clip(fl, 0, 1) * 255).astype(np.uint8), 'L').save(OUT / 'flow.webp', quality=80, method=4)
-for p in ('fine.webp', 'fine4.webp', 'open.webp', 'flow.webp', 'beds.png'): print(p, (OUT / p).stat().st_size // 1024, 'KB')
+op /= 12
+Image.fromarray((np.clip(op, 0, 1) * 255).astype(np.uint8), 'L').save(OUT / 'open.webp', quality=88, method=4)
+for p in ('fine.webp', 'fine4.webp', 'open.webp', 'beds.png'): print(p, (OUT / p).stat().st_size // 1024, 'KB')
 def shade(cx, cz, w, hh, path):
     i0, j0 = int((cx + nx * C / 2) / C - w / 2), int((cz + nz * C / 2) / C - hh / 2); s = z[j0:j0 + hh, i0:i0 + w]; o = dem[j0:j0 + hh, i0:i0 + w]; out = []
     for a, k in ((o, 0), (s, 1)):

@@ -9,7 +9,7 @@ Test builds: every push to the branch `badlands` is served at https://badlands-n
 
 | Path | What it is |
 | --- | --- |
-| `bake/01` to `11` | Make everything in `../badlands/data/`. Each script says at its top what it reads and writes |
+| `bake/01` to `12` | Make everything in `../badlands/data/`. Each script says at its top what it reads and writes |
 | `bake/02_route.py` | Reads Damon's green trail and red mark off his marked copy of the topo sheet. The two pictures are his and are not in the repository; what was read from them is in `data/route.json` |
 | `audio/music.py`, `audio/sounds.py` | The music and every other sound, cut from recordings (see below) |
 | `src/` | The page, joined in the order of the file names by `build.py`. The first lines of each file say what it is for |
@@ -24,8 +24,8 @@ python3 _badlands/build.py                  # always: writes badlands/index.html
 
 The bakes run in the order of their numbers, and only when something in them changes:
 
-- `01` when the elevation tiles change. `03` washes, grass, juniper, rim, horizon. `05` wears the measured ground down to a 2 m grid. Then `04` places and `11` pinnacles, which ask the finished ground.
-- `06` surfaces of the ground, `07` sprigs, `08` animals, `09` stars, `10` finds. These stand alone. `08_beasts.py name --add` puts a new animal behind the ones already baked, `08_beasts.py name --only` makes one anew and leaves the others byte for byte.
+- `01` when the elevation tiles change. `03` washes, grass, juniper, rim, horizon. `05` wears the measured ground down to a 2 m grid. Then `04` places, `11` pinnacles and `12` the patchwork, which ask the finished ground. `12` writes `cover.png` and `marks.png` anew from what `03` left in `data/maps.npz`, so it runs after `03` every time.
+- `06` the ten surfaces of the ground (their colours and the sizes and colours of the stones are measured from Damon's pictures; the pictures are not in the repository), `07` sprigs, `08` animals, `09` stars, `10` finds. These stand alone. `08_beasts.py name --add` puts a new animal behind the ones already baked, `08_beasts.py name --only` makes one anew and leaves the others byte for byte.
 
 They need numpy, scipy, opencv, pillow, pyproj and gcc. `build.py` needs node for a syntax check. Three.js r160 is the copy in `../krampusnacht/`.
 
@@ -36,7 +36,8 @@ Comments in `src/` are `/* */` only: a `//` in the middle of a long line silentl
 - **Area**: 12,288 m by 7,680 m round Sage Creek Basin, the Quinn Table SE sheet and part of the sheet east of it. Heights 2,550 to 3,248 ft.
 - **Source**: public Terrain Tiles (Mapzen, hosted by AWS Open Data), built in the United States from USGS 3DEP elevation at about 10 m. Nothing from Google is in the game.
 - **In the page**: x is east, z is south, in metres from the middle of the grid; y is height above 700 m. `W.ground(x, z)` in `src/10_world.js` and `land()` in its shader hold the same sums, so the feet and the picture agree.
-- **What the map cannot hold** is worn or added by rule: gullies, knife ridges, ledges, wash beds, sod benches, prairie dog mounds, pinnacles on the sharp crests.
+- **What the map cannot hold** is worn or added by rule: gullies, knife ridges, ledges, wash beds, prairie dog mounds, pinnacles on the sharp crests.
+- **The patchwork** (`bake/12_patches.py`): water is run over the ground and cuts the sod into banks, pans, islands and strips; creeks get bends, with a steep bank on the outside of each. `sod.webp` says how far it is to the edge of the sod, `bank.webp` how high the bank stands there, `stony.webp` where the ground is stony. In the high banks lies a bed of cobbles, with a shoulder of loose ones under it (`bankUp`, `bedIn`). The meadow of the lights and the turf round the great hare are left whole.
 - **Climbing**: a jackalope gets up anything. The steeper it is, the slower it goes, down to about half a metre a second on a wall. The green trail is the quick way onto the plateau.
 - Who stands on the ground stands on the ground as it is drawn (`W.drawn` in `30_ground.js`): far off the triangles are wide, and the drawn ground lies up to half a metre off the true one.
 - Near things are reckoned from a middle that moves along with you (`BL.org`, `uOrg`). Kilometres from the middle of the map a chip's numbers are too coarse, and a blade of grass at your nose would tremble.
@@ -46,13 +47,13 @@ Comments in `src/` are `/* */` only: a `//` in the middle of a long line silentl
 - **Light**: sun, moon, 8,400 stars and the Milky Way stand where they stand over that place at that hour of that day. The colour of the sky comes from the air itself. Three kinds of shadow: the land's, the clouds', and that of everything that stands or walks, in four sheets round you.
 - **The year**: four parts of it can be chosen on the front page, K goes on to the next, and with the right grip held (Shift on a keyboard) the clock turns days. Snow lies on what is level enough to hold it.
 - **Animals**: 27 bones each, one way of walking for all four-footed ones, hair grown on the chip in thin skins. What is far off stands still.
-- **What happens** is in `52_life` (herds, towns, coyotes, the lion), `53_birds`, `55_lights` (the encounter), `56_weather`, `57_places` (the camp, the rattlesnake, the gathering in the storm), `58_small` and `59_events` (the rut, a dust devil, the creek when it runs, the ferret, falling stars, northern lights, Christmas Eve, badger and coyote, stones on clay stems after rain). `61_secrets` holds what nobody points out: the foil hat, the ring of mushrooms, and the great hare, which `bake/10_hare.py` treads into the trail map. The bull who is taken along is in `55_lights`.
-- **The field book** (`65_log`): 56 things to come across. It is kept for one visit.
+- **What happens** is in `52_life` (herds, towns, coyotes, the lion), `53_birds`, `55_lights` (the encounter), `56_weather`, `57_places` (the camp, the rattlesnake, the gathering in the storm), `58_small` and `59_events` (the rut, a dust devil, the creek when it runs, the ferret, falling stars, northern lights, Christmas Eve, badger and coyote, stones on clay stems after rain). `61_secrets` holds what nobody points out: the foil hat, the ring of mushrooms, and the great hare, which `bake/10_hare.py` treads into the trail map. The bull who is taken along is in `55_lights`. `54_turkeys` is a flock in the junipers, `49_banks` holds the junipers that hang off undercut banks and the swallows' nests, `41_willows` the thickets along the creeks.
+- **The field book** (`65_log`): 60 things to come across. It is kept for one visit.
 
 ### Speed
 
 - **On a PC with a headset** (`17_eyes.js`, measured on Damon's machine): the page's time and the card's time add up, and once a picture comes late Link gives every second beat only. So both eyes are drawn in one walk, into a picture of their own that gets smaller before one is missed.
-- **In a headset's own browser** the setting `solo` is used (`SOLO` in `10_world.js`, the table in `90_main.js`): about 0.35 million triangles an eye instead of 2, one surface's grain on the ground instead of eight, plainer rock and far trees, two looks into the shadow sheets instead of five, and the chip's own sheets drawn by turns. The rules that draw less when frames are missed (`70_stats.js`, checked by `test/pace.py`) come on top. `?q=solo` shows it anywhere, `?q=mid` gives the older, heavier setting.
+- **In a headset's own browser** the setting `solo` is used (`SOLO` in `10_world.js`, the table in `90_main.js`): about 0.3 to 0.5 million triangles an eye instead of 8 to 16, one surface's grain on the ground (two where two meet) instead of eight, plainer rock and far trees, two looks into the shadow sheets instead of five, and the chip's own sheets drawn by turns. What a square of ground was given is kept while it stays in reach (`choose` in `40_plants`, `rockyStep` in `42_grass`), so walking asks only the ground that is new. The rules that draw less when frames are missed (`70_stats.js`, checked by `test/pace.py`) come on top. `?q=solo` shows it anywhere, `?q=mid` gives the older, heavier setting.
 - The page keeps a small diary of its speed in the browser, one line for each minute in a headset, last four visits (`localStorage`, `bl:diary`). It stays on that machine. The front page shows it, with the recorded minutes, under *My sessions*, in letters large enough to photograph in a headset. Players see that button only once they have recorded a minute; a test address shows it after any visit.
 
 ### Address line

@@ -40,12 +40,14 @@ function brush(seed, cells, n, up) { const R = dice(seed), S = new Shape(), rs =
 const SOFT = { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 /* ---------- how a plant is drawn ---------- */
 const plantIn = `attribute vec4 aI, aU; attribute float aW; uniform vec4 uCut; uniform float uKeep, uSink; uniform vec3 uGust; uniform float uT;
+/* the plainer shape is whole before the fuller one begins to go. Fading both at once left the sky shining through a tree at the change */
+float faded(float d){ return smoothstep(uCut.x, mix(uCut.x, uCut.y, .5), d) * (1. - smoothstep(mix(uCut.z, uCut.w, .5), uCut.w, d)); }
 bool gone(float d){ return fract(aI.w * 91.7) > uKeep || d > uCut.w || d < uCut.x; }
 vec3 turned(vec3 v){ float a = aI.w * 6.2831853, c = cos(a), s = sin(a); return vec3(c * v.x + s * v.z, v.y, c * v.z - s * v.x); }
 vec3 pRel;     /* the same place, reckoned from the middle that goes with you */
 vec3 stood(float d){ vec3 q = turned(position) * aI.z; float g = sin(uT * 1.1 + aI.x * .11 + aI.y * .07) * .5 + .5, f = sin(uT * 5.3 + dot(position, vec3(31., 17., 23.)) + aI.x) * .35; q.xz += uGust.xy * (g + f * .4) * uGust.z * aW * position.y * aI.z * .085; q.y += f * uGust.z * aW * aI.z * .006; vec3 b = vec3(aI.x, groundAt(aI.xy, d) - uSink * aI.z, aI.y); pRel = (b - uOrg) + q; return b + q; }`;
 const leafVert = () => `uniform vec3 uCamP, uSun; uniform float uLogFC; varying vec3 vP, vN; varying vec4 vU; varying float vF, vS, vH;` + GLSL.noise + GLSL.where + GLSL.near() + GLSL.eye + plantIn + GLSL.shade + `
-void main(){ float d = distance(aI.xy, uCamP.xz); if (gone(d)){ gl_Position = vec4(2., 2., 2., 1.); return; } vF = smoothstep(uCut.x, uCut.y, d) * (1. - smoothstep(uCut.z, uCut.w, d)); vP = stood(d); vN = turned(normal); vU = aU; vH = aI.w; vS = hillLit(vP) * veilLit(vP); gl_Position = toRel(pRel); }`;
+void main(){ float d = distance(aI.xy, uCamP.xz); if (gone(d)){ gl_Position = vec4(2., 2., 2., 1.); return; } vF = faded(d); vP = stood(d); vN = turned(normal); vU = aU; vH = aI.w; vS = hillLit(vP) * veilLit(vP); gl_Position = toRel(pRel); }`;
 /* leaves let some light through; with the sun behind them they glow */
 GLSL.leafy = GLSL.glow + `
 vec3 leafOn(vec3 alb, vec3 n, vec3 v, float lit, float open, float thin){ float a = dot(n, uSun), w = max(0., (a + .28) / 1.28), b = pow(max(dot(v, uSun), 0.), 5.) * .85 + max(-a, 0.) * .22; return alb * (uSunCol * lit * (w + b * thin * vec3(1.15, 1.2, .55)) + ambOn(n) * open + glowOn(vP, n) * (.6 + .4 * open)); }`;
@@ -74,16 +76,21 @@ function scatter(o) {
   if (o.cast) for (const k of o.kinds) BL.caster(k.gc, o.cast.vert, o.cast.frag, o.uni, o.cast.ks, o.cast.side);
   Object.assign(o, { at: new V3(1e9, 0, 0), job: null }); plants.sets.push(o); return o;
 }
-/* choose where things stand round a centre. It is the same choice every time for the same ground, and it is made a little each frame */
+/* choose where things stand round a centre. It is the same choice every time for the same ground, so what a square was given is kept as long as it stays in reach, and only the squares that are new are asked.
+   It is made a little each frame */
 function* choose(s, cx, cz) {
   const c = s.cell, R = s.range + (s.redo || 0), i0 = Math.floor((cx - R) / c), i1 = Math.floor((cx + R) / c), j0 = Math.floor((cz - R) / c), j1 = Math.floor((cz + R) / c), K = s.kinds; let done = 0; for (const k of K) k.n = 0;
   if (s.list) { for (const q of s.list) { const x = q[0], z = q[1]; if ((x - cx) * (x - cx) + (z - cz) * (z - cz) < R * R) { const k = K[K.length > 1 ? s.which(q[3], q[2], x, z) : 0]; if (k.n < s.max) { const b = k.back, n = k.n++ * 4; b[n] = x; b[n + 1] = z; b[n + 2] = q[2]; b[n + 3] = q[3]; } } if (++done % 900 === 0) yield; } }
-  else for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-    const x = (i + hash2i(i, j, s.salt)) * c, z = (j + hash2i(i, j, s.salt + 1)) * c, d2 = (x - cx) * (x - cx) + (z - cz) * (z - cz);
-    if (d2 <= R * R) { const h = hash2i(i, j, s.salt + 2), size = s.pick(x, z, h); if (size > 0) { const r = hash2i(i, j, s.salt + 3), k = K[K.length > 1 ? (s.which ? s.which(r, size, x, z) : Math.floor(fract(r * 13.7) * K.length)) : 0]; if (k.n < s.max) { const b = k.back, n = k.n++ * 4; b[n] = x; b[n + 1] = z; b[n + 2] = size; b[n + 3] = r; } } }
-    if (++done % 300 === 0) yield; }
+  else { const N = s.N = s.N || Math.ceil(2 * R / c) + 3, key = s.key = s.key || new Int32Array(N * N).fill(0x7fffffff), val = s.val = s.val || new Float32Array(N * N), far = (R + c) * (R + c);
+    for (let j = j0; j <= j1; j++) { const row = (j - Math.floor(j / N) * N) * N, dz = (j + .5) * c - cz, w2 = far - dz * dz; if (w2 <= 0) continue; const w = Math.sqrt(w2), a0 = Math.max(i0, Math.floor((cx - w) / c)), a1 = Math.min(i1, Math.floor((cx + w) / c)); let q = a0 - Math.floor(a0 / N) * N; if ((done += .5) >= 24) { done = 0; yield; }
+      for (let i = a0; i <= a1; i++, q = q + 1 === N ? 0 : q + 1) { const at = row + q, id = i << 16 ^ j & 65535; let size, x, z;
+        if (key[at] === id) { size = val[at]; if (size === 0) continue; x = (i + hash2i(i, j, s.salt)) * c; z = (j + hash2i(i, j, s.salt + 1)) * c; done += .12; }
+        else { x = (i + hash2i(i, j, s.salt)) * c; z = (j + hash2i(i, j, s.salt + 1)) * c; key[at] = id; size = val[at] = s.pick(x, z, hash2i(i, j, s.salt + 2)) || 0; done += 1; }
+        if (size > 0 && (x - cx) * (x - cx) + (z - cz) * (z - cz) <= R * R) { const r = hash2i(i, j, s.salt + 3), k = K[K.length > 1 ? (s.which ? s.which(r, size, x, z) : Math.floor(fract(r * 13.7) * K.length)) : 0]; if (k.n < s.max) { const b = k.back, n = k.n++ * 4; b[n] = x; b[n + 1] = z; b[n + 2] = size; b[n + 3] = r; } }
+        if (done >= 24) { done = 0; yield; } } } }
   for (const k of K) { k.ac.array.set(k.back.subarray(0, k.n * 4)); fresh(k.ac, k.n * 4); k.gc.instanceCount = k.live = k.n; } s.at.set(cx, 0, cz);
 }
+plants.choose = choose;
 /* the leaf sheet, with halves that keep as much leaf as the whole: or far trees would go bald */
 async function leafTex() { const V = '?v=' + BL.stamp, [c, m] = await Promise.all([pixels('data/leaf.webp' + V), pixels('data/leafmap.webp' + V)]), n = c.width * c.height; let w = c.width, h = c.height, a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const s = .5 + .5 * m.data[i * 4 + 2] / 255; a[i * 4] = c.data[i * 4] * s; a[i * 4 + 1] = c.data[i * 4 + 1] * s; a[i * 4 + 2] = c.data[i * 4 + 2] * s; a[i * 4 + 3] = m.data[i * 4]; }
   const full = q => { let k = 0; for (let i = 3; i < q.length; i += 4) if (q[i] > 107) k++; return k / (q.length / 4); }, want = full(a), mips = [{ data: a, width: w, height: h }]; let g = a;
@@ -102,7 +109,7 @@ function farTrees(geos) {
 const farIn = `attribute vec4 aI; uniform vec4 uCut; uniform float uKeep; varying vec2 vQ; varying float vF, vS, vH, vA; varying vec3 vP; uniform vec3 uCamP; uniform float uKinds;
 vec3 billboard(vec2 to, float d){ float a = atan(to.x, to.y), r = aI.w * 6.2831853, f = floor((a - r) / .78539816 + .5); vec2 g = normalize(to), s = vec2(g.y, -g.x); float k = floor(fract(aI.w * 13.7) * uKinds); vQ = vec2((position.x / 1.24 + .5 + mod(f, 8.)) / 8., ((position.y + .06) / 1.24 + k) / 8.); return vec3(aI.x, groundAt(aI.xy, d) - .02 * aI.z, aI.y) + vec3(s.x * position.x, position.y, s.y * position.x) * aI.z; }`;
 const farVert = () => 'uniform float uLogFC;' + GLSL.noise + GLSL.where + GLSL.near() + GLSL.eye + farIn + `uniform vec3 uSun;` + GLSL.shade + `
-void main(){ vec2 to = uCamP.xz - aI.xy; float d = length(to); vF = smoothstep(uCut.x, uCut.y, d) * (1. - smoothstep(uCut.z, uCut.w, d)); if (vF <= 0. || fract(aI.w * 91.7) > uKeep){ gl_Position = vec4(2., 2., 2., 1.); return; } vP = billboard(to, d); vA = aI.w * 6.2831853; vH = aI.w; vS = hillLit(vP) * veilLit(vP); gl_Position = toScreen(vP); }`;
+void main(){ vec2 to = uCamP.xz - aI.xy; float d = length(to); vF = smoothstep(uCut.x, mix(uCut.x, uCut.y, .5), d) * (1. - smoothstep(uCut.z, uCut.w, d)); if (vF <= 0. || fract(aI.w * 91.7) > uKeep){ gl_Position = vec4(2., 2., 2., 1.); return; } vP = billboard(to, d); vA = aI.w * 6.2831853; vH = aI.w; vS = hillLit(vP) * veilLit(vP); gl_Position = toScreen(vP); }`;
 const farFrag = () => SOLO ? `precision highp float; varying vec2 vQ; varying float vF, vS, vH, vA; varying vec3 vP; uniform sampler2D tFarTree, tFarTreeN; uniform vec3 uTint; uniform float uSnow;` + GLSL.noise + GLSL.air() + GLSL.leafy + `
 void main(){ vec4 t = texture2D(tFarTree, vQ, -1.1); float a = clamp((t.a - .46) / max(fwidth(t.a), .06) + .5, 0., 1.) * vF; if (a < .04) discard; t.rgb = clamp((t.rgb - (1. - t.a) * vec3(.1725, .2039, .1255)) / max(t.a, .25), 0., 1.); vec4 q = texture2D(tFarTreeN, vQ, -1.1); q = clamp((q - (1. - t.a) * vec4(.502, .753, .502, 0.)) / max(t.a, .25), 0., 1.); vec3 m = q.rgb * 2. - 1.; float c = cos(vA), s = sin(vA); vec3 n = normalize(vec3(c * m.x + s * m.z, m.y, c * m.z - s * m.x)); vec3 alb = t.rgb * t.rgb * (t.rgb * .3 + .7) * mix(vec3(1.), uTint, fract(vH * 7.3)) * (.84 + .32 * fract(vH * 3.7)); alb = mix(alb, vec3(.78, .815, .87), uSnow * smoothstep(.20, .72, n.y + (t.g - .3) * .8) * .9); gl_FragColor = vec4(leave(leafOn(alb, n, normalize(vP - uCamP), vS * mix(.55, 1., q.a), q.a * .95, .5), vP), a); }` : `precision highp float; varying vec2 vQ; varying float vF, vS, vH, vA; varying vec3 vP; uniform sampler2D tFarTree, tFarTreeN; uniform vec3 uTint; uniform float uSnow;` + GLSL.noise + GLSL.air() + GLSL.leafy + `
 void main(){ /* the smaller sheets have some of the empty ground colour in them, which would draw a dark line round every tree */
@@ -128,6 +135,6 @@ BL.nearest = (salt, R = 1500) => { const s = plants.sets.find(s => s.salt === sa
 BL.steps.push((dt, all) => { const t0 = performance.now(), whole = all || BL.anew;
   /* a third of a millisecond a picture for choosing, the near things first and the far trees last */
   for (const s of plants.sets) if (!s.job && Math.hypot(eyeP.x - s.at.x, eyeP.z - s.at.z) > s.redo * .9) s.job = choose(s, eyeP.x, eyeP.z);
-  for (const far of [false, true]) for (const s of plants.sets) { if (!s.job || (s.kind === 'far') !== far) continue; let r; do r = s.job.next(); while (!r.done && (whole || performance.now() - t0 < .33)); if (r.done) { s.job = null; s.due = true; } }
+  for (const far of [false, true]) for (const s of plants.sets) { if (!s.job || (s.kind === 'far') !== far || !(whole || performance.now() - t0 < .33)) continue; let r; do r = s.job.next(); while (!r.done && (whole || performance.now() - t0 < .33)); if (r.done) { s.job = null; s.due = true; } }
   for (const s of plants.sets) if (s.cull && (view.anew || s.due)) { s.due = false; for (const k of s.kinds) { const A = k.all, B = k.arr, n = k.live || 0, lo = s.owned.uCut.value.x - 6, hi = s.owned.uCut.value.w + 6; let m = 0; for (let i = 0; i < n; i++) { const a = i * 4, x = A[a], z = A[a + 1], d = Math.hypot(x - eyeP.x, z - eyeP.z); if (d < lo || d > hi || !seen(x, z, A[a + 2] * s.cull)) continue; const b = m++ * 4; B[b] = x; B[b + 1] = z; B[b + 2] = A[a + 2]; B[b + 3] = A[a + 3]; } fresh(k.at, m * 4); k.g.instanceCount = m; } }
   { const g = U.uGust.value, t = BL.now; g.z = (.35 + .75 * vnoise(t * .11, 2.2) + .5 * vnoise(t * .37, 7.7)) * (1 + 2.2 * sky.storm); } });
