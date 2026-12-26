@@ -12,39 +12,27 @@ function grid(items, xy) {
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const a = g.get(key(i, j)); if (a) out.push(...a); } return out; };
 }
 const mid = p => { let x = 0, y = 0; for (const q of p) { x += q[0]; y += q[1]; } return [x / p.length, y / p.length]; };
-function crosses(a, b, p) {                       /* does the line a-b run through outline p? */
-  for (let i = 0; i < p.length; i++) {
-    const c = p[i], d = p[(i + 1) % p.length];
-    const s = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), t = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
-    const u = (d[0] - c[0]) * (a[1] - c[1]) - (d[1] - c[1]) * (a[0] - c[0]), v = (d[0] - c[0]) * (b[1] - c[1]) - (d[1] - c[1]) * (b[0] - c[0]);
-    if (s * t < 0 && u * v < 0) return true;
-  }
-  return false;
-}
-
-/* For every house, the photo that shows its front best. A photo counts when it stands 5 to 40 m away,
-   looks toward the wall, sees it at a fair angle and has no other house in between. */
+/* For every house, the photos that show it best. From each photo a ray goes out every half degree: the first wall it meets is the one that is seen, whatever stands behind is hidden.
+   A house counts as shown when at least `wide` degrees of it are seen in the picture, up to `far` meters away. For each house: { photo, side, wide, d, score, more: the next best ones }.
+   Other houses hide a house here; trees do not, they are not on any map: whether a tree stands in front, eye.js finds out in the photo itself. */
+const RAYS = 720, STEP = 360 / RAYS;
 export function look(houses, photos, o = {}) {
-  const near = o.near ?? 5, far = o.far ?? 40, half = o.half ?? 34, minQ = o.minQ ?? 0.3, now = o.now ?? Date.now(), old = o.years ?? 12;
-  const c = houses.map(h => mid(h.p)), around = grid(houses, h => mid(h.p)), bestOf = houses.map(() => null);
+  const near = o.near ?? 4, far = o.far ?? 75, half = o.half ?? 38, minQ = o.minQ ?? 0.2, now = o.now ?? Date.now(), old = o.years ?? 12, wide = o.wide ?? 4, keep = o.keep ?? 3;
+  const around = grid(houses, h => mid(h.p)), bestOf = houses.map(() => []), D = new Float32Array(RAYS), own = new Int32Array(RAYS), sd = new Int16Array(RAYS), seen = new Map();
   for (const f of photos) {
     if ((f.q ?? 0.6) < minQ || (now - f.t) / 31557600000 > old) continue;
-    const cand = around(f.x, f.y, far + 15);
-    for (const n of cand) {
-      const p = houses[n].p; let top = 0, side = -1;
-      for (let i = 0; i < p.length; i++) {
-        const a = p[i], b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 3) continue;
-        const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], dx = m[0] - f.x, dy = m[1] - f.y, d = Math.hypot(dx, dy); if (d < near || d > far) continue;
-        const face = -((b[1] - a[1]) * dx - (b[0] - a[0]) * dy) / (L * d); if (face < 0.26) continue;        /* edge-on or from behind */
-        if (!f.pano) { let g = Math.abs(((Math.atan2(dx, dy) * 180 / Math.PI - f.h) % 360 + 540) % 360 - 180); if (g > half) continue; }
-        const s = (f.q ?? 0.6) * face * Math.min(1, 14 / d) * L; if (s <= top) continue;
-        if (cand.some(k => k !== n && Math.hypot(c[k][0] - f.x, c[k][1] - f.y) < d + 25 && crosses([f.x, f.y], [m[0] - dx / d * 0.3, m[1] - dy / d * 0.3], houses[k].p))) continue;
-        top = s; side = i;
-      }
-      if (side >= 0 && (!bestOf[n] || top > bestOf[n].score)) bestOf[n] = { photo: f.id, side, score: top };
-    }
+    const cand = around(f.x, f.y, far + 25); if (!cand.length) continue; D.fill(1e9); own.fill(-1);
+    for (const n of cand) { const p = houses[n].p, m = p.length;
+      for (let i = 0; i < m; i++) {
+        const a = p[i], b = p[(i + 1) % m], ax = a[0] - f.x, ay = a[1] - f.y, bx = b[0] - f.x, by = b[1] - f.y, ex = bx - ax, ey = by - ay, cr = ax * by - ay * bx;
+        if (cr >= 0) continue;                    /* seen from inside or from behind: the outlines run counterclockwise */
+        let A = Math.atan2(ax, ay) * 180 / Math.PI, B = Math.atan2(bx, by) * 180 / Math.PI; if (B < A) B += 360; if (B - A > 180) continue;
+        for (let k = Math.ceil(A / STEP); k <= B / STEP; k++) { const g = ((k % RAYS) + RAYS) % RAYS, t = k * STEP * Math.PI / 180, dx = Math.sin(t), dy = Math.cos(t), den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue; const r = (ax * ey - ay * ex) / den; if (r > 0.5 && r < D[g]) { D[g] = r; own[g] = n; sd[g] = i; } }
+      } }
+    seen.clear(); for (let g = 0; g < RAYS; g++) { const n = own[g]; if (n < 0 || D[g] < near || D[g] > far) continue; if (!f.pano) { const w = Math.abs(((g * STEP - f.h) % 360 + 540) % 360 - 180); if (w > half) continue; } let e = seen.get(n); if (!e) seen.set(n, e = { k: 0, d: 0, s: new Map() }); e.k++; e.d += D[g]; e.s.set(sd[g], (e.s.get(sd[g]) || 0) + 1); }
+    for (const [n, e] of seen) { const deg = e.k * STEP; if (deg < wide) continue; let side = 0, top = 0; for (const [i, k] of e.s) if (k > top) { top = k; side = i; } const d = e.d / e.k, score = (f.q ?? 0.6) * Math.min(deg, 40) * Math.min(1, 25 / d) * (1 - Math.min(0.3, (now - f.t) / 31557600000 * 0.02)); const L = bestOf[n]; if (L.length < keep || score > L[L.length - 1].score) { L.push({ photo: f.id, side, wide: deg, d, score }); L.sort((a, b) => b.score - a.score); if (L.length > keep) L.pop(); } }
   }
-  return bestOf;
+  return bestOf.map(L => L.length ? Object.assign({}, L[0], { more: L.slice(1) }) : null);
 }
 
 /* Slide a square over the zip code. Many known houses is good, few gaps is better. ok(x, y) can rule out a middle. */

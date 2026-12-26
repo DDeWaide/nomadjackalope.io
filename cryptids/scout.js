@@ -14,39 +14,27 @@ function grid(items, xy) {
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const a = g.get(key(i, j)); if (a) out.push(...a); } return out; };
 }
 const mid = p => { let x = 0, y = 0; for (const q of p) { x += q[0]; y += q[1]; } return [x / p.length, y / p.length]; };
-function crosses(a, b, p) {                       /* does the line a-b run through outline p? */
-  for (let i = 0; i < p.length; i++) {
-    const c = p[i], d = p[(i + 1) % p.length];
-    const s = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), t = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
-    const u = (d[0] - c[0]) * (a[1] - c[1]) - (d[1] - c[1]) * (a[0] - c[0]), v = (d[0] - c[0]) * (b[1] - c[1]) - (d[1] - c[1]) * (b[0] - c[0]);
-    if (s * t < 0 && u * v < 0) return true;
-  }
-  return false;
-}
-
-/* For every house, the photo that shows its front best. A photo counts when it stands 5 to 40 m away,
-   looks toward the wall, sees it at a fair angle and has no other house in between. */
+/* For every house, the photos that show it best. From each photo a ray goes out every half degree: the first wall it meets is the one that is seen, whatever stands behind is hidden.
+   A house counts as shown when at least `wide` degrees of it are seen in the picture, up to `far` meters away. For each house: { photo, side, wide, d, score, more: the next best ones }.
+   Other houses hide a house here; trees do not, they are not on any map: whether a tree stands in front, eye.js finds out in the photo itself. */
+const RAYS = 720, STEP = 360 / RAYS;
 function look(houses, photos, o = {}) {
-  const near = o.near ?? 5, far = o.far ?? 40, half = o.half ?? 34, minQ = o.minQ ?? 0.3, now = o.now ?? Date.now(), old = o.years ?? 12;
-  const c = houses.map(h => mid(h.p)), around = grid(houses, h => mid(h.p)), bestOf = houses.map(() => null);
+  const near = o.near ?? 4, far = o.far ?? 75, half = o.half ?? 38, minQ = o.minQ ?? 0.2, now = o.now ?? Date.now(), old = o.years ?? 12, wide = o.wide ?? 4, keep = o.keep ?? 3;
+  const around = grid(houses, h => mid(h.p)), bestOf = houses.map(() => []), D = new Float32Array(RAYS), own = new Int32Array(RAYS), sd = new Int16Array(RAYS), seen = new Map();
   for (const f of photos) {
     if ((f.q ?? 0.6) < minQ || (now - f.t) / 31557600000 > old) continue;
-    const cand = around(f.x, f.y, far + 15);
-    for (const n of cand) {
-      const p = houses[n].p; let top = 0, side = -1;
-      for (let i = 0; i < p.length; i++) {
-        const a = p[i], b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 3) continue;
-        const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], dx = m[0] - f.x, dy = m[1] - f.y, d = Math.hypot(dx, dy); if (d < near || d > far) continue;
-        const face = -((b[1] - a[1]) * dx - (b[0] - a[0]) * dy) / (L * d); if (face < 0.26) continue;        /* edge-on or from behind */
-        if (!f.pano) { let g = Math.abs(((Math.atan2(dx, dy) * 180 / Math.PI - f.h) % 360 + 540) % 360 - 180); if (g > half) continue; }
-        const s = (f.q ?? 0.6) * face * Math.min(1, 14 / d) * L; if (s <= top) continue;
-        if (cand.some(k => k !== n && Math.hypot(c[k][0] - f.x, c[k][1] - f.y) < d + 25 && crosses([f.x, f.y], [m[0] - dx / d * 0.3, m[1] - dy / d * 0.3], houses[k].p))) continue;
-        top = s; side = i;
-      }
-      if (side >= 0 && (!bestOf[n] || top > bestOf[n].score)) bestOf[n] = { photo: f.id, side, score: top };
-    }
+    const cand = around(f.x, f.y, far + 25); if (!cand.length) continue; D.fill(1e9); own.fill(-1);
+    for (const n of cand) { const p = houses[n].p, m = p.length;
+      for (let i = 0; i < m; i++) {
+        const a = p[i], b = p[(i + 1) % m], ax = a[0] - f.x, ay = a[1] - f.y, bx = b[0] - f.x, by = b[1] - f.y, ex = bx - ax, ey = by - ay, cr = ax * by - ay * bx;
+        if (cr >= 0) continue;                    /* seen from inside or from behind: the outlines run counterclockwise */
+        let A = Math.atan2(ax, ay) * 180 / Math.PI, B = Math.atan2(bx, by) * 180 / Math.PI; if (B < A) B += 360; if (B - A > 180) continue;
+        for (let k = Math.ceil(A / STEP); k <= B / STEP; k++) { const g = ((k % RAYS) + RAYS) % RAYS, t = k * STEP * Math.PI / 180, dx = Math.sin(t), dy = Math.cos(t), den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue; const r = (ax * ey - ay * ex) / den; if (r > 0.5 && r < D[g]) { D[g] = r; own[g] = n; sd[g] = i; } }
+      } }
+    seen.clear(); for (let g = 0; g < RAYS; g++) { const n = own[g]; if (n < 0 || D[g] < near || D[g] > far) continue; if (!f.pano) { const w = Math.abs(((g * STEP - f.h) % 360 + 540) % 360 - 180); if (w > half) continue; } let e = seen.get(n); if (!e) seen.set(n, e = { k: 0, d: 0, s: new Map() }); e.k++; e.d += D[g]; e.s.set(sd[g], (e.s.get(sd[g]) || 0) + 1); }
+    for (const [n, e] of seen) { const deg = e.k * STEP; if (deg < wide) continue; let side = 0, top = 0; for (const [i, k] of e.s) if (k > top) { top = k; side = i; } const d = e.d / e.k, score = (f.q ?? 0.6) * Math.min(deg, 40) * Math.min(1, 25 / d) * (1 - Math.min(0.3, (now - f.t) / 31557600000 * 0.02)); const L = bestOf[n]; if (L.length < keep || score > L[L.length - 1].score) { L.push({ photo: f.id, side, wide: deg, d, score }); L.sort((a, b) => b.score - a.score); if (L.length > keep) L.pop(); } }
   }
-  return bestOf;
+  return bestOf.map(L => L.length ? Object.assign({}, L[0], { more: L.slice(1) }) : null);
 }
 
 /* Slide a square over the zip code. Many known houses is good, few gaps is better. ok(x, y) can rule out a middle. */
@@ -74,13 +62,63 @@ function tiles(south, west, north, east, z = 14) {
   return out;
 }
 
+/* What does a street photo show at the spot where a house stands? The photo's card says where the camera was, how it was turned and what lens it had, so every corner of a house on the map has its place in the picture.
+   There the pixels are sorted: sky, leaves, darkness, or something built. How much of the front is built is how much of the house can be seen; the color most of its wall has is the color of the house.
+   A picture is { w, h, d } with d as from getImageData. Meters: x east, y north, z up, with the camera at z = 0 and the street about 2 m below it. */
+
+/* card: as the photo library sends it. raw: trust the position of the GPS, not the one the library worked out later (which of the two fits the road better is decided for each drive) */
+function eye(card, xy, raw = true) {
+  const g = (raw && card.geometry || card.computed_geometry || card.geometry).coordinates, [x0, y0] = xy(g[1], g[0]), W = card.width || 4, H = card.height || 3, S = Math.max(W, H), c = card.camera_parameters || [], pano = !!card.is_pano || /spher|equi/.test(card.camera_type || ''), f = c[0] || .6, k1 = c[1] || 0, k2 = c[2] || 0; let R = card.computed_rotation;
+  if (R && R.length === 3) { const t = Math.hypot(R[0], R[1], R[2]) || 1e-9, x = R[0] / t, y = R[1] / t, z = R[2] / t, a = Math.cos(t), s = Math.sin(t), q = 1 - a; R = [[q * x * x + a, q * x * y - s * z, q * x * z + s * y], [q * x * y + s * z, q * y * y + a, q * y * z - s * x], [q * x * z - s * y, q * y * z + s * x, q * z * z + a]]; }
+  else { const a = (card.computed_compass_angle ?? card.compass_angle ?? 0) * Math.PI / 180; R = [[Math.cos(a), -Math.sin(a), 0], [0, 0, -1], [Math.sin(a), Math.cos(a), 0]]; }
+  const see = (x, y, z) => { const a = x - x0, b = y - y0, X = R[0][0] * a + R[0][1] * b + R[0][2] * z, Y = R[1][0] * a + R[1][1] * b + R[1][2] * z, Z = R[2][0] * a + R[2][1] * b + R[2][2] * z; if (pano) return [.5 + Math.atan2(X, Z) / (2 * Math.PI), .5 + Math.atan2(Y, Math.hypot(X, Z)) / Math.PI, Math.hypot(X, Y, Z)]; if (Z < .5) return null; const u = X / Z, v = Y / Z, r = u * u + v * v; if (r > 5) return null; const d = 1 + r * (k1 + k2 * r); if (1 + 3 * r * k1 + 5 * r * r * k2 <= 0) return null; return [.5 + f * u * d * S / W, .5 + f * v * d * S / H, Z]; };
+  return { x: x0, y: y0, pano, see };
+}
+
+/* the sky comes down from the upper edge: for each column the first row that is not sky any more. A white house below its roof is not sky, however white it is */
+function skyline(im) {
+  if (im.sky) return im.sky; const { w, h, d } = im, S = im.sky = new Int16Array(w), gap = Math.max(1, Math.round(h / 90));
+  for (let x = 0; x < w; x++) { let y = 0, miss = 0, last = 0; for (; y < h; y++) { const o = (y * w + x) * 4, r = d[o], g = d[o + 1], b = d[o + 2], l = (r + g + b) / 765; if (l > .4 && b >= r - 6 && 2 * g - r - b < 14 && (l > .62 || b > r + 8)) { miss = 0; last = y + 1; } else if (++miss > gap) break; } S[x] = last; }
+  return S;
+}
+
+/* one pixel: 0 built, 1 sky, 2 leaves and grass, 3 too dark to tell */
+const kind = (im, S, x, y) => { if (y < S[x]) return 1; const o = (y * im.w + x) * 4, r = im.d[o], g = im.d[o + 1], b = im.d[o + 2], s = r + g + b + 1, e = (2 * g - r - b) / s, l = s / 766; if (l < .12) return 3; /* leaves are a strong green; a pale green can be paint */ if (e > (l > .48 ? .095 : .045) && g > r * .97) return 2; if (e > .02 && l < .32) return 2; return 0; };
+const rough = (im, x, y) => { const { w, h, d } = im, L = (a, b) => { const o = (Math.max(0, Math.min(h - 1, b)) * w + Math.max(0, Math.min(w - 1, a))) * 4; return d[o] + d[o + 1] + d[o + 2]; }; return (Math.abs(L(x - 1, y) - L(x + 1, y)) + Math.abs(L(x, y - 1) - L(x, y + 1))) / 765; };
+
+/* does the outline p stand between (x, y) and (a, b)? */
+const between = (p, x, y, a, b) => { for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const c = p[j], d = p[i], s = (a - x) * (c[1] - y) - (b - y) * (c[0] - x), t = (a - x) * (d[1] - y) - (b - y) * (d[0] - x); if (s * t >= 0) continue; const u = (d[0] - c[0]) * (y - c[1]) - (d[1] - c[1]) * (x - c[0]), v = (d[0] - c[0]) * (b - c[1]) - (d[1] - c[1]) * (a - c[0]); if (u * v < 0) return true; } return false; };
+
+/* w: { p: outline in meters }, o.others: the outlines that could stand in front of it. Gives how much of the walls that face the camera can be seen (0 to 1), how wide that is in the picture (0 to 1), and the color of the wall */
+function front(im, e, w, o = {}) {
+  const TOP = o.top ?? 9, S = skyline(im), n = w.p.length, base = -(o.up ?? 2), wall = []; let cols = 0, ok = 0, u0 = 1e9, u1 = -1e9, uu = null, out = 0;
+  for (let k = 0; k < n; k++) { const p = w.p[k], q = w.p[(k + 1) % n], nx = q[1] - p[1], ny = p[0] - q[0], L = Math.hypot(nx, ny); if (L < 1.5) continue; const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, D = Math.hypot(e.x - mx, e.y - my); if (((e.x - mx) * nx + (e.y - my) * ny) / (L * D) < .12) continue; const N = Math.max(2, Math.ceil(L / .3)); let last = -99;
+    for (let i = 0; i <= N; i++) { const x = p[0] + (q[0] - p[0]) * i / N, y = p[1] + (q[1] - p[1]) * i / N, a = e.see(x, y, base), t = e.see(x, y, base + TOP); if (!a || !t) continue; if (e.pano) { if (uu === null) uu = a[0]; for (const v of [a, t]) { while (v[0] - uu > .5) v[0]--; while (v[0] - uu < -.5) v[0]++; } } const X = a[0] * im.w; if (Math.abs(X - last) < .95) continue; last = X; cols++; if (!e.pano && (a[0] < .004 || a[0] > .996)) { out++; continue; } if (o.others && o.others.some(q => q !== w.p && between(q, e.x, e.y, x + (e.x - x) * .01, y + (e.y - y) * .01))) continue; u0 = Math.min(u0, a[0]); u1 = Math.max(u1, a[0]);
+      const m = Math.max(5, Math.round(Math.abs(t[1] - a[1]) * im.h)), one = TOP / m; let run = 0, skip = 0, from = 0, best = 0, b0 = 0, b1 = 0;
+      for (let s = 0; s <= m; s++) { const f = s / m, Y = Math.round((a[1] + (t[1] - a[1]) * f) * im.h); let XX = Math.round((a[0] + (t[0] - a[0]) * f) * im.w); if (e.pano) XX = ((XX % im.w) + im.w) % im.w; if (XX < 0 || Y < 0 || XX >= im.w || Y >= im.h || f * TOP < .4) continue; const c = kind(im, S, XX, Y); if (c === 0) { if (!run) from = s; run += rough(im, XX, Y) < .16 ? 1 : .55; skip = 0; if (run > best) { best = run; b0 = from; b1 = s; } } else if (c === 3) { if (run && ++skip > m * .06 + 1) run = 0; } else if (run && ++skip > m * .02 + 1) run = 0; }
+      if (best * one < 1.9) continue; ok++;
+      /* the wall is the lower part of what was found; above it comes the roof */
+      const hi = Math.min(b1, b0 + Math.max(2, Math.round(2.7 / one))); for (let s = b0 + (hi - b0 > 4 ? 1 : 0); s <= hi; s++) { const f = s / m, Y = Math.round((a[1] + (t[1] - a[1]) * f) * im.h); let XX = Math.round((a[0] + (t[0] - a[0]) * f) * im.w); if (e.pano) XX = ((XX % im.w) + im.w) % im.w; if (XX < 0 || Y < 0 || XX >= im.w || Y >= im.h || kind(im, S, XX, Y) !== 0) continue; const z = (Y * im.w + XX) * 4; wall.push(im.d[z], im.d[z + 1], im.d[z + 2], rough(im, XX, Y) < .1 ? 1 : .3); }
+    } }
+  const r = { seen: cols ? ok / cols : 0, wide: u1 > u0 ? u1 - u0 : 0, u0, u1, cols, out }; if (wall.length >= 24 * 4 / 4) r.color = paint(wall); return r;
+}
+
+/* the color that most of the wall has: the fullest corner of the color space, and the middle of what lies in it. Windows, doors and trim are fewer */
+function paint(a) {
+  const B = 20, H = new Map(), n = a.length / 4; for (let i = 0; i < a.length; i += 4) { const k = [a[i], a[i + 1], a[i + 2]].map(v => Math.floor(v / B)); for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) { const q = (k[0] + x) * 10000 + (k[1] + y) * 100 + k[2] + z; H.set(q, (H.get(q) || 0) + a[i + 3] * (x || y || z ? .5 : 1)); } }
+  let top = 0, at = 0; for (const [k, v] of H) { const l = Math.floor(k / 10000) + Math.floor(k / 100) % 100 + k % 100, t = v * (l < 9 ? .5 : 1); if (t > top) { top = t; at = k; } } const c = [Math.floor(at / 10000), Math.floor(at / 100) % 100, at % 100].map(v => (v + .5) * B), s = [0, 0, 0]; let m = 0;
+  for (let i = 0; i < a.length; i += 4) { if (Math.max(Math.abs(a[i] - c[0]), Math.abs(a[i + 1] - c[1]), Math.abs(a[i + 2] - c[2])) > B * 1.5) continue; const w = a[i + 3]; s[0] += a[i] * w; s[1] += a[i + 1] * w; s[2] += a[i + 2] * w; m += w; }
+  return m ? { rgb: s.map(v => Math.round(v / m)), sure: +(m / n).toFixed(2), n } : null;
+}
+
 /* Runs beside the page as a Web Worker, so that the museum never stutters while it reads.
    A zip code goes in. Out comes the square of 300 m in which the most houses have a street photo of their front:
    1. the outline of the zip code (U.S. Census)
    2. which streets were photographed at all (Mapillary's coarse tiles: lines)
    3. where the houses stand (OpenStreetMap) and which of them lie at such a street: a handful of squares worth a closer look
-   4. in those squares every photo and every wall: which photo sees which front? The square with the most wins.
-   build.py puts finder.js in front of this file and writes both as cryptids/scout.js. */
+   4. in those squares every photo and every wall: from where could which front be seen?
+   5. in the best of them the photos themselves: is there a house at that spot in the picture, or a tree? And what color is it? The square with the most houses that can really be seen wins.
+   build.py puts finder.js and eye.js in front of this file and writes them all as cryptids/scout.js. */
 
 const LAT = 111320, YEAR = 31557600000;
 const plane = (lat0, lon0) => { const k = LAT * Math.cos(lat0 * Math.PI / 180); return { xy: (lat, lon) => [(lon - lon0) * k, (lat - lat0) * LAT], ll: (x, y) => [lat0 + y / LAT, lon0 + x / k], box: (x, y, r) => [lat0 + (y - r) / LAT, lon0 + (x - r) / k, lat0 + (y + r) / LAT, lon0 + (x + r) / k] }; };
@@ -117,7 +155,8 @@ function read(buf, layer, each) {
 const at_ = (z, X, Y, E) => (x, y) => [Math.atan(Math.sinh(Math.PI * (1 - 2 * (Y + y / E) / 2 ** z))) * 180 / Math.PI, (X + x / E) / 2 ** z * 360 - 180];
 
 /* job: { zip, name, at: { lat, lon } where to start, mid: { lat, lon } the middle of the zip code, others: [[lat, lon] ...] the middles of the zip codes around it, now }
-   net: how to ask. tile(z, x, y) -> ArrayBuffer or null; shape(zip) -> rings of [lon, lat] or null; centers(box) -> [[lat, lon] ...]; walls(boxes) -> [{ id, p: [[lat, lon] ...] }]; towns(box) -> [{ lat, lon, name, place }] */
+   net: how to ask. tile(z, x, y) -> ArrayBuffer or null; shape(zip) -> rings of [lon, lat] or null; centers(box) -> [[lat, lon] ...]; walls(boxes) -> [{ id, p: [[lat, lon] ...], road, name }] houses and roads; towns(box) -> [{ lat, lon, name, place }];
+   cards([id ...]) -> the photos' cards; pixels(card) -> { w, h, d } a small copy of the photo */
 async function scout(job, net, say = () => { }) {
   const now = job.now ?? Date.now(), SIZE = 300, WIDE = 11000, old = 12, t0 = Date.now(), did = { tiles: 0, bytes: 0 };
   const many = async (list, n, f) => { const out = []; let k = 0; await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (k < list.length) { const j = k++; out[j] = await f(list[j]); } })); return out; };
@@ -141,8 +180,8 @@ async function scout(job, net, say = () => { }) {
   /* 3. the houses, and which of them lie at such a street */
   say('houses'); const A = P.ll(bx0 - 60, by0 - 60), B = P.ll(bx1 + 60, by1 + 60), C = (await net.centers([A[0], A[1], B[0], B[1]])).map(q => P.xy(q[0], q[1])).filter(q => inside(q[0], q[1]));
   const near = C.map(([x, y]) => { for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (seen.has(key(x + i * CL, y + j * CL))) return 1; return 0; }), H = C.map(q => ({ p: [q] }));
-  let S = []; for (const [min, share] of [[30, .7], [24, .5], [16, .35], [8, .2], [3, 0]]) { S = S.concat(spots(H, near, { size: SIZE, step: 25, min, share, top: 5 }).filter(s => S.every(t => Math.max(Math.abs(t.x - s.x), Math.abs(t.y - s.y)) >= SIZE))); if (S.length >= 4) break; }
-  S = S.slice(0, 5); Object.assign(did, { km: Math.round(km), all: C.length, near: near.reduce((a, b) => a + b, 0), looked: S.length });
+  let S = []; for (const [min, share] of [[30, .7], [24, .5], [16, .35], [8, .2], [3, 0]]) { S = S.concat(spots(H, near, { size: SIZE, step: 25, min, share, top: 8 }).filter(s => S.every(t => Math.max(Math.abs(t.x - s.x), Math.abs(t.y - s.y)) >= SIZE))); if (S.length >= 5) break; }
+  S = S.slice(0, 8); Object.assign(did, { km: Math.round(km), all: C.length, near: near.reduce((a, b) => a + b, 0), looked: S.length });
   if (!S.length) return { zip: job.zip, none: 'houses', did, roads: [] };
 
   /* 4. every photo and every wall there */
@@ -151,19 +190,34 @@ async function scout(job, net, say = () => { }) {
   const best = new Map(); raw.forEach(([[zz, X, Y], buf]) => { if (!buf) return; read(buf, 'image', (p, lines, E) => { const [x, y] = P.xy(...at_(zz, X, Y, E)(lines[0][0], lines[0][1])); if (!S.some(s => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) < SIZE / 2 + RIM + 45)) return; const f = { id: String(p.id), x, y, h: +p.compass_angle || 0, pano: !!p.is_pano, q: typeof p.quality_score === 'number' ? p.quality_score : .6, t: +p.captured_at || now };
     /* where cars passed a hundred times, one photo every few meters and in every direction is enough */
     const k = Math.floor(x / 4) + ',' + Math.floor(y / 4) + ',' + (f.pano ? 9 : Math.floor(f.h / 45)), g = best.get(k), v = f.q - (now - f.t) / YEAR * .04; if (!g || v > g.v) best.set(k, Object.assign(f, { v })); }); });
-  const F = [...best.values()], W = walls.map(w => { let p = w.p.map(q => P.xy(q[0], q[1])); if (p.length > 3 && Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) < .01) p.pop(); let a = 0; p.forEach((q, i) => { const r = p[(i + 1) % p.length]; a += q[0] * r[1] - r[0] * q[1]; }); if (a < 0) p.reverse(); return { id: w.id, p, a: Math.abs(a) / 2 }; }).filter(w => w.p.length > 2 && w.a > 12);
-  const L = look(W, F, { now, years: old }); let top = null;
-  for (const s of S) { const R = SIZE / 2 + RIM, idx = W.map((w, i) => i).filter(i => { const q = W[i].p; let x = 0, y = 0; for (const c of q) { x += c[0]; y += c[1]; } x /= q.length; y /= q.length; W[i].c = [x, y]; return Math.abs(x - s.x) < R + 5 && Math.abs(y - s.y) < R + 5; }), hs = idx.map(i => W[i]), kn = idx.map(i => L[i]);
-    for (const [min, share] of [[30, .5], [12, .3], [3, 0]]) { const r = spots(hs, kn, { size: SIZE, step: 10, min, share, top: 1, ok: (x, y) => Math.abs(x - s.x) <= RIM + 1 && Math.abs(y - s.y) <= RIM + 1 })[0]; if (r) { if (!top || r.score > top.score) top = r; break; } } }
-  Object.assign(did, { photos: F.length, walls: W.length, ms: Date.now() - t0 });
-  if (!top) return { zip: job.zip, none: 'houses', did, roads: [] };
-  const mine = W.map((w, i) => i).filter(i => Math.abs(W[i].c[0] - top.x) <= SIZE / 2 && Math.abs(W[i].c[1] - top.y) <= SIZE / 2), used = new Map(F.map(f => [f.id, f])), shots = mine.filter(i => L[i]).map(i => used.get(L[i].photo)), when = shots.map(f => f.t).sort((a, b) => a - b), [lat, lon] = P.ll(top.x, top.y), r5 = v => Math.round(v * 1e5) / 1e5;
+  const F = [...best.values()], W = walls.filter(w => !w.road).map(w => { let p = w.p.map(q => P.xy(q[0], q[1])); if (p.length > 3 && Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) < .01) p.pop(); let a = 0; p.forEach((q, i) => { const r = p[(i + 1) % p.length]; a += q[0] * r[1] - r[0] * q[1]; }); if (a < 0) p.reverse(); let x = 0, y = 0; for (const c of p) { x += c[0] / p.length; y += c[1] / p.length; } return { id: w.id, p, a: Math.abs(a) / 2, c: [x, y] }; }).filter(w => w.p.length > 2 && w.a > 12), RD = walls.filter(w => w.road).map(w => ({ name: w.name || '', p: w.p.map(q => P.xy(q[0], q[1])) }));
+  const L = look(W, F, { now, years: old, keep: 4 }), within = (w, s, r) => Math.abs(w.c[0] - s.x) <= r && Math.abs(w.c[1] - s.y) <= r; let Q = [];
+  for (const s of S) { const idx = W.map((w, i) => i).filter(i => within(W[i], s, SIZE / 2 + RIM + 5)), hs = idx.map(i => W[i]), kn = idx.map(i => L[i]);
+    for (const [min, share] of [[30, .5], [12, .3], [3, 0]]) { const r = spots(hs, kn, { size: SIZE, step: 10, min, share, top: 1, ok: (x, y) => Math.abs(x - s.x) <= RIM + 1 && Math.abs(y - s.y) <= RIM + 1 })[0]; if (r) { Q.push(r); break; } } }
+  Q.sort((a, b) => b.score - a.score); Object.assign(did, { photos: F.length, walls: W.length, geo: Q.map(c => c.known + '/' + c.houses) }); if (!Q.length) return { zip: job.zip, none: 'houses', did, roads: [] };
+
+  /* 5. open the photos. The best squares first, until enough photos were looked at */
+  say('fronts'); const byId = new Map(F.map(f => [f.id, f])), E = new Map(), dist = (x, y) => { let m = 1e9, name = ''; for (const r of RD) for (let i = 1; i < r.p.length; i++) { const a = r.p[i - 1], b = r.p[i], dx = b[0] - a[0], dy = b[1] - a[1], q = dx * dx + dy * dy, t = q ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / q)) : 0, d = Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); if (d < m - (r.name ? 0 : 3)) { m = d; name = r.name; } } return [m, name]; };
+  let top = null, spent = 0; const ROOM = 330;
+  for (const s of Q) { if (top && top.known && (spent >= ROOM || s.known <= top.known) || spent >= ROOM * 2.2) break; const mine = W.map((w, i) => i).filter(i => within(W[i], s, SIZE / 2)), ids = new Map(), some = mine.filter(i => L[i]);
+    /* few photos: look at all that are near. Many: the four that should show each house best */
+    const close = F.filter(f => Math.max(Math.abs(f.x - s.x), Math.abs(f.y - s.y)) < SIZE / 2 + 55); if (close.length <= 120) close.forEach(f => ids.set(f.id, 1)); else for (let r = 0; r < 4; r++) for (const i of some) { const a = r ? L[i].more[r - 1] : L[i]; if (a && ids.size < ROOM) ids.set(a.photo, 1); }
+    const fresh = [...ids.keys()].filter(i => !E.has(i)), packs = []; for (let i = 0; i < fresh.length; i += 50) packs.push(fresh.slice(i, i + 50)); const cards = (await many(packs, 4, p => net.cards(p))).flat(); spent += cards.length;
+    /* the GPS or the position worked out later: whichever keeps to the road, for each drive */
+    const drive = new Map(); for (const c of cards) { const k = c.sequence || '?', d = drive.get(k) || { g: [], c: [] }; drive.set(k, d); const at = o => { const [lon, lat] = o.coordinates; return dist(...P.xy(lat, lon))[0]; }; if (c.geometry) d.g.push(at(c.geometry)); if (c.computed_geometry) d.c.push(at(c.computed_geometry)); } const med = a => a.length ? a.sort((x, y) => x - y)[a.length >> 1] : 1e9, raw = k => { const d = drive.get(k); return med(d.g) <= med(d.c) + 1; };
+    await many(cards, 16, async c => { let im = null; try { im = await net.pixels(c); did.opened = (did.opened || 0) + 1; } catch (e) { did.lost = (did.lost || 0) + 1; } if (im) E.set(String(c.id), { im, e: eye(c, P.xy, raw(c.sequence || '?')), t: +c.captured_at || byId.get(String(c.id))?.t || now }); });
+    const got = []; for (const i of mine) { const w = W[i], others = W.filter(o => o !== w && Math.abs(o.c[0] - w.c[0]) < 90 && Math.abs(o.c[1] - w.c[1]) < 90).map(o => o.p); let b = null; for (const id of ids.keys()) { const v = E.get(id); if (!v) continue; const d = Math.hypot(w.c[0] - v.e.x, w.c[1] - v.e.y); if (d > 85 || d < 4) continue; const f = front(v.im, v.e, w, { others }); if (f.cols < 3 || f.seen < .3 || f.out > f.cols * .5) continue; const m = f.seen * Math.min(f.wide * v.im.w, 90) * (f.color ? .4 + .6 * f.color.sure : .2); if (!b || m > b.m) b = { m, id, f, d }; } if (b) got.push({ i, w, ...b }); }
+    const r = { x: s.x, y: s.y, houses: mine.length, known: got.length, geo: some.length, got, mine, score: got.length * Math.pow(got.length / Math.max(1, mine.length), .5) }; if (!top || r.score > top.score) top = r; }
+  Object.assign(did, { looked: spent, ms: Date.now() - t0 }); if (!top.known && !top.geo) return { zip: job.zip, none: 'houses', did, roads: [] };
+  const shots = top.got.map(g => E.get(g.id)), when = (shots.length ? shots : top.mine.filter(i => L[i]).map(i => byId.get(L[i].photo))).map(f => f.t).sort((a, b) => a - b), [lat, lon] = P.ll(top.x, top.y), r5 = v => Math.round(v * 1e5) / 1e5, hex = c => c ? c.rgb.map(v => v.toString(16).padStart(2, '0')).join('') : '';
+  const names = {}; for (const v of shots) { const n = dist(v.e.x, v.e.y)[1]; if (n) names[n] = (names[n] || 0) + 1; } const street = Object.entries(names).sort((a, b) => b[1] - a[1]).slice(0, 2).map(a => a[0]);
   /* the photographed streets around it, for the map: only what can be seen on the table */
   const drawn = new Set(), lines = []; for (const w of roads) { let run = []; const end = () => { if (run.length > 1) lines.push(run.map(q => P.ll(q[0], q[1]).map(r5))); run = []; }; for (let i = 0; i < w.length - 1; i++) { const a = w[i], b = w[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 12)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n; if (Math.max(Math.abs(x - top.x), Math.abs(y - top.y)) > 470 || !inside(x, y)) { end(); continue; } const q = Math.floor(x / 9) + ',' + Math.floor(y / 9), dup = drawn.has(q); drawn.add(q); const l = run[run.length - 1]; if (dup) { if (run.length && run.length < 2) run = []; else end(); continue; } if (!l || Math.hypot(l[0] - x, l[1] - y) > 11) run.push([x, y]); } } end(); if (lines.length > 260) break; }
   /* the month most of the photos were taken in, if one stands out */
   const by = {}; for (const t of when) { const d = new Date(t), k = d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1); by[k] = (by[k] || 0) + 1; } const m = Object.entries(by).sort((a, b) => b[1] - a[1])[0], month = m && m[1] > when.length * .5 ? m[0] : '';
   const pct = (a, q) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * q))] : 0;
-  return { zip: job.zip, lat: +lat.toFixed(6), lon: +lon.toFixed(6), size: SIZE, houses: mine.length, known: shots.length, share: +(shots.length / mine.length).toFixed(3), when: pct(when, .5), first: when[0] || 0, last: when[when.length - 1] || 0, most: month, round: shots.length ? +(shots.filter(f => f.pano).length / shots.length).toFixed(2) : 0, seen: mine.filter(i => L[i]).map(i => W[i].id), shots: mine.filter(i => L[i]).map(i => [W[i].id, L[i].photo, L[i].side, +L[i].score.toFixed(1)]), roads: lines, did };
+  return { zip: job.zip, lat: +lat.toFixed(6), lon: +lon.toFixed(6), size: SIZE, houses: top.houses, known: top.known, near: top.geo, street, when: pct(when, .5), first: when[0] || 0, last: when[when.length - 1] || 0, most: month, round: shots.length ? +(shots.filter(v => v.e.pano).length / shots.length).toFixed(2) : 0,
+    seen: top.got.map(g => [g.w.id, hex(g.f.color), g.id, +g.f.seen.toFixed(2)]), roads: lines, did };
 }
 
 /* The scout's way out of the house: who is asked, how long we wait, and what the page is told */
@@ -173,10 +227,13 @@ const get = async (u, ms, kind, o) => { const c = new AbortController(), t = set
 const osm = async (q, ms, kind) => { let bad; for (const u of OSM) try { return await get(u, ms, kind, { method: 'POST', body: new URLSearchParams({ data: q }) }); } catch (e) { bad = e; } throw new Error('the house map did not answer: ' + String(bad && bad.message || bad).slice(0, 60)); };
 const five = b => b.map(v => v.toFixed(5)).join(',');
 const net = base => ({
-  tile: async (z, x, y) => { let bad; for (let i = 0; i < 2; i++) try { return await get(`${base}/mly/${z}/${x}/${y}`, 14000, 'arrayBuffer'); } catch (e) { bad = e; if (/^(403|429|503)/.test(e.message)) break; } throw new Error('the photo library did not answer: ' + bad.message); },
+  tile: async (z, x, y) => { let bad; for (let i = 0; i < 2; i++) try { return await get(`${base}/mly/${z}/${x}/${y}?v=2`, 14000, 'arrayBuffer'); } catch (e) { bad = e; if (/^(403|429|503)/.test(e.message)) break; } throw new Error('the photo library did not answer: ' + bad.message); },
   shape: async zip => { const j = await get(`${CENSUS}?where=BASENAME%3D%27${zip}%27&outFields=BASENAME&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.0002&f=json`, 7000, 'json'), f = j && j.features && j.features[0]; return f && f.geometry && f.geometry.rings || null; },
   centers: async b => (await osm(`[out:csv(::lat,::lon;false;" ")][timeout:25];way["building"](${five(b)});out center 60000;`, 28000, 'text') || '').trim().split('\n').map(l => l.split(' ').map(Number)).filter(q => q.length === 2 && isFinite(q[0]) && isFinite(q[1])),
   towns: async b => ((await osm(`[out:json][timeout:15];node["place"~"^(city|town|village|hamlet|suburb)$"](${five(b)});out body 400;`, 18000, 'json') || {}).elements || []).map(e => ({ lat: e.lat, lon: e.lon, name: (e.tags || {}).name, place: (e.tags || {}).place })),
-  walls: async bs => ((await osm(`[out:json][timeout:25];(${bs.map(b => `way["building"](${five(b)});`).join('')});out tags geom 9000;`, 28000, 'json') || {}).elements || []).filter(e => e.geometry && e.geometry.length > 3).map(e => ({ id: e.id, p: e.geometry.map(q => [q.lat, q.lon]) }))
+  /* the houses and the roads in one question */
+  walls: async bs => ((await osm(`[out:json][timeout:25];(${bs.map(b => `way["building"](${five(b)});way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)(_link)?$"](${five(b)});`).join('')});out tags geom 14000;`, 28000, 'json') || {}).elements || []).filter(e => e.geometry && e.geometry.length > ((e.tags || {}).building ? 3 : 1)).map(e => ({ id: e.id, road: !(e.tags || {}).building, name: (e.tags || {}).name, p: e.geometry.map(q => [q.lat, q.lon]) })),
+  cards: async ids => await get(`${base}/mly/photos/${ids.join(',')}`, 16000, 'json') || [],
+  pixels: async c => { const b = await createImageBitmap(await get(c.thumb_256_url, 12000, 'blob')), k = new OffscreenCanvas(b.width, b.height), g = k.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); b.close(); return { w: k.width, h: k.height, d: g.getImageData(0, 0, k.width, k.height).data }; }
 });
 self.onmessage = async m => { const { n, job, base } = m.data; try { self.postMessage({ n, done: await scout(job, net(base), say => self.postMessage({ n, say })) }); } catch (e) { self.postMessage({ n, bad: String(e && e.message || e).slice(0, 200) }); } };
