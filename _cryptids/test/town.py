@@ -1,5 +1,5 @@
 """python3 _cryptids/test/town.py OUT.jpg: the whole way of a zip code through the page, with a made-up town in place of all the services on the net
-(the outline, the houses, the photo from above, the street photos). Says what the table says and saves pictures of it. Needs mapbox-vector-tile (see street/try_scout.mjs)."""
+(the outline, the houses, the photo from above, the street photos). Says what the table says and saves pictures of it. SLOW=1: every map tile takes a second. Needs mapbox-vector-tile (see street/try_scout.mjs)."""
 import sys, os, re, json, math, threading, http.server, functools, pathlib, base64, subprocess, tempfile, urllib.parse, time
 import cv2, numpy as np
 from playwright.sync_api import sync_playwright
@@ -18,7 +18,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def do_GET(s):
         m = re.match(r'/mly/(\d+)/(\d+)/(\d+)$', s.path)
         if not m: return super().do_GET()
-        f = D / ('-'.join(m.groups()) + '.mvt'); asked.append(s.path); b = b'The key to the photo library is not in yet.' if not how['library'] else f.read_bytes() if f.exists() else b''; s.send_response(503 if not how['library'] else 200 if f.exists() else 404); s.send_header('content-length', str(len(b))); s.end_headers(); s.wfile.write(b)
+        f = D / ('-'.join(m.groups()) + '.mvt'); asked.append(s.path); time.sleep(float(os.environ.get('SLOW', 0))); b = b'The key to the photo library is not in yet.' if not how['library'] else f.read_bytes() if f.exists() else b''; s.send_response(503 if not how['library'] else 200 if f.exists() else 404); s.send_header('content-length', str(len(b))); s.end_headers(); s.wfile.write(b)
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start(); PORT = srv.server_address[1]
 def answer(route):
     u = route.request.url; asked.append(u.split('?')[0][:70]); cors = {'access-control-allow-origin': '*'}
