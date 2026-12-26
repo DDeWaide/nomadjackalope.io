@@ -19,17 +19,20 @@ Comments in the sources are `/* */` only: a `//` in a long line ends it without 
 | `bake/ghosts.py`, `clay.py`, `forms.py` | the ghosts, sculpted in clay with bones inside; Pip's sheet is a cloth that falls over a child | `ghosts/data/ghosts.*` |
 | `bake/props.py` | the door and the music box | `ghosts/data/props.*` |
 | `audio/lines.json` | every spoken line and whose voice it is | |
-| `audio/cut.py`, `bank.py` | cut the recordings, lay them on tapes, play the music | `ghosts/audio/*` |
+| `audio/cut.py`, `voices.py`, `bank.py` | cut the recordings, pack every spoken line by itself, lay the noises on a tape, play the music | `ghosts/audio/*` |
 | `test/` | see below | |
 
 | Source | What it does |
 | --- | --- |
-| `15_room.js` | what is known about the house: walls and things from the room scan, rays, and where somebody has walked. `ROOM.spot`, `ROOM.wall` find places for a haunting |
+| `15_room.js` | what is known about the house, on a map of ten centimetre fields. `ROOM.spot`, `ROOM.wall`, `ROOM.table` find places for a haunting, `ROOM.route` the way there on foot |
+| `16_lock.js` | stakes (anchors) in the real house. In every frame the game's world is laid over them again, so that nothing slides when the headset corrects itself |
+| `17_see.js` | fetches a small picture of the headset's distances back, ten times a second, and draws the map from it. No room scan needed. What only one picture shows does not count |
 | `20_glow.js` | light on the real room: how far everything is (depth picture, else the scan), then dusk, torch, ghost light and frost laid over the camera's picture |
-| `30_tool.js` | the lantern: scope, clear glass, needle, numerals, lamps, valves, flame, paper strip |
-| `35_hand.js` | head, controllers, keys |
+| `26_guide.js` | what to do next: the card, the golden sparks along the way, the light that hovers where somebody hides |
+| `30_tool.js` | the lantern: scope, needle, numerals, lamps, valves, flame, card |
+| `35_hand.js` | head, controllers, keys. The lantern stands upright over the fist and faces the player, only its light follows the controller |
 | `50_body.js`, `52_people.js` | how ghosts are drawn, and how each one stands and moves |
-| `53_tell.js` | how events follow each other (generators), the signal, tuning, prints, lamps |
+| `53_tell.js` | how events follow each other (generators), the signal, calling a ghost out, prints, lamps |
 | `54_haunts.js`, `55_haunts2.js`, `58_door.js`, `60_story.js` | the seven, the door, the evening from the first word to the last |
 | `70_stats.js` | the numbers and the diary behind "My sessions" |
 
@@ -38,12 +41,27 @@ Comments in the sources are `/* */` only: a `//` in a long line ends it without 
 Everything is laid over the camera's picture. A pixel's colour is added to the room, its alpha takes light away. So a glow is colour without alpha, and dusk is alpha without colour.
 Before the main picture two small ones are made: `tRoom` (distance and facing of the real room) and `tLight` (what lamps, torch and ghosts do to it).
 
+## The headset's boundary, and staying put
+
+- The game asks for the `unbounded` space first and lives in it. Asking for `bounded-floor` makes a Quest stop and draw a boundary, and `local-floor` is only a fallback.
+- `unbounded` has no floor and may wander. The floor is found from the distances (the lowest height with much that faces up). The wandering is taken out by the stakes.
+- The first build placed things once and never looked again, and it asked for `local-floor`. On its first real headset the boundary came up and things slid.
+
+## Keeping it smooth
+
+- Everything is built, uploaded and drawn once while the page loads (`GH.warm`), and once more in the headset in its first second (`GH.shy`).
+- Noises are unpacked while the page loads, music when it is needed and at 24 kHz, a spoken line shortly before it is said. Everything at once would be 160 MB.
+- A headset starts at 90 percent sharpness and coarse edges. `GH.learnt` makes the next evening sharper or coarser by what the last one showed.
+- "My sessions" lists every hold-up over 42 ms with what had just begun, the chip's own time where the browser tells it, and by how much the world had to be moved back.
+
 ## Tests
 
     python3 _ghosts/test/look.py OUT.jpg W H '0,0,20,-8:.5' '@js'      a photograph in the practice house
     python3 _ghosts/test/hunt.py OUT.jpg '' 0                          somebody plays the whole evening on the screen in seconds
     python3 _ghosts/test/page.py PREFIX                                the start page on a PC, a phone, a Quest
     python3 _ghosts/test/emu.py OUT.jpg @_ghosts/test/emubot.js        the whole evening in an emulated Quest 3 in a simulated room
+
+With `WANDER=metres per minute` in the script before `emubot.js` the emulated headset loses its bearings slowly, as a real one does. With NOPLANES=1 the house was never scanned.
 
 `emu.py` needs `npm i iwer @iwer/sem esbuild` and one file made from them; how is written at its top.
 
@@ -53,6 +71,6 @@ In the address: `?q=two|three|pc` picks the settings of a headset, `?scale=` the
 
 - The real room is never blacked out: at most 58 percent darker, less round the player's feet.
 - Nothing chases, nothing touches from behind, no sudden loud noise. The tall one comes only when "Brave" was chosen, and it stops two metres away.
-- Hauntings are put where somebody has walked or where the floor is known to be free. On stairs everything stops.
+- Hauntings are put where the floor has been seen and is free, and never within half a metre of stairs that lead down. On stairs everything stops. On another floor the lantern looks for the floor again, takes the whole game there and begins the same hunt afresh.
 - The microphone is off until a grown-up switches it on.
 - Nothing about the player leaves the browser: name, settings, lamps and diary stay in its own storage.
