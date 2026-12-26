@@ -1,7 +1,7 @@
 # The streets
 
 The second half of "Cryptids by zip code": a real block, rebuilt so that somebody who lives there knows it. The first one is Brookside Drive at Janesville Road in Muskego, Wisconsin (zip code 53150), as it looked in June 2020.
-The page is `../../cryptids/block.html`; test builds are served at https://cryptids-nj-site.ddewaide.workers.dev/cryptids/block. The bar Damon set: 8 out of 10, held next to the real photos.
+The page is `../../cryptids/block.html`; test builds are served at https://cryptids-nj-site.ddewaide.workers.dev/cryptids/block. The bar: 8 out of 10, held next to the real photos.
 
 `BRIEF.md` holds the rules and the shared code that every part was built on (coordinates, `Build`, `WD.solid`, budget). Read it before writing a new part.
 

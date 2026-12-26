@@ -1,5 +1,25 @@
 # Progress
 
+## December 26, 2026, later: the first street stands
+
+The first test pictures were far from good enough, so the street was built anew from the ground up (`world/`, see its `README.md`). One real block: Brookside Drive at Janesville Road, Muskego, zip code 53150, as of June 2020.
+
+- **Ground, roofs and trees** come from the laser survey of the U.S. Geological Survey, outlines from OpenStreetMap, what each house looks like from street photos on Mapillary: 20 of 41 houses were seen, 21 are guesses that fit the neighbors. 110 things (poles, wires, signs, mailboxes, nine guard posts, the pole with the orange transformer) and 59 trees stand where the photos show them, also the brick school that has been torn down since.
+- **Held next to the photos** from twelve calibrated camera spots, a picture of the street lies on the photo almost pixel by pixel.
+- **Three hours**: afternoon as in the photos, evening, dusk with lit windows. Ten made-up neighbors, sounds from free recordings.
+- **The table leads there**: for 53150 the red key says STREET. A headset that is in VR should stay in VR on the way (not tried).
+- **The scout** now reads the photos themselves: over 90 of 100 houses it claims to see are there, 53150 takes about 3 seconds. Color names are right two times out of three.
+- **For the headset**: pictures packed for the chip (54 MB in its memory instead of 370, 18 on a Quest 2), a simpler form for the Quest 2, and the street gives up fine detail by itself when pictures come late. After a visit the page says how it ran.
+
+### Checked, without a headset
+
+- `world/try_vr.py`: both eyes in an emulated Quest 3 and Quest 2, no faults, 104 to 129 draws and 430,000 to 580,000 triangles for both eyes.
+- In Chrome on the PC with an RTX 3090: 60 pictures a second, no faults; one eye at the headset's size takes 0.3 to 0.6 ms there. That says little about a headset.
+
+### Not known
+
+- Anything about a real headset: speed, how the sizes feel, whether the sound fits. Nobody has listened to the sounds yet; wind, footsteps and the men's scream are the least certain.
+
 ## December 26, 2026: the rooms are open, and a scout for the streets
 
 - **The room server is on the internet** (`cryptids-rooms`, on Damon's free Cloudflare plan, approved by him that day). Free means: about 17 hours of play for two a day, then it pauses until the next day; it cannot cost anything.
@@ -17,7 +37,7 @@
 
 ### Not known
 
-- What the real photo library holds for a zip code: the key is not in the server yet.
+- What the real photo library holds for a zip code: the key was not in the server yet when this was written. It is since the same morning.
 
 ## December 25, 2026: the museum
 
@@ -46,5 +66,4 @@ Built today on the branch `cryptids`:
 
 ### Next
 
-1. The key to the photo library in the Worker's settings, then the scout on real zip codes, 53150 first; its result goes into `cryptids/data/spots.json`.
-2. The streets: 53150 along Janesville Road first. Street photos every 15 to 20 meters from June 2020; the side streets have next to none.
+Done on December 26: the key, the scout on real zip codes, and the first street. What comes next stands in the plan.

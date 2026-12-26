@@ -1,7 +1,7 @@
 # Cryptids by zip code
 
 A VR game for two in the making: each of you is a cryptid or a figure out of Greek myth, in a real neighborhood rebuilt from map data. This folder is the workshop; the page it builds is `../cryptids/`.
-What stands now is the front end: a museum with 24 creatures, each doing what it is known for, where you pick one, look at yourself in a mirror, set a zip code and open a room for two. The streets come next.
+What stands: the museum with 24 creatures, each doing what it is known for, where you pick one, look at yourself in a mirror, set a zip code and open a room for two (`../cryptids/`); and the first street, Brookside Drive in Muskego (`../cryptids/block.html`, workshop in `world/`). The creatures do not walk the street yet.
 The plan is a Claude doc in Damon's "360 VR" project ("Cryptids by zip code: VR game plan"). `PROGRESS.md` says what is built, what was checked and how.
 
 Test builds: every push to the branch `cryptids` is served at https://cryptids-nj-site.ddewaide.workers.dev/cryptids/ (see `../_preview/`).
@@ -17,7 +17,9 @@ Test builds: every push to the branch `cryptids` is served at https://cryptids-n
 | `src/` | The page, joined in the order of the file names by `build.py`. The first lines of each file say what it is for |
 | `server/` | One small Cloudflare Worker, `cryptids-rooms`: the rooms (one Durable Object each) and the counter of the photo library. On the internet since December 26, 2026, at https://cryptids-rooms.ddewaide.workers.dev. It holds the Mapillary key as a secret, `MAPILLARY_TOKEN`: set it in the Worker's settings, never here |
 | `street/finder.js`, `scout.js`, `scout_net.js` | The scout: which 300 m of a zip code have the most houses with a street photo of their front? `build.py` joins the three into `../cryptids/scout.js`, which runs beside the page |
-| `street/`, the rest | The first tests for the streets: houses from cards, breaking them. Not part of the page yet |
+| `street/eye.js` | What the scout sees in a photo: house or tree, and what color |
+| `street/`, the rest | The first tests for the streets: houses from cards, breaking them. Not part of any page |
+| `world/` | The streets: see `world/README.md` |
 | `test/` | Checks and pictures without a headset (see below) |
 | `../cryptids/` | What is served. Built, never edited by hand |
 

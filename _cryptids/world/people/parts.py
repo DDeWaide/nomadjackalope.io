@@ -43,7 +43,11 @@ class Part:
                 q.append(new[v, k])
             G.append(q)
         for k in Part.KEYS: setattr(s, k, np.concatenate([getattr(s, k), getattr(s, k)[src]]))
-        s.uv[n:] = uv; s.f = np.concatenate([s.f[~flat], np.array(G, s.f.dtype)]); return s.take(np.ones(len(s.f), bool))
+        s.uv[n:] = uv; s.f = np.concatenate([s.f[~flat], np.array(G, s.f.dtype)])
+        # two halves laid on the same place of the picture, one of them mirrored: they part ways in the middle, so that the middle line stays when points are taken away, and each half gets strands of its own
+        g = s.uv[s.f]; d, h = g[:, 1] - g[:, 0], g[:, 2] - g[:, 0]; o = d[:, 0] * h[:, 1] - d[:, 1] * h[:, 0] < 0; both = np.intersect1d(s.f[o], s.f[~o]); m = np.arange(len(s.x)); m[both] = len(s.x) + np.arange(len(both)); s.f[o] = m[s.f[o]]
+        for k in Part.KEYS: setattr(s, k, np.concatenate([getattr(s, k), getattr(s, k)[both]]))
+        return s.take(np.ones(len(s.f), bool))
     def normals(s):
         n = int(s.pid.max()) + 1; X = np.zeros((n, 3)); X[s.pid] = s.x; return raster.normals(X, s.pid[s.f])[s.pid]
     def pieces(s, by=None):

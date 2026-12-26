@@ -260,10 +260,14 @@ def hair_paint(S, p, X, uv, D, A):
 def thin(p, X, uv):
     """strands about a millimetre wide, of any hair. Left and right share one piece of the source picture: each half gets strands of its own, or the middle of the back would show a mirrored pattern"""
     if not hasattr(p, 'per'): e = p.x[p.f]; g = p.uv[p.f]; d1, d2 = g[:, 1] - g[:, 0], g[:, 2] - g[:, 0]; p.per = float(np.median(np.sqrt(np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]) / np.maximum(np.linalg.norm(np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]), axis=1), 1e-12))))
-    r = X[:, 0] > .009; u = uv[:, 0] + r * 3.17; v = uv[:, 1] + r * 1.73; k = 1 / max(p.per, .2); return np.clip(.5 + .55 * n2(u, v * .035, 900. * k, 2) + .20 * n2(u, v * .05, 330. * k, 2, 4.) + .12 * n2(u, v * .02, 90. * k, 2, 9.), 0, 1)
+    r = X[:, 0] > 0; u = uv[:, 0] + r * 3.17; v = uv[:, 1] + r * 1.73; k = 1 / max(p.per, .2); return np.clip(.5 + .55 * n2(u, v * .035, 900. * k, 2) + .20 * n2(u, v * .05, 330. * k, 2, 4.) + .12 * n2(u, v * .02, 90. * k, 2, 9.), 0, 1)
 def fine(S, p, X, uv, C):
     """straight hair: thin strands of slightly different color instead of bands of baked light"""
     d, l = hexc(S.c['haircol'][0]), hexc(S.c['haircol'][1]); t = np.clip(.30 * np.clip((lum(C) - lum(d)) / max(lum(l) - lum(d), .02), 0, 1) + .10 + .52 * thin(p, X, uv), 0, 1); return np.clip(d + (l - d) * t[:, None], .008, .97)
+def brown(c, C):
+    """the brown eyes of the source are red ones: same light and dark, the hue of a brown eye"""
+    if not c['eyes'].startswith('brown'): return C
+    m = (smooth(.25, .5, (C.max(1) - C.min(1)) / np.maximum(C.max(1), .01)) * smooth(.5, .3, lum(C)) * .85)[:, None]; return C * (1 - m) + lum(C)[:, None] / .534 * np.array([1., .43, .19]) * m
 def relief(T, k):
     """small bumps out of light and dark"""
     g = cv2.GaussianBlur(lum(T), (0, 0), .8); g = g - cv2.GaussianBlur(g, (0, 0), 9); x = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3) * k; y = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3) * k; n = np.stack([-x, y, np.ones_like(x)], 2); return n / np.linalg.norm(n, axis=2, keepdims=True) * .5 + .5
@@ -287,7 +291,7 @@ def run(only=None):
                     D = smp(dif); a0 = D[:, 3] if D.shape[1] == 4 else np.ones(len(X), np.float32); C, A = hair_paint(S, p, X, uv, D[:, :3], a0)
                     if p.spec.get('fine'): C = fine(S, p, X, uv, C)
                     if hasattr(p, 'rim') and p.rim.max() > 0: k_ = str(dif) + 's'; _t[k_] = _t[k_] if k_ in _t else strands(pic(dif))[..., None]; s_ = raster.pick(np.ascontiguousarray(np.atleast_3d(soft(None, max(1., pic(dif).shape[1] / ppu * .7), k_))), uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64))[:, 0]; rm = over(p.rim, p.f, t, b)[:, 0]; A = A * smooth(rm * .95 - .22, rm * .95 + .05, s_)
-            elif p.cls == 5: D = pic(mh.SYS / f"eyes/materials/{c['eyes']}_eye.png"); C = raster.pick(D[..., :3], uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64)); sc = smooth(.10, .02, C.max(1) - C.min(1)) * smooth(.45, .6, lum(C)); C = C * (1 - sc[:, None] * .10); C = C * np.where((sc > .5)[:, None], np.array([1., .955, .92]), 1.)
+            elif p.cls == 5: D = pic(mh.SYS / f"eyes/materials/{c['eyes']}_eye.png"); C = raster.pick(D[..., :3], uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64)); sc = smooth(.10, .02, C.max(1) - C.min(1)) * smooth(.45, .6, lum(C)); C = C * (1 - sc[:, None] * .10); C = C * np.where((sc > .5)[:, None], np.array([1., .955, .92]), 1.); C = brown(c, C)
             elif p.cls == 6: D = pic(sorted(p.dir.glob('*.png'))[0]); D = raster.pick(D, uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64)); A = np.clip(D[:, 3] * 1.15, 0, 1); C = np.tile(hexc(c['haircol'][0]) * .5, (len(X), 1))
             else: C = np.tile(np.array([.66, .61, .52], np.float32), (len(X), 1))
             col[i, :3] = np.clip(C * 255 + .5, 0, 255); col[i, 3] = np.clip(A * 255 + .5, 0, 255); got[i[A > .25]] = True

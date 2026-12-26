@@ -1,7 +1,7 @@
 /* ---------- The scout: which block of a zip code has the most street photos? He works beside the page (scout.js, from _cryptids/street), so the hall never stutters.
    What he finds is kept in this browser for a month, and the first zip codes come with the page (data/spots.json) ---------- */
 CZ.scout = (() => {
-  const wait = new Map(), MONTH = 2.6e9, V_ = 1; let W = null, n = 0, given = null;
+  const wait = new Map(), MONTH = 2.6e9, V_ = 2; let W = null, n = 0, given = null;
   /* the counter of the photo library stands in the same house as the rooms */
   const base = () => (CZ.net && CZ.net.url || '').replace(/^ws/, 'http'), fail = t => { for (const w of wait.values()) w.no(new Error(t)); wait.clear(); if (W) W.terminate(); W = null; };
   const hire = () => { W = new Worker('scout.js?v=' + CZ.stamp); W.onmessage = m => { const d = m.data, w = wait.get(d.n); if (!w) return; if (d.say) { w.say(d.say); return; } wait.delete(d.n); if (d.bad) w.no(new Error(d.bad)); else w.ok(d.done); }; W.onerror = e => fail('the scout fell over: ' + (e.message || '')); };
