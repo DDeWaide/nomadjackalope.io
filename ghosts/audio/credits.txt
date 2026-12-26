@@ -1,0 +1,10 @@
+Somebody's Home: who made the sounds
+
+The voices and the noises were made for this game with ElevenLabs (elevenlabs.io). No real person was imitated.
+  Wick: "Oliver Haddington". Miss Adelaide: "Mia, Elegant Storyteller". Pip: "Teddy Twinkle". Rattle: "Percival, Gothic Storyteller". Mr. Tapper: "Steve, Senior Northern British". The tall one: "Geoffrey Durst".
+
+The music was written for this game and is played by recordings of real instruments: harp, glockenspiel, violas, cellos and flute from the
+VS Chamber Orchestra: Community Edition by Versilian Studios, given to the public domain (CC0), https://github.com/sgossner/VSCO-2-CE
+The music box is a recorded tine, tuned up and down.
+
+Typefaces: Limelight, IM Fell DW Pica, Josefin Sans, Special Elite and Poiret One, all under the SIL Open Font License or the Apache License 2.0.
