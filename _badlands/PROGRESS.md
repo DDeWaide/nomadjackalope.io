@@ -1,5 +1,12 @@
 # Progress
 
+## December 26, 2026, evening: without the internet, nothing before the eyes, and the trailer
+
+- **Without the internet the game says so.** Meta asks that of every app that needs it (VRC.Quest.Functional.7). A small worker (`offline/`, built into `../badlands/sw.js`) shows a page of our own when the page cannot be fetched, and brings the game up by itself when the connection is back. It keeps no copy of anything. If the connection goes while the land is being laid out, the page and the waiting place in the headset say so, and the loading goes on by itself; before, it broke off with an error. Sounds that could not be fetched are asked for again later. `test/offline.py` is new.
+- **Nothing flies into your eyes any more.** Filming the trailer showed a grasshopper hanging before the camera. Measured: whoever ran through the July grass had one nearer than 45 cm in some 800 pictures of four minutes, the nearest at 2 cm, and that has been live since Christmas. They leap off to the side now, never nearer than 60 cm, sit where they come down and leap again when you come near; butterflies are blown aside before a runner. `test/near.py` is new.
+- **The grasshopper** has a body, long hind legs that trail in the air, feelers and wings with a pale rim. It had been a flat blade with two bent tubes.
+- **The trailer**: 53 seconds, eight scenes and the cover, filmed picture by picture from the game itself on the headset's own setting, cut on the half bars of the game's own music, with the game's own sounds. It is with Damon and not in this repository.
+
 ## December 26, 2026, afternoon: the headset's own setting
 
 Damon loves the new look and asked to keep as much of it as possible. While the store pictures were being made, the setting for a headset alone was looked at in full size for the first time, beside the PC's. It was behind in several things, and two faults had been live since Christmas:

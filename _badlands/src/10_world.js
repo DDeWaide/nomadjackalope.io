@@ -8,9 +8,14 @@ const W = BL.world = {};
 const SOLO = (BL.q.get('q') || (/Quest|OculusBrowser|Pico|Wolvic/i.test(navigator.userAgent) ? 'solo' : '')) === 'solo';
 BL.breath = () => new Promise(r => setTimeout(r, 0));          /* long preparations pause here, or a headset's browser says the page is not responding */
 
+/* a file the land needs. Where there is no internet it waits for it: the page and the waiting place say so (BL.cut), and the loading goes on by itself. A file the site does not have is an
+   error at once. quietly: for sounds, which nobody waits for */
+BL.cut = 0;
+BL.get = async (url, how, quietly) => { let told = 0; try { for (let n = 0; ; n++) { let r = null; try { r = await fetch(url); if (r.ok) return await r[how](); } catch (e) { if (!(e instanceof TypeError)) throw e; r = null; } if (r && r.status < 500 && r.status !== 408 && r.status !== 429) throw new Error(url + ' ' + r.status); if (!told && !quietly) { told = 1; BL.cut++; }
+  await new Promise(ok => { const go = () => { clearTimeout(t); removeEventListener('online', go); ok(); }, t = setTimeout(go, Math.min(6000, 700 * 2 ** n)); addEventListener('online', go); }); } } finally { BL.cut -= told; } };
 let unpacking = Promise.resolve();     /* a headset unpacks one picture after the other: eight at once take three copies of each */
 const unpack = async url => {
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const f = await r.blob(), one = async () => {
+  const f = await BL.get(url, 'blob'), one = async () => {
     const b = await createImageBitmap(f, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = b.width; c.height = b.height;
     const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); const d = x.getImageData(0, 0, b.width, b.height); if (b.close) b.close(); c.width = c.height = 1; return d; };
   if (!BL.own) return one(); const q = unpacking.then(one, one); unpacking = q.then(() => BL.breath(), () => { }); return q; };
@@ -52,7 +57,7 @@ async function leanOf(q) {
 const BED0 = 60, BEDD = .25, BEDN = 1024;
 BL.loadWorld = async (say) => {
   const V = '?v=' + BL.stamp, D = 'data/', F = BL.tier.fine, slim = W.slim = F === 4 && SOLO;
-  Object.assign(W, await (await fetch(D + 'world.json' + V)).json()); W.hx = W.w * W.cell / 2; W.hz = W.h * W.cell / 2; W.fx = W.far_w * W.far_cell / 2; W.rimY = W.rim - W.base;
+  Object.assign(W, await BL.get(D + 'world.json' + V, 'json')); W.hx = W.w * W.cell / 2; W.hz = W.h * W.cell / 2; W.fx = W.far_w * W.far_cell / 2; W.rimY = W.rim - W.base;
   await say('Unrolling the map'); const [hi, fa, fi] = await Promise.all([pixels(D + 'height.png' + V), pixels(D + 'far.png' + V), F === 4 ? wornStrips(V) : pixels(D + 'fine4.webp' + V).then(grey)]);
   W.H = await heights(hi, W.step); W.F = await heights(fa, W.step); W.GC = W.cell / F; W.gw = W.w * F; W.gh = W.h * F; W.lw = W.w * 2; W.lh = W.h * 2; await BL.breath();
   /* The worn land. A PC writes all of it down, 4 bytes for each spot of 2 m (94 MB, on the page and on the card). A headset keeps the measured heights and the one byte a spot, and adds the

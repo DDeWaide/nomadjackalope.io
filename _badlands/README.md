@@ -13,13 +13,14 @@ Test builds: every push to the branch `badlands` is served at https://badlands-n
 | `bake/02_route.py` | Reads Damon's green trail and red mark off his marked copy of the topo sheet. The two pictures are his and are not in the repository; what was read from them is in `data/route.json` |
 | `audio/music.py`, `audio/sounds.py` | The music and every other sound, cut from recordings (see below) |
 | `src/` | The page, joined in the order of the file names by `build.py`. The first lines of each file say what it is for |
+| `offline/` | The page one sees without the internet, and the small worker that shows it. `build.py` makes `../badlands/sw.js` of them |
 | `test/` | Checks and pictures without a headset (see below) |
 | `../badlands/` | What is served: `index.html`, `game.js`, `data/`, `audio/`. Built, never edited by hand |
 
 ## Build
 
 ```
-python3 _badlands/build.py                  # always: writes badlands/index.html and badlands/game.js
+python3 _badlands/build.py                  # always: writes badlands/index.html, badlands/game.js and badlands/sw.js
 ```
 
 The bakes run in the order of their numbers, and only when something in them changes:
@@ -50,6 +51,7 @@ Comments in `src/` are `/* */` only: a `//` in the middle of a long line silentl
 - **What happens** is in `52_life` (herds, towns, coyotes, the lion), `53_birds`, `55_lights` (the encounter), `56_weather`, `57_places` (the camp, the rattlesnake, the gathering in the storm), `58_small` and `59_events` (the rut, a dust devil, the creek when it runs, the ferret, falling stars, northern lights, Christmas Eve, badger and coyote, stones on clay stems after rain). `61_secrets` holds what nobody points out: the foil hat, the ring of mushrooms, and the great hare, which `bake/10_hare.py` treads into the trail map. The bull who is taken along is in `55_lights`. `54_turkeys` is a flock in the junipers, `49_banks` holds the junipers that hang off undercut banks and the swallows' nests, `41_willows` the thickets along the creeks.
 - **The field book** (`65_log`): 60 things to come across. It is kept from visit to visit, marks what is new, and can be emptied on the front page. Its last page holds the credits.
 - **The way in** (`85_wait`): one may enter while the land is being laid out, and waits at a horizon at dusk while the studio's jackalope walks across it. `?app=1`, or a package from Meta's store, enters by itself. When the headset's menu is open the world stands still, it is quiet, and the buttons count for nothing (`BL.asleep`).
+- **Without the internet**: every file of the land is fetched by `BL.get`, which waits for a connection and says so (`BL.cut`). `badlands/sw.js` only steps in when the page itself cannot be fetched. It keeps no copy of anything: a new build reaches everybody at once, as before.
 
 ### Speed
 
@@ -77,6 +79,7 @@ python3 _badlands/test/emu.py /tmp/eyes.jpg "STICK('left', 0, -1); await F(40); 
 python3 _badlands/test/pair.py /tmp/pair 900x420 "a=place=4&t=11"     # both eyes in one walk against one after the other
 python3 _badlands/test/soak.py 12           # the trail, a wall, and a long simulated walk through all four seasons
 python3 _badlands/test/pace.py              # the rules that draw less
+python3 _badlands/test/near.py              # does a grasshopper or a butterfly fly into the player's eyes?
 python3 _badlands/test/animals.py           # nobody travels lying down, and feet stand on the ground that is drawn
 python3 _badlands/test/nan.py               # sums without an answer, which a headset's own chip paints black
 python3 _badlands/test/work.py              # how long the page itself is busy with a picture: before and after every round of better looks
@@ -84,6 +87,7 @@ python3 _badlands/test/weigh.py             # how many triangles a picture has, 
 python3 _badlands/test/keep.py              # does a list of plants run full, and does the fine ground keep up with a runner?
 python3 _badlands/test/shade.py             # do the light's short lists leave out a shadow?
 python3 _badlands/test/wait.py /tmp/wait    # start as a package from the store would, the headset's menu, the way out
+python3 _badlands/test/offline.py /tmp/off  # what one sees without the internet, on the page and in the headset
 python3 _badlands/test/memory.py            # how much the chip and the page keep, at worst and afterwards
 python3 _badlands/test/long.py              # does it grow over thousands of pictures?
 node _badlands/test/size.mjs                # the rule that makes the eyes' picture smaller on a PC, only while that helps

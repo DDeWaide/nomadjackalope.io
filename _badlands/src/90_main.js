@@ -105,7 +105,7 @@ BL.tick = (dt, xf = null, off = false) => {
     try { const o = JSON.parse(localStorage.getItem('bl:shed') || 'null'); if (o && o.tier === BL.tier.id && o.build === BL.stamp && o.n > 0 && !q.get('fresh')) { meter.shed = Math.min(3, o.n | 0); BL.shed(meter.shed); } } catch (e) { } if (q.get('shed')) { meter.shed = +q.get('shed'); BL.shed(meter.shed); }
     BL.bindLook(cv); BL.playerStep(0, null); BL.skyStep(0); U.uCamP.value.copy(eyeP); BL.groundStep(eyeP);
     await say('Mixing the colours'); await mixed(); await say('Warming up'); await BL.settleSoft(); if (!BL.xr) BL.eyes(); await BL.waitOver();
-  } catch (e) { console.error(e); BL.dead = 'The map could not be opened: ' + (e && e.message || e); BL.pageStep && BL.pageStep(); return; }
+  } catch (e) { console.error(e); BL.dead = 'The map could not be opened: ' + (e && e.message || e); BL.pageStep && BL.pageStep(); /* whoever waits inside reads it there first, and then on the page */ if (BL.xr) setTimeout(() => { if (BL.xr) BL.xr.end().catch(() => { }); }, 6000); return; }
   BL.loading = ''; BL.ready = true; if (BL.q.get('hold')) BL.hold = true; if (BL.xr) { me.veil = 1.1; BL.anew = true; BL.tune(); } BL.pageStep && BL.pageStep();
 })();
 /* Every shader is given to the chip's driver now, a few at a time, and waited for beside the page. Before, they were all asked for at once with the first picture, and the page stood still until the last was done */

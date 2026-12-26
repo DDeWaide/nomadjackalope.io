@@ -62,7 +62,8 @@ body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body
 <div id="book" hidden></div>
 <pre id="hud" hidden></pre>
 <p id="keys">WASD to move, mouse to look, Shift runs, C creeps, Space stands you tall, [ and ] turn the clock, with Shift the days, K the next season, P stops the clock, 1 to 9 go places, B the next place, G changes your size, L opens your field book, T calls a storm, Q and E turn, N shows the numbers, M the music, Esc for the front page</p>
-<script src="/krampusnacht/three.min.js"></script>
-<script src="game.js?v=%STAMP%"></script>
+<script>const lost = () => { document.getElementById('note').textContent = 'The game could not be fetched. Check the internet connection. When it is back, this page loads again by itself.'; addEventListener('online', () => location.reload()); };</script>
+<script src="/krampusnacht/three.min.js" onerror="lost()"></script>
+<script src="game.js?v=%STAMP%" onerror="lost()"></script>
 </body>
 </html>

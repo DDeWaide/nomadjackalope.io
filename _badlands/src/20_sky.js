@@ -105,9 +105,9 @@ void main(){ vec3 d = normalize(vD); vec3 c = skyAt(vec3(d.x, max(d.y, .0), d.z)
 
 /* the stars themselves: 8,400 of them from the Yale Bright Star Catalog, each in its own place, brightness and tint */
 BL.initStars = async scene => {
-  const V = '?v=' + BL.stamp, b = await (await fetch('data/stars.bin' + V)).arrayBuffer(), n = b.byteLength / 8, d = new DataView(b), P = new Float32Array(n * 3), C = new Float32Array(n * 4);
+  const V = '?v=' + BL.stamp, b = await BL.get('data/stars.bin' + V, 'arrayBuffer'), n = b.byteLength / 8, d = new DataView(b), P = new Float32Array(n * 3), C = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) { const ra = d.getUint16(i * 8, true) / 65536 * 2 * Math.PI, de = d.getInt16(i * 8 + 2, true) / 32767 * Math.PI / 2, mg = d.getInt16(i * 8 + 4, true) / 1000, bv = d.getInt16(i * 8 + 6, true) / 1000; P[i * 3] = Math.cos(de) * Math.cos(ra); P[i * 3 + 1] = Math.cos(de) * Math.sin(ra); P[i * 3 + 2] = Math.sin(de); const t = clamp((bv + .3) / 1.9); C[i * 4] = mix(.62, 1.15, t); C[i * 4 + 1] = mix(.78, .86, t); C[i * 4 + 2] = mix(1.25, .5, t); C[i * 4 + 3] = mg; }
-  sky.milk = await new Promise((ok, no) => new THREE.TextureLoader().load('data/milkyway.webp' + V, t => { t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; ok(t); }, undefined, no));
+  const milk = URL.createObjectURL(await BL.get('data/milkyway.webp' + V, 'blob')); sky.milk = await new Promise((ok, no) => new THREE.TextureLoader().load(milk, t => { URL.revokeObjectURL(milk); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; ok(t); }, undefined, no));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aC', new THREE.BufferAttribute(C, 4));
   starPts = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, { uPx: { value: 1 } }), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthFunc: THREE.LessEqualDepth,
     vertexShader: `attribute vec4 aC; uniform mat3 uStar; uniform float uT, uNight, uPx, uExpo; varying vec3 vC;` + GLSL.clouds + `
