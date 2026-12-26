@@ -7,7 +7,7 @@ The packing itself is Arm's astcenc (Apache 2.0). It lives outside this reposito
 What a file holds: the levels one after the other, THE SMALLEST FIRST, so that a Quest 2 reads the front of the file and leaves the biggest level where it is. A level of an array holds its layers one after the other. Every level is squeezed for itself (deflate) if that makes it smaller."""
 import ctypes, fcntl, gzip, hashlib, json, os, pathlib, subprocess, sys, time, zlib
 import cv2, numpy as np
-HERE = pathlib.Path(__file__).resolve().parent; OUT = HERE.parents[1] / 'cryptids' / 'world'; ASTC = pathlib.Path(os.environ.get('ASTC', '/home/claude/work/astc')); TMP = pathlib.Path('/tmp/pack'); WAY = 3   # WAY: count up when the code below changes what comes out
+HERE = pathlib.Path(__file__).resolve().parent; OUT = HERE.parents[1] / 'cryptids' / 'world'; ASTC = pathlib.Path(os.environ.get('ASTC', '/home/claude/work/astc')); TMP = pathlib.Path('/tmp/pack'); WAY = 3; CRISP = .35   # WAY: count up when the code below changes what comes out
 
 # ---------- light and numbers ----------
 LUT = np.array([v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in np.arange(256) / 255.], np.float32)
@@ -43,7 +43,11 @@ def cutout(c, a, cx, cy, n, cut=128):
             f = np.clip(cut / np.maximum(t, 1), .7, 3.4)[cell]; L.append(np.dstack([srgb(c), np.minimum(255, a * f + .5).astype(np.uint8)]))
         if k == n - 1: break
         u = a + .5; s = half(u); c = half(c * u[..., None]) / s[..., None]; a = half(a)
-    return L
+    return [L[0]] + [crisp(q, k + 1) for k, q in enumerate(L[1:])]
+def crisp(q, k):
+    """as at the end of copies() in 40_plants.js: averaged leaves are one smooth green, real ones stay light and dark at any distance"""
+    S = q.astype(np.float32); m = S[..., 3] + 1; y = S[..., :3] @ np.array([.3, .6, .1], np.float32); bx = lambda v: cv2.boxFilter(v, -1, (5, 5), normalize=False, borderType=cv2.BORDER_CONSTANT); b = bx(y * m) / bx(m); z = np.clip(1 + CRISP * min(k, 4) * (y - b) / (b + 1), .35, 1.9)
+    return np.dstack([np.clip(S[..., :3] * z[..., None], 0, 255).astype(np.uint8), q[..., 3]])
 def bumps(c, a=None, n=99, rough=False):
     """x and y of a direction in red and green: the directions are averaged and made whole again. rough: blue holds the roughness, and what the direction loses in length goes there. a: only what is there counts"""
     e = c[..., :2].astype(np.float32) / 255 * 2 - 1; v = np.dstack([e, np.sqrt(np.maximum(1 - (e ** 2).sum(-1), .05))]); v /= np.linalg.norm(v, axis=-1, keepdims=True); r = c[..., 2].astype(np.float32) / 255; w = None if a is None else a.astype(np.float32) / 255 + .004; L = []
