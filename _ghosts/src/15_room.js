@@ -1,13 +1,16 @@
 /* ---------- The house ----------
-   In a headset it is the player's own. What is known about it comes in three ways, and each may be missing: flat pieces from the room scan (planes, with a word for what
-   they are), rays that ask how far it is to whatever is really there, and the plain fact that somebody just walked here. Where somebody walked it is safe to walk again:
-   that is where most hauntings are put. On a screen, or in a headset on a PC, the practice house stands in (data/house). */
-const CELL = .1, GN = 192, HALF = GN * CELL / 2;
-const ROOM = GH.room = { real: false, planes: [], boxes: [], rooms: [], path: [], samples: [], floor: 0, floorSeen: 0, solid: new Uint8Array(GN * GN), walk: new Uint8Array(GN * GN), open: new Uint8Array(GN * GN), dirty: true, steps: 0, far: 0, has: { planes: false, meshes: false, rays: false, depth: false, wide: false } };
+   In a headset it is the player's own. What is known about it is kept on a flat map, ten centimetres to a field, and comes from three places, each of which may be missing:
+   the headset's distance camera (17_see.js: where there is floor, where something stands), flat pieces from a room scan, and the plain fact that somebody just walked here.
+   A haunting is only put where there is floor, nothing on it, and a way to it on foot. On a screen the practice house stands in (data/house). */
+const CELL = .1, GN = 192, HALF = GN * CELL / 2, grid = () => new Uint8Array(GN * GN);
+const ROOM = GH.room = { real: false, planes: [], boxes: [], rooms: [], path: [], samples: [], past: [], floor: 0, solid: grid(), walk: grid(), open: grid(), known: grid(), seen: grid(), tall: grid(), top: grid(), high: grid(), dirty: true, steps: 0, far: 0, area: 0, has: { planes: false, meshes: false, rays: false, depth: false, wide: false, map: false } };
 const cell = (x, z) => { const i = floor((x + HALF) / CELL), j = floor((z + HALF) / CELL); return i < 0 || j < 0 || i >= GN || j >= GN ? -1 : j * GN + i; };
 const disc = (A, x, z, r, v) => { const n = Math.ceil(r / CELL); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (i * i + j * j <= n * n + .2) { const c = cell(x + i * CELL, z + j * CELL); if (c >= 0 && A[c] < v) A[c] = v; } ROOM.dirty = true; };
-ROOM.isWalk = (x, z) => { const c = cell(x, z); return c >= 0 && ROOM.walk[c] > 0; };
-ROOM.isFree = (x, z, r = .22) => { const n = Math.ceil(r / CELL); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const c = cell(x + i * CELL, z + j * CELL); if (c < 0 || ROOM.solid[c] > 90) return false; } return true; };
+/* solid: something stands here. known: what the room scan says (or the practice house), seen: what the distance camera or a ray has met. Where somebody walked there is nothing */
+const settle = c => { const s = max(ROOM.known[c], ROOM.seen[c]); ROOM.solid[c] = ROOM.walk[c] > 200 && s < 250 ? min(s, 40) : s; };
+ROOM.isFree = (x, z, r = .22) => { const n = Math.ceil(r / CELL); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { if (i * i + j * j > n * n + 1) continue; const c = cell(x + i * CELL, z + j * CELL); if (c < 0 || ROOM.solid[c] > 90) return false; } return true; };
+/* floor that one has seen or stood on */
+ROOM.ground = (x, z) => { const c = cell(x, z); return c >= 0 && (ROOM.walk[c] > 0 || ROOM.open[c] > 0); };
 
 /* a straight line through what is known: { t, p, n, label } or null. Used by the ball, the hiding places and the light on the walls */
 const inPoly = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) if ((P[i + 1] > z) !== (P[j + 1] > z) && x < (P[j] - P[i]) * (z - P[i + 1]) / (P[j + 1] - P[i + 1]) + P[i]) c = !c; return c; };
@@ -23,48 +26,56 @@ ROOM.ray = (o, d, far = 12, skip = '') => {
     _d.copy(d).multiplyScalar(t).add(o).applyMatrix4(p.inv); if (inPoly(p.poly, _d.x, _d.z)) { best = t; hit = { t, n: p.n.clone().multiplyScalar(den < 0 ? 1 : -1), label: p.label }; }
   }
   else if (d.y < -1e-5) { const t = (ROOM.floor - o.y) / d.y; if (t > 0 && t < best) { best = t; hit = { t, n: UP.clone(), label: 'floor' }; } }
+  /* what the distance camera has met: the map is asked field by field. Low things only stop what is low */
+  if (ROOM.has.map) { const l = hypot(d.x, d.z); if (l > .05) for (let t = .15; t < best; t += CELL * .7 / l) { const y = o.y + d.y * t - ROOM.floor, c = cell(o.x + d.x * t, o.z + d.z * t); if (c < 0) break; if (y < 2.1 && y > .06 && ROOM.walk[c] < 201 && (y > 1.15 ? ROOM.tall[c] > 120 : ROOM.seen[c] > 120)) { best = t; hit = { t, n: new V3(-d.x / l, 0, -d.z / l), label: y > 1.15 ? 'wall' : 'thing' }; break; } } }
   if (hit) hit.p = d.clone().multiplyScalar(hit.t).add(o); return hit;
 };
-ROOM.sees = (a, b) => { _a.copy(b).sub(a); const l = _a.length(); if (l < .05) return true; const h = ROOM.ray(a, _a.multiplyScalar(1 / l).clone(), l); return !h || h.t > l - .12; };
+ROOM.sees = (a, b) => { _a.copy(b).sub(a); const l = _a.length(); if (l < .05) return true; const h = ROOM.ray(a, _a.multiplyScalar(1 / l).clone(), l); return !h || h.t > l - .2; };
 
-/* ---------- from the headset ---------- */
-const known = new Map(), kinds = l => String(l || '').toLowerCase().replace(/_/g, ' ');
+/* ---------- flat pieces from the headset's room scan, if there is one ---------- */
+const known = new Map(), kinds = l => String(l || '').toLowerCase().replace(/_/g, ' '), rigM = new M4(); let scans = 0;
 ROOM.scan = (xf, space) => {
-  if (GH.frameN % 9) return; let changed = false; const take = (set, isMesh) => { for (const p of set) {
-    let k = known.get(p); if (k && k.time === p.lastChangedTime && (GH.frameN / 9 + k.i | 0) % 12) continue; const s = xf.getPose(isMesh ? p.meshSpace : p.planeSpace, space); if (!s) continue; const M = _m.fromArray(s.transform.matrix); if (!k) { k = { i: known.size, isMesh }; known.set(p, k); }
-    if (k.time !== p.lastChangedTime || !k.mat || abs(k.mat.elements[12] - M.elements[12]) + abs(k.mat.elements[13] - M.elements[13]) + abs(k.mat.elements[14] - M.elements[14]) > .01) changed = true; k.time = p.lastChangedTime; k.mat = M.clone(); k.src = p; k.label = kinds(p.semanticLabel);
-  } for (const [p, k] of known) if (k.isMesh === isMesh && !set.has(p)) { known.delete(p); changed = true; } };
-  try { if (xf.detectedPlanes) take(xf.detectedPlanes, false); if (xf.detectedMeshes) take(xf.detectedMeshes, true); } catch (e) { GH.fault('room scan', e); } if (changed) ROOM.build();
+  if (++scans % 12) return; let changed = false, set = null; try { set = xf.detectedPlanes; } catch (e) { } if (!set) return; rigM.copy(rigG.matrixWorld);
+  try { for (const p of set) { let k = known.get(p); if (k && k.time === p.lastChangedTime && (scans / 12 + k.i | 0) % 20) continue; const s = xf.getPose(p.planeSpace, space); if (!s) continue; const M = _m.fromArray(s.transform.matrix).premultiply(rigM); if (!k) { k = { i: known.size }; known.set(p, k); }
+    if (k.time !== p.lastChangedTime || !k.mat || abs(k.mat.elements[12] - M.elements[12]) + abs(k.mat.elements[13] - M.elements[13]) + abs(k.mat.elements[14] - M.elements[14]) > .05) { changed = true; k.mat = M.clone(); } k.time = p.lastChangedTime; k.src = p; k.label = kinds(p.semanticLabel); }
+    for (const p of [...known.keys()]) if (!set.has(p)) { known.delete(p); changed = true; } } catch (e) { GH.fault('room scan', e); } if (changed) ROOM.build();
 };
-/* planes and boxes out of what the headset named; a mesh is kept as the box round it, turned the way it stands */
 ROOM.build = () => {
-  ROOM.planes = []; ROOM.boxes = []; ROOM.version = (ROOM.version || 0) + 1; const D = new V3(1, 1, 1);
-  for (const k of known.values()) if (!k.isMesh) {
+  ROOM.planes = []; ROOM.boxes = []; ROOM.version = (ROOM.version || 0) + 1;
+  for (const k of known.values()) {
     const pg = k.src.polygon; if (!pg || pg.length < 3) continue; const poly = new Float32Array(pg.length * 2); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; pg.forEach((q, i) => { poly[i * 2] = q.x; poly[i * 2 + 1] = q.z; x0 = min(x0, q.x); x1 = max(x1, q.x); z0 = min(z0, q.z); z1 = max(z1, q.z); });
     const n = new V3().setFromMatrixColumn(k.mat, 1).normalize(), c = new V3((x0 + x1) / 2, 0, (z0 + z1) / 2).applyMatrix4(k.mat), P = { label: k.label, n, c, poly, mat: k.mat, inv: k.mat.clone().invert(), up: abs(n.y) > .7 };
     if (P.up) { P.w = x1 - x0; P.h = z1 - z0; } else { /* a wall: how wide along the floor, how high */ const X = new V3().setFromMatrixColumn(k.mat, 0), flat = abs(X.y) < .5; P.w = flat ? x1 - x0 : z1 - z0; P.h = flat ? z1 - z0 : x1 - x0; } P.side = new V3().crossVectors(UP, n).normalize(); ROOM.planes.push(P);
     if (!P.label) P.label = P.up ? (n.y > 0 ? (c.y < .15 ? 'floor' : 'table') : 'ceiling') : 'wall';
   }
-  for (const k of known.values()) if (k.isMesh && !/global|wall|floor|ceiling/.test(k.label) && k.src.vertices) { const v = k.src.vertices, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < v.length; i += 3) { _a.set(v[i], v[i + 1], v[i + 2]).applyMatrix4(k.mat); [_a.x, _a.y, _a.z].forEach((q, j) => { lo[j] = min(lo[j], q); hi[j] = max(hi[j], q); }); } ROOM.boxes.push({ label: k.label || 'other', lo, hi }); }
-  const f = ROOM.planes.filter(p => p.label === 'floor'); if (f.length) { const near = f.reduce((a, b) => abs(b.c.y - ROOM.floor) < abs(a.c.y - ROOM.floor) ? b : a); if (abs(near.c.y - ROOM.floor) < .35) ROOM.floor = near.c.y; }
-  ROOM.has.planes = ROOM.planes.length > 0; ROOM.has.meshes = ROOM.boxes.length > 0; ROOM.stamp(); ROOM.geo && ROOM.geo();
+  ROOM.has.planes = ROOM.planes.length > 0; if (ROOM.has.planes && !ROOM.has.map) { const f = ROOM.planes.filter(p => p.label === 'floor'); if (f.length) ROOM.foundFloor(f.reduce((a, b) => abs(b.c.y - ROOM.floor) < abs(a.c.y - ROOM.floor) ? b : a).c.y); } ROOM.stamp(); ROOM.geo && ROOM.geo();
 };
-/* the map on the glass knows the walls and the furniture */
+/* walls and furniture of the scan (or of the practice house) go onto the map. It starts afresh every time, so that nothing old stays behind */
 ROOM.stamp = () => {
-  for (const p of ROOM.planes) if (!p.up && /wall|window|door|screen|art/.test(p.label) === true && !/door|art/.test(p.label)) for (let u = -p.w / 2; u <= p.w / 2; u += CELL * .7) { const x = p.c.x + p.side.x * u, z = p.c.z + p.side.z * u; if (ROOM.planes.some(q => q.label === 'door' && abs(q.n.dot(p.n)) > .9 && hypot(q.c.x - x, q.c.z - z) < q.w / 2)) continue; const c = cell(x, z); if (c >= 0) ROOM.solid[c] = 255; }
-  for (const b of ROOM.boxes) if (b.lo[1] < 1.6 && b.hi[1] > .2 && b.label !== 'ceiling') { const w = b.label === 'wall' ? 255 : 170; for (let x = b.lo[0]; x <= b.hi[0] + .001; x += CELL * .8) for (let z = b.lo[2]; z <= b.hi[2] + .001; z += CELL * .8) if (w === 255 || x - b.lo[0] < CELL || b.hi[0] - x < CELL || z - b.lo[2] < CELL || b.hi[2] - z < CELL) { const c = cell(x, z); if (c >= 0) ROOM.solid[c] = max(ROOM.solid[c], w); } else { const c = cell(x, z); if (c >= 0) ROOM.solid[c] = max(ROOM.solid[c], 95); } }
-  ROOM.dirty = true;
+  const K = ROOM.known; K.fill(0); const put = (x, z, v) => { const c = cell(x, z); if (c >= 0 && K[c] < v) K[c] = v; };
+  for (const p of ROOM.planes) if (!p.up && /wall|window|screen/.test(p.label)) for (let u = -p.w / 2; u <= p.w / 2; u += CELL * .7) { const x = p.c.x + p.side.x * u, z = p.c.z + p.side.z * u; if (!ROOM.planes.some(q => q.label === 'door' && abs(q.n.dot(p.n)) > .9 && hypot(q.c.x - x, q.c.z - z) < q.w / 2)) put(x, z, ROOM.has.map ? 150 : 255); }
+  for (const b of ROOM.boxes) if (b.lo[1] < 1.6 && b.hi[1] > .2 && b.label !== 'ceiling') { const w = b.label === 'wall' ? 255 : 170; for (let x = b.lo[0]; x <= b.hi[0] + .001; x += CELL * .8) for (let z = b.lo[2]; z <= b.hi[2] + .001; z += CELL * .8) put(x, z, w === 255 || x - b.lo[0] < CELL || b.hi[0] - x < CELL || z - b.lo[2] < CELL || b.hi[2] - z < CELL ? w : 95); }
+  if (ROOM.real) { if (!ROOM.has.map) for (const p of ROOM.planes) if (p.label === 'floor' && p.poly) for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { _a.set((i + .5) * CELL - HALF, p.c.y, (j + .5) * CELL - HALF).applyMatrix4(p.inv); if (inPoly(p.poly, _a.x, _a.z)) ROOM.open[j * GN + i] = 1; } }
+  else for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = (i + .5) * CELL - HALF, z = (j + .5) * CELL - HALF; ROOM.open[j * GN + i] = ROOM.rooms.some(q => x > q[0] && x < q[1] && z > q[2] && z < q[3]) || (abs(z) < .34 && ROOM.rooms.some(q => abs(x - q[0]) < .2)) ? 1 : 0; }
+  for (let c = 0; c < GN * GN; c++) settle(c); ROOM.dirty = true;
 };
-/* four looks from the forehead: how far to whatever stands there. One turns the head, and the map draws itself */
+/* four looks from the forehead. Only for a headset without a distance camera */
 const FAN = [[-34, -4], [0, -4], [34, -4], [0, -52]]; let fan = [];
-ROOM.listen = async session => { fan = []; ROOM.aim = null; if (!session.requestHitTestSource) return; try { const view = await session.requestReferenceSpace('viewer'); for (const [y, p] of FAN) { const a = y * DEG, b = p * DEG; fan.push({ p, src: await session.requestHitTestSource({ space: view, offsetRay: new XRRay({ x: 0, y: 0, z: 0, w: 1 }, { x: sin(a) * cos(b), y: sin(b), z: -cos(a) * cos(b), w: 0 }) }) }); } ROOM.has.rays = true; } catch (e) { fan = []; ROOM.why = String(e && e.message || e); } };
+ROOM.listen = async session => { fan = []; if (!session.requestHitTestSource) return; try { const view = await session.requestReferenceSpace('viewer'); for (const [y, p] of FAN) { const a = y * DEG, b = p * DEG; fan.push({ p, src: await session.requestHitTestSource({ space: view, offsetRay: new XRRay({ x: 0, y: 0, z: 0, w: 1 }, { x: sin(a) * cos(b), y: sin(b), z: -cos(a) * cos(b), w: 0 }) }) }); } ROOM.has.rays = true; } catch (e) { fan = []; ROOM.why = String(e && e.message || e); } };
+ROOM.deaf = () => { for (const f of fan) try { f.src.cancel(); } catch (e) { } fan = []; ROOM.has.rays = false; };
 ROOM.feel = (xf, space) => {
   if (!fan.length) return; const f = fan[GH.frameN % fan.length]; let r; try { r = xf.getHitTestResults(f.src); } catch (e) { return; } if (!r || !r.length) return; const s = r[0].getPose(space); if (!s) return;
-  _m.fromArray(s.transform.matrix); const p = new V3().setFromMatrixPosition(_m), n = new V3().setFromMatrixColumn(_m, 1).normalize(), h = p.y - ROOM.floor, d = flat2(p, you.head);
-  if (f === fan[1]) ROOM.front = { p: p.clone(), n: n.clone(), d, at: GH.now }; if (n.y > .8 && f.p < -30 && p.y < you.head.y - .75 && d < 2.2) { /* the ground ahead */ const low = p.y; if (abs(low - ROOM.floor) < .25) ROOM.floorSeen++; ROOM.ahead = low; }
-  if (h > .22 && h < 2.1 && abs(n.y) < .7) { const c = cell(p.x, p.z); if (c >= 0 && ROOM.solid[c] < 250) { ROOM.solid[c] = min(250, ROOM.solid[c] + 70); ROOM.dirty = true; } if (abs(n.y) < .25 && h > .5) { ROOM.samples.push({ p, n: n.setY(0).normalize() }); if (ROOM.samples.length > 260) ROOM.samples.splice(0, 40); } }
-  /* the line of sight is open ground */ const L = max(0, d - .3); for (let t = .3; t < L; t += .12) { const c = cell(you.head.x + (p.x - you.head.x) / d * t, you.head.z + (p.z - you.head.z) / d * t); if (c >= 0) { ROOM.open[c] = 1; if (ROOM.solid[c] && ROOM.solid[c] < 250) ROOM.solid[c] = max(0, ROOM.solid[c] - 12); } }
+  _m.fromArray(s.transform.matrix).premultiply(rigG.matrixWorld); const p = new V3().setFromMatrixPosition(_m), n = new V3().setFromMatrixColumn(_m, 1).normalize(), h = p.y - ROOM.floor, d = flat2(p, you.head);
+  if (n.y > .8 && f.p < -30 && p.y < you.head.y - .75 && d < 2.2) { ROOM.ahead = p.y; if (!ROOM.floorKnown && (ROOM.lowAt = min(ROOM.lowAt === undefined ? 9 : ROOM.lowAt, p.y)) && (ROOM.lowN = (ROOM.lowN || 0) + 1) > 12) ROOM.foundFloor(ROOM.lowAt); }
+  if (h > .22 && h < 2.1 && abs(n.y) < .7) { const c = cell(p.x, p.z); if (c >= 0) { ROOM.seen[c] = min(250, ROOM.seen[c] + 70); if (h > 1.1) ROOM.tall[c] = min(250, ROOM.tall[c] + 70); settle(c); ROOM.dirty = true; } if (abs(n.y) < .25 && h > .5) ROOM.keep(p, n); }
+  const L = max(0, d - .3); for (let t = .3; t < L; t += .12) clearAt(you.head.x + (p.x - you.head.x) / d * t, you.head.z + (p.z - you.head.z) / d * t, 12, true);
 };
+/* the line of sight is open ground */
+const clearAt = (x, z, by, floor_) => { const c = cell(x, z); if (c < 0) return; if (floor_) ROOM.open[c] = 1; if (ROOM.seen[c]) { ROOM.seen[c] = max(0, ROOM.seen[c] - by); ROOM.tall[c] = max(0, ROOM.tall[c] - by); settle(c); } };
+/* points on upright things, to find bare walls among them */
+ROOM.keep = (p, n) => { ROOM.samples.push({ p, n: n.setY(0).normalize() }); if (ROOM.samples.length > 1500) ROOM.samples.splice(0, 150); };
+/* where the floor is. The first time the whole world is moved there, afterwards only what is put on it */
+ROOM.foundFloor = y => { if (!ROOM.floorKnown && GH.live) { ROOM.floorKnown = true; LOCK.lift(-y); ROOM.floor = 0; for (const k of ['seen', 'tall', 'top', 'open', 'walk']) ROOM[k].fill(0); ROOM.path = []; ROOM.samples = []; for (const k of known.values()) if (k.mat) k.mat.elements[13] -= y; you.head.y -= y; GH.diaryNote && GH.diaryNote('floor found'); if (known.size) ROOM.build(); else ROOM.stamp(); } else if (abs(y - ROOM.floor) < .25) ROOM.floor = y; };
 
 /* ---------- the practice house ---------- */
 ROOM.practice = async () => {
@@ -75,32 +86,61 @@ ROOM.practice = async () => {
 
 /* ---------- where somebody walks ---------- */
 ROOM.step = (dt, xf, space) => {
-  if (xf && GH.live) { ROOM.scan(xf, space); ROOM.feel(xf, space); }
-  const h = you.head, P = ROOM.path, l = P[P.length - 1]; if (!l || flat2(l, h) > .3) { if (l && GH.now > 1) { const d = flat2(l, h); if (d < 1.5) ROOM.steps += d; } P.push({ x: h.x, y: ROOM.floor, z: h.z, t: GH.now }); disc(ROOM.walk, h.x, h.z, .42, 255); let far = 0; for (let i = 0; i < P.length; i += 3) far = max(far, flat2(P[i], h)); ROOM.far = max(ROOM.far, far); }
+  if (xf && GH.live) { ROOM.scan(xf, space); if (!ROOM.has.map) ROOM.feel(xf, space); if (!ROOM.floorKnown && GH.heads > 20) { /* no floor seen yet: after a while the headset is asked for its own idea of it, and at last it is taken to be where it was guessed */ ROOM.wait += dt; if (ROOM.wait > 3.5 && GH.canFloor && !ROOM.asked) { ROOM.asked = true; const me = GH.xr; me.requestReferenceSpace('local-floor').then(s => { if (GH.xr === me) GH.floorSp = s; }, () => { }); } if (ROOM.wait > 6) ROOM.foundFloor(ROOM.floor); } }
+  const h = you.head, P = ROOM.path, l = P[P.length - 1]; if (!l || flat2(l, h) > .3) { if (l && GH.now > 1) { const d = flat2(l, h); if (d < 1.5) ROOM.steps += d; } P.push({ x: h.x, y: ROOM.floor, z: h.z, t: GH.now }); if (P.length > 900) P.splice(0, 100); if (!GH.live || ROOM.floorKnown) { disc(ROOM.walk, h.x, h.z, .3, 255); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const c = cell(h.x + i * CELL, h.z + j * CELL); if (c >= 0) settle(c); } } let far = 0; for (let i = 0; i < P.length; i += 3) far = max(far, flat2(P[i], h)); ROOM.far = max(ROOM.far, far); }
 };
-/* is this ground that one can stand on? Somebody has stood there, a look has passed over it, or the room scan says that it is floor */
-ROOM.ground = (x, z) => { const c = cell(x, z); if (c < 0) return false; if (!ROOM.real) return ROOM.rooms.some(q => x > q[0] && x < q[1] && z > q[2] && z < q[3]); return ROOM.walk[c] > 0 || ROOM.open[c] > 0 || ROOM.planes.some(p => { if (p.label !== 'floor' || !p.poly) return false; _a.set(x, p.c.y, z).applyMatrix4(p.inv); return inPoly(p.poly, _a.x, _a.z); }); };
-/* a place for something: near and far from the player, away from others, out of sight if asked, always where one can get to. Never null: at worst it is a step away */
+
+/* ---------- ways on foot ----------
+   From where the player stands over everything that is floor and free, on a map of 20 centimetre fields. Gives how far it is to each field, and the way there */
+const WN = GN / 2, WC = CELL * 2, way = { d: new Uint16Array(WN * WN), from: new Int32Array(WN * WN), at: -9, x: 0, z: 0 };
+const field = (x, z) => { const i = floor((x + HALF) / WC), j = floor((z + HALF) / WC); return i < 0 || j < 0 || i >= WN || j >= WN ? -1 : j * WN + i; };
+const fieldX = k => (k % WN + .5) * WC - HALF, fieldZ = k => (floor(k / WN) + .5) * WC - HALF;
+const passable = k => { const i = (k % WN) * 2, j = floor(k / WN) * 2; let f = 0; for (const c of [j * GN + i, j * GN + i + 1, (j + 1) * GN + i, (j + 1) * GN + i + 1]) { if (ROOM.solid[c] > 90) return false; if (ROOM.walk[c] || ROOM.open[c]) f = 1; } return f > 0; };
+ROOM.ways = (fresh = .8) => {
+  const h = you.head, W = way; if (GH.now - W.at < fresh && hypot(h.x - W.x, h.z - W.z) < .5) return W; W.at = GH.now; W.x = h.x; W.z = h.z; W.d.fill(65535); W.from.fill(-1); let k0 = field(h.x, h.z), n = 0; if (k0 < 0) return W;
+  const Q = [[], [], [], [], [], [], [], []]; W.d[k0] = 0; Q[0].push(k0); let left = 1; const N8 = [[1, 0, 5], [-1, 0, 5], [0, 1, 5], [0, -1, 5], [1, 1, 7], [1, -1, 7], [-1, 1, 7], [-1, -1, 7]];
+  for (let d = 0; left > 0 && d < 1500; d++) { const L = Q[d & 7]; if (!L.length) continue; Q[d & 7] = []; for (const k of L) { left--; if (W.d[k] !== d) continue; n++; const i = k % WN, j = floor(k / WN); for (const [a, b, c] of N8) { const x = i + a, z = j + b; if (x < 1 || z < 1 || x >= WN - 1 || z >= WN - 1) continue; const q = z * WN + x, e = d + c; if (e >= W.d[q] || !passable(q) || (c === 7 && (!passable(j * WN + x) || !passable(z * WN + i)))) continue; W.d[q] = e; W.from[q] = k; Q[e & 7].push(q); left++; } } }
+  ROOM.area = n * WC * WC; return W;
+};
+/* metres on foot, or Infinity */
+ROOM.walkTo = (x, z) => { const W = ROOM.ways(), k = field(x, z); return k < 0 || W.d[k] === 65535 ? Infinity : W.d[k] / 5 * WC; };
+/* the nearest field to a place that one can get to, not further off than r */
+const reachNear = (x, z, r = .7) => { const W = ROOM.ways(), n = Math.ceil(r / WC); let best = -1, m = 1e9; for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const k = field(x + i * WC, z + j * WC); if (k < 0 || W.d[k] === 65535) continue; const e = hypot(fieldX(k) - x, fieldZ(k) - z); if (e < m && e <= r) { m = e; best = k; } } return best; };
+const clearLine = (ax, az, bx, bz) => { const l = hypot(bx - ax, bz - az), n = Math.ceil(l / .1); for (let i = 1; i < n; i++) { const c = cell(ax + (bx - ax) * i / n, az + (bz - az) * i / n); if (c < 0 || ROOM.solid[c] > 90 || !(ROOM.open[c] || ROOM.walk[c])) return false; } return true; };
+/* the way there: a few corners, the first where the player stands. Straight if none is known */
+ROOM.route = (x, z) => { const W = ROOM.ways(), k = reachNear(x, z, 1.3), h = you.head; if (k < 0) return [{ x: h.x, z: h.z }, { x, z }]; const L = []; for (let q = k, n = 0; q >= 0 && n < 900; q = W.from[q], n++) L.push({ x: fieldX(q), z: fieldZ(q) }); L.push({ x: h.x, z: h.z }); L.reverse(); if (hypot(x - fieldX(k), z - fieldZ(k)) > .15) L.push({ x, z }); const out = [L[0]]; let i = 0; while (i < L.length - 1) { let j = min(L.length - 1, i + 40); while (j > i + 1 && !clearLine(L[i].x, L[i].z, L[j].x, L[j].z)) j--; out.push(L[j]); i = j; } return out; };
+
+/* a place on the floor for something: free all round, to be reached on foot, neither too near nor too far, away from others and, if asked, out of sight. Never null: at worst it is a step ahead */
 const taken = ROOM.taken = [];
 ROOM.spot = (o = {}) => {
-  const h = you.head, near = o.near || 1.4, far = o.far || 6, C = [], add = (x, z, w) => { const d = hypot(x - h.x, z - h.z); if (d < near || d > far || !ROOM.isFree(x, z, o.room || .2)) return; for (const t of taken) if (hypot(t.x - x, t.z - z) < (o.apart || 1.2)) return; const a = abs(turnTo(atan2(-you.fwd.x, -you.fwd.z), atan2(-(x - h.x), -(z - h.z)))), seen = a < 55 * DEG && ROOM.sees(h, _c.set(x, ROOM.floor + .8, z)); let s = w + random() * .8; if (o.hidden) s += seen ? -2 : 1; if (o.shown) s += seen ? 1.5 : -1; if (o.want) s -= abs(d - o.want) * .5; if (o.like) s += o.like(x, z) || 0; C.push([s, x, z]); };
-  const P = ROOM.path; for (let i = 0; i < P.length; i += P.length > 160 ? 3 : 1) { add(P[i].x, P[i].z, .5); const a = random() * TAU, r = .35 + random() * .35, x = P[i].x + cos(a) * r, z = P[i].z + sin(a) * r, c = cell(x, z); if (c >= 0 && (ROOM.open[c] || ROOM.walk[c] || !ROOM.real)) add(x, z, .7); }
-  /* the floor of the room the player stands in is known: anywhere on it */
-  for (let i = 0; i < 46; i++) { const a = random() * TAU, r = near + random() * (min(far, 4.5) - near), x = h.x + cos(a) * r, z = h.z + sin(a) * r, c = cell(x, z); if (c < 0) continue; const known = ROOM.real ? ROOM.ground(x, z) : ROOM.rooms.some(q => x > q[0] + .3 && x < q[1] - .3 && z > q[2] + .3 && z < q[3] - .3); if (known && ROOM.sees(_b.copy(h), _c.set(x, ROOM.floor + .6, z))) add(x, z, .45); }
-  C.sort((a, b) => b[0] - a[0]); const c = C[floor(random() * min(3, C.length))]; if (c) return new V3(c[1], ROOM.floor, c[2]); if (!o.last) return ROOM.spot(Object.assign({}, o, { near: near * .7, far: far + 2, apart: .5, room: .1, last: (o.lax || 0) > 1, lax: (o.lax || 0) + 1 }));
-  const y = atan2(-you.fwd.x, -you.fwd.z) + rand(-.6, .6), r = min(near, 1.5); return new V3(h.x - sin(y) * r, ROOM.floor, h.z - cos(y) * r);
+  const h = you.head, near = o.near || 1.4, far = o.far || 6, want = o.want || 2.6, W = ROOM.ways(0), C = [], look = atan2(-you.fwd.x, -you.fwd.z);
+  for (let k = 0; k < WN * WN; k++) { if (W.d[k] === 65535) continue; const m = W.d[k] / 5 * WC; if (m > far || m < near) continue; const x = fieldX(k), z = fieldZ(k), e = hypot(x - h.x, z - h.z); if (e < near * .85) continue; let s = random() * .7 - abs(m - want) * .4; let bad = false; for (const t of taken) if (hypot(t.x - x, t.z - z) < (o.apart || 1)) bad = true; if (bad) continue; for (const q of ROOM.past) s -= .8 * exp(-((q.x - x) ** 2 + (q.z - z) ** 2) / 1.6); if (o.like) s += o.like(x, z) || 0; C.push([s, x, z, k]); }
+  C.sort((a, b) => b[0] - a[0]); const good = []; for (const c of C.slice(0, 90)) { const [, x, z] = c, r = o.room || .25; if (!ROOM.isFree(x, z, r)) continue; if (ROOM.isFree(x, z, r + .2)) c[0] += .4; if (o.hidden || o.shown) { const seen = abs(turnTo(look, atan2(h.x - x, h.z - z))) < 50 * DEG && ROOM.sees(h, _c.set(x, ROOM.floor + .8, z)); c[0] += seen === !!o.shown ? 1 : -1; } good.push(c); if (good.length > 40) break; }
+  good.sort((a, b) => b[0] - a[0]); const c = good[floor(random() * min(3, good.length))]; if (c) return new V3(c[1], ROOM.floor, c[2]);
+  if (!o.last) return ROOM.spot(Object.assign({}, o, { near: near * .7, far: far + 2, apart: .5, room: .15, last: (o.lax || 0) > 0, lax: (o.lax || 0) + 1 }));
+  /* nothing is known yet: ahead, as far as nothing stands there */ let best = null, m = -1; for (const a of [0, .4, -.4, .8, -.8, 1.5, -1.5, PI]) { const y = look + a, dx = -sin(y), dz = -cos(y), q = ROOM.ray(_c.set(h.x, ROOM.floor + .6, h.z).clone(), new V3(dx, 0, dz), 3), t = min(near, (q ? q.t : 3) - .35); if (t > m + .15) { m = t; best = [h.x + dx * t, h.z + dz * t]; } } return new V3(best[0], ROOM.floor, best[1]);
 };
-/* a bare piece of wall: { p, n, side, w, h }, p at the height asked for. o.at: near there; o.w: how much room it needs */
+
+/* a bare piece of wall: { p, n, side, w, h }, p at the height asked for. o.at: near there; o.w: how much room it needs.
+   The points that the distance camera has collected say where a wall really is, and whether something stands or hangs before it */
+const flatPart = (q, n, W, y) => {
+  const L = [], side = _b.crossVectors(UP, n).normalize().clone(), hits = [0, 0, 0, 0]; let before = 0, behind = 0, sx = 0, sz = 0;
+  for (const s of ROOM.samples) { _a.copy(s.p).sub(q); const u = _a.dot(side), v = s.p.y - y, d = _a.dot(n); if (abs(u) > W * .55 + .05 || abs(v) > .6) continue; if (d > .09 && d < .7) before++; else if (d < -.2 && d > -1.5) behind++; else if (abs(d) <= .09 && s.n.dot(n) > .82) { L.push([s.p.x, s.p.z]); hits[clamp(floor((u / (W * 1.1 + .1) + .5) * 4), 0, 3)]++; sx += s.p.x; sz += s.p.z; } }
+  if (L.length < 9 || hits.some(k => k < 1)) return { n: L.length, before, behind }; sx /= L.length; sz /= L.length; let a = 0, b = 0, c = 0; for (const [x, z] of L) { a += (x - sx) ** 2; b += (x - sx) * (z - sz); c += (z - sz) ** 2; } const th = .5 * atan2(2 * b, a - c), t = new V3(cos(th), 0, sin(th)), m = new V3(-t.z, 0, t.x); if (m.dot(n) < 0) m.negate(); return { n: L.length, before, behind, m, x: sx, z: sz };
+};
 ROOM.wall = (o = {}) => {
-  const at = o.at || you.head, W = o.w || 1, y = ROOM.floor + (o.y || 1.35), out = [];
+  const at = o.at || you.head, W = o.w || 1, y = ROOM.floor + (o.y || 1.35), out = [], front = (q, n) => { const k = reachNear(q.x + n.x * .8, q.z + n.z * .8, .55); return k >= 0; }, rate = d => -abs(d - (o.want || 2)) + (d < (o.near || .8) ? -3 : 0) + random() * .5, far = o.far || 7;
   for (const p of ROOM.planes) if (p.label === 'wall' && p.w > W) { const u0 = _a.copy(at).sub(p.c).dot(p.side), lim = p.w / 2 - W / 2; for (const u of [clamp(u0, -lim, lim), ...[-.8, -.45, 0, .45, .8].map(k => k * lim)]) for (const sg of ROOM.real ? [1, -1] : [1]) {
-    /* a scanned wall does not say which of its sides is the room: it is the one with ground before it */ const n = p.n.clone().multiplyScalar(sg), q = p.c.clone().addScaledVector(p.side, u); q.y = y; const front = _b.copy(q).addScaledVector(n, .8); if (!ROOM.ground(front.x, front.z) || !ROOM.isFree(front.x, front.z, .15) || (ROOM.real && n.dot(_c.copy(you.head).sub(q)) < 0 && o.behind !== true)) continue;
+    /* a scanned wall does not say which of its sides is the room: it is the one with ground before it */ let n = p.n.clone().multiplyScalar(sg), q = p.c.clone().addScaledVector(p.side, u); q.y = y; if (!front(q, n) || (ROOM.real && n.dot(_c.copy(you.head).sub(q)) < 0 && o.behind !== true)) continue;
     if (ROOM.planes.some(r => !r.up && r !== p && r.label !== 'wall' && abs(r.n.dot(n)) > .9 && abs(_c.copy(r.c).sub(p.c).dot(n)) < .25 && abs(_c.copy(r.c).sub(q).dot(p.side)) < r.w / 2 + W / 2 && abs(r.c.y - y) < r.h / 2 + W * .4)) continue;
     if (ROOM.boxes.some(b => b.label !== 'wall' && b.lo[1] < y + .3 && b.hi[1] > (o.low || .7) + ROOM.floor && _c.copy(q).addScaledVector(n, .12) && _c.x > b.lo[0] - W / 2 && _c.x < b.hi[0] + W / 2 && _c.z > b.lo[2] - W / 2 && _c.z < b.hi[2] + W / 2)) continue;
-    const d = q.distanceTo(at), s = -abs(d - (o.want || 2)) + (d < (o.near || .8) ? -3 : 0) + random() * .5; if (d < (o.far || 7)) out.push([s, { p: q, n, side: new V3().crossVectors(UP, n).normalize(), w: p.w, h: p.h }]); } }
-  if (!out.length && ROOM.real) for (const s of ROOM.samples) if (abs(s.p.y - y) < .6) { let n = 0, l = 0, r = 0; for (const t of ROOM.samples) if (t.n.dot(s.n) > .95 && abs(_a.copy(t.p).sub(s.p).dot(s.n)) < .06) { const e = _a.dot(_b.crossVectors(UP, s.n)); if (abs(e) < W * .8) { n++; if (e < -.1) l++; if (e > .1) r++; } } if (n > 5 && l && r) { const q = s.p.clone(); q.y = y; const d = q.distanceTo(at); if (d > .7 && d < (o.far || 7)) out.push([-abs(d - (o.want || 2)) + n * .02, { p: q, n: s.n.clone(), side: new V3().crossVectors(UP, s.n), w: W, h: 2 }]); } }
-  if (!out.length && ROOM.real && ROOM.front && GH.now - ROOM.front.at < 1 && abs(ROOM.front.n.y) < .3 && ROOM.front.d > .9 && ROOM.front.d < (o.far || 7)) { const n = ROOM.front.n.clone().setY(0).normalize(), q = ROOM.front.p.clone(); q.y = y; out.push([0, { p: q, n, side: new V3().crossVectors(UP, n), w: W, h: 2 }]); }
+    let extra = 0; if (ROOM.has.map) { const f = flatPart(q, n, W, y); if (f.m) { const e = (f.x - q.x) * f.m.x + (f.z - q.z) * f.m.z; q = q.addScaledVector(f.m, e); n = f.m; extra = .8; } if (f.before > f.n * .35 + 3 || f.behind > f.n + 4) continue; }
+    const d = q.distanceTo(at); if (d < far) out.push([rate(d) + extra, { p: q, n, side: new V3().crossVectors(UP, n).normalize(), w: p.w, h: p.h }]); } }
+  /* from the points alone */
+  const S = ROOM.samples; if (ROOM.real && S.length > 40) for (let i = 0; i < 46; i++) { const s = S[floor(random() * S.length)]; if (abs(s.p.y - y) > .5) continue; const q = s.p.clone(); q.y = y; const d = q.distanceTo(at); if (d > far || d < .5) continue; const f = flatPart(q, s.n, W, y); if (!f.m || f.before > f.n * .3 + 2 || !front(q, f.m)) continue; const e = (f.x - q.x) * f.m.x + (f.z - q.z) * f.m.z; q.addScaledVector(f.m, e); out.push([rate(d) + min(1, f.n * .02), { p: q, n: f.m, side: new V3().crossVectors(UP, f.m).normalize(), w: W, h: 2 }]); }
   out.sort((a, b) => b[0] - a[0]); return out.length ? out[0][1] : null;
 };
-/* tops of tables, shelves, couches: things can stand on them */
-ROOM.tops = () => ROOM.planes.filter(p => p.up && p.n.y > 0 && /table|desk|shelf|couch|bed|storage/.test(p.label) && p.c.y - ROOM.floor > .2 && p.c.y - ROOM.floor < 1.3);
+/* tops of tables, shelves, couches that things can stand on: { x, y, z } or null */
+ROOM.table = (ok = () => true) => { const L = []; for (const p of ROOM.planes) if (p.up && p.n.y > 0 && /table|desk|shelf|couch|bed|storage/.test(p.label) && p.c.y - ROOM.floor > .2 && p.c.y - ROOM.floor < 1.3) { _a.set(you.head.x - p.c.x, 0, you.head.z - p.c.z).normalize(); L.push(p.c.clone().addScaledVector(_a, clamp(min(p.w, p.h) * .5 - .16, 0, .3))); }
+  if (ROOM.has.map) for (let c = 0; c < GN * GN; c++) { const t = ROOM.top[c]; if (t < 35 || t > 115) continue; const x = c % GN, z = floor(c / GN); if (x < 3 || z < 3 || x > GN - 4 || z > GN - 4) continue; let n = 0; for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) if (abs(ROOM.top[(z + j) * GN + x + k] - t) <= 3) n++; if (n > 7) L.push(new V3((x + .5) * CELL - HALF, ROOM.floor + t * .01, (z + .5) * CELL - HALF)); }
+  const G = L.filter(p => reachNear(p.x, p.z, .75) >= 0 && ok(p)); return G.length ? pick(G) : null; };

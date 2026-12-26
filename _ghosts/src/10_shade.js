@@ -1,9 +1,9 @@
-/* ---------- What the shaders share: the measured room, the seeing glass, soft noise ----------
+/* ---------- What the shaders share: the measured room, the lantern's light, soft noise ----------
    Every picture that is sent to the headset is laid over the real room: a pixel's colour is added to it, its alpha takes light away from it. So a glow is colour without
    alpha, and dusk is alpha without colour. The numbers written are the ones the eye gets (no tone curve comes after). */
-const U = GH.U = { uT: { value: 0 }, tRoom: { value: null }, tLight: { value: null }, tNoise: { value: null }, uFull: { value: new V2(1, 1) }, uGlass: { value: new M4() }, uLook: { value: 0 }, uHead: { value: new V3() }, uFlame: { value: new V3() }, uFlameC: { value: new V3(.35, .6, 1) }, uTorch: { value: new V4() }, uTorchD: { value: new V3(0, 0, -1) }, uPing: { value: new V4(0, 0, 0, -1) } };
+const U = GH.U = { uT: { value: 0 }, tRoom: { value: null }, tLight: { value: null }, tNoise: { value: null }, uFull: { value: new V2(1, 1) }, uLook: { value: 0 }, uHead: { value: new V3() }, uFlame: { value: new V3() }, uFlameC: { value: new V3(.35, .6, 1) }, uTorch: { value: new V4() }, uTorchD: { value: new V3(0, 0, -1) }, uPing: { value: new V4(0, 0, 0, -1) } };
 const HEAD_G = `precision highp float; precision highp int;
-uniform vec3 cameraPosition; uniform float uT, uLook; uniform sampler2D tRoom, tLight, tNoise; uniform vec2 uFull; uniform mat4 uGlass; uniform vec3 uHead, uFlame, uFlameC, uTorchD; uniform vec4 uTorch, uPing;
+uniform vec3 cameraPosition; uniform float uT, uLook; uniform sampler2D tRoom, tLight, tNoise; uniform vec2 uFull; uniform vec3 uHead, uFlame, uFlameC, uTorchD; uniform vec4 uTorch, uPing;
 `;
 const FRAG = HEAD_G + `out vec4 o;
 /* how far the real room is behind this pixel, in metres along the view. Both eyes lie side by side in one picture, and so do they in tRoom */
@@ -12,8 +12,8 @@ vec4 roomHere(){ return texture(tRoom, gl_FragCoord.xy / uFull); }
 float inFront(float soft){ float d = roomHere().r, z = 1. / gl_FragCoord.w; soft *= 1. + .35 * z; return d <= 0. ? 1. : smoothstep(-soft, soft * .6, d - z); }
 /* the same, for things that stand on or in a wall: they may lie a little behind it */
 float nearWall(float by){ float d = roomHere().r; return d <= 0. ? 1. : smoothstep(-by * 1.3, -by, d - 1. / gl_FragCoord.w); }
-/* does the line from the eye to p go through the seeing glass? In uGlass' measure the glass is a disc of radius 1 at z = 0 */
-float through(vec3 p){ if (uLook < .01) return 0.; vec3 a = (uGlass * vec4(cameraPosition, 1.)).xyz, b = (uGlass * vec4(p, 1.)).xyz; float t = a.z / (a.z - b.z); if (a.z * b.z >= 0.) return 0.; return uLook * (1. - smoothstep(.965, .99, length(mix(a, b, t).xy))); }
+/* does the lantern's light fall on p? What is hidden shows there. Soft at the rim, weaker far away */
+float through(vec3 p){ vec3 v = p - uTorch.xyz; float l = length(v) + 1e-4; return uLook * smoothstep(.865, .945, dot(v / l, uTorchD)) * (1. - smoothstep(4.5, 7., l)); }
 vec4 nz(vec2 p){ return texture(tNoise, p); }
 /* noise in space, out of two looks at the flat picture */
 float puff(vec3 p){ float z = p.z * 7.; float i = floor(z), f = fract(z); f = f * f * (3. - 2. * f); vec2 q = p.xy; return mix(textureLod(tNoise, q + i * vec2(.137, .379), 0.).x, textureLod(tNoise, q + (i + 1.) * vec2(.137, .379), 0.).x, f); }

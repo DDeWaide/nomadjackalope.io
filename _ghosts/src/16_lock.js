@@ -1,0 +1,44 @@
+/* ---------- Holding on to the real house ----------
+   While somebody walks from room to room, a headset keeps correcting its idea of where it is, and with it moves the point that every place is counted from. What had been put
+   on the floor then slides along. So stakes are driven into the real house every few steps (anchors: the headset keeps track of them for us), and in every frame the game's
+   own world is laid over them again. "Base" is what the headset counts in, "game" is where things were put. The stakes near the player count most.
+   A headset without anchors gets the walls of its room scan as stakes. */
+const LOCK = GH.lock = { L: [], yaw: 0, p: new V3(), busy: false, next: 0, bad: 0, most: 0, sum: 0, jumps: 0, how: 'none', set: false, walls: new Map() };
+const yawOf = q => atan2(2 * (q.w * q.y - q.x * q.z), 1 - 2 * (q.y * q.y + q.z * q.z));
+/* a place from base to game, and a turn */
+LOCK.game = (x, y, z, o = new V3()) => { const c = cos(LOCK.yaw), s = sin(LOCK.yaw); return o.set(c * x + s * z + LOCK.p.x, y + LOCK.p.y, -s * x + c * z + LOCK.p.z); };
+LOCK.reset = () => { for (const s of LOCK.L) try { s.a && s.a.delete && s.a.delete(); } catch (e) { } LOCK.L = []; LOCK.walls.clear(); LOCK.yaw = 0; LOCK.p.set(0, 0, 0); LOCK.busy = false; LOCK.coming = null; LOCK.next = 0; LOCK.bad = 0; LOCK.why = ''; LOCK.most = LOCK.sum = LOCK.jumps = 0; LOCK.how = 'none'; LOCK.set = false; };
+/* everything goes up or down together: once, when the floor has been found */
+LOCK.lift = d => { LOCK.p.y += d; for (const s of [...LOCK.L, ...LOCK.walls.values(), ...(LOCK.coming ? [LOCK.coming] : [])]) s.y += d; };
+
+/* where the base has to lie so that every stake is where it was driven in: the best turn and shift for all of them together */
+const solve = L => {
+  let W = 0, bx = 0, by = 0, bz = 0, gx = 0, gy = 0, gz = 0, C = 0, S = 0;
+  for (const s of L) { W += s.w; bx += s.w * s.bx; by += s.w * s.by; bz += s.w * s.bz; gx += s.w * s.x; gy += s.w * s.y; gz += s.w * s.z; }
+  if (!(W > 0)) return null; bx /= W; by /= W; bz /= W; gx /= W; gy /= W; gz /= W;
+  for (const s of L) { const a = s.bx - bx, b = s.bz - bz, c = s.x - gx, d = s.z - gz, t = s.yaw - s.byaw; C += s.w * (c * a + d * b + .8 * cos(t)); S += s.w * (c * b - d * a + .8 * sin(t)); }
+  const yaw = atan2(S, C), c = cos(yaw), s = sin(yaw); return { yaw, x: gx - (c * bx + s * bz), y: gy - by, z: gz - (-s * bx + c * bz) };
+};
+const missBy = (s, M) => { const c = cos(M.yaw), n = sin(M.yaw); return hypot(c * s.bx + n * s.bz + M.x - s.x, -n * s.bx + c * s.bz + M.z - s.z); };
+LOCK.step = (dt, xf, space, pose) => { LOCK.find(dt, xf, space, pose); you.x = LOCK.p.x; you.y = LOCK.p.y; you.z = LOCK.p.z; you.yaw = LOCK.yaw; };
+LOCK.find = (dt, xf, space, pose) => {
+  const h = pose.transform.position;
+  if (!LOCK.set) { /* the first look: the floor is near nought, or somewhere under the head */ LOCK.set = true; LOCK.p.y = h.y > .7 && h.y < 2.2 ? 0 : 1.35 - h.y; }
+  const near = (s, p, yaw) => { s.bx = p.x; s.by = p.y; s.bz = p.z; s.byaw = yaw; const d = (p.x - h.x) ** 2 + (p.z - h.z) ** 2; s.d = sqrt(d); s.w = 1 / (d + .5) ** 2; };
+  /* while the headset does not know where it is, nothing is moved */ if (pose.emulatedPosition) return;
+  let L = []; for (const s of LOCK.L) { let q = null; try { q = xf.getPose(s.a.anchorSpace, space); } catch (e) { s.dead = true; } if (!q) continue; near(s, q.transform.position, yawOf(q.transform.orientation)); L.push(s); }
+  LOCK.L = LOCK.L.filter(s => !s.dead);
+  if (!L.length && (LOCK.bad > 3 || !GH.canStake)) L = wallStakes(xf, space, near);
+  if (L.length) {
+    let M = solve(L); if (M && L.length > 2) { const good = L.filter(s => missBy(s, M) < .15); if (good.length > 1 && good.length < L.length) M = solve(good) || M; }
+    if (M) { /* by how much the world has to be moved under the player's feet */ const c = cos(M.yaw), s = sin(M.yaw); LOCK.game(h.x, h.y, h.z, _a); const m = hypot(c * h.x + s * h.z + M.x - _a.x, h.y + M.y - _a.y, -s * h.x + c * h.z + M.z - _a.z); if (m > .0004 || abs(turnTo(LOCK.yaw, M.yaw)) > .0002) { LOCK.yaw = M.yaw; LOCK.p.set(M.x, M.y, M.z); LOCK.sum += m; if (m > .03) { LOCK.jumps++; GH.diaryNote && GH.diaryNote('moved back ' + round(m * 100) + ' cm'); } LOCK.most = max(LOCK.most, m); } }
+  }
+  /* a new stake where there is none yet */
+  if (GH.canStake && !LOCK.busy && LOCK.bad < 9 && GH.now > LOCK.next && xf.createAnchor && GH.heads > 20) { const d = L.reduce((m, s) => min(m, s.d), 1e9); if (d > (LOCK.L.length < 4 ? 1.3 : 2.2)) drive(xf, space, h); }
+};
+const drive = (xf, space, h) => {
+  const y = h.y - 1.1, g = LOCK.game(h.x, y, h.z), s = { x: g.x, y: g.y, z: g.z, yaw: LOCK.yaw, a: null, w: 0, d: 0 }, me = GH.xr; LOCK.busy = true; LOCK.coming = s; LOCK.next = GH.now + .5; let p; try { p = xf.createAnchor(new XRRigidTransform({ x: h.x, y, z: h.z }), space); } catch (e) { p = Promise.reject(e); }
+  p.then(a => { LOCK.busy = false; LOCK.coming = null; if (GH.xr !== me) return; s.a = a; LOCK.L.push(s); LOCK.how = 'anchors'; LOCK.bad = 0; if (LOCK.L.length > 40) { const f = LOCK.L.reduce((m, q) => q.d > m.d ? q : m); try { f.a.delete(); } catch (e) { } LOCK.L.splice(LOCK.L.indexOf(f), 1); } }, e => { LOCK.busy = false; LOCK.coming = null; LOCK.bad++; LOCK.why = String(e && e.message || e).slice(0, 80); LOCK.next = GH.now + min(20, .5 * 2 ** LOCK.bad); });
+};
+/* the walls of the room scan. One that was measured anew is taken as it is now */
+const wallStakes = (xf, space, near) => { const out = []; let set = null; try { set = xf.detectedPlanes; } catch (e) { } if (!set) return out; for (const p of set) { const q = xf.getPose(p.planeSpace, space); if (!q) continue; const o = q.transform.orientation, nx = 2 * (o.x * o.y - o.w * o.z), ny = 1 - 2 * (o.x * o.x + o.z * o.z), nz_ = 2 * (o.y * o.z + o.w * o.x); if (abs(ny) > .3) continue; let s = LOCK.walls.get(p); const a = atan2(nx, nz_), P = q.transform.position; if (!s || s.time !== p.lastChangedTime) { const g = LOCK.game(P.x, P.y, P.z); s = { x: g.x, y: g.y, z: g.z, yaw: a + LOCK.yaw, time: p.lastChangedTime }; LOCK.walls.set(p, s); } near(s, P, a); out.push(s); } if (out.length) LOCK.how = 'walls'; return out; };

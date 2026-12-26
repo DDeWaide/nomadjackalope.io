@@ -18,6 +18,9 @@ GH.browser = +(/OculusBrowser\/(\d+)/.exec(navigator.userAgent) || [])[1] || 0;
 /* An error in one frame would stop a headset for good: it is noted, and the next frame has another try */
 GH.fault = (where, e) => { const s = where + ': ' + String(e && e.message || e).trim().slice(0, 300); if (GH.faults.includes(s) || GH.faults.length > 30) return; GH.faults.push(s); console.error(where, e); GH.pageLog && GH.pageLog(); };
 
+/* one part that fails must not take the picture with it: it is noted, and the others go on */
+GH.safe = (name, f) => { try { return f(); } catch (e) { GH.fault(name, e); } };
+
 /* what is kept from visit to visit stays in this browser */
 GH.store = { get(k, d = null) { try { const v = localStorage.getItem('gh:' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('gh:' + k, JSON.stringify(v)); } catch (e) { } } };
 const SET = GH.set = Object.assign({ scare: 'spooky', dark: 1, hand: 'right', name: '', talk: 'off', words: true }, GH.store.get('set', {}));
