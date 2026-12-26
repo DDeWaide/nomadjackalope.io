@@ -1,39 +1,19 @@
 """Every sound of the ghost hunt.   python3 _ghosts/audio/bank.py RAW VSCO_DIR
 RAW: what ElevenLabs made for this game: the voices (lines.json says who says what) and 37 noises. VSCO_DIR: github.com/sgossner/VSCO-2-CE (CC0), for the music:
 harp, glockenspiel, strings and flute, every note a recording. The music box is one recorded tine of a music box, tuned up and down.
-Writes ghosts/audio/voices.mp3, bank.mp3, the rounds and bank.json, which says where on its tape each piece lies."""
+Writes ghosts/audio/voices.bin, bank.mp3, the rounds and bank.json, which says where on its tape each piece lies."""
 import json, pathlib, subprocess, sys
 import numpy as np
 from scipy import signal
-HERE = pathlib.Path(__file__).resolve(); sys.path.insert(0, str(HERE.parents[2] / '_badlands' / 'audio')); sys.path.insert(0, str(HERE.parent)); from music import Player, midi, gain, SR; from cut import load, takes, env   # noqa: E402
-RAW = pathlib.Path(sys.argv[1]); VS = sys.argv[2]; OUT = HERE.parents[2] / 'ghosts' / 'audio'; OUT.mkdir(parents=True, exist_ok=True); J = dict(voices={}, bank={}, loops={})
-def save(name, x, rate='112k'): x = np.clip(np.asarray(x), -1, 1); ch = 1 if x.ndim == 1 else 2; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', str(ch), '-i', '-', '-c:a', 'libmp3lame', '-b:a', rate, str(OUT / (name + '.mp3'))], input=x.astype('<f4').tobytes(), check=True)
-def band(x, lo=None, hi=None, n=2):
-    if lo: x = signal.sosfilt(signal.butter(n, lo, 'high', fs=SR, output='sos'), x)
-    if hi: x = signal.sosfilt(signal.butter(n, hi, fs=SR, output='sos'), x)
-    return x
-def fade(x, i=.004, o=.05): x = x.copy(); n = min(len(x), int(i * SR)); m = min(len(x), int(o * SR)); x[:n] *= np.linspace(0, 1, n); x[-m:] *= np.linspace(1, 0, m) ** 1.5; return x
-def norm(x, db=-3): return x * gain(db) / max(np.abs(x).max(), 1e-6)
-def speed(x, r): i = np.arange(int(len(x) / r) - 1) * r; j = i.astype(int); f = i - j; return x[j] * (1 - f) + x[np.minimum(j + 1, len(x) - 1)] * f
-def room(x, t=1.1, wet=.25, hi=4200, seed=3, pre=.012): r = np.random.default_rng(seed); n = int(t * SR); h = r.standard_normal(n) * np.exp(-6.9 * np.arange(n) / n); h[:int(pre * SR)] = 0; h = band(h, 180, hi); h /= np.sqrt((h ** 2).sum()); y = np.concatenate([x, np.zeros(n)]); return y + signal.fftconvolve(y, h)[:len(y)] * wet
-def even(x, db=-20., top=-1.5):
-    """as loud as the next one: loud parts held back, quiet ones lifted a little"""
-    e = env(x, .02); q = e[e > e.max() * .08]; x = x * gain(db) / np.sqrt((q ** 2).mean()); e = np.maximum(env(x, .02), 1e-5); w = np.interp(np.arange(len(x)) / SR, (np.arange(len(e)) + .5) * .02, signal.filtfilt(*signal.butter(1, .12), 20 * np.log10(e))); g = np.clip((db + 1 - w) * .42, -9, 7); g = np.where(w < db - 24, 0, g); x = x * gain(g); pk = gain(top); return np.where(np.abs(x) > pk * .7, np.sign(x) * (pk * .7 + (pk * .3) * np.tanh((np.abs(x) - pk * .7) / (pk * .3))), x)
+HERE = pathlib.Path(__file__).resolve(); sys.path.insert(0, str(HERE.parent)); from craft import OUT, SR, band, env, fade, gain, load, norm, save, speed; from voices import speak; from music import Player, midi   # noqa: E402
+RAW = pathlib.Path(sys.argv[1]); VS = sys.argv[2]; J = dict(voices={}, bank={}, loops={})
 class Tape:
     def __init__(s): s.x = [np.zeros(int(.3 * SR))]; s.n = len(s.x[0])
     def put(s, x): a = s.n / SR; s.x += [x, np.zeros(int(.16 * SR))]; s.n += len(x) + int(.16 * SR); return [round(a, 4), round(len(x) / SR, 4)]
     def all(s): return np.concatenate(s.x)
 
-# ---------- the voices ----------
-T = Tape(); V = takes(RAW)
-for k, (x, words, who) in V.items():
-    x = band(x, 90 if who != 'hollow' else 40, 13000)
-    if who == 'wick': x = np.tanh(band(x, 170, 7600) * 1.6) / 1.6; x = even(x, -19); x = room(x, .22, .10, 5200)          # out of the little grille of the detector
-    elif who == 'hollow': x = speed(x, .84); x = room(even(x, -19), 2.4, .42, 1900); x = x + band(np.roll(speed(np.concatenate([x, x]), .5)[:len(x)], 900), None, 300) * .5
-    else: x = room(even(x, -19), dict(adelaide=1.6, pip=.8, rattle=1.0, tapper=.8)[who], dict(adelaide=.15, pip=.08, rattle=.11, tapper=.13)[who], 5200)
-    at = T.put(fade(np.clip(x, -1, 1), .006, .08)); q = env(np.concatenate([x, np.zeros(400)]), .04); J['voices'][k] = dict(at=at, who=who, words=words, loud=[int(min(9, v / .16 * 9)) for v in q])   # how loud, 25 times a second: mouths and flames move with it
-    J['voices'][k]['loud'] = ''.join(map(str, J['voices'][k]['loud']))
-save('voices', T.all(), '80k'); print('voices', len(V), 'lines', round(T.n / SR), 's')
+# ---------- the voices: see voices.py ----------
+J["voices"] = speak(RAW)
 
 # ---------- the noises ----------
 B = Tape(); raw = {f.stem: load(f) for f in RAW.glob('*.mp3') if f.stem not in {t[0] for t in json.load(open(HERE.parent / 'lines.json'))['takes']}}
@@ -54,7 +34,7 @@ save('bank', B.all(), '112k'); print('noises', {n: len(L) for n, L in S.items()}
 # rounds: the end is laid over the beginning, so that nothing is heard where they meet
 def rounds(name, x, cross=.35, db=-6, rate='80k'):
     n = int(cross * SR); L = len(x) - n; w = np.linspace(0, 1, n); w = w if x.ndim == 1 else w[:, None]; y = x[:L].copy(); y[:n] = y[:n] * np.sqrt(w) + x[L:L + n] * np.sqrt(1 - w); y = y * gain(db) / np.abs(y).max(); m = int(.5 * SR); save(name, np.concatenate([y[-m:], y, y[:m]]), rate); J['loops'][name] = dict(lead=.5, loop=round(L / SR, 5))
-for n, db in dict(hum=-8, static=-10, flutter=-8, purr=-5, roll=-5, cups=-6, beyond=-6, whispers=-8, flame=-10, night=-8).items(): x = raw[n]; x = x[int(.05 * SR):len(x) - int(.05 * SR)]; rounds(n, band(x, 40), min(.5, len(x) / SR * .15), db)
+for n, db in dict(hum=-8, static=-10, flutter=-8, purr=-5, roll=-5, cups=-6, beyond=-6, whispers=-8, flame=-10).items(): x = raw[n]; x = x[int(.05 * SR):len(x) - int(.05 * SR)]; rounds(n, band(x, 40), min(.5, len(x) / SR * .15), db)
 
 # ---------- the music ----------
 class Round:

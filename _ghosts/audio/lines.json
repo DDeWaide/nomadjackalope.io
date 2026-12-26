@@ -7,6 +7,7 @@
   "tapper": ["yvKg3CwzCYDTwyHnWQLg", "Steve - Senior Northern British"],
   "hollow": ["2DwyWvJJS5LeWSltZbS6", "Geoffrey Durst"]
  },
+ "retired": ["a4", "a5", "a9", "a10", "b4", "b5", "b6", "b7", "b14", "c1", "d3", "f10", "h7"],
  "takes": [
   ["wickA", "wick", [
    ["a1", "[gasps] Oh! [short pause] Somebody picked me up."],
@@ -75,6 +76,16 @@
    ["f14", "[whispers] Closer than you think."],
    ["f15", "[gently] Stairs! Eyes down, and hold the rail. The ghosts can wait."],
    ["f16", "[softly] Let's have a rest. I'll keep the light on."]]],
+  ["wickG", "wick", [
+   ["n1", "[softly] Look all the way round the room for me. I'm drawing your house on the glass."],
+   ["n2", "[excited] See those golden sparks? They know the way. Follow them!"],
+   ["n3", "[whispers] There it is. Point my light at it, and squeeze the trigger. [short pause] Keep squeezing."],
+   ["n4", "[encouraging] Keep the light on it! Squeeze, and don't let go!"],
+   ["n5", "[whispers] Paw prints! Shine my light on the floor, and follow them."],
+   ["n6", "[softly] That's Miss Adelaide. She's lost something. Shine my light on the floor."],
+   ["n7", "[gently] Follow the golden sparks. They always know the way."],
+   ["n8", "[curious] Let's try another room. Carry me through a door."],
+   ["n9", "[whispers] Somebody's hiding, just over there."]]],
   ["adelaide", "adelaide", [
    ["g1", "[softly] Oh... hello."],
    ["g2", "[sad] Have you seen my music? I only put it down for a moment. [short pause] And then it was a hundred years."],
