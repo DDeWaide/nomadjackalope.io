@@ -55,7 +55,7 @@ ROOM.stamp = () => {
   for (const b of ROOM.boxes) if (b.lo[1] < 1.6 && b.hi[1] > .2 && b.label !== 'ceiling') { const w = b.label === 'wall' ? 255 : 170; for (let x = b.lo[0]; x <= b.hi[0] + .001; x += CELL * .8) for (let z = b.lo[2]; z <= b.hi[2] + .001; z += CELL * .8) if (w === 255 || x - b.lo[0] < CELL || b.hi[0] - x < CELL || z - b.lo[2] < CELL || b.hi[2] - z < CELL) { const c = cell(x, z); if (c >= 0) ROOM.solid[c] = max(ROOM.solid[c], w); } else { const c = cell(x, z); if (c >= 0) ROOM.solid[c] = max(ROOM.solid[c], 95); } }
   ROOM.dirty = true;
 };
-/* four looks from the forehead: how far to whatever stands there. The kid turns the head, and the map draws itself */
+/* four looks from the forehead: how far to whatever stands there. One turns the head, and the map draws itself */
 const FAN = [[-34, -4], [0, -4], [34, -4], [0, -52]]; let fan = [];
 ROOM.listen = async session => { fan = []; ROOM.aim = null; if (!session.requestHitTestSource) return; try { const view = await session.requestReferenceSpace('viewer'); for (const [y, p] of FAN) { const a = y * DEG, b = p * DEG; fan.push({ p, src: await session.requestHitTestSource({ space: view, offsetRay: new XRRay({ x: 0, y: 0, z: 0, w: 1 }, { x: sin(a) * cos(b), y: sin(b), z: -cos(a) * cos(b), w: 0 }) }) }); } ROOM.has.rays = true; } catch (e) { fan = []; ROOM.why = String(e && e.message || e); } };
 ROOM.feel = (xf, space) => {

@@ -2,12 +2,12 @@
 
 ## December 26, 2026: the first build
 
-Damon asked for a mixed reality game for the Quest 3 in which his kid walks round the house and looks for spirits, ghosts and other paranormal things, with "a really amazing paranormal
-detector device" and "some sort of interaction with them".
+The wish: a mixed reality game for the Quest 3 in which a child walks round the house and looks for spirits, ghosts and other paranormal things, with "a really amazing paranormal detector
+device" and "some sort of interaction with them".
 
 ### In the build
 
-- **The house is his.** The camera's picture stays the whole time, a little darker. Walls, doors and furniture come from the headset's room scan, distances from its depth picture. Ghosts stand
+- **The house is the player's own.** The camera's picture stays the whole time, a little darker. Walls, doors and furniture come from the headset's room scan, distances from its depth picture. Ghosts stand
   behind real tables, light falls on real walls. Without a scan it works from looks and from where somebody has walked.
 - **The lantern**: brass, enamel, copper wire. A scope that draws the house while one walks, and becomes a clear glass at the eye that shows what is hidden. A needle, three glowing numerals for
   the temperature, valves, a loop that turns, a torch, seven lamps, a paper strip that prints every spoken word, the player's name on a label.
@@ -25,7 +25,10 @@ detector device" and "some sort of interaction with them".
 ### Checked, and how
 
 - The whole evening, start to end, by a test player on a screen: Kind, Spooky and Brave, and going on from lamps 3, 5 and 7. No errors, no missing sounds.
-- The same in an emulated Quest 3 in a simulated living room (walls, furniture, depth, no boundary). %EMU%
+- The same in an emulated Quest 3 in a simulated living room (walls, furniture, depth, no boundary). Nine minutes of the game's own time, no errors.
+  Again in a house the headset knows nothing about, up to Pip. 
+- What a picture costs at its busiest (everybody goes through the door): about 62 draws and 360,000 triangles for both eyes. The budget for a Quest 3 was 250 and 700,000. How long its chip
+  really needs is not known yet.
 - Every spoken line was listened to by a small speech recogniser: no line was cut in the wrong place.
 
 ### Not checked by anyone yet

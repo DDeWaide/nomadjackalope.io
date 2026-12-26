@@ -30,7 +30,6 @@ vec2 e = (vU - vec2(uEyes.x, uEyes.y)) * vec2(1.98) / vec2(.024, .040 * uWide), 
 /* small stars are printed on it, and a stripe along the hem */ vec2 s = vU * 1.98 * 6.2, id = floor(s); vec4 r = nz((id + .5) / 256. * 7.); vec2 q = fract(s) - .5 - (r.xw - .5) * .45; float an = atan(q.y, q.x) + r.w * 6., st = length(q) * (1. + .42 * cos(an * 5.)), star = (1. - smoothstep(.070, .095, st)) * step(.42, r.w), rr = length(vU - .5) * 2., hem = (1. - smoothstep(.004, .010, abs(rr - .945))) + (1. - smoothstep(.004, .010, abs(rr - .915))); c = mix(c, uC2 * (.35 + .4 * key), clamp(star * .75 + hem * .6, 0., 1.) * (1. - back)); c *= mix(1., .45, back);
 float hole = 1. - smoothstep(.86, 1.0, eye); vec2 z = length(e) < length(g) ? e : g; float shine = 1. - smoothstep(.16, .30, length(z - vec2(-.25, -.36))); float al = mix(.62 + .2 * rim, 1., hole); c = mix(c, vec3(.012, .014, .03) + shine * .9 + uC2 * .22 * exp(-dot(z - vec2(.1, .35), z - vec2(.1, .35)) * 5.), hole); float k = vis * inFront(.05) * (1. - uGone); o = vec4(c * k, al * k); }`;
 
-const COLD = new V4(-9, -8, 0, 0);
 class Spirit {
   /* o: c1 (its body), c2 (its rim and light), foot [from, to, ragged, cat's eyes], look ('ghost', 'china', 'dark') */
   constructor(name, o = {}) {
