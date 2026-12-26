@@ -1,0 +1,14 @@
+/* The scout's way out of the house: who is asked, how long we wait, and what the page is told */
+const CENSUS = 'https://tigerweb.geo.census.gov/arcgis/rest/services/Census2020/PUMA_TAD_TAZ_UGA_ZCTA/MapServer/2/query', OSM = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+const get = async (u, ms, kind, o) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(u, Object.assign({ signal: c.signal }, o)); if (r.status === 204 || r.status === 404) return null; if (!r.ok) throw new Error(r.status + ' ' + (await r.text().catch(() => '')).slice(0, 60)); return await r[kind](); } finally { clearTimeout(t); } };
+/* two houses keep the same map: when one is busy, the other is asked */
+const osm = async (q, ms, kind) => { let bad; for (const u of OSM) try { return await get(u, ms, kind, { method: 'POST', body: new URLSearchParams({ data: q }) }); } catch (e) { bad = e; } throw new Error('the house map did not answer: ' + String(bad && bad.message || bad).slice(0, 60)); };
+const five = b => b.map(v => v.toFixed(5)).join(',');
+const net = base => ({
+  tile: async (z, x, y) => { let bad; for (let i = 0; i < 2; i++) try { return await get(`${base}/mly/${z}/${x}/${y}`, 14000, 'arrayBuffer'); } catch (e) { bad = e; if (/^(403|429|503)/.test(e.message)) break; } throw new Error('the photo library did not answer: ' + bad.message); },
+  shape: async zip => { const j = await get(`${CENSUS}?where=BASENAME%3D%27${zip}%27&outFields=BASENAME&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.0002&f=json`, 7000, 'json'), f = j && j.features && j.features[0]; return f && f.geometry && f.geometry.rings || null; },
+  centers: async b => (await osm(`[out:csv(::lat,::lon;false;" ")][timeout:25];way["building"](${five(b)});out center 60000;`, 28000, 'text') || '').trim().split('\n').map(l => l.split(' ').map(Number)).filter(q => q.length === 2 && isFinite(q[0]) && isFinite(q[1])),
+  towns: async b => ((await osm(`[out:json][timeout:15];node["place"~"^(city|town|village|hamlet|suburb)$"](${five(b)});out body 400;`, 18000, 'json') || {}).elements || []).map(e => ({ lat: e.lat, lon: e.lon, name: (e.tags || {}).name, place: (e.tags || {}).place })),
+  walls: async bs => ((await osm(`[out:json][timeout:25];(${bs.map(b => `way["building"](${five(b)});`).join('')});out tags geom 9000;`, 28000, 'json') || {}).elements || []).filter(e => e.geometry && e.geometry.length > 3).map(e => ({ id: e.id, p: e.geometry.map(q => [q.lat, q.lon]) }))
+});
+self.onmessage = async m => { const { n, job, base } = m.data; try { self.postMessage({ n, done: await scout(job, net(base), say => self.postMessage({ n, say })) }); } catch (e) { self.postMessage({ n, bad: String(e && e.message || e).slice(0, 200) }); } };

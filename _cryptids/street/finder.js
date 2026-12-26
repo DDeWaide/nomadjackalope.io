@@ -47,18 +47,18 @@ export function look(houses, photos, o = {}) {
   return bestOf;
 }
 
-/* Slide a square over the zip code. Many known houses is good, few gaps is better. */
+/* Slide a square over the zip code. Many known houses is good, few gaps is better. ok(x, y) can rule out a middle. */
 export function spots(houses, shown, o = {}) {
-  const size = o.size ?? 300, step = o.step ?? 25, min = o.min ?? 30, share = o.share ?? 0.7, want = o.top ?? 3;
-  const c = houses.map(h => mid(h.p)), xs = c.map(q => q[0]), ys = c.map(q => q[1]), x0 = Math.min(...xs) - size, y0 = Math.min(...ys) - size;
-  const W = Math.ceil((Math.max(...xs) + size - x0) / step) + 1, H = Math.ceil((Math.max(...ys) + size - y0) / step) + 1;
+  const size = o.size ?? 300, step = o.step ?? 25, min = o.min ?? 30, share = o.share ?? 0.7, want = o.top ?? 3, ok = o.ok;
+  if (!houses.length) return []; const c = houses.map(h => mid(h.p)); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of c) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } x0 -= size; y0 -= size;
+  const W = Math.ceil((x1 + size - x0) / step) + 1, H = Math.ceil((y1 + size - y0) / step) + 1;
   const A = new Int32Array((W + 1) * (H + 1)), K = new Int32Array((W + 1) * (H + 1));
   c.forEach((q, n) => { const k = (Math.floor((q[1] - y0) / step) + 1) * (W + 1) + Math.floor((q[0] - x0) / step) + 1; A[k]++; if (shown[n]) K[k]++; });
   for (const S of [A, K]) for (let j = 1; j <= H; j++) for (let i = 1; i <= W; i++) S[j * (W + 1) + i] += S[(j - 1) * (W + 1) + i] + S[j * (W + 1) + i - 1] - S[(j - 1) * (W + 1) + i - 1];
   const w = Math.round(size / step), sum = (S, i, j) => S[(j + w) * (W + 1) + i + w] - S[j * (W + 1) + i + w] - S[(j + w) * (W + 1) + i] + S[j * (W + 1) + i], all = [];
   for (let j = 0; j + w <= H; j++) for (let i = 0; i + w <= W; i++) {
-    const n = sum(A, i, j), k = sum(K, i, j); if (n < min || k / n < share) continue;
-    all.push({ x: x0 + (i + w / 2) * step, y: y0 + (j + w / 2) * step, houses: n, known: k, share: k / n, score: k * Math.pow(k / n, 2) });
+    const n = sum(A, i, j), k = sum(K, i, j); if (n < min || !k || k / n < share) continue; const x = x0 + (i + w / 2) * step, y = y0 + (j + w / 2) * step; if (ok && !ok(x, y)) continue;
+    all.push({ x, y, houses: n, known: k, share: k / n, score: k * Math.pow(k / n, 2) });
   }
   all.sort((a, b) => b.score - a.score); const out = [];
   for (const s of all) { if (out.every(t => Math.max(Math.abs(t.x - s.x), Math.abs(t.y - s.y)) >= size)) out.push(s); if (out.length === want) break; }

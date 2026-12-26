@@ -1,5 +1,5 @@
 /* ---------- Two in one hall: a room is four letters. What goes over the wire: where a head and two hands are, who you are, and the zip code on the table ---------- */
-const ROOMS = '';
+const ROOMS = 'wss://cryptids-rooms.ddewaide.workers.dev';
 you.hands = hands;
 CZ.net = (() => { const q = CZ.q.get('rooms') || '', url = /^ws:\/\/(127\.0\.0\.1|localhost):\d+$/.test(q) ? q : ROOMS, N = { url, on: false, code: '', n: -1, peer: null, tries: 0, ws: null, sent: 0 }; const say = t => { TB.say2 = t; TB.draw && TB.cc && TB.draw(); };
   const drop = () => { if (N.peer) { N.peer.hide(); N.peer = null; } };

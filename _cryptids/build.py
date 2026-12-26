@@ -5,6 +5,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]; SRC = ROOT / '_cryptids' / '
 for f in parts:                                    # a // in the middle of a long line silently ends it: comments are /* */ only
     for n, line in enumerate(f.read_text(encoding='utf-8').splitlines(), 1): assert not re.search(r'(?<![:\'"`])//', line), f'{f.name}:{n} has a // comment'
 code = "/* built by _cryptids/build.py from _cryptids/src. Do not edit */\n(() => {\n'use strict';\n" + '\n'.join(f.read_text(encoding='utf-8') for f in parts) + '\n})();\n'
-data = b''.join(p.read_bytes() for d in ('data', 'audio') if (OUT / d).is_dir() for p in sorted((OUT / d).iterdir()) if p.is_file())
+# the finder runs beside the page, in a file of its own
+beside = '/* built by _cryptids/build.py from _cryptids/street. Do not edit */\n\'use strict\';\n' + '\n'.join(re.sub(r'^export ', '', re.sub(r"^import .*\n", '', (ROOT / '_cryptids' / 'street' / f).read_text(encoding='utf-8'), flags=re.M), flags=re.M) for f in ('finder.js', 'scout.js', 'scout_net.js')); (OUT / 'scout.js').write_text(beside, encoding='utf-8'); subprocess.run(['node', '--check', str(OUT / 'scout.js')], check=True)
+data = beside.encode() + b''.join(p.read_bytes() for d in ('data', 'audio') if (OUT / d).is_dir() for p in sorted((OUT / d).iterdir()) if p.is_file())
 stamp = hashlib.sha1(code.encode() + data).hexdigest()[:8]; code = code.replace('%STAMP%', stamp); (OUT / 'game.js').write_text(code, encoding='utf-8'); subprocess.run(['node', '--check', str(OUT / 'game.js')], check=True)
 (OUT / 'index.html').write_text((SRC / '00_shell.html').read_text(encoding='utf-8').replace('%STAMP%', stamp), encoding='utf-8'); print(f'built game.js {len(code) // 1024} KB, data {len(data) // 1024} KB | stamp {stamp}')

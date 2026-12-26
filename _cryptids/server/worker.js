@@ -3,12 +3,31 @@
    GET /                 says that the server is up
    GET /room/BCDF        a WebSocket into that room
    From a visitor: bytes (where the head and hands are, at most 64 of them) and short JSON: {t:'as', as:'mothman'}, {t:'zip', zip:'53150'}, {t:'hey'} (a wave, a roar)
-   To a visitor: the same with who sent it, and {t:'you', n, others:[{n, as}], zip}, {t:'in', n}, {t:'out', n}, {t:'full'} */
+   To a visitor: the same with who sent it, and {t:'you', n, others:[{n, as}], zip}, {t:'in', n}, {t:'out', n}, {t:'full'}
+   And the counter of the photo library (Mapillary), for the museum's own pages:
+   GET /mly/14/X/Y       one map tile (zoom 11 to 14) of where street photos were taken
+   GET /mly/photo/ID     where one photo was taken, how the camera stood, and where small copies of it lie
+   The key to that library is a secret of this Worker, MAPILLARY_TOKEN. It never leaves the Worker, and neither do the library's own error texts. */
 import { DurableObject } from 'cloudflare:workers';
 const CODE = /^[BCDFGHJKLMNPQRSTVWXZ]{4}$/, SEATS = 2, HOME = /^https:\/\/(www\.)?nomadjackalope\.io$|^https:\/\/([a-z0-9-]+-)?nj-site\.ddewaide\.workers\.dev$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const FIELDS = 'id,captured_at,computed_geometry,geometry,computed_compass_angle,compass_angle,computed_rotation,computed_altitude,camera_type,camera_parameters,is_pano,width,height,quality_score,sequence,thumb_1024_url,thumb_2048_url';
+async function library(u, request, env) {
+  const from = request.headers.get('origin') || '', home = HOME.test(from), H = { 'access-control-allow-origin': home ? from : 'https://nomadjackalope.io', vary: 'origin' }, no = (status, text) => new Response(text, { status, headers: { ...H, 'content-type': 'text/plain', 'cache-control': 'no-store' } });
+  if (!home) return no(403, 'Come in through the museum.');
+  if (request.method !== 'GET') return no(405, 'Only reading here.');
+  const t = /^\/mly\/(1[1-4])\/(\d{1,5})\/(\d{1,5})$/.exec(u.pathname), p = /^\/mly\/photo\/(\d{5,20})$/.exec(u.pathname);
+  if (t ? +t[2] >= 2 ** t[1] || +t[3] >= 2 ** t[1] : !p) return no(404, 'No such shelf.');
+  if (!env.MAPILLARY_TOKEN) return no(503, 'The key to the photo library is not in yet.');
+  if (env.PACE && !(await env.PACE.limit({ key: request.headers.get('cf-connecting-ip') || 'x' })).success) return no(429, 'Too many questions at once. Wait a minute.');
+  const key = encodeURIComponent(env.MAPILLARY_TOKEN.trim()), at = t ? `https://tiles.mapillary.com/maps/vtp/mly1_public/2/${t[1]}/${+t[2]}/${+t[3]}?access_token=${key}` : `https://graph.mapillary.com/${p[1]}?fields=${FIELDS}&access_token=${key}`;
+  let r; try { r = await fetch(at, { cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': t ? 604800 : 86400, '300-599': -1 } }, signal: AbortSignal.timeout(15000) }); } catch (e) { return no(504, 'The photo library did not answer.'); }
+  if (!r.ok) { if (r.body) await r.body.cancel(); return no(r.status === 404 ? 404 : 502, 'The photo library said no (' + r.status + ').'); }
+  return new Response(r.body, { headers: { ...H, 'content-type': t ? 'application/x-protobuf' : 'application/json', 'cache-control': 'public, max-age=' + (t ? 604800 : 43200) } });
+}
 export default {
   async fetch(request, env) {
     const u = new URL(request.url), m = /^\/room\/([A-Za-z]{4})$/.exec(u.pathname);
+    if (u.pathname.startsWith('/mly/')) return library(u, request, env);
     if (u.pathname === '/') return new Response('The rooms are open.', { headers: { 'content-type': 'text/plain', 'access-control-allow-origin': '*' } });
     if (!m || !CODE.test(m[1].toUpperCase())) return new Response('No such room.', { status: 404 });
     if ((request.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return new Response('This is a door for WebSockets.', { status: 426 });
