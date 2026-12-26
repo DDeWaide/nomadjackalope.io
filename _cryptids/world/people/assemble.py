@@ -78,9 +78,10 @@ def build(c):
         
         F_ = p.pid[p.f]; E_ = np.sort(np.concatenate([F_[:, [0, 1]], F_[:, [1, 2]], F_[:, [2, 0]]]), 1); u_, c_ = np.unique(E_, axis=0, return_counts=True); rim = np.zeros(p.pid.max() + 1); rim[u_[c_ == 1].ravel()] = 1; dn = cKDTree(sk.x[np.unique(sk.f)]).query(p.x)[0]; p.rim = rim[p.pid] * smooth(.020, .009, dn) * smooth(e[2] - .10, e[2] - .07, p.x[:, 2]) * smooth(e[1] - .02, e[1] + .01, p.x[:, 1])
     if c.get('glasses'): P.append(glasses(S, cls=3, k=.02, spec=dict(paint='wire', base=c['glasses']), bud=(330, 90, 0), dir=None))
+    if 'locks' in h: import locks as lk; P.append((lk.curls if h.get('afro') else lk.locks)(S, [p for p in P if p.cls == 4][0], **h['locks']))
     # what swings: long hair and wide skirts lag behind the body
     for p in P:
-        if p.cls == 4: p.thick = smooth(J[ix['head'], 1] + .02, J[ix['head'], 1] - .22, p.x[:, 1]) * (1. if c['name'] in ('jogger', 'longhair') else .45)
+        if p.cls == 4: p.thick = smooth(J[ix['head'], 1] + .02, J[ix['head'], 1] - .22, p.x[:, 1]) * (1. if c['name'] in ('jogger', 'longhair') else .45); p.thick = np.maximum(p.thick, .34 * p.tip ** 2) if p.name == 'locks' else p.thick; p.wet = p.tone if p.name == 'locks' else np.full(len(p.x), .5)
         elif p.name in ('floral', 'wool'): y1 = J[ix['thigh_l'], 1]; lo = p.x[:, 1].min(); p.thick = smooth(y1 - .02, lo, p.x[:, 1]) * (1. if p.name == 'floral' else .25) * (p.w[:, ix['spine_03']] < .1)
         elif p.cls in (1, 2, 3): p.thick[:] = 0
     # eyes, lashes, teeth
@@ -88,11 +89,12 @@ def build(c):
     g = mh.garment(mh.SYS / 'eyelashes' / c['lash']); p = cloth(g, S, 'lash', cls=6, k=.10, spec=dict(paint='lash'), bud=(150, 0, 0), dir=g['dir']); hw = np.zeros(NBN, np.float32); hw[ix['head']] = 1; p.w[:] = hw; q2 = p.pieces(p.pid); ey = np.where(p.x[:, 0] > 0, S.eye[0][1], S.eye[1][1]); upq = np.array([p.x[q2 == i, 1].mean() - ey[q2 == i].mean() for i in range(q2.max() + 1)]) > 0; kk = upq[q2[p.f[:, 0]]] if .2 < upq[q2[p.f[:, 0]]].mean() < .8 else (p.x[p.f][:, :, 1].mean(1) - ey[p.f[:, 0]]) > .0005; p.take(kk); P.append(p)
     te = np.concatenate([G('helper-upper-teeth'), G('helper-lower-teeth')]); isT = np.zeros(len(S.X), bool); isT[te] = True; tf = mh.BF[isT[mh.BF[:, :, 0]].all(1)]; a, b, F = join(None, tf[:, :, 0], mh.BT, tf[:, :, 1]); p = Part('teeth', S.X[a], mh.BT[b], np.unique(a, return_inverse=True)[1], F, twist(mh.BW[a], S.X[a], J), cls=7, k=.05, spec=dict(paint='teeth'), bud=(192, 0, 0), dir=None); p.w[:] = hw; p.tid = a; p.fear = (S.M(S.Vf) - S.X)[a]; tc = p.x.mean(0); p.x = tc + (p.x - tc) * [.86, .94, .90]; p.x[:, 2] += min(S.X[LIPS][:, 2].mean() - .0115 - p.x[:, 2].max(), -.006); low_ = np.isin(p.tid, G('helper-lower-teeth')); lp = LIPS[S.X[LIPS][:, 1] < S.X[LIPS][:, 1].mean() - .003]; p.fear = np.where(low_[:, None], (S.M(S.Vf) - S.X)[lp].mean(0) * .98, 0.); P.append(p)
     # occlusion for every point
-    for p in P: p.n = p.normals()
-    solid = [p for p in P if p.cls not in (4, 5, 6)]; hairp = [p for p in P if p.cls == 4]; scene(np.concatenate([p.x[p.f] for p in solid])); bareao = [occ(p.x, p.n) for p in P]; scene(np.concatenate([p.x[p.f] for p in solid + hairp])); full = [occ(p.x, p.n) for p in P]
+    for p in P: p.n = p.normals() if p.name != 'locks' else p.nfix
+    solid = [p for p in P if p.cls not in (4, 5, 6)]; hairp = [p for p in P if p.cls == 4 and p.name != 'locks']; scene(np.concatenate([p.x[p.f] for p in solid])); bareao = [occ(p.x, p.n) for p in P]; scene(np.concatenate([p.x[p.f] for p in solid + hairp])); full = [occ(p.x, p.n) for p in P]
     for p, a, b in zip(P, bareao, full): p.ao = .55 * a + .45 * b if p.cls != 4 else .25 + .75 * (.4 * a + .6 * b)
     for p in P:
         if p.name == 'teeth': p.ao[:] = np.maximum(p.ao, .42)
+        if p.name == 'locks': p.ao = np.clip(p.ao * (.80 + .30 * p.tip), 0, 1); p.lod = [p.f, p.f[p.first % 3 == 0], p.f[:0]]; continue
         p.lod = fewer(p, [min(b, len(p.f)) for b in p.bud])
         if p.bud[2] and p.cls != 4:   # far away only the outline counts, not the eyelids: the coarsest shape is cut on its own
             keep = p.imp.copy(); p.imp = np.where(p.imp < .5, .02, 1. + (3.2 * np.clip((p.imp - 1) / 5, 0, 1) * (p.w[:, ix['head']] > .5) if p.name == 'skin' else 0)) * (1 - .55 * (p.w[:, FING].sum(1) > .5)); p.lod[2] = fewer(p, [p.bud[2]])[0]; p.imp = keep
@@ -102,7 +104,7 @@ def build(c):
                 q = p.pieces(p.pid); A = np.linalg.norm(np.cross(p.x[f[:, 1]] - p.x[f[:, 0]], p.x[f[:, 2]] - p.x[f[:, 0]]), axis=1); k = q[f[:, 0]]; area = np.bincount(k, A); cnt = np.bincount(k); o = np.argsort(-area / np.maximum(cnt, 1)); s = np.cumsum(cnt[o]); ok = np.zeros(len(area), bool); ok[o[s <= max(b, cnt[o[0]])]] = True; p.lod[i] = f[ok[k]]
     S.P = P; return S
 def get(c, force=False):
-    src = b''.join((pathlib.Path(__file__).parent / f).read_bytes() for f in ('mh.py', 'parts.py', 'assemble.py', 'tools.c')) + repr({k: v for k, v in c.items()}).encode(); f = pathlib.Path('/tmp/people/cache') / f"{c['name']}-{hashlib.md5(src).hexdigest()[:10]}.pkl"; f.parent.mkdir(parents=True, exist_ok=True)
+    src = b''.join((pathlib.Path(__file__).parent / f).read_bytes() for f in ('mh.py', 'parts.py', 'assemble.py', 'locks.py', 'tools.c')) + repr({k: v for k, v in c.items()}).encode(); f = pathlib.Path('/tmp/people/cache') / f"{c['name']}-{hashlib.md5(src).hexdigest()[:10]}.pkl"; f.parent.mkdir(parents=True, exist_ok=True)
     if f.exists() and not force: return pickle.load(open(f, 'rb'))
     t = time.time(); S = build(c); S.M = None; S.tree = None; [o.unlink() for o in f.parent.glob(c['name'] + '-*.pkl')]; pickle.dump(S, open(f, 'wb')); print(f"{c['name']:12s} {time.time() - t:5.1f} s  height {S.height:.2f}  " + '  '.join(f"{p.name} {len(p.f)}>" + '/'.join(str(len(l)) for l in p.lod) for p in S.P), ' = ' + '/'.join(str(sum(len(p.lod[i]) for p in S.P)) for i in range(3)), flush=True); return S
 if __name__ == '__main__':

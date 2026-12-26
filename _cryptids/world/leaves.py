@@ -62,16 +62,22 @@ class Heap:
     def rod(s, pts, w0, w1, col):
         """a twig: a strip that always faces us, round by its shading"""
         p = np.array(pts, float); d = unit(np.gradient(p, axis=0)); e = unit(np.stack([d[:, 1], -d[:, 0], np.zeros(len(p))], 1)); w = np.linspace(w0, w1, len(p))[:, None] / 2; P = np.stack([p - e * w, p + np.array([0, 0, 1.]) * w, p + e * w], 1).reshape(-1, 3); N = np.stack([-e + [0, 0, .3], np.tile([0, 0, 1.], (len(p), 1)), e + [0, 0, .3]], 1).reshape(-1, 3); t = []; [t.extend([[i * 3 + j, i * 3 + j + 1, i * 3 + j + 4], [i * 3 + j, i * 3 + j + 4, i * 3 + j + 3]]) for i in range(len(p) - 1) for j in (0, 1)]; s.put('plain', P, unit(N), np.full((len(P), 2), .5), np.tile([*col, 0], (len(P), 1)), t)
-def draw(k, H, tex, deep=.62, fit=.985, under=(1.9, 1.6, 2.2), reach=(.012, .04, .12), size=None):
+def soft(a, s):
+    """a wide blur, done small"""
+    f = max(1, int(s / 5)); h, w = a.shape[:2]
+    return cv2.GaussianBlur(a, (0, 0), s) if f < 2 else cv2.resize(cv2.GaussianBlur(cv2.resize(a, (max(4, w // f), max(4, h // f)), interpolation=cv2.INTER_AREA), (0, 0), s / f, borderType=cv2.BORDER_REPLICATE), (w, h), interpolation=cv2.INTER_LINEAR)
+def draw(k, H, tex, deep=.62, fit=.985, under=(1.9, 1.6, 2.2), reach=(.012, .04, .12), size=None, relief=0.):
     """the heap seen straight on: color with the shade that leaves throw on each other, cut-out, lean"""
     tex = dict(tex, plain=np.dstack([np.ones((2, 2, 4)), np.zeros((2, 2, 2))]).astype(np.float32)); allP = np.concatenate([p for g in H.G.values() for p in g[0]]); lo, hi = allP[:, :2].min(0), allP[:, :2].max(0); span = size or max(hi - lo) / fit; mid = np.array([(lo[0] + hi[0]) / 2, lo[1] + span * fit / 2]) if hi[1] - lo[1] < span * .97 else (lo + hi) / 2; Z = np.full((K, K), -1e9, np.float32); O = np.zeros((K, K, 11), np.float32); px = K / span
     for name, g in H.G.items(): P = np.concatenate(g[0]).astype(float) * [px, -px, px] + [K / 2 - mid[0] * px, K / 2 + mid[1] * px, 0]; raster(P, np.concatenate(g[1]) * [1, -1, 1], np.concatenate(g[2]), np.concatenate(g[3]), np.concatenate(g[4]), tex[name], .5, Z, O)
     Z = Z / px; m = O[..., 3]; c = O[..., :3] * O[..., 7:10]; ud = O[..., 10:11]; c = c * (1 - ud) + ud * (c * np.array(under) + .012); h = 1024; f = lambda a: cv2.resize(a.astype(np.float32), (h, h), interpolation=cv2.INTER_AREA); m1 = f(m); z = f(np.where(m > 0, Z, 0)) / np.maximum(m1, 1e-3); occ = np.zeros((h, h), np.float32)
-    for r in reach: s = r / span * h; w = cv2.GaussianBlur(m1, (0, 0), s); b, b2 = [cv2.GaussianBlur(q * m1, (0, 0), s) / np.maximum(w, 1e-3) for q in (z, z * z)]; sd = np.sqrt(np.maximum(b2 - b * b, 0)); occ += np.clip((b + sd * .5 - z) / (r * 1.6), 0, 1.4) * np.clip(w * 1.3, 0, 1)
-    ao = cv2.resize(np.exp(-occ * deep), (K, K), interpolation=cv2.INTER_LINEAR); c = c * ao[..., None]; g = lambda a, n: cv2.resize(a.astype(np.float32), (n, n), interpolation=cv2.INTER_AREA); a = g(m, CELL); col = g(c * m[..., None], CELL) / np.maximum(a[..., None], 1e-3); nr = g(O[..., 4:6] * [1, -1] * m[..., None], CELL // 2) / np.maximum(g(m, CELL // 2)[..., None], 1e-3)
+    for r in reach: s = r / span * h; w = soft(m1, s); b, b2 = [soft(q * m1, s) / np.maximum(w, 1e-3) for q in (z, z * z)]; sd = np.sqrt(np.maximum(b2 - b * b, 0)); occ += np.clip((b + sd * .5 - z) / (r * 1.6), 0, 1.4) * np.clip(w * 1.3, 0, 1)
+    if relief:                                       # which way the clusters face: up is light, down is dark
+        for r, k9 in ((.018, .7), (.042, 1.), (.095, .7)): s = r / span * h; w = soft(m1, s) + 1e-3; b = soft(z * m1, s) / w; gy = -(np.roll(b, -2, 0) - np.roll(b, 2, 0)) / 4 / (span / h); occ += relief * k9 * np.clip(gy / np.sqrt(1 + gy * gy), -.75, .9) * np.clip(w * 1.6 - .3, 0, 1)
+    ao = cv2.resize(np.exp(-np.clip(occ * deep, -.75, 3.2)), (K, K), interpolation=cv2.INTER_LINEAR); c = c * ao[..., None]; g = lambda a, n: cv2.resize(a.astype(np.float32), (n, n), interpolation=cv2.INTER_AREA); a = g(m, CELL); col = g(c * m[..., None], CELL) / np.maximum(a[..., None], 1e-3); nr = g(O[..., 4:6] * [1, -1] * m[..., None], CELL // 2) / np.maximum(g(m, CELL // 2)[..., None], 1e-3)
     # under the cut-out edges the color goes on, or every leaf would get a dark rim far away
     w = (a > .35).astype(np.float32); out, have = col * w[..., None], w.copy()
-    for s in (1.5, 4, 12, 40, 120): b, q = cv2.GaussianBlur(col * w[..., None], (0, 0), s), cv2.GaussianBlur(w, (0, 0), s); t = (have < .5) & (q > .02); out[t] = (b / np.maximum(q, 1e-4)[..., None])[t]; have[t] = 1
+    for s in (1.5, 4, 12, 40, 120): b, q = soft(col * w[..., None], s), soft(w, s); t = (have < .5) & (q > .02); out[t] = (b / np.maximum(q, 1e-4)[..., None])[t]; have[t] = 1
     out[have < .5] = (col * w[..., None]).sum((0, 1)) / w.sum(); np.savez(KEEP / f'{k}.npz', c=out.astype(np.float32), a=a.astype(np.float32), n=nr.astype(np.float32), size=span); print(k, 'leaves', H.n, 'wide %.2f m' % span, 'covered %.2f' % a.mean(), 'mean', np.round(((c * m[..., None]).sum((0, 1)) / m.sum()), 3), flush=True)
 def polyline(r, a, d, l, n, bend, zslope, wob=.06):
     p = [np.array(a, float)]; ang = np.arctan2(d[0], d[1]); b = bend / n
@@ -107,6 +113,31 @@ def spray(k, seed, S, L, tex, stem, gap, sides=9, side_l=.46, side_a=.95, subs=3
                 if bloom.get('eye'): H.leaf('grain', q + f * .001, [0, 1, .2], f, sz * .5, bloom['eye'], 0, 0, 0, 1, 1)
         tex = dict(tex, petal=blade(PETAL, [], (1, 1, 1), px=32), grain=blade(SMALL, [], (1, 1, 1), px=32))
     draw(k, H, tex, deep, under=under)
+def fan(r, S, arms, spread, arm_l, twigs, twig_l, twig_a, third, zs, hub):
+    """a branch that opens like a hand: arms, their twigs, and theirs. Nothing about its outline reminds of a leaf"""
+    M = polyline(r, (r.normal(0, .03) * S, -.49 * S, 0), (r.normal(0, .14), 1), S * hub, 6, r.normal(0, .35), 0, .06); T = [(M, .010 * S, 0)]; order = r.permutation(arms)
+    for i in range(arms):
+        g = (i + .5 + r.normal(0, .18)) / arms * 2 - 1; o, _ = at(M, r.uniform(.15, 1.) if abs(g) > .3 else r.uniform(.55, 1.)); a = g * spread; B = polyline(r, o, (np.sin(a), np.cos(a)), S * arm_l * (1 - .22 * g * g) * r.uniform(.62, 1.16), 8, -g * r.uniform(-.25, .5), r.normal(0, zs), .07); T.append((B, .0055 * S, 1))
+        for j in range(twigs):
+            t = .16 + .82 * (j + r.uniform(.05, .95)) / twigs; o2, d2 = at(B, t); C_ = polyline(r, o2, turn(d2, twig_a * r.uniform(.65, 1.3), 1 if j % 2 else -1), S * twig_l * (1.15 - .62 * t) * r.uniform(.5, 1.35), 5, r.normal(0, .4), r.normal(0, zs)); T.append((C_, .0030 * S, 2))
+            for m in range(third): t3 = .25 + .65 * (m + r.random()) / third; o3, d3 = at(C_, t3); T.append((polyline(r, o3, turn(d3, twig_a * r.uniform(.6, 1.2), 1 if (m + j) % 2 else -1), S * twig_l * .52 * r.uniform(.5, 1.25), 4, r.normal(0, .4), r.normal(0, zs)), .0020 * S, 3))
+    return T
+def clump(k, seed, S, L, tex, stem, gap, arms=8, spread=1.25, arm_l=.56, twigs=8, twig_l=.24, twig_a=.85, third=2, leaf_a=.95, tilt=.62, fold=(.1, .4), curl=(.1, .8), droop=.25, stalk=.32, var=.20, warm=.06, young=.14, pair=2, flip=.12, deep=.66, hang=0., holes=.24, rim=.55, under=(1.9, 1.6, 2.2), zs=.20, hub=.40, cluster=0, start=.18, grain=(.20, .50), reach=(.010, .028, .070)):
+    """a branch end full of leaves of their real size. holes: what part of it shows what lies behind; rim: how loose the outline is; cluster: leaves in a rosette at the end of each twig (oak)"""
+    r = np.random.default_rng(seed); H = Heap(); names = list(tex); K_ = r.normal(0, 1, (8, 2)); K_ = K_ / np.linalg.norm(K_, axis=1, keepdims=True) * (2 * np.pi / (S * r.uniform(*grain, 8)))[:, None]; ph = r.uniform(0, 6.283, 8); T = fan(r, S, arms, spread, arm_l, twigs, twig_l, twig_a, third, zs, hub); mid = np.array([0, np.mean([P[-1][1] for P, w, o in T])]); F_ = np.array([np.sin(K_ @ P[-1][:2] + ph).sum() for P, w, o in T]); thr = np.quantile(F_, 1 - holes); tone = r.normal(0, 1, 6); tk = r.normal(0, 4.5 / S, (6, 2))
+    for P, w, o in T:
+        gone = o and np.sin(K_ @ P[-1][:2] + ph).sum() > thr; H.rod(P, w * 1.3 + .0016, w * .5 + .0010, (np.array(stem) * .62 if o < 2 else np.array([.036, .044, .018])) * r.uniform(.75, 1.2))
+        if o == 0: continue
+        ln = np.linalg.norm(np.diff(P, axis=0), axis=1).sum(); n = max(1, round(ln / gap)); st = max(start, .42) if o == 1 else start
+        for i in range(n + 1):
+            t = st + (1 - st) * i / max(1, n); p, d = at(P, t)
+            if np.sin(K_ @ p[:2] + ph).sum() > thr and r.random() < .90: continue
+            q0 = np.hypot(p[0], p[1] - mid[1]) / (S * .5)
+            if r.random() < rim * np.clip((q0 - .70) / .35, 0, 1): continue
+            a0 = np.arctan2(d[0], d[1]); A_ = [a0 + (j / max(1, cluster - 1) - .5) * 3.0 + r.normal(0, .2) for j in range(cluster)] if cluster and i == n else [a0 + g * leaf_a * r.uniform(.65, 1.3) + r.normal(0, .22) for g in ((1, -1) if pair == 2 else ((1,) if i % 2 else (-1,)))] + ([a0 + r.normal(0, .3)] if i == n else [])
+            for a in A_:
+                l = L * r.uniform(.62, 1.20) * (.85 if i == n and not cluster else 1); q = unit(np.array([np.sin(a), np.cos(a) - hang, r.normal(0, .35)])); e = p + q * l * stalk * r.uniform(.5, 1.4) + [0, 0, r.uniform(0, .05)]; H.rod([p, e], .0016, .0012, np.array(stem) * .5 + np.array([.03, .04, .012])); nn = np.array([r.normal(0, tilt), r.normal(.14, tilt), 1.]); nn *= -1 if r.random() < flip else 1; y = young * t ** 3 * r.uniform(.2, 1.3) * (o >= 1); c = np.exp(r.normal(0, var) + .07 * np.sin(tk @ p[:2] + tone).sum() / 1.7) * np.array([1 + y * .9 + r.normal(0, warm), 1 + y * .62, 1 + y * .1 - r.normal(0, warm) * .5]); H.leaf(names[r.integers(len(names))], e, unit(q + np.array([0, -hang * .6, -r.uniform(-.1, .5)])), nn, l, c, r.uniform(*fold), r.uniform(*curl), droop * r.uniform(.4, 1.5), nu=2, nv=3, twist=r.normal(0, .18))
+    draw(k, H, tex, deep, under=under, reach=reach, relief=1.0)
 def tufts(k, seed, S, col, tip, stem, sides=11, L=.15):
     """red pine: every twig ends in a brush of long needles"""
     r = np.random.default_rng(seed); H = Heap(); px, q = 224, 4
@@ -141,11 +172,12 @@ def bough(k, seed, S, tex, stem, tl, sides=26, wide=.40, sub=.055, drop=.0, deep
             if r.random() > lace: finger(p, turn(e, .72 * r.uniform(.7, 1.3), 1 if j % 2 else -1), min(tl * r.uniform(.8, 1.35) * (1.1 - .35 * u), l * .6 + .05), r.uniform(-.02, .03))
         finger(at(B, .55)[0], at(B, .6)[1], tl * 1.2, .02); finger(at(B, .92)[0], at(B, 1.)[1], tl * 1.05, .02)
     [finger(at(M, t)[0], at(M, t)[1], tl * 1.3, .03) for t in np.linspace(.1, .97, 12)]; draw(k, H, tex, deep, reach=(.01, .03, .09))
-def grass(k, seed, S, n, h, w, cols, spread, bend, heads=0, clover=0, base=.30, weeds=0, tall=1., strip=0, bloom=.16):
+def grass(k, seed, S, n, h, w, cols, spread, bend, heads=0, clover=0, base=.30, weeds=0, tall=1., strip=0, bloom=.16, trio=0):
     """blades that stand in a tuft"""
     r = np.random.default_rng(seed); H = Heap(); one = np.ones(3)
     for i in range(n):
         x, z = (r.uniform(-.44, .44) if strip else r.normal(0, spread)) * S, r.uniform(-1, 1) * S * .16; l = h * r.uniform(.55, 1.1) * S * (1 - .45 * strip * abs(x / S * 2) ** 3); a = r.normal(0, .24) + x / S * .9 * (1 - strip); b = r.normal(0, bend) + a * .7; m = 9; p = [np.array([x, 0, z])]; c = np.array(cols[r.integers(len(cols))]) * np.exp(r.normal(0, .14)); zt = r.normal(0, .25)
+        if trio: k3 = i % 3 - 1; u3 = r.normal(0, 1); x = (k3 * .325 + u3 * .030) * S; z = r.uniform(-1, 1) * S * .05; p = [np.array([x, 0, z])]; l = h * S * r.uniform(.40, 1.08) * (1 - .10 * abs(u3)); a = u3 * .34 + r.normal(0, .16); b = u3 * .45 + r.normal(0, .55)      # three small tussocks side by side
         for j in range(m): p.append(p[-1] + np.array([np.sin(a), max(-.25, np.cos(a)), zt]) * l / m); a += b / m * (.4 + 1.4 * j / m)
         p = np.array(p); d = unit(np.gradient(p, axis=0)); e = unit(np.stack([d[:, 1], -d[:, 0], np.full(len(p), r.normal(0, .6))], 1)); t = np.linspace(0, 1, m + 1); wd = (w * r.uniform(.7, 1.3) * np.minimum(1, 1.05 - t ** 2.2) * np.minimum(1, .6 + t * 2))[:, None] / 2; P = np.stack([p - e * wd, p + e * wd], 1).reshape(-1, 3); nn = np.cross(e, d); nn *= np.sign(nn[:, 2:3] + 1e-9); N = unit(nn + np.array([0, 0, .25])); N = np.stack([N - e * .3, N + e * .3], 1).reshape(-1, 3); g = (base + (1 - base) * np.clip(t * 1.7, 0, 1) ** .8) * (1 + .25 * t); A = np.repeat(np.concatenate([c[None] * g[:, None], np.zeros((len(p), 1))], 1), 2, 0); T = []; [T.extend([[2 * j, 2 * j + 1, 2 * j + 3], [2 * j, 2 * j + 3, 2 * j + 2]]) for j in range(m)]; H.put('plain', P, unit(N), np.full((len(P), 2), .5), A, T)
         if r.random() < heads:
@@ -159,9 +191,9 @@ def grass(k, seed, S, n, h, w, cols, spread, bend, heads=0, clover=0, base=.30, 
             for g in range(22): a, b = r.uniform(0, 6.28), r.uniform(-.4, 1.3); H.leaf('floret', q, [np.cos(a) * np.cos(b), np.sin(b), np.sin(a) * np.cos(b)], [0, 0, 1], .008, np.array([.62, .60, .55]) * r.uniform(.7, 1.1), 0, 0, 0, 1, 1)
     for i in range(weeds):
         x = r.normal(0, spread * 1.2) * S; hh = S * h * r.uniform(.55, .95); M = polyline(r, (x, 0, .05), (r.normal(0, .12), 1), hh, 8, r.normal(0, .3), 0); H.rod(M, .005, .002, (.055, .085, .025)); u0 = r.random()
-        for t in np.linspace(.08, .92, 11): p, d = at(M, t); a = r.uniform(-1.5, 1.5); H.leaf('weed', p, [np.sin(a), .55, .3], [0, .4, 1], .10 * (1.15 - t) * r.uniform(.8, 1.3), np.exp(r.normal(0, .15)) * one, .3, .7, .1)
-        if u0 < .42:
-            for g in range(60): a = r.uniform(0, 6.28); q = np.sqrt(r.random()) * .035; H.leaf('floret', M[-1] + np.array([np.cos(a) * q, .012 + r.normal(0, .003) - q * q * 6, np.sin(a) * q * .7]), [r.normal(0, 1), 1, 0], [0, .3, 1], .008, np.array([.66, .65, .58] if u0 < .26 else [.62, .42, .05]) * r.uniform(.75, 1.1), 0, 0, 0, 1, 1)
+        for t in np.linspace(.08, .92, 11): p, d = at(M, t); a = r.uniform(-1.5, 1.5); H.leaf('weed', p, [np.sin(a), .55, .3], [0, .4, 1], .085 * (1.15 - t) * r.uniform(.8, 1.3), np.exp(r.normal(0, .15)) * one, .3, .7, .1)
+        if u0 < .22:
+            for g in range(60): a = r.uniform(0, 6.28); q = np.sqrt(r.random()) * .035; H.leaf('floret', M[-1] + np.array([np.cos(a) * q, .012 + r.normal(0, .003) - q * q * 6, np.sin(a) * q * .7]), [r.normal(0, 1), 1, 0], [0, .3, 1], .008, np.array([.66, .65, .58] if u0 < .14 else [.62, .42, .05]) * r.uniform(.75, 1.1), 0, 0, 0, 1, 1)
     draw(k, H, dict(grain=blade(LANCE, [], (1, 1, 1), px=32), clover=blade(HEART, [((0, 0), (0, 1))], (.045, .095, .022), px=64), floret=blade(SMALL, [], (1, 1, 1), px=32), weed=blade(LANCE, [((0, 0), (0, 1))], (.05, .095, .025), px=96)), .5, reach=(.008 * S, .03 * S, .1 * S))
 def flowers(k, seed, S, n, leaf, L, up, heads, petals, plen, stalk, cup=.4, flat=.35, spike=0, eye=(.45, .28, .04), low=.42, ht=.8):
     r = np.random.default_rng(seed); H = Heap()
@@ -199,39 +231,40 @@ def hull(a, n):
 def cells(ONLY):
     mv = [((0, 0), (0, .98)), ((0, 0), (.62, .40)), ((0, 0), (-.62, .40)), ((0, 0), (.42, -.02)), ((0, 0), (-.42, -.02))]; ov = [((0, 0), (0, .97))]; do = lambda k: (not ONLY and not (KEEP / f'{k}.npz').exists()) or k in ONLY; bark = (.085, .065, .048)
     NM = dict(a=blade(NORWAY, mv, (.040, .082, .018)), b=blade(SILVER, mv, (.048, .090, .024))); OK = dict(a=blade(WHITEOAK, ov, (.034, .068, .017), second=6), b=blade(REDOAK, ov, (.040, .072, .016), second=6)); AS = dict(a=compound(LANCE, 3, (.050, .094, .021)), b=compound(LANCE, 4, (.045, .088, .020))); BI = dict(a=blade(BIRCH, ov, (.054, .104, .022), second=7)); u2 = (1.7, 1.45, 1.9)
-    if do(0): spray(0, 1, 1.35, .150, NM, bark, .110, sides=11, side_l=.60, subs=3)
-    if do(1): spray(1, 2, 1.35, .140, NM, bark, .105, sides=10, side_l=.66, subs=3, flip=.16, tilt=.65, bend=.6)
-    if do(2): spray(2, 3, 2.6, .150, NM, bark, .120, sides=15, side_l=.62, subs=6, sub_l=.42, deep=.8)
-    if do(3): spray(3, 4, 1.35, .175, OK, bark, .058, sides=11, side_l=.60, subs=4, spread=.8, pair=1, stalk=.12, tilt=.6, deep=.7, young=.25, under=u2)
-    if do(4): spray(4, 5, 1.35, .165, OK, bark, .055, sides=10, side_l=.66, subs=4, spread=.9, pair=1, stalk=.12, tilt=.7, deep=.7, young=.25, under=u2)
-    if do(5): spray(5, 6, 2.6, .175, OK, bark, .066, sides=15, side_l=.62, subs=7, sub_l=.42, spread=.85, pair=1, stalk=.12, deep=.85, young=.25, under=u2)
-    if do(6): spray(6, 7, 1.35, .205, AS, bark, .082, sides=11, side_l=.60, subs=3, spread=.75, stalk=.05, tilt=.5, fold=(.05, .3), curl=(.3, 1.0), droop=.1, deep=.6, hang=.15)
-    if do(7): spray(7, 8, 2.6, .205, AS, bark, .098, sides=16, side_l=.62, subs=7, sub_l=.45, spread=.75, stalk=.05, tilt=.5, fold=(.05, .3), curl=(.3, 1.0), droop=.1, deep=.8, hang=.15)
+    NO = dict(a=blade(NORWAY, mv, (.040, .082, .018), px=128)); SI = dict(a=blade(SILVER, mv, (.047, .087, .025), px=128)); OK = dict(a=blade(WHITEOAK, ov, (.031, .060, .016), second=5, px=144), b=blade(REDOAK, ov, (.035, .064, .015), second=5, px=144)); AS = dict(a=compound(LANCE, 3, (.052, .094, .022)), b=compound(LANCE, 4, (.046, .087, .020)))
+    if do(0): clump(0, 1, 1.45, .076, NO, bark, .046, arms=10, twigs=10, twig_l=.20, third=3, holes=.27, grain=(.18, .46))
+    if do(1): clump(1, 2, 1.45, .076, NO, bark, .050, arms=9, spread=1.05, arm_l=.72, twigs=9, twig_l=.135, twig_a=1.0, third=1, holes=.20, rim=.55, hub=.25, start=.25, tilt=.7, young=.35, deep=.62, grain=(.12, .30))
+    if do(2): clump(2, 3, 2.0, .078, NO, bark, .050, arms=12, twigs=13, twig_l=.20, third=4, holes=.26, grain=(.14, .38), deep=.70)
+    if do(3): clump(3, 4, 1.45, .104, OK, bark, .074, arms=9, twigs=10, twig_l=.19, third=2, pair=1, cluster=6, stalk=.06, holes=.30, start=.55, tilt=.7, leaf_a=.8, deep=.80, young=.15, under=u2, grain=(.26, .55))
+    if do(4): clump(4, 5, 1.45, .102, OK, bark, .064, arms=8, spread=1.1, arm_l=.70, twigs=9, twig_l=.13, third=0, pair=1, cluster=6, stalk=.06, holes=.14, rim=.4, hub=.25, start=.5, tilt=.75, leaf_a=.8, deep=.7, young=.15, under=u2)
+    if do(5): clump(5, 6, 2.0, .104, OK, bark, .080, arms=11, twigs=12, twig_l=.19, third=3, pair=1, cluster=6, stalk=.06, holes=.32, start=.6, tilt=.7, leaf_a=.8, deep=.90, young=.15, under=u2, grain=(.18, .42))
+    if do(6): clump(6, 7, 1.45, .165, AS, bark, .100, arms=8, spread=1.1, arm_l=.64, twigs=8, twig_l=.19, third=1, stalk=.04, holes=.24, rim=.35, tilt=.5, fold=(.05, .3), curl=(.3, 1.1), droop=.1, deep=.6, hang=.35, leaf_a=.85, start=.3)
+    if do(7): clump(7, 8, 2.1, .180, AS, bark, .120, arms=11, twigs=10, twig_l=.18, third=2, stalk=.04, holes=.30, rim=.4, tilt=.5, fold=(.05, .3), curl=(.3, 1.1), droop=.1, deep=.75, hang=.35, leaf_a=.85, start=.3, grain=(.16, .40))
     if do(8): spray(8, 9, 1.20, .072, BI, (.055, .035, .026), .034, sides=14, side_l=.60, side_a=.72, subs=6, sub_l=.50, spread=.95, pair=1, stalk=.35, tilt=.6, hang=.35, deep=.6, var=.15)
-    if do(9): spray(9, 10, 2.4, .078, BI, (.055, .035, .026), .040, sides=19, side_l=.62, side_a=.72, subs=10, sub_l=.42, spread=.95, pair=1, stalk=.35, tilt=.6, hang=.35, deep=.8, var=.15)
+    if do(9): clump(9, 10, 1.45, .080, SI, bark, .050, arms=9, spread=1.15, arm_l=.64, twigs=11, twig_l=.17, third=2, holes=.28, rim=.6, flip=.24, under=(1.9, 1.6, 2.3), hang=.45, stalk=.55, tilt=.6, curl=(.2, 1.), deep=.60, young=.25)
     if do(10): bough(10, 11, 2.0, dict(a=needles((.031, .054, .031), (.060, .102, .048), seed=1), b=needles((.027, .048, .028), (.050, .086, .042), seed=2)), (.07, .05, .035), .165, 25, .42, .046, lace=.06)
     if do(11): bough(11, 12, 2.0, dict(a=needles((.060, .092, .090), (.128, .180, .172), seed=3), b=needles((.052, .081, .079), (.110, .158, .150), seed=4)), (.07, .05, .035), .165, 23, .46, .048, lace=.08)
     LI = dict(a=blade(HEART, ov, (.042, .086, .020), second=6), b=blade(OVAL, ov, (.046, .090, .021), second=6))
     if do(12): spray(12, 13, .52, .036, dict(a=blade(SMALL, ov, (.036, .074, .015), second=3, px=96), b=blade(OVAL, ov, (.041, .080, .017), second=3, px=96)), bark, .019, sides=15, side_l=.60, side_a=.80, subs=5, sub_l=.42, spread=.95, stalk=.08, tilt=.6, deep=1.0, young=.75, var=.18)
-    if do(13): spray(13, 14, .85, .088, LI, bark, .056, sides=11, side_l=.60, subs=3, spread=.95, stalk=.2, tilt=.60, deep=.95, young=.55, var=.18)
+    if do(13): spray(13, 14, .85, .062, LI, bark, .040, sides=13, side_l=.60, subs=5, sub_l=.42, spread=.95, stalk=.2, tilt=.60, deep=.95, young=.55, var=.18)
     if do(14): bough(14, 15, .55, dict(a=needles((.026, .050, .014), (.066, .112, .022), 150, .17, True, 5), b=needles((.022, .045, .013), (.046, .084, .018), 150, .17, True, 6)), (.05, .04, .025), .085, 24, .46, .021, lace=.0, deep=.6)
-    if do(15): grass(15, 16, .42, 330, .19, .0040, [(.050, .098, .018), (.062, .112, .022), (.042, .085, .016), (.070, .115, .028), (.13, .125, .05)], .21, .8, clover=7, strip=1, bloom=0, base=.42)
-    if do(16): grass(16, 17, .40, 210, .30, .0044, [(.050, .098, .018), (.062, .112, .022), (.042, .085, .016), (.076, .115, .030), (.14, .13, .055)], .17, 1.0, clover=16, strip=1, bloom=.12, base=.42)
-    if do(17): grass(17, 18, 1.05, 120, .78, .0072, [(.060, .098, .024), (.080, .112, .032), (.052, .088, .022), (.13, .125, .050), (.21, .175, .080)], .13, .75, heads=.30)
-    if do(18): grass(18, 19, 1.05, 95, .72, .0080, [(.058, .098, .024), (.074, .110, .030), (.048, .085, .021), (.11, .115, .045)], .15, .9, heads=.14, weeds=5)
+    if do(15): grass(15, 16, .42, 150, .165, .0030, [(.052, .092, .020), (.060, .100, .023), (.046, .084, .018), (.066, .104, .026), (.098, .112, .044)], .21, .85, base=.34, trio=1)
+    if do(16): grass(16, 17, .42, 110, .200, .0031, [(.052, .092, .020), (.060, .100, .023), (.046, .084, .018), (.066, .104, .026), (.110, .115, .050)], .17, 1.0, base=.34, trio=1)
+    if do(17): grass(17, 18, 1.05, 260, .78, .0074, [(.060, .098, .024), (.080, .112, .032), (.052, .088, .022), (.13, .125, .050), (.17, .150, .066)], .15, .80, heads=.16, base=.22, strip=.55)
+    if do(18): grass(18, 19, 1.05, 190, .70, .0082, [(.058, .098, .024), (.074, .110, .030), (.048, .085, .021), (.11, .115, .045)], .17, .95, heads=.10, weeds=9, base=.22, strip=.55)
     PE = dict(a=blade(HEART, ov, (.046, .092, .024), second=3, px=96), b=blade(OVAL, ov, (.052, .098, .026), second=3, px=96)); GR = dict(a=blade(OVAL, ov, (.058, .092, .042), second=3, px=96), b=blade(LANCE, ov, (.050, .084, .036), second=3, px=96)); FI = dict(a=blade(LANCE, ov, (.050, .096, .022), px=96), b=blade(SMALL, ov, (.044, .086, .020), px=96)); SM = dict(a=blade(SMALL, ov, (.040, .080, .018), second=3, px=96), b=blade(OVAL, ov, (.045, .086, .020), second=3, px=96)); low = dict(sides=14, side_l=.60, side_a=.85, subs=4, sub_l=.45, spread=.95, stalk=.12, tilt=.55, deep=.95, young=.4, var=.17)
     if do(19): spray(19, 20, .50, .042, PE, bark, .026, bloom=dict(heads=30, each=1, petal=.0125, spread=.004, cols=[(.62, .22, .36), (.66, .34, .46), (.55, .14, .30), (.70, .62, .64)], eye=(.5, .42, .2)), **low)
     if do(20): spray(20, 21, .52, .036, SM, bark, .022, bloom=dict(heads=17, each=15, petal=.0062, spread=.021, cols=[(.74, .72, .66), (.70, .69, .62), (.72, .64, .62)]), **low)
     if do(21): spray(21, 22, .50, .034, GR, bark, .022, bloom=dict(heads=15, each=11, petal=.0080, spread=0, spike=.060, cols=[(.20, .13, .46), (.26, .16, .50), (.16, .11, .40)]), **low)
     if do(22): hostas(22, 23)
-    if do(23): spray(23, 24, 1.35, .080, dict(a=feather(11, (.052, .096, .016)), b=feather(9, (.044, .086, .015))), bark, .0235, sides=17, side_l=.66, side_a=.92, subs=7, sub_l=.40, spread=1.0, stalk=.02, tilt=.42, fold=(.0, .12), curl=(.1, .7), droop=.0, deep=.50, hang=.10, var=.12, warm=.04, young=2.3, flip=.05, under=(1.25, 1.2, 1.3), zs=.5)
+    if do(23): clump(23, 24, 1.40, .074, dict(a=feather(11, (.052, .096, .016)), b=feather(9, (.044, .086, .015))), bark, .026, arms=11, spread=1.35, arm_l=.56, twigs=13, twig_l=.17, third=2, leaf_a=1.05, stalk=.02, tilt=.42, fold=(.0, .12), curl=(.1, .7), droop=.0, deep=.55, hang=.15, var=.13, warm=.04, young=2.0, flip=.05, under=(1.25, 1.2, 1.3), holes=.30, rim=.6, grain=(.16, .42))
 def more(ONLY):
     """the second list: pine, juniper, yellow perennials, dead twigs"""
     ov = [((0, 0), (0, .97))]; do = lambda k: (not ONLY and not (KEEP / f'{k}.npz').exists()) or k in ONLY; bark = (.085, .065, .048)
     if do(24): tufts(24, 25, 1.45, (.034, .062, .024), (.062, .100, .034), (.13, .085, .060))
     if do(25): bough(25, 26, 1.10, dict(a=needles((.032, .060, .030), (.060, .102, .044), 420, .16, seed=7), b=needles((.028, .052, .027), (.050, .086, .038), 420, .16, seed=8)), (.08, .055, .035), .080, 26, .60, .025, lace=.0, deep=.7, ang=.80)
     if do(26): spray(26, 27, .50, .046, dict(a=blade(LANCE, ov, (.050, .096, .022), px=96), b=blade(SMALL, ov, (.044, .086, .020), px=96)), bark, .024, sides=14, side_l=.60, side_a=.80, subs=4, sub_l=.45, spread=.85, stalk=.10, tilt=.55, deep=.95, young=.4, var=.17, bloom=dict(heads=22, each=1, petal=.0145, spread=.004, cols=[(.72, .50, .04), (.74, .56, .10), (.72, .70, .62)], eye=(.40, .22, .03)))
-    if do(27): twigs(27, 28, 1.45, (.26, .245, .22))
+    if do(27): twigs(27, 28, 1.45, (.105, .118, .086))     # a little green, because the page warms all leaves up; a neutral gray came out pink
 def sheet(OUT):
     C, A, N, J = [], [], [], {}
     for k in range(COLS * ROWS):

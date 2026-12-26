@@ -1,5 +1,13 @@
 # Progress
 
+## December 26, 2026, afternoon: any zip code becomes a street
+
+- **`block?place=38.84338,-82.13880`** builds the street around any point in the United States in 7 to 15 seconds, in the browser, from public data alone (`world/src/12_place_*.js`): outlines from OpenStreetMap and the national list of buildings, ground, roofs and trees from the laser survey of the U.S. Geological Survey, what is paved and the color of the lawns from the government's photo from above. Nothing is prepared, nothing is stored.
+- **The museum leads there**: type a zip code, wait for the scout, press the red key, which now says STREET. The colors of the houses that show in street photos go along. 53150 leads to the block that was measured and built by hand.
+- What nobody can see from above is a guess: doors, windows, the other colors, who is out. The page says so.
+- Tried live on a PC: Point Pleasant, West Virginia (Mothman's home: 134 houses, 490 trees), Willow Creek, California (Bigfoot's), Fouke, Arkansas, a corner of Chicago. 60 pictures a second there.
+- For streets like Main Street there are shops, blocks of flats, halls and churches (`32_house_shop.js`), benches, meters and traffic lights (`51_things_town.js`), crosswalks and stop lines. Beyond the measured square the land goes on (`26_beyond.js`).
+
 ## December 26, 2026, later: the first street stands
 
 The first test pictures were far from good enough, so the street was built anew from the ground up (`world/`, see its `README.md`). One real block: Brookside Drive at Janesville Road, Muskego, zip code 53150, as of June 2020.

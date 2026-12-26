@@ -124,6 +124,27 @@ def curl(D, s, a, spread=0.):
     for f in FIN:
         for i in (1, 2, 3):
             ax = np.cross(DS[f'middle_01_{s}'], [0, 1., 0]) if f != 'thumb' else np.array([0, 1., 0]) * (1 if s == 'l' else -1); h = D[:, ix['hand_' + s]]; base = h if i == 1 else D[:, ix[f'{f}_0{i - 1}_{s}']]; k = (a * (.9 if i == 1 else 1.1 if i == 2 else .8)) if f != 'thumb' else a * .35; D[:, ix[f'{f}_0{i}_{s}']] = mul(base, axis(ax, np.radians(np.broadcast_to(-k, (n,)))))
+def hands():
+    """finger poses, each finger bone seen from its parent. The reference pose spreads the fingers like a fan; here they lie side by side, bend more toward the little finger, and the thumb rests beside the index finger.
+    bends: knuckle, middle joint, last joint in degrees; fan: sideways, toward the thumb is plus; thumb: where its three bones point, along the palm, toward the thumb's side, out of the palm"""
+    K = dict(relax=dict(index=(20, 27, 15, 1.), middle=(27, 33, 19, 0.), ring=(32, 38, 22, -.5), pinky=(35, 40, 22, -2.), thumb=((.80, .47, .37), (.94, .17, .30), (.97, .02, .24))),
+             open=dict(index=(4, 12, 7, 4.), middle=(9, 15, 9, 0.), ring=(14, 20, 11, -3.), pinky=(17, 24, 13, -7.), thumb=((.74, .60, .30), (.86, .46, .22), (.90, .41, .14))),
+             fist=dict(index=(46, 66, 34, 0.), middle=(52, 72, 38, 0.), ring=(56, 74, 40, 0.), pinky=(58, 72, 38, -1.), thumb=((.80, .40, .45), (.88, .05, .47), (.80, -.32, .51))),
+             spread=dict(index=(-4, 18, 12, 9.), middle=(2, 20, 13, 1.), ring=(5, 22, 14, -7.), pinky=(6, 24, 14, -15.), thumb=((.66, .70, .26), (.74, .64, .20), (.80, .58, .14))))
+    out = {}
+    for nm, k in K.items():
+        o = []
+        for s in 'lr':
+            fwd = nrm(RP['middle_01_' + s] - RP['hand_' + s]); side = RP['index_01_' + s] - RP['pinky_01_' + s]; side = nrm(side - fwd * (side @ fwd)); palm = np.cross(fwd, side) * (1 if s == 'l' else -1); assert palm[1] < -.5, palm
+            for f in FIN:
+                last = np.array([0, 0, 0, 1.]); sm = 0.
+                for i in (1, 2, 3):
+                    d = DS[f'{f}_0{i}_{s}']
+                    if f == 'thumb': v = k[f][i - 1]; q = arc(d, fwd * v[0] + side * v[1] + palm * v[2])
+                    else: t = np.radians(k[f][3]); t = fwd * np.cos(t) + side * np.sin(t); sm += k[f][i - 1]; q = mul(axis(np.cross(t, palm), np.radians(sm)), arc(d, t))
+                    o.append(mul(inv(last), q)); last = q
+        out[nm] = np.round(nrm(np.array(o)), 4).ravel().tolist()
+    return dict(bones=[ix[f'{f}_0{i}_{s}'] for s in 'lr' for f in FIN for i in (1, 2, 3)], **out)
 def srcjoints(D, root):
     J = np.array([RP[b] if b in RP else np.zeros(3) for b in B]); 
     for s in 'lr': J[ix['forearm_' + s]] = J[ix['lowerarm_' + s]]; J[ix['shoulder_' + s]] = J[ix['upperarm_' + s]]; J[ix['eye_' + s]] = J[ix['head']]
@@ -224,4 +245,4 @@ if __name__ == '__main__':
         for f in range(1, len(L)): s = (L[f] * L[f - 1]).sum(-1) < 0; L[f][s] *= -1
         src = srcjoints(D, m['root']); J0 = np.array([RP.get(b, np.zeros(3)) for b in B]); A0 = np.zeros((NBN, 4)); A0[:, 3] = 1; W, P = fk(D, m['root'], J0, A0); low = soles(W, P, J0)[..., 1].min(1); lift = np.maximum(low - low.min() - .010, 0) if nm in ('jog', 'jog2', 'run') else np.zeros(len(low)); root = np.c_[m['root'], lift]; q = {k: v for k, v in m.items() if k in ('kind', 'ground', 'fear', 'back', 'eyes')}; q.update(sec=round(m['end'], 4), q=np.round(L * 32767).astype(np.int16), p=np.round(root * 8000).astype(np.int16)); mv[nm] = q; tot += len(L)
         print(f"{nm:8s} {m['end']:5.2f} s {len(L):4d} frames" + (f"  speed {people[0]['speed'][nm]:.2f} m/s, slips {np.mean(m['slip']):.2f} m/s" if m.get('gait') else ''))
-    pickle.dump(dict(moves=mv, people=people, head=dict(mb=56)), open('/tmp/people/moves.pkl', 'wb')); print(tot, 'frames', tot * 56 * 8 / 1e6, 'MB')
+    pickle.dump(dict(moves=mv, people=people, head=dict(mb=56, hands=hands())), open('/tmp/people/moves.pkl', 'wb')); print(tot, 'frames', tot * 56 * 8 / 1e6, 'MB')

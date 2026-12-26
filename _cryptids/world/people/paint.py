@@ -264,9 +264,47 @@ def thin(p, X, uv):
 def fine(S, p, X, uv, C):
     """straight hair: thin strands of slightly different color instead of bands of baked light"""
     d, l = hexc(S.c['haircol'][0]), hexc(S.c['haircol'][1]); t = np.clip(.30 * np.clip((lum(C) - lum(d)) / max(lum(l) - lum(d), .02), 0, 1) + .10 + .52 * thin(p, X, uv), 0, 1); return np.clip(d + (l - d) * t[:, None], .008, .97)
+def rims(S, p):
+    """the edges of all clothes that can lie on this part, as points two millimetres apart"""
+    o = []
+    for q in S.P:
+        if q is p or q.cls not in (1, 2, 3) or q.name == 'glasses' or (p.cls in (1, 2, 3) and q.cls == 3): continue
+        F = q.pid[q.f]; E = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); u, c = np.unique(E, axis=0, return_counts=True); u = u[c == 1]
+        if not len(u): continue
+        X = np.zeros((q.pid.max() + 1, 3)); X[q.pid] = q.x; a, b = X[u[:, 0]], X[u[:, 1]]; n = np.maximum(np.ceil(np.linalg.norm(b - a, axis=1) / .002).astype(int), 1); i = np.repeat(np.arange(len(u)), n); t = (np.arange(len(i)) - np.repeat(np.cumsum(n) - n, n)) / n[i]; o.append(a[i] + (b - a)[i] * t[:, None])
+    return cKDTree(np.concatenate(o)) if o else None
+def lock_paint(p, c, uv):
+    """a lock: some two dozen strands, each with its own beginning, end, width and tone; between them one sees through. Color, cover, and light and dark for the shine"""
+    if p.spec['paint'] == 'curl':
+        R = np.random.default_rng(57 + p.spec['seed']); k4 = np.clip(np.floor(uv[:, 0] * 4), 0, 3); a = (uv[:, 0] * 4 - k4 - .048) / .904; y = (uv[:, 1] - .004) / .114; A = np.zeros(len(uv)); T = np.full(len(uv), .2)
+        for k in range(4):
+            m = np.nonzero(k4 == k)[0]; u, v = a[m], y[m]; al = smooth(.34, .0, v) * .95; tt = np.full(len(m), .15)
+            for _ in range(58): cx, cy, r, sw, br = R.uniform(-.05, 1.05), R.uniform(-.15, 1.) ** 1 * .82, R.uniform(.035, .105), R.uniform(.010, .021), R.uniform(.1, 1.); g = smooth(1.15, .5, np.abs(np.hypot(u - cx, (v - cy) * .5) - r) / sw); tt = np.where(g > .35, br, tt); al = np.maximum(al, g)
+            A[m] = al * smooth(0, .07, u) * smooth(1, .93, u) * smooth(1., .93, v); T[m] = tt
+        d, l = hexc(c['haircol'][0]), hexc(c['haircol'][1]); return np.clip(d + (l - d) * (.1 + .85 * T)[:, None], .008, .97), A, .15 + .7 * T
+    R = np.random.default_rng(91 + p.spec['seed']); k4 = np.clip(np.floor(uv[:, 0] * 4), 0, 3); a = (uv[:, 0] * 4 - k4 - .048) / .904; y = (uv[:, 1] - .015) / .97; A = np.zeros(len(uv)); T = np.full(len(uv), .22)
+    for k in range(4):
+        m = np.nonzero(k4 == k)[0]; u, v = a[m], y[m]; al = smooth(.46, .24, np.abs(u - .5)) * smooth(.02, .20, v) * smooth(.60, .28, v) * .80; tt = np.full(len(m), .16)
+        for _ in range(26):
+            u0 = .5 + .46 * (2 * R.beta(1.5, 1.5) - 1); wd = R.uniform(.013, .032); s0 = R.uniform(-.06, .18); l = R.uniform(.62, 1.05) - .22 * abs(u0 - .5) * 2; am = R.uniform(.008, .040); fr = R.uniform(.4, 1.3); ph = R.random() * 6.28; br = R.uniform(.12, 1.); w = wd * (1 - .60 * smooth(l - .35, l, v)); g = smooth(1.1, .5, np.abs(u - (.5 + (u0 - .5) * (1 - .30 * v ** 2) + am * np.sin(fr * 6.28 * v + ph))) / w) * smooth(s0 - .02, s0 + .07, v) * smooth(l + .01, l - .06, v); tt = np.where(g > .35, br, tt); al = np.maximum(al, g)
+        A[m] = al; T[m] = tt
+    d, l = hexc(c['haircol'][0]), hexc(c['haircol'][1]); lt = smooth(.25, .75, float(lum(l[None])[0])); T = T * (1 - .55 * lt) + .30 * lt   # white hair has no dark strands
+    T = T + (.34 - T) * c['hair'].get('calm', 0)
+    t = np.clip(.10 + .84 * T - .16 * smooth(.28, 0, y), 0, 1); return np.clip(d + (l - d) * t[:, None], .008, .97), A, .12 + .72 * T
+def parting(S, p, X, N):
+    """where the hair divides one sees a thin line of skin: on top of the head the strands left and right of it run apart"""
+    q = p.normals(); q = q * np.sign((q * (p.x - [0, S.eye[0][1], S.eye[0][2] - .085])).sum(1, keepdims=True)); D = hairways(S, p, S.c); e = (S.eye[0] + S.eye[1]) / 2; m = (q[:, 1] > .55) & (np.abs(p.x[:, 0]) < .05); x, z, s = p.x[m, 0], p.x[m, 2], np.sign(D[m, 0]); Z = np.arange(e[2] - .10, e[2] + .06, .008); L = []
+    for c in Z:
+        k = np.abs(z - c) < .014
+        if k.sum() < 8: continue
+        g = np.linspace(-.028, .028, 57); r = [(np.sign(x[k] - a) != s[k]).mean() for a in g]; b = np.min(r)
+        if b < .22: L.append((c, g[np.isclose(r, b)].mean()))
+    if len(L) < 4: return np.full(len(X), 9.)
+    L = np.array(L); f = np.polyfit(L[:, 0], L[:, 1], 2); a, b = L[0, 0], L[-1, 0]; w = np.abs(X[:, 0] - np.polyval(f, X[:, 2])); w += np.maximum(a - X[:, 2], 0) * .5 + np.maximum(X[:, 2] - b - .01, 0) * .5; return np.where((N * (X - [0, e[1], e[2] - .085])).sum(1) * np.sign(1) > -9, np.where(X[:, 1] > e[1] + .045, w, 9.), 9.)
 def brown(c, C):
     """the brown eyes of the source are red ones: same light and dark, the hue of a brown eye"""
-    if not c['eyes'].startswith('brown'): return C
+    if not c['eyes'].startswith('brown'):   # light eyes are darker and greyer in life than on their picture, above all at the rim
+        m = (smooth(.10, .30, (C.max(1) - C.min(1)) / np.maximum(C.max(1), .01)) * smooth(.75, .5, C[:, 0]))[:, None]; g = lum(C)[:, None]; return C * (1 - m) + (g + (C - g) * .66) * (.96 - .36 * smooth(.10, .38, g)) * m
     m = (smooth(.25, .5, (C.max(1) - C.min(1)) / np.maximum(C.max(1), .01)) * smooth(.5, .3, lum(C)) * .85)[:, None]; return C * (1 - m) + lum(C)[:, None] / .534 * np.array([1., .43, .19]) * m
 def relief(T, k):
     """small bumps out of light and dark"""
@@ -284,16 +322,25 @@ def run(only=None):
             i, t, b = cover(p, p.f); X = over(p.x, p.f, t, b); uv = over(p.uv, p.f, t, b); ao = over(p.ao, p.f, t, b)[:, 0]; N = unit(over(p.n, p.f, t, b)); A = np.ones(len(X), np.float32)
             ppu = float(np.sqrt(sum(r[2] * r[3] for r in p.rects) / max(sum((p.box[r[4]][2] - p.box[r[4]][0]) * (p.box[r[4]][3] - p.box[r[4]][1]) for r in p.rects), 1e-9))); smp = lambda f: raster.pick(soft(f, pic(f).shape[1] / ppu), uv[:, 0].astype(np.float64) % 1.0000001, uv[:, 1].astype(np.float64) % 1.0000001)
             if p.cls == 0: p.fnow = p.f[t]; C = skin_paint(S, p, X, N, uv, ao, 2048 / (p.k * 2048 * p.lo), over(p.deep if hasattr(p, 'deep') else np.zeros(len(p.x)), p.f, t, b)[:, 0])
+            if p.cls == 0:   # the skin photographs are too red for daylight: less color, and dark skin a little lighter, so that it keeps its form in the shade
+                g_ = lum(C)[:, None]; dk = float(smooth(.16, .05, float(np.median(g_)))); C = (g_ + (C - g_) * (.84 - .10 * dk)) * (1.02 + .42 * dk)
             elif p.cls in (1, 2, 3): D = smp(dif)[:, :3] if dif else None; C, hf = cloth_paint(S, p, X, uv, ao, D, p.f, t, b, per[p.room[p.f[t, 0]]], seams(p, i) if p.cls in (1, 2) and p.name not in ('cap', 'hood') else None)
             elif p.cls == 4:
-                if p.spec.get('paint') == 'shell': d, l = hexc(c['haircol'][0]), hexc(c['haircol'][1]); z = noise(X, 520., 2) * .5 + .5; C = d + (l - d) * (z ** 1.5)[:, None]; e = over(p.edge, p.f, t, b)[:, 0] if hasattr(p, 'edge') else 1; A = np.clip(e * 2.2 - .4 + (z - .5) * 1.2, 0, 1)
+                if p.name == 'locks': C, A, _ = lock_paint(p, c, uv)
+                elif p.spec.get('paint') == 'shell': d, l = hexc(c['haircol'][0]), hexc(c['haircol'][1]); z = noise(X, 520., 2) * .5 + .5; C = d + (l - d) * (z ** 1.5)[:, None]; e = over(p.edge, p.f, t, b)[:, 0] if hasattr(p, 'edge') else 1; A = np.clip(e * 2.2 - .4 + (z - .5) * 1.2, 0, 1)
                 else:
                     D = smp(dif); a0 = D[:, 3] if D.shape[1] == 4 else np.ones(len(X), np.float32); C, A = hair_paint(S, p, X, uv, D[:, :3], a0)
+                    if p.spec.get('tex'): A = np.clip(A * 1.7, 0, 1)   # the locks bring the gaps
                     if p.spec.get('fine'): C = fine(S, p, X, uv, C)
+                    if 'locks' in c['hair']: C = C * (.74 + .18 * smooth(.25, .75, float(lum(hexc(c['haircol'][1])[None])[0])))   # the hair below the locks lies in their shade
+                    if c['hair'].get('part'): w = parting(S, p, X, N); k_ = np.random.default_rng(3); sc_ = smooth(.0030, .0010, w + .0016 * n2(X[:, 2], X[:, 0], 260., 2)) * .85; skc = np.array([.78, .50, .38]) * np.array(c['tone']); C = C * (1 - .26 * smooth(.012, .002, w))[:, None]; C = C * (1 - sc_[:, None]) + skc * sc_[:, None]
                     if hasattr(p, 'rim') and p.rim.max() > 0: k_ = str(dif) + 's'; _t[k_] = _t[k_] if k_ in _t else strands(pic(dif))[..., None]; s_ = raster.pick(np.ascontiguousarray(np.atleast_3d(soft(None, max(1., pic(dif).shape[1] / ppu * .7), k_))), uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64))[:, 0]; rm = over(p.rim, p.f, t, b)[:, 0]; A = A * smooth(rm * .95 - .22, rm * .95 + .05, s_)
             elif p.cls == 5: D = pic(mh.SYS / f"eyes/materials/{c['eyes']}_eye.png"); C = raster.pick(D[..., :3], uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64)); sc = smooth(.10, .02, C.max(1) - C.min(1)) * smooth(.45, .6, lum(C)); C = C * (1 - sc[:, None] * .10); C = C * np.where((sc > .5)[:, None], np.array([1., .955, .92]), 1.); C = brown(c, C)
             elif p.cls == 6: D = pic(sorted(p.dir.glob('*.png'))[0]); D = raster.pick(D, uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64)); A = np.clip(D[:, 3] * 1.15, 0, 1); C = np.tile(hexc(c['haircol'][0]) * .5, (len(X), 1))
             else: C = np.tile(np.array([.66, .61, .52], np.float32), (len(X), 1))
+            # where cloth lies on skin, or a shirt on trousers: a dark line close to the edge, and a soft shade around it
+            edge = rims(S, p) if p.cls in (0, 1, 2) and p.name not in ('cap', 'hood') else None
+            if edge is not None: g_ = edge.query(X, distance_upper_bound=.05, workers=2)[0]; C = C * (1 - ((.46 - .16 * smooth(.16, .05, float(np.median(lum(C))))) if p.cls == 0 else .34) * np.exp(-np.minimum(g_ / .0062, 9) ** 2) - .16 * smooth(.022, .004, g_))[:, None]
             col[i, :3] = np.clip(C * 255 + .5, 0, 255); col[i, 3] = np.clip(A * 255 + .5, 0, 255); got[i[A > .25]] = True
             # bumps, at half size: the fine shape seen from the coarse one
             f0 = p.lod[0]; i, t, b = cover(p, p.f, True); X = over(p.x, p.f, t, b); uv = over(p.uv, p.f, t, b); N = unit(over(p.n, p.f, t, b)); ao = over(p.ao, p.f, t, b)[:, 0]; Ts, ws = tangents(p.x, p.uv, p.n, p.f); T = unit(over(Ts, p.f, t, b)); w = over(ws, p.f, t, b); Bn = np.cross(N, T) * np.sign(w); D = None
@@ -308,13 +355,15 @@ def run(only=None):
             Tl, wl = tangents(p.x, p.at * [1, -1], p.n, f0); Tq, wq = tangents(p.x, p.at * [1, -1], p.n, p.f); z_ = np.ones(len(p.x), bool); z_[f0.ravel()] = False; Tl[z_] = Tq[z_]; wl[z_] = wq[z_]; z_ = np.linalg.norm(Tl, axis=1) < .5; Tl[z_] = unit(np.cross(p.n[z_], [.31, .17, .93])); used = np.zeros(len(p.x), bool); used[f0.ravel()] = True; p.tan, p.tw = Tl, wl; ij, tj, bj = cover(p, f0, True); at = np.full(H2 * H2, -1, np.int32); at[i] = np.arange(len(i)); r = at[ij]; ok = r >= 0; ij, tj, bj, r = ij[ok], tj[ok], bj[ok], r[ok]; Nl = unit(over(p.n, f0, tj, bj)); Tj = over(Tl, f0, tj, bj); Tj = unit(Tj - Nl * (Tj * Nl).sum(1, keepdims=True)); Bj = np.cross(Nl, Tj) * np.sign(over(wl, f0, tj, bj)); v = Nd[r]; q = np.stack([(v * Tj).sum(1), (v * Bj).sum(1), (v * Nl).sum(1)], 1); q[:, 2] = np.maximum(q[:, 2], .15); q = unit(q)
             am = None if not m.get('aom') or p.cls not in (1, 2) else raster.pick(np.ascontiguousarray(soft(m['aom'], pic(m['aom']).shape[1] / ppu * 2)[..., :3]), uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64))[:, 0]
             if p.cls == 4:   # hair: which way it runs at every point, and light and dark strands for the shine
-                p.tan, p.tw = hairways(S, p, c), np.ones(len(p.x))
+                p.tan, p.tw = hairways(S, p, c) if p.name != 'locks' else p.tfix, np.ones(len(p.x))
                 if c['hair'].get('afro') or 'shell' in c['hair']: p.tw = -np.ones(len(p.x))   # curls: no single way to run, so no band of shine
                 if dif: k = str(dif) + 's'; _t[k] = _t[k] if k in _t else strands(pic(dif))[..., None]; sv = raster.pick(np.ascontiguousarray(np.atleast_3d(soft(None, pic(dif).shape[1] / ppu * 2, k))), uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64))[:, 0]
+                elif p.name == 'locks': sv = lock_paint(p, c, uv)[2]
                 else: sv = noise(X, 700., 2) * .5 + .5
                 if p.spec.get('fine'): sv = .35 * sv + .65 * thin(p, X, uv)
             if p.cls == 5: ao = occ_eye(S, p, X, N)
             if am is not None: ao = ao * (.45 + .55 * am)
+            if edge is not None: g_ = edge.query(X, distance_upper_bound=.05, workers=2)[0]; ao = ao * (1 - (.42 if p.cls == 0 else .36) * smooth(.026, .002, g_))
             nor[i] = np.stack([np.full(len(i), 128), np.full(len(i), 128), np.clip(ao * 255, 0, 255)], 1).astype(np.uint8); nor[ij, 0] = np.clip(q[:, 0] * 127.5 + 128, 0, 255); nor[ij, 1] = np.clip(q[:, 1] * 127.5 + 128, 0, 255); g2[i] = True
             if p.cls == 4: nor[i, 0] = np.clip(sv * 255, 0, 255); nor[i, 1] = 128
         print(f"painted {c['name']:12s} {time.time() - t0:6.1f} s", flush=True)

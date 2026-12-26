@@ -107,7 +107,7 @@ JOBS = {
     'people_c': job(['people_c.webp', 'people.bin'], person, 6, light=1, squeeze=10),
     'people_n': job(['people_n.jpg', 'people.bin'], personn, 5, see='xyb'),
 }
-for s_ in ('afternoon', 'evening', 'dusk'): JOBS[s_] = job([s_ + '.jpg'], lambda s_=s_: iter([color(pic(s_ + '.jpg'))]), 6, light=1, low=0, see='rgb')
+for s_ in ('afternoon', 'evening', 'dusk'): JOBS[s_] = job([s_ + '.jpg'], lambda s_=s_: iter([color(pic(s_ + '.jpg'))]), 6, light=1, low=1 if s_ != 'dusk' else 0, see='rgb')
 
 # ---------- the packer ----------
 def tool():

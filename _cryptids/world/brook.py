@@ -86,7 +86,7 @@ if TINT or not (OUT / 'brookside_tint.jpg').exists():
     for s in (3, 6, 12, 24, 48, 96, 200): W_ = cv2.GaussianBlur(w, (0, 0), s); C_ = cv2.GaussianBlur(a * w[..., None], (0, 0), s); acc += amp * cv2.resize(C_, (n, n), interpolation=cv2.INTER_AREA); tot += amp * cv2.resize(W_, (n, n), interpolation=cv2.INTER_AREA)[..., None]; amp *= .12
     tint = acc / np.maximum(tot, 1e-9); cv2.imwrite(str(OUT / 'brookside_tint.jpg'), np.clip(tint, 0, 255).astype(np.uint8), [1, 92])
 # the junction as seen from above: brick crossings and a dark square between them, measured along (t) and across (n) Janesville Road from the middle of the junction
-c0, t0, n0 = np.array([-18.4, -158.8]), np.array([.852, .523]), np.array([-.523, .852]); at = lambda t, n: [round(float(v), 2) for v in c0 + t0 * t + n0 * n]; RED, DARK, FRESH = [.30, .155, .115], [.150, .143, .135], [.050, .049, .048]
+c0, t0, n0 = np.array([-18.4, -158.8]), np.array([.852, .523]), np.array([-.523, .852]); at = lambda t, n: [round(float(v), 2) for v in c0 + t0 * t + n0 * n]; RED, DARK, FRESH = [.165, .066, .044], [.150, .143, .135], [.050, .049, .048]
 BANDS = [dict(w=2.6, color=FRESH, p=[[-42.2, 40.6], [-43.1, 48.8]]), dict(w=17.6, color=DARK, p=[at(-9.0, .4), at(6.9, .4)]), dict(w=2.4, color=RED, p=[at(-11.6, 10.9), at(9.4, 10.9)]), dict(w=2.4, color=RED, p=[at(8.2, -9), at(8.2, 9.6)]), dict(w=2.4, color=RED, p=[at(-10.4, -9), at(-10.4, 9.6)])]
 to = lambda dx, dy: round(float(np.arctan2(dx, -dy)), 3)       # the turn of a thing whose front looks east dx, north dy
 face = lambda deg: to(np.sin(np.radians(deg)), np.cos(np.radians(deg)))
@@ -149,7 +149,7 @@ for x0, y0, x1, y1, m in [(-35.5, -56, -33, -88, 13), (-31, -60, -27, -100, 12),
 for k, x, y, turn, c in [('suv', -58.2, -77.6, -1.571, '#e4e6e6'), ('sedan', -63.4, -74.6, -1.571, '#5c6167'), ('cross', -62.6, -93.4, -1.571, '#aab0b4'), ('pickup', -58.4, -48.2, -1.571, '#7d1f1d'), ('hatch', -34.6, 31.6, 1.571, '#1f3d66'), ('van', -31.6, 49.8, 1.86, '#b9a88a'), ('cross', -66.4, 4.0, -2.08, '#23282b'), ('boxy', -63.5, -141.7, -1.52, '#8b8f86'), ('sedan', 1.2, -110.6, -.55, '#c9cdd0'), ('sedan', 163.6, -78, -.28, '#7a1a1c')]: put(k, x, y, turn, color=c)
 # the wires: from pole to pole
 LINES = [q['along'] for q in CARDS['wires']['lines']]
-PEOPLE = [dict(who=0, x=-55.6, y=-46.8, yaw=2.2, move='talk'), dict(who=8, x=-54.2, y=-47.7, yaw=-.95, move='stand'), dict(who=2, x=-33.5, y=36.6, yaw=-1.9, move='stare'), dict(who=6, x=-56.6, y=-70.6, yaw=1.2, move='look'), dict(who=3, x=-30.0, y=45.4, yaw=-1.2, move='stand'), dict(who=9, path=[[-66, -56], [-54.5, -57.5], [-53.6, -66], [-64, -68]], move='walk', at0=.3)]
+PEOPLE = [dict(who=0, x=-55.6, y=-46.8, yaw=2.2, move='talk'), dict(who=8, x=-54.2, y=-47.7, yaw=-.95, move='stand'), dict(who=2, x=-33.5, y=36.6, yaw=-1.9, move='look'), dict(who=6, x=-56.6, y=-70.6, yaw=1.2, move='look'), dict(who=3, x=-30.0, y=45.4, yaw=-1.2, move='stand'), dict(who=9, path=[[-66, -56], [-54.5, -57.5], [-53.6, -66], [-64, -68]], move='walk', at0=.3)]
 k = SCHOOL['line'].split('|'); HOUSES = line('houses.txt') + ['1 9.7 9.6 0 |' + k[1] + '| ']       # the brick school, which is on no map any more
 for j in range(len(G)):       # the photos show the lawn at the raised ranch half a meter higher than the survey's net
     for i in range(len(G[0])): G[j][i] += int(round(5 * np.exp(-(((i - 19) * 10 + 17) ** 2 + ((j - 19) * 10 - 53) ** 2) / 15 ** 2)))

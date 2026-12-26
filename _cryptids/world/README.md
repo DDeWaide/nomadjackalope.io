@@ -18,8 +18,10 @@ The page is `../../cryptids/block.html`; test builds are served at https://crypt
 | `src/05_build.js`, `20_light.js` | Corners and surfaces; the one light: sun with its shadow map, sky, haze, the material of everything solid |
 | `src/12_place_*.js` | From any latitude and longitude to a description of the place, worked out beside the page from public data |
 | `src/15_pack.js`, `pack.py` | Pictures as the headset's chip reads them (ASTC): 54 MB there instead of 370 |
-| `src/25_ground.js` | Ground, ditches, roads with their lines, cracks and curbs, the far trees |
+| `src/25_ground.js` | Ground, ditches, roads with their lines, cracks and curbs, crossings with their crosswalks, the far trees |
+| `src/26_beyond.js`, `try_beyond.mjs` | The real land out to 1,100 m around the measured square, for those who fly, worked out in a worker; its test with the services replaced |
 | `src/30_house.js`, `31_house_school.js` | Houses from a line of measurements and a card |
+| `src/32_house_shop.js`, `33_house_hall.js` | Town buildings: shops, blocks of flats, halls, churches; `WD.houses.kindOf` chooses the kind |
 | `src/40_plants.js`, `grow.py`, `leaves.py`, `plant_bark.py` | Trees, bushes, grass |
 | `src/50_things.js`, `51_*.js`, `things*.py` | Cars, poles, wires, lamps, signs, yard things |
 | `src/60_people.js`, `people/` | Ten made-up adults who walk, talk, stare, run and fall |
@@ -40,7 +42,7 @@ python3 _cryptids/world/stage.py OUT.jpg 1600 900 FILES -e "js"    # a still wit
 [OLD=1] python3 _cryptids/world/try_vr.py OUT.jpg "at=-46,-20,180" # both eyes in an emulated Quest (OLD=1: a Quest 2); says whether it runs, not how fast
 ```
 
-In the address of the page: `?sky=afternoon|evening|dusk`, `?at=east,north,compass,height,tilt`, `?low=1` (the simple form for a Quest 2), `?scale=.9` (sharpness in the headset), `?pack=0`. On a PC the key N shows pictures a second, draws and triangles.
+In the address of the page: `?place=lat,lon` (any point in the United States; `&zip=` brings the house colors along that the museum's scout found), `?sky=afternoon|evening|dusk`, `?at=east,north,compass,height,tilt`, `?low=1` (the simple form for a Quest 2), `?scale=.9` (sharpness in the headset), `?pack=0`. On a PC the key N shows pictures a second, draws and triangles.
 
 The twelve calibrated camera spots of the real photos are in `data/brookside_views.json`, with the recipe for three.js: a render from there lies on the photo almost pixel by pixel. That is how a change is judged: hold it next to the photo, never against memory. The photos stay out of the repository.
 
