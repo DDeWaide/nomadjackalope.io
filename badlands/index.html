@@ -17,7 +17,8 @@
 <meta property="og:image:alt" content="Banded pinnacles in the last sun of the day, seen from close to the cracked ground">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#14110d">
-<link rel="icon" type="image/png" href="/krampusnacht/icon.png">
+<link rel="icon" type="image/png" href="/badlands/icon-192.png">
+<link rel="manifest" href="/badlands/app.webmanifest">
 <style>
 html,body{margin:0;height:100%;background:#14110d;color:#f1e6cf;overflow:hidden;font-family:Georgia,"Iowan Old Style","Times New Roman",serif}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
@@ -33,7 +34,7 @@ button.alt{background:rgba(34,27,19,.86);font-weight:400;font-size:clamp(16px,1.
 button[hidden],#send[hidden]{display:none}#send{display:inline-flex;align-items:center;box-sizing:border-box;border:2px solid #d2a862;border-radius:12px;color:#fff6e2;background:rgba(34,27,19,.86);font-size:clamp(16px,1.7vw,20px);line-height:1;padding:14px 20px;text-decoration:none}#send:hover{background:#4a3018}#send:focus-visible{outline:3px solid #ffe7b0;outline-offset:3px}button:disabled{opacity:.55;cursor:default}
 #note{margin:0;max-width:62ch;font-size:clamp(15px,1.5vw,18px);line-height:1.4;color:#e2d3b1}
 #how2{margin:0;max-width:92ch;font-size:clamp(13px,1.25vw,16px);line-height:1.45;color:#cdbb95}
-#thanks{margin:0;max-width:92ch;font-size:clamp(13px,1.2vw,15px);line-height:1.45;color:#cdbb95}#thanks summary{cursor:pointer;display:inline-block;padding:4px 10px;text-decoration:underline;text-underline-offset:3px}#thanks summary:focus-visible{outline:3px solid #ffe7b0;outline-offset:2px}#thanks p{margin:2px 0 0}@media (max-height:700px){#page:has(#thanks[open]) #how2{display:none}}
+#thanks{margin:0;max-width:92ch;font-size:clamp(13px,1.2vw,15px);line-height:1.45;color:#cdbb95}#thanks summary{cursor:pointer;display:inline-block;padding:4px 10px;text-decoration:underline;text-underline-offset:3px}#thanks a{color:#e6b866}#mybook{margin:0;font-size:clamp(13px,1.2vw,15px);color:#cdbb95}#mybook[hidden]{display:none}#mybook button{font:inherit;color:#e6b866;background:none;border:0;box-shadow:none;padding:4px 8px;text-decoration:underline;text-underline-offset:3px}#mybook button:focus-visible{outline:3px solid #ffe7b0;outline-offset:2px}#thanks summary:focus-visible{outline:3px solid #ffe7b0;outline-offset:2px}#thanks p{margin:2px 0 0}@media (max-height:700px){#page:has(#thanks[open]) #how2{display:none}}
 #log{margin:0;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#e6b866;max-width:110ch;user-select:text}
 #visits{position:fixed;inset:0;overflow:auto;box-sizing:border-box;padding:16px 24px 28px;background:#14110d;color:#f1e6cf}#visits[hidden],body.in #visits,body.look #visits{display:none}#visits header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:6px}#visits h2{margin:0 auto 0 0;font:700 26px/1.2 Georgia,serif;color:#f4d9a0}#visits header button{font-size:17px;padding:10px 18px}#visits h3{margin:14px 0 3px;font:700 17px/1.3 Georgia,serif;color:#e6b866}#visits table{border-collapse:collapse;font:17px/1.4 Georgia,serif;font-variant-numeric:tabular-nums lining-nums}#visits th,#visits td{padding:1px 18px 1px 0;text-align:left;white-space:nowrap}#visits th{font-weight:400;color:#cdbb95}#visits td:nth-child(2){font-weight:700;color:#fff6e2}#visits p{margin:4px 0;font-size:16px;line-height:1.4;color:#e2d3b1}
 body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body.look #page>*{pointer-events:none}
@@ -44,7 +45,7 @@ body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body
 @media (prefers-reduced-motion:reduce){#page,#keys{transition:none}}
 </style>
 </head>
-<body data-music="audio/music.mp3?v=2ebeffa4" data-lead="0.5" data-loop="205.714286">
+<body data-music="audio/music.mp3?v=4e7bd8b9" data-lead="0.5" data-loop="205.714286">
 <canvas id="c" tabindex="0" aria-label="Badlands country seen from close to the ground"></canvas>
 <main id="page">
   <h1>Jackalope in the Badlands<small>The real ground, the light of a whole day and a whole year, and whoever lives there</small></h1>
@@ -52,7 +53,8 @@ body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body
   <div class="row when" role="group" aria-label="Season"><button data-day="140" aria-pressed="false">Late May</button><button data-day="209" aria-pressed="false">July</button><button data-day="283" aria-pressed="false">October</button><button data-day="359" aria-pressed="false">Christmas</button></div>
   <p id="note">Reading the map ...</p>
   <p id="how2">In the headset: the left stick moves you where you look, the right stick turns you, and pushed up or down it turns the clock; hold the right grip too, and the days go by, into fall and snow. Right trigger runs, A stands you tall, B goes to the next place, X stops the clock, Y changes your size, the left trigger opens your field book. You can climb anything, but the steeper it is, the slower you go. For the lights, follow the green trail up onto the table, or go straight to the seventh place, and wait a moment.</p>
-  <details id="thanks"><summary>Credits</summary><p>The ground: terrain data courtesy of the U.S. Geological Survey (3DEP), through Mapzen’s Terrain Tiles. The stars: Yale Bright Star Catalog. Music and voices: played from the recordings of the VS Chamber Orchestra, Community Edition. Sounds of the place: field recordings from freesound.org, each given to the public domain by whoever made it.</p></details>
+  <details id="thanks"><summary>Credits</summary><p>The ground: terrain data courtesy of the U.S. Geological Survey (3DEP), through Mapzen’s Terrain Tiles. The stars: Yale Bright Star Catalog. Music and voices: played from the recordings of the VS Chamber Orchestra, Community Edition. Sounds of the place: field recordings from freesound.org, each given to the public domain by whoever made it. <a href="/privacy/jackalope-in-the-badlands">Privacy</a></p></details>
+  <p id="mybook" hidden><span></span><button type="button">Start a new one</button></p>
   <p id="log" hidden></p>
 </main>
 <section id="away"><h2>The badlands are open in the headset</h2><p id="how">Waiting for the headset's first look.</p><button id="leave" class="alt">Leave VR</button></section>
@@ -61,6 +63,6 @@ body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body
 <pre id="hud" hidden></pre>
 <p id="keys">WASD to move, mouse to look, Shift runs, C creeps, Space stands you tall, [ and ] turn the clock, with Shift the days, K the next season, P stops the clock, 1 to 9 go places, B the next place, G changes your size, L opens your field book, T calls a storm, Q and E turn, N shows the numbers, M the music, Esc for the front page</p>
 <script src="/krampusnacht/three.min.js"></script>
-<script src="game.js?v=2ebeffa4"></script>
+<script src="game.js?v=4e7bd8b9"></script>
 </body>
 </html>

@@ -30,7 +30,7 @@ BL.pickWay = s => { const q = BL.q.get('way'); if (q) return q; let bad = false;
 /* Three.js looks at one thing only, whether the session has a list of layers. For the classic way it is not shown any */
 const asClassic = s => Object.defineProperty(s, 'renderState', { configurable: true, get() { const r = Reflect.get(Object.getPrototypeOf(s), 'renderState', s); return { layers: undefined, baseLayer: r.baseLayer, depthNear: r.depthNear, depthFar: r.depthFar }; } });
 BL.enter = async () => {
-  const r = BL.renderer, s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor', ...(BL.pickWay() === 'layer' ? ['layers'] : [])] });
+  const r = BL.renderer, s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: BL.pickWay() === 'layer' ? ['layers'] : [] });
   BL.xr = s; BL.way = BL.pickWay(s); BL.heads = 0; BL.since = performance.now(); BL.unseat(); r.xr.setFramebufferScaleFactor(BL.tier.scale);
   /* the headset's own picture needs no soft edges of its own when the eyes are drawn elsewhere first */
   const L0 = window.XRWebGLLayer; sized.on = false; if (BL.way === 'classic' && BL.sizeStart() && L0) window.XRWebGLLayer = function (a, b, o) { return new L0(a, b, Object.assign({}, o, { antialias: false })); };
