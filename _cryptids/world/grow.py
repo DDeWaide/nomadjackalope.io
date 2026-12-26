@@ -91,8 +91,8 @@ def limbs(p, r, S, att):
     while todo:
         a, frm = todo.pop(0); ch_ = [a]
         while kids[ch_[-1]]: ks = sorted(kids[ch_[-1]], key=lambda k: -tips[k]); ch_.append(ks[0]); todo += [(k, ch_[-2]) for k in ks[1:]]
-        L = np.array([pos[frm]] + [pos[i] for i in ch_]) if frm is not None else np.array([pos[i] for i in ch_]); G = smoothline(L, 3); ids = ([frm] if frm is not None else []) + ch_; [pos.__setitem__(i, g) for i, g in zip(ch_, G[1 if frm is not None else 0:])]; rr = np.array([min(rad[ch_[0]] * 1.12, rad[frm])] + [rad[i] for i in ch_]) if frm is not None else np.array([rad[i] for i in ch_]); keep = rr > .017; m = max(2, int(keep.sum()))
-        if rr[min(1, len(rr) - 1)] < .017 or len(L) < 2: continue
+        L = np.array([pos[frm]] + [pos[i] for i in ch_]) if frm is not None else np.array([pos[i] for i in ch_]); G = smoothline(L, 3); ids = ([frm] if frm is not None else []) + ch_; [pos.__setitem__(i, g) for i, g in zip(ch_, G[1 if frm is not None else 0:])]; rr = np.array([min(rad[ch_[0]] * 1.12, rad[frm])] + [rad[i] for i in ch_]) if frm is not None else np.array([rad[i] for i in ch_]); thin = S.get('thin', .017); keep = rr > thin; m = max(2, int(keep.sum()))
+        if rr[min(1, len(rr) - 1)] < thin or len(L) < 2: continue
         G, rr = G[:m], rr[:m]; skel.append((G, rr)); lob = (S.get('lobes', 5), r.uniform(0, 6)) if frm is None else None; bark = S['bark'] if rr[0] > .05 or S['bark'] != 2 else 0
         if frm is None:                              # the foot of the trunk: more rings where it widens
             yy = [-.35, 0, .12, .30, .60, 1.1]; f = lambda y: np.array([np.interp(y, G[:, 1], G[:, i]) for i in range(3)]); low_ = np.array([f(y) for y in yy]); k = int(np.searchsorted(G[:, 1], 1.5)); G2 = np.concatenate([low_, G[k:]]); r2 = np.concatenate([np.interp(yy, G[:, 1], rr), rr[k:]]); r2[:len(yy)] = rr[k] * (1.10 - .02 * np.arange(len(yy))); p.tube(G2, r2, bark, (0,), lobes=lob); p.tube(np.concatenate([G2[[0, 3]], G[k::2], G[-1:]]), np.concatenate([r2[[0, 3]] * [1.45, 1.05], rr[k::2], rr[-1:]]), bark, (1,)); p.tube(np.concatenate([G2[[0, 3]], G[k::4], G[-1:]]), np.concatenate([r2[[0, 3]] * [1.3, 1], rr[k::4], rr[-1:]]), bark, (2,))
@@ -287,6 +287,7 @@ def bush(name, seed, S):
             u = 1 - 1.52 * (i + r.uniform(.1, .9)) / m if not box else 1 - 1.80 * (i + r.uniform(.1, .9)) / m; a = i * 2.399963 + r.normal(0, .2); c, o = skin(u, a); mid = np.array([0, H * .4, 0]); shoot_ = not box and (i * 7 + 3) % 23 < 4 and u > -.15 and S.get('wild', 0) > 0; c = mid + (c - mid) * (r.uniform(*fr) if not shoot_ else r.uniform(1.0, 1.15)); c = c if pt is None else c * [pt[2], pt[3], pt[2]] + np.array([pt[0] * R, 0, pt[1] * R]); t = unit(np.cross(o, unit(r.normal(0, 1, 3)))); an = np.clip(r.normal(.50 if not box else .30, .22), .05, 1.1); NN = unit(o * np.cos(an) + t * np.sin(an)); g = unit(o * .8 + UP * (.55 if not shoot_ else 1.) + r.normal(0, .3, 3)); NN = NN if not shoot_ else unit(np.cross(g, r.normal(0, 1, 3))); g = unit(np.cross(NN, r.normal(0, 1, 3))) if abs(np.dot(g, NN)) > .93 else g; p.card(lod, c, NN, g, J['size'] * S.get('leaf', 1.) * sc * r.uniform(.85, 1.15) * (.74 if shoot_ else 1), cell, np.clip(r.normal(.5, .15), 0, 1), .40 if not shoot_ else .1, r, stiff=.4, wide=.7 if shoot_ else 1.); Q = p.leaf[lod][-1][0]; Q[:, 1] += max(0, -.04 * H - Q[:, 1].min())
     return p
 def alike(q, p): q.S, q.sc = p.S, p.sc; return q
+TIER = float(__import__('os').environ.get('TIER', '.6'))
 def finish(p, tree=True, like=None):
     """light: how thick the leaves stand toward every side of every corner, put into four numbers. Then pack"""
     S = p.S; H, R = S['H'], S['R']; s = max(H / 62, R / 20, .17) if tree else max(H, R) / 14; lo = np.array([-1.5 * R, -.1 * H, -1.5 * R]) - s * 2; n = np.ceil((np.array([1.5 * R, 1.15 * H, 1.5 * R]) + s * 2 - lo) / s).astype(int); G = np.zeros(n, np.float32)
@@ -300,6 +301,10 @@ def finish(p, tree=True, like=None):
     for lod in range(1 if like else 3):
         L = p.leaf[lod]; P = np.concatenate([l[0] for l in L]); q, ao = light(P)
         if getattr(like or p, 'even', False): k7 = np.arange(len(P)) // 7 * 7 + 6; q = q * .42 + q[k7] * .58; ao = ao * .42 + ao[k7] * .58          # a card takes most of its light from its middle, so that no card stands out by itself
+        B_ = getattr(like or p, 'boughs', None)
+        if B_ is not None and TIER > 0:            # a bough is light on top and dark below, and so one bough stands out from the next
+            C_, rc_ = B_; c = P[6::7]; fl_ = S.get('flat', .47); d = c[:, None] - C_[None]; k = ((d[..., 0] ** 2 + d[..., 2] ** 2 + (d[..., 1] / max(fl_, .4)) ** 2) / rc_ ** 2).argmin(1); up_ = np.clip((c[:, 1] - C_[k, 1]) / (rc_[k] * max(fl_, .4)), -1.5, 1.2); up_ = np.where(up_ < 0, up_ * 1.25, up_)
+            v_ = P.reshape(-1, 7, 3)[..., 1] - c[:, None, 1]; f7 = (up_[:, None] + .5 * v_ / (rc_[k] * max(fl_, .4))[:, None]).ravel(); ao = np.clip(ao * np.exp(TIER * f7), 0, 1); q = q.copy(); q[:, 0] = np.maximum(q[:, 0] - TIER * 1.3 * f7, 0)
         p.fit.append((q, ao)); W = []
         for n_, m, wp, wn, wu, wv, wb in wood_corners(p, lod): fq, wo = light(wp) if len(wp) else (np.zeros((0, 4)), np.zeros(0)); W.append((n_, m, wp, wn, wu, wv, wb, fq, wo))
         out.append((L, P, q, ao, W))
@@ -369,7 +374,9 @@ TREES = [
  ('ash', 13, full, dict(ASHES, H=18., R=3.6, low=.26, prof=dome(.52, .52, .60), n=52, size=.370, forks=2, open=.42, limb=.26, cards=.90)),
  ('ash', 14, full, dict(ASHES, H=17., R=6.8, low=.19, prof=dome(.52, .46, .56), n=60, size=.235, forks=3, open=.85, limb=.34, lump=.18)),
  ('ash', 26, full, dict(ASHES, H=10.5, R=3.0, low=.17, prof=dome(.20, 1.05, .62), n=46, size=.31, stems=1, lead=.86, limb=.18, trunk=.12, up=.55, few=.70)),
- ('maple', 27, full, dict(MAPLE, H=8., R=3.3, low=.18, prof=dome(.30, .80, .66), n=44, size=.29, stems=1, lead=.80, limb=.20, trunk=.12, up=.55, few=.70)),
+ ('maple', 27, full, dict(MAPLE, H=8., R=3.1, low=.32, bare_=.1, prof=dome(.30, .80, .66), n=44, size=.29, stems=1, lead=.80, limb=.20, trunk=.12, up=.55, few=.70)),
+ ('oak', 28, full, dict(OAKS, H=13.5, R=5.6, low=.36, prof=dome(.40, .50, .46), n=50, size=.27, forks=3, open=1.25, limb=.26, trunk=.36, bare_=.1)),
+ ('maple', 29, full, dict(MAPLE, H=12.5, R=5.2, low=.31, prof=dome(.36, .55, .50), n=50, size=.265, forks=4, open=1., limb=.24, trunk=.25, bare_=.1)),
  ('locust', 15, full, dict(H=9., R=5., low=.20, prof=dome(.52, .44, .50), n=58, size=.180, forks=4, open=1.1, limb=.28, wave=.07, fine=.022, cells=((23,), 23, 23), lone=23, bark=0, cards=.92, cover=.78, trunk=.15, tip=.22, lump=.24, droop=.0, up=.55)),
  ('birch', 16, broad, dict(H=12., R=3.2, low=.24, prof=oval(.40, 1.05), n=30, size=.27, flat=1.05, stems=3, lead=.74, wave=.05, cells=((8,), 8, 8), big=1.35, bark=2, cards=.62, droop=.75, trunk=.15, lobes=3, up=-.1, views=4)),
  ('birch', 17, broad, dict(H=14., R=3.0, low=.28, prof=oval(.42, 1.05), n=28, size=.29, flat=1.1, stems=1, lead=.84, wave=.05, cells=((8,), 8, 8), big=1.35, bark=2, cards=.60, droop=.75, trunk=.17, lobes=3, up=-.1, views=4)),
@@ -380,7 +387,7 @@ TREES = [
  ('pine', 22, pine, dict(H=18., R=3.2, low=.42, prof=lambda u: .62 + 1.15 * u - 1.62 * u * u, sag=.26, cells=(24,), bark=5, views=4)),
  ('pine', 23, pine, dict(H=20., R=2.7, low=.36, prof=lambda u: .80 + .55 * u - 1.18 * u * u, sag=.38, side=.8, cells=(24,), bark=5, views=4)),
  ('pine', 24, pine, dict(H=16., R=3.6, low=.48, prof=lambda u: .55 + 1.65 * u - 1.95 * u * u, sag=.14, side=.6, cells=(24,), bark=5, views=4)),
- ('dead', 25, broad, dict(H=13., R=4.6, low=.28, prof=oval(.52, .8), n=26, size=.30, flat=.95, forks=3, open=.75, limb=.24, wave=.07, cells=((27,), 27, 27), big=1.25, mid=.62, fine=.017, bark=6, cards=.40, droop=-.1, trunk=.17, views=4)),
+ ('dead', 25, broad, dict(H=13., R=4.6, low=.28, prof=oval(.52, .8), n=26, size=.30, thin=.0104, flat=.95, forks=3, open=.75, limb=.24, wave=.07, cells=((27,), 27, 27), big=1.25, mid=.62, fine=.017, bark=6, cards=.40, droop=-.1, trunk=.17, views=4)),
  ('maple', 40, full, dict({**SILVERY, **only}, H=15., R=6.6, low=.05, prof=dome(.36, .50, .80), n=58, size=.235, forks=4, open=1.1, limb=.24, lump=.22)),
  ('maple', 41, full, dict({**MAPLE, **only}, H=12., R=3.8, low=.04, prof=dome(.30, .66, .84), n=46, size=.310, forks=2, open=.6, limb=.2, lump=.20)),
  ('maple', 42, full, dict({**SILVERY, **only}, H=17., R=6.2, low=.04, prof=dome(.46, .50, .74), n=62, size=.240, forks=3, open=.7, limb=.34, lump=.24)),
@@ -412,7 +419,7 @@ def join(all_=True):
         if all_ or file.exists(): d, J, ft = pickle.load(open(file, 'rb')); ALL.append((name, S, d, J, ft))
     at = 0; J2 = dict(cells=[COLS, ROWS], near=NEAR, mid=MID, far=FAR_, wood=WOOD, ta=TA, tb=TB, tile=[TW, TH, 1, FX, FY0, FY1], trees={}, bushes={}, bush=[BNEAR, BMID, BFAR]); rows = []; tiles = []
     for name, S, d, J, ft in ALL:
-        e = dict(H=round(J.get('H', S['H']), 3), R=round(J.get('R', S['R']), 3), leaf=[[a + at, n] for a, n in J['leaf']], wood=[[[a + at, n] for a, n in w] for w in J['wood']], **({'tile': len(tiles), 'views': len(ft), 'bare': bare(ft)} if ft else {}), **({'only': 1} if S.get('only') else {})); rows.append(d); at += len(d); (J2['trees'] if ft else J2['bushes']).setdefault(name, []).append(e)
+        e = dict(H=round(J.get('H', S['H']), 3), R=round(J.get('R', S['R']), 3), leaf=[[a + at, n] for a, n in J['leaf']], wood=[[[a + at, n] for a, n in w] for w in J['wood']], **({'tile': len(tiles), 'views': len(ft), 'bare': S.get('bare_', bare(ft))} if ft else {}), **({'only': 1} if S.get('only') else {})); rows.append(d); at += len(d); (J2['trees'] if ft else J2['bushes']).setdefault(name, []).append(e)
         if ft: tiles += ft
     d = np.concatenate(rows); h = -(-len(d) // 1024); d = np.concatenate([d, np.zeros((h * 1024 - len(d), 4), np.uint32)]); J2['size'] = [1024, h]; nx = 12; ny = -(-len(tiles) // nx); J2['sheet'] = [nx, ny]; C, A, B = [np.zeros((ny * TH, nx * TW, c), np.float32) for c in (3, 1, 4)]
     for i, (c, a, b) in enumerate(tiles): y, x = i // nx * TH, i % nx * TW; C[y:y + TH, x:x + TW] = c; A[y:y + TH, x:x + TW, 0] = a; B[y:y + TH, x:x + TW] = b

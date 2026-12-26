@@ -32,15 +32,15 @@ def numbers(c, n=99):
     x = c.astype(np.float32) / 255; L = []
     for k in range(min(n, chain(x.shape[1], x.shape[0]))): x = half(x) if k else x; L.append(b8(x if x.shape[2] == 4 else np.dstack([x, np.ones(x.shape[:2], np.float32)])))
     return L
-def cutout(c, a, cx, cy, n, cut=128):
-    """as in 40_plants.js (copies): color weighed by what is there, and in every cell of the sheet as much leaf in each level as in the biggest, so that far crowns do not get thin"""
+def cutout(c, a, cx, cy, n, cut=128, bare=None):
+    """as in 40_plants.js (copies): color weighed by what is there, and in every cell of the sheet as much leaf in each level as in the biggest, so that far crowns do not get thin. bare: the cell with the bare twigs, which do get thin"""
     c = LUT[c[..., :3]]; a = a.astype(np.float32); L = [np.dstack([srgb(c), a.astype(np.uint8)])]; want = None
     for k in range(n):
         h, w = a.shape; cell = ((np.arange(h) + .5) * cy / h).astype(int)[:, None] * cx + ((np.arange(w) + .5) * cx / w).astype(int)[None]
         if want is None: want = np.bincount(cell.ravel(), (a >= cut).ravel(), cx * cy) / np.bincount(cell.ravel(), minlength=cx * cy)
         else:
             order = np.lexsort((-a.ravel(), cell.ravel())); many = np.bincount(cell.ravel(), minlength=cx * cy); first = np.cumsum(many) - many; t = a.ravel()[order][first + np.minimum((want * many).astype(int), many - 1)]
-            f = np.clip(cut / np.maximum(t, 1), .7, 3.4)[cell]; L.append(np.dstack([srgb(c), np.minimum(255, a * f + .5).astype(np.uint8)]))
+            f = np.clip(cut / np.maximum(t, 1), .7, 3.4); f[[] if bare is None else [bare]] = 1; f = f[cell]; L.append(np.dstack([srgb(c), np.minimum(255, a * f + .5).astype(np.uint8)]))
         if k == n - 1: break
         u = a + .5; s = half(u); c = half(c * u[..., None]) / s[..., None]; a = half(a)
     return [L[0]] + [crisp(q, k + 1) for k, q in enumerate(L[1:])]
@@ -86,8 +86,8 @@ def bodies(c, M, n=99, cut=92, g=128):
 def surfaces():
     a, m = pic('a.jpg'), one(pic('m.jpg')); s = a.shape[0] // 4
     for c, q in zip(cells(a, 4, 4), cells(m, 4, 4)): p = max(2, q.shape[0] // 16); q = cv2.resize(np.pad(q, p, 'wrap'), None, fx=s / q.shape[0], fy=s / q.shape[0], interpolation=cv2.INTER_CUBIC); p = p * s // (m.shape[0] // 4); q = q[p:p + s, p:p + s]; q = np.where(q > 251, 255, np.where(q < 4, 0, q)); yield color(c, q)
-def leaf(): cx, cy = place('cells'); yield cutout(pic('leafc.jpg'), one(pic('leafa.png')), cx, cy, 6)
-def leafm(): cx, cy = place('cells'); yield cutout(pic('leafmc.jpg'), one(pic('leafma.png')), cx, cy, 6)
+def leaf(): cx, cy = place('cells'); yield cutout(pic('leafc.jpg'), one(pic('leafa.png')), cx, cy, 6, bare=27)
+def leafm(): cx, cy = place('cells'); yield cutout(pic('leafmc.jpg'), one(pic('leafma.png')), cx, cy, 6, bare=27)
 def leafn(): n = pic('leafn.jpg'); yield bumps(n, cv2.resize(one(pic('leafa.png')), n.shape[1::-1], interpolation=cv2.INTER_AREA), 5)
 def far(): cx, cy = place('sheet'); yield cutout(pic('plantfarc.jpg'), one(pic('plantfara.png')), cx, cy, 5)
 def thick(): t = pic('plantfart.jpg'); yield numbers(np.dstack([t[..., :3], one(pic('plantfard.jpg'))]), 5)

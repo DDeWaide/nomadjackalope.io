@@ -22,14 +22,14 @@ The page is `../../cryptids/block.html`; test builds are served at https://crypt
 | `src/26_beyond.js`, `try_beyond.mjs` | The real land out to 1,100 m around the measured square, for those who fly, worked out in a worker; its test with the services replaced |
 | `src/30_house.js`, `31_house_school.js` | Houses from a line of measurements and a card |
 | `src/32_house_shop.js`, `33_house_hall.js` | Town buildings: shops, blocks of flats, halls, churches; `WD.houses.kindOf` chooses the kind |
-| `src/40_plants.js`, `grow.py`, `leaves.py`, `plant_bark.py` | Trees, bushes, grass |
-| `src/50_things.js`, `51_*.js`, `things*.py` | Cars, poles, wires, lamps, signs, yard things |
+| `src/40_plants.js`, `grow.py`, `leaves.py`, `plant_bark.py` | Trees, bushes, grass. `leaves.py` draws branch ends leaf by leaf (near: `leafc`, middle: `leafmc`), `grow.py` hangs them on limbs in flat layers with gaps between them, and takes the pictures of the far trees from the same crowns |
+| `src/50_things.js`, `51_*.js`, `things*.py` | Cars, poles, wires, lamps, signs, yard things (shapes in `things.bin`, small pictures in `things.png`) |
 | `src/60_people.js`, `people/` | Ten made-up adults who walk, talk, stare, run and fall |
 | `src/70_sound.js`, `../audio/street*.py` | Sounds of the street, cut from free recordings (`../../cryptids/audio/street_credits.txt`) |
 | `src/80_street.js`, `85_place.js` | Joins the parts; puts poles, signs, mailboxes and people in their places |
 | `src/90_page.js`, `00_shell.html` | The page: walking, flying, the hour, VR |
-| `brook.py`, `data/` | Packs the measured block, the hand-traced drives and the descriptions into `../../cryptids/world/brookside.json` and `brookside_cards.json` |
-| `sky.c`, `sky.py` | The skies: afternoon (as in the photos), evening, dusk |
+| `brook.py`, `data/` | Packs the measured block, the hand-traced drives, the cracks of the road and the descriptions into `../../cryptids/world/brookside.json` and `brookside_cards.json` |
+| `sky.c`, `sky.py` | The skies: afternoon (as in the photos), evening, dusk. `--again` only develops the last raw picture anew; the values set against the photos stand in `LIGHT` |
 | `paint.py` | The surfaces: siding, brick, shingles, asphalt, lawn |
 
 ## Build and look

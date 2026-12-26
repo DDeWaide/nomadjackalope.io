@@ -5,7 +5,7 @@ HERE = pathlib.Path(__file__).resolve().parent; D = HERE / 'data'; air = cv2.imr
 # east, north in meters
 PAVED = [
  ['concrete', [[-82, 11.5], [-76, 13.6], [-73.5, 13], [-68, 7.5], [-61.5, 2.6], [-55, .3], [-50, -.2], [-50, -8.6], [-55, -6.2], [-61, -3.4], [-68, .8], [-75, 6.4]]],
- ['concrete', [[-43, 42.3], [-43, 48.8], [-36, 50], [-29.5, 53.2], [-24.8, 54.6], [-22.6, 47.4], [-31, 46.2], [-37, 43.8]]],
+ ['concrete', [[-43, 42.3], [-43, 48], [-36, 49.4], [-29.5, 53], [-24.8, 54.6], [-22.6, 47.4], [-31, 46.2], [-37, 43.8]]],
  ['concrete', [[-43, 28.8], [-43, 33.6], [-35, 35.2], [-25.4, 37], [-25.4, 28.7]]],
  ['gravel', [[-43, -11.8], [-36, -14.5], [-27, -17], [-19, -20], [-14.5, -24.6], [-18.5, -28.4], [-25, -24.6], [-33, -20], [-43, -18.4]]],
  ['concrete', [[-68.2, -42], [-62, -43], [-50.5, -42.6], [-50.5, -50.4], [-62, -49.9], [-68.2, -51.2]]],
@@ -21,11 +21,31 @@ PAVED = [
  ['concrete', [[23.4, -75.6], [30, -77.6], [31.6, -84], [27.6, -85], [23, -83.4]]],
  ['concrete', [[159.6, -63.6], [165.4, -60.4], [176.4, -99], [169, -99.6]]],
  ['concrete', [[113, -50.4], [121, -58.6], [115.4, -62], [108, -53]]],
+ ['walk', [[-34.9, -153.15], [-33.55, -152.3], [-33, -152.18], [-32.05, -151.86], [-31.36, -151.86], [-31.5, -152.7], [-31.73, -153.6], [-32.05, -154.6], [-32.45, -155.4], [-32.9, -156.1], [-33.36, -156.8], [-33.73, -157.4], [-34.2, -157.95], [-35.6, -158.4], [-37.04, -157.1], [-37.9, -155.7]]],
  ['walk', [[-68.4, -51.2], [-64, -50.8], [-64, -52.4], [-79, -53.4], [-79, -52]]],
  ['walk', [[-68.6, -86], [-67.2, -86], [-67.2, -91.4], [-68.6, -91.4]]],
  ['walk', [[-27.4, 11], [-25.8, 11], [-25.8, 28.7], [-27.4, 28.7]]]]
 # sidewalks on both sides of Janesville Road: middle line offset from the middle of the road
 WALKS = [['Janesville Road', 12.0, .8], ['Janesville Road', -12.0, .8]]
+# asphalt that reaches beyond the even width of the road: both edges of the long leg and the outside of the bend, as the street photos and the photo from above show them
+WIDE = [[[-52.6, 51.6], [-51.5, 47.5], [-50.95, 44], [-50.75, 41], [-50.65, 37], [-50.6, 30], [-50.4, 22], [-50.2, 10], [-50, -5], [-49.9, -20], [-49.9, -31], [-49.98, -38], [-50.16, -41.5], [-50.2, -42.9], [-50.72, -43.2], [-50.72, -50], [-49.9, -50.6], [-49.75, -56], [-49.66, -62], [-49.6, -66], [-49.42, -71], [-49.2, -78], [-48.95, -86], [-48.7, -95], [-48.2, -103], [-46, -103], [-46.2, 40], [-47.4, 50]],
+        [[-41.6, -103], [-41.6, -95], [-41.75, -86], [-42, -76], [-42.1, -68], [-42, -60], [-41.85, -52], [-42, -46], [-42.35, -40], [-42.35, -33], [-42.45, -20], [-42.6, -6], [-42.8, 8], [-43, 20], [-42.95, 30], [-42.85, 38], [-42.95, 42], [-43.2, 46], [-43.55, 50], [-43.9, 52.5], [-44.7, 55], [-45.5, 58], [-46.6, 60.8], [-48.6, 63.6], [-51.3, 66], [-54, 67.4], [-58, 69], [-62.5, 70.4], [-67, 71.1], [-75, 71.6], [-84, 71.6], [-84, 68], [-62, 65.2], [-55.9, 62.6], [-50.8, 57.7], [-48.4, 51.8], [-46.6, 31], [-45.7, -38], [-45, -103]],
+        [[-37, -137.8], [-35.2, -141.4], [-33.4, -145], [-32.1, -147.6], [-31.25, -149.1], [-31.05, -150.5], [-31.1, -151.9], [-31.35, -152.9], [-31.6, -153.8], [-31.9, -154.8], [-32.3, -155.6], [-32.75, -156.3], [-33.5, -157.4], [-34, -158.1], [-34.9, -158.7], [-36.6, -159.6], [-38.8, -160.9], [-32, -164], [-24, -156], [-27, -147], [-33, -135]]]
+# the corner where Brookside Drive comes out: the foot of the curb and how high it stands (east, north, height); from -151.9 on it is lowered for the sidewalk, white plates with bumps lie there
+KERBS = [[[-37.4, -137.4, .02], [-37, -138.2, .12], [-35.4, -141.2, .13], [-33.6, -144.8, .13], [-32.3, -147.4, .13], [-31.44, -149.05, .13], [-31.25, -149.86, .13], [-31.21, -150.5, .12], [-31.25, -151.2, .08], [-31.36, -151.86, 0], [-31.5, -152.7, 0], [-31.73, -153.6, 0], [-32.05, -154.6, 0], [-32.45, -155.4, 0], [-32.9, -156.1, 0], [-33.36, -156.8, 0], [-33.73, -157.4, 0], [-34.15, -157.95, .02], [-34.95, -158.5, .03], [-36.5, -159.4, .04], [-38.6, -160.65, .06], [-41.2, -162.4, .10]]]
+PLATES = [[[-32.07, -153.0], [-32.18, -153.95], [-32.5, -154.95], [-32.88, -155.75], [-33.3, -156.4], [-33.6, -156.85]]]
+# ditches along the road: east, north, how deep the bottom lies below the middle of the road. The west one was measured at the pipe end north of -72.6 in two photos (A31 and A33: 80 cm), at the bend and on the west leg by eye. to, off: how steep the side toward the road and the other one; ramp: how long the slope up to a drive
+DITCH = [dict(p=[[-55.1, -72.4, .80], [-55, -69.4, .80], [-55, -62, .78], [-55, -56, .72], [-55, -50.2, .70]], to=.17, off=.27, ramp=3.1), dict(p=[[-55.3, -91.4, .80], [-55.1, -87.7, .80], [-55, -80, .74]], to=.17, off=.27, ramp=3), dict(p=[[-54.2, -42.2, .52], [-55.2, -40.4, .55], [-56.4, -37.4, .60], [-56.8, -30, .60], [-56.2, -20, .55], [-55, -10, .45], [-54, -4, .3]], to=.12, off=.24, ramp=1.2),
+         dict(p=[[-44.9, -135.4, .72], [-45.2, -132.8, .72], [-46.4, -129, .72], [-48, -124, .70], [-51.6, -112, .70], [-54, -102, .70], [-54.2, -98, .70]], to=.17, off=.26, ramp=2.6), dict(p=[[-41.9, 48.3, .16], [-42.1, 50, .17], [-42.6, 52, .18], [-43.4, 54.6, .20], [-44.3, 57.8, .18], [-45.5, 60.9, .16]], to=.30, off=.34, ramp=.3), dict(p=[[-41.8, 34, .33], [-41.7, 36, .30], [-41.7, 39, .24], [-41.8, 42, .18]], to=.32, off=.34, ramp=.2)]
+for q in DITCH: q['road'] = 'Brookside Drive'
+# the ends of the pipes under the drives: the mouth, and where the trough that is cut to the slope runs out (the first one measured in two photos); and where a ditch goes under the old slab at the edge of a drive: a point on that edge, which way it looks (degrees), how much it leans along the edge, long or short
+PIPES = [[[-55.15, -72.0], [-55, -69.35]], [[-55.3, -90.9], [-55.1, -88.25]], [[-44.95, -135.1], [-45.25, -132.5]]]; PITS = [[-42, 48.2, 349, -.09, ''], [-41.8, 33.87, 349, -.09, ' short']]
+KNOWN = [[-118, 60, -94, 74], [-56, 42, -42, 62], [-52, 23, -41, 42], [-52, -100, -40, -34], [-46, -160, -17, -128]]       # here the photos show the road: no made-up cracks
+STAIN = [[-54, 43.5, -44, 60.5]]       # in the bend the two yellow lines have run into one stain
+STRIPES = [dict(p=[[-126, 62.55], [-118, 62.7], [-112, 62.8], [-106, 62.75], [-100, 62.6], [-95, 62.4]], w=.34, color=[.128, .104, .052], much=.46), dict(p=[[-126, 63.45], [-116, 63.6], [-108, 63.6], [-100, 63.5], [-95, 63.4]], w=.62, color=[.075, .098, .024], much=.42), dict(p=[[-126, 62.0], [-116, 62.15], [-108, 62.2], [-100, 62.0], [-95, 61.8]], w=.55, color=[.058, .078, .022], much=.40), dict(p=[[-54.9, -68.6], [-54.85, -62], [-54.85, -56], [-54.9, -51]], w=.55, color=[.052, .072, .020], much=.45), dict(p=[[-54.3, -42.6], [-55.2, -40.4], [-56.4, -37.4], [-56.8, -30]], w=.5, color=[.050, .070, .020], much=.5)]       # what grows at the bottom of the ditches and beside it
+SHOULDER = [[[-49.4, -57.4], [-50.12, -58.6], [-50.24, -61], [-50.22, -64], [-50.1, -67], [-50.2, -70], [-50.35, -72.7], [-49.1, -72.7]], [[-49, -79.6], [-49.9, -80], [-49.7, -85], [-49.4, -91], [-48.6, -91]]]       # dark gravel between the asphalt and the grass
+TONES = [[-107, 64.5, 15, 1.36, 1.40, 1.55], [-53.5, -38, 9, 1.75, 1.66, 1.42], [-52, -61, 6, .92, .82, .92], [-16, -176, 17, .52, .62, .40]]       # how light the lawns are in the photos against what the picture from above gives there: east, north, how far it reaches, red, green, blue
+FINER = [[-58, -92, -50, -36], [-126, 60, -94, 65], [-47, 47, -38, 58], [-44, 33, -38, 42]]       # where the ground has a point every half meter: ditches seen from close by
 WILD = [ # tall grass: the meadow in the northeast, ditches come by themselves
  [[-33, 132], [-12, 134], [4, 130.6], [22, 130], [60, 118], [110, 86], [134, 62], [150, 60], [152, 90], [140, 130], [60, 170], [30, 190], [-20, 190], [2, 160], [7, 146], [-14, 140], [-30, 140]]]
 OPEN = [[[-150, -192], [-60, -192], [60, -192], [175, -192], [420, -460], [-420, -460]]]       # beyond the square: nothing tall stands against the sky here (the photos at the junction)
@@ -40,7 +60,7 @@ CARDS = json.loads((D / 'brookside_cards.json').read_text()); SCHOOL = next(q fo
 R = [r for r in R if r['name'] != 'Woodland Place']       # it was built where the school of 2020 stood; this block shows June 2020
 for r in R: r['half'] = {'Janesville Road': 9.7, 'Brookside Drive': 3.5, 'Golden Country Drive': 4.6}.get(r['name'], r['half'])
 for r in R:
-    if r['name'] == 'Brookside Drive' and len(r['p']) > 10: r.update(center='double', edge=.30, edgeSouth=-38, dashWest=-72, bare=[[-12, 34.6]])       # double yellow line, one of the two dashed on the west leg, none at all between north -12 and 34.6; white edges only south of -38, as the photos of June 2020 show them
+    if r['name'] == 'Brookside Drive' and len(r['p']) > 10: r.update(center='double', edge=.30, edges=[3.62, 3.38], chips=[-73, -57], edgeSouth=-57, dashWest=-72, dashAt=-111.76, bare=[[-12, 34.6]])       # double yellow line, one of the two dashed on the west leg, none at all between north -12 and 34.6; white edges only south of -57, where newer asphalt begins, chipped at the west side down to -73, as the photos of June 2020 show them
 T = [[float(v) for v in q.split()] for f in ('trees.txt', 'trees_outer.txt') for l in line(f) for q in l.split(',') if q.strip()]
 # crowns seen by eye in the photo from above (radius, kind), how tall from the laser scan. The scan alone sees bare branches and so makes crowns too small, and it cannot tell a spruce from a maple
 KIND = dict(m='maple', o='oak', a='ash', s='spruce', c='crimson', l='locust', b='shrub'); near = []
@@ -88,8 +108,9 @@ if TINT or not (OUT / 'brookside_tint.jpg').exists():
     for s in (3, 6, 12, 24, 48, 96, 200): W_ = cv2.GaussianBlur(w, (0, 0), s); C_ = cv2.GaussianBlur(a * w[..., None], (0, 0), s); acc += amp * cv2.resize(C_, (n, n), interpolation=cv2.INTER_AREA); tot += amp * cv2.resize(W_, (n, n), interpolation=cv2.INTER_AREA)[..., None]; amp *= .12
     tint = acc / np.maximum(tot, 1e-9); cv2.imwrite(str(OUT / 'brookside_tint.jpg'), np.clip(tint, 0, 255).astype(np.uint8), [1, 92])
 # the junction as seen from above: brick crossings and a dark square between them, measured along (t) and across (n) Janesville Road from the middle of the junction
-c0, t0, n0 = np.array([-18.4, -158.8]), np.array([.852, .523]), np.array([-.523, .852]); at = lambda t, n: [round(float(v), 2) for v in c0 + t0 * t + n0 * n]; RED, DARK, FRESH = [.088, .036, .025], [.048, .047, .045], [.050, .049, .048]
-BANDS = [dict(w=6.4, color=FRESH, p=[[-44.2, 45.4], [-41.2, 45.95]]), dict(w=5.25, color=FRESH, p=[[-43.6, 31.2], [-40.9, 31.5]]), *[dict(w=5.4, color=[.080, .077, .074], p=p) for p in ([[-38.4, -135.8], [-47.6, -140.0]], [[-47.4, -139.95], [-58.1, -141.65]], [[-57.9, -141.6], [-68.5, -141.5]])], dict(w=17.6, color=DARK, p=[at(-9.0, .4), at(6.9, .4)]), dict(w=2.4, color=RED, p=[at(-11.6, 10.9), at(9.4, 10.9)]), dict(w=2.4, color=RED, p=[at(8.2, -9), at(8.2, 9.6)]), dict(w=2.4, color=RED, p=[at(-10.4, -9), at(-10.4, 9.6)]), dict(w=.45, color=[.21, .20, .165], p=[at(-1.8, 13.5), at(-5.0, 13.5)])]       # the last one: the line to stop at
+c0, t0, n0 = np.array([-18.4, -158.8]), np.array([.852, .523]), np.array([-.523, .852]); at = lambda t, n: [round(float(v), 2) for v in c0 + t0 * t + n0 * n]; RED, DARK, FRESH = [.128, .070, .050], [.076, .070, .060], [.037, .034, .028]
+BANDS = [*[dict(w=5.4, color=[.080, .077, .074], p=p) for p in ([[-38.4, -135.8], [-47.6, -140.0]], [[-47.4, -139.95], [-58.1, -141.65]], [[-57.9, -141.6], [-68.5, -141.5]])], dict(w=17.6, color=DARK, p=[at(-9.0, .4), at(6.9, .4)]), dict(w=2.4, brick=1, color=RED, p=[at(-11.6, 10.9), at(9.4, 10.9)]), dict(w=2.4, brick=1, color=RED, p=[at(8.2, -9), at(8.2, 9.6)]), dict(w=2.4, brick=1, color=RED, p=[at(-10.4, -9), at(-10.4, 9.6)]), dict(w=.42, paint=1, old=1.15, p=[[-27.35, -147.95], [-30.3, -150.2]]), dict(w=.12, paint=1, old=.2, p=[[-30.8, -148.65], [-30.2, -149.83]]), *[dict(w=w, color=c, p=[at(*a), at(*b)]) for w, c, a, b in ((3.1, [.090, .083, .069], (-8.6, 6.4), (6.6, 6.6)), (2.6, [.070, .065, .056], (-8.4, -2.2), (1.2, -2.0)), (1.5, [.099, .091, .075], (1.6, -5.2), (6.7, -5.0)), (2.2, [.084, .077, .064], (-3.0, 2.2), (6.6, 2.4)))]]       # the line to stop at and the end of the white one at the edge; younger and older asphalt in the dark square
+APRON = [[[-43.5, 42.15], [-43.45, 47.98], [-40.1, 48.6], [-40.7, 42.95]], [[-43.1, 28.72], [-43.1, 33.6], [-40.2, 34.18], [-40.7, 28.75]]]       # young asphalt where a drive meets the road: four corners each
 to = lambda dx, dy: round(float(np.arctan2(dx, -dy)), 3)       # the turn of a thing whose front looks east dx, north dy
 face = lambda deg: to(np.sin(np.radians(deg)), np.cos(np.radians(deg)))
 def nearest(x, y, name=None):       # direction from a spot to the nearest road
@@ -100,7 +121,7 @@ def nearest(x, y, name=None):       # direction from a spot to the nearest road
             d = np.array(b) - a; t = float(np.clip(((x - a[0]) * d[0] + (y - a[1]) * d[1]) / (d @ d), 0, 1)); q = np.array(a) + d * t; g = float(np.hypot(x - q[0], y - q[1]))
             if best is None or g < best[0]: best = (g, (q[0] - x) / max(g, .01), (q[1] - y) / max(g, .01))
     return best
-SEEN = []; WILD += [[[-42.5, 28.5], [-38.2, 28.5], [-37, 4], [-41.6, 4]], [[-33.9, -151.2], [-34.6, -155], [-36.2, -158.4], [-50, -166.6], [-62, -173.6], [-60, -161], [-49, -151], [-41, -147], [-36.5, -148.5]]]; EXTRA = []       # EXTRA: bushes, as trees of the kind shrub, flower, juniper
+SEEN = []; WILD += [[[-42.5, 28.5], [-38.2, 28.5], [-37, 4], [-41.6, 4]], [[-34.9, -150.6], [-34.95, -152.7], [-36.4, -154], [-38.6, -155.4], [-50, -162.2], [-62, -169.4], [-60, -161], [-49, -151], [-41, -147], [-37, -147.5]]]; EXTRA = []       # EXTRA: bushes, as trees of the kind shrub, flower, juniper
 W = lambda w: {'with': w} if w else {}
 def put(kind, x, y, turn=0, **o): SEEN.append(dict(kind=kind, east=round(float(x), 2), north=round(float(y), 2), turn=round(float(turn), 3), **o))
 SIGN = {'diamond, right turn': ('signturn|signcurve', 1), 'street names': ('signnames', 0), 'stop': ('signstop', 1), 'stop ahead': ('signahead|signcurve', 0), 'speed limit (guess)': ('signspeed', 0), 'diamond (guess)': ('signcurve', 0), 'speed limit 35': ('signspeed35|signspeed', 1), 'signal ahead': ('signlight|signcurve', 2), 'diamond': ('signcurve', 1)}
@@ -120,12 +141,11 @@ for t in CARDS['things']:
     elif k == 'hut': put('shed', x - 2.5, y - 1.5, face(0), seed=2, color='#4b3a2b')
     elif k == 'trash cart': g = nearest(x, y); put('cart', x, y, to(g[1], g[2]) + .1, seed=2 if 'dark gray' in note else n)
     elif k == 'culvert end':
-        e = t.get('to')       # the mouth of the pipe lies at the first point, the trough runs out to the second
-        if e: put('culvert', (x + e[0]) / 2, (y + e[1]) / 2, to(e[0] - x, e[1] - y), seed=n, lie=[1.9, .5], **W('long'))
-        else: put('culvert', x, y, face(t['faces']), seed=n, lie=[.9, 1], **W('pit' + (' short' if 'short' in note else '')))
+        pass       # they stand in PIPES and PITS, where the ditches are
     elif k == 'boulder': put('boulder', *((-56.4, 2.2) if (x, y) == (-58.9, -1.6) else (x, y)), n, seed=t.get('seed', n), **(dict(size=t.get('small', .42)) if t.get('low') or t.get('small') else {}))
     elif k == 'stone bed': [put('boulder', x + (i - 4) * .12 + (i % 3 - 1) * .42, y + (i - 4) * .62, i * 1.7, seed=i + 3, size=[.34, .22, .28][i % 3]) for i in range(9)]
-    elif k == 'basketball hoop': put('hoop', x, y, to(*((.45, -1) if x > -50 else (.35, 1))), seed=0 if x > -50 else 1)
+    elif k == 'basketball hoop': put('hoop', x, y, face(t['faces']) if 'faces' in t else to(*((.45, -1) if x > -50 else (.35, 1))), seed=0 if x > -50 else 1, **W(t.get('with')), **({'size': t['size']} if 'size' in t else {}))
+    elif k == 'yard lamp': put('lamppost', x, y, to(1, 0), seed=0)
     elif k == 'garden chairs': [put('chair', x + i * 1.1, y - i * .5, to(-1, -.6 + i * .3), seed=i, color=c) for i, c in enumerate(['#3d6f96', '#3d6f96', '#c9692c'])]
     elif k == 'travel trailer': put('trailer', x, y, to(-30.5 + 22.2, 39.0 - 43.2))
     elif k == 'fence' and 'chain' in note:       # up from the sidewalk to the old school, along its front and on over the open slope
@@ -138,7 +158,7 @@ for t in CARDS['things']:
     elif k == 'message board': put('board', x, y, face(t['faces']), size=.62)
     elif k == 'pop-up tent': put('tent', x, y, face(330))
     elif k == 'planter': put('planter', x, y, face(330))
-    elif k == 'boat planter': put('rowboat|planter', x, y, t['turn'], size=.8)
+    elif k == 'boat planter': put('rowboat|planter', x, y, t['turn'], size=t.get('size', .8))
     elif k == 'guy wire guard':       # the yellow tube over the foot of a wire that holds a pole; the wire goes on to the pole
         dx, dy = t['to'][0] - x, t['to'][1] - y; L = float(np.hypot(dx, dy)); put('guyguard', x, y, to(dx, dy), tilt=round(float(np.arctan2(L, t['h'])), 3), **W('L%.1f' % np.hypot(L, t['h'])))
     elif k == 'motorcycle': put('motorcycle', x, y, to(1, .2))
@@ -156,15 +176,20 @@ for x0, y0, x1, y1, m in [(-31.5, -72.5, -30, -80, 5), (-29.5, -80, -27.5, -90, 
     for i in range(m): u = rng.random(); EXTRA.append([round(x0 + (x1 - x0) * (i + rng.random()) / m + (rng.random() - .5) * 2.4, 1), round(y0 + (y1 - y0) * (i + rng.random()) / m + (rng.random() - .5) * 2.4, 1), round(1.2 + 1.7 * u, 1), round(.9 + .8 * u, 1), 'shrub'] + ([0, .4] if x0 == -58.2 else [0, .5] if x0 < -58 and y0 < 30 else [0, .75] if x0 > -34 else []))
 # cars on drives that no street photo shows (the photos of June 2020 show the drives of the houses at the road empty: they stay empty)
 for k, x, y, turn, c in [('sedan', 1.2, -110.6, -.55, '#c9cdd0'), ('cross', 27.4, -80.4, -.25, '#23282b'), ('sedan', 163.6, -78, -.28, '#7a1a1c'), ('van', -73.5, 173, -1.571, '#b9a88a'), ('hatch', -80.5, 172.6, 1.571, '#1f3d66'), ('boxy', -106.4, 172.7, 1.571, '#8b8f86'), ('pickup', -110.6, 115, 1.76, '#5c6167')]: put(k, x, y, turn, color=c)
+for i, (a, b) in enumerate(PIPES): put('culvert', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, to(b[0] - a[0], b[1] - a[1]), seed=i, lie=[1.3, .3], up=.01, **W('long'))
+for i, (x, y, a, lean, w) in enumerate(PITS): put('culvert', x, y, face(a), seed=i + 3, roll=lean, **W('pit' + w))
+for (x0, y0), (x1, y1) in PIPES:       # grass that no mower reaches, along both sides of the troughs
+    for i in range(7): t = (i + .5) / 7; k = np.hypot(x1 - x0, y1 - y0); e = 1 if i % 2 else -1; EXTRA.append([round(x0 + (x1 - x0) * t - (y1 - y0) / k * e * (.40 + .10 * t), 2), round(y0 + (y1 - y0) * t + (x1 - x0) / k * e * (.40 + .10 * t), 2), round(.20 + .12 * rng.random(), 2), round(.20 + .08 * rng.random(), 2), 'weeds', 0, .8])
+for x, y, h, r in [(-32.75, -151.35, .36, .28), (-31.95, -152.3, .30, .24), (-31.62, -150.95, .20, .20), (-31.72, -150.2, .19, .20), (-31.85, -149.45, .20, .20), (-32.15, -148.6, .19, .22), (-32.7, -147.5, .20, .22), (-34.95, -153.4, .52, .42), (-35.6, -153.6, .6, .45), (-35.2, -152.2, .55, .45), (-34.9, -151.2, .5, .42), (-36.4, -152.9, .6, .5), (-35.9, -151.5, .55, .5)]: EXTRA.append([x, y, h, r, 'weeds', 0, .74])       # tall grass where the mower does not go, at the corner of the photo A41
 # the wires: from pole to pole
 LINES = [q['along'] for q in CARDS['wires']['lines']]
-PEOPLE = [dict(who=0, x=-55.6, y=-46.8, yaw=2.2, move='talk'), dict(who=8, x=-54.2, y=-47.7, yaw=-.95, move='stand'), dict(who=2, x=-33.5, y=36.6, yaw=-1.9, move='look'), dict(who=6, x=-56.6, y=-70.6, yaw=1.2, move='look'), dict(who=3, x=-30.0, y=45.4, yaw=-1.2, move='stand'), dict(who=9, path=[[-66, -56], [-54.5, -57.5], [-53.6, -66], [-64, -68]], move='walk', at0=.3)]
+PEOPLE = [dict(who=0, x=-55.6, y=-46.8, yaw=2.2, move='talk'), dict(who=8, x=-54.2, y=-47.7, yaw=-.95, move='stand'), dict(who=2, x=-33.5, y=36.6, yaw=-1.9, move='look'), dict(who=6, x=-56.6, y=-70.6, yaw=1.2, move='look'), dict(who=3, x=-30.0, y=45.4, yaw=-1.2, move='stand'), dict(who=9, path=[[-66, -56], [-58.6, -57.5], [-58.2, -66], [-64, -68]], move='walk', at0=.3)]
 k = SCHOOL['line'].split('|'); HOUSES = line('houses.txt') + ['1 9.7 9.6 0 |' + k[1] + '| ']       # the brick school, which is on no map any more
 for j in range(len(G)):       # the photos show the lawn at the raised ranch half a meter higher than the survey's net
     for i in range(len(G[0])): G[j][i] += int(round(5 * np.exp(-(((i - 18) * 10 + 17) ** 2 + ((j - 18) * 10 - 53) ** 2) / 15 ** 2)))
-for e, n, d in [(-40, 40, 2), (-40, 50, 3), (-60, -50, -1), (-60, -80, -3)]: G[(n + 180) // 10][(e + 180) // 10] += d       # tenths of a meter: at the drives, where two photos agree within a hand's breadth that the ten-meter net is off (the outlines from above are right)
-T += EXTRA; J = dict(lines=LINES, seen=SEEN, people=PEOPLE, bands=BANDS, name='Brookside Drive at Janesville Road, Muskego, Wisconsin', lat=42.9237, lon=-88.0989, half=190, step=10, shade=[-150, 185, -125, 200], shadeLow=[-125, 60, -95, 185], curbs=36, ground=G, across=A, roads=R, walks=WALKS, paved=[dict(kind=k, p=p) for k, p in PAVED], wild=WILD, open=OPEN, cracks=CRACKS, hay=HAY, woods=WOODS, trees=T, houses=HOUSES); (OUT / 'brookside.json').write_text(json.dumps(J, separators=(',', ':'))); print('brookside.json', (OUT / 'brookside.json').stat().st_size, 'bytes')
-C = {k: CARDS[k] for k in ('about', 'houses')}; C['about'] = {k: v for k, v in C['about'].items() if k in ('what', 'source', 'units', 'seen')}; C['houses'] = [{k: v for k, v in h.items() if k != 'photos'} for h in C['houses']] + [dict({k: SCHOOL[k] for k in ('front', 'paint', 'trim', 'roof', 'floor')}, id=1, building='school', plain=1, seen=3, w=12.8, d=11, eave=4.8, ridge=8.2, wing=dict(side='left', w=34, d=14, h=3.4, back=1.5, paint='#b9a58a'))]; (OUT / 'brookside_cards.json').write_text(json.dumps(C, separators=(',', ':'), ensure_ascii=False)); print('cards', (OUT / 'brookside_cards.json').stat().st_size)
+for e, n, d in [(-40, 40, 2), (-40, 50, 3), (-60, -50, -1), (-60, -80, -3), (-40, 30, 2)]: G[(n + 180) // 10][(e + 180) // 10] += d       # tenths of a meter: at the drives, where two photos agree within a hand's breadth that the ten-meter net is off (the outlines from above are right)
+T += EXTRA; J = dict(lines=LINES, seen=SEEN, people=PEOPLE, bands=BANDS, aprons=[dict(p=p, color=FRESH) for p in APRON], even=[[-30, -151.5, 9.5]], kerbs=KERBS, ownCurb=[[-42, -163, -30, -136]], plates=PLATES, wide=WIDE, stripes=STRIPES, known=KNOWN, stain=STAIN, shoulder=SHOULDER, pale=[-.04, -2.6, 1.62], slab=[.136, .121, .083], ditches=DITCH, finer=FINER, tones=TONES, name='Brookside Drive at Janesville Road, Muskego, Wisconsin', lat=42.9237, lon=-88.0989, half=190, step=10, shade=[-150, 185, -125, 200], shadeLow=[-125, 60, -95, 185], curbs=36, ground=G, across=A, roads=R, walks=WALKS, paved=[dict(kind=k, p=p) for k, p in PAVED], wild=WILD, open=OPEN, cracks=CRACKS, hay=HAY, woods=WOODS, trees=T, houses=HOUSES); (OUT / 'brookside.json').write_text(json.dumps(J, separators=(',', ':'))); print('brookside.json', (OUT / 'brookside.json').stat().st_size, 'bytes')
+C = {k: CARDS[k] for k in ('about', 'houses')}; C['about'] = {k: v for k, v in C['about'].items() if k in ('what', 'source', 'units', 'seen')}; C['houses'] = [{k: v for k, v in h.items() if k != 'photos'} for h in C['houses']] + [dict({k: SCHOOL[k] for k in ('front', 'paint', 'trim', 'roof', 'floor')}, id=1, building='school', plain=1, seen=3, w=12.3, d=10.6, eave=4.75, ridge=8.0, panel='#A35B49', wood='#4E3F38', edge='#362C23', low='#8D5B43', wing=dict(side='left', w=34, d=14, h=2.56, gap=4.2, back=1.94, top=1.3, paint='#B9A678', panel='#D6C599', edge='#3F3530'))]; (OUT / 'brookside_cards.json').write_text(json.dumps(C, separators=(',', ':'), ensure_ascii=False)); print('cards', (OUT / 'brookside_cards.json').stat().st_size)
 if len(sys.argv) > 3:
     v = air.copy()
     for r in R: cv2.polylines(v, [P(r['p'])], False, (0, 0, 255), 1)

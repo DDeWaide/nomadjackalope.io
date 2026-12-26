@@ -169,12 +169,12 @@ def tufts(k, seed, S, col, tip, stem, sides=11, L=.15):
             for j in range(3): a = np.arctan2(d[0], d[1]) + (r.normal(0, .75) if t < 1 else r.normal(0, .4)); H.leaf('ab'[r.integers(2)], p + [0, 0, r.uniform(0, .05)], [np.sin(a), np.cos(a), r.normal(.1, .3)], [r.normal(0, .5), r.normal(.2, .4), 1], L * r.uniform(.8, 1.2), np.exp(r.normal(0, .15)) * np.array([1 + r.normal(0, .06), 1, 1]), .15, .2, 0, 2, 3)
     draw(k, H, dict(a=brush(150, 1), b=brush(130, 2)), .7, reach=(.012, .04, .10))
 def twigs(k, seed, S, stem):
-    """what is left of a dead ash: twigs, and theirs"""
+    """what is left of a dead ash: few long twigs, and theirs. A dense heap of them turns into fog from afar"""
     r = np.random.default_rng(seed); H = Heap()
-    for P, w, o in tree(r, S, 13, .62, .72, 6, .52, 1., .66, .5, .3):
-        c = np.array(stem) * r.uniform(.65, 1.15); H.rod(P, w * 1.35 + .004, w * .5 + .0042, c)
+    for P, w, o in tree(r, S, 8, .80, .58, 3, .46, 1., .66, .4, .3):
+        c = np.array(stem) * r.uniform(.65, 1.15); H.rod(P, w * 1.5 + .005, w * .7 + .0050, c)
         if o:
-            for j in range(4 if o == 1 else 3): t = r.uniform(.25, .95); p, d = at(P, t); q = polyline(r, p, turn(d, r.uniform(.45, .95), 1 if j % 2 else -1), r.uniform(.07, .20) * S / 1.4, 4, r.normal(0, .4), r.normal(0, .3)); H.rod(q, .0052, .0036, c * r.uniform(.8, 1.1))
+            for j in range(2 if o == 1 else 1): t = r.uniform(.35, .95); p, d = at(P, t); q = polyline(r, p, turn(d, r.uniform(.40, .80), 1 if j % 2 else -1), r.uniform(.10, .24) * S / 1.4, 4, r.normal(0, .3), r.normal(0, .3)); H.rod(q, .0062, .0046, c * r.uniform(.8, 1.1))
     draw(k, H, {}, .35, reach=(.01, .04))
 def bough(k, seed, S, tex, stem, tl, sides=26, wide=.40, sub=.055, drop=.0, deep=.75, ang=.98, lace=0.):
     """spruce: a flat fishbone of needled fingers"""
