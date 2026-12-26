@@ -168,7 +168,7 @@
    "stories": 1,
    "wall": "brick",
    "wall2": null,
-   "paint": "#D2C7B4",
+   "paint": "#E2D8C6",
    "trim": "#4A3F38",
    "roof": "#7A6456",
    "door": {
@@ -274,7 +274,7 @@
     "where": "cream panels between dark brown boards: whole upper floor of the front and between the brick pillars below",
     "color": "#DAD5CB"
    },
-   "paint": "#A08C7E",
+   "paint": "#C6B6A9",
    "trim": "#4B4038",
    "roof": "#6E5C54",
    "door": {
@@ -721,7 +721,7 @@
    "stories": 1.5,
    "wall": "lap",
    "wall2": null,
-   "paint": "#AEBBC8",
+   "paint": "#B4C8DE",
    "trim": "#ECEEEE",
    "roof": "#68676A",
    "door": {
@@ -1072,12 +1072,8 @@
    "front": 91.4,
    "stories": 1,
    "wall": "lap",
-   "wall2": {
-    "kind": "brick",
-    "where": "low front half",
-    "color": "#8A4B3E"
-   },
-   "paint": "#B3A393",
+   "wall2": null,
+   "paint": "#BDAF9A",
    "trim": "#4A3B35",
    "roof": "#6B5D52",
    "door": {
@@ -1274,7 +1270,7 @@
    "stories": 2,
    "wall": "lap",
    "wall2": null,
-   "paint": "#B5885A",
+   "paint": "#AE7C48",
    "trim": "#3F5A4C",
    "roof": "#877F73",
    "door": {
@@ -1989,14 +1985,14 @@
     "270661678130862",
     "870453853683251"
    ],
-   "line": "school 9.7 9.6 0.557 | -14.6 -183.8, -8.2 -194.0, 4.0 -186.4, -2.4 -176.2 | -102.36 -154.31 14.37 12.04 3 5.2 9.0 0 0.2",
+   "line": "school 9.7 9.6 0.557 | -15.8 -185.2, -9.4 -195.4, 2.8 -187.8, -3.6 -177.6 | -104.12 -154.86 14.37 12.04 3 5.2 9.0 0 0.2",
    "front": 328,
    "stories": 1,
    "wall": "brick",
    "wall2": null,
-   "paint": "#98674A",
+   "paint": "#704027",
    "trim": "#C9C2AE",
-   "roof": "#8C8475",
+   "roof": "#66645B",
    "roofkind": "hip",
    "floor": 1.1,
    "zero": 9.7,
@@ -2257,13 +2253,6 @@
    "note": "the only one on the west side, gray, stands alone on the lawn before the dark trees"
   },
   {
-   "kind": "guy wire guards",
-   "east": -56,
-   "north": 12.5,
-   "sure": 0.7,
-   "note": "two, faded yellow, belong to the pole on the west side"
-  },
-  {
    "kind": "utility pole",
    "east": -148.5,
    "north": 57.8,
@@ -2281,16 +2270,16 @@
   },
   {
    "kind": "street lamp",
-   "east": -40.7,
-   "north": -158.0,
+   "east": -39.3,
+   "north": -158.7,
    "sure": 0.85,
    "h": 6.3,
    "note": "black steel post with a curved arm, small US flag and a white banner on it"
   },
   {
    "kind": "street lamp",
-   "east": -0.7,
-   "north": -158.8,
+   "east": -3.9,
+   "north": -162.2,
    "sure": 0.85,
    "h": 6.3,
    "note": "black steel post with a curved arm, small US flag and a white banner on it"
@@ -2360,7 +2349,8 @@
    "sure": 0.8,
    "faces": 0,
    "shape": "stop",
-   "note": "stop sign, seen from its gray back"
+   "note": "stop sign, seen from its gray back",
+   "with": "gray"
   },
   {
    "kind": "sign",
@@ -2373,39 +2363,51 @@
   },
   {
    "kind": "sign",
-   "east": -32.1,
-   "north": -144.7,
+   "east": -32.6,
+   "north": -149.6,
    "sure": 0.9,
    "faces": 340,
    "shape": "stop",
-   "note": "stop sign at Janesville Road"
+   "note": "stop sign at Janesville Road, alone on its post, on the grass between curb and ramp",
+   "with": "tall gray"
   },
   {
    "kind": "sign",
-   "east": -35.9,
-   "north": -151.3,
-   "sure": 0.8,
-   "faces": 0,
+   "east": -36.4,
+   "north": -157.1,
+   "sure": 0.85,
+   "faces": 328,
    "shape": "street names",
-   "note": "street name blades"
+   "note": "street name blades on a post of their own, 3.3 m up, in the tall grass behind the sidewalk: Janesville Rd below, Woodland Pl on top",
+   "seed": 9,
+   "with": "tall"
   },
   {
    "kind": "sign",
-   "east": -31.3,
-   "north": -122.8,
-   "sure": 0.7,
+   "east": -36.0,
+   "north": -114.0,
+   "sure": 0.75,
    "faces": 160,
    "shape": "speed limit (guess)",
-   "note": "white back, small"
+   "note": "white back, 0.45 x 0.6 m, on the east side"
   },
   {
    "kind": "sign",
-   "east": -41.7,
-   "north": 17.6,
-   "sure": 0.5,
-   "faces": 180,
+   "east": -25.2,
+   "north": -131.6,
+   "sure": 0.7,
+   "faces": 160,
+   "shape": "diamond",
+   "note": "gray back of a leaning diamond with a small plate below, behind the wide shoulder"
+  },
+  {
+   "kind": "sign",
+   "east": -42.1,
+   "north": 19.2,
+   "sure": 0.9,
+   "faces": 210,
    "shape": "diamond (guess)",
-   "note": "gray back"
+   "note": "back of a diamond, seen from the north"
   },
   {
    "kind": "sign",
@@ -2448,8 +2450,9 @@
    "east": -52.8,
    "north": -71.6,
    "sure": 0.7,
-   "faces": 90,
-   "note": "for sale"
+   "faces": 180,
+   "note": "for sale, white panel on the arm of a brown wooden post, a small second panel above it; it faces the cars that come from the north",
+   "with": "brown"
   },
   {
    "kind": "yard sign",
@@ -2464,14 +2467,14 @@
    "east": -51.3,
    "north": -44.4,
    "sure": 0.9,
-   "note": "wooden post, green newspaper tube below"
+   "note": "gray, wooden post, green newspaper tube below"
   },
   {
    "kind": "mailbox",
    "east": -51.1,
    "north": -72.9,
    "sure": 0.9,
-   "note": "wooden post, green newspaper tube below"
+   "note": "gray, wooden post, green newspaper tube below"
   },
   {
    "kind": "mailbox",
@@ -2482,9 +2485,9 @@
   },
   {
    "kind": "mailbox",
-   "east": -38.2,
-   "north": -131.4,
-   "sure": 0.8,
+   "east": -39.6,
+   "north": -132.5,
+   "sure": 0.85,
    "note": "green"
   },
   {
@@ -2496,9 +2499,9 @@
   },
   {
    "kind": "mailbox",
-   "east": -41.2,
-   "north": 21.5,
-   "sure": 0.7,
+   "east": -42.0,
+   "north": 24.9,
+   "sure": 0.9,
    "note": "black plastic box and post, under the young walnut"
   },
   {
@@ -2648,7 +2651,8 @@
    "north": 57.0,
    "sure": 0.9,
    "h": 5.5,
-   "note": "slim pole on a small mound with brown mulch and low plants, US flag and a dark blue flag below it"
+   "note": "slim pole on a small mound with brown mulch and low plants, US flag and a dark blue flag below it, both hang almost straight down",
+   "turn": 2.9
   },
   {
    "kind": "hut",
@@ -2668,13 +2672,15 @@
    "kind": "trash cart",
    "east": -50.0,
    "north": -79.8,
-   "sure": 0.8
+   "sure": 0.8,
+   "note": "dark gray"
   },
   {
    "kind": "trash cart",
-   "east": -37.1,
-   "north": -134.3,
-   "sure": 0.7
+   "east": -38.7,
+   "north": -134.0,
+   "sure": 0.85,
+   "note": "dark gray, at the drive before the junction"
   },
   {
    "kind": "trash cart",
@@ -2690,14 +2696,70 @@
   },
   {
    "kind": "culvert end",
-   "east": -53.1,
-   "north": -67.2,
+   "east": -54.2,
+   "north": -69.5,
    "sure": 0.8,
    "to": [
-    -52.1,
-    -62.9
+    -53.2,
+    -65.8
    ],
    "note": "steel pipe end cut to the slope of the ditch: a dark trough 1 m wide with four or five light gray cross bars, black and white stripes in the grass"
+  },
+  {
+   "kind": "weeds",
+   "east": -52.6,
+   "north": -42.35,
+   "to": [
+    -54.4,
+    -42.2
+   ],
+   "n": 4,
+   "h": 0.36,
+   "sure": 0.75,
+   "note": "bed of low plants along the north edge of the drive"
+  },
+  {
+   "kind": "weeds",
+   "east": -54.8,
+   "north": -41.9,
+   "to": [
+    -60.5,
+    -41.2
+   ],
+   "n": 9,
+   "h": 0.6,
+   "sure": 0.75,
+   "note": "bed of low plants along the north edge of the drive"
+  },
+  {
+   "kind": "shrub",
+   "east": -55.8,
+   "north": -41.5,
+   "h": 0.59,
+   "r": 0.6,
+   "tone": 0.6,
+   "sure": 0.75,
+   "note": "bed of low plants along the north edge of the drive"
+  },
+  {
+   "kind": "shrub",
+   "east": -57.6,
+   "north": -41.2,
+   "h": 0.65,
+   "r": 0.68,
+   "tone": 0.6,
+   "sure": 0.75,
+   "note": "bed of low plants along the north edge of the drive"
+  },
+  {
+   "kind": "shrub",
+   "east": -59.6,
+   "north": -41.0,
+   "h": 0.71,
+   "r": 0.75,
+   "tone": 0.6,
+   "sure": 0.75,
+   "note": "bed of low plants along the north edge of the drive"
   },
   {
    "kind": "culvert end",
@@ -2723,10 +2785,11 @@
   },
   {
    "kind": "culvert end",
-   "east": -42.5,
-   "north": 48.5,
+   "east": -42.65,
+   "north": 48.95,
    "sure": 0.8,
-   "note": "dark pit with a broken concrete pipe end beside the shared drive of 4545 and 4491"
+   "note": "dark pit with an old concrete beam over it beside the shared drive of 4545 and 4491",
+   "faces": 350
   },
   {
    "kind": "stone bed",
@@ -2772,10 +2835,10 @@
   },
   {
    "kind": "basketball hoop",
-   "east": -64.5,
-   "north": -89.5,
+   "east": -64.7,
+   "north": -82.7,
    "sure": 0.6,
-   "note": "white fan-shaped board, at the drive of 3736"
+   "note": "white fan-shaped board, between the garage of 3736 and the drive of 3906"
   },
   {
    "kind": "travel trailer",
@@ -2797,28 +2860,51 @@
   },
   {
    "kind": "fence",
-   "east": -28,
-   "north": -158,
-   "sure": 0.7,
-   "to": [
-    0,
-    -168
-   ],
-   "note": "chain link, about 1.2 m high, along the front of the school lot"
+   "east": 14,
+   "north": -156.6,
+   "sure": 0.8,
+   "note": "chain link, 1.8 m high, from the sidewalk up the slope, along the front of the school and on over the open slope to the right",
+   "along": [
+    [
+     14,
+     -156.6
+    ],
+    [
+     4.6,
+     -162.6
+    ],
+    [
+     -0.4,
+     -168.4
+    ],
+    [
+     -3.2,
+     -175.6
+    ],
+    [
+     -14.5,
+     -182.6
+    ],
+    [
+     -41,
+     -198.6
+    ]
+   ]
   },
   {
    "kind": "message board",
-   "east": -14,
-   "north": -170,
+   "east": -5.6,
+   "north": -173.2,
    "sure": 0.5,
-   "note": "dark frame on two posts in front of the school"
+   "note": "small dark frame on two posts with a concrete foot, on the crest of the slope before the school",
+   "faces": 58
   },
   {
    "kind": "flagpole",
-   "east": -17,
-   "north": -177.5,
+   "east": -17.4,
+   "north": -182,
    "sure": 0.7,
-   "h": 8,
+   "h": 7.6,
    "note": "school, no flag on it"
   },
   {
@@ -2918,8 +3004,8 @@
   },
   {
    "kind": "car",
-   "east": -23,
-   "north": 46,
+   "east": -22.5,
+   "north": 47.2,
    "sure": 0.6,
    "type": "suv",
    "color": "#2A2C30",
@@ -2960,15 +3046,6 @@
    "type": "van",
    "color": "#B9BCBE",
    "note": "drive of 3656"
-  },
-  {
-   "kind": "car",
-   "east": -60,
-   "north": -45,
-   "sure": 0.3,
-   "type": "suv",
-   "color": "#33363A",
-   "note": "drive of 4292"
   },
   {
    "kind": "motorcycle",
@@ -3013,24 +3090,33 @@
   },
   {
    "kind": "shrub",
-   "east": -30,
-   "north": 49.5,
+   "east": -36.6,
+   "north": 51.8,
    "sure": 0.8,
-   "note": "round, 1.3 m, white and pink, at the right end of the garage of 4545"
+   "note": "round, whitish green and pink leaves (a dappled willow), alone on the lawn beside the drive of 4545",
+   "h": 1.25,
+   "r": 0.6,
+   "as": "shrub",
+   "tone": 1.7
   },
   {
    "kind": "shrub",
    "east": -75.8,
    "north": 85.3,
    "sure": 0.8,
-   "note": "round, clipped, 2 m wide, between the two blue spruces before 3735"
+   "note": "round, clipped, 2 m wide, between the two blue spruces before 3735",
+   "h": 1.7,
+   "r": 1.15,
+   "as": "round"
   },
   {
    "kind": "shrub",
    "east": -90.5,
    "north": 89,
    "sure": 0.7,
-   "note": "round, clipped, 3 m wide, in the corner of the north leg"
+   "note": "round, clipped, 3 m wide, in the corner of the north leg",
+   "h": 1.9,
+   "r": 1.5
   },
   {
    "kind": "spreading juniper",
@@ -3059,14 +3145,15 @@
     -66.5,
     -62
    ],
-   "note": "clipped, 1.5 m high, along the porch and the right wall of 3906"
+   "note": "clipped, 1.5 m high, along the porch and the right wall of 3906",
+   "tone": 0.6
   },
   {
    "kind": "flower pots",
    "east": -21.5,
    "north": 57,
    "sure": 0.8,
-   "note": "orange and red along the wall of 4545, with a turquoise planter like a rowboat and two blue Adirondack chairs"
+   "note": "orange and red along the wall of 4545"
   },
   {
    "kind": "stone planter",
@@ -3081,6 +3168,282 @@
    "north": -151,
    "sure": 0.8,
    "note": "red-brown brick pavers (#8F6A5C) with white concrete borders cross the lanes at the junction, about 2.5 m wide, one across Brookside Drive and one on each side across Janesville Road"
+  },
+  {
+   "kind": "yard sign",
+   "east": -31.7,
+   "north": -153.5,
+   "sure": 0.85,
+   "faces": 20,
+   "note": "for sale, a small board on thin legs right behind the curb: red above, blue below, no name"
+  },
+  {
+   "kind": "shrub",
+   "east": -104.5,
+   "north": 78.8,
+   "sure": 0.8,
+   "h": 1.3,
+   "r": 0.72,
+   "as": "round",
+   "note": "dense dark round bush in the corner bed, 3 m wide",
+   "tone": 0.6
+  },
+  {
+   "kind": "boulder",
+   "east": -103.4,
+   "north": 76.9,
+   "sure": 0.8,
+   "note": "two gray stones at the edge of the corner bed",
+   "small": 0.55,
+   "seed": 9
+  },
+  {
+   "kind": "boulder",
+   "east": -102.5,
+   "north": 76.5,
+   "sure": 0.8,
+   "small": 0.55,
+   "seed": 12
+  },
+  {
+   "kind": "spreading juniper",
+   "east": -100.6,
+   "north": 54.4,
+   "sure": 0.8,
+   "h": 0.8,
+   "r": 1.5,
+   "note": "dark low juniper beside the flagpole",
+   "tone": 0.6
+  },
+  {
+   "kind": "spreading juniper",
+   "east": -97.0,
+   "north": 54.2,
+   "sure": 0.8,
+   "h": 0.8,
+   "r": 1.5,
+   "tone": 0.6
+  },
+  {
+   "kind": "shrub",
+   "east": -104.6,
+   "north": 56.2,
+   "sure": 0.8,
+   "h": 0.6400000000000001,
+   "r": 0.434,
+   "as": "round",
+   "note": "broad leaves at the foot of the flagpole"
+  },
+  {
+   "kind": "shrub",
+   "east": -103.4,
+   "north": 55.2,
+   "sure": 0.8,
+   "h": 0.7200000000000001,
+   "r": 0.496,
+   "as": "round",
+   "note": "broad leaves at the foot of the flagpole"
+  },
+  {
+   "kind": "shrub",
+   "east": -105.6,
+   "north": 55.6,
+   "sure": 0.8,
+   "h": 0.48,
+   "r": 0.372,
+   "as": "round",
+   "note": "broad leaves at the foot of the flagpole"
+  },
+  {
+   "kind": "culvert end",
+   "east": -41.45,
+   "north": 34.05,
+   "sure": 0.85,
+   "faces": 350,
+   "note": "short dark pit with an old concrete beam beside the second drive of 4491"
+  },
+  {
+   "kind": "stake",
+   "east": -42.3,
+   "north": 34.1,
+   "sure": 0.85,
+   "with": "dark",
+   "note": "dark marker with a blue and an orange reflector beside the pit"
+  },
+  {
+   "kind": "weeds",
+   "east": -41.8,
+   "north": 34.9,
+   "sure": 0.85,
+   "to": [
+    -36.4,
+    36.4
+   ],
+   "n": 12,
+   "h": 1.0,
+   "note": "tall leaves of day lilies on the bank between the two drives"
+  },
+  {
+   "kind": "weeds",
+   "east": -38.8,
+   "north": 35.6,
+   "sure": 0.85,
+   "to": [
+    -34.6,
+    38.4
+   ],
+   "n": 9,
+   "h": 0.9,
+   "note": "tall flowers and leaves in the bed of stones under the wide tree"
+  },
+  {
+   "kind": "boulder",
+   "east": -36.4,
+   "north": 34.9,
+   "sure": 0.7,
+   "low": 1,
+   "note": "stones around the bed"
+  },
+  {
+   "kind": "boulder",
+   "east": -35.2,
+   "north": 34.6,
+   "sure": 0.7,
+   "low": 1,
+   "note": "stones around the bed"
+  },
+  {
+   "kind": "boulder",
+   "east": -34.1,
+   "north": 34.5,
+   "sure": 0.7,
+   "low": 1,
+   "note": "stones around the bed"
+  },
+  {
+   "kind": "boulder",
+   "east": -37.4,
+   "north": 35.3,
+   "sure": 0.7,
+   "low": 1,
+   "note": "stones around the bed"
+  },
+  {
+   "kind": "shrub",
+   "east": -30.6,
+   "north": 12.4,
+   "sure": 0.6,
+   "h": 2.2,
+   "r": 1.2,
+   "note": "bushes behind the tall grass, right of the porch of 4491"
+  },
+  {
+   "kind": "shrub",
+   "east": -29.4,
+   "north": 9.6,
+   "sure": 0.6,
+   "h": 2.4,
+   "r": 1.3,
+   "note": "bushes behind the tall grass, right of the porch of 4491"
+  },
+  {
+   "kind": "weeds",
+   "east": -60.9,
+   "north": -73.8,
+   "sure": 0.9,
+   "to": [
+    -60.3,
+    -73.2
+   ],
+   "n": 2,
+   "h": 0.95,
+   "note": "tuft of tall ornamental grass in a round bed of stones"
+  },
+  {
+   "kind": "hedge",
+   "east": -59.6,
+   "north": -83.4,
+   "sure": 0.75,
+   "to": [
+    -65.6,
+    -80.2
+   ],
+   "h": 0.95,
+   "note": "dark clipped hedge between the drives of 3736 and 3906",
+   "tone": 0.6
+  },
+  {
+   "kind": "spreading juniper",
+   "east": -60.2,
+   "north": -85.6,
+   "sure": 0.8,
+   "h": 1.1,
+   "r": 1.7,
+   "note": "dark spreading yew at the drive of 3736",
+   "tone": 0.55
+  },
+  {
+   "kind": "sign",
+   "east": -23.4,
+   "north": -174.0,
+   "sure": 0.7,
+   "faces": 250,
+   "shape": "diamond",
+   "note": "back of a diamond at the curb before the school lot, seen from its edge at the junction"
+  },
+  {
+   "kind": "guy wire guard",
+   "east": -55.4,
+   "north": 10.4,
+   "sure": 0.8,
+   "to": [
+    -62.1,
+    9.2
+   ],
+   "h": 8.4,
+   "note": "faded yellow, belongs to the pole on the west side"
+  },
+  {
+   "kind": "guy wire guard",
+   "east": -55.0,
+   "north": 11.4,
+   "sure": 0.7,
+   "to": [
+    -62.1,
+    9.2
+   ],
+   "h": 7.6,
+   "note": "the second one"
+  },
+  {
+   "kind": "guy wire guard",
+   "east": -37.4,
+   "north": -57.3,
+   "sure": 0.9,
+   "to": [
+    -37.7,
+    -53.3
+   ],
+   "h": 9.4,
+   "note": "yellow, steep, belongs to the pole with the two crossarms"
+  },
+  {
+   "kind": "boat planter",
+   "east": -26.4,
+   "north": 55.0,
+   "sure": 0.85,
+   "turn": -1.31,
+   "note": "turquoise planter in the shape of a rowboat before the wall of 4545, between the garage door and the front door"
+  },
+  {
+   "kind": "shrub",
+   "east": -6.4,
+   "north": -177.2,
+   "sure": 0.85,
+   "h": 1.9,
+   "r": 1.1,
+   "tone": 1.2,
+   "note": "light green bush before the left half of the school front"
   }
  ],
  "wires": {
@@ -3155,7 +3518,7 @@
     "north": 52.7,
     "kind": "ash",
     "h": 20,
-    "r": 7,
+    "r": 4.2,
     "note": "black walnut or ash: one straight gray trunk .7 m thick, first branches at 5 m, long hanging feathered leaves over the road",
     "crown": [
      -113,
@@ -3184,56 +3547,60 @@
     "sure": 0.4
    },
    {
-    "east": -70,
-    "north": 34,
+    "east": -71.2,
+    "north": 32.2,
     "kind": "crimson",
-    "h": 13,
-    "r": 6.3,
+    "h": 15.4,
+    "r": 6.6,
     "note": "big round crimson maple behind the flagpole lawn, the darkest thing in sight",
     "crown": [
      -68,
      36
     ],
-    "sure": 0.9
+    "sure": 0.9,
+    "tone": 1.5
    },
    {
-    "east": -82,
-    "north": 43,
+    "east": -83,
+    "north": 41.4,
     "kind": "locust",
-    "h": 7.5,
-    "r": 4,
+    "h": 9.3,
+    "r": 3.6,
     "note": "light yellow-green round tree before the crimson one, golden locust",
     "crown": [
      -78,
      43
     ],
-    "sure": 0.6
+    "sure": 0.6,
+    "tone": 0.7
    },
    {
-    "east": -79,
-    "north": 52,
+    "east": -80.6,
+    "north": 50.4,
     "kind": "maple",
-    "h": 9,
-    "r": 4.5,
+    "h": 10.4,
+    "r": 2.7,
     "note": "dense dark green maple",
     "crown": [
      -79,
      52
     ],
-    "sure": 0.8
+    "sure": 0.8,
+    "tone": 0.9
    },
    {
     "east": -66,
     "north": 47,
     "kind": "spruce",
-    "h": 14.5,
-    "r": 5,
-    "note": "NOT an ash: broad old spruce or white pine with wide flat layers of branches, stands alone inside the bend, low juniper at its foot",
+    "h": 15.9,
+    "r": 5.0,
+    "note": "broad old spruce or white pine, wide flat layers of branches, stands alone inside the bend",
     "crown": [
      -65,
      47
     ],
-    "sure": 0.95
+    "sure": 0.95,
+    "tone": 0.6
    },
    {
     "east": -122,
@@ -3253,7 +3620,7 @@
     "north": 95,
     "kind": "maple",
     "h": 23,
-    "r": 8,
+    "r": 6.6,
     "note": "silver maple",
     "crown": [
      -103,
@@ -3262,47 +3629,51 @@
     "sure": 0.7
    },
    {
-    "east": -95,
-    "north": 93,
+    "east": -103.2,
+    "north": 86.7,
     "kind": "spruce",
-    "h": 17,
-    "r": 3.5,
-    "note": "two or three tall dark Norway spruces with hanging twigs between the silver maples",
+    "h": 27,
+    "r": 3.6,
+    "note": "tall old spruce at the left border of A16: boughs with hanging twigs; its trunk stands outside of the picture, so its place along that line is a guess",
     "crown": null,
-    "sure": 0.6
+    "sure": 0.6,
+    "tone": 0.7
    },
    {
     "east": -76,
-    "north": 99,
+    "north": 98.2,
     "kind": "oak",
-    "h": 20,
-    "r": 7,
+    "h": 18.6,
+    "r": 5.9,
     "note": "open irregular crown, lobed dark leaves, oak or maple, bare trunk to 5 m",
     "crown": [
      -76,
      99
     ],
-    "sure": 0.6
+    "sure": 0.6,
+    "tone": 1.25
    },
    {
     "east": -63.4,
     "north": 85.8,
     "kind": "maple",
-    "h": 20.5,
-    "r": 7,
+    "h": 21.6,
+    "r": 7.7,
     "note": "big silver maple before 3735, dome-shaped top, leaves flash white, trunk .8 m",
     "crown": [
      -66,
      85
     ],
-    "sure": 0.95
+    "sure": 0.95,
+    "low": 2.0,
+    "tone": 1.7
    },
    {
     "east": -76,
-    "north": 90.6,
+    "north": 89.6,
     "kind": "spruce",
-    "h": 6,
-    "r": 2.2,
+    "h": 5.6,
+    "r": 1.9,
     "note": "young blue spruce at the corner of 3735",
     "crown": [
      -80,
@@ -3314,8 +3685,8 @@
     "east": -78.3,
     "north": 82,
     "kind": "spruce",
-    "h": 4.8,
-    "r": 1.6,
+    "h": 4.5,
+    "r": 1.35,
     "note": "young blue spruce, slimmer, at the road",
     "crown": null,
     "sure": 0.9
@@ -3348,23 +3719,25 @@
     "north": 75.2,
     "kind": "locust",
     "h": 16.5,
-    "r": 6,
+    "r": 5.4,
     "note": "two tall fine-leaved trees with dark furrowed trunks that fork at 4 m, airy olive-green crowns over the road (black locust or Siberian elm)",
     "crown": [
      -58,
      78
     ],
-    "sure": 0.9
+    "sure": 0.9,
+    "tone": 1.3
    },
    {
     "east": -54.5,
     "north": 71.5,
     "kind": "locust",
     "h": 16.5,
-    "r": 6,
+    "r": 5.4,
     "note": "the second one, light brown bark, leaning a little",
     "crown": null,
-    "sure": 0.9
+    "sure": 0.9,
+    "tone": 1.3
    },
    {
     "east": -44,
@@ -3422,8 +3795,8 @@
     "east": -23,
     "north": 63,
     "kind": "other",
-    "h": 4,
-    "r": 1.8,
+    "h": 6.4,
+    "r": 2.6,
     "note": "small gray-green tree like an olive or a willow-leaved pear, hides the left part of the front of 4545",
     "crown": null,
     "sure": 0.9
@@ -3432,8 +3805,8 @@
     "east": -22,
     "north": 69,
     "kind": "locust",
-    "h": 6,
-    "r": 4,
+    "h": 7.4,
+    "r": 3.4,
     "note": "light green",
     "crown": [
      -22,
@@ -3442,145 +3815,162 @@
     "sure": 0.6
    },
    {
-    "east": -14.3,
-    "north": 49,
+    "east": -12.6,
+    "north": 48.3,
     "kind": "locust",
-    "h": 14,
-    "r": 8,
+    "h": 13.6,
+    "r": 6.6,
     "note": "one broad tree with yellow tips and a green inside, glows above the roof of 4545 (golden honey locust, perhaps a maple)",
     "crown": [
      -15,
      45
     ],
-    "sure": 0.7
+    "sure": 0.7,
+    "tone": 0.8
    },
    {
-    "east": -30,
-    "north": 43.2,
-    "kind": "maple",
-    "h": 6.2,
-    "r": 3.4,
-    "note": "young, round, bright green, before the travel trailer",
+    "east": -31.4,
+    "north": 44.0,
+    "kind": "locust",
+    "h": 6.0,
+    "r": 2.1,
+    "note": "young, round, bright yellow-green, one of two side by side before the travel trailer",
     "crown": [
      -29,
      43
     ],
-    "sure": 0.9
+    "sure": 0.9,
+    "tone": 0.85
    },
    {
-    "east": -37,
-    "north": 38.5,
-    "kind": "other",
-    "h": 7.5,
-    "r": 5,
-    "note": "low wide tree of several stems with flat layers of branches, like a hawthorn or a crabapple, right before 4491",
+    "east": -37.0,
+    "north": 36.1,
+    "kind": "maple",
+    "h": 7.9,
+    "r": 3.9,
+    "note": "low wide tree of several stems with flat layers of branches, like a hawthorn, right before 4491; a bed of stones and tall flowers at its foot",
     "crown": [
      -36,
      37
     ],
-    "sure": 0.8
+    "sure": 0.8,
+    "tone": 1.2
    },
    {
-    "east": -18,
-    "north": 10,
+    "east": -20,
+    "north": 9.6,
     "kind": "locust",
-    "h": 11.5,
-    "r": 6,
+    "h": 13,
+    "r": 5.8,
     "note": "yellow-green like the one behind 4545, behind the porch of 4491",
     "crown": [
      -18,
      10
     ],
-    "sure": 0.6
+    "sure": 0.6,
+    "tone": 0.65
    },
    {
-    "east": -39.5,
-    "north": 18,
+    "east": -39.3,
+    "north": 19.8,
     "kind": "ash",
-    "h": 10.6,
-    "r": 4,
+    "h": 11.3,
+    "r": 3.4,
     "note": "young walnut or hickory, upright, very big hanging leaves, black mailbox under it",
     "crown": [
      -36,
      13
     ],
-    "sure": 0.9
+    "sure": 0.9,
+    "tone": 1.3,
+    "low": 1.0
    },
    {
-    "east": -33,
-    "north": -8,
+    "east": -35.2,
+    "north": -1.2,
     "kind": "ash",
-    "h": 13,
-    "r": 6,
-    "note": "walnut, fresh green, long hanging leaves down to the grass, fills the corner north of the gravel lane",
+    "h": 10.5,
+    "r": 3.2,
+    "note": "walnut, fresh light green, long hanging leaves down to the grass, right behind the pole when one comes from the north",
     "crown": null,
-    "sure": 0.8
+    "sure": 0.8,
+    "low": 1.2,
+    "tone": 1.0
    },
    {
-    "east": -33,
-    "north": -14,
+    "east": -33.4,
+    "north": -14.6,
     "kind": "dead",
-    "h": 11,
-    "r": 4,
+    "h": 10,
+    "r": 2.8,
     "note": "bare dead tree, pale gray twigs, stands out before the dark maples (dead ash trees are a mark of these years here)",
     "crown": null,
-    "sure": 0.8
+    "sure": 0.8,
+    "tone": 0.45
    },
    {
-    "east": -26,
-    "north": -40,
+    "east": -25.5,
+    "north": -43,
     "kind": "maple",
-    "h": 11,
-    "r": 6,
+    "h": 14,
+    "r": 5.5,
     "note": "dark round Norway maples in a row, trunks bare to 2 m, white house backs shine through below",
     "crown": [
      -26,
      -40
     ],
-    "sure": 0.9
+    "sure": 0.9,
+    "low": 0.8,
+    "tone": 0.5
    },
    {
-    "east": -31,
-    "north": -35,
+    "east": -29.8,
+    "north": -37.6,
     "kind": "maple",
-    "h": 11.3,
-    "r": 5,
+    "h": 13.6,
+    "r": 5.3,
     "note": "same row",
     "crown": [
      -31,
      -35
     ],
-    "sure": 0.9
+    "sure": 0.9,
+    "low": 0.8,
+    "tone": 0.5
    },
    {
-    "east": -27,
+    "east": -27.4,
     "north": -65,
     "kind": "maple",
-    "h": 10,
-    "r": 4.5,
+    "h": 11.0,
+    "r": 3.9,
     "note": "same row",
     "crown": [
      -27,
      -65
     ],
-    "sure": 0.8
+    "sure": 0.8,
+    "low": 0.8,
+    "tone": 0.6
    },
    {
-    "east": -36.5,
-    "north": -60.1,
+    "east": -36.8,
+    "north": -59.6,
     "kind": "maple",
-    "h": 9.7,
-    "r": 5.5,
-    "note": "maple beside the pole and the green box, short thick trunk that leans and forks low, crown over the road edge",
+    "h": 10.2,
+    "r": 3.7,
+    "note": "maple beside the pole and the yellow guard: short thick pale trunk that leans to the south and forks low, lower boughs at 2 m",
     "crown": null,
-    "sure": 0.95
+    "sure": 0.95,
+    "low": 0,
+    "tone": 0.95
    },
    {
     "east": -29.5,
     "north": -92,
     "kind": "pine",
     "h": 18,
-    "r": 3,
+    "r": 2.7,
     "note": "red pine: three bare straight pinkish-gray trunks side by side, green only in the upper third, above the other trees",
     "crown": [
      -20,
@@ -3593,7 +3983,7 @@
     "north": -93.5,
     "kind": "pine",
     "h": 18,
-    "r": 3,
+    "r": 2.7,
     "note": "second",
     "crown": null,
     "sure": 0.9
@@ -3603,62 +3993,69 @@
     "north": -94.8,
     "kind": "pine",
     "h": 18,
-    "r": 3,
+    "r": 2.7,
     "note": "third",
     "crown": null,
     "sure": 0.9
    },
    {
-    "east": -57.9,
+    "east": -57.3,
     "north": 2.4,
     "kind": "maple",
     "h": 12.5,
-    "r": 6,
+    "r": 5.6,
     "note": "old leaning maple, three trunks from one foot, light green, bare twigs at the top, alone on the lawn",
     "crown": [
      -56,
      6
     ],
-    "sure": 0.95
+    "sure": 0.95,
+    "tone": 1.3
    },
    {
-    "east": -58,
-    "north": 28,
+    "east": -58.8,
+    "north": 27,
     "kind": "maple",
-    "h": 12,
-    "r": 6,
-    "note": "dense dark maples, branches down to 2.5 m, throw their shade over the whole road in the evening",
+    "h": 13.6,
+    "r": 5.7,
+    "note": "huge dense dark maple, boughs down to 2 m over the lawn, throws its shade over the whole road in the evening",
     "crown": [
      -58,
      28
     ],
-    "sure": 0.8
+    "sure": 0.8,
+    "low": 1.3,
+    "tone": 0.45
    },
    {
     "east": -69,
     "north": 16,
     "kind": "maple",
-    "h": 14,
-    "r": 5,
+    "h": 15.5,
+    "r": 5.0,
     "note": "same dark group",
     "crown": [
      -69,
      16
     ],
-    "sure": 0.7
+    "sure": 0.7,
+    "low": 1.2,
+    "tone": 0.5
    },
    {
-    "east": -55.5,
-    "north": -22,
+    "east": -56,
+    "north": -24.5,
     "kind": "ash",
     "h": 15,
-    "r": 6,
+    "r": 5.7,
     "note": "black walnut or hickory at the edge of the grove, hanging leaves over the ditch and the stop-ahead sign",
     "crown": [
      -55,
      -22
     ],
-    "sure": 0.9
+    "sure": 0.9,
+    "low": 2.0,
+    "tone": 0.7
    },
    {
     "east": -68,
@@ -3671,56 +4068,59 @@
     "sure": 0.5
    },
    {
-    "east": -60.3,
-    "north": -54,
+    "east": -61.5,
+    "north": -54.8,
     "kind": "maple",
-    "h": 8.5,
-    "r": 3.3,
+    "h": 9.1,
+    "r": 2.7,
     "note": "NOT a shrub: young maple, bright yellow-green, before the right end of 3906",
     "crown": [
      -61,
      -54
     ],
-    "sure": 0.9
+    "sure": 0.9,
+    "tone": 1.2
    },
    {
-    "east": -65,
-    "north": -80,
+    "east": -61.8,
+    "north": -72.2,
     "kind": "other",
-    "h": 3.5,
-    "r": 1,
-    "note": "thin young tree by the hoop between 3906 and 3736",
+    "h": 4.2,
+    "r": 0.85,
+    "note": "thin young tree in the round bed of stones at the drive of 3906, leans",
     "crown": null,
     "sure": 0.7
    },
    {
-    "east": -85.5,
-    "north": -106.6,
+    "east": -84.0,
+    "north": -107.7,
     "kind": "maple",
     "h": 17,
-    "r": 6,
+    "r": 4.1,
     "note": "dark dense round tree behind 3736, towers over its ridge",
     "crown": null,
-    "sure": 0.8
+    "sure": 0.8,
+    "tone": 0.45
    },
    {
-    "east": -58.8,
-    "north": -107.8,
+    "east": -59.0,
+    "north": -107.5,
     "kind": "crimson",
-    "h": 7,
-    "r": 5,
+    "h": 8.0,
+    "r": 4.0,
     "note": "purple-leaved crabapple, one leaning trunk, brown-purple dome 10 m wide before the left end of 3736",
     "crown": [
      -57,
      -98
     ],
-    "sure": 0.95
+    "sure": 0.95,
+    "tone": 1.7
    },
    {
     "east": -59.5,
     "north": -110.5,
     "kind": "spruce",
-    "h": 9.3,
+    "h": 9.9,
     "r": 2.8,
     "note": "dark spruce right behind the purple crabapple",
     "crown": [
@@ -3757,7 +4157,7 @@
     "north": -149,
     "kind": "locust",
     "h": 10.5,
-    "r": 4.5,
+    "r": 4.0,
     "note": "fine-leaved trees around a little shed (black locust or elm)",
     "crown": [
      -61,
@@ -3766,21 +4166,22 @@
     "sure": 0.8
    },
    {
-    "east": 9.3,
-    "north": -157.8,
-    "kind": "oak",
-    "h": 11.5,
-    "r": 6,
-    "note": "old oak at the road before the school lot, trunk .9 m thick and pale, leaning, round crown",
+    "east": 10.2,
+    "north": -165.9,
+    "kind": "maple",
+    "h": 13.0,
+    "r": 4.9,
+    "note": "old broad round oak on the slope before the school, pale leaning trunk .9 m thick; drawn as a maple because its crown is as dense and round",
     "crown": null,
-    "sure": 0.9
+    "sure": 0.9,
+    "tone": 0.8
    },
    {
-    "east": 15,
-    "north": -153,
+    "east": 20.5,
+    "north": -159.4,
     "kind": "spruce",
-    "h": 10.2,
-    "r": 3,
+    "h": 11.4,
+    "r": 2.6,
     "note": "blue spruce beside the oak",
     "crown": null,
     "sure": 0.9
@@ -3847,6 +4248,570 @@
     "note": "red-brown crabapple at the right corner of 4585",
     "crown": null,
     "sure": 0.7
+   },
+   {
+    "east": -82,
+    "north": 47.0,
+    "kind": "maple",
+    "h": 9.9,
+    "r": 3.2,
+    "note": "the second of two maples side by side",
+    "crown": null,
+    "sure": 0.8,
+    "tone": 0.9
+   },
+   {
+    "east": -30.4,
+    "north": 41.4,
+    "kind": "locust",
+    "h": 5.0,
+    "r": 1.4,
+    "note": "the second of the two, its trunk is pale",
+    "crown": null,
+    "sure": 0.8,
+    "tone": 0.85
+   },
+   {
+    "east": -27.4,
+    "north": 38.6,
+    "kind": "spruce",
+    "h": 9.2,
+    "r": 2.1,
+    "note": "dark blue spruce between the trailer and the garage of 4491, stands before the roof",
+    "crown": null,
+    "sure": 0.8,
+    "tone": 0.6
+   },
+   {
+    "east": -5.4,
+    "north": 37.3,
+    "kind": "spruce",
+    "h": 12.6,
+    "r": 2.6,
+    "note": "dark spruce behind the trailer, between it and the golden tree behind 4545",
+    "crown": [
+     -3,
+     40
+    ],
+    "sure": 0.8,
+    "tone": 0.5
+   },
+   {
+    "east": -4.4,
+    "north": 33.6,
+    "kind": "spruce",
+    "h": 11.2,
+    "r": 2.4,
+    "note": "the second one, lower, half behind the first",
+    "crown": null,
+    "sure": 0.8,
+    "tone": 0.5
+   },
+   {
+    "east": -7.5,
+    "north": 41.5,
+    "kind": "spruce",
+    "h": 9.5,
+    "r": 2.4,
+    "note": "a third one, only its brown inside shows",
+    "crown": null,
+    "sure": 0.5,
+    "tone": 0.5
+   },
+   {
+    "east": -5,
+    "north": 17,
+    "kind": "maple",
+    "h": 14.5,
+    "r": 5.4,
+    "note": "dark green, behind the roof of 4491",
+    "crown": [
+     -5,
+     16
+    ],
+    "sure": 0.7
+   },
+   {
+    "east": -27.2,
+    "north": 7.2,
+    "kind": "spruce",
+    "h": 7.6,
+    "r": 2,
+    "note": "dark spruce right of the golden tree, behind the tall grass",
+    "crown": null,
+    "sure": 0.7,
+    "tone": 0.4
+   },
+   {
+    "east": -23.5,
+    "north": -57.5,
+    "kind": "maple",
+    "h": 11.6,
+    "r": 4.4,
+    "note": "dark maple between the rows, before the white houses",
+    "crown": null,
+    "sure": 0.6,
+    "tone": 0.55,
+    "low": 1.2
+   },
+   {
+    "east": -31,
+    "north": -68.5,
+    "kind": "maple",
+    "h": 12.2,
+    "r": 4.3,
+    "note": "next in the row, its trunk stands further back",
+    "crown": [
+     -28,
+     -77
+    ],
+    "sure": 0.8,
+    "low": 1.0,
+    "tone": 0.6
+   },
+   {
+    "east": -27.6,
+    "north": -76.5,
+    "kind": "maple",
+    "h": 14,
+    "r": 5.0,
+    "note": "big maple at the start of the closed edge, leaves down to the lawn",
+    "crown": null,
+    "sure": 0.8,
+    "low": 2.2,
+    "tone": 0.7
+   },
+   {
+    "east": -29.0,
+    "north": -78.0,
+    "kind": "maple",
+    "h": 10.5,
+    "r": 3.2,
+    "note": "edge of the wood: boughs lie on the lawn",
+    "crown": null,
+    "sure": 0.8,
+    "low": 2.6,
+    "tone": 0.75
+   },
+   {
+    "east": -29.7,
+    "north": -84,
+    "kind": "maple",
+    "h": 11,
+    "r": 2.6,
+    "note": "edge of the wood",
+    "crown": null,
+    "sure": 0.8,
+    "low": 2.6,
+    "tone": 0.7
+   },
+   {
+    "east": -27.5,
+    "north": -85.5,
+    "kind": "maple",
+    "h": 15.5,
+    "r": 4.9,
+    "note": "behind it",
+    "crown": [
+     -20,
+     -84
+    ],
+    "sure": 0.8,
+    "low": 1,
+    "tone": 0.75
+   },
+   {
+    "east": -25.6,
+    "north": -95,
+    "kind": "maple",
+    "h": 15,
+    "r": 5.4,
+    "note": "behind the pines, dark",
+    "crown": null,
+    "sure": 0.8,
+    "low": 1.8,
+    "tone": 0.8
+   },
+   {
+    "east": -30.2,
+    "north": -98.6,
+    "kind": "maple",
+    "h": 10,
+    "r": 2.1,
+    "note": "right of the pines, leaves to the ground",
+    "crown": null,
+    "sure": 0.8,
+    "low": 2.4,
+    "tone": 0.75
+   },
+   {
+    "east": -28.4,
+    "north": -103,
+    "kind": "maple",
+    "h": 9.5,
+    "r": 2.4,
+    "note": "the end of the wood",
+    "crown": [
+     -28,
+     -102
+    ],
+    "sure": 0.8,
+    "low": 2.4,
+    "tone": 0.75
+   },
+   {
+    "east": -24,
+    "north": -101.5,
+    "kind": "maple",
+    "h": 12.5,
+    "r": 4.6,
+    "note": "behind the end of the wood",
+    "crown": null,
+    "sure": 0.8,
+    "low": 1.4,
+    "tone": 0.85
+   },
+   {
+    "east": -80,
+    "north": -83,
+    "kind": "maple",
+    "h": 21,
+    "r": 6.5,
+    "note": "big dark maple behind 3906, towers over the roof",
+    "crown": [
+     -80,
+     -83
+    ],
+    "sure": 0.8,
+    "tone": 1.1
+   },
+   {
+    "east": 17,
+    "north": -188,
+    "kind": "oak",
+    "h": 12.3,
+    "r": 4.0,
+    "note": "dark open tree behind the low wing, left of the brick school",
+    "crown": null,
+    "sure": 0.7,
+    "tone": 0.75
+   },
+   {
+    "east": 12.6,
+    "north": -190,
+    "kind": "oak",
+    "h": 12.2,
+    "r": 3.3,
+    "note": "its neighbor",
+    "crown": null,
+    "sure": 0.5,
+    "tone": 0.8
+   },
+   {
+    "east": 8.2,
+    "north": -191,
+    "kind": "maple",
+    "h": 15.6,
+    "r": 4.2,
+    "note": "light green, stands higher than the roof of the school, right at its left corner",
+    "crown": null,
+    "sure": 0.8,
+    "tone": 1.0
+   },
+   {
+    "east": -11.6,
+    "north": -205.6,
+    "kind": "maple",
+    "h": 10.6,
+    "r": 4.4,
+    "note": "light green round tree right behind the school, shows at its right",
+    "crown": null,
+    "sure": 0.85,
+    "tone": 1.4
+   },
+   {
+    "east": -29.6,
+    "north": -192.6,
+    "kind": "dead",
+    "h": 8.2,
+    "r": 3.0,
+    "note": "bare gray tree on the open slope right of the school",
+    "crown": null,
+    "sure": 0.8,
+    "tone": 0.4
+   },
+   {
+    "east": -33.6,
+    "north": -204,
+    "kind": "dead",
+    "h": 7,
+    "r": 2.0,
+    "note": "a second, lower bare one",
+    "crown": null,
+    "sure": 0.7,
+    "tone": 0.4
+   },
+   {
+    "east": -30.4,
+    "north": -191.6,
+    "kind": "maple",
+    "h": 2.8,
+    "r": 1.4,
+    "note": "far right on the skyline: low trees only",
+    "crown": null,
+    "sure": 0.5,
+    "tone": 0.7
+   },
+   {
+    "east": -50.5,
+    "north": -246,
+    "kind": "spruce",
+    "h": 8,
+    "r": 2.6,
+    "note": "far right on the skyline: low trees only",
+    "crown": null,
+    "sure": 0.5
+   },
+   {
+    "east": -54,
+    "north": -250,
+    "kind": "spruce",
+    "h": 7.5,
+    "r": 2.4,
+    "note": "far right on the skyline: low trees only",
+    "crown": null,
+    "sure": 0.5
+   },
+   {
+    "east": -58,
+    "north": -247,
+    "kind": "spruce",
+    "h": 7,
+    "r": 2.4,
+    "note": "far right on the skyline: low trees only",
+    "crown": null,
+    "sure": 0.5
+   },
+   {
+    "east": -57,
+    "north": -240,
+    "kind": "crimson",
+    "h": 6.2,
+    "r": 4.8,
+    "note": "far right on the skyline: low trees only",
+    "crown": null,
+    "sure": 0.5
+   },
+   {
+    "east": -70,
+    "north": -262,
+    "kind": "maple",
+    "h": 9.5,
+    "r": 6.5,
+    "note": "far right on the skyline: low trees only",
+    "crown": null,
+    "sure": 0.5
+   },
+   {
+    "east": -80,
+    "north": -272,
+    "kind": "spruce",
+    "h": 12,
+    "r": 3,
+    "note": "far right on the skyline: low trees only",
+    "crown": null,
+    "sure": 0.5
+   },
+   {
+    "east": -86,
+    "north": -266,
+    "kind": "maple",
+    "h": 8,
+    "r": 5,
+    "note": "far right on the skyline: low trees only",
+    "crown": null,
+    "sure": 0.5
+   },
+   {
+    "east": -46,
+    "north": -262,
+    "kind": "maple",
+    "h": 4,
+    "r": 3,
+    "note": "far right on the skyline: low trees only",
+    "crown": null,
+    "sure": 0.5
+   },
+   {
+    "east": -57.5,
+    "north": -13.4,
+    "kind": "maple",
+    "h": 14,
+    "r": 5.1,
+    "note": "north edge of the grove, dark, boughs to the grass",
+    "crown": [
+     -63,
+     -12
+    ],
+    "sure": 0.8,
+    "low": 2.4,
+    "tone": 0.55
+   },
+   {
+    "east": -66,
+    "north": -9.5,
+    "kind": "maple",
+    "h": 14,
+    "r": 5.1,
+    "note": "north edge of the grove",
+    "crown": null,
+    "sure": 0.6,
+    "low": 2.4,
+    "tone": 0.55
+   },
+   {
+    "east": -75.5,
+    "north": -8,
+    "kind": "maple",
+    "h": 13.5,
+    "r": 5.1,
+    "note": "north edge of the grove",
+    "crown": [
+     -75,
+     -12
+    ],
+    "sure": 0.6,
+    "low": 2.2,
+    "tone": 0.55
+   },
+   {
+    "east": -62,
+    "north": -19.5,
+    "kind": "maple",
+    "h": 15,
+    "r": 5.3,
+    "note": "inside the grove, dark",
+    "crown": null,
+    "sure": 0.6,
+    "low": 1.5,
+    "tone": 0.5
+   },
+   {
+    "east": -3.5,
+    "north": -178.7,
+    "kind": "hedge",
+    "h": 6.2,
+    "r": 0.72,
+    "note": "one of four slim dark arborvitae that touch the left corner of the school",
+    "crown": null,
+    "sure": 0.8,
+    "tone": 0.5
+   },
+   {
+    "east": -3.7,
+    "north": -179.2,
+    "kind": "hedge",
+    "h": 5.9,
+    "r": 0.72,
+    "note": "one of four slim dark arborvitae that touch the left corner of the school",
+    "crown": null,
+    "sure": 0.8,
+    "tone": 0.5
+   },
+   {
+    "east": -4.5,
+    "north": -179.2,
+    "kind": "hedge",
+    "h": 4.5,
+    "r": 0.72,
+    "note": "one of four slim dark arborvitae that touch the left corner of the school",
+    "crown": null,
+    "sure": 0.8,
+    "tone": 0.5
+   },
+   {
+    "east": -60.8,
+    "north": 17.4,
+    "kind": "maple",
+    "h": 14,
+    "r": 5.2,
+    "note": "the next one in the dark wall on the west side",
+    "crown": null,
+    "sure": 0.75,
+    "low": 1.0,
+    "tone": 0.45
+   },
+   {
+    "east": 46,
+    "north": -196,
+    "kind": "maple",
+    "h": 12.5,
+    "r": 6,
+    "note": "far behind the low wing",
+    "crown": null,
+    "sure": 0.6,
+    "tone": 0.8
+   },
+   {
+    "east": -101,
+    "north": 27,
+    "kind": "maple",
+    "h": 14,
+    "r": 7.2,
+    "note": "big maple west of 3771, shades its white end wall",
+    "crown": [
+     -101,
+     27
+    ],
+    "sure": 0.8,
+    "low": 1.0
+   },
+   {
+    "east": -102.2,
+    "north": 79.7,
+    "kind": "crimson",
+    "h": 2.6,
+    "r": 0.85,
+    "note": "small red-leaved tree in the corner bed",
+    "crown": null,
+    "sure": 0.85
+   },
+   {
+    "east": -84.5,
+    "north": 102.5,
+    "kind": "maple",
+    "h": 10,
+    "r": 3.8,
+    "note": "green behind the corner of the north leg",
+    "crown": null,
+    "sure": 0.5,
+    "low": 1.2
+   },
+   {
+    "east": -97.6,
+    "north": 90.5,
+    "kind": "maple",
+    "h": 7.5,
+    "r": 2.6,
+    "note": "young tree at the west side of the north leg",
+    "crown": null,
+    "sure": 0.4,
+    "low": 1.5
+   },
+   {
+    "east": -83.5,
+    "north": -5.5,
+    "kind": "maple",
+    "h": 13,
+    "r": 4.9,
+    "note": "north edge of the grove, further west",
+    "crown": [
+     -86,
+     -14
+    ],
+    "sure": 0.5,
+    "low": 2.2,
+    "tone": 0.5
    }
   ]
  },

@@ -1,6 +1,7 @@
 """Sprays of leaves for the trees, bushes and flowers, and blades of grass: every leaf is a small bent surface that lies on others.   python3 leaves.py OUTDIR [cell ...]
 leafc.jpg: color of 28 pictures of 512 pixels, four in a row, going on under the cut-out edges   leafa.png: what is cut out   leafn.jpg: which way each single leaf faces (half the size)
-leaf.json: for every picture how wide it is in meters and an outline of eight and of six corners around it, so that little empty space gets drawn. /tmp/plant_cells holds the finished pictures between runs"""
+leaf.json: for every picture how wide it is in meters and an outline of eight and of six corners around it, so that little empty space gets drawn. /tmp/plant_cells holds the finished pictures between runs
+leafmc.jpg, leafma.png: the same 28 places again, 320 pixels each, for trees that stand 15 to 60 meters away: every one a cluster of many sprays, so that a big card still shows leaves of their real size (leaf.json: m6, msize, mcover)"""
 import sys, pathlib, json, ctypes, subprocess, numpy as np, cv2
 HERE = pathlib.Path(__file__).resolve().parent; KEEP = pathlib.Path('/tmp/plant_cells'); KEEP.mkdir(exist_ok=True)
 subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', str(HERE / 'plant_raster.c'), '-o', '/tmp/plant_raster.so', '-lm'], check=True); LIB = ctypes.CDLL('/tmp/plant_raster.so'); FP = ctypes.POINTER(ctypes.c_float); F = lambda a: a.ctypes.data_as(FP)
@@ -231,17 +232,17 @@ def hull(a, n):
 def cells(ONLY):
     mv = [((0, 0), (0, .98)), ((0, 0), (.62, .40)), ((0, 0), (-.62, .40)), ((0, 0), (.42, -.02)), ((0, 0), (-.42, -.02))]; ov = [((0, 0), (0, .97))]; do = lambda k: (not ONLY and not (KEEP / f'{k}.npz').exists()) or k in ONLY; bark = (.085, .065, .048)
     NM = dict(a=blade(NORWAY, mv, (.040, .082, .018)), b=blade(SILVER, mv, (.048, .090, .024))); OK = dict(a=blade(WHITEOAK, ov, (.034, .068, .017), second=6), b=blade(REDOAK, ov, (.040, .072, .016), second=6)); AS = dict(a=compound(LANCE, 3, (.050, .094, .021)), b=compound(LANCE, 4, (.045, .088, .020))); BI = dict(a=blade(BIRCH, ov, (.054, .104, .022), second=7)); u2 = (1.7, 1.45, 1.9)
-    NO = dict(a=blade(NORWAY, mv, (.040, .082, .018), px=128)); SI = dict(a=blade(SILVER, mv, (.047, .087, .025), px=128)); OK = dict(a=blade(WHITEOAK, ov, (.031, .060, .016), second=5, px=144), b=blade(REDOAK, ov, (.035, .064, .015), second=5, px=144)); AS = dict(a=compound(LANCE, 3, (.052, .094, .022)), b=compound(LANCE, 4, (.046, .087, .020)))
-    if do(0): clump(0, 1, 1.45, .076, NO, bark, .046, arms=10, twigs=10, twig_l=.20, third=3, holes=.27, grain=(.18, .46))
-    if do(1): clump(1, 2, 1.45, .076, NO, bark, .050, arms=9, spread=1.05, arm_l=.72, twigs=9, twig_l=.135, twig_a=1.0, third=1, holes=.20, rim=.55, hub=.25, start=.25, tilt=.7, young=.35, deep=.62, grain=(.12, .30))
+    NO = dict(a=blade(NORWAY, mv, (.040, .082, .018), px=128)); SI = dict(a=blade(SILVER, mv, (.047, .087, .025), px=128)); OK = dict(a=blade(WHITEOAK, ov, (.037, .078, .019), second=5, px=144), b=blade(REDOAK, ov, (.042, .082, .018), second=5, px=144)); AS = dict(a=compound(LANCE, 3, (.052, .094, .022)), b=compound(LANCE, 4, (.046, .087, .020)))
+    if do(0): clump(0, 1, 1.45, .060, NO, bark, .036, arms=10, twigs=11, twig_l=.20, third=3, holes=.27, grain=(.18, .46))
+    if do(1): clump(1, 2, 1.45, .060, NO, bark, .038, arms=9, spread=1.05, arm_l=.72, twigs=9, twig_l=.135, twig_a=1.0, third=1, holes=.20, rim=.55, hub=.25, start=.25, tilt=.7, young=.35, deep=.62, grain=(.12, .30))
     if do(2): clump(2, 3, 2.0, .078, NO, bark, .050, arms=12, twigs=13, twig_l=.20, third=4, holes=.26, grain=(.14, .38), deep=.70)
-    if do(3): clump(3, 4, 1.45, .104, OK, bark, .074, arms=9, twigs=10, twig_l=.19, third=2, pair=1, cluster=6, stalk=.06, holes=.30, start=.55, tilt=.7, leaf_a=.8, deep=.80, young=.15, under=u2, grain=(.26, .55))
-    if do(4): clump(4, 5, 1.45, .102, OK, bark, .064, arms=8, spread=1.1, arm_l=.70, twigs=9, twig_l=.13, third=0, pair=1, cluster=6, stalk=.06, holes=.14, rim=.4, hub=.25, start=.5, tilt=.75, leaf_a=.8, deep=.7, young=.15, under=u2)
+    if do(3): clump(3, 4, 1.45, .084, OK, bark, .056, arms=9, twigs=11, twig_l=.19, third=3, pair=1, cluster=6, stalk=.06, holes=.30, start=.55, tilt=.7, leaf_a=.8, deep=.80, young=.15, under=u2, grain=(.26, .55))
+    if do(4): clump(4, 5, 1.45, .084, OK, bark, .050, arms=8, spread=1.1, arm_l=.70, twigs=9, twig_l=.13, third=0, pair=1, cluster=6, stalk=.06, holes=.14, rim=.4, hub=.25, start=.5, tilt=.75, leaf_a=.8, deep=.7, young=.15, under=u2)
     if do(5): clump(5, 6, 2.0, .104, OK, bark, .080, arms=11, twigs=12, twig_l=.19, third=3, pair=1, cluster=6, stalk=.06, holes=.32, start=.6, tilt=.7, leaf_a=.8, deep=.90, young=.15, under=u2, grain=(.18, .42))
-    if do(6): clump(6, 7, 1.45, .165, AS, bark, .100, arms=8, spread=1.1, arm_l=.64, twigs=8, twig_l=.19, third=1, stalk=.04, holes=.24, rim=.35, tilt=.5, fold=(.05, .3), curl=(.3, 1.1), droop=.1, deep=.6, hang=.35, leaf_a=.85, start=.3)
+    if do(6): clump(6, 7, 1.45, .136, AS, bark, .080, arms=8, spread=1.1, arm_l=.64, twigs=9, twig_l=.19, third=1, stalk=.04, holes=.24, rim=.35, tilt=.5, fold=(.05, .3), curl=(.3, 1.1), droop=.1, deep=.6, hang=.35, leaf_a=.85, start=.3)
     if do(7): clump(7, 8, 2.1, .180, AS, bark, .120, arms=11, twigs=10, twig_l=.18, third=2, stalk=.04, holes=.30, rim=.4, tilt=.5, fold=(.05, .3), curl=(.3, 1.1), droop=.1, deep=.75, hang=.35, leaf_a=.85, start=.3, grain=(.16, .40))
     if do(8): spray(8, 9, 1.20, .072, BI, (.055, .035, .026), .034, sides=14, side_l=.60, side_a=.72, subs=6, sub_l=.50, spread=.95, pair=1, stalk=.35, tilt=.6, hang=.35, deep=.6, var=.15)
-    if do(9): clump(9, 10, 1.45, .080, SI, bark, .050, arms=9, spread=1.15, arm_l=.64, twigs=11, twig_l=.17, third=2, holes=.28, rim=.6, flip=.24, under=(1.9, 1.6, 2.3), hang=.45, stalk=.55, tilt=.6, curl=(.2, 1.), deep=.60, young=.25)
+    if do(9): clump(9, 10, 1.45, .064, SI, bark, .038, arms=9, spread=1.15, arm_l=.64, twigs=11, twig_l=.17, third=2, holes=.28, rim=.6, flip=.24, under=(1.9, 1.6, 2.3), hang=.45, stalk=.55, tilt=.6, curl=(.2, 1.), deep=.60, young=.25)
     if do(10): bough(10, 11, 2.0, dict(a=needles((.031, .054, .031), (.060, .102, .048), seed=1), b=needles((.027, .048, .028), (.050, .086, .042), seed=2)), (.07, .05, .035), .165, 25, .42, .046, lace=.06)
     if do(11): bough(11, 12, 2.0, dict(a=needles((.060, .092, .090), (.128, .180, .172), seed=3), b=needles((.052, .081, .079), (.110, .158, .150), seed=4)), (.07, .05, .035), .165, 23, .46, .048, lace=.08)
     LI = dict(a=blade(HEART, ov, (.042, .086, .020), second=6), b=blade(OVAL, ov, (.046, .090, .021), second=6))
@@ -265,6 +266,31 @@ def more(ONLY):
     if do(25): bough(25, 26, 1.10, dict(a=needles((.032, .060, .030), (.060, .102, .044), 420, .16, seed=7), b=needles((.028, .052, .027), (.050, .086, .038), 420, .16, seed=8)), (.08, .055, .035), .080, 26, .60, .025, lace=.0, deep=.7, ang=.80)
     if do(26): spray(26, 27, .50, .046, dict(a=blade(LANCE, ov, (.050, .096, .022), px=96), b=blade(SMALL, ov, (.044, .086, .020), px=96)), bark, .024, sides=14, side_l=.60, side_a=.80, subs=4, sub_l=.45, spread=.85, stalk=.10, tilt=.55, deep=.95, young=.4, var=.17, bloom=dict(heads=22, each=1, petal=.0145, spread=.004, cols=[(.72, .50, .04), (.74, .56, .10), (.72, .70, .62)], eye=(.40, .22, .03)))
     if do(27): twigs(27, 28, 1.45, (.105, .118, .086))     # a little green, because the page warms all leaves up; a neutral gray came out pink
+# ---------- the second sheet: clusters of sprays for the middle distance ----------
+MID = 320
+def cluster(k, seed, of, m, size, scale, wide=1., tall=1., up=1.1, depth=.80, loose=.34, rag=.34, small=11, apart=1.62):
+    """m sprays of the pictures `of`, laid over each other like the shingles of a bough: the lower ones in the shade of the upper ones, small ones stick out at the rim. size: how wide the cluster is, in meters; scale: how wide a spray is, as a part of that; rag: how uneven its outline"""
+    r = np.random.default_rng(seed); n = MID * 4; C = np.zeros((n, n, 3), np.float32); A = np.zeros((n, n), np.float32); src = [np.load(KEEP / f'{q}.npz') for q in of]; src = [(d['c'], d['a']) for d in src]; P = []; ph = r.uniform(0, 6.283, 3); e = lambda a: 1 - rag * (.5 + .5 * np.sin(a * 2 + ph[0])) - rag * .7 * (.5 + .5 * np.sin(a * 3 + ph[1])) - rag * .5 * (.5 + .5 * np.sin(a * 5 + ph[2]))
+    for _ in range(6000):                            # places on a ragged patch, apart from each other
+        q = r.uniform(-1, 1, 2); a = np.arctan2(q[1], q[0])
+        if np.hypot(*q) < e(a) and all(np.hypot(*(q - p)) > apart / np.sqrt(m) for p in P): P.append(q)
+        if len(P) >= m: break
+    L = [(p, scale * r.uniform(.78, 1.2), 0) for p in P]
+    for j in range(small): a = (j + r.uniform(.1, .9)) / small * 6.283; L.append((np.array([np.cos(a), np.sin(a)]) * (e(a) + .10) * r.uniform(.85, 1.35), scale * r.uniform(.42, .66), 1))
+    L.sort(key=lambda q: -np.hypot(*q[0]) + r.normal(0, .30) - q[2]); half = .5 - scale * .46
+    for j, (p, sz, o) in enumerate(L):
+        x, y = np.clip(p * half * [wide, tall], -.5 + sz * .47, .5 - sz * .47); c, a = src[r.integers(len(src))]; t = np.arctan2(x * 1.25, y + .10 + up * .22) + r.normal(0, loose); f = -1 if r.random() < .5 else 1; z = (j + .5) / len(L); k9 = sz * n / 512; co, si = np.cos(t), np.sin(t); M = np.array([[co * k9 * f, -si * k9, 0], [si * k9 * f, co * k9, 0]], np.float32); M[:, 2] = np.array([.5 + x, .5 - y]) * n - M[:, :2] @ [256, 270]
+        w = cv2.warpAffine(a, M, (n, n), flags=cv2.INTER_AREA); q = cv2.warpAffine(c, M, (n, n), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); w = np.clip((w - .35) / .3, 0, 1); sh = 1 - depth * np.clip(cv2.GaussianBlur(cv2.resize(w, (n // 8, n // 8), interpolation=cv2.INTER_AREA), (0, 0), scale * n / 8 * .15) * 1.5, 0, 1); C *= cv2.resize(sh, (n, n), interpolation=cv2.INTER_LINEAR)[..., None]; C = C * (1 - w[..., None]) + q * w[..., None] * (.62 + .66 * z) * np.exp(r.normal(0, .10)) * (1 + np.array([.05, .025, 0]) * r.normal(0, 1)); A = np.maximum(A, w)
+    f = lambda x: cv2.resize(x.astype(np.float32), (MID, MID), interpolation=cv2.INTER_AREA); a = f(A); c = f(C * A[..., None]) / np.maximum(a[..., None], 1e-3); g = [(q[0] * q[1][..., None]).sum((0, 1)) / q[1].sum() for q in src]; c *= np.mean(g, 0) @ [.3, .6, .1] / ((c * a[..., None]).sum((0, 1)) / a.sum() @ [.3, .6, .1])          # as light as its sprays, on the whole
+    w = (a > .35).astype(np.float32); o, have = c * w[..., None], w.copy()
+    for s in (1.2, 3, 9, 30, 90): b, q = soft(c * w[..., None], s), soft(w, s); t = (have < .5) & (q > .02); o[t] = (b / np.maximum(q, 1e-4)[..., None])[t]; have[t] = 1
+    o[have < .5] = (c * w[..., None]).sum((0, 1)) / w.sum(); np.savez(KEEP / f'm{k}.npz', c=o.astype(np.float32), a=a.astype(np.float32), size=size); print('cluster', k, 'of', len(L), 'sprays, covered %.2f' % a.mean(), 'mean', np.round((o * a[..., None]).sum((0, 1)) / a.sum(), 3), flush=True)
+def clusters(ONLY):
+    do = lambda k: not ONLY or k in ONLY or -1 in ONLY or not (KEEP / f"m{k}.npz").exists()
+    for k, seed, of, m, size, scale, o in (
+        (0, 1, (0, 1), 11, 2.45, .41, {}), (1, 2, (1, 0), 9, 2.45, .40, dict(tall=1.12, wide=.80, up=2.2, loose=.4, rag=.24)), (2, 3, (0, 1), 11, 2.60, .39, dict(wide=1.05, tall=.80, up=.8)), (9, 4, (9, 9, 0), 11, 2.45, .45, dict(up=.4, loose=.5)), (3, 5, (3, 4), 11, 2.50, .42, {}), (4, 6, (4, 3), 9, 2.50, .41, dict(tall=1.1, wide=.85, up=2., loose=.4, rag=.24)), (5, 7, (3, 4), 11, 2.65, .40, dict(wide=1.05, tall=.80, up=.8)), (6, 8, (6,), 10, 2.45, .46, dict(loose=.45)), (7, 9, (6, 7), 11, 2.60, .43, dict(loose=.4, tall=.85)),
+        (8, 10, (8,), 11, 1.95, .46, dict(up=-1., loose=.35, depth=.6)), (23, 11, (23,), 11, 2.15, .46, dict(depth=.5)), (12, 12, (12,), 13, 1.10, .44, {}), (13, 13, (13, 12), 12, 1.75, .44, {}), (14, 14, (14,), 12, 1.20, .44, dict(up=2., loose=.35, rag=.2))):
+        if do(k): cluster(k, seed, of, m, size, scale, **o)
 def sheet(OUT):
     C, A, N, J = [], [], [], {}
     for k in range(COLS * ROWS):
@@ -274,5 +300,16 @@ def sheet(OUT):
     grid = lambda L: np.vstack([np.hstack(L[i:i + COLS]) for i in range(0, COLS * ROWS, COLS)]); enc = lambda x: np.where(x < .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055); c = (enc(grid(C)).clip(0, 1) * 255 + .5).astype(np.uint8); a = (grid(A).clip(0, 1) * 255 + .5).astype(np.uint8); n = grid(N)
     def save(name, im, *o): t = OUT / ('.new_' + name); cv2.imwrite(str(t), im, list(o)); t.rename(OUT / name)
     full = [cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]; save('leafc.jpg', c[..., ::-1], cv2.IMWRITE_JPEG_QUALITY, 88, *full); save('leafa.png', a, cv2.IMWRITE_PNG_COMPRESSION, 9); save('leafn.jpg', (np.dstack([np.zeros(n.shape[:2]) + .5, n[..., 1] * .5 + .5, n[..., 0] * .5 + .5]) * 255).clip(0, 255).astype(np.uint8), cv2.IMWRITE_JPEG_QUALITY, 76, *full); (OUT / '.new_leaf.json').write_text(json.dumps(J, separators=(',', ':'))); (OUT / '.new_leaf.json').rename(OUT / 'leaf.json')
+    M = []; LONE = {15: 1, 16: 4, 17: 6, 18: 9}; z = lambda x: cv2.resize(x, (MID, MID), interpolation=cv2.INTER_AREA)
+    for k in range(COLS * ROWS):                     # what has no cluster is the old picture, smaller
+        f, g = KEEP / f'm{k}.npz', KEEP / f'{k}.npz'
+        if f.exists(): d = np.load(f); cc, aa, sz = d['c'], d['a'], float(d['size'])
+        elif g.exists(): d = np.load(g); aa = z(d['a']); cc = z(d['c']); sz = float(d['size'])
+        else: M.append((np.zeros((MID, MID, 3), np.float32), np.zeros((MID, MID), np.float32))); continue
+        if k in LONE: d = np.load(KEEP / f'{LONE[k]}.npz'); aa = z(d['a']); cc = z(d['c']); sz = float(d['size'])            # grass has no use for this sheet: its four places hold single sprays, for the rim of a crown
+        J[k].update(m6=np.round(hull(aa, 6), 4).tolist(), msize=round(sz, 4), mcover=round(float(aa.mean()), 3))
+        M.append((cc, aa))
+    m_c, m_a = (enc(grid([q[0] for q in M])).clip(0, 1) * 255 + .5).astype(np.uint8), (grid([q[1] for q in M]).clip(0, 1) * 255 + .5).astype(np.uint8); save('leafmc.jpg', m_c[..., ::-1], cv2.IMWRITE_JPEG_QUALITY, 88, *full); save('leafma.png', m_a, cv2.IMWRITE_PNG_COMPRESSION, 9); (OUT / '.new_leaf.json').write_text(json.dumps(J, separators=(',', ':'))); (OUT / '.new_leaf.json').rename(OUT / 'leaf.json')
+    f = m_a[..., None] / 255.; b = m_c * f + np.array([196, 204, 212]) * (1 - f); pathlib.Path('/tmp/plants').mkdir(exist_ok=True); cv2.imwrite('/tmp/plants/leafm.jpg', b[..., ::-1].astype(np.uint8), [1, 90])
     f = a[..., None] / 255.; b = c * f + np.array([196, 204, 212]) * (1 - f); pathlib.Path('/tmp/plants').mkdir(exist_ok=True); cv2.imwrite('/tmp/plants/leaf.jpg', cv2.resize(b[..., ::-1].astype(np.uint8), (1280, 1920), interpolation=cv2.INTER_AREA), [1, 90]); print({p.name: p.stat().st_size // 1024 for p in OUT.glob('leaf*')})
-if __name__ == '__main__': OUT = pathlib.Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True); O_ = [int(a) for a in sys.argv[2:]]; cells(O_); more(O_); sheet(OUT)
+if __name__ == '__main__': OUT = pathlib.Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True); O_ = [int(a) for a in sys.argv[2:]]; clusters(O_) if O_ == [-1] else (cells(O_), more(O_), clusters(O_)); sheet(OUT)

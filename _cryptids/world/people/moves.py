@@ -127,7 +127,7 @@ def curl(D, s, a, spread=0.):
 def hands():
     """finger poses, each finger bone seen from its parent. The reference pose spreads the fingers like a fan; here they lie side by side, bend more toward the little finger, and the thumb rests beside the index finger.
     bends: knuckle, middle joint, last joint in degrees; fan: sideways, toward the thumb is plus; thumb: where its three bones point, along the palm, toward the thumb's side, out of the palm"""
-    K = dict(relax=dict(index=(20, 27, 15, 1.), middle=(27, 33, 19, 0.), ring=(32, 38, 22, -.5), pinky=(35, 40, 22, -2.), thumb=((.80, .47, .37), (.94, .17, .30), (.97, .02, .24))),
+    K = dict(relax=dict(index=(25, 34, 20, .6), middle=(32, 40, 24, 0.), ring=(37, 45, 27, -.2), pinky=(41, 47, 28, -1.), thumb=((.80, .47, .37), (.94, .17, .30), (.97, .02, .24))),
              open=dict(index=(4, 12, 7, 4.), middle=(9, 15, 9, 0.), ring=(14, 20, 11, -3.), pinky=(17, 24, 13, -7.), thumb=((.74, .60, .30), (.86, .46, .22), (.90, .41, .14))),
              fist=dict(index=(46, 66, 34, 0.), middle=(52, 72, 38, 0.), ring=(56, 74, 40, 0.), pinky=(58, 72, 38, -1.), thumb=((.80, .40, .45), (.88, .05, .47), (.80, -.32, .51))),
              spread=dict(index=(-4, 18, 12, 9.), middle=(2, 20, 13, 1.), ring=(5, 22, 14, -7.), pinky=(6, 24, 14, -15.), thumb=((.66, .70, .26), (.74, .64, .20), (.80, .58, .14))))
@@ -206,13 +206,18 @@ def make():
     for g in ('walk', 'walk2', 'walk3', 'walk4', 'jog', 'jog2', 'run'): level(M[g]['D'], -4)
     D, r, e = still('113_21', .5, 11.3, 7, 10.5); add('stand', calm(D, .22), r, e, 'loop')
     D3, r3 = mirror(M['stand']['D'], M['stand']['root']); add('stand3', np.concatenate([D3[90:], D3[1:91]]), np.concatenate([r3[90:], r3[1:91]]), M['stand']['end'], 'loop')
-    D, r, e = still('111_28', 2.55, 8.4, 4.7, 5.4, blend=8); add('stand2', calm(D, .5), r, e, 'loop')
+    D, r, e = still('111_28', 2.55, 8.4, 4.7, 5.4, blend=8); calm(D, .5); S0 = M['stand']['D'][:1]
+    for s in 'lr':   # the one in the recording holds the hands at the hips; on another body they would float there, so the arms hang
+        for b in ('clavicle_', 'shoulder_', 'upperarm_', 'lowerarm_', 'forearm_', 'hand_'): u = ix['spine_03']; a, z = mul(inv(D[:, u]), D[:, ix[b + s]]), mul(inv(S0[:, u]), S0[:, ix[b + s]]); a = a * np.sign((a * z).sum(1, keepdims=True)); D[:, ix[b + s]] = mul(D[:, u], slerp(np.broadcast_to(z, a.shape), a, .10))
+        for i in under('hand_' + s)[1:]: D[:, i] = D[:, ix['hand_' + s]]
+        curl(D, s, 20); twist(D, s)
+    add('stand2', D, r, e, 'loop')
     D, r, e = still('113_21', .5, 11.3, 7, 10.5); calm(D, .15); n = len(D); t = np.arange(n) / (n - 1); K = [0, .05, .20, .27, .33, .47, .55, .63, .78, .88, 1]; yw = np.interp(t, K, [0, 40, 46, 16, -34, -58, -52, -8, 14, 0, 0]); ease = lambda y: np.convolve(np.r_[np.repeat(y[:1], 9), y, np.repeat(y[-1:], 9)], np.hanning(21)[1:-1] / np.hanning(21).sum(), 'valid'); yw = ease(yw); up = ease(np.interp(t, K, [0, -3, 5, -6, 1, -9, 4, -3, -10, 0, 0]))
     for b, k in (('spine_02', .12), ('spine_03', .14), ('neck_01', .30), ('head', .44)): bend(D, b, Y, yw * k)
     bend(D, 'head', X, up); add('look', D, r, e, 'loop')
     D, r, e = still('19_08', 1.5, 16.5, 9, 14); calm(D, .6); S0 = M['stand']['D'][:1]
     for s in 'lr':   # the man in the recording waves his arms wide; most people do less
-        for b in ('clavicle_', 'shoulder_', 'upperarm_', 'lowerarm_', 'forearm_', 'hand_'): u = ix['spine_03']; a, z = mul(inv(D[:, u]), D[:, ix[b + s]]), mul(inv(S0[:, u]), S0[:, ix[b + s]]); a = a * np.sign((a * z).sum(1, keepdims=True)); D[:, ix[b + s] ] = mul(D[:, u], slerp(np.broadcast_to(z, a.shape), a, .66 if b != 'hand_' else .72))
+        for b in ('clavicle_', 'shoulder_', 'upperarm_', 'lowerarm_', 'forearm_', 'hand_'): u = ix['spine_03']; a, z = mul(inv(D[:, u]), D[:, ix[b + s]]), mul(inv(S0[:, u]), S0[:, ix[b + s]]); a = a * np.sign((a * z).sum(1, keepdims=True)); D[:, ix[b + s] ] = mul(D[:, u], slerp(np.broadcast_to(z, a.shape), a, .29 if b != 'hand_' else .26))
         for i in under('hand_' + s)[1:]: D[:, i] = D[:, ix['hand_' + s]]
         curl(D, s, 20); twist(D, s)
     add('talk', D, r, e, 'loop')

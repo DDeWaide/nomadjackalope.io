@@ -8,8 +8,8 @@ def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2
 class Person: pass
 class Part:
     def __init__(s, name, x, uv, pid, f, w, **k):
-        s.name, s.x, s.uv, s.pid, s.f, s.w = name, x, uv, pid, f, w; n = len(x); s.blink = np.zeros((n, 3)); s.fear = np.zeros((n, 3)); s.imp = np.ones(n); s.wet = np.zeros(n); s.thick = np.full(n, .1); s.__dict__.update(k)
-    KEYS = ('x', 'uv', 'pid', 'w', 'blink', 'fear', 'imp', 'wet', 'thick')
+        s.name, s.x, s.uv, s.pid, s.f, s.w = name, x, uv, pid, f, w; n = len(x); s.blink = np.zeros((n, 3)); s.fear = np.zeros((n, 3)); s.smile = np.zeros((n, 3)); s.org = np.array(x); s.imp = np.ones(n); s.wet = np.zeros(n); s.thick = np.full(n, .1); s.__dict__.update(k)
+    KEYS = ('x', 'uv', 'pid', 'w', 'blink', 'fear', 'smile', 'org', 'imp', 'wet', 'thick')
     def take(s, keep):
         """only these triangles; points nobody uses go"""
         s.f = s.f[keep]; u, q = np.unique(s.f, return_inverse=True); s.f = q.reshape(-1, 3)
@@ -115,9 +115,9 @@ def twist(w, x, J):
     return W
 
 def cloth(g, S, name, **k):
-    """a garment of the library on this person. S: the person (V = shape, Vb = eyes shut, Vf = fright, M = to meters, J = joints)"""
-    X = [S.M(mh.fit(g, v)) for v in (S.V, S.Vb, S.Vf)]; f, ft = g['f'][:, :, 0], g['f'][:, :, 1]; ok = f.max(1) < len(X[0]); a, b, F = join(X[0], f[ok], g['uv'], ft[ok]); w = (mh.BW[g['I']] * np.maximum(g['W'], 0)[:, :, None]).sum(1); w /= np.maximum(w.sum(1, keepdims=True), 1e-6)
-    p = Part(name, X[0][a], g['uv'][b], np.unique(a, return_inverse=True)[1], F, twist(w[a], X[0][a], S.J), **k); p.blink = (X[1] - X[0])[a]; p.fear = (X[2] - X[0])[a]; return p
+    """a garment of the library on this person. S: the person (V = shape, Vb = eyes shut, Vf = fright, Vs = a smile, M = to meters, J = joints)"""
+    X = [S.M(mh.fit(g, v)) for v in (S.V, S.Vb, S.Vf, S.Vs)]; f, ft = g['f'][:, :, 0], g['f'][:, :, 1]; ok = f.max(1) < len(X[0]); a, b, F = join(X[0], f[ok], g['uv'], ft[ok]); w = (mh.BW[g['I']] * np.maximum(g['W'], 0)[:, :, None]).sum(1); w /= np.maximum(w.sum(1, keepdims=True), 1e-6)
+    p = Part(name, X[0][a], g['uv'][b], np.unique(a, return_inverse=True)[1], F, twist(w[a], X[0][a], S.J), **k); p.blink = (X[1] - X[0])[a]; p.fear = (X[2] - X[0])[a]; p.smile = (X[3] - X[0])[a]; return p
 
 def near(S, x, k=6):
     """bones for things of our own: taken from the skin next to them"""

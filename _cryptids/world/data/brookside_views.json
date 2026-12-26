@@ -205,19 +205,20 @@
   },
   {
    "photo": "469967214235058",
-   "east": -31.44,
-   "north": -137.77,
-   "up": 8.11,
-   "height": 1.17,
-   "heading": 157.48,
-   "pitch": 20.84,
-   "roll": -1.88,
+   "east": -32.1,
+   "north": -143.13,
+   "up": 8.53,
+   "height": 1.35,
+   "heading": 156.68,
+   "pitch": 20.72,
+   "roll": -2.79,
    "fov": 89.3,
    "name": "A41",
    "shows": "at the junction: stop sign, brick bands on the road, the red brick school with its arched door across Janesville Road",
    "fit": {
-    "marks_px": 3.8,
-    "marks": 14
+    "marks_px": 1.1,
+    "marks": 25,
+    "note": "fitted to the six edges of the brick bands, whose place comes from the photo from above"
    }
   },
   {
@@ -524,12 +525,12 @@
   {
    "name": "A41",
    "photo": "469967214235058",
-   "east": -31.44,
-   "north": -137.77,
-   "up": 8.11,
-   "heading": 157.48,
-   "pitch": 20.84,
-   "roll": -1.88
+   "east": -32.1,
+   "north": -143.13,
+   "up": 8.53,
+   "heading": 156.68,
+   "pitch": 20.72,
+   "roll": -2.79
   },
   {
    "name": "B0",

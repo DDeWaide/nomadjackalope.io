@@ -83,6 +83,7 @@ def surfaces():
     a, m = pic('a.jpg'), one(pic('m.jpg')); s = a.shape[0] // 4
     for c, q in zip(cells(a, 4, 4), cells(m, 4, 4)): p = max(2, q.shape[0] // 16); q = cv2.resize(np.pad(q, p, 'wrap'), None, fx=s / q.shape[0], fy=s / q.shape[0], interpolation=cv2.INTER_CUBIC); p = p * s // (m.shape[0] // 4); q = q[p:p + s, p:p + s]; q = np.where(q > 251, 255, np.where(q < 4, 0, q)); yield color(c, q)
 def leaf(): cx, cy = place('cells'); yield cutout(pic('leafc.jpg'), one(pic('leafa.png')), cx, cy, 6)
+def leafm(): cx, cy = place('cells'); yield cutout(pic('leafmc.jpg'), one(pic('leafma.png')), cx, cy, 6)
 def leafn(): n = pic('leafn.jpg'); yield bumps(n, cv2.resize(one(pic('leafa.png')), n.shape[1::-1], interpolation=cv2.INTER_AREA), 5)
 def far(): cx, cy = place('sheet'); yield cutout(pic('plantfarc.jpg'), one(pic('plantfara.png')), cx, cy, 5)
 def thick(): t = pic('plantfart.jpg'); yield numbers(np.dstack([t[..., :3], one(pic('plantfard.jpg'))]), 5)
@@ -99,6 +100,7 @@ JOBS = {
     'a': job(['a.jpg', 'm.jpg'], surfaces, 6, light=1, layers=16, squeeze=10),
     'n': job(['n.jpg'], lambda: (bumps(c, rough=True) for c in cells(pic('n.jpg'), 4, 4)), 4, layers=16, see='xyb'),
     'leafc': job(['leafc.jpg', 'leafa.png'], leaf, 4, light=1, squeeze=20, alpha=2, place='cells'),
+    'leafmc': job(['leafmc.jpg', 'leafma.png'], leafm, 4, light=1, squeeze=20, alpha=2, place='cells', low=0),
     'leafn': job(['leafn.jpg', 'leafa.png'], leafn, 5, weight=(1, 1, 0, 1), see='xy'),
     'plantfarc': job(['plantfarc.jpg', 'plantfara.png'], far, 5, light=1, squeeze=10, place='sheet'),
     'plantfart': job(['plantfart.jpg', 'plantfard.jpg'], thick, 5, low=0),

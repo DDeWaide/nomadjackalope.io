@@ -1,7 +1,7 @@
 """Cars for the street, made from numbers.   python3 things.py OUTDIR [car ...]
 A car is a smooth solid (side, hood, roof, nose and tail surfaces melted together), cut along lines drawn in the side, front, rear and top view (doors, windows, lamps, wheel arches), made coarse in three levels without losing those lines, fitted with wheels, lamps, mirrors and seats, and shaded by rays (how much sky each corner sees).
-Out: things.bin, things.json. A corner is 12 bytes: place 3 x int16 (/8192 m), normal 3 x int8, openness uint8, skin uint8, 0. The designs are made up; no real model is copied.   Shapes and numbers of each car: things_cars.py. Fast parts in C: things_fast.c"""
-import sys, json, pathlib, subprocess, ctypes, time, tempfile, numpy as np
+Out: things.bin, things.json, things.png. A corner is 12 bytes: place 3 x int16 (/8192 m), normal 3 x int8, openness uint8, skin uint8, 1 if it lies on the smooth solid (then things.png knows the direction of the surface there better than the corners do). The designs are made up; no real model is copied.   Shapes and numbers of each car: things_cars.py. Fast parts in C: things_fast.c"""
+import sys, json, hashlib, pathlib, subprocess, ctypes, time, tempfile, numpy as np
 from scipy.interpolate import CubicSpline, PchipInterpolator
 from skimage.measure import marching_cubes
 from shapely.geometry import Polygon
@@ -102,10 +102,10 @@ def curve(P, n=8):
     P = np.array(P, float); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; f = CubicSpline(t, P, bc_type='natural') if len(P) > 2 else (lambda x: P[0] + (P[1] - P[0]) * (np.asarray(x) / t[-1])[:, None]); return f(np.linspace(0, t[-1], n * (len(P) - 1) + 1))
 R2 = 2 ** .5
 VIEW = {'S': (lambda p: (p[:, 2], p[:, 1]), lambda p, n: (np.abs(n[:, 0]) > .30) & (p[:, 0] > .3)), 'F': (lambda p: (p[:, 0], p[:, 1]), lambda p, n: (n[:, 2] > .15) & (p[:, 2] > 0)), 'R': (lambda p: (p[:, 0], p[:, 1]), lambda p, n: (n[:, 2] < -.05) & (p[:, 2] < 0)), 'T': (lambda p: (p[:, 0], p[:, 2]), lambda p, n: n[:, 1] > .2),
-        'A': (lambda p: ((p[:, 0] - p[:, 2]) / R2, p[:, 1]), lambda p, n: (n[:, 2] + n[:, 0] > .02) & (p[:, 2] > 0)), 'B': (lambda p: ((p[:, 0] + p[:, 2]) / R2, p[:, 1]), lambda p, n: (n[:, 0] - n[:, 2] > .02) & (p[:, 2] < 0)), 'X': (lambda p: (p[:, 2], p[:, 1]), lambda p, n: p[:, 0] > .52)}
+        'A': (lambda p: ((p[:, 0] - p[:, 2]) / R2, p[:, 1]), lambda p, n: (n[:, 2] + n[:, 0] > .02) & (p[:, 2] > 0)), 'B': (lambda p: ((p[:, 0] + p[:, 2]) / R2, p[:, 1]), lambda p, n: (n[:, 0] - n[:, 2] > .02) & (p[:, 2] < 0)), 'X': (lambda p: (p[:, 2], p[:, 1]), lambda p, n: p[:, 0] > .52), 'E': (lambda p: (p[:, 2], p[:, 1]), lambda p, n: np.ones(len(p), bool))}
 # ---------- skins: color as seen, layer, kind, a, b, c (see 05_build.js). kind 4: b = how much of the glass one looks through ----------
-SKIN = dict(paint=(255, 255, 255, 5, 3, 12, 70, 255), gloss=(9, 9, 10, 5, 3, 22, 0, 0), seal=(13, 13, 14, 5, 0, 0, 0, 0), plastic=(30, 30, 31, 5, 0, 0, 0, 0), gap=(52, 52, 52, 5, 3, 90, 1, 255), under=(17, 17, 17, 5, 0, 0, 0, 0), well=(12, 12, 12, 5, 0, 0, 0, 0), glass=(9, 12, 11, 5, 4, 0, 125, 0), tint=(5, 6, 6, 5, 4, 0, 60, 0), frit=(5, 5, 6, 5, 4, 0, 0, 0), chrome=(214, 216, 219, 5, 5, 16, 0, 0), satin=(150, 152, 155, 5, 5, 95, 0, 0), alloy=(150, 152, 155, 5, 3, 60, 170, 0), disc=(74, 75, 78, 5, 5, 130, 0, 0), alloyd=(64, 66, 69, 5, 3, 60, 110, 0), steel=(120, 122, 125, 5, 5, 120, 0, 0), rust=(92, 62, 44, 5, 0, 0, 0, 0), tire=(24, 24, 25, 5, 0, 0, 0, 0), tread=(19, 19, 19, 5, 0, 0, 0, 0), groove=(6, 6, 6, 5, 0, 0, 0, 0),
-            lens=(120, 126, 130, 5, 4, 0, 190, 0), bulb=(255, 252, 240, 5, 5, 40, 0, 0), bowl=(205, 208, 212, 5, 5, 45, 0, 0), house=(150, 154, 160, 5, 5, 70, 0, 0), housel=(190, 193, 198, 5, 5, 60, 0, 0), box=(16, 16, 17, 5, 0, 0, 0, 0), back=(46, 47, 49, 5, 0, 0, 0, 0), rimfar=(98, 99, 101, 5, 3, 90, 60, 0), amber=(150, 58, 8, 5, 3, 30, 0, 0), red=(150, 8, 10, 5, 4, 0, 130, 0), redin=(205, 22, 20, 5, 3, 70, 190, 0), redd=(150, 8, 10, 5, 4, 0, 0, 0), white=(214, 216, 216, 5, 3, 40, 0, 0), plate=(172, 177, 182, 5, 3, 110, 0, 0), cloth=(62, 59, 56, 5, 0, 0, 0, 0), tan=(112, 98, 80, 5, 0, 0, 0, 0), dash=(28, 28, 30, 5, 0, 0, 0, 0), mirror=(112, 117, 122, 5, 5, 4, 0, 0), mesh=(8, 8, 9, 5, 0, 0, 0, 0), bed=(20, 20, 21, 5, 0, 0, 0, 0), lampf=(150, 154, 158, 5, 4, 0, 0, 0), far=(14, 17, 18, 5, 4, 0, 0, 0), lampd=(44, 47, 50, 5, 4, 0, 0, 0), wood=(150, 120, 80, 5, 0, 0, 0, 0))
+SKIN = dict(paint=(255, 255, 255, 5, 3, 12, 70, 255), gloss=(9, 9, 10, 5, 3, 22, 0, 0), seal=(13, 13, 14, 5, 0, 0, 0, 0), plastic=(30, 30, 31, 5, 0, 0, 0, 0), gap=(52, 52, 52, 5, 3, 90, 1, 255), under=(17, 17, 17, 5, 0, 1, 0, 0), well=(12, 12, 12, 5, 0, 1, 0, 0), glass=(9, 12, 11, 5, 4, 0, 125, 0), tint=(5, 6, 6, 5, 4, 0, 60, 0), frit=(5, 5, 6, 5, 4, 0, 0, 0), chrome=(214, 216, 219, 5, 5, 64, 0, 0), satin=(150, 152, 155, 5, 5, 95, 0, 0), alloy=(176, 178, 181, 5, 3, 60, 170, 0), disc=(74, 75, 78, 5, 5, 130, 0, 0), alloyd=(64, 66, 69, 5, 3, 60, 110, 0), steel=(120, 122, 125, 5, 5, 120, 0, 0), rust=(92, 62, 44, 5, 0, 0, 0, 0), tire=(41, 40, 39, 5, 0, 1, 0, 0), tread=(37, 36, 35, 5, 0, 1, 0, 0), groove=(14, 14, 14, 5, 0, 1, 0, 0),
+            lens=(120, 126, 130, 5, 4, 0, 190, 0), bulb=(255, 252, 240, 5, 5, 40, 0, 0), bowl=(205, 208, 212, 5, 5, 45, 0, 0), house=(134, 138, 144, 5, 3, 50, 170, 0), housel=(190, 193, 198, 5, 5, 60, 0, 0), box=(16, 16, 17, 5, 0, 1, 0, 0), back=(46, 47, 49, 5, 0, 0, 0, 0), rimfar=(98, 99, 101, 5, 3, 90, 60, 0), amber=(150, 58, 8, 5, 3, 30, 0, 0), red=(168, 10, 12, 5, 4, 0, 92, 0), redin=(150, 14, 14, 5, 3, 70, 120, 0), redd=(150, 9, 11, 5, 4, 0, 0, 0), white=(214, 216, 216, 5, 3, 40, 0, 0), plate=(172, 177, 182, 5, 3, 110, 0, 0), cloth=(62, 59, 56, 5, 0, 0, 0, 0), tan=(112, 98, 80, 5, 0, 0, 0, 0), dash=(28, 28, 30, 5, 0, 0, 0, 0), mirror=(112, 117, 122, 5, 5, 4, 0, 0), mesh=(8, 8, 9, 5, 0, 1, 0, 0), bed=(90, 88, 85, 5, 0, 0, 0, 0), lampf=(150, 154, 158, 5, 4, 0, 0, 0), far=(14, 17, 18, 5, 4, 0, 0, 0), lampd=(44, 47, 50, 5, 4, 0, 0, 0), wood=(150, 120, 80, 5, 0, 0, 0, 0), bedd=(68, 67, 64, 5, 0, 0, 0, 0), bedl=(120, 117, 111, 5, 0, 0, 0, 0), barrel=(70, 72, 76, 5, 3, 70, 120, 0), rear=(150, 152, 156, 5, 3, 50, 120, 0), redr=(86, 5, 7, 5, 4, 0, 0, 0))
 SKIN['paint#'] = SKIN['paint']; NAMES = list(SKIN)
 class Out:
     """what a car is made of: pieces with a part name and a skin"""
@@ -163,7 +163,7 @@ def soft(c, s, b=.02, rot=None, taper=None, flat=True):
 rx = lambda a: np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]); ry = lambda a: np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]); rz = lambda a: np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
 # ---------- a wheel: axis along x, face toward +x, middle at 0 ----------
 def wheel(R, w, rr, style, lv, skin='alloy'):
-    o = Out(); h = w / 2; n = [20, 12, 8][lv]
+    o = Out(); h = w / 2; n = [26, 12, 8][lv]
     if lv == 2: o.add('wheel', 'tire', *spin([(h * .95, rr), (h, R * .97), (-h, R)], n)); v = np.array([[h * .9, 0, 0]] + [[h * .9, np.cos(a) * rr, np.sin(a) * rr] for a in np.arange(n) / n * 2 * np.pi]); o.add('wheel', 'rimfar', v, np.tile([1., 0, 0], (n + 1, 1)), [(0, i + 1, (i + 1) % n + 1) for i in range(n)]); return o
     if lv == 1: o.add('wheel', 'tire', *spin([(h * .84, rr), (h, (rr + R) / 2), (h * .9, R * .985), (-h * .9, R)], n)); o.add('wheel', 'back', *spin([(h * .3, .03), (h * .3, rr * .98)], n))
     else: s = R - rr; o.add('wheel', 'tire', *spin([(h * .82, rr + .003), (h * .97, rr + s * .28), (h * .985, rr + s * .70), (h * .82, R - .002)], n)); o.add('wheel', 'tread', *spin([(h * .82, R - .002), (h * .26, R)], n)); o.add('wheel', 'groove', *spin([(h * .26, R - .002), (h * .16, R - .002)], n)); o.add('wheel', 'tread', *spin([(h * .16, R), (-h * .9, R - .004)], n))
@@ -185,9 +185,10 @@ def wheel(R, w, rr, style, lv, skin='alloy'):
         for j in ((-1, 1) if twin else (0,)):
             L = []
             for rho, wk, dx in rows:
-                c0 = i / NS * 2 * np.pi + j * (.17 if twin else 0) * (.75 + .4 * rho); hw = wd * wk * rr * .5 * (.55 + .45 * rho if not twin else .8); r = rho * rr; e = np.array([np.cos(c0), np.sin(c0)]); t = np.array([-np.sin(c0), np.cos(c0)]); P = lambda s_, x: [x, *(e * r + t * s_)]
+                c0 = i / NS * 2 * np.pi + j * (.17 if twin else 0) * (.75 + .4 * rho); hw = wd * wk * rr * .5 * (.55 + .45 * rho if not twin else .8); r = rho * rr; e = np.array([np.cos(c0), np.sin(c0)]); t = np.array([-np.sin(c0), np.cos(c0)]); t_ = (-t, t); P = lambda s_, x: [x, *(e * r + t * s_)]
                 L.append([P(-hw, f + dx - .032), P(-hw * .95, f + dx - .003), P(0, f + dx + .003), P(hw * .95, f + dx - .003), P(hw, f + dx - .032)] if lv == 0 else [P(-hw, f + dx), P(hw, f + dx)])
-            L = np.array(L); v, m, t = grid(L); o.add('wheel', skin, v, m if m[:, 0].mean() > 0 else -m, t if m[:, 0].mean() > 0 else t[:, ::-1])
+            L = np.array(L)
+            for c, d in ([(1, 4), (0, 2), (3, 5)] if lv == 0 else [(0, 2)]): v, m, t = grid(L[:, c:d]); s_ = m[:, 0].mean() > -1e-9 if c == 1 or lv else (m @ [0, *t_[0 if c == 0 else 1]]).mean() > 0; o.add('wheel', skin if c == 1 or lv else 'alloyd', v, m if s_ else -m, t if s_ else t[:, ::-1])
     return o
 # ---------- a car: cut, made coarse, fitted ----------
 def cutbody(q, lv, M, B):
@@ -231,7 +232,7 @@ def cutbody(q, lv, M, B):
         elif what == 'hole': d = split(dist(*uv(M.v), P), view); w, c = where(view); inn = (d[M.t].sum(1) < 0) & w; inn &= (c[:, 1] > o['y'][0]) & (c[:, 1] < o['y'][1]) if 'y' in o else True; M.t, M.g = M.t[~inn], M.g[~inn]
         elif what == 'edge':   # a line that must stay sharp: only cuts, both sides keep their skin
             if lv < 2: d = split(dist(*uv(M.v), P, False), view); w, c = where(view); e = dist(*uv(c), P, False); up_ = w & (e > 0); [M.g.__setitem__(up_ & (M.g == g), name((L[g][0] + "'", L[g][1]))) for g in np.unique(M.g[up_])]
-        elif what == 'below': yb = P; d = split(M.v[:, 1] - yb(M.v[:, 2]), 'X'); w, c = where('X'); inn = c[:, 1] < yb(c[:, 2]); [M.g.__setitem__(inn & (M.g == g), name((L[g][0], o['skin']))) for g in np.unique(M.g[inn]) if 'only' not in o or L[g][1] in o['only']]
+        elif what == 'below': yb = P; d = split(M.v[:, 1] - yb(M.v[:, 2]), 'E'); w, c = where('E'); inn = c[:, 1] < yb(c[:, 2]); [M.g.__setitem__(inn & (M.g == g), name((L[g][0], o['skin']))) for g in np.unique(M.g[inn]) if 'only' not in o or L[g][1] in o['only']]
     return M, L
 def edges(t):
     """open edges of a set of faces, in the direction of the faces"""
@@ -258,20 +259,35 @@ def car(q, lv, cache={}):
     for zw, nm in ((q['zf'], 'F'), (q['zr'], 'R')):
         for sd, S in ((1, 'L'), (-1, 'R')):
             W = wheel(q['tire'][0], q['tire'][1], q['tire'][2], q['rim'], lv, q.get('rimskin', 'alloy')); a = {'FL': .3, 'FR': 1.1, 'RL': 2.0, 'RR': .7}[nm + S]; st = q.get('steer', .06) * (nm == 'F'); r = ry(st) if sd > 0 else ry(np.pi + st); W.move(lambda v, n: (v @ rx(a).T @ r.T + [sd * q['track'], q['tire'][0], zw], n @ rx(a).T @ r.T)); W.p = [('wheel' + nm + S, *p[1:]) for p in W.p]; O.join(W)
-    q['fit'](q, B, O, lv); return O
+    q['fit'](q, B, O, lv); O.B, O.M, O.lv = B, M0, lv; return O
 def shade(O, floor=True, rays=192):
     """how much of the sky and of the lit ground each corner sees. the ground under the car is dark itself"""
     import embreex.rtcore_scene as rs; from embreex.mesh_construction import TriangleMesh
     V = np.concatenate([p[2] for p in O.p]); N = np.concatenate([p[3] for p in O.p]); S = np.concatenate([[p[1]] * len(p[2]) for p in O.p]); o = 0; T = []
     for p in O.p:
-        if p[1] not in ('lens', 'glass', 'tint', 'red') : T.append(p[4] + o)
+        if p[1] not in ('lens', 'glass', 'tint', 'red') and p[5] is None and not (p[1] == 'plate' or (len(O.p) and O.lv and p[0].startswith('mirror'))): T.append(p[4] + o)
         o += len(p[2])
     T = np.concatenate(T); sc = rs.EmbreeScene(); TriangleMesh(sc, V[T].astype(np.float32)); g = np.random.default_rng(1); i = np.arange(rays) + .5; ph = i * 2.399963; ct = np.sqrt(1 - i / rays); st = np.sqrt(i / rays); H = np.stack([np.cos(ph) * st, np.sin(ph) * st, ct], 1)
     def look(P, M, far=6.):
         a = np.where(np.abs(M[:, :1]) < .9, [[1., 0, 0]], [[0, 1., 0]]); t = unit(np.cross(a, M)); b = np.cross(M, t); w = g.random(len(P)) * 6.283; c, s = np.cos(w)[:, None], np.sin(w)[:, None]; t, b = t * c + b * s, b * c - t * s; dirs = (H[None, :, 0:1] * t[:, None] + H[None, :, 1:2] * b[:, None] + H[None, :, 2:3] * M[:, None]).reshape(-1, 3); org = np.repeat(P + M * .004, rays, 0); d = np.full(len(org), 1e9, np.float32); h = sc.run(org.astype(np.float32), dirs.astype(np.float32), query='DISTANCE'); return org, dirs, np.asarray(h)
     # the ground first: a picture of how open it lies
     ex = np.abs(V).max(0) + .7; gx, gz = np.arange(-ex[0], ex[0] + .01, .08), np.arange(-ex[2], ex[2] + .01, .08); X, Z = np.meshgrid(gx, gz); P = np.stack([X.ravel(), np.full(X.size, .002), Z.ravel()], 1); _, _, h = look(P, np.tile([0, 1., 0], (len(P), 1))); G = np.minimum(1, (h.reshape(-1, rays) > 5).mean(1)).reshape(X.shape); O.ground = (G, ex)
-    org, dirs, h = look(V, N); open_ = (h > 5).astype(float); down = dirs[:, 1] < -.01; tt = np.where(down, -org[:, 1] / np.minimum(dirs[:, 1], -.01), 1e9); hitg = down & (tt < h); q = org + dirs * np.minimum(tt, 50)[:, None]; iz = np.clip(np.round((q[:, 2] + ex[2]) / .08).astype(int), 0, len(gz) - 1); ixx = np.clip(np.round((q[:, 0] + ex[0]) / .08).astype(int), 0, len(gx) - 1); inside = (np.abs(q[:, 0]) < ex[0]) & (np.abs(q[:, 2]) < ex[2]); open_ = np.where(hitg, np.where(inside, G[iz, ixx], 1), open_); ao = open_.reshape(-1, rays).mean(1); ao = ao ** .9; ao = np.where(np.isin(S, ['house', 'housel', 'bowl', 'bulb', 'redin']), np.maximum(ao, .8), ao); O.ao = ao; return O
+    org, dirs, h = look(V, N); open_ = (h > 5).astype(float); down = dirs[:, 1] < -.01; tt = np.where(down, -org[:, 1] / np.minimum(dirs[:, 1], -.01), 1e9); hitg = down & (tt < h); q = org + dirs * np.minimum(tt, 50)[:, None]; iz = np.clip(np.round((q[:, 2] + ex[2]) / .08).astype(int), 0, len(gz) - 1); ixx = np.clip(np.round((q[:, 0] + ex[0]) / .08).astype(int), 0, len(gx) - 1); inside = (np.abs(q[:, 0]) < ex[0]) & (np.abs(q[:, 2]) < ex[2]); open_ = np.where(hitg, np.where(inside, G[iz, ixx], 1), open_); ao = open_.reshape(-1, rays).mean(1); ao = ao ** .9; ao = np.where(np.isin(S, ['house', 'housel', 'bowl', 'bulb', 'redin']), np.maximum(ao, .8), ao); ao = np.where(S == 'paint#', np.maximum(ao, .74), ao); ao = np.where(np.isin(S, ['bed', 'bedd', 'bedl', 'rear', 'barrel']), np.maximum(ao, .5), ao); O.ao = ao; return O
+MAP = dict(w=416, h=176, sw=352, sh=112, eh=88, z=3.04, y=2.0, x=1.08)   # one car in things.png: its side (above, sw x sh), the top (below it, sw wide), at the right front and rear (each eh high); z meters from the middle, y high, x to the side
+def maps(q, B, M, ss=3):
+    """which way the smooth solid faces, looked up from the side, from above, from the front and from behind: so that what the paint mirrors runs calmly over the panels and does not follow the triangles. Two numbers a point (their roots, finer near 0) and how open it lies: dark along the gaps between the panels"""
+    import embreex.rtcore_scene as rs; from embreex.mesh_construction import TriangleMesh; from scipy.ndimage import distance_transform_edt
+    m = MAP; V = np.concatenate([M.v, M.v * [-1, 1, 1]]); T = np.concatenate([M.t, M.t[:, ::-1] + len(M.v)]); sc = rs.EmbreeScene(); TriangleMesh(sc, V[T].astype(np.float32)); O = np.zeros((m['h'], m['w'], 3), np.uint8); at = lambda n: (np.arange(n * ss) + .5) / (n * ss)
+    def view(w, h, org, d, two):
+        a, b = np.meshgrid(at(w), at(h)); P = org(a.ravel(), b.ravel()).astype(float); t = np.asarray(sc.run(P.astype(np.float32), np.tile(np.array(d, np.float32), (len(P), 1)), query='DISTANCE')); ok = t < 50; Q = P[ok] + np.array(d) * t[ok][:, None]; Q[:, 0] = np.maximum(Q[:, 0], 1e-4); Q = B.snap(Q, 2); N = B.normals(np.where(Q[:, :1] < 1e-3, Q + [1e-3, 0, 0], Q)); dark = np.zeros(len(Q))
+        for v, L, closed, o in q.get('lines', []):
+            if o.get('skin', 'gap') not in ('gap', 'seal'): continue
+            y, z = o.get('y', (0, 9)), o.get('z', (-9, 9)); on = VIEW[v][1](Q, N) & (Q[:, 1] > y[0]) & (Q[:, 1] < y[1]) & (Q[:, 2] > z[0]) & (Q[:, 2] < z[1]); e = np.abs(dist(*VIEW[v][0](Q), L, closed)) / np.clip(np.abs(N @ np.array(SEEN[v])), .3, 1); dark = np.maximum(dark, on * (.42 * np.exp(-(e / .006) ** 2) + .12 * np.exp(-(e / .028) ** 2)) * (.5 if o.get('skin') == 'seal' else 1))
+        F = np.zeros((h * ss * w * ss, 4)); F[ok, :3] = N; F[ok, 3] = 1 - dark; k = ok.reshape(h * ss, w * ss); i = distance_transform_edt(~k, return_distances=False, return_indices=True); F = F.reshape(h * ss, w * ss, 4)[i[0], i[1]].reshape(h, ss, w, ss, 4).mean((1, 3)); n = unit(F[..., :3])[..., two]; e = np.sign(n) * np.sqrt(np.abs(n)); return np.dstack([np.round(e * 127) + 128, np.round(F[..., 3:] * 255)]).astype(np.uint8)
+    c = lambda x, y, z: np.stack([np.broadcast_to(k, x.shape if np.ndim(x) else y.shape) for k in (x, y, z)], 1); X, Y, Z = m['x'], m['y'], m['z']
+    O[:m['sh'], :m['sw']] = view(m['sw'], m['sh'], lambda a, b: np.stack([a * 0 + 1.6, b * Y, (a * 2 - 1) * Z], 1), (-1, 0, 0), [1, 2]); O[m['sh']:, :m['sw']] = view(m['sw'], m['h'] - m['sh'], lambda a, b: np.stack([b * X, a * 0 + 2.6, (a * 2 - 1) * Z], 1), (0, -1, 0), [0, 2])
+    for k, sg in ((0, 1), (1, -1)): O[k * m['eh']:(k + 1) * m['eh'], m['sw']:] = view(m['w'] - m['sw'], m['eh'], lambda a, b: np.stack([a * X, b * Y, a * 0 + sg * 3.6], 1), (0, 0, -sg), [0, 1])
+    return O
 def pack(O):
     """equal corners once, faces sorted by part"""
     names = sorted({p[0] for p in O.p}); V, N, A, S, T, P = [], [], [], [], [], []; at = 0; vv = np.cumsum([0] + [len(p[2]) for p in O.p]); parts = {}
@@ -281,24 +297,25 @@ def pack(O):
             if p[0] != nm: continue
             V.append(p[2]); N.append(p[3]); A.append(O.ao[vv[i]:vv[i + 1]]); S.append(np.full(len(p[2]), NAMES.index(p[1]))); T.append(p[4] + at); at += len(p[2])
         parts[nm] = [st * 3, (sum(len(t) for t in T) - st) * 3]
-    V, N, A, S, T = [np.concatenate(x) for x in (V, N, A, S, T)]; d = np.zeros(len(V), np.dtype([('p', '<i2', 3), ('n', 'i1', 3), ('a', 'u1'), ('s', 'u1'), ('z', 'u1')])); d['p'] = np.round(np.clip(V, -3.99, 3.99) * 8192); d['n'] = np.round(N * 127); d['a'] = np.round(np.clip(A, 0, 1) * 255); d['s'] = S
+    V, N, A, S, T = [np.concatenate(x) for x in (V, N, A, S, T)]; d = np.zeros(len(V), np.dtype([('p', '<i2', 3), ('n', 'i1', 3), ('a', 'u1'), ('s', 'u1'), ('z', 'u1')])); d['p'] = np.round(np.clip(V, -3.99, 3.99) * 8192); d['n'] = np.round(N * 127); d['a'] = np.round(np.clip(A, 0, 1) * 255); d['s'] = S; H = V * np.where(V[:, :1] < 0, [[-1, 1, 1]], [[1, 1, 1]]); d['z'] = (np.abs(O.B.f(*H.T)) < .0016) & ((O.B.normals(H) * np.where(V[:, :1] < 0, [[-1, 1, 1]], [[1, 1, 1]]) * N).sum(1) > .985) & (N[:, 1] > -.6)
     pid = np.zeros(len(V), int); k = 0
     # the shade of near equal corners is evened out, then they become one
-    key = np.stack([d['p'][:, 0], d['p'][:, 1], d['p'][:, 2], d['n'][:, 0], d['n'][:, 1], d['n'][:, 2], d['s']], 1).astype(int); u, i, r = np.unique(key, axis=0, return_index=True, return_inverse=True); r = r.ravel(); a = np.bincount(r, A) / np.bincount(r); D_ = d[i]; D_['a'] = np.round(np.clip(a, 0, 1) * 255); T = r[T]; used, inv = np.unique(T, return_inverse=True); D_ = D_[used]; T = inv.reshape(-1, 3); order = np.full(len(D_), -1); c = 0
+    key = np.stack([d['p'][:, 0], d['p'][:, 1], d['p'][:, 2], d['n'][:, 0], d['n'][:, 1], d['n'][:, 2], d['s'], d['z']], 1).astype(int); u, i, r = np.unique(key, axis=0, return_index=True, return_inverse=True); r = r.ravel(); a = np.bincount(r, A) / np.bincount(r); D_ = d[i]; D_['a'] = np.round(np.clip(a, 0, 1) * 255); T = r[T]; used, inv = np.unique(T, return_inverse=True); D_ = D_[used]; T = inv.reshape(-1, 3); order = np.full(len(D_), -1); c = 0
     fl = T.ravel(); _, fi = np.unique(fl, return_index=True); order[fl[np.sort(fi)]] = np.arange(len(D_)); E = np.empty_like(D_); E[order] = D_; return E.tobytes(), order[T].astype('<u2').tobytes(), len(E), len(T), parts
 # ---------- all of it ----------
 def main():
-    out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); import things_cars; want = sys.argv[2:] or list(things_cars.CARS); old = json.loads((out / 'things.json').read_text()) if (out / 'things.json').exists() and sys.argv[2:] else dict(cars={}); blob = (out / 'things.bin').read_bytes() if old['cars'] else b''; data = {}
+    out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); import things_cars; want = sys.argv[2:] or list(things_cars.CARS); old = json.loads((out / 'things.json').read_text()) if (out / 'things.json').exists() and sys.argv[2:] else dict(cars={}); blob = (out / 'things.bin').read_bytes() if old['cars'] else b''; data = {}; import cv2; names = list(things_cars.CARS); sheet = np.zeros((MAP['h'] * len(names), MAP['w'], 3), np.uint8)
+    if old['cars'] and (out / 'things.png').exists(): was = cv2.imread(str(out / 'things.png')); sheet = was[..., ::-1].copy() if was is not None and was.shape == sheet.shape else sheet
     for k, c in old['cars'].items(): data[k] = (c, [(blob[l['v'][0]:l['v'][0] + l['v'][1] * 12], blob[l['i'][0]:l['i'][0] + l['i'][1] * 2]) for l in c['levels']], blob[c['ground'][0]:c['ground'][0] + c['ground'][1] * c['ground'][2]])
     for k in want:
         t0 = time.time(); q = things_cars.CARS[k](); lev, raw = [], []
         for lv in range(3):
             O = shade(car(q, lv), rays=[160, 128, 96][lv]); v, i, nv, nt, parts = pack(O); lev.append(dict(v=[0, nv], i=[0, nt * 3], parts=parts)); raw.append((v, i)); lv == 0 and data.__setitem__(k, [dict(size=[round(2 * float(np.abs(O.p[0][2][:, 0]).max()), 3)] + [round(float(x), 3) for x in (max(p[2][:, 1].max() for p in O.p), max(p[2][:, 2].max() for p in O.p) - min(p[2][:, 2].min() for p in O.p))], ground=[0, *O.ground[0].shape, *[round(float(x), 3) for x in O.ground[1]]]), None, np.round(np.clip(O.ground[0], 0, 1) * 255).astype(np.uint8).tobytes()])
-        data[k][0]['levels'] = lev; data[k][1] = raw; print(k, 'triangles', [l['i'][1] // 3 for l in lev], 'corners', [l['v'][1] for l in lev], f'{time.time() - t0:.1f} s', flush=True)
+        n = names.index(k); sheet[n * MAP['h']:(n + 1) * MAP['h']] = maps(q, O.B, O.M); data[k][0]['levels'] = lev; data[k][0]['map'] = n; data[k][1] = raw; print(k, 'triangles', [l['i'][1] // 3 for l in lev], 'corners', [l['v'][1] for l in lev], f'{time.time() - t0:.1f} s', flush=True)
     b = bytearray(); J = dict(skins=[list(SKIN[k]) for k in NAMES], names=NAMES, cars={})
     for k in [c for c in things_cars.CARS if c in data]:
         c, raw, g = data[k]
         for l, (v, i) in zip(c['levels'], raw): l['v'][0] = len(b); b += v; l['i'][0] = len(b); b += i; b += bytes(-len(b) % 4)
         c['ground'][0] = len(b); b += g; b += bytes(-len(b) % 4); J['cars'][k] = c
-    J['bytes'] = len(b); (out / 'things.bin.new').write_bytes(b); (out / 'things.json.new').write_text(json.dumps(J, separators=(',', ':'))); (out / 'things.bin.new').replace(out / 'things.bin'); (out / 'things.json.new').replace(out / 'things.json'); print('things.bin', len(b) // 1024, 'KB, things.json', (out / 'things.json').stat().st_size // 1024, 'KB')
+    J['map'] = MAP; J['bytes'] = len(b); png = cv2.imencode('.png', sheet[..., ::-1], [cv2.IMWRITE_PNG_COMPRESSION, 9])[1].tobytes(); (out / 'things.png').write_bytes(png); J['png'] = hashlib.sha1(png).hexdigest()[:8]; (out / 'things.bin.new').write_bytes(b); (out / 'things.json.new').write_text(json.dumps(J, separators=(',', ':'))); (out / 'things.bin.new').replace(out / 'things.bin'); (out / 'things.json.new').replace(out / 'things.json'); print('things.bin', len(b) // 1024, 'KB, things.json', (out / 'things.json').stat().st_size // 1024, 'KB, things.png', (out / 'things.png').stat().st_size // 1024, 'KB')
 if __name__ == '__main__': main()

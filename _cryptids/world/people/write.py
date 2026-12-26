@@ -35,7 +35,7 @@ def cachewise(F, n, size=20):
                 i += 1
         f = best
     return F[out]
-def pack(SS, pics):
+def pack(SS, pics, SIDE=4096):
     blob = bytearray(); J = dict(pics=pics, bones=B, parents=[], groups=[g[0] for g in GROUP], box=BOX, mid=[0, 1.05, 0], people=[])
     import mh
     par = {b: (mh.RIG[b]['parent'] if mh.RIG[b]['parent'] in mh.BONES else None) for b in mh.BONES}
@@ -47,14 +47,14 @@ def pack(SS, pics):
         while len(blob) % 4: blob.append(0)
         o = len(blob); blob.extend(np.ascontiguousarray(a, t).tobytes()); return [o, int(np.size(a))]
     for S in SS:
-        X = {k: [] for k in ('p', 'n', 't', 'u', 'j', 'w', 'm', 'f', 'b')}; L = [[], [], []]; o = 0; lev = []
+        X = {k: [] for k in ('p', 'n', 't', 'u', 'j', 'w', 'm', 'f', 'b', 's')}; L = [[], [], []]; o = 0; lev = []
         for p in S.P:
             use = np.full(len(p.x), 3); [np.minimum.at(use, p.lod[i].ravel(), i) for i in (0, 1, 2)] if False else None
             for i in (0, 1, 2): use[p.lod[i].ravel()] = np.where(use[p.lod[i].ravel()] == 3, i, use[p.lod[i].ravel()]) if i == 0 else i
             k = np.nonzero(use < 3)[0]; at = np.full(len(p.x), -1); at[k] = np.arange(len(k)) + o; o += len(k)
             for i in (0, 1, 2): L[i].append(at[p.lod[i]])
             w = p.w[k]; j = np.argsort(-w, 1)[:, :4]; v = np.take_along_axis(w, j, 1); v /= v.sum(1, keepdims=True); q = np.floor(v * 255).astype(int); q[:, 0] += 255 - q.sum(1); gw = np.zeros((len(k), len(GROUP))); [np.add.at(gw, (np.arange(len(k)), gid[j[:, a]]), v[:, a]) for a in range(4)]
-            X['p'].append((p.x[k] - J['mid']) / BOX); X['n'].append(p.n[k]); X['t'].append(np.c_[p.tan[k], p.tw[k]]); X['u'].append(p.at[k] / 4096); X['j'].append(j); X['w'].append(q); X['m'].append(np.c_[np.full(len(k), p.cls), gw.argmax(1), np.clip(p.wet[k] * 255, 0, 255), np.clip(p.thick[k] * 255, 0, 255)]); X['f'].append(p.fear[k]); X['b'].append(p.blink[k]); lev.append(use[k])
+            X['p'].append((p.x[k] - J['mid']) / BOX); X['n'].append(p.n[k]); X['t'].append(np.c_[p.tan[k], p.tw[k]]); X['u'].append(p.at[k] / SIDE); X['j'].append(j); X['w'].append(q); X['m'].append(np.c_[np.full(len(k), p.cls), gw.argmax(1), np.clip(p.wet[k] * 255, 0, 255), np.clip(p.thick[k] * 255, 0, 255)]); X['f'].append(p.fear[k]); X['b'].append(p.blink[k]); X['s'].append(p.smile[k]); lev.append(use[k])
         X = {k: np.concatenate(v) for k, v in X.items()}; lev = np.concatenate(lev); F = [np.concatenate(l) for l in L]; ordr = np.argsort(-lev, kind='stable'); inv = np.empty(len(ordr), int); inv[ordr] = np.arange(len(ordr)); # what has holes (hair, lashes) comes last, so that near by it can be drawn on its own
         F = [inv[f] for f in F]; cl = X['m'][ordr][:, 0]; hole = [np.isin(cl[f[:, 0]], (4, 6)) for f in F]; F = [np.concatenate([cachewise(f[~h], len(ordr)), cachewise(f[h], len(ordr)) if h.any() else f[:0]]) for f, h in zip(F, hole)]
         # points in the order in which the triangles ask for them, inside their level
@@ -64,17 +64,19 @@ def pack(SS, pics):
                 if seen[v] < 0: seen[v] = c; c += 1
         F = [seen[f] for f in F]; o2 = np.empty(len(ordr), int); o2[seen] = ordr; X = {k: v[o2] for k, v in X.items()}; n = len(o2); assert n < 65536; s8 = lambda a: np.clip(np.round(a * 127), -127, 127); mo = .03
         rec = dict(name=S.c['name'], sex=S.c['body']['sex'], years=S.c['body']['years'], n=n, height=round(float(S.height), 3), eye=round(float((S.eye[0][1] + S.eye[1][1]) / 2), 3), joints=[[round(float(v), 4) for v in q] for q in S.J], tails=[[round(float(v), 4) for v in q] for q in S.T], tris=[len(f) for f in F])
-        rec['p'] = put(np.round(X['p'] * 32767), np.int16); rec['n_'] = put(np.c_[s8(X['n']), np.zeros(n)], np.int8); rec['t'] = put(s8(X['t']), np.int8); rec['u'] = put(np.clip(np.round(X['u'] * 65535), 0, 65535), np.uint16); rec['j'] = put(X['j'], np.uint8); rec['w'] = put(X['w'], np.uint8); rec['m'] = put(X['m'], np.uint8); rec['f'] = put(np.c_[s8(X['f'] / mo), np.zeros(n)], np.int8); rec['b'] = put(np.c_[s8(X['b'] / mo), np.zeros(n)], np.int8); rec['i'] = [put(f, np.uint16) for f in F]; rec['cut'] = int(3 * (~hole[0]).sum())
+        rec['p'] = put(np.round(X['p'] * 32767), np.int16); sm = s8(X['s'] / .012); rec['n_'] = put(np.c_[s8(X['n']), sm[:, 0]], np.int8)   # the smile lies in the three fourth numbers that were empty: normal x, fright y, lids z
+        rec['t'] = put(s8(X['t']), np.int8); rec['u'] = put(np.clip(np.round(X['u'] * 65535), 0, 65535), np.uint16); rec['j'] = put(X['j'], np.uint8); rec['w'] = put(X['w'], np.uint8); rec['m'] = put(X['m'], np.uint8); rec['f'] = put(np.c_[s8(X['f'] / mo), sm[:, 1]], np.int8); rec['b'] = put(np.c_[s8(X['b'] / mo), sm[:, 2]], np.int8); rec['i'] = [put(f, np.uint16) for f in F]; rec['lids'] = S.c.get('lids', 1); ey = [p for p in S.P if p.cls == 5][0]; rec['ball'] = round(float(np.minimum(*[np.linalg.norm(ey.x - z, axis=1) for z in S.eye]).max()), 5); rec['cut'] = int(3 * (~hole[0]).sum())
         mv = [np.abs(np.linalg.norm(X['p'][f[:, [0, 1, 2]]] - X['p'][f[:, [1, 2, 0]]], axis=2)).max() * BOX for f in F]; rec['r'] = body_radii(S); rec['out'] = wide(S); J['people'].append(rec)
     m = pathlib.Path('/tmp/people/moves.pkl')
     if m.exists():
         import pickle; M = pickle.load(open(m, 'rb')); J['moves'] = {}
         for k, v in M['moves'].items(): q = dict(v); q['q'] = put(v['q'], np.int16); q['p'] = put(v['p'], np.int16); q['n'] = len(v['p']); J['moves'][k] = q
-        J.update(M['head']); [r.update(a) for r, a in zip(J['people'], M['people'])]
+        J.update(M['head']); from cast import CAST; at = {c['name']: a for c, a in zip(CAST, M['people'])}; [r.update(at[r['name']]) for r in J['people']]
     h = json.dumps(J, separators=(',', ':')).encode(); h += b' ' * (-(len(h) + 8) % 4); return gzip.compress(b'PPL1' + struct.pack('<I', len(h)) + h + bytes(blob), 9, mtime=0)
 def wide(S):
     """by what angle the arms must hang farther out than on a slim body, so that they do not go through the belly"""
-    X = np.concatenate([p.x for p in S.P if p.cls in (0, 1, 2)]); W = np.concatenate([p.w for p in S.P if p.cls in (0, 1, 2)]); arm = W[:, [ix[q + s] for q in ('upperarm_', 'lowerarm_', 'hand_', 'forearm_', 'shoulder_', 'clavicle_', 'index_01_', 'index_02_', 'index_03_', 'middle_01_', 'middle_02_', 'middle_03_', 'ring_01_', 'ring_02_', 'ring_03_', 'pinky_01_', 'pinky_02_', 'pinky_03_', 'thumb_01_', 'thumb_02_', 'thumb_03_') for s in 'lr']].sum(1) > .15; y = S.J[ix['spine_01'], 1]; m = ~arm & (np.abs(X[:, 1] - y) < .10); sh = abs(S.J[ix['upperarm_l'], 0]); L = S.J[ix['upperarm_l'], 1] - y; k = S.height / 1.75; return round(float(np.clip(np.arctan((np.percentile(np.abs(X[m, 0]), 98.5) - .150 * k) / L) + .02, 0, .22)), 3)
+    import mh; X = S.X[:mh.NB]; W = np.zeros((mh.NB, NBN)); W[:, :mh.BW.shape[1]] = mh.BW[:mh.NB]   # the body itself: a loose shirt gives way to the arm
+    arm = W[:, [ix[q + s] for q in ('upperarm_', 'lowerarm_', 'hand_', 'forearm_', 'shoulder_', 'clavicle_', 'index_01_', 'index_02_', 'index_03_', 'middle_01_', 'middle_02_', 'middle_03_', 'ring_01_', 'ring_02_', 'ring_03_', 'pinky_01_', 'pinky_02_', 'pinky_03_', 'thumb_01_', 'thumb_02_', 'thumb_03_') for s in 'lr']].sum(1) > .15; y = S.J[ix['spine_01'], 1]; m = ~arm & (np.abs(X[:, 1] - y) < .10); sh = abs(S.J[ix['upperarm_l'], 0]); L = S.J[ix['upperarm_l'], 1] - y; k = S.height / 1.75; return round(float(np.clip(np.arctan((np.percentile(np.abs(X[m, 0]), 98.5) + .008 - .150 * k) / L) + .02, 0, .22)), 3)
 def body_radii(S):
     """how thick the body is around some joints: for lying down and for the shadow on the ground"""
     X = np.concatenate([p.x for p in S.P if p.cls not in (4, 5, 6, 7)]); r = {}

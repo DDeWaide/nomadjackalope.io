@@ -28,11 +28,11 @@ def grain(T):
 def strands(T):
     g = lum(T); s = max(2., g.shape[0] / 2048 * 9); w = (T[..., 3] > .3).astype(np.float32) if T.shape[2] == 4 else np.ones_like(g); bl = lambda q: cv2.GaussianBlur(q, (0, 0), s); m = bl(g * w) / np.maximum(bl(w), 1e-3); v = np.sqrt(np.maximum(bl((g - m) ** 2 * w) / np.maximum(bl(w), 1e-3), 1e-7)); return np.clip(.5 + (g - m) / (v * 4.5 + .01), 0, 1)
 def hairways(S, p, c):
-    """which way the hair runs at every point of a hair part"""
+    """which way the hair runs at every point of a hair part. Hair that is combed back or parted (back) runs backward from the forehead"""
     m = mat(p.dir) if p.dir is not None else {}; dif = p.spec.get('tex') or m.get('dif'); n = p.normals(); Ts, ws = tangents(p.x, p.uv, n, p.f)
     if dif: k = str(dif) + 'g'; _t[k] = _t[k] if k in _t else grain(pic(dif)); gd = raster.pick(_t[k], p.uv[:, 0].astype(np.float64), p.uv[:, 1].astype(np.float64)); us = uvscale(p); d3 = Ts * gd[:, :1] * us[0] + np.cross(n, Ts) * ws[:, None] * gd[:, 1:] * us[1]
     else: d3 = np.tile([0., -1, 0], (len(p.x), 1))
-    crown = np.array([0, S.X[:mh.NB, 1].max() - .01, S.J[ix['head'], 2] - .01]); d3 = unit(d3 - n * (d3 * n).sum(1, keepdims=True)); sg = np.sign((d3 * (unit(p.x - crown) + [0, -.6, 0])).sum(1)); sg[sg == 0] = 1; d3 = d3 * sg[:, None]; q3 = np.zeros((int(p.pid.max()) + 1, 3)); np.add.at(q3, p.pid, d3); return unit(q3[p.pid] + d3 * .5)
+    crown = np.array([0, S.X[:mh.NB, 1].max() - .01, S.J[ix['head'], 2] - .01]); d3 = unit(d3 - n * (d3 * n).sum(1, keepdims=True)); to = unit(p.x - crown) + [0, -.6, 0]; e_ = (S.eye[0] + S.eye[1]) / 2; fr_ = (smooth(e_[2] - .050, e_[2] - .012, p.x[:, 2]) * smooth(e_[1] + .030, e_[1] + .050, p.x[:, 1]))[:, None] if c['hair'].get('back') else 0; to = to * (1 - fr_) + (np.stack([np.sign(p.x[:, 0]) * 1., np.full(len(p.x), .10), np.full(len(p.x), -1.2)], 1)) * fr_ if c['hair'].get('back') else to; sg = np.sign((d3 * to).sum(1)); sg[sg == 0] = 1; d3 = d3 * sg[:, None]; q3 = np.zeros((int(p.pid.max()) + 1, 3)); np.add.at(q3, p.pid, d3); return unit(q3[p.pid] + d3 * .5)
 def mat(d):
     """the pictures that belong to a garment"""
     o = {}
@@ -156,38 +156,38 @@ def seams(p, i):
     return o.reshape(-1)[i]
 def cloth_paint(S, p, X, uv, ao, D, F, t, b, mpu, edge=None):
     """color of cloth and a height for small bumps (meters)"""
-    w = p.spec; k = w['paint']; base = hexc(w.get('base', '#888888')); n = len(X); U = uv * mpu; L = lum(D) if D is not None else np.ones(n, np.float32); h = np.zeros(n, np.float32); weave = n2(U[:, 0], U[:, 1], 900., 1) * .5 + n2(U[:, 0], U[:, 1], 380., 1, 3.) * .5; big = noise(X, 7., 3); q = np.percentile(L, [4, 50, 96]) if n else [0, .5, 1]; Ln = np.clip((L - q[0]) / max(q[2] - q[0], 1e-3), 0, 1); Lr = np.clip(L / max(q[1], .02), .15, 1.8); C = np.tile(base, (n, 1)); trim = hexc(w['trim']) if 'trim' in w else base * .6; J = S.J
+    w = p.spec; k = w['paint']; base = hexc(w.get('base', '#888888')); n = len(X); U = uv * mpu; L = lum(D) if D is not None else np.ones(n, np.float32); h = np.zeros(n, np.float32); weave = n2(U[:, 0], U[:, 1], 900., 1) * .5 + n2(U[:, 0], U[:, 1], 380., 1, 3.) * .5; big = noise(X, 7., 3); q = np.percentile(L, [4, 50, 96]) if n else [0, .5, 1]; Ln = np.clip((L - q[0]) / max(q[2] - q[0], 1e-3), 0, 1); Lr = np.clip(L / max(q[1], .02), .15, 1.8); C = np.tile(base, (n, 1)); trim = hexc(w['trim']) if 'trim' in w else base * .6; J = S.J; Xo = over(getattr(p, 'org', p.x), F, t, b)   # patterns are printed on the cloth before it falls
     if k in ('tee', 'sport', 'legging', 'sweat', 'stripes'):
         he = w.get('heather', .2); m = n2(U[:, 0] * .3, U[:, 1], 900., 2) * .6 + n2(U[:, 0], U[:, 1] * .3, 900., 2, 9.) * .4; C = C * (1 + (m * .22 * he + weave * .05))[:, None]
         if D is not None and (D[:, 2] - D[:, 0]).max() > .3:   # the darker ring at the neck of the blue shirts
             ring = smooth(.32, .24, L) * (D[:, 0] < .16) * (D[:, 2] > .3); ring = ring * smooth(.130, .105, np.hypot(X[:, 0], (X[:, 2] - J[ix['neck_01'], 2]) * .9)) * smooth(J[ix['neck_01'], 1] - .105, J[ix['neck_01'], 1] - .085, X[:, 1]); C = C * (1 - ring[:, None]) + (hexc(w['trim']) if k in ('sport', 'stripes') else base * .80) * ring[:, None]; h += ring * .0008
-        if k == 'stripes': a, y, arm = around(S, p, X, F, t, b); s = line((y / .030) % 1, .5, .34, .06); s *= smooth(np.percentile(X[:, 1], 99.5) - .035, np.percentile(X[:, 1], 99.5) - .05, X[:, 1]); C = C * (1 - s[:, None]) + trim * (1 + weave[:, None] * .08) * s[:, None]
+        if k == 'stripes': a, y, arm = around(S, p, Xo, F, t, b); s = line((y / .030) % 1, .5, .34, .06); s *= smooth(np.percentile(X[:, 1], 99.5) - .035, np.percentile(X[:, 1], 99.5) - .05, X[:, 1]); C = C * (1 - s[:, None]) + trim * (1 + weave[:, None] * .08) * s[:, None]
         if k == 'legging': o = D is not None and (L > .7); s = np.asarray(o, np.float32) * .8 if o is not False else 0; C = C * (1 - np.reshape(s, (-1, 1))) + trim * np.reshape(s, (-1, 1))
         if k == 'sweat':
-            a, y, arm = around(S, p, X, F, t, b); lo = X[:, 1].min(); hem = (X[:, 1] < lo + .055) & (arm < .5) & (p.name != 'hood'); wr = np.zeros(n, bool)
+            a, y, arm = around(S, p, Xo, F, t, b); lo = X[:, 1].min(); hem = (X[:, 1] < lo + .055) & (arm < .5) & (p.name != 'hood'); wr = np.zeros(n, bool)
             for s in 'lr': o, e = J[ix['lowerarm_' + s]], J[ix['hand_' + s]]; d = (e - o) / np.linalg.norm(e - o); wr |= ((X - o) @ d > np.linalg.norm(e - o) - .062) & (arm > .5) & ((X[:, 0] > 0) == (o[0] > 0))
             rib = (hem | wr) & (p.name != 'hood'); r = np.where(rib, np.sin(a * 2 * np.pi / .0062), 0); C *= (1 + r * .07 - rib * .06)[:, None]; h += r * .0006
             if p.name != 'hood':   # the pocket on the belly
                 x, y2 = np.abs(X[:, 0]), X[:, 1] - lo; fr = X[:, 2] > J[ix['spine_01'], 2] + .02; edge = np.maximum(np.maximum(x - .135 - np.minimum(0, .13 - y2) * .55, .058 - y2), y2 - .215); C *= (1 - .32 * line(edge, 0, .004, .003) * fr - .12 * line(edge, -.008, .0016, .0016) * fr)[:, None]; h += smooth(.002, -.002, edge) * fr * .0016
                 for sg in (-1, 1): s = line(X[:, 0], sg * (.032 + .1 * np.maximum(0, y - .0) * 0), .0055, .002) * fr * (X[:, 1] > J[ix['spine_03'], 1] - .02) * (X[:, 1] < J[ix['neck_01'], 1] - .015); C = C * (1 - s[:, None]) + trim * s[:, None]; h += s * .0022
     elif k in ('denim', 'twill', 'khaki'):
-        if k == 'denim': li = hexc(w['light']); C = base + (li - base) * (Ln ** 1.35)[:, None]; C += (D - L[:, None]) * .22 if D is not None else 0; C *= (1 + weave * .14)[:, None]
-        else: C = C * np.clip(.62 + .42 * Lr if k == 'twill' else .22 + .80 * Lr ** .8, .12, 1.25)[:, None] * (1 + weave * .06)[:, None]
+        if k == 'denim': li = hexc(w['light']); C = base + (li - base) * (.24 + .46 * Ln ** 1.2)[:, None]; C += (D - L[:, None]) * .12 if D is not None else 0; C *= (1 + weave * .14)[:, None]
+        else: C = C * np.clip(.80 + .20 * Lr if k == 'twill' else .56 + .44 * Lr ** .8, .12, 1.25)[:, None] * (1 + weave * .06)[:, None]
         h += (Ln - .5) * .0006
     elif k in ('plaid', 'check'):
-        a, y, arm = around(S, p, X, F, t, b); se = hexc(w.get('second', '#ffffff')); th = .5 + weave * .5
+        a, y, arm = around(S, p, Xo, F, t, b); se = hexc(w.get('second', '#ffffff')); th = .5 + weave * .5
         if k == 'plaid':
             P1 = lambda x: smooth(.0, .05, np.abs(((x / .054) % 1) - .5) - .20) ; bands = lambda x: 1 - P1(x); v1, v2 = bands(a), bands(y); C = C * (1 - ((v1 * .5 + v2 * .5) * .86)[:, None]) + trim * ((v1 * .5 + v2 * .5) * .86)[:, None]
             for x, o in ((a, 0.), (y, .3)): s = line((x / .054) % 1, .06, .04, .03) * (.30 + .25 * th); C = C * (1 - s[:, None]) + se * s[:, None]
         else:
             for x in (a, y): s = line((x / .021) % 1, .5, .16, .08) * .55; C = C * (1 - s[:, None]) + trim * s[:, None]
-            C *= np.clip(.35 + .65 * Lr ** .75, .3, 1.12)[:, None]
+            C *= np.clip(.68 + .32 * Lr ** .75, .3, 1.12)[:, None]
         C *= (1 + weave * .08)[:, None]; fr = (X[:, 2] > J[ix['spine_02'], 2] + .03) & (arm < .5); pl = line(X[:, 0], .014, .0028, .002) * fr + line(X[:, 0], -.014, .0016, .0012) * fr * .4
         if k == 'plaid':
             C *= (1 - .45 * pl)[:, None]; h += smooth(-.014, -.016, -X[:, 0]) * smooth(.016, .014, -X[:, 0]) * fr * .0006; yb = (X[:, 1] / .085) % 1; bt = smooth(.0062, .0050, np.hypot(X[:, 0], (yb - .5) * .085)) * fr * (X[:, 1] < J[ix['neck_01'], 1] - .03); C = C * (1 - bt[:, None]) + np.array([.86, .83, .76]) * bt[:, None]; h += bt * .0016
             px, py = X[:, 0] - .082, X[:, 1] - (J[ix['spine_03'], 1] + .035); e = np.maximum(np.abs(px) - .052, np.abs(py) - .058 + np.abs(px) * .22 * (py < 0)); C *= (1 - .4 * line(e, 0, .003, .002) * fr)[:, None]; h += smooth(.002, -.002, e) * fr * .0011
     elif k in ('sprig', 'floral'):
-        if k == 'sprig': a, y, arm = around(S, p, X, F, t, b); cell, r0 = .030, .0065
+        if k == 'sprig': a, y, arm = around(S, p, Xo, F, t, b); a, y = U[:, 0], U[:, 1]; cell, r0 = .030, .0060
         else: a, y = U[:, 0], U[:, 1]; cell, r0 = .062, .021
         se = hexc(w.get('second', '#ffffff')); gr = np.array([.25, .36, .20], np.float32)
         for lay in range(1 if k == 'sprig' else 3):
@@ -197,6 +197,7 @@ def cloth_paint(S, p, X, uv, ao, D, F, t, b, mpu, edge=None):
             C = C * (1 - m[:, None]) + col * (1 - .16 * np.abs(np.sin(th * 2.5)) * m)[:, None] * m[:, None]; m2 = smooth(rr * .30, rr * .20, r) * m; C = C * (1 - m2[:, None]) + (np.array([.45, .22, .08]) if lay == 0 and k == 'floral' else base * .7) * m2[:, None]
             if k == 'floral' and lay == 0: lf = smooth(.0045, .003, np.abs(dy * np.cos(H(6) * 6) + dx * np.sin(H(6) * 6))) * smooth(rr * 1.45, rr * 1.25, r) * (1 - m) * .8; C = C * (1 - lf[:, None]) + gr * lf[:, None]
         C *= (1 + weave * .05)[:, None]
+        if k == 'sprig': fr = (X[:, 2] > J[ix['spine_02'], 2] + .03) & (arm < .5); pl = line(Xo[:, 0], .013, .0016, .0014) * fr + line(Xo[:, 0], -.013, .0016, .0014) * fr; C *= (1 - .16 * pl)[:, None]; h -= pl * .0006; yb = (Xo[:, 1] / .078) % 1; bt = smooth(.0052, .0042, np.hypot(Xo[:, 0], (yb - .5) * .078)) * fr * (X[:, 1] < J[ix['neck_01'], 1] - .10); C = C * (1 - bt[:, None]) + np.array([.80, .79, .75]) * bt[:, None]; h += bt * .0014
     elif k == 'wire': C = C * (1 + weave * .02)[:, None]
     elif k == 'wool': C = C * (1 + weave * .16 + n2(U[:, 0], U[:, 1], 160., 2) * .06)[:, None]
     elif k == 'cap':
@@ -218,7 +219,7 @@ def cloth_paint(S, p, X, uv, ao, D, F, t, b, mpu, edge=None):
     # folds: broad ones that run slantwise, finer ones where cloth gathers
     if p.cls in (1, 2) and p.name not in ('cap',):
         waist = J[ix['spine_01'], 1]; am = J[ix['spine_03'], 1]; q = X * np.array([1., .62, 1.], np.float32); sl = np.zeros_like(q); sl[:, 0] = .35 * X[:, 1]; hf_ = smooth(-.075, .075, X[:, 0]); two = lambda f, z: noise(q + sl + z, f, 2) * hf_ + noise(q - sl + z + 9.1, f, 2) * (1 - hf_); mid_ = 1 / np.sqrt(hf_ ** 2 + (1 - hf_) ** 2); g1 = 1 - np.abs(np.clip(two(11., 0.) * mid_, -1, 1)); g2 = 1 - np.abs(np.clip(two(26., 3.3) * mid_, -1, 1)); wt = .55 + .75 * np.exp(-((X[:, 1] - waist) / .10) ** 2) + .75 * np.exp(-((X[:, 1] - am) / .08) ** 2) * smooth(.07, .15, np.abs(X[:, 0])); amt = dict(legging=.18, denim=.35, twill=.6, khaki=.25, check=.25, cap=0, sport=.7, sweat=1.1, floral=.45, wool=.35).get(k, .85) * w.get('folds', 1);
-        h += (g1 ** 3 * .0092 + g2 ** 4 * .0030) * wt * amt; C = C * (1 - .15 * np.clip(wt * amt, 0, 1.3) * (1 - g1) ** 1.2)[:, None]
+        amt = amt * (.10 if 'hang' in w else 1.); h += (g1 ** 3 * .0092 + g2 ** 4 * .0030) * wt * amt; C = C * (1 - .15 * np.clip(wt * amt, 0, 1.3) * (1 - g1) ** 1.2)[:, None]
     return np.clip(C, .012, .97), h
 
 # ---------------------------------------------------------------- skin, hair, eyes
@@ -231,6 +232,7 @@ def skin_paint(S, p, X, N, uv, ao, ratio, deep):
     c = S.c; T = soft(c['skin'], ratio); col = raster.pick(np.ascontiguousarray(T[..., :3]), uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64)); M = lambda n: raster.pick(pic(mh.DATA / 'textures' / f'mpfb_{n}.jpg')[..., :3], uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64)).mean(1); e = (S.eye[0] + S.eye[1]) / 2; mo, tip = S.mouth, S.tip; q = X - e; head = smooth(-.13, -.10, q[:, 1]) * (np.abs(X[:, 0]) < .12); L0 = lum(col); med = np.median(L0[(head > .5) & (q[:, 2] > -.01)]) if (head > .5).any() else .6
     # scalp: the photographs carry short hair there; it takes the color of this person's hair
     sc = head * smooth(-.012, -.045, q[:, 2] + np.maximum(q[:, 1] - .03, 0) * -.9 - 0) * smooth(-.045, -.015, q[:, 1] + (q[:, 2] + .06) * .25); hu = np.clip((med * .93 - L0) / (med * .35), 0, 1); sc = np.clip(sc * hu * 1.6, 0, 1); d, l = hexc(c['haircol'][0]), hexc(c['haircol'][1]); hc = d + (l - d) * np.clip(.15 + 1.2 * (L0 / med - .35), 0, 1)[:, None] * .7; tone = np.array(c['tone'], np.float32); col = col * tone; bald = c.get('bald', 0); col = col * (1 - sc[:, None] * .82) + hc * sc[:, None] * .82
+    if hasattr(S, 'scalp'): k = over(S.scalp, p.fnow_all, *p.at_now)[:, 0]; k = np.clip(k * 1.15 + .25 * k * (1 - k) * noise(X, 420., 2) * 4, 0, 1) * .88; col = col * (1 - k[:, None]) + ((d * .75 + (l - d) * (.10 + .55 * smooth(.25, .75, float(lum(l[None])[0])))) * .6 + col * (np.array([.42, .36, .32]) + np.array([.36, .34, .32]) * smooth(.25, .75, float(lum(l[None])[0]))) * .4) * (1 + .25 * noise(X, 300., 2))[:, None] * k[:, None]   # roots
     G = lambda o, r: np.exp(-(((X - o) / r) ** 2).sum(1)); red = np.zeros(len(X), np.float32)
     for s in (1, -1): red += .75 * G([s * .040, mo[1] + .030, tip[2] - .045], [.017, .014, .03]) * head; red += .9 * smooth(.066, .074, np.abs(X[:, 0])) * head * smooth(.05, .02, np.abs(q[:, 1] + .015)) * smooth(.0, -.05, q[:, 2])
     red += .8 * G(tip - [0, 0, .004], [.015, .012, .02]); J = S.J; 
@@ -238,21 +240,25 @@ def skin_paint(S, p, X, N, uv, ao, ratio, deep):
         red += .55 * G(J[ix['lowerarm_' + s]] - [0, 0, .02], [.04, .04, .04]) + .5 * G(J[ix['calf_' + s]] + [0, .01, .05], [.05, .05, .05])
         for f in ('index', 'middle', 'ring', 'pinky', 'thumb'):
             for i in (1, 2): red += .5 * G(J[ix[f'{f}_0{i}_{s}']], [.010, .010, .010])
-    red = np.clip(red * c['red'], 0, 1.2); mott = noise(X, 60., 3); red = np.clip(red + mott * .10, 0, 1.2); col *= 1 - red[:, None] * np.array([-.03, .13, .14], np.float32); col *= (1 + noise(X, 22., 2) * .03)[:, None]
+    red = np.clip(red * c['red'], 0, 1.2); mott = noise(X, 60., 3); fine_ = noise(X, 190., 3); red = np.clip(red * (1 + .35 * fine_) + mott * .14 + np.clip(fine_, 0, 1) * .10 * head, 0, 1.25); col *= 1 - red[:, None] * np.array([-.03, .13, .14], np.float32); col *= (1 + noise(X, 22., 2) * .035 + noise(X, 420., 2) * .035 - .05 * smooth(.35, .7, noise(X, 700., 1)) * head)[:, None]
     lips = np.clip(M('lips') * 1.2, 0, 1) if True else 0; mouthnear = np.exp(-(((X - mo) / [.05, .03, .06]) ** 2).sum(1)) > .2; lips = lips * mouthnear; fem = c['body']['sex'] == 'female'; col = col * (1 - lips[:, None] * np.array([.02, .20, .16] if fem else [.04, .13, .11], np.float32))
     # the roots of a beard
     if c['stubble'] > 0:
-        a = np.abs(X[:, 0]); y = X[:, 1] - mo[1]; z = tip[2] - X[:, 2]; edge = np.interp(a, [0, .020, .028, .042, .058, .068, .074], [-.013, -.012, -.002, .004, .016, .042, .062]); m = smooth(edge + .006, edge - .006, y) * head * smooth(-.075, -.050, y) * smooth(.120, .098, z); mus = smooth(.029, .022, a) * smooth(.004, .008, y) * smooth(.0215, .0165, y) * smooth(.010, .016, z) * (z < .06); corner = smooth(.010, .004, np.abs(a - .029)) * smooth(.012, .004, np.abs(y + .002)) * .8; m = np.clip(np.maximum(np.maximum(m, mus * .95), corner * head) * (1 - np.clip(lips * 1.8, 0, 1)), 0, 1); dots = noise(X, 1100., 1); st = c['stubble']
+        a = np.abs(X[:, 0]); y = X[:, 1] - mo[1]; z = tip[2] - X[:, 2]; edge = np.interp(a, [0, .020, .028, .042, .058, .068, .074], [-.013, -.012, -.002, .004, .016, .042, .062]); m = smooth(edge + .006, edge - .006, y) * head * smooth(-.075, -.050, y) * smooth(.120, .098, z); mus = smooth(.029, .022, a) * smooth(.004, .008, y) * smooth(.0215, .0165, y) * smooth(.010, .016, z) * (z < .06); corner = smooth(.010, .004, np.abs(a - .029)) * smooth(.012, .004, np.abs(y + .002)) * (z < .06) * .8; m = np.clip(np.maximum(np.maximum(m, mus * .95), corner * head) * (1 - np.clip(lips * 1.8, 0, 1)), 0, 1); dots = noise(X, 1100., 1); st = c['stubble']
         if 'beard' in c: k = np.clip(m * (1.0 + .75 * dots), 0, 1) * .80; col = col * (1 - k[:, None]) + (hexc(c['beard']) * (1 + .5 * dots)[:, None] + .02) * k[:, None]; p.beard = m
         else: k = np.clip(m * st * (.55 + .55 * dots), 0, 1); col = col * (1 - k[:, None] * np.array([.42, .36, .30], np.float32))
     if c.get('freckles'):
         f = noise(X, 330., 1); zone = np.exp(-(((X - tip - [0, .012, 0]) / [.05, .028, .06]) ** 2).sum(1)) + .35 * (np.abs(X[:, 0]) > .2); k = smooth(.42, .72, f) * np.clip(zone, 0, 1) * c['freckles']; col = col * (1 - k[:, None] * np.array([.18, .30, .38], np.float32))
     for E in S.eye:   # the rim of the lids
-        r = np.linalg.norm(X - E, axis=1) - S.eyeR; k = smooth(.0032, .0004, r) * (X[:, 2] > E[2]) * (np.abs(X[:, 1] - E[1]) < .013); up = X[:, 1] > E[1]; col = col * (1 - k[:, None] * np.where(up[:, None], np.array([.42, .48, .48]), np.array([.10, .17, .15])).astype(np.float32)); sh = np.exp(-(((X - E - [0, .010, .004]) / [.016, .006, .02]) ** 2).sum(1)); col = col * (1 - sh[:, None] * np.array([.10, .15, .14], np.float32))
-    col = brow(S, X, col, c); inm = np.clip(deep * 1.5, 0, 1)[:, None]; col = col * (1 - inm) + (col * .22 + np.array([.07, .02, .018], np.float32)) * inm
+        r = np.linalg.norm(X - E, axis=1) - S.eyeR; k = smooth(.0024, .0002, r) * (X[:, 2] > E[2]) * (np.abs(X[:, 1] - E[1]) < .013); up = X[:, 1] > E[1]; col = col * (1 - k[:, None] * np.where(up[:, None], np.array([.20, .25, .25]), np.array([.08, .14, .12])).astype(np.float32)); sh = np.exp(-(((X - E - [0, .010, .004]) / [.016, .006, .02]) ** 2).sum(1)); col = col * (1 - sh[:, None] * np.array([.10, .15, .14], np.float32))
+    # the part of the lid that is folded away while the eye is open is dark in the photographs: shut, it is plain thin skin
+    fo = (head > .5) & (q[:, 2] > -.03) & (q[:, 1] > .026) & (q[:, 1] < .048); bl = smooth(.0018, .0048, np.linalg.norm(over(p.blink, p.fnow_all, *p.at_now), axis=1))[:, None] * .80
+    if fo.any(): col = col * (1 - bl) + np.median(col[fo], 0) * np.array([.90, .80, .77], np.float32) * bl
+    col = brow(S, X, col, c); inm = np.clip(deep * 1.5, 0, 1)[:, None]; col = col * (1 - inm) + (col * .30 + np.array([.10, .030, .025], np.float32)) * inm
     pocket = p.dense[p.room[p.fnow[:, 0]]] < .3; pocket &= np.linalg.norm(X - np.where(X[:, :1] > 0, S.eye[0], S.eye[1]), axis=1) < .03; col[pocket] = np.array([.30, .24, .22], np.float32)
     nails = M('fingernails') * (head < .1); col = col * (1 - nails[:, None] * .15) + np.array([.95, .72, .66], np.float32) * tone * nails[:, None] * .15
     if c['body']['years'] > 65: s = smooth(.35, .6, noise(X, 95., 2)) * (np.abs(X[:, 0]) > .3) + smooth(.45, .7, noise(X, 120., 2)) * head * .5; col = col * (1 - np.clip(s, 0, 1)[:, None] * np.array([.10, .17, .22], np.float32))
+    if hasattr(S, 'below'): k = (smooth(.095, .090, np.abs(X[:, 0])) * smooth(S.below[0] - .03, S.below[0] - .02, X[:, 1]) * smooth(S.below[1] + .03, S.below[1] + .02, X[:, 1]) * (head < .1))[:, None]; col = col * (1 - k) + hexc(S.below[2]) * (.92 + .06 * noise(X, 500., 2))[:, None] * k   # a shirt worn below
     return np.clip(col, .01, .97)
 def hair_paint(S, p, X, uv, D, A):
     d, l = hexc(S.c['haircol'][0]), hexc(S.c['haircol'][1]); L = lum(D); m = A > .3; q = np.percentile(L[m] if m.any() else L, [3, 97]); t = np.clip((L - q[0]) / max(q[1] - q[0], .02), 0, 1); s = n2(uv[:, 0], uv[:, 1], 90., 2) * .12; t = np.clip(t * .9 + s + .02, 0, 1) ** 1.15; C = d + (l - d) * t[:, None]; return np.clip(C, .008, .97), np.clip((A - .06) * 1.25, 0, 1)
@@ -261,6 +267,9 @@ def thin(p, X, uv):
     """strands about a millimetre wide, of any hair. Left and right share one piece of the source picture: each half gets strands of its own, or the middle of the back would show a mirrored pattern"""
     if not hasattr(p, 'per'): e = p.x[p.f]; g = p.uv[p.f]; d1, d2 = g[:, 1] - g[:, 0], g[:, 2] - g[:, 0]; p.per = float(np.median(np.sqrt(np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]) / np.maximum(np.linalg.norm(np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]), axis=1), 1e-12))))
     r = X[:, 0] > 0; u = uv[:, 0] + r * 3.17; v = uv[:, 1] + r * 1.73; k = 1 / max(p.per, .2); return np.clip(.5 + .55 * n2(u, v * .035, 900. * k, 2) + .20 * n2(u, v * .05, 330. * k, 2, 4.) + .12 * n2(u, v * .02, 90. * k, 2, 9.), 0, 1)
+def combed(S, p, c, X, t, b):
+    """strands about a millimetre wide that run the way the hair runs, whatever its picture shows: for edges that end in single hairs"""
+    D = unit(over(hairways(S, p, c), p.f, t, b)); q = X - np.array([0, S.eye[0][1] + .02, S.eye[0][2] - .085], np.float32); q = q - D * ((q * D).sum(1, keepdims=True) * .96); return np.clip(.5 + .85 * noise(q.astype(np.float32), 620., 2), 0, 1)
 def fine(S, p, X, uv, C):
     """straight hair: thin strands of slightly different color instead of bands of baked light"""
     d, l = hexc(S.c['haircol'][0]), hexc(S.c['haircol'][1]); t = np.clip(.30 * np.clip((lum(C) - lum(d)) / max(lum(l) - lum(d), .02), 0, 1) + .10 + .52 * thin(p, X, uv), 0, 1); return np.clip(d + (l - d) * t[:, None], .008, .97)
@@ -274,23 +283,30 @@ def rims(S, p):
         X = np.zeros((q.pid.max() + 1, 3)); X[q.pid] = q.x; a, b = X[u[:, 0]], X[u[:, 1]]; n = np.maximum(np.ceil(np.linalg.norm(b - a, axis=1) / .002).astype(int), 1); i = np.repeat(np.arange(len(u)), n); t = (np.arange(len(i)) - np.repeat(np.cumsum(n) - n, n)) / n[i]; o.append(a[i] + (b - a)[i] * t[:, None])
     return cKDTree(np.concatenate(o)) if o else None
 def lock_paint(p, c, uv):
-    """a lock: some two dozen strands, each with its own beginning, end, width and tone; between them one sees through. Color, cover, and light and dark for the shine"""
+    """the four pieces of the lock picture: two full ones (tufts side by side that run out into points), a thin one, one with single hairs. Color, cover, and light and dark for the shine"""
+    d, l = hexc(c['haircol'][0]), hexc(c['haircol'][1]); R = np.random.default_rng(91 + p.spec['seed']); k4 = np.clip(np.floor(uv[:, 0] * 4), 0, 3); a = (uv[:, 0] * 4 - k4 - .048) / .904; lt = smooth(.25, .75, float(lum(l[None])[0]))
     if p.spec['paint'] == 'curl':
-        R = np.random.default_rng(57 + p.spec['seed']); k4 = np.clip(np.floor(uv[:, 0] * 4), 0, 3); a = (uv[:, 0] * 4 - k4 - .048) / .904; y = (uv[:, 1] - .004) / .114; A = np.zeros(len(uv)); T = np.full(len(uv), .2)
+        y = (uv[:, 1] - .004) / .226; A = np.zeros(len(uv)); T = np.full(len(uv), .10)
         for k in range(4):
-            m = np.nonzero(k4 == k)[0]; u, v = a[m], y[m]; al = smooth(.34, .0, v) * .95; tt = np.full(len(m), .15)
-            for _ in range(58): cx, cy, r, sw, br = R.uniform(-.05, 1.05), R.uniform(-.15, 1.) ** 1 * .82, R.uniform(.035, .105), R.uniform(.010, .021), R.uniform(.1, 1.); g = smooth(1.15, .5, np.abs(np.hypot(u - cx, (v - cy) * .5) - r) / sw); tt = np.where(g > .35, br, tt); al = np.maximum(al, g)
-            A[m] = al * smooth(0, .07, u) * smooth(1, .93, u) * smooth(1., .93, v); T[m] = tt
-        d, l = hexc(c['haircol'][0]), hexc(c['haircol'][1]); return np.clip(d + (l - d) * (.1 + .85 * T)[:, None], .008, .97), A, .15 + .7 * T
-    R = np.random.default_rng(91 + p.spec['seed']); k4 = np.clip(np.floor(uv[:, 0] * 4), 0, 3); a = (uv[:, 0] * 4 - k4 - .048) / .904; y = (uv[:, 1] - .015) / .97; A = np.zeros(len(uv)); T = np.full(len(uv), .22)
+            m = np.nonzero(k4 == k)[0]; u, v = a[m], y[m]; q = np.hypot(u - .5, v - .5) * 2; al = smooth(.62, .38, q + .16 * n2(u, v, 9., 2, k * 3.)); tt = np.full(len(m), .10)
+            for _ in range(210): z = R.random() * 6.28; g_ = R.beta(1.6, 1.1) * .80; cx, cy = .5 + .5 * g_ * np.cos(z), .5 + .5 * g_ * np.sin(z); r = R.uniform(.028, .070); sw = R.uniform(.009, .017); br = R.uniform(.12, 1.) * (.55 + .45 * g_); gap = R.random() * 6.28; g = smooth(1.2, .45, np.abs(np.hypot((u - cx) * R.uniform(.8, 1.3), v - cy) - r) / sw) * (np.cos(np.arctan2(v - cy, u - cx) - gap) > -.8); tt = np.where(g > .35, br, tt); al = np.maximum(al, g)
+            A[m] = al * smooth(1., .93, q); T[m] = tt
+        return np.clip(d + (l - d) * T[:, None], .008, .97), A, .15 + .7 * T
+    y = np.clip((uv[:, 1] - .015) / .97, 0, 1); A = np.zeros(len(uv)); T = np.full(len(uv), .16)
     for k in range(4):
-        m = np.nonzero(k4 == k)[0]; u, v = a[m], y[m]; al = smooth(.46, .24, np.abs(u - .5)) * smooth(.02, .20, v) * smooth(.60, .28, v) * .80; tt = np.full(len(m), .16)
-        for _ in range(26):
-            u0 = .5 + .46 * (2 * R.beta(1.5, 1.5) - 1); wd = R.uniform(.013, .032); s0 = R.uniform(-.06, .18); l = R.uniform(.62, 1.05) - .22 * abs(u0 - .5) * 2; am = R.uniform(.008, .040); fr = R.uniform(.4, 1.3); ph = R.random() * 6.28; br = R.uniform(.12, 1.); w = wd * (1 - .60 * smooth(l - .35, l, v)); g = smooth(1.1, .5, np.abs(u - (.5 + (u0 - .5) * (1 - .30 * v ** 2) + am * np.sin(fr * 6.28 * v + ph))) / w) * smooth(s0 - .02, s0 + .07, v) * smooth(l + .01, l - .06, v); tt = np.where(g > .35, br, tt); al = np.maximum(al, g)
-        A[m] = al; T[m] = tt
-    d, l = hexc(c['haircol'][0]), hexc(c['haircol'][1]); lt = smooth(.25, .75, float(lum(l[None])[0])); T = T * (1 - .55 * lt) + .30 * lt   # white hair has no dark strands
-    T = T + (.34 - T) * c['hair'].get('calm', 0)
-    t = np.clip(.10 + .84 * T - .16 * smooth(.28, 0, y), 0, 1); return np.clip(d + (l - d) * t[:, None], .008, .97), A, .12 + .72 * T
+        m = np.nonzero(k4 == k)[0]; u, v = a[m], y[m]; al = np.zeros(len(m)); tt = np.full(len(m), .16)
+        def strand(cu, w, br, s0, l_): nonlocal al, tt; g = smooth(1.15, .45, np.abs(u - cu) / (w * (.22 + .78 * smooth(s0 - .02, s0 + .24, v)))) * smooth(s0 - .02, s0 + .06, v) * smooth(l_ + .01, l_ - .05, v); tt = np.where(g > .30, br, tt); al = np.maximum(al, g)
+        if k == 3:
+            for _ in range(8): u0 = R.beta(1.1, 2.2) * .80; am = R.uniform(.03, .16); ph = R.random() * 3; strand(np.clip(.05 + u0 * np.sin(np.clip(v * 1.15, 0, 1) * np.pi * R.uniform(.55, .95)) + am * np.sin(v * 5 + ph) * v, .02, .97), .0075, R.uniform(.6, 1.), R.uniform(0, .3), R.uniform(.6, 1.))
+        else:
+            n = (5, 4, 3)[k]; full = k < 2; al = smooth(.47, .36, np.abs(u - .5)) * smooth(.14, .36, v) * smooth(.62, .40, v) * (.88 if full else 0.); tt = np.full(len(m), .06)
+            for i in range(n):
+                c0 = (i + .5) / n + R.uniform(-.05, .05); hw = (.66 if full else .30) / n * R.uniform(.8, 1.2); l_ = R.uniform(.70, 1.02); am = R.uniform(-.05, .05); ph = R.random() * 6.28; b0 = R.uniform(.30, .80); cu = c0 + (.5 - c0) * .22 * v ** 2 + am * np.sin(4.4 * v + ph); w = hw * (1 - .90 * smooth(l_ - .58, l_, v))   # a tuft: its strands run together into a point
+                for q in R.permutation(np.linspace(-1, 1, 11 if full else 6)): br = np.clip(b0 * (1.18 - .62 * q * q) + R.normal(0, .15), .03, 1.); strand(cu + q * w * .86 + .012 * np.sin(9 * v + q * 7 + ph), w * (.17 if full else .22) + .006, br, R.uniform(-.03, .22), l_ * R.uniform(.80, 1.02))
+            for _ in range(4): u0 = R.uniform(.05, .95); strand(u0 + R.uniform(-.10, .10) * v ** 1.5, .010, R.uniform(.4, 1.), R.uniform(0, .2), R.uniform(.85, 1.02))
+            tt = tt * (1 - .30 * smooth(.30, 0, v))
+        A[m] = al * smooth(0, .03, u) * smooth(1, .97, u); T[m] = tt
+    T = T * (1 - .30 * lt) + .22 * lt; T = T + (.45 - T) * c['hair'].get('calm', 0); t = np.clip(.04 + .92 * T, 0, 1); return np.clip(d + (l - d) * t[:, None], .008, .97), A, .14 + .70 * T
 def parting(S, p, X, N):
     """where the hair divides one sees a thin line of skin: on top of the head the strands left and right of it run apart"""
     q = p.normals(); q = q * np.sign((q * (p.x - [0, S.eye[0][1], S.eye[0][2] - .085])).sum(1, keepdims=True)); D = hairways(S, p, S.c); e = (S.eye[0] + S.eye[1]) / 2; m = (q[:, 1] > .55) & (np.abs(p.x[:, 0]) < .05); x, z, s = p.x[m, 0], p.x[m, 2], np.sign(D[m, 0]); Z = np.arange(e[2] - .10, e[2] + .06, .008); L = []
@@ -304,7 +320,7 @@ def parting(S, p, X, N):
 def brown(c, C):
     """the brown eyes of the source are red ones: same light and dark, the hue of a brown eye"""
     if not c['eyes'].startswith('brown'):   # light eyes are darker and greyer in life than on their picture, above all at the rim
-        m = (smooth(.10, .30, (C.max(1) - C.min(1)) / np.maximum(C.max(1), .01)) * smooth(.75, .5, C[:, 0]))[:, None]; g = lum(C)[:, None]; return C * (1 - m) + (g + (C - g) * .66) * (.96 - .36 * smooth(.10, .38, g)) * m
+        m = (smooth(.10, .30, (C.max(1) - C.min(1)) / np.maximum(C.max(1), .01)) * smooth(.75, .5, C[:, 0]))[:, None]; g = lum(C)[:, None]; return C * (1 - m) + (g + (C - g) * .34) * (.78 - .26 * smooth(.10, .38, g)) * m
     m = (smooth(.25, .5, (C.max(1) - C.min(1)) / np.maximum(C.max(1), .01)) * smooth(.5, .3, lum(C)) * .85)[:, None]; return C * (1 - m) + lum(C)[:, None] / .534 * np.array([1., .43, .19]) * m
 def relief(T, k):
     """small bumps out of light and dark"""
@@ -315,36 +331,36 @@ def run(only=None):
     for S in SS:
         c = S.c
         for p in S.P:
-            if p.name == 'skin': p.wet = np.clip(raster.pick(pic(mh.DATA / 'textures/mpfb_lips.jpg')[..., :3], p.uv[:, 0], p.uv[:, 1]).mean(1) * 1.2, 0, 1) * .75 * (np.linalg.norm(p.x - S.mouth, axis=1) < .045)
+            if p.name == 'skin': p.wet = np.clip(raster.pick(pic(mh.DATA / 'textures/mpfb_lips.jpg')[..., :3], p.uv[:, 0], p.uv[:, 1]).mean(1) * 1.2, 0, 1) * .75 * (np.linalg.norm(p.x - S.mouth, axis=1) < .045); e_ = (S.eye[0] + S.eye[1]) / 2; g_ = lambda o, r: np.exp(-(((p.x - o) / r) ** 2).sum(1)) * (p.w[:, ix['head']] > .5); p.wet = np.maximum(p.wet, .42 * np.clip(g_(S.tip - [0, 0, .004], [.012, .014, .02]) + .8 * g_(S.tip + [0, .025, -.012], [.007, .022, .02]) + .85 * g_([0, e_[1] + .048, S.tip[2] - .022], [.034, .020, .03]) + .5 * g_([0, S.mouth[1] - .030, S.tip[2] - .025], [.012, .009, .02]) + .35 * (g_([.036, e_[1] - .022, S.tip[2] - .035], [.012, .010, .02]) + g_([-.036, e_[1] - .022, S.tip[2] - .035], [.012, .010, .02])), 0, 1))   # where skin shines a little
             if only and c['name'] not in only: 
                 continue
             m = mat(p.dir) if p.dir is not None and p.cls not in (5, 6) else {}; dif = p.spec.get('tex') or m.get('dif'); a3 = np.linalg.norm(np.cross(p.x[p.f[:, 1]] - p.x[p.f[:, 0]], p.x[p.f[:, 2]] - p.x[p.f[:, 0]]), axis=1).sum(); d1, d2 = p.uv[p.f[:, 1]] - p.uv[p.f[:, 0]], p.uv[p.f[:, 2]] - p.uv[p.f[:, 0]]; per = roomscale(p); mpu = np.sqrt(a3 / max(np.abs(d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]).sum(), 1e-9)); hf = None
             i, t, b = cover(p, p.f); X = over(p.x, p.f, t, b); uv = over(p.uv, p.f, t, b); ao = over(p.ao, p.f, t, b)[:, 0]; N = unit(over(p.n, p.f, t, b)); A = np.ones(len(X), np.float32)
             ppu = float(np.sqrt(sum(r[2] * r[3] for r in p.rects) / max(sum((p.box[r[4]][2] - p.box[r[4]][0]) * (p.box[r[4]][3] - p.box[r[4]][1]) for r in p.rects), 1e-9))); smp = lambda f: raster.pick(soft(f, pic(f).shape[1] / ppu), uv[:, 0].astype(np.float64) % 1.0000001, uv[:, 1].astype(np.float64) % 1.0000001)
-            if p.cls == 0: p.fnow = p.f[t]; C = skin_paint(S, p, X, N, uv, ao, 2048 / (p.k * 2048 * p.lo), over(p.deep if hasattr(p, 'deep') else np.zeros(len(p.x)), p.f, t, b)[:, 0])
+            if p.cls == 0: p.fnow = p.f[t]; p.fnow_all, p.at_now = p.f, (t, b); C = skin_paint(S, p, X, N, uv, ao, 2048 / (p.k * 2048 * p.lo), over(p.deep if hasattr(p, 'deep') else np.zeros(len(p.x)), p.f, t, b)[:, 0])
             if p.cls == 0:   # the skin photographs are too red for daylight: less color, and dark skin a little lighter, so that it keeps its form in the shade
                 g_ = lum(C)[:, None]; dk = float(smooth(.16, .05, float(np.median(g_)))); C = (g_ + (C - g_) * (.84 - .10 * dk)) * (1.02 + .42 * dk)
             elif p.cls in (1, 2, 3): D = smp(dif)[:, :3] if dif else None; C, hf = cloth_paint(S, p, X, uv, ao, D, p.f, t, b, per[p.room[p.f[t, 0]]], seams(p, i) if p.cls in (1, 2) and p.name not in ('cap', 'hood') else None)
             elif p.cls == 4:
                 if p.name == 'locks': C, A, _ = lock_paint(p, c, uv)
-                elif p.spec.get('paint') == 'shell': d, l = hexc(c['haircol'][0]), hexc(c['haircol'][1]); z = noise(X, 520., 2) * .5 + .5; C = d + (l - d) * (z ** 1.5)[:, None]; e = over(p.edge, p.f, t, b)[:, 0] if hasattr(p, 'edge') else 1; A = np.clip(e * 2.2 - .4 + (z - .5) * 1.2, 0, 1)
+                elif p.spec.get('paint') == 'shell': d, l = hexc(c['haircol'][0]), hexc(c['haircol'][1]); z = noise(X, 520., 2) * .5 + .5; C = (d + (l - d) * (z ** 1.5)[:, None]) * np.array([1.08, 1., .96]); e = over(p.edge, p.f, t, b)[:, 0] if hasattr(p, 'edge') else 1; A = np.clip(e * 2.2 - .4 + (z - .5) * 1.2, 0, 1)
                 else:
                     D = smp(dif); a0 = D[:, 3] if D.shape[1] == 4 else np.ones(len(X), np.float32); C, A = hair_paint(S, p, X, uv, D[:, :3], a0)
                     if p.spec.get('tex'): A = np.clip(A * 1.7, 0, 1)   # the locks bring the gaps
                     if p.spec.get('fine'): C = fine(S, p, X, uv, C)
-                    if 'locks' in c['hair']: C = C * (.74 + .18 * smooth(.25, .75, float(lum(hexc(c['haircol'][1])[None])[0])))   # the hair below the locks lies in their shade
+                    if 'locks' in c['hair']: C = C * (.62 + .30 * smooth(.25, .75, float(lum(hexc(c['haircol'][1])[None])[0])))   # the hair below the locks lies in their shade
                     if c['hair'].get('part'): w = parting(S, p, X, N); k_ = np.random.default_rng(3); sc_ = smooth(.0030, .0010, w + .0016 * n2(X[:, 2], X[:, 0], 260., 2)) * .85; skc = np.array([.78, .50, .38]) * np.array(c['tone']); C = C * (1 - .26 * smooth(.012, .002, w))[:, None]; C = C * (1 - sc_[:, None]) + skc * sc_[:, None]
-                    if hasattr(p, 'rim') and p.rim.max() > 0: k_ = str(dif) + 's'; _t[k_] = _t[k_] if k_ in _t else strands(pic(dif))[..., None]; s_ = raster.pick(np.ascontiguousarray(np.atleast_3d(soft(None, max(1., pic(dif).shape[1] / ppu * .7), k_))), uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64))[:, 0]; rm = over(p.rim, p.f, t, b)[:, 0]; A = A * smooth(rm * .95 - .22, rm * .95 + .05, s_)
+                    if hasattr(p, 'rim') and p.rim.max() > 0: k_ = str(dif) + 's'; _t[k_] = _t[k_] if k_ in _t else strands(pic(dif))[..., None]; s_ = raster.pick(np.ascontiguousarray(np.atleast_3d(soft(None, max(1., pic(dif).shape[1] / ppu * .7), k_))), uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64))[:, 0]; s_ = thin(p, X, uv) if p.spec.get('fine') else s_ * .30 + .70 * combed(S, p, c, X, t, b); rm = over(p.rim, p.f, t, b)[:, 0]; A = A * smooth(rm * 1.25 - .30, rm * 1.25 - .02, s_ * .92)
             elif p.cls == 5: D = pic(mh.SYS / f"eyes/materials/{c['eyes']}_eye.png"); C = raster.pick(D[..., :3], uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64)); sc = smooth(.10, .02, C.max(1) - C.min(1)) * smooth(.45, .6, lum(C)); C = C * (1 - sc[:, None] * .10); C = C * np.where((sc > .5)[:, None], np.array([1., .955, .92]), 1.); C = brown(c, C)
-            elif p.cls == 6: D = pic(sorted(p.dir.glob('*.png'))[0]); D = raster.pick(D, uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64)); A = np.clip(D[:, 3] * 1.15, 0, 1); C = np.tile(hexc(c['haircol'][0]) * .5, (len(X), 1))
+            elif p.cls == 6: D = pic(sorted(p.dir.glob('*.png'))[0]); D = raster.pick(D, uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64)); A = np.clip(D[:, 3] * (.62 if c['body']['sex'] == 'female' else .85), 0, 1); C = np.tile(hexc(c['haircol'][0]) * .6 + .02, (len(X), 1))
             else: C = np.tile(np.array([.66, .61, .52], np.float32), (len(X), 1))
             # where cloth lies on skin, or a shirt on trousers: a dark line close to the edge, and a soft shade around it
             edge = rims(S, p) if p.cls in (0, 1, 2) and p.name not in ('cap', 'hood') else None
-            if edge is not None: g_ = edge.query(X, distance_upper_bound=.05, workers=2)[0]; C = C * (1 - ((.46 - .16 * smooth(.16, .05, float(np.median(lum(C))))) if p.cls == 0 else .34) * np.exp(-np.minimum(g_ / .0062, 9) ** 2) - .16 * smooth(.022, .004, g_))[:, None]
+            if edge is not None: g_ = edge.query(X, distance_upper_bound=.05, workers=2)[0]; C = C * (1 - (.12 if p.cls == 0 else .07) * smooth(.020, .003, g_))[:, None]
             col[i, :3] = np.clip(C * 255 + .5, 0, 255); col[i, 3] = np.clip(A * 255 + .5, 0, 255); got[i[A > .25]] = True
             # bumps, at half size: the fine shape seen from the coarse one
             f0 = p.lod[0]; i, t, b = cover(p, p.f, True); X = over(p.x, p.f, t, b); uv = over(p.uv, p.f, t, b); N = unit(over(p.n, p.f, t, b)); ao = over(p.ao, p.f, t, b)[:, 0]; Ts, ws = tangents(p.x, p.uv, p.n, p.f); T = unit(over(Ts, p.f, t, b)); w = over(ws, p.f, t, b); Bn = np.cross(N, T) * np.sign(w); D = None
-            if p.cls == 0: r = pic(c['skin']); k = str(c['skin']) + 'r'; _t[k] = _t.get(k) if k in _t else relief(r[..., :3], 3.0 if c['body']['years'] > 50 else 1.7); D = raster.pick(soft(None, 2 * 2048 / (p.k * 2048 * p.lo), k), uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64))
+            if p.cls == 0: r = pic(c['skin']); k = str(c['skin']) + 'r'; _t[k] = _t.get(k) if k in _t else relief(r[..., :3], 3.0 if c['body']['years'] > 50 else 2.4); D = raster.pick(soft(None, 2 * 2048 / (p.k * 2048 * p.lo), k), uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64))
             elif p.cls in (1, 2, 3) and m.get('nor'): D = raster.pick(np.ascontiguousarray(soft(m['nor'], pic(m['nor']).shape[1] / ppu * 2)[..., :3]), uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64))
             Nd = N.copy()
             rn = 2 * 2048 / (p.k * 2048 * p.lo) if p.cls == 0 else 1.
@@ -363,7 +379,7 @@ def run(only=None):
                 if p.spec.get('fine'): sv = .35 * sv + .65 * thin(p, X, uv)
             if p.cls == 5: ao = occ_eye(S, p, X, N)
             if am is not None: ao = ao * (.45 + .55 * am)
-            if edge is not None: g_ = edge.query(X, distance_upper_bound=.05, workers=2)[0]; ao = ao * (1 - (.42 if p.cls == 0 else .36) * smooth(.026, .002, g_))
+            if edge is not None: g_ = edge.query(X, distance_upper_bound=.05, workers=2)[0]; ao = ao * (1 - (.26 if p.cls == 0 else .16) * smooth(.024, .002, g_))
             nor[i] = np.stack([np.full(len(i), 128), np.full(len(i), 128), np.clip(ao * 255, 0, 255)], 1).astype(np.uint8); nor[ij, 0] = np.clip(q[:, 0] * 127.5 + 128, 0, 255); nor[ij, 1] = np.clip(q[:, 1] * 127.5 + 128, 0, 255); g2[i] = True
             if p.cls == 4: nor[i, 0] = np.clip(sv * 255, 0, 255); nor[i, 1] = 128
         print(f"painted {c['name']:12s} {time.time() - t0:6.1f} s", flush=True)

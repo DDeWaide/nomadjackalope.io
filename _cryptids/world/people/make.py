@@ -1,4 +1,4 @@
-"""python3 make.py : the whole way from the CC0 library to what ships: cryptids/world/people.bin, people_c.webp, people_n.jpg. Needs /tmp/people/tools.so (see tools.c). About three minutes; people that did not change are taken from /tmp/people/cache."""
+"""python3 make.py : the whole way from the CC0 library to what ships: cryptids/world/people.bin, people_c.webp, people_n.jpg. Needs /tmp/people/tools.so (see tools.c) and /tmp/people/moves.pkl (moves.py; the clothes fall in the standing pose, so from scratch: moves.py, then make.py, with the cache empty). About five minutes; people that did not change are taken from /tmp/people/cache."""
 import sys, pathlib, time, pickle, os
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import numpy as np, cv2, io, hashlib
