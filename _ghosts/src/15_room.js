@@ -86,6 +86,8 @@ ROOM.keep = (p, n) => { ROOM.samples.push({ p, n: n.setY(0).normalize() }); if (
 const moveTo = y => { LOCK.lift(-y); you.head.y -= y; ROOM.floor = 0; for (const k of LAYERS) ROOM[k].fill(0); ROOM.path = []; ROOM.samples = []; ROOM.past = []; way.at = -9; for (const k of known.values()) if (k.mat) k.mat.elements[13] -= y; if (known.size) ROOM.build(); else ROOM.stamp(); };
 /* where the floor is. The first time the whole world is moved there, afterwards only what is put on it */
 ROOM.foundFloor = y => { if (!ROOM.floorKnown && GH.live) { ROOM.floorKnown = true; moveTo(y); GH.diaryNote && GH.diaryNote('floor found'); } else if (abs(y - ROOM.floor) < .25) ROOM.floor = y; };
+/* the first look took something else for the floor, a table perhaps: a look all round knows better */
+ROOM.level = y => { GH.diaryNote && GH.diaryNote('floor corrected by ' + round(y * 100) + ' cm'); moveTo(y); you.tall = clamp(you.head.y, .85, 2); };
 /* up or down the stairs, to another floor */
 ROOM.storey = y => { GH.floorSp = null; GH.diaryNote && GH.diaryNote('another storey, ' + round(y * 100) + ' cm'); ROOM.storeys = (ROOM.storeys || 0) + 1; moveTo(y); };
 

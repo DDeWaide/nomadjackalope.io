@@ -29,8 +29,10 @@ are used up, once, and never again if nobody goes.
   4 millimetres at once. No errors.
 - Marks on the floor while the headset's origin moved by half a metre, then jumped by 1.4 metres and 25 degrees: they stayed where they were, to the millimetre.
 - The map from the distance camera alone, after two looks round: walls within 3 degrees, both table tops at their height, the floor to half a centimetre, also when the headset counts from eye height.
-- Two storeys (the same room twice, 2.7 metres apart, with fourteen steps between them): up, down and up again during one evening. The new floor was found to half a centimetre each time, the hunt went on
-  there, and all seven lamps burned at the end. Before the change the game had stayed on the old floor.
+- Two storeys (the same room twice, 2.7 metres apart, with fourteen steps between them): up, down and up again during one evening. The hunt went on there each time, and all seven lamps burned at
+  the end. Measured in a short run of its own, the new floor was found to half a centimetre. Before the change the game had stayed on the old floor.
+- The whole evening once more in "Brave" and darker, with a room scan, two trips on the stairs and 6 metres of drift: all seven lamps, no errors, each correction at most 3 millimetres.
+- The floor made wrong on purpose by 47 centimetres (as if a table had been taken for it): the look round at the start put it right to half a centimetre.
 - A stairwell drawn into the map: no place is ever chosen within half a metre of it, no sparks lead across, and whoever comes close hears the warning.
 - The first second in the headset, picture by picture: nothing flashes up (two figures had filled up to nine tenths of the view for a single picture).
 - Drawing the same scene costs about as much as in the first build (a software renderer says 294 instead of 312 ms). The drawing itself hardly changed.

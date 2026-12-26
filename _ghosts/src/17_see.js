@@ -3,14 +3,14 @@
    without waiting for it, and each point is put where it belongs in the house: here is floor, here stands something this high, there is a wall. After a look round the map
    knows the room better than a room scan does, and nobody has to make one. One picture alone is not believed: whatever it shows counts once for each place, and it takes three to put
    something on the map. So a look that was blurred by a fast turn of the head leaves nothing behind. */
-const SW = 48, SH = 36, once = { seen: grid(), tall: grid(), flat: grid(), deep: grid(), free: grid() }, SEE = GH.see = { buf: new Uint8Array(SW * SH * 4), pbo: null, sync: null, rest: 0, i: SW * SH, eye: new M4(), tan: new V4(), n: 0, bins: new Float32Array(300), lost: 0, here: 0, asks: false, level: undefined, from: 0, ref: 0 };
+const SW = 48, SH = 36, once = { seen: grid(), tall: grid(), flat: grid(), deep: grid(), free: grid() }, SEE = GH.see = { buf: new Uint8Array(SW * SH * 4), pbo: null, sync: null, rest: 0, i: SW * SH, eye: new M4(), tan: new V4(), n: 0, bins: new Float32Array(300), lost: 0, here: 0, asks: false, level: undefined, from: 0, ref: 0, need: 4, on: false };
 SEE.init = () => { SEE.rt = new THREE.WebGLRenderTarget(SW, SH, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: false }); SEE.u = { uJit: { value: new V2() } };
   /* distance in two bytes (0 to 8 m), then how much it faces up, then which way round it faces */
   SEE.pass = full(`uniform vec2 uJit; void main(){ vec2 u = (floor(gl_FragCoord.xy) + uJit) / vec2(${SW}., ${SH}.); vec4 r = texture(tRoom, vec2(u.x / uEyes, u.y)); if (r.r <= .05 || r.r >= 7.9 || dot(r.gba, r.gba) < .2) { o = vec4(0.); return; } float d = r.r / 8. * 255., h = floor(d); vec3 n = normalize(r.gba); o = vec4(h / 255., d - h, n.y * .5 + .5, atan(n.x, n.z) / 6.2831853 + .5); }`, SEE.u); };
-SEE.reset = () => { if (SEE.sync) { GH.gl.deleteSync(SEE.sync); SEE.sync = null; } SEE.i = SW * SH; SEE.n = 0; SEE.rest = 0; SEE.here = 0; SEE.count = 0; SEE.asks = false; SEE.fy = undefined; SEE.clean(); };
+SEE.reset = () => { if (SEE.sync) { GH.gl.deleteSync(SEE.sync); SEE.sync = null; } SEE.i = SW * SH; SEE.n = 0; SEE.rest = 0; SEE.here = 0; SEE.count = 0; SEE.asks = false; SEE.need = 4; SEE.fy = undefined; SEE.clean(); };
 SEE.clean = () => { SEE.bins.fill(0); SEE.from = SEE.n; SEE.level = undefined; SEE.ref = null; };
-/* where is the floor now? After a few looks the answer stands in SEE.level */
-SEE.ask = () => { SEE.clean(); SEE.asks = true; };
+/* where is the floor now? After so many looks the answer stands in SEE.level. on: it goes on collecting, and the answer gets better, until SEE.asks is put out */
+SEE.ask = (looks = 4, on = false) => { SEE.clean(); SEE.need = looks; SEE.on = on; SEE.asks = true; };
 /* called once a frame, after the picture of distances has been made. The renderer's target is left changed: the caller puts it back */
 SEE.step = () => {
   const gl = GH.gl, b = SEE; if (b.i < SW * SH) { b.take(620); return; }
@@ -36,7 +36,7 @@ SEE.take = many => {
     /* between the eye and the point there is nothing. Only a look that goes through the thing itself, a little under its top, says that it has gone: one that passes over a table says nothing about the table */
     if (b.i % 4 === 0) { const L = hypot(x - ex, z - ez), n = floor(L / .13); for (let k = 3; k < n - 1; k++) { const q = k / n, yy = ey + (y - ey) * q - F; if (yy > 1.9 || yy < .1) continue; const g = cell(ex + (x - ex) * q, ez + (z - ez) * q); if (g < 0) break; const under = ROOM.high[g] - yy * 100; if (!ROOM.seen[g] || under < 2 || under > 14 || once.free[g] === id) continue; once.free[g] = id; ROOM.seen[g] = max(0, ROOM.seen[g] - 20); if (yy > 1.15) ROOM.tall[g] = max(0, ROOM.tall[g] - 20); settle(g); } }
   }
-  if (b.i >= SW * SH) { ROOM.dirty = true; b.here = b.count; b.count = 0; if (search) { const y = lowest(); if (y !== undefined) { if (!ROOM.floorKnown) ROOM.foundFloor(y); else { b.level = y; b.asks = false; } } } else if (b.fy !== undefined && abs(b.fy) > .02 && abs(b.fy) < .12) { ROOM.floor += b.fy * .2; b.fy *= .8; } }
+  if (b.i >= SW * SH) { ROOM.dirty = true; b.here = b.count; b.count = 0; if (search) { const y = lowest(); if (y !== undefined) { if (!ROOM.floorKnown) ROOM.foundFloor(y); else { b.level = y; b.asks = b.on; } } } else if (b.fy !== undefined && abs(b.fy) > .02 && abs(b.fy) < .12) { ROOM.floor += b.fy * .2; b.fy *= .8; } }
 };
 /* tables face up as well: the floor is the lowest height that has a good share of all */
-const lowest = () => { const H = SEE.bins; let sum = 0, best = 0; const S = i => (H[i - 2] || 0) + (H[i - 1] || 0) + H[i] + (H[i + 1] || 0) + (H[i + 2] || 0); for (let i = 0; i < 300; i++) { sum += H[i]; best = max(best, S(i)); } if (sum < 90 || SEE.n - SEE.from < 4) return undefined; let at = -1; for (let i = 297; i > 55; i--) if (S(i) > best * .35) { at = i; while (at > 56 && S(at - 1) > S(at)) at--; break; } return at > 0 ? SEE.ref - (at + .5) / 100 : undefined; };
+const lowest = () => { const H = SEE.bins; let sum = 0, best = 0; const S = i => (H[i - 2] || 0) + (H[i - 1] || 0) + H[i] + (H[i + 1] || 0) + (H[i + 2] || 0); for (let i = 0; i < 300; i++) { sum += H[i]; best = max(best, S(i)); } if (sum < 90 || SEE.n - SEE.from < SEE.need) return undefined; let at = -1; for (let i = 297; i > 55; i--) if (S(i) > best * .35) { at = i; while (at > 56 && S(at - 1) > S(at)) at--; break; } return at > 0 ? SEE.ref - (at + .5) / 100 : undefined; };
