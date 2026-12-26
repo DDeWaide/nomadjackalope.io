@@ -1,0 +1,719 @@
+{
+ "about": "Camera spots of 12 street photos (Mapillary, CC BY-SA 4.0, 2020-06-19), worked out again from known house corners, road edges and things seen in several photos. Not Mapillary's own numbers: those are 7 to 20 m and up to 15 degrees off.",
+ "units": "east, north in meters from the middle of the block; up = height of the lens in the same zero as houses.txt and ground.txt; height = above the road below it; heading = compass degrees of the lens axis; pitch = lens axis above the horizon; roll = positive when the camera is turned clockwise (right side down)",
+ "lens": {
+  "width": 2047,
+  "height": 819,
+  "focal_px": 1036.4,
+  "center_px": [
+   1050.7,
+   157.4
+  ],
+  "k1": 0.0031,
+  "tan": {
+   "left": -1.0138,
+   "right": 0.9614,
+   "top": 0.1519,
+   "bottom": -0.6384
+  },
+  "fov_horizontal": 89.3,
+  "note": "The photo is the lower part of a bigger frame, so the lens axis is NOT in its middle: it sits at column 1050.7, row 157.4 of the 2047 x 819 picture. The lens looks 16 to 21 degrees up, the middle of the picture about 13.7 degrees lower than that."
+ },
+ "three_js": [
+  "camera.position.set(east, up, -north)",
+  "camera.rotation.order = 'YXZ'; camera.rotation.set(pitch*PI/180, -heading*PI/180, -roll*PI/180)",
+  "camera.projectionMatrix.makePerspective(-1.0138*near, .9614*near, .1519*near, -.6384*near, near, far); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()",
+  "or with a plain camera: PerspectiveCamera(65.1, 2101/1323), render 2101 x 1323, then cut off the top 504 rows and the right 54 columns: 2047 x 819 are left"
+ ],
+ "fit": "marks_px = root mean square distance between things seen in several photos and where the camera puts them, in pixels of the 2047 wide picture, over so many things; corners_px = mean distance of measured house corners (houses.txt, roof edges) from where they are in the picture. Along Brookside Drive a camera stands within 0.5 to 1 m of the truth, on Janesville Road 1 to 2 m along the road; road edges fall within 0.25 m.",
+ "views": [
+  {
+   "photo": "506127170523664",
+   "east": -120.79,
+   "north": 66.66,
+   "up": 1.14,
+   "height": 1.37,
+   "heading": 91.13,
+   "pitch": 19.08,
+   "roll": 0.41,
+   "fov": 89.3,
+   "name": "A16",
+   "shows": "west leg, looking east at the bend: flagpole in its round bed at the right, yellow arrow sign, twin mailboxes",
+   "fit": {
+    "marks_px": 0.7,
+    "marks": 7,
+    "corners_px": 0.0,
+    "corners": 2
+   }
+  },
+  {
+   "photo": "139768831471236",
+   "east": -93.96,
+   "north": 66.21,
+   "up": 0.95,
+   "height": 1.2,
+   "heading": 92.3,
+   "pitch": 18.76,
+   "roll": -0.38,
+   "fov": 89.3,
+   "name": "A18",
+   "shows": "into the bend: black and white guard posts on the inside, separate garage with cars at the left, big silver maple and blue spruces",
+   "fit": {
+    "marks_px": 0.4,
+    "marks": 1,
+    "corners_px": 2.0,
+    "corners": 4
+   }
+  },
+  {
+   "photo": "1147741395731238",
+   "east": -73.51,
+   "north": 65.58,
+   "up": 0.98,
+   "height": 1.35,
+   "heading": 97.53,
+   "pitch": 18.0,
+   "roll": 0.78,
+   "fov": 89.3,
+   "name": "A20",
+   "shows": "middle of the bend: guard posts close by, tan raised ranch straight ahead, cedar house and its trailer to the right",
+   "fit": {
+    "marks_px": 0.3,
+    "marks": 2
+   }
+  },
+  {
+   "photo": "835935693690458",
+   "east": -56.49,
+   "north": 59.07,
+   "up": 1.17,
+   "height": 1.43,
+   "heading": 133.17,
+   "pitch": 20.07,
+   "roll": 1.36,
+   "fov": 89.3,
+   "name": "A22",
+   "shows": "end of the bend: the tan raised ranch with its octagon windows and wide garage door, leaning pole with the transformer",
+   "fit": {
+    "marks_px": 0.8,
+    "marks": 5,
+    "corners_px": 5.0,
+    "corners": 8
+   }
+  },
+  {
+   "photo": "374931753902312",
+   "east": -49.36,
+   "north": 43.64,
+   "up": 1.88,
+   "height": 1.57,
+   "heading": 171.86,
+   "pitch": 21.18,
+   "roll": 1.19,
+   "fov": 89.3,
+   "name": "A24",
+   "shows": "looking south: cedar house with green trim and bunting at the left, mailbox, straight pale road, wires",
+   "fit": {
+    "marks_px": 2.8,
+    "marks": 4
+   }
+  },
+  {
+   "photo": "308381630893345",
+   "east": -47.63,
+   "north": -20.29,
+   "up": 3.39,
+   "height": 1.35,
+   "heading": 184.47,
+   "pitch": 21.24,
+   "roll": 1.04,
+   "fov": 89.3,
+   "name": "A30",
+   "shows": "looking south down the slope: stop-ahead sign, hydrant, maples and bare pines at the left, white backs of the houses of Janesville Road",
+   "fit": {
+    "marks_px": 1.9,
+    "marks": 9
+   }
+  },
+  {
+   "photo": "1603042049888718",
+   "east": -47.61,
+   "north": -31.17,
+   "up": 3.81,
+   "height": 1.35,
+   "heading": 184.78,
+   "pitch": 20.42,
+   "roll": 0.43,
+   "fov": 89.3,
+   "name": "A31",
+   "shows": "light blue saltbox house between the trees at the right, mailbox, ditch, maples at the left",
+   "fit": {
+    "marks_px": 0.7,
+    "marks": 8,
+    "corners_px": 9.0,
+    "corners": 4
+   }
+  },
+  {
+   "photo": "303566334644398",
+   "east": -47.75,
+   "north": -54.0,
+   "up": 4.46,
+   "height": 1.27,
+   "heading": 183.9,
+   "pitch": 21.31,
+   "roll": 1.53,
+   "fov": 89.3,
+   "name": "A33",
+   "shows": "blue saltbox and brown half-timbered house side by side at the right, the brick school far ahead",
+   "fit": {
+    "marks_px": 1.2,
+    "marks": 8,
+    "corners_px": 12.0,
+    "corners": 4
+   }
+  },
+  {
+   "photo": "316678386650368",
+   "east": -47.5,
+   "north": -65.34,
+   "up": 4.96,
+   "height": 1.42,
+   "heading": 182.41,
+   "pitch": 20.95,
+   "roll": 0.19,
+   "fov": 89.3,
+   "name": "A34",
+   "shows": "brown half-timbered house at the right with its drive, trash cart, culvert pipe; school ahead",
+   "fit": {
+    "marks_px": 1.0,
+    "marks": 9
+   }
+  },
+  {
+   "photo": "310663257174304",
+   "east": -46.83,
+   "north": -87.58,
+   "up": 5.69,
+   "height": 1.26,
+   "heading": 178.13,
+   "pitch": 21.33,
+   "roll": -0.12,
+   "fov": 89.3,
+   "name": "A36",
+   "shows": "last curve: low hidden house with a purple tree at the right, school in the middle",
+   "fit": {
+    "marks_px": 2.2,
+    "marks": 6
+   }
+  },
+  {
+   "photo": "469967214235058",
+   "east": -31.44,
+   "north": -137.77,
+   "up": 8.11,
+   "height": 1.17,
+   "heading": 157.48,
+   "pitch": 20.84,
+   "roll": -1.88,
+   "fov": 89.3,
+   "name": "A41",
+   "shows": "at the junction: stop sign, brick bands on the road, the red brick school with its arched door across Janesville Road",
+   "fit": {
+    "marks_px": 3.8,
+    "marks": 14
+   }
+  },
+  {
+   "photo": "463478768060142",
+   "east": 106.74,
+   "north": -85.03,
+   "up": 3.72,
+   "height": 1.25,
+   "heading": 60.18,
+   "pitch": 16.41,
+   "roll": -1.19,
+   "fov": 89.3,
+   "name": "B14",
+   "shows": "Janesville Road looking northeast: dark bungalow at the left, blue-gray Victorian at the right, white cape and brick ranch behind it, wide road with a turn lane",
+   "fit": {
+    "marks_px": 1.2,
+    "marks": 10,
+    "corners_px": 16.0,
+    "corners": 3
+   }
+  }
+ ],
+ "all": [
+  {
+   "name": "A13",
+   "photo": "784333462254836",
+   "east": -159.07,
+   "north": 64.97,
+   "up": 1.07,
+   "heading": 91.63,
+   "pitch": 18.74,
+   "roll": 0.65
+  },
+  {
+   "name": "A14",
+   "photo": "852425292039836",
+   "east": -146.4,
+   "north": 64.93,
+   "up": 1.28,
+   "heading": 91.59,
+   "pitch": 18.82,
+   "roll": 1.25
+  },
+  {
+   "name": "A15",
+   "photo": "211317183931808",
+   "east": -133.56,
+   "north": 65.75,
+   "up": 1.22,
+   "heading": 90.81,
+   "pitch": 19.3,
+   "roll": 0.08
+  },
+  {
+   "name": "A16",
+   "photo": "506127170523664",
+   "east": -120.79,
+   "north": 66.66,
+   "up": 1.14,
+   "heading": 91.13,
+   "pitch": 19.08,
+   "roll": 0.41
+  },
+  {
+   "name": "A17",
+   "photo": "1114118525746435",
+   "east": -107.65,
+   "north": 66.79,
+   "up": 1.2,
+   "heading": 92.05,
+   "pitch": 18.66,
+   "roll": 0.35
+  },
+  {
+   "name": "A18",
+   "photo": "139768831471236",
+   "east": -93.96,
+   "north": 66.21,
+   "up": 0.95,
+   "heading": 92.3,
+   "pitch": 18.76,
+   "roll": -0.38
+  },
+  {
+   "name": "A19",
+   "photo": "136648461826495",
+   "east": -82.73,
+   "north": 65.77,
+   "up": 1.14,
+   "heading": 92.05,
+   "pitch": 18.99,
+   "roll": -0.22
+  },
+  {
+   "name": "A20",
+   "photo": "1147741395731238",
+   "east": -73.51,
+   "north": 65.58,
+   "up": 0.98,
+   "heading": 97.53,
+   "pitch": 18.0,
+   "roll": 0.78
+  },
+  {
+   "name": "A21",
+   "photo": "828866827987069",
+   "east": -63.19,
+   "north": 64.35,
+   "up": 1.0,
+   "heading": 114.67,
+   "pitch": 19.0,
+   "roll": 1.39
+  },
+  {
+   "name": "A22",
+   "photo": "835935693690458",
+   "east": -56.49,
+   "north": 59.07,
+   "up": 1.17,
+   "heading": 133.17,
+   "pitch": 20.07,
+   "roll": 1.36
+  },
+  {
+   "name": "A23",
+   "photo": "161129122617200",
+   "east": -51.81,
+   "north": 52.51,
+   "up": 1.47,
+   "heading": 154.74,
+   "pitch": 21.56,
+   "roll": 0.43
+  },
+  {
+   "name": "A24",
+   "photo": "374931753902312",
+   "east": -49.36,
+   "north": 43.64,
+   "up": 1.88,
+   "heading": 171.86,
+   "pitch": 21.18,
+   "roll": 1.19
+  },
+  {
+   "name": "A25",
+   "photo": "217718406527712",
+   "east": -48.07,
+   "north": 34.06,
+   "up": 2.04,
+   "heading": 180.24,
+   "pitch": 21.05,
+   "roll": 1.55
+  },
+  {
+   "name": "A26",
+   "photo": "2210542802414047",
+   "east": -47.94,
+   "north": 24.94,
+   "up": 2.3,
+   "heading": 182.73,
+   "pitch": 20.49,
+   "roll": -0.06
+  },
+  {
+   "name": "A27",
+   "photo": "161179575958189",
+   "east": -47.85,
+   "north": 13.49,
+   "up": 2.58,
+   "heading": 183.14,
+   "pitch": 20.46,
+   "roll": 0.55
+  },
+  {
+   "name": "A28",
+   "photo": "161678822567751",
+   "east": -47.66,
+   "north": 2.62,
+   "up": 2.93,
+   "heading": 183.56,
+   "pitch": 20.55,
+   "roll": 0.41
+  },
+  {
+   "name": "A29",
+   "photo": "1531296830407025",
+   "east": -47.17,
+   "north": -8.9,
+   "up": 3.25,
+   "heading": 184.01,
+   "pitch": 20.02,
+   "roll": -0.71
+  },
+  {
+   "name": "A30",
+   "photo": "308381630893345",
+   "east": -47.63,
+   "north": -20.29,
+   "up": 3.39,
+   "heading": 184.47,
+   "pitch": 21.24,
+   "roll": 1.04
+  },
+  {
+   "name": "A31",
+   "photo": "1603042049888718",
+   "east": -47.61,
+   "north": -31.17,
+   "up": 3.81,
+   "heading": 184.78,
+   "pitch": 20.42,
+   "roll": 0.43
+  },
+  {
+   "name": "A32",
+   "photo": "287805676150539",
+   "east": -47.7,
+   "north": -42.42,
+   "up": 4.13,
+   "heading": 184.67,
+   "pitch": 20.93,
+   "roll": 1.32
+  },
+  {
+   "name": "A33",
+   "photo": "303566334644398",
+   "east": -47.75,
+   "north": -54.0,
+   "up": 4.46,
+   "heading": 183.9,
+   "pitch": 21.31,
+   "roll": 1.53
+  },
+  {
+   "name": "A34",
+   "photo": "316678386650368",
+   "east": -47.5,
+   "north": -65.34,
+   "up": 4.96,
+   "heading": 182.41,
+   "pitch": 20.95,
+   "roll": 0.19
+  },
+  {
+   "name": "A35",
+   "photo": "967055994047352",
+   "east": -47.07,
+   "north": -76.75,
+   "up": 5.46,
+   "heading": 181.44,
+   "pitch": 20.99,
+   "roll": 0.52
+  },
+  {
+   "name": "A36",
+   "photo": "310663257174304",
+   "east": -46.83,
+   "north": -87.58,
+   "up": 5.69,
+   "heading": 178.13,
+   "pitch": 21.33,
+   "roll": -0.12
+  },
+  {
+   "name": "A37",
+   "photo": "1886190111569290",
+   "east": -44.95,
+   "north": -98.89,
+   "up": 6.4,
+   "heading": 174.37,
+   "pitch": 21.15,
+   "roll": 0.61
+  },
+  {
+   "name": "A38",
+   "photo": "905938466865364",
+   "east": -42.28,
+   "north": -110.87,
+   "up": 6.9,
+   "heading": 168.6,
+   "pitch": 21.43,
+   "roll": 0.08
+  },
+  {
+   "name": "A39",
+   "photo": "135221761979811",
+   "east": -38.62,
+   "north": -121.5,
+   "up": 7.49,
+   "heading": 163.48,
+   "pitch": 21.38,
+   "roll": -0.11
+  },
+  {
+   "name": "A40",
+   "photo": "932973697488344",
+   "east": -34.79,
+   "north": -130.59,
+   "up": 7.82,
+   "heading": 160.1,
+   "pitch": 21.52,
+   "roll": -2.01
+  },
+  {
+   "name": "A41",
+   "photo": "469967214235058",
+   "east": -31.44,
+   "north": -137.77,
+   "up": 8.11,
+   "heading": 157.48,
+   "pitch": 20.84,
+   "roll": -1.88
+  },
+  {
+   "name": "B0",
+   "photo": "270661678130862",
+   "east": -25.41,
+   "north": -149.47,
+   "up": 8.87,
+   "heading": 144.68,
+   "pitch": 20.99,
+   "roll": -0.51
+  },
+  {
+   "name": "B1",
+   "photo": "870453853683251",
+   "east": -19.24,
+   "north": -152.49,
+   "up": 8.89,
+   "heading": 122.67,
+   "pitch": 19.58,
+   "roll": -0.31
+  },
+  {
+   "name": "B2",
+   "photo": "299646084995320",
+   "east": -10.68,
+   "north": -155.81,
+   "up": 8.87,
+   "heading": 93.41,
+   "pitch": 18.21,
+   "roll": 0.2
+  },
+  {
+   "name": "B3",
+   "photo": "307598987631706",
+   "east": -5.4,
+   "north": -153.54,
+   "up": 8.52,
+   "heading": 68.82,
+   "pitch": 17.39,
+   "roll": -0.6
+  },
+  {
+   "name": "B4",
+   "photo": "488029992349027",
+   "east": 2.6,
+   "north": -149.99,
+   "up": 8.23,
+   "heading": 63.27,
+   "pitch": 17.22,
+   "roll": -0.59
+  },
+  {
+   "name": "B5",
+   "photo": "954023595347534",
+   "east": 10.98,
+   "north": -144.75,
+   "up": 7.97,
+   "heading": 62.02,
+   "pitch": 17.31,
+   "roll": -0.92
+  },
+  {
+   "name": "B6",
+   "photo": "2869254686656231",
+   "east": 20.13,
+   "north": -139.61,
+   "up": 7.47,
+   "heading": 63.15,
+   "pitch": 17.47,
+   "roll": -0.72
+  },
+  {
+   "name": "B7",
+   "photo": "967388507339882",
+   "east": 29.97,
+   "north": -134.07,
+   "up": 7.11,
+   "heading": 64.54,
+   "pitch": 17.32,
+   "roll": -0.54
+  },
+  {
+   "name": "B8",
+   "photo": "327470638975627",
+   "east": 40.35,
+   "north": -128.33,
+   "up": 6.76,
+   "heading": 63.83,
+   "pitch": 17.3,
+   "roll": -0.61
+  },
+  {
+   "name": "B9",
+   "photo": "497465128143169",
+   "east": 51.2,
+   "north": -121.7,
+   "up": 6.34,
+   "heading": 60.93,
+   "pitch": 17.15,
+   "roll": 0.36
+  },
+  {
+   "name": "B10",
+   "photo": "1458689597806195",
+   "east": 62.07,
+   "north": -114.26,
+   "up": 5.88,
+   "heading": 60.02,
+   "pitch": 17.11,
+   "roll": -0.51
+  },
+  {
+   "name": "B11",
+   "photo": "1422254074827756",
+   "east": 73.24,
+   "north": -106.99,
+   "up": 5.4,
+   "heading": 59.95,
+   "pitch": 17.24,
+   "roll": -0.5
+  },
+  {
+   "name": "B12",
+   "photo": "829102354377738",
+   "east": 84.06,
+   "north": -99.83,
+   "up": 4.81,
+   "heading": 59.97,
+   "pitch": 16.94,
+   "roll": -1.22
+  },
+  {
+   "name": "B13",
+   "photo": "297515288698837",
+   "east": 95.27,
+   "north": -92.46,
+   "up": 4.25,
+   "heading": 60.23,
+   "pitch": 16.92,
+   "roll": -0.9
+  },
+  {
+   "name": "B14",
+   "photo": "463478768060142",
+   "east": 106.74,
+   "north": -85.03,
+   "up": 3.72,
+   "heading": 60.18,
+   "pitch": 16.41,
+   "roll": -1.19
+  },
+  {
+   "name": "B15",
+   "photo": "301469898142244",
+   "east": 118.54,
+   "north": -77.29,
+   "up": 3.2,
+   "heading": 60.34,
+   "pitch": 15.99,
+   "roll": -1.08
+  },
+  {
+   "name": "B16",
+   "photo": "222606845960335",
+   "east": 130.45,
+   "north": -69.96,
+   "up": 2.42,
+   "heading": 60.36,
+   "pitch": 15.88,
+   "roll": -0.19
+  },
+  {
+   "name": "B17",
+   "photo": "209471290989639",
+   "east": 141.11,
+   "north": -63.12,
+   "up": 1.79,
+   "heading": 60.5,
+   "pitch": 15.83,
+   "roll": -0.3
+  }
+ ]
+}

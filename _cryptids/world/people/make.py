@@ -10,7 +10,7 @@ if __name__ == '__main__':
     t0 = time.time(); a = [x for x in sys.argv[1:] if x[0] != '-']
     if '-geo' not in sys.argv:
         SS, col, nor = paint.run(); pickle.dump(SS, open('/tmp/people/people.pkl', 'wb')); np.save('/tmp/people/col.npy', col); np.save('/tmp/people/nor.npy', nor)
-        b = io.BytesIO(); Image.fromarray(col, 'RGBA').save(b, 'WEBP', quality=80, alpha_quality=80, method=4, exact=True); c = io.BytesIO(); Image.fromarray(nor).save(c, 'JPEG', quality=86, subsampling=0, optimize=True); cv2.imwrite('/tmp/people/col.jpg', cv2.resize(col[..., 2::-1], (1600, 1600), interpolation=cv2.INTER_AREA)); cv2.imwrite('/tmp/people/nor.jpg', cv2.resize(nor[..., ::-1], (1200, 1200), interpolation=cv2.INTER_AREA)); print(f'pictures {time.time() - t0:.0f} s', flush=True)
+        b = io.BytesIO(); Image.fromarray(col, 'RGBA').save(b, 'WEBP', quality=90, alpha_quality=92, method=4, exact=True); c = io.BytesIO(); Image.fromarray(nor).save(c, 'JPEG', quality=91, subsampling=0, optimize=True); cv2.imwrite('/tmp/people/col.jpg', cv2.resize(col[..., 2::-1], (1600, 1600), interpolation=cv2.INTER_AREA)); cv2.imwrite('/tmp/people/nor.jpg', cv2.resize(nor[..., ::-1], (1200, 1200), interpolation=cv2.INTER_AREA)); print(f'pictures {time.time() - t0:.0f} s', flush=True)
         g = write.pack(SS); ship(OUT / 'people_c.webp', b.getvalue()); ship(OUT / 'people_n.jpg', c.getvalue()); ship(OUT / 'people.bin', g)
     else: SS = pickle.load(open('/tmp/people/people.pkl', 'rb')); ship(OUT / 'people.bin', write.pack(SS))
     print(f'done {time.time() - t0:.0f} s')

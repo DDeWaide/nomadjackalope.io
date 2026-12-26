@@ -109,7 +109,7 @@ def steps():
     def lead(x, most=.07):
         """the blow comes first: a rustle before it would make the foot late"""
         p = int(np.argmax(rms(x, .01, .001)) * .001 * SR); return x if p < most * SR else x[p - int(.045 * SR):]
-    F = lambda k, d, **a: [fade(x, .003, .14) for x in map(lead, hits('esc:' + k, d, 20, **{**dict(gap=.3, up=7, under=-16, lo=90, dn=10), **a})) if len(x) > .19 * SR]; B['step_asphalt'] = F('5-244310-A', .36)[:5] + F('3-94343-A', .34)[:4]
+    F = lambda k, d, **a: [fade(x, .003, .14) for x in map(lead, hits('esc:' + k, d, 20, **{**dict(gap=.3, up=7, under=-16, lo=90, dn=10), **a})) if len(x) > .19 * SR]; B['step_asphalt'] = F('5-244310-A', .36)[:5] + F('3-94343-A', .34)[:3]
     B['step_grass'] = F('4-117630-A', .4, hi=8000) + F('4-218304-B', .4, hi=7500)[:5]
     B['step_gravel'] = F('4-117627-A', .42)[:5] + F('3-94344-A', .4)[:3]
     B['step_porch'] = [lay((0, K(f'rpg/footstep0{n}', lo=95), 0), (.002, K(f'impact/impactPlank_medium_00{n % 5}', lo=90, hi=1500, d=.25, r=1.05 + n * .02, o=.12), -7)) for n in (3, 7, 8)] + [fade(x, .003, .12) for x in map(lead, hits('esc:5-51149-A', .38, 9, gap=.3, up=9, under=-12, lo=85, dn=6)) if len(x) > .19 * SR][1:4] + [lay((0, E('1-223162-A', 0, .3, lo=85, o=.1), 0), (.004, K('impact/impactPlank_medium_002', lo=90, hi=1500, d=.25, o=.12), -8))]
@@ -205,7 +205,7 @@ def body():
     B['thud_grass'] = [lay((0, O(HT % h, lo=45, hi=1200, r=.9), 0), (0, boom(n + 2, .95, 150, .5), -3), (.01, cl[c], -9), (.012, O('20-rustles-dry-leaves/rustle%02d' % l, d=.45, lo=350, hi=5000, i=.01, o=.25), -8)) for n, c, l, h in ((0, 0, 9, 2), (1, 1, 15, 7), (2, 2, 16, 21), (3, 3, 17, 27), (4, 4, 18, 29))]
     B['thud_asphalt'] = [lay((0, O(HT % h, lo=45, hi=5000), 0), (0, K(f'impact/impactPunch_medium_00{n}', lo=70, hi=2500), -3), (.02, cl[c], -9)) for n, (h, c) in enumerate(((2, 4), (14, 0), (20, 5), (26, 3), (31, 6)))]
     B['wet'] = [lay((0, O(HT % h, lo=70, hi=4200, r=r, d=.4), 0), (.008, O(f'25-cc0-mud-sfx/mud_{m:02d}', lo=150, hi=4500), -8)) for h, r, m in ((32, .9, 8), (28, .9, 24), (22, .95, 25), (30, .9, 18), (12, .9, 6))]
-    B['whoosh'] = [O('swish-bamboo-stick-weapon-swhoshes/swosh-%02d' % n, r=r, lo=90, i=.01, o=.15, th=-26, tail=-34) for n, r in ((43, .62), (22, .5), (19, .5), (5, .62), (14, .7), (33, .8))]
+    B['whoosh'] = [O('swish-bamboo-stick-weapon-swhoshes/swosh-%02d' % n, r=r, lo=90, i=.01, o=.15, th=-26, tail=-34) for n, r in ((43, .62), (22, .5), (19, .5), (5, .62), (14, .7), (20, .6))]
 @sound
 def people():
     vc = 'voice-clip-packs-for-visual-novels-and-rpgs/'; B['gasp'] = [S('war:female/gasp', lo=120, o=.12), S('war:male/gasp', lo=110, o=.15, d=1.0), O(vc + 'gasp1', lo=130, o=.1), E('3-112557-A', 2.55, .52, lo=200, o=.12, dn=12)]

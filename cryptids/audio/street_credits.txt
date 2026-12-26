@@ -267,10 +267,10 @@ qubodup | CC0 1.0 | https://opengameart.org/content/fantozzis-footsteps-grasssan
     Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR2.flac   (heavy)
 qubodup | CC0 1.0 | https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
     Swish - bamboo stick weapon swhoshes / swosh-05.flac   (body)
+    Swish - bamboo stick weapon swhoshes / swosh-14.flac   (body)
     Swish - bamboo stick weapon swhoshes / swosh-19.flac   (body)
+    Swish - bamboo stick weapon swhoshes / swosh-20.flac   (body)
     Swish - bamboo stick weapon swhoshes / swosh-22.flac   (body)
-    Swish - bamboo stick weapon swhoshes / swosh-33.flac   (body)
-    Swish - bamboo stick weapon swhoshes / swosh-42.flac   (body)
     Swish - bamboo stick weapon swhoshes / swosh-43.flac   (body)
 rayjensen | CC0 1.0 | http://www.freesound.org/people/rayjensen/sounds/202749/
     Soft, Chilled Crickets Field Recording   (crickets)

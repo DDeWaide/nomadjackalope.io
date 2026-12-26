@@ -64,13 +64,16 @@ def pack(SS, moves=None):
         F = [seen[f] for f in F]; o2 = np.empty(len(ordr), int); o2[seen] = ordr; X = {k: v[o2] for k, v in X.items()}; n = len(o2); assert n < 65536; s8 = lambda a: np.clip(np.round(a * 127), -127, 127); mo = .03
         rec = dict(name=S.c['name'], sex=S.c['body']['sex'], years=S.c['body']['years'], n=n, height=round(float(S.height), 3), eye=round(float((S.eye[0][1] + S.eye[1][1]) / 2), 3), joints=[[round(float(v), 4) for v in q] for q in S.J], tails=[[round(float(v), 4) for v in q] for q in S.T], tris=[len(f) for f in F])
         rec['p'] = put(np.round(X['p'] * 32767), np.int16); rec['n_'] = put(np.c_[s8(X['n']), np.zeros(n)], np.int8); rec['t'] = put(s8(X['t']), np.int8); rec['u'] = put(np.clip(np.round(X['u'] * 65535), 0, 65535), np.uint16); rec['j'] = put(X['j'], np.uint8); rec['w'] = put(X['w'], np.uint8); rec['m'] = put(X['m'], np.uint8); rec['f'] = put(np.c_[s8(X['f'] / mo), np.zeros(n)], np.int8); rec['b'] = put(np.c_[s8(X['b'] / mo), np.zeros(n)], np.int8); rec['i'] = [put(f, np.uint16) for f in F]
-        mv = [np.abs(np.linalg.norm(X['p'][f[:, [0, 1, 2]]] - X['p'][f[:, [1, 2, 0]]], axis=2)).max() * BOX for f in F]; rec['r'] = body_radii(S); J['people'].append(rec)
+        mv = [np.abs(np.linalg.norm(X['p'][f[:, [0, 1, 2]]] - X['p'][f[:, [1, 2, 0]]], axis=2)).max() * BOX for f in F]; rec['r'] = body_radii(S); rec['out'] = wide(S); J['people'].append(rec)
     m = pathlib.Path('/tmp/people/moves.pkl')
     if m.exists():
         import pickle; M = pickle.load(open(m, 'rb')); J['moves'] = {}
         for k, v in M['moves'].items(): q = dict(v); q['q'] = put(v['q'], np.int16); q['p'] = put(v['p'], np.int16); q['n'] = len(v['p']); J['moves'][k] = q
         J.update(M['head']); [r.update(a) for r, a in zip(J['people'], M['people'])]
     h = json.dumps(J, separators=(',', ':')).encode(); h += b' ' * (-(len(h) + 8) % 4); return gzip.compress(b'PPL1' + struct.pack('<I', len(h)) + h + bytes(blob), 9, mtime=0)
+def wide(S):
+    """by what angle the arms must hang farther out than on a slim body, so that they do not go through the belly"""
+    X = np.concatenate([p.x for p in S.P if p.cls in (0, 1, 2)]); W = np.concatenate([p.w for p in S.P if p.cls in (0, 1, 2)]); arm = W[:, [ix[q + s] for q in ('upperarm_', 'lowerarm_', 'hand_', 'forearm_', 'shoulder_', 'clavicle_') for s in 'lr']].sum(1) > .2; y = S.J[ix['spine_01'], 1]; m = ~arm & (np.abs(X[:, 1] - y) < .10); sh = abs(S.J[ix['upperarm_l'], 0]); L = S.J[ix['upperarm_l'], 1] - y; k = S.height / 1.75; return round(float(np.clip(np.arctan((np.abs(X[m, 0]).max() - .158 * k) / L) + .02, 0, .22)), 3)
 def body_radii(S):
     """how thick the body is around some joints: for lying down and for the shadow on the ground"""
     X = np.concatenate([p.x for p in S.P if p.cls not in (4, 5, 6, 7)]); r = {}

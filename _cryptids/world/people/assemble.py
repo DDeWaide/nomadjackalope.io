@@ -5,8 +5,9 @@ import numpy as np, mh
 from parts import *
 from cast import CAST
 G = lambda n: np.concatenate([np.arange(a, b + 1) for a, b in _grp[n]]); import json; _grp = json.load(open(mh.DATA / 'mesh_metadata/basemesh_vertex_groups.json'))
+FING = [ix[f'{f}_0{i}_{s}'] for f in ('thumb', 'index', 'middle', 'ring', 'pinky') for i in (1, 2, 3) for s in 'lr']
 CLOSE = {f'eye-{s}-closure': 1. for s in ('left', 'right')}
-FEAR = {**{f'eye-{s}-opened-up': 1.0 for s in ('left', 'right')}, **{f'eyebrows-{s}-up': .75 for s in ('left', 'right')}, **{f'eyebrows-{s}-inner-up': .8 for s in ('left', 'right')}, 'mouth-open': .85, 'mouth-retraction': .5, 'mouth-depression': .3}
+FEAR = {**{f'eye-{s}-opened-up': 1.0 for s in ('left', 'right')}, **{f'eyebrows-{s}-up': .75 for s in ('left', 'right')}, **{f'eyebrows-{s}-inner-up': .8 for s in ('left', 'right')}, 'mouth-open': .58, 'mouth-retraction': .45, 'mouth-depression': .25}
 import cv2
 _u = np.zeros((len(mh.BV), 2)); _u[mh.BODY[:, :, 0].ravel()] = mh.BT[mh.BODY[:, :, 1].ravel()]; _l = cv2.imread(str(mh.DATA / 'textures/mpfb_lips.jpg'), 0); LIPS = np.nonzero((_l[np.clip(((1 - _u[:, 1]) * _l.shape[0]).astype(int), 0, _l.shape[0] - 1), np.clip((_u[:, 0] * _l.shape[1]).astype(int), 0, _l.shape[1] - 1)] > 128) & (np.arange(len(_u)) < mh.NB))[0]
 def units(V, E, k=1.):
@@ -63,17 +64,24 @@ def build(c):
     q = sk.x; e = (S.eye[0] + S.eye[1]) / 2; hd = sk.w[:, ix['head']]; face = hd * smooth(-.075, -.03, q[:, 2] - e[2]) * smooth(.075, .055, q[:, 1] - e[1]); eyes = np.minimum(*[np.linalg.norm(q - z, axis=1) for z in S.eye]); sk.imp = 1 + 5 * face + 14 * hd * smooth(.024, .016, eyes); mouth = S.X[LIPS].mean(0); sk.imp += 5 * hd * smooth(.040, .024, np.linalg.norm((q - mouth) * [1, 1.3, .8], axis=1)); hands = sk.w[:, [i for i, b in enumerate(B) if any(z in b for z in ('hand', 'thumb', 'index', 'middle', 'ring', 'pinky'))]].sum(1); sk.imp += 2.2 * hands
     mix_ = 1 - sk.w.max(1); sk.imp *= 1 + .8 * smooth(.1, .45, mix_); hid2 = smooth(.0, -.012, q[:, 1] - 0)
     inside = (hd > .9) & (np.linalg.norm((q - mouth) * [1, 1, .55], axis=1) < .045); nn = sk.normals(); deep = inside & (away(q, nn, .0015, .05) < .03) & (q[:, 2] < mouth[2] - .010); sk.imp[deep] = .12; S.deep = None; sk.deep = deep.astype(float)
-    ear = hd * smooth(.058, .068, np.abs(q[:, 0])) * smooth(.045, .02, np.abs(q[:, 1] - e[1] + .02)) * smooth(.02, .05, e[2] - q[:, 2]); sk.imp += 2.5 * ear; tip = q[(hd > .9)][np.argmax(q[hd > .9][:, 2])]; nose = smooth(.030, .008, np.linalg.norm(q - tip, axis=1)); sk.imp += 5 * nose; sk.thick = np.clip(.10 + .85 * ear + .45 * nose + .35 * hands, 0, 1); S.tip, S.mouth, S.earmask = tip, mouth, ear; bare = sk.x[:, 1] < knee; sk.bud = (2500 + int(min(1500, len(sk.f) * .045)), 820, 180); P.insert(0, sk); S.skin = sk
+    ear = hd * smooth(.058, .068, np.abs(q[:, 0])) * smooth(.045, .02, np.abs(q[:, 1] - e[1] + .02)) * smooth(.02, .05, e[2] - q[:, 2]); sk.imp += 2.5 * ear; tip = q[(hd > .9)][np.argmax(q[hd > .9][:, 2])]; nose = smooth(.030, .008, np.linalg.norm(q - tip, axis=1)); sk.imp += 5 * nose; sk.thick = np.clip(.10 + .85 * ear + .45 * nose + .35 * hands, 0, 1); S.tip, S.mouth, S.earmask = tip, mouth, ear; bare = sk.x[:, 1] < knee; sk.bud = (2500 + int(min(1500, len(sk.f) * .045)), 860, 250); P.insert(0, sk); S.skin = sk
+    if 'cap' in c: top_ = q[:, 1] > e[1] + .050 - .016 * np.clip((e[2] - q[:, 2]) / .16, 0, 1) ** 1.5; keep = ~(top_[sk.f].all(1) & (hd[sk.f] > .9).all(1)); u0 = np.unique(sk.f[keep]); [setattr(sk, z, getattr(sk, z)[u0]) for z in ('base', 'deep')]; sk.take(keep)
+    for p in [z for z in P if z.cls == 4 and 'g' in c['hair']]:   # loose strands
+        import paint; dirs = paint.hairways(S, p, c); 
+        F_ = p.pid[p.f]; E_ = np.sort(np.concatenate([F_[:, [0, 1]], F_[:, [1, 2]], F_[:, [2, 0]]]), 1); u_, c_ = np.unique(E_, axis=0, return_counts=True); rim = np.zeros(p.pid.max() + 1); rim[u_[c_ == 1].ravel()] = 1; dn = cKDTree(sk.x[np.unique(sk.f)]).query(p.x)[0]; p.rim = rim[p.pid] * smooth(.020, .009, dn) * smooth(e[2] - .10, e[2] - .07, p.x[:, 2]) * smooth(e[1] - .02, e[1] + .01, p.x[:, 1])
     # eyes, lashes, teeth
-    g = mh.garment(mh.SYS / 'eyes/low-poly'); p = cloth(g, S, 'eyes', cls=5, k=.10, spec=dict(paint='eye'), bud=(130, 60, 20), dir=g['dir']); side = p.x[:, 0] > 0; p.w[:] = 0; p.w[side, ix['eye_l']] = 1; p.w[~side, ix['eye_r']] = 1; p.blink[:] = 0; p.fear[:] = 0; c0 = np.where(side[:, None], S.eye[0], S.eye[1]); fr = (p.x - c0)[:, 2] > -.35 * S.eyeR; p.take(fr[p.f].all(1)); P.append(p); p.wet[:] = 1
+    g = mh.garment(mh.SYS / 'eyes/low-poly'); p = cloth(g, S, 'eyes', cls=5, k=.10, spec=dict(paint='eye'), bud=(130, 56, 0), dir=g['dir']); side = p.x[:, 0] > 0; p.w[:] = 0; p.w[side, ix['eye_l']] = 1; p.w[~side, ix['eye_r']] = 1; p.blink[:] = 0; p.fear[:] = 0; c0 = np.where(side[:, None], S.eye[0], S.eye[1]); fr = (p.x - c0)[:, 2] > -.35 * S.eyeR; p.take(fr[p.f].all(1)); P.append(p); p.wet[:] = 1
     g = mh.garment(mh.SYS / 'eyelashes' / c['lash']); p = cloth(g, S, 'lash', cls=6, k=.10, spec=dict(paint='lash'), bud=(150, 0, 0), dir=g['dir']); hw = np.zeros(NBN, np.float32); hw[ix['head']] = 1; p.w[:] = hw; q2 = p.pieces(p.pid); ey = np.where(p.x[:, 0] > 0, S.eye[0][1], S.eye[1][1]); upq = np.array([p.x[q2 == i, 1].mean() - ey[q2 == i].mean() for i in range(q2.max() + 1)]) > 0; kk = upq[q2[p.f[:, 0]]] if .2 < upq[q2[p.f[:, 0]]].mean() < .8 else (p.x[p.f][:, :, 1].mean(1) - ey[p.f[:, 0]]) > .0005; p.take(kk); P.append(p)
-    te = np.concatenate([G('helper-upper-teeth'), G('helper-lower-teeth')]); isT = np.zeros(len(S.X), bool); isT[te] = True; tf = mh.BF[isT[mh.BF[:, :, 0]].all(1)]; a, b, F = join(None, tf[:, :, 0], mh.BT, tf[:, :, 1]); p = Part('teeth', S.X[a], mh.BT[b], np.unique(a, return_inverse=True)[1], F, twist(mh.BW[a], S.X[a], J), cls=7, k=.05, spec=dict(paint='teeth'), bud=(90, 0, 0), dir=None); p.w[:] = hw; p.fear = (S.M(S.Vf) - S.X)[a]; p.x[:, 2] -= .005; P.append(p)
+    te = np.concatenate([G('helper-upper-teeth'), G('helper-lower-teeth')]); isT = np.zeros(len(S.X), bool); isT[te] = True; tf = mh.BF[isT[mh.BF[:, :, 0]].all(1)]; a, b, F = join(None, tf[:, :, 0], mh.BT, tf[:, :, 1]); p = Part('teeth', S.X[a], mh.BT[b], np.unique(a, return_inverse=True)[1], F, twist(mh.BW[a], S.X[a], J), cls=7, k=.05, spec=dict(paint='teeth'), bud=(90, 0, 0), dir=None); p.w[:] = hw; p.fear = (S.M(S.Vf) - S.X)[a]; p.x[:, 2] -= .0095; P.append(p)
     # occlusion for every point
     for p in P: p.n = p.normals()
-    solid = [p for p in P if p.cls not in (4, 5, 6)]; hairp = [p for p in P if p.cls == 4]; scene(np.concatenate([p.x[p.f] for p in solid])); bareao = [occ(p.x, p.n) for p in P]; scene(np.concatenate([p.x[p.f] for p in solid + hairp])); full = [occ(p.x, p.n) for p in P]
+    solid = [p for p in P if p.cls not in (4, 5, 6)]; hairp = [p for p in P if p.cls == 4 and p.name != 'wisps']; scene(np.concatenate([p.x[p.f] for p in solid])); bareao = [occ(p.x, p.n) for p in P]; scene(np.concatenate([p.x[p.f] for p in solid + hairp])); full = [occ(p.x, p.n) for p in P]
     for p, a, b in zip(P, bareao, full): p.ao = .55 * a + .45 * b if p.cls != 4 else .25 + .75 * (.4 * a + .6 * b)
     for p in P:
+        if p.name == 'teeth': p.ao[:] = np.maximum(p.ao, .42)
         p.lod = fewer(p, [min(b, len(p.f)) for b in p.bud])
+        if p.bud[2] and p.cls != 4:   # far away only the outline counts, not the eyelids: the coarsest shape is cut on its own
+            keep = p.imp.copy(); p.imp = np.where(p.imp < .5, .05, 1.) * (1 - .55 * (p.w[:, FING].sum(1) > .5)); p.lod[2] = fewer(p, [p.bud[2]])[0]; p.imp = keep
         for i, b in enumerate(p.bud):   # strands that cannot get any simpler: the smallest go
             f = p.lod[i]
             if len(f) > b * 1.15 + 4:

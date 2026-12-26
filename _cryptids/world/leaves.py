@@ -163,8 +163,8 @@ def cells(ONLY):
     if do(3): spray(3, 4, 1.35, .175, OK, bark, .058, sides=11, side_l=.60, subs=4, spread=.8, pair=1, stalk=.12, tilt=.6, deep=.7, young=.25, under=u2)
     if do(4): spray(4, 5, 1.35, .165, OK, bark, .055, sides=10, side_l=.66, subs=4, spread=.9, pair=1, stalk=.12, tilt=.7, deep=.7, young=.25, under=u2)
     if do(5): spray(5, 6, 2.6, .175, OK, bark, .066, sides=15, side_l=.62, subs=7, sub_l=.42, spread=.85, pair=1, stalk=.12, deep=.85, young=.25, under=u2)
-    if do(6): spray(6, 7, 1.40, .270, AS, bark, .115, sides=10, side_l=.58, subs=3, spread=.75, stalk=.05, tilt=.5, fold=(.05, .3), curl=(.3, 1.0), droop=.1, deep=.6, hang=.15)
-    if do(7): spray(7, 8, 2.6, .270, AS, bark, .130, sides=15, side_l=.60, subs=6, sub_l=.45, spread=.75, stalk=.05, tilt=.5, fold=(.05, .3), curl=(.3, 1.0), droop=.1, deep=.8, hang=.15)
+    if do(6): spray(6, 7, 1.35, .205, AS, bark, .082, sides=11, side_l=.60, subs=3, spread=.75, stalk=.05, tilt=.5, fold=(.05, .3), curl=(.3, 1.0), droop=.1, deep=.6, hang=.15)
+    if do(7): spray(7, 8, 2.6, .205, AS, bark, .098, sides=16, side_l=.62, subs=7, sub_l=.45, spread=.75, stalk=.05, tilt=.5, fold=(.05, .3), curl=(.3, 1.0), droop=.1, deep=.8, hang=.15)
     if do(8): spray(8, 9, 1.20, .072, BI, (.055, .035, .026), .034, sides=14, side_l=.60, side_a=.72, subs=6, sub_l=.50, spread=.95, pair=1, stalk=.35, tilt=.6, hang=.35, deep=.6, var=.15)
     if do(9): spray(9, 10, 2.4, .078, BI, (.055, .035, .026), .040, sides=19, side_l=.62, side_a=.72, subs=10, sub_l=.42, spread=.95, pair=1, stalk=.35, tilt=.6, hang=.35, deep=.8, var=.15)
     if do(10): bough(10, 11, 2.0, dict(a=needles((.030, .052, .026), (.062, .105, .040), seed=1), b=needles((.026, .046, .024), (.050, .088, .036), seed=2)), (.07, .05, .035), .165, 25, .42, .046, lace=.06)
@@ -181,7 +181,7 @@ def cells(ONLY):
     if do(20): flowers(20, 21, .72, 130, blade(LANCE, ov, (.052, .100, .024), px=128), .34, .55, 13, [(.72, .36, .03), (.72, .20, .03), (.74, .52, .06)], .062, (.06, .09, .025), cup=0, flat=.55, low=.34, ht=.95, eye=(.5, .3, .03))
     if do(21): flowers(21, 22, .62, 190, blade(OVAL, ov, (.055, .088, .036), px=96), .058, .9, 30, [(.16, .09, .42), (.24, .13, .50), (.12, .08, .36)], .019, (.05, .07, .03), spike=34, low=.40, ht=.92)
     if do(22): hostas(22, 23)
-    if do(23): spray(23, 24, 1.35, .185, dict(a=compound(SMALL, 9, (.080, .116, .024)), b=compound(SMALL, 8, (.066, .102, .021))), bark, .088, sides=12, side_l=.64, side_a=.85, subs=4, sub_l=.5, spread=.95, stalk=.03, tilt=.42, fold=(.0, .15), curl=(.2, .9), droop=.03, deep=.55, hang=.25, var=.14, young=.45)
+    if do(23): spray(23, 24, 1.35, .170, dict(a=compound(LANCE, 9, (.080, .116, .024)), b=compound(LANCE, 8, (.066, .102, .021))), bark, .052, sides=13, side_l=.64, side_a=.85, subs=5, sub_l=.5, spread=.95, stalk=.03, tilt=.42, fold=(.0, .15), curl=(.2, .9), droop=.03, deep=.55, hang=.25, var=.14, young=.45)
 def sheet(OUT):
     C, A, N, J = [], [], [], {}
     for k in range(COLS * ROWS):
@@ -190,6 +190,6 @@ def sheet(OUT):
         d = np.load(f); C.append(d['c']); A.append(d['a']); N.append(d['n']); h8, h6 = hull(d['a'], 8), hull(d['a'], 6); ar = lambda p: abs(sum(p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1] for i in range(len(p)))) / 2; J[k] = dict(size=round(float(d['size']), 4), h8=np.round(h8, 4).tolist(), h6=np.round(h6, 4).tolist(), cover=round(float(d['a'].mean()), 3), hull=round(float(ar(h8)), 3), mean=np.round((d['c'] * d['a'][..., None]).sum((0, 1)) / d['a'].sum(), 4).tolist())
     grid = lambda L: np.vstack([np.hstack(L[i:i + COLS]) for i in range(0, COLS * ROWS, COLS)]); enc = lambda x: np.where(x < .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055); c = (enc(grid(C)).clip(0, 1) * 255 + .5).astype(np.uint8); a = (grid(A).clip(0, 1) * 255 + .5).astype(np.uint8); n = grid(N)
     def save(name, im, *o): t = OUT / ('.new_' + name); cv2.imwrite(str(t), im, list(o)); t.rename(OUT / name)
-    full = [cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]; save('leafc.jpg', c[..., ::-1], cv2.IMWRITE_JPEG_QUALITY, 90, *full); save('leafa.png', a, cv2.IMWRITE_PNG_COMPRESSION, 9); save('leafn.jpg', (np.dstack([np.zeros(n.shape[:2]) + .5, n[..., 1] * .5 + .5, n[..., 0] * .5 + .5]) * 255).clip(0, 255).astype(np.uint8), cv2.IMWRITE_JPEG_QUALITY, 88, *full); (OUT / '.new_leaf.json').write_text(json.dumps(J, separators=(',', ':'))); (OUT / '.new_leaf.json').rename(OUT / 'leaf.json')
+    full = [cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]; save('leafc.jpg', c[..., ::-1], cv2.IMWRITE_JPEG_QUALITY, 90, *full); save('leafa.png', a, cv2.IMWRITE_PNG_COMPRESSION, 9); save('leafn.jpg', (np.dstack([np.zeros(n.shape[:2]) + .5, n[..., 1] * .5 + .5, n[..., 0] * .5 + .5]) * 255).clip(0, 255).astype(np.uint8), cv2.IMWRITE_JPEG_QUALITY, 80, *full); (OUT / '.new_leaf.json').write_text(json.dumps(J, separators=(',', ':'))); (OUT / '.new_leaf.json').rename(OUT / 'leaf.json')
     f = a[..., None] / 255.; b = c * f + np.array([196, 204, 212]) * (1 - f); pathlib.Path('/tmp/plants').mkdir(exist_ok=True); cv2.imwrite('/tmp/plants/leaf.jpg', cv2.resize(b[..., ::-1].astype(np.uint8), (1280, 1920), interpolation=cv2.INTER_AREA), [1, 90]); print({p.name: p.stat().st_size // 1024 for p in OUT.glob('leaf*')})
 if __name__ == '__main__': OUT = pathlib.Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True); cells([int(a) for a in sys.argv[2:]]); sheet(OUT)

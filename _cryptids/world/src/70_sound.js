@@ -3,7 +3,7 @@
    WD.sound.listen(place, forward, up)   once a frame: where the ears are
    WD.sound.play(name, { at, ... })   one sound at a place { x, y, z }. Gives back a handle { stop(seconds), move(place), level(x) }, or null when it is too far or not ready
         gain 1   rate 1 (pitch)   far, near (meters)   take (else by chance, never one of the last two)   loop (until stop)   dull 0..1 (behind a wall)   at left out: in the head
-        hydrant, hose, hum, cooler and murmur go round by themselves until stop()
+        hydrant, hose, hum, cooler, engine and murmur go round by themselves until stop()
    WD.sound.beds({ evening: 1, wind: .7, road: 1, crickets: .3, birds: 1, dogs: 1, cars: 1 }, seconds)   the air of the place: 0 to 1, what is not named stays as it is
         birds, dogs and cars are single recordings that come now and then from somewhere around. After a great noise the birds fall silent and the dogs bark
    WD.sound.hush(true)   all quiet (and false: back)
@@ -27,7 +27,7 @@ WD.sound = (() => {
     const A = S.ctx, now = A.currentTime + (o.when || 0), D = round ? J.beds[name] : T, near = o.near || D.n || 2, far = o.far || D.far || D.f || 80, at = o.at ? P(o.at) : null, d = at ? dist(at) : 0; if (d >= far) return null; const amp = D.g * (o.gain === undefined ? 1 : o.gain), k = left(d, near, far), loud = amp * k * (round ? 10 ** (D.l / 20) : 10 ** (T.t[0][2] / 20)); if (loud < 1e-4) return null;
     const L = S.last[name] || (S.last[name] = { t: -9, x: 0, z: 0, i: [] }); if (!round && now - L.t < .035 && at && Math.hypot(at.x - L.x, at.z - L.z) < 2) return null; L.t = now; if (at) { L.x = at.x; L.z = at.z; }
     /* too many at once: the faintest gives way */
-    if (S.voices.length >= most()) { let w = null; for (const v of S.voices) if (!v.stay && v.on) { const r = v.loud * clamp((v.end - now) / v.len + .15); if (!w || r < w.r) w = { v, r }; } if (!w || w.r > loud) return null; drop(w.v, .04); }
+    if (S.voices.filter(v => v.on).length >= most()) { let w = null; for (const v of S.voices) if (!v.stay && v.on) { const r = v.loud * clamp((v.end - now) / v.len + .15); if (!w || r < w.r) w = { v, r }; } if (!w || w.r > loud) return null; drop(w.v, .04); }
     let i = 0; if (!round) { const n = T.t.length, not = L.i.slice(n > 3 ? -2 : n > 1 ? -1 : 9); i = o.take === undefined ? Math.floor(Math.random() * n) : o.take % n; if (o.take === undefined) while (not.includes(i)) i = (i + 1) % n; L.i.push(i); if (L.i.length > 4) L.i.shift(); }
     const s = A.createBufferSource(), g = A.createGain(), rate = (o.rate || 1) * (round ? 1 : 1 + rnd(-T.w, T.w)), v = { name, s, g, at, near, far, amp, loud, on: true, stay: round || !!o.loop, level: 1 }; s.buffer = buf; s.playbackRate.value = rate; let a, len; if (round) { a = D.lead + S.shift; len = D.loop; s.loop = true; s.loopStart = a; s.loopEnd = a + len; } else { a = Math.max(0, T.t[i][0] + S.shift); len = T.t[i][1]; if (o.loop) { s.loop = true; s.loopStart = a; s.loopEnd = a + len; } }
     let e = s; const f = o.dull ? Math.min(veil(d), 6000 * Math.exp(-o.dull * 2.6)) : veil(d); if (at && (f < 15500 || v.stay)) { v.q = A.createBiquadFilter(); v.q.type = 'lowpass'; v.q.Q.value = .4; v.q.frequency.value = f; v.dull = o.dull || 0; e.connect(v.q); e = v.q; } e.connect(g); if (at) { const near3 = d < 30 && S.voices.filter(x => x.fine && x.on).length < fine(); v.fine = near3; v.p = pan(at, near3 ? 'HRTF' : 'equalpower'); g.connect(v.p); v.p.connect(S.fx); } else g.connect(S.fx);
@@ -35,7 +35,7 @@ WD.sound = (() => {
     /* it takes its time to get here */
     const t = now + (d > 9 ? Math.min(.9, d / 343) : 0); v.len = len / rate; v.end = v.stay ? 1e9 : t + v.len; g.gain.value = amp * k; if (v.stay && !o.loop) { g.gain.value = 0; g.gain.setTargetAtTime(amp * k, t, o.fade === undefined ? .12 : o.fade); } if (round) s.start(t, a + Math.random() * len * .9); else if (o.loop) s.start(t, a); else s.start(t, a, len); S.voices.push(v); s.onended = () => { v.on = false; const j = S.voices.indexOf(v); if (j >= 0) S.voices.splice(j, 1); for (const n of [v.s, v.q, v.g, v.p, v.w]) if (n) try { n.disconnect(); } catch (x) { } };
     /* a great noise: the ear shuts a little, birds fall silent, dogs wake up */
-    if (loud > .12 && !round) { const u = S.sky.gain; u.cancelScheduledValues(t); u.setTargetAtTime(.45, t, .03); u.setTargetAtTime(1, t + Math.min(1.6, v.len), .9); if (loud > .15) { if (S.next && t - S.scare > 6) S.next.dogs = Math.min(S.next.dogs, t + rnd(.6, 2.5)); S.scare = t; } }
+    if (loud > .12 && !round) { const u = S.sky.gain; u.cancelScheduledValues(t); u.setTargetAtTime(.6, t, .04); u.setTargetAtTime(1, t + Math.min(1.6, v.len), 1.1); if (loud > .15) { if (S.next && t - S.scare > 6) S.next.dogs = Math.min(S.next.dogs, t + rnd(.6, 2.5)); S.scare = t; } }
     return { name, voice: v, stop: (q = .15) => drop(v, q), level: x => { v.level = x; tune(v, .06); }, move: p => { v.at = P(p); if (v.p) put(v.p, v.at); tune(v, .05); } }; };
   /* rounds and moving things: their loudness follows the listener */
   const tune = (v, t) => { if (!v.on) return; const n = S.ctx.currentTime, d = v.at ? dist(v.at) : 0; v.g.gain.setTargetAtTime(v.amp * v.level * left(d, v.near, v.far), n, t); if (v.q) v.q.frequency.setTargetAtTime(v.dull ? Math.min(veil(d), 6000 * Math.exp(-v.dull * 2.6)) : veil(d), n, t); };

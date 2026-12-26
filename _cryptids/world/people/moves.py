@@ -175,13 +175,19 @@ def make():
     def level(D, want=0.):
         """the head looks straight ahead on the whole"""
         f = rot(D[:, ix['head']], Z); a = np.degrees(np.arcsin(np.clip(f[:, 1].mean(), -1, 1))); bend(D, 'neck_01', X, (a - want) * .4); bend(D, 'head', X, (a - want) * .6); return D
-    D, r, e = still('113_21', .5, 11.3, 7, 10.5); add('stand', level(D), r, e, 'loop')
-    D, r, e = still('137_28', 1., 9.5, 5, 8); add('stand2', level(D), r, e, 'loop')
-    D, r, e = still('137_28', 7., 17., 6, 9.5); add('look', level(D), r, e, 'loop')
-    D, r, e = still('19_08', 1.5, 16.5, 9, 14); add('talk', level(D), r, e, 'loop')
-    D, r, e = still('18_08', .5, 10., 6, 9); add('listen', level(D), r, e, 'loop')
+    def calm(D, k):
+        """the head keeps only a share of what it does against the chest, and looks ahead on the whole"""
+        c = D[:, ix['spine_03']].copy(); one = np.array([0, 0, 0, 1.]); n0, h0 = mul(inv(c), D[:, ix['neck_01']]), mul(inv(c), D[:, ix['head']]); n1 = slerp(np.broadcast_to(one, n0.shape), n0 * np.sign(n0[:, 3:] + 1e-9), k); h1 = slerp(np.broadcast_to(one, h0.shape), h0 * np.sign(h0[:, 3:] + 1e-9), k); D[:, ix['neck_01']] = mul(c, n1); D[:, ix['head']] = mul(c, h1); f = rot(D[:, ix['head']], Z).mean(0); y = np.degrees(np.arctan2(f[0], f[2])); bend(D, 'neck_01', Y, -y * .4); bend(D, 'head', Y, -y * .6); D[:, ix['eye_l']] = D[:, ix['eye_r']] = D[:, ix['head']]; return level(D, -2)
+    for g in ('walk', 'walk2', 'walk3', 'walk4', 'jog', 'jog2', 'run'): level(M[g]['D'], -4)
+    D, r, e = still('113_21', .5, 11.3, 7, 10.5); add('stand', calm(D, .22), r, e, 'loop')
+    D, r, e = still('111_28', 2.55, 8.4, 4.7, 5.4, blend=8); add('stand2', calm(D, .5), r, e, 'loop')
+    D, r, e = still('113_21', .5, 11.3, 7, 10.5); calm(D, .15); n = len(D); t = np.arange(n) / (n - 1); K = [0, .05, .20, .27, .33, .47, .55, .63, .78, .88, 1]; yw = np.interp(t, K, [0, 40, 46, 16, -34, -58, -52, -8, 14, 0, 0]); ease = lambda y: np.convolve(np.r_[np.repeat(y[:1], 9), y, np.repeat(y[-1:], 9)], np.hanning(21)[1:-1] / np.hanning(21).sum(), 'valid'); yw = ease(yw); up = ease(np.interp(t, K, [0, -3, 5, -6, 1, -9, 4, -3, -10, 0, 0]))
+    for b, k in (('spine_02', .12), ('spine_03', .14), ('neck_01', .30), ('head', .44)): bend(D, b, Y, yw * k)
+    bend(D, 'head', X, up); add('look', D, r, e, 'loop')
+    D, r, e = still('19_08', 1.5, 16.5, 9, 14); add('talk', calm(D, .6), r, e, 'loop')
+    D, r, e = still('18_08', .5, 10., 6, 9); add('listen', calm(D, .7), r, e, 'loop')
     # fright: hands come up to the chest (recorded), the face goes up to the sky and the body leans away
-    D, r, e = rc.turns('79_73', 1.2, 5.6, FPS); D, r = D[::1], r[::1]; n = len(D); t = np.arange(n) / FPS * 2.1; keep = t < 1.9; idx = np.minimum((np.arange(n)[keep]), n - 1); g = np.arange(0, 1.75, 1 / FPS) * 2.0 * FPS; g = np.concatenate([g, g[-1] + np.arange(1, 50) * .55]); g = g[g < n - 1]; a = np.floor(g).astype(int); D = slerp(D[a], D[a + 1], (g - a)[:, None, None]); r = r[a]; n = len(D); fw = rot(D[:4, ix['spine_02']], Z).mean(0); q = axis(Y, -np.arctan2(fw[0], fw[2])); D = mul(q, D); r = rot(q, r); r = r - [r[0, 0], 0, r[0, 2]]; level(D); t = np.arange(n) / FPS; on = np.clip(t / .42, 0, 1); on = on * on * (3 - 2 * on); tr = np.sin(t * 41) * .5 + np.sin(t * 57 + 1) * .5
+    D, r, e = rc.turns('79_73', 1.2, 5.6, FPS); D, r = D[::1], r[::1]; n = len(D); t = np.arange(n) / FPS * 2.1; keep = t < 1.9; idx = np.minimum((np.arange(n)[keep]), n - 1); g = np.arange(0, 1.75, 1 / FPS) * 2.0 * FPS; g = np.concatenate([g, g[-1] + np.arange(1, 50) * .55]); g = g[g < n - 1]; a = np.floor(g).astype(int); D = slerp(D[a], D[a + 1], (g - a)[:, None, None]); r = r[a]; n = len(D); fw = rot(D[:4, ix['spine_02']], Z).mean(0); q = axis(Y, -np.arctan2(fw[0], fw[2])); D = mul(q, D); r = rot(q, r); r = r - [r[0, 0], 0, r[0, 2]]; calm(D, .25); t = np.arange(n) / FPS; on = np.clip(t / .42, 0, 1); on = on * on * (3 - 2 * on); tr = np.sin(t * 41) * .5 + np.sin(t * 57 + 1) * .5
     bend(D, 'spine_01', X, -4 * on); bend(D, 'spine_02', X, -6 * on); bend(D, 'spine_03', X, -7 * on + tr * .4 * on); bend(D, 'neck_01', X, -13 * on); bend(D, 'head', X, -17 * on + tr * .5 * on); bend(D, 'head', Y, np.sin(t * 1.25) * 6 * on); add('fright', D, r, (n - 1) / FPS, 'hold', fear=1., back=(int(n * .55), n))
     # down, with the arms over the head (recorded)
     D, r, e = rc.turns('139_09', 1.35, 4.2, FPS); fw = rot(D[:4, ix['spine_02']], Z).mean(0); q = axis(Y, -np.arctan2(fw[0], fw[2])); D = mul(q, D); r = rot(q, r); r = r - [r[0, 0], 0, r[0, 2]]; low = srcjoints(D, r)[:, ix['head'], 1]; c = int(np.argmin(low)); a = max(0, c - 22); h = np.arange(a, c + 1); D1, r1 = D[h], r[h]; k = 44; t = np.arange(1, k + 1) / FPS; H = np.repeat(D1[-1:], k, 0); tr = np.sin(t * 43) * .5 + np.sin(t * 61 + 1) * .5; [bend(H, b, X, tr * s + np.sin(t * 2.2) * .8) for b, s in (('spine_02', .5), ('spine_03', .7), ('head', 1.0))]; D = np.concatenate([D1, H]); r = np.concatenate([r1, np.repeat(r1[-1:], k, 0)]); add('duck', D, r, (len(D) - 1) / FPS, 'hold', fear=.9, back=(len(D1) + 1, len(D)))

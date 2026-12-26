@@ -98,19 +98,39 @@ def grid(P, name, S, close=False, w=None, uv=None, **k):
     q = np.stack([a[:-1, :-1], a[:-1, 1:], a[1:, 1:], a[1:, :-1]], 2).reshape(-1, 4); f = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); W = near(S, x) if w is None else np.repeat(w[None], len(x), 0); p = Part(name, x, u, np.unique(pid.ravel(), return_inverse=True)[1], f, W.astype(np.float32), **k); return p
 
 def cap(S, hair=None, **k):
-    """a baseball cap: the shell follows the head (and the hair under it), the brim is a bent sheet with two sides"""
-    X = S.X[:mh.NB]; top = X[:, 1].max(); hd = X[X[:, 1] > S.J[ix['head'], 1] + .03]; e = (S.eye[0] + S.eye[1]) / 2; c = np.array([0, e[1] + .035, (hd[:, 2].min() + hd[:, 2].max()) / 2 - .004]); pts = hd - c; r = np.linalg.norm(pts, axis=1); d = pts / r[:, None]; T = cKDTree(d); ni, nj = 37, 11; P = np.zeros((nj, ni, 3))
+    """a baseball cap: six panels over the head, the front higher than the back, and a bent brim with two sides"""
+    X = S.X[:mh.NB]; e = (S.eye[0] + S.eye[1]) / 2; hd = X[(X[:, 1] > e[1] + .032) & (np.abs(X[:, 0]) < .1)]; zc = (hd[:, 2].min() + hd[:, 2].max()) / 2; a, b = np.abs(hd[:, 0]).max() + .0095, (hd[:, 2].max() - hd[:, 2].min()) / 2 + .0105; y0 = e[1] + .036; h = X[:, 1].max() - y0 + .017; ni, nj = 37, 12; P = np.zeros((nj, ni, 3))
     for j in range(nj):
+        t = j / (nj - 1); u = np.sin(t * np.pi / 2) ** .92; v = max(1 - u ** 2.5, 0) ** (1 / 2.15)
         for i in range(ni):
-            a = 2 * np.pi * i / (ni - 1); el = np.radians(90 - j / (nj - 1) * 96); q = np.array([np.sin(a) * np.cos(el), np.sin(el), -np.cos(a) * np.cos(el)]); dd, ii = T.query(q, k=14); P[j, i] = c + q * (np.percentile(r[ii], 80) + .0085 + .012 * smooth(.5, .0, np.array(j / (nj - 1))) - .004 * smooth(.3, .6, np.array(j / (nj - 1))) * (1 - smooth(.8, 1., np.array(j / (nj - 1)))))
-    for _ in range(5): Q = P.copy(); Q[1:-1, 1:-1] = (P[1:-1, 1:-1] * 2 + P[1:-1, :-2] + P[1:-1, 2:] + P[:-2, 1:-1] + P[2:, 1:-1]) / 6; Q[1:-1, 0] = Q[1:-1, -1] = (P[1:-1, 0] * 2 + P[1:-1, 1] + P[1:-1, -2] + P[:-2, 0] + P[2:, 0]) / 6; P = Q
-    P[0] = P[0].mean(0); inn = P[-1] + (c * [1, 0, 1] + [0, P[-1, 0, 1], 0] - P[-1]) * .045; P = np.concatenate([P, inn[None], (inn + [0, .02, 0])[None]]); wh = np.zeros(NBN); wh[ix['head']] = 1; u = np.stack(np.meshgrid(np.linspace(0, 1, ni), np.concatenate([np.linspace(1, .42, nj), [.40, .36]])), 2); A = grid(P, 'cap', S, True, wh, u, **k)
-    # brim
-    f = P[nj - 1]; m = 15; n2 = 7; front = c * [1, 0, 1]; a0 = np.radians(58); R = np.zeros((2 * n2 - 1, m, 3)); ang = np.arctan2(f[:-1, 0], f[:-1, 2] - c[2]); o = np.argsort(ang); rr = np.hypot(f[:-1, 0], f[:-1, 2] - c[2])
+            q = 2 * np.pi * i / (ni - 1); s, c = np.sin(q), -np.cos(q); fr = (c + 1) / 2; rim = -.016 * (1 - fr) ** 1.5; bulge = 1 + .030 * np.exp(-((t - .72) / .25) ** 2) * fr ** 2; P[j, i] = [s * a * u * bulge, y0 + rim * t + v * h * (.955 + .045 * fr), zc - .004 + c * b * u * bulge + .006 * (1 - t) * 0]
+    for _ in range(8):   # nothing of the head may come through
+        d = cKDTree(hd); q, ii = d.query(P.reshape(-1, 3)); n = P.reshape(-1, 3) - [0, y0 + .02, zc]; n /= np.linalg.norm(n, axis=1, keepdims=True); o = ((hd[ii] - P.reshape(-1, 3)) * n).sum(1); P += (n * np.clip(o + .0055, 0, .004)[:, None]).reshape(P.shape)
+    P[0] = P[0].mean(0); P[:, -1] = P[:, 0]; ctr = np.array([0, 0, zc]); inn = P[-1] * [1, 1, 1] + (ctr * [1, 0, 1] + [0, 1, 0] * P[-1] - P[-1]) * .05; P = np.concatenate([P, inn[None], (inn + [0, .022, 0])[None]]); wh = np.zeros(NBN); wh[ix['head']] = 1; u = np.stack(np.meshgrid(np.linspace(0, 1, ni), np.concatenate([np.linspace(1, .42, nj), [.40, .36]])), 2); A = grid(P, 'cap', S, True, wh, u, **k)
+    f = P[nj - 1]; m = 17; n2 = 7; a0 = np.radians(61); R = np.zeros((2 * n2 - 1, m, 3)); ang = np.arctan2(f[:-1, 0], f[:-1, 2] - zc); o = np.argsort(ang)
     for i in range(m):
-        s = i / (m - 1) * 2 - 1; a = s * a0; r0 = np.interp(a, ang[o], rr[o]); b = np.array([np.sin(a) * r0, f[0, 1] + .006, c[2] + np.cos(a) * r0]); L = .068 * np.sqrt(max(1 - abs(s) ** 2.4, 0)) + .002; y = f[len(f) // 2, 1]
-        for j in range(n2): t = j / (n2 - 1); z = L * t; q = b + np.array([np.sin(a) * z * .35, 0, z]); q[1] = y + .004 - .030 * s * s * (.4 + .6 * t) - .20 * z - 1.0 * z * z; R[j, i] = q; R[2 * n2 - 2 - j, i] = q - [0, .0032 * (1 if j < n2 - 1 else .5), 0]
+        s = i / (m - 1) * 2 - 1; q = s * a0; base = np.array([np.interp(q, ang[o], f[:-1][o, z]) for z in range(3)]); L = .071 * max(1 - abs(s) ** 2.7, 0) ** .5 + .0015; out = np.array([np.sin(q) * .30, 0, 1.])
+        for j in range(n2): t = j / (n2 - 1); z = L * t; w = base + out * (z - .004); w[1] = base[1] + .003 - .026 * s * s * t - .13 * z - 1.6 * z * z; R[j, i] = w; R[2 * n2 - 2 - j, i] = w - [0, .0034 * (1 if j < n2 - 1 else .5) * (1 if 0 < i < m - 1 else .2), 0]
     u = np.stack(np.meshgrid(np.linspace(.02, .98, m), np.concatenate([np.linspace(.34, .18, n2), np.linspace(.16, .0, n2 - 1)])), 2); C = grid(R[:, ::-1], 'brim', S, False, wh, u, **k); return merge(A, C)
+
+def wisps(S, h, dirs, seed, front=30, loose=16, **k):
+    """fine loose strands: along the hairline, so that the hair does not end like a hood, and a few that stand off. dirs: which way the hair runs at each of its points"""
+    R = np.random.default_rng(seed); n = h.normals(); e = (S.eye[0] + S.eye[1]) / 2; F = h.pid[h.f]; E = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); u, c = np.unique(E, axis=0, return_counts=True); rim = np.zeros(h.pid.max() + 1, bool); rim[u[c == 1].ravel()] = True; first = np.zeros(h.pid.max() + 1, int); first[h.pid] = np.arange(len(h.pid)); T = cKDTree(S.skin.x[np.unique(S.skin.f)]); q = h.x[first]; near = T.query(q)[0] < .016; up = q[:, 1] - e[1]
+    fd = dirs[first]; A = np.nonzero(rim & near & (up > .012) & (q[:, 2] > e[2] - .085))[0]; O = np.nonzero((up > -.05) & (up < .075) & (fd[:, 1] < .15) & (((n[first] * [1, 0, 1]) ** 2).sum(1) > .5))[0]; P, N, W, G = [], [], [], []; hw = np.zeros(NBN); hw[ix['head']] = 1
+    def card(p, d, nn, L, w, lift, sag):
+        d = d - nn * (d @ nn); d /= np.linalg.norm(d) + 1e-9; s = np.cross(nn, d); r = []
+        for j in range(4): t = j / 3; x = p + d * L * t + nn * (lift[0] + (lift[1] - lift[0]) * t + .004 * np.sin(t * np.pi)) - np.array([0, sag * t * t, 0]); r += [x - s * w * (1 - .45 * t) / 2, x + s * w * (1 - .45 * t) / 2]
+        P.append(np.array(r)); N.append(np.tile(d, (8, 1))); G.append(R.random())
+    if len(A) and front:
+        for i in R.choice(A, front, replace=len(A) < front): v = first[i]; card(h.x[v] - dirs[v] * .004 + R.normal(size=3) * .002, dirs[v] + R.normal(size=3) * .16, n[v], .030 + R.random() * .024, .011 + R.random() * .008, (.0002, .0012), 0)
+    if len(O):
+        for i in R.choice(O, loose): v = first[i]; card(h.x[v], dirs[v] + R.normal(size=3) * .14, n[v], .045 + R.random() * .040, .008 + R.random() * .005, (.0002, .0025 + R.random() * .003), .002)
+    X = np.concatenate(P); m = len(P); uv = np.zeros((m * 8, 2)); f = []
+    for a in range(m):
+        z = int(G[a] * 3.999)
+        for j in range(4): uv[a * 8 + j * 2] = [z / 4 + .01, 1 - j / 3 * .98 - .01]; uv[a * 8 + j * 2 + 1] = [(z + 1) / 4 - .01, 1 - j / 3 * .98 - .01]
+        for j in range(3): b = a * 8 + j * 2; f += [[b, b + 1, b + 3], [b, b + 3, b + 2]]
+    p = Part('wisps', X, uv, np.arange(len(X)), np.array(f), np.repeat(hw[None], len(X), 0).astype(np.float32), **k); p.dirs = np.concatenate(N); return p
 
 def merge(a, b):
     o, p = len(a.x), int(a.pid.max()) + 1; a.f = np.concatenate([a.f, b.f + o]); a.pid = np.concatenate([a.pid, b.pid + p])
@@ -119,13 +139,14 @@ def merge(a, b):
     return a
 
 def hood(S, top, **k):
-    """a hood that hangs down the back: a thick roll around the neck, deep behind. top: the sweater it belongs to"""
-    J = S.J; nk = J[ix['neck_01']]; T = cKDTree(top.x); ni, nj = 33, 15; P = np.zeros((nj, ni, 3)); hw = .088 * S.wide
+    """a hood that hangs down the back: it comes out of the neckline at the front, lies around the neck and falls into a soft pouch behind, its opening as a fold on top"""
+    J = S.J; nk = J[ix['neck_01']]; ni, nj = 37, 19; P = np.zeros((nj, ni, 3)); use = np.unique(top.f); T = top.x[use]; bk0 = T[(np.abs(T[:, 0]) < .03) & (T[:, 1] < nk[1] - .02) & (T[:, 1] > nk[1] - .16)]
+    zb = lambda y: np.interp(y, *(lambda o: (bk0[o, 1], bk0[o, 2]))(np.argsort(bk0[:, 1]))) if False else bk0[np.argmin(np.abs(bk0[:, 1] - y) + (bk0[:, 2] - bk0[:, 2].min()) * .5), 2]
     for i in range(ni):
-        s = i / (ni - 1) * 2 - 1; a = s * np.pi * .93; bk = (1 - np.cos(a - np.pi * np.sign(s) if s else np.pi)) / 2 if False else (np.cos(a) + 1) / 2; cx, cz = np.sin(a) * hw * 1.02, nk[2] - .012 - np.cos(a) * hw * .86; y0 = nk[1] - .032 + .040 * bk - .055 * (1 - bk) ** 2; out = np.array([np.sin(a), 0, -np.cos(a)]); r1 = .017 + .022 * bk; r2 = .016 + .050 * bk ** 1.5
+        s = i / (ni - 1) * 2 - 1; a = s * np.pi * .90; bk = np.clip((np.cos(np.pi * (1 - abs(s))) * -1 + 1) / 2, 0, 1); th = np.pi * (1 - abs(s)); bk = (1 + np.cos(s * np.pi)) / 2; ang = s * np.pi * .90; ex, ez = np.sin(ang), -np.cos(ang); hw = .073; hz = .070; c = np.array([ex * hw, nk[1] - .030 + .024 * bk - .040 * (1 - bk) ** 2.2, nk[2] - .004 + ez * hz]); out = np.array([ex, 0, ez]); r1 = .010 + .020 * bk; r2 = .012 + .030 * bk ** 1.3
         for j in range(nj):
-            t = 2 * np.pi * j / (nj - 1); x = np.cos(t) * r1; y = np.sin(t) * r2; drop = -.050 * bk ** 1.5 * (.5 - .5 * np.sin(t)); P[j, i] = np.array([cx, y0 + y * .9 + drop, cz]) + out * (x + r1 * .6 + .018 * bk * (.5 - .5 * np.sin(t)) + .006 * np.sin(5 * a + t) * bk)
-    p = grid(P[:, ::-1], 'hood', S, False, None, None, **k); g = p.pid.reshape(nj, ni); g[-1] = g[0]; p.pid = np.unique(g.ravel(), return_inverse=True)[1]; return p
+            t = 2 * np.pi * j / (nj - 1); x, y = np.cos(t), np.sin(t); lowp = np.clip(-y, 0, 1); dip = .018 * bk ** 1.2 * np.exp(-((t - np.pi / 2) / .42) ** 2); p = c + out * (x * r1 * (1 + .25 * lowp * bk) + r1 * .55) + np.array([0, y * r2 - dip, 0]); p[1] -= lowp ** 1.2 * (.075 * bk ** 3.2); p[2] -= lowp * .012 * bk ** 2; p += out * (.0035 * np.sin(4.7 * ang + 1.2 * t) * bk + .0025 * np.sin(9 * ang - 2 * t + 1) * bk); P[j, i] = p
+    p = grid(P[:, ::-1], 'hood', S, False, None, None, **k); g = p.pid.reshape(nj, ni); g[-1] = g[0]; p.pid = np.unique(g.ravel(), return_inverse=True)[1]; hw = p.w[:, ix['head']]; p.w[:, ix['neck_01']] += hw; p.w[:, ix['head']] = 0; nw = p.w[:, ix['neck_01']] * .6; p.w[:, ix['neck_01']] -= nw; p.w[:, ix['spine_03']] += nw; return p
 
 def fewer(p, want):
     """the triangles left at each step"""

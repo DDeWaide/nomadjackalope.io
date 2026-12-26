@@ -26,6 +26,12 @@ def grain(T):
     g = cv2.resize(lum(T), (1024, 1024), interpolation=cv2.INTER_AREA); m = cv2.resize(T[..., 3], (1024, 1024), interpolation=cv2.INTER_AREA) if T.shape[2] == 4 else np.ones_like(g); x, y = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3); w = (m > .6).astype(np.float32); w = cv2.erode(w, np.ones((5, 5))); b = lambda q: cv2.GaussianBlur(q * w, (0, 0), 14); a = .5 * np.arctan2(2 * b(x * y), b(x * x) - b(y * y)) + np.pi / 2; return np.stack([np.cos(a), -np.sin(a)], 2).astype(np.float32)
 def strands(T):
     g = lum(T); s = max(2., g.shape[0] / 2048 * 9); w = (T[..., 3] > .3).astype(np.float32) if T.shape[2] == 4 else np.ones_like(g); bl = lambda q: cv2.GaussianBlur(q, (0, 0), s); m = bl(g * w) / np.maximum(bl(w), 1e-3); v = np.sqrt(np.maximum(bl((g - m) ** 2 * w) / np.maximum(bl(w), 1e-3), 1e-7)); return np.clip(.5 + (g - m) / (v * 4.5 + .01), 0, 1)
+def hairways(S, p, c):
+    """which way the hair runs at every point of a hair part"""
+    m = mat(p.dir) if p.dir is not None else {}; dif = p.spec.get('tex') or m.get('dif'); n = p.normals(); Ts, ws = tangents(p.x, p.uv, n, p.f)
+    if dif: k = str(dif) + 'g'; _t[k] = _t[k] if k in _t else grain(pic(dif)); gd = raster.pick(_t[k], p.uv[:, 0].astype(np.float64), p.uv[:, 1].astype(np.float64)); us = uvscale(p); d3 = Ts * gd[:, :1] * us[0] + np.cross(n, Ts) * ws[:, None] * gd[:, 1:] * us[1]
+    else: d3 = np.tile([0., -1, 0], (len(p.x), 1))
+    crown = np.array([0, S.X[:mh.NB, 1].max() - .01, S.J[ix['head'], 2] - .01]); d3 = unit(d3 - n * (d3 * n).sum(1, keepdims=True)); sg = np.sign((d3 * (unit(p.x - crown) + [0, -.6, 0])).sum(1)); sg[sg == 0] = 1; d3 = d3 * sg[:, None]; q3 = np.zeros((int(p.pid.max()) + 1, 3)); np.add.at(q3, p.pid, d3); return unit(q3[p.pid] + d3 * .5)
 def mat(d):
     """the pictures that belong to a garment"""
     o = {}
@@ -121,6 +127,13 @@ def over(A, F, t, b): f = F[t]; w1, w2 = b[:, :1], b[:, 1:]; A = A[:, None] if A
 def uvscale(p):
     """meters of cloth for one step to the right and one step up in the picture"""
     F = p.f; e1, e2 = p.x[F[:, 1]] - p.x[F[:, 0]], p.x[F[:, 2]] - p.x[F[:, 0]]; d1, d2 = p.uv[F[:, 1]] - p.uv[F[:, 0]], p.uv[F[:, 2]] - p.uv[F[:, 0]]; r = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]; ok = np.abs(r) > 1e-10; r = r[ok, None]; T = (e1[ok] * d2[ok, 1:] - e2[ok] * d1[ok, 1:]) / r; Bt = (e2[ok] * d1[ok, :1] - e1[ok] * d2[ok, :1]) / r; w = np.abs(r[:, 0]); med = lambda v: (lambda i: v[i][min(np.searchsorted(np.cumsum(w[i]), w.sum() / 2), len(v) - 1)])(np.argsort(v)); return np.array([med(np.linalg.norm(T, axis=1)), med(np.linalg.norm(Bt, axis=1))], np.float32)
+def roomscale(p):
+    """the same for every piece of the picture on its own"""
+    o = np.tile(uvscale(p), (len(p.box), 1)); rf = p.room[p.f[:, 0]]
+    for r in p.rects:
+        f = p.f[rf == r[4]]
+        if len(f) > 30: q = type('q', (), dict(x=p.x, uv=p.uv, f=f)); o[r[4]] = uvscale(q)
+    return o
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 def tangents(x, uv, n, F):
     e1, e2 = x[F[:, 1]] - x[F[:, 0]], x[F[:, 2]] - x[F[:, 0]]; d1, d2 = uv[F[:, 1]] - uv[F[:, 0]], uv[F[:, 2]] - uv[F[:, 0]]; r = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]; s = np.where(np.abs(r) < 1e-14, 0, 1 / np.where(np.abs(r) < 1e-14, 1, r)); T = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) * s[:, None]; Bt = (e2 * d1[:, :1] - e1 * d2[:, :1]) * s[:, None]; A = np.linalg.norm(np.cross(e1, e2), axis=1)[:, None]; tt, bb = np.zeros_like(x), np.zeros_like(x)
@@ -226,6 +239,7 @@ def skin_paint(S, p, X, N, uv, ao, ratio, deep):
     for E in S.eye:   # the rim of the lids
         r = np.linalg.norm(X - E, axis=1) - S.eyeR; k = smooth(.0032, .0004, r) * (X[:, 2] > E[2]) * (np.abs(X[:, 1] - E[1]) < .013); up = X[:, 1] > E[1]; col = col * (1 - k[:, None] * np.where(up[:, None], np.array([.42, .48, .48]), np.array([.10, .17, .15])).astype(np.float32)); sh = np.exp(-(((X - E - [0, .010, .004]) / [.016, .006, .02]) ** 2).sum(1)); col = col * (1 - sh[:, None] * np.array([.10, .15, .14], np.float32))
     col = brow(S, X, col, c); inm = np.clip(deep * 1.5, 0, 1)[:, None]; col = col * (1 - inm) + (col * .22 + np.array([.07, .02, .018], np.float32)) * inm
+    pocket = p.dense[p.room[p.fnow[:, 0]]] < .3; pocket &= np.linalg.norm(X - np.where(X[:, :1] > 0, S.eye[0], S.eye[1]), axis=1) < .03; col[pocket] = np.array([.30, .24, .22], np.float32)
     nails = M('fingernails') * (head < .1); col = col * (1 - nails[:, None] * .15) + np.array([.95, .72, .66], np.float32) * tone * nails[:, None] * .15
     if c['body']['years'] > 65: s = smooth(.35, .6, noise(X, 95., 2)) * (np.abs(X[:, 0]) > .3) + smooth(.45, .7, noise(X, 120., 2)) * head * .5; col = col * (1 - np.clip(s, 0, 1)[:, None] * np.array([.10, .17, .22], np.float32))
     return np.clip(col, .01, .97)
@@ -244,14 +258,21 @@ def run(only=None):
             if p.name == 'skin': p.wet = np.clip(raster.pick(pic(mh.DATA / 'textures/mpfb_lips.jpg')[..., :3], p.uv[:, 0], p.uv[:, 1]).mean(1) * 1.2, 0, 1) * .75 * (np.linalg.norm(p.x - S.mouth, axis=1) < .045)
             if only and c['name'] not in only: 
                 continue
-            m = mat(p.dir) if p.dir is not None and p.cls not in (5, 6) else {}; dif = p.spec.get('tex') or m.get('dif'); a3 = np.linalg.norm(np.cross(p.x[p.f[:, 1]] - p.x[p.f[:, 0]], p.x[p.f[:, 2]] - p.x[p.f[:, 0]]), axis=1).sum(); d1, d2 = p.uv[p.f[:, 1]] - p.uv[p.f[:, 0]], p.uv[p.f[:, 2]] - p.uv[p.f[:, 0]]; mp2 = uvscale(p); mpu = np.sqrt(a3 / max(np.abs(d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]).sum(), 1e-9)); hf = None
+            m = mat(p.dir) if p.dir is not None and p.cls not in (5, 6) else {}; dif = p.spec.get('tex') or m.get('dif'); a3 = np.linalg.norm(np.cross(p.x[p.f[:, 1]] - p.x[p.f[:, 0]], p.x[p.f[:, 2]] - p.x[p.f[:, 0]]), axis=1).sum(); d1, d2 = p.uv[p.f[:, 1]] - p.uv[p.f[:, 0]], p.uv[p.f[:, 2]] - p.uv[p.f[:, 0]]; per = roomscale(p); mpu = np.sqrt(a3 / max(np.abs(d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]).sum(), 1e-9)); hf = None
             i, t, b = cover(p, p.f); X = over(p.x, p.f, t, b); uv = over(p.uv, p.f, t, b); ao = over(p.ao, p.f, t, b)[:, 0]; N = unit(over(p.n, p.f, t, b)); A = np.ones(len(X), np.float32)
             ppu = float(np.sqrt(sum(r[2] * r[3] for r in p.rects) / max(sum((p.box[r[4]][2] - p.box[r[4]][0]) * (p.box[r[4]][3] - p.box[r[4]][1]) for r in p.rects), 1e-9))); smp = lambda f: raster.pick(soft(f, pic(f).shape[1] / ppu), uv[:, 0].astype(np.float64) % 1.0000001, uv[:, 1].astype(np.float64) % 1.0000001)
-            if p.cls == 0: C = skin_paint(S, p, X, N, uv, ao, 2048 / (p.k * 2048 * p.lo), over(p.deep if hasattr(p, 'deep') else np.zeros(len(p.x)), p.f, t, b)[:, 0])
-            elif p.cls in (1, 2, 3): D = smp(dif)[:, :3] if dif else None; C, hf = cloth_paint(S, p, X, uv, ao, D, p.f, t, b, mp2)
+            if p.cls == 0: p.fnow = p.f[t]; C = skin_paint(S, p, X, N, uv, ao, 2048 / (p.k * 2048 * p.lo), over(p.deep if hasattr(p, 'deep') else np.zeros(len(p.x)), p.f, t, b)[:, 0])
+            elif p.cls in (1, 2, 3): D = smp(dif)[:, :3] if dif else None; C, hf = cloth_paint(S, p, X, uv, ao, D, p.f, t, b, per[p.room[p.f[t, 0]]])
             elif p.cls == 4:
                 if p.spec.get('paint') == 'shell': d, l = hexc(c['haircol'][0]), hexc(c['haircol'][1]); z = noise(X, 520., 2) * .5 + .5; C = d + (l - d) * (z ** 1.5)[:, None]; e = over(p.edge, p.f, t, b)[:, 0] if hasattr(p, 'edge') else 1; A = np.clip(e * 2.2 - .4 + (z - .5) * 1.2, 0, 1)
-                else: D = smp(dif); a0 = D[:, 3] if D.shape[1] == 4 else np.ones(len(X), np.float32); C, A = hair_paint(S, p, X, uv, D[:, :3], a0)
+                elif p.name == 'wisps':   # nine thin strands on each of four cards
+                    d, l = hexc(c['haircol'][0]), hexc(c['haircol'][1]); u, v = uv[:, 0] * 4, 1 - uv[:, 1]; z = np.floor(u); A = np.zeros(len(u), np.float32); T_ = np.zeros(len(u), np.float32)
+                    for q in range(8):
+                        r_ = np.sin(z * 12.9 + q * 78.2) * 43758.5; r_ = r_ - np.floor(r_); r2_ = np.sin(z * 39.3 + q * 11.1) * 23421.6; r2_ = r2_ - np.floor(r2_); x0 = .5 + (r_ - .5) * (.80 - .35 * v) + .10 * np.sin(v * (2 + 3 * r2_) + r_ * 6) * v; w_ = .055 * (1 - .75 * v) * smooth(0, .10, v) * smooth(1.02, .55 + .4 * r2_, v) + .004; s_ = smooth(w_ + .03, w_ * .4, np.abs(u - z - x0)); T_ = np.where(s_ > A, r2_, T_); A = np.maximum(A, s_ * smooth(.99, .70 + .2 * r2_, v) * smooth(.0, .28, v))
+                    C = d + (l - d) * (.35 + .5 * T_)[:, None]
+                else:
+                    D = smp(dif); a0 = D[:, 3] if D.shape[1] == 4 else np.ones(len(X), np.float32); C, A = hair_paint(S, p, X, uv, D[:, :3], a0)
+                    if hasattr(p, 'rim') and p.rim.max() > 0: k_ = str(dif) + 's'; _t[k_] = _t[k_] if k_ in _t else strands(pic(dif))[..., None]; s_ = raster.pick(np.ascontiguousarray(np.atleast_3d(soft(None, max(1., pic(dif).shape[1] / ppu * .7), k_))), uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64))[:, 0]; rm = over(p.rim, p.f, t, b)[:, 0]; A = A * smooth(rm * .95 - .22, rm * .95 + .05, s_)
             elif p.cls == 5: D = pic(mh.SYS / f"eyes/materials/{c['eyes']}_eye.png"); C = raster.pick(D[..., :3], uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64)); sc = smooth(.10, .02, C.max(1) - C.min(1)) * smooth(.45, .6, lum(C)); C = C * (1 - sc[:, None] * .10); C = C * np.where((sc > .5)[:, None], np.array([1., .955, .92]), 1.)
             elif p.cls == 6: D = pic(sorted(p.dir.glob('*.png'))[0]); D = raster.pick(D, uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64)); A = np.clip(D[:, 3] * 1.15, 0, 1); C = np.tile(hexc(c['haircol'][0]) * .5, (len(X), 1))
             else: C = np.tile(np.array([.80, .75, .64], np.float32), (len(X), 1))
@@ -266,13 +287,10 @@ def run(only=None):
             if hf is not None:   # heights as a picture: slopes along the two directions of the picture
                 full = np.zeros(W * W, np.float32); ii, tt, bb = cover(p, p.f); full[ii] = hf; mk = np.zeros(W * W, np.uint8); mk[ii] = 1; g = np.zeros((len(i), 2), np.float32); hx = (i % H2) * 2; hy = (i // H2) * 2; full = full.reshape(W, W); mk = mk.reshape(W, W); av = lambda y, x: (full[np.clip(y, 0, W - 1), np.clip(x, 0, W - 1)], mk[np.clip(y, 0, W - 1), np.clip(x, 0, W - 1)])
                 (h0, m0), (h1, m1), (h2, m2), (h3, m3) = av(hy, hx - 2), av(hy, hx + 3), av(hy - 2, hx), av(hy + 3, hx); Ta, wa = tangents(p.x, p.at * [1, 1], p.n, p.f); T2 = unit(over(Ta, p.f, t, b)); B2 = np.cross(N, T2) * np.sign(over(wa, p.f, t, b)); mpp = mpu / (p.k * 2048 * 1.) ; mpp = np.sqrt(a3 / max(np.abs(np.cross(np.c_[p.at[p.f[:, 1]] - p.at[p.f[:, 0]], np.zeros(len(p.f))], np.c_[p.at[p.f[:, 2]] - p.at[p.f[:, 0]], np.zeros(len(p.f))])[:, 2]).sum(), 1e-6)); gx = (h1 - h0) * (m0 & m1) / (5 * mpp); gy = (h3 - h2) * (m2 & m3) / (5 * mpp); Nd = unit(Nd - T2 * gx[:, None] - B2 * gy[:, None])
-            Tl, wl = tangents(p.x, p.at * [1, -1], p.n, f0); used = np.zeros(len(p.x), bool); used[f0.ravel()] = True; p.tan, p.tw = Tl, wl; ij, tj, bj = cover(p, f0, True); at = np.full(H2 * H2, -1, np.int32); at[i] = np.arange(len(i)); r = at[ij]; ok = r >= 0; ij, tj, bj, r = ij[ok], tj[ok], bj[ok], r[ok]; Nl = unit(over(p.n, f0, tj, bj)); Tj = over(Tl, f0, tj, bj); Tj = unit(Tj - Nl * (Tj * Nl).sum(1, keepdims=True)); Bj = np.cross(Nl, Tj) * np.sign(over(wl, f0, tj, bj)); v = Nd[r]; q = np.stack([(v * Tj).sum(1), (v * Bj).sum(1), (v * Nl).sum(1)], 1); q[:, 2] = np.maximum(q[:, 2], .15); q = unit(q)
+            Tl, wl = tangents(p.x, p.at * [1, -1], p.n, f0); Tq, wq = tangents(p.x, p.at * [1, -1], p.n, p.f); z_ = np.ones(len(p.x), bool); z_[f0.ravel()] = False; Tl[z_] = Tq[z_]; wl[z_] = wq[z_]; z_ = np.linalg.norm(Tl, axis=1) < .5; Tl[z_] = unit(np.cross(p.n[z_], [.31, .17, .93])); used = np.zeros(len(p.x), bool); used[f0.ravel()] = True; p.tan, p.tw = Tl, wl; ij, tj, bj = cover(p, f0, True); at = np.full(H2 * H2, -1, np.int32); at[i] = np.arange(len(i)); r = at[ij]; ok = r >= 0; ij, tj, bj, r = ij[ok], tj[ok], bj[ok], r[ok]; Nl = unit(over(p.n, f0, tj, bj)); Tj = over(Tl, f0, tj, bj); Tj = unit(Tj - Nl * (Tj * Nl).sum(1, keepdims=True)); Bj = np.cross(Nl, Tj) * np.sign(over(wl, f0, tj, bj)); v = Nd[r]; q = np.stack([(v * Tj).sum(1), (v * Bj).sum(1), (v * Nl).sum(1)], 1); q[:, 2] = np.maximum(q[:, 2], .15); q = unit(q)
             am = None if not m.get('aom') or p.cls not in (1, 2) else raster.pick(np.ascontiguousarray(soft(m['aom'], pic(m['aom']).shape[1] / ppu * 2)[..., :3]), uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64))[:, 0]
             if p.cls == 4:   # hair: which way it runs at every point, and light and dark strands for the shine
-                if dif: k = str(dif) + 'g'; _t[k] = _t[k] if k in _t else grain(pic(dif)); gd = raster.pick(_t[k], p.uv[:, 0].astype(np.float64), p.uv[:, 1].astype(np.float64)); us = uvscale(p); d3 = Ts * gd[:, :1] * us[0] + np.cross(p.n, Ts) * ws[:, None] * gd[:, 1:] * us[1]
-                else: d3 = np.tile([0., -1, 0], (len(p.x), 1))
-                crown = np.array([0, S.skin.x[:, 1].max() - .01, S.J[ix['head'], 2] - .01]); d3 = unit(d3 - p.n * (d3 * p.n).sum(1, keepdims=True)); sg = np.sign((d3 * (unit(p.x - crown) + [0, -.6, 0])).sum(1)); sg[sg == 0] = 1; d3 = d3 * sg[:, None]
-                q3 = np.zeros((int(p.pid.max()) + 1, 3)); np.add.at(q3, p.pid, d3); d3 = unit(q3[p.pid] + d3 * .5); p.tan, p.tw = d3, np.ones(len(p.x))
+                p.tan, p.tw = p.dirs if p.name == 'wisps' else hairways(S, p, c), np.ones(len(p.x))
                 if dif: k = str(dif) + 's'; _t[k] = _t[k] if k in _t else strands(pic(dif))[..., None]; sv = raster.pick(np.ascontiguousarray(np.atleast_3d(soft(None, pic(dif).shape[1] / ppu * 2, k))), uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64))[:, 0]
                 else: sv = noise(X, 700., 2) * .5 + .5
             if p.cls == 5: ao = occ_eye(S, p, X, N)

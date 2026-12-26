@@ -8,7 +8,7 @@ from shapely.geometry import Polygon
 HERE = pathlib.Path(__file__).resolve().parent; SO = pathlib.Path(tempfile.gettempdir()) / 'things' / 'things_fast.so'; SO.parent.mkdir(exist_ok=True)
 if not SO.exists() or SO.stat().st_mtime < (HERE / 'things_fast.c').stat().st_mtime: subprocess.run(['gcc', '-O3', '-march=native', '-shared', '-fPIC', str(HERE / 'things_fast.c'), '-o', str(SO), '-lm'], check=True)
 C = ctypes.CDLL(str(SO)); dp, ip, up = ctypes.POINTER(ctypes.c_double), ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_ubyte); D = lambda a: a.ctypes.data_as(dp)
-C.coarse.argtypes = [ctypes.c_int, dp, dp, ctypes.c_int, ip, ip, dp, ctypes.c_int] + [ctypes.c_double] * 4 + [up]; C.dist.argtypes = [ctypes.c_int, dp, dp, ctypes.c_int, dp, ctypes.c_int, dp, dp]
+C.coarse.argtypes = [ctypes.c_int, dp, dp, ctypes.c_int, ip, ip, dp, ctypes.c_int] + [ctypes.c_double] * 4 + [up, dp]; C.flips.argtypes = [ctypes.c_int, dp, dp, ctypes.c_int, ip, ip, ctypes.c_int]; C.dist.argtypes = [ctypes.c_int, dp, dp, ctypes.c_int, dp, ctypes.c_int, dp, dp]
 unit = lambda v: v / np.maximum(1e-12, np.linalg.norm(v, axis=-1, keepdims=True))
 def line(P, kind='c'):
     """a smooth curve through points (a, value), straight beyond its ends"""
@@ -27,7 +27,7 @@ class Body:
     """the solid: f(x, y, z) < 0 inside, about a distance in meters. x >= 0 only, the other half is its mirror"""
     def __init__(s, q):
         s.q = q; g = lambda k, d=0: line(q.get(k, d)); s.top, s.crown, s.W, s.yU, s.tU, s.hU, s.yL, s.tL, s.hL, s.bot = [g(k, d) for k, d in (('top', 1), ('crown', .03), ('W', .9), ('yU', .72), ('tU', .08), ('hU', .25), ('yL', .6), ('tL', .07), ('hL', .4), ('bottom', .19))]
-        s.zf, s.zr, s.ws, s.bl, s.roof, s.gb, s.gt = [g(k) for k in ('front', 'rear', 'ws', 'bl', 'roof', 'gb', 'gt')]; s.pf, s.pr = q['planF'], q['planR']; s.k = dict(dict(top=.07, front=.12, rear=.12, nose=.07, tail=.05, bot=.05, roof=.10, side=.08, join=.022, bl=.09), **q.get('k', {}))
+        s.ws, s.bl, s.roof, s.gb, s.gt = [g(k) for k in ('ws', 'bl', 'roof', 'gb', 'gt')]; s.zf, s.zr = [line(q[k], q.get('ends', 'c')) for k in ('front', 'rear')]; s.pf, s.pr = q['planF'], q['planR']; s.k = dict(dict(top=.07, front=.12, rear=.12, nose=.07, tail=.05, bot=.05, roof=.10, side=.08, join=.022, bl=.09), **q.get('k', {}))
         s.cr = [(line(c['y']), hold(c['h']), c.get('up', .1), c.get('dn', .06), c.get('r', .004)) for c in q.get('crease', [])]; s.hc = [(line(c['x']), hold(c['h']), c.get('w', .08), c.get('r', .005)) for c in q.get('hood', [])]
         s.fe = [(line(c['y']), hold(c['h']), c.get('up', .05), c.get('dn', .05), c.get('r', .006)) for c in q.get('fcrease', [])]; s.re = [(line(c['y']), hold(c['h']), c.get('up', .05), c.get('dn', .05), c.get('r', .006)) for c in q.get('rcrease', [])]
     @staticmethod
@@ -88,8 +88,8 @@ class Mesh:
                 if e[r] == 0 and e[(r + 1) % 3] * e[(r + 2) % 3] < 0: p, q_, r_ = t[r], t[(r + 1) % 3], t[(r + 2) % 3]; n = K[(min(q_, r_), max(q_, r_))]; out += [(p, q_, n), (p, n, r_)]; og += [s.g[i]] * 2; break
                 if e[r] * e[(r + 1) % 3] < 0 and e[r] * e[(r + 2) % 3] < 0: p, q_, r_ = t[r], t[(r + 1) % 3], t[(r + 2) % 3]; n, m_ = K[(min(p, q_), max(p, q_))], K[(min(p, r_), max(p, r_))]; out += [(p, n, m_)] + ([(n, q_, r_), (n, r_, m_)] if np.sum((s.v[n] - s.v[r_]) ** 2) < np.sum((s.v[q_] - s.v[m_]) ** 2) else [(n, q_, m_), (q_, r_, m_)]); og += [s.g[i]] * 3; break
         keep = np.ones(len(T), bool); keep[idx] = False; s.t = np.concatenate([T[keep], np.array(out, int)]); s.g = np.concatenate([s.g[keep], np.array(og, int)]); return d
-    def coarse(s, n, target, wt=None, err=1e30, wb=.6, wn=2e-3, wl=1e-7, lock=None):
-        T, G = s.t.astype(np.int32).copy(), s.g.astype(np.int32).copy(); P = np.ascontiguousarray(s.v); N = np.ascontiguousarray(n); w = None if wt is None else np.ascontiguousarray(wt.astype(float)); m = C.coarse(len(P), D(P), D(N), len(T), T.ctypes.data_as(ip), G.ctypes.data_as(ip), None if w is None else D(w), int(target), err, wb, wn, wl, None if lock is None else lock.astype(np.uint8).ctypes.data_as(up)); return Mesh(P, T[:m], G[:m])
+    def coarse(s, n, target, wt=None, err=1e30, wb=.6, wn=2e-3, wl=1e-7, lock=None, asp=None):
+        T, G = s.t.astype(np.int32).copy(), s.g.astype(np.int32).copy(); P = np.ascontiguousarray(s.v); N = np.ascontiguousarray(n); w = None if wt is None else np.ascontiguousarray(wt.astype(float)); m = C.coarse(len(P), D(P), D(N), len(T), T.ctypes.data_as(ip), G.ctypes.data_as(ip), None if w is None else D(w), int(target), err, wb, wn, wl, None if lock is None else lock.astype(np.uint8).ctypes.data_as(up), None if asp is None else D(asp)); T, G = T[:m].copy(), G[:m].copy(); C.flips(len(P), D(P), D(N), m, T.ctypes.data_as(ip), G.ctypes.data_as(ip), 6); return Mesh(P, T, G)
 def dist(u, v, poly, closed=True, along=False):
     q = np.ascontiguousarray(np.array(poly, float)); u, v = np.ascontiguousarray(u, float), np.ascontiguousarray(v, float); o, a = np.empty(len(u)), np.empty(len(u)); C.dist(len(u), D(u), D(v), len(q), D(q), int(closed), D(o), D(a)); return (o, a) if along else o
 def round_(P, r=.03, n=6):
@@ -104,7 +104,7 @@ VIEW = {'S': (lambda p: (p[:, 2], p[:, 1]), lambda p, n: (np.abs(n[:, 0]) > .30)
         'A': (lambda p: ((p[:, 0] - p[:, 2]) / R2, p[:, 1]), lambda p, n: (n[:, 2] + n[:, 0] > .02) & (p[:, 2] > 0)), 'B': (lambda p: ((p[:, 0] + p[:, 2]) / R2, p[:, 1]), lambda p, n: (n[:, 0] - n[:, 2] > .02) & (p[:, 2] < 0)), 'X': (lambda p: (p[:, 2], p[:, 1]), lambda p, n: p[:, 0] > .52)}
 # ---------- skins: color as seen, layer, kind, a, b, c (see 05_build.js). kind 4: b = how much of the glass one looks through ----------
 SKIN = dict(paint=(255, 255, 255, 5, 3, 12, 70, 255), gloss=(9, 9, 10, 5, 3, 22, 0, 0), seal=(13, 13, 14, 5, 0, 0, 0, 0), plastic=(30, 30, 31, 5, 0, 0, 0, 0), gap=(52, 52, 52, 5, 3, 90, 1, 255), under=(17, 17, 17, 5, 0, 0, 0, 0), well=(12, 12, 12, 5, 0, 0, 0, 0), glass=(9, 12, 11, 5, 4, 0, 125, 0), tint=(5, 6, 6, 5, 4, 0, 60, 0), frit=(5, 5, 6, 5, 4, 0, 0, 0), chrome=(214, 216, 219, 5, 5, 16, 0, 0), satin=(150, 152, 155, 5, 5, 95, 0, 0), alloy=(150, 152, 155, 5, 3, 60, 170, 0), disc=(74, 75, 78, 5, 5, 130, 0, 0), alloyd=(64, 66, 69, 5, 3, 60, 110, 0), steel=(120, 122, 125, 5, 5, 120, 0, 0), rust=(92, 62, 44, 5, 0, 0, 0, 0), tire=(24, 24, 25, 5, 0, 0, 0, 0), tread=(19, 19, 19, 5, 0, 0, 0, 0), groove=(6, 6, 6, 5, 0, 0, 0, 0),
-            lens=(120, 126, 130, 5, 4, 0, 190, 0), bulb=(255, 252, 240, 5, 5, 40, 0, 0), bowl=(205, 208, 212, 5, 5, 45, 0, 0), house=(92, 95, 99, 5, 3, 50, 150, 0), housel=(150, 153, 157, 5, 3, 50, 170, 0), box=(16, 16, 17, 5, 0, 0, 0, 0), amber=(150, 58, 8, 5, 3, 30, 0, 0), red=(150, 8, 10, 5, 4, 0, 130, 0), redin=(205, 22, 20, 5, 3, 70, 190, 0), redd=(150, 8, 10, 5, 4, 0, 0, 0), white=(214, 216, 216, 5, 3, 40, 0, 0), plate=(214, 218, 222, 5, 3, 110, 0, 0), cloth=(62, 59, 56, 5, 0, 0, 0, 0), tan=(112, 98, 80, 5, 0, 0, 0, 0), dash=(28, 28, 30, 5, 0, 0, 0, 0), mirror=(158, 163, 168, 5, 5, 4, 0, 0), mesh=(8, 8, 9, 5, 0, 0, 0, 0), bed=(20, 20, 21, 5, 0, 0, 0, 0), lampf=(150, 154, 158, 5, 4, 0, 0, 0), far=(14, 17, 18, 5, 4, 0, 0, 0), lampd=(44, 47, 50, 5, 4, 0, 0, 0), wood=(150, 120, 80, 5, 0, 0, 0, 0))
+            lens=(120, 126, 130, 5, 4, 0, 190, 0), bulb=(255, 252, 240, 5, 5, 40, 0, 0), bowl=(205, 208, 212, 5, 5, 45, 0, 0), house=(150, 154, 160, 5, 5, 70, 0, 0), housel=(190, 193, 198, 5, 5, 60, 0, 0), box=(16, 16, 17, 5, 0, 0, 0, 0), amber=(150, 58, 8, 5, 3, 30, 0, 0), red=(150, 8, 10, 5, 4, 0, 130, 0), redin=(205, 22, 20, 5, 3, 70, 190, 0), redd=(150, 8, 10, 5, 4, 0, 0, 0), white=(214, 216, 216, 5, 3, 40, 0, 0), plate=(214, 218, 222, 5, 3, 110, 0, 0), cloth=(62, 59, 56, 5, 0, 0, 0, 0), tan=(112, 98, 80, 5, 0, 0, 0, 0), dash=(28, 28, 30, 5, 0, 0, 0, 0), mirror=(158, 163, 168, 5, 5, 4, 0, 0), mesh=(8, 8, 9, 5, 0, 0, 0, 0), bed=(20, 20, 21, 5, 0, 0, 0, 0), lampf=(150, 154, 158, 5, 4, 0, 0, 0), far=(14, 17, 18, 5, 4, 0, 0, 0), lampd=(44, 47, 50, 5, 4, 0, 0, 0), wood=(150, 120, 80, 5, 0, 0, 0, 0))
 SKIN['paint#'] = SKIN['paint']; NAMES = list(SKIN)
 class Out:
     """what a car is made of: pieces with a part name and a skin"""
@@ -162,7 +162,7 @@ def soft(c, s, b=.02, rot=None, taper=None, flat=True):
 rx = lambda a: np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]); ry = lambda a: np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]); rz = lambda a: np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
 # ---------- a wheel: axis along x, face toward +x, middle at 0 ----------
 def wheel(R, w, rr, style, lv, skin='alloy'):
-    o = Out(); h = w / 2; n = [24, 14, 8][lv]
+    o = Out(); h = w / 2; n = [20, 12, 8][lv]
     if lv == 2: o.add('wheel', 'tire', *spin([(h * .95, rr), (h, R * .97), (-h, R)], n)); v = np.array([[h * .9, 0, 0]] + [[h * .9, np.cos(a) * rr, np.sin(a) * rr] for a in np.arange(n) / n * 2 * np.pi]); o.add('wheel', 'alloy' if style != 'steel' else 'steel', v, np.tile([1., 0, 0], (n + 1, 1)), [(0, i + 1, (i + 1) % n + 1) for i in range(n)]); return o
     if lv == 1: o.add('wheel', 'tire', *spin([(h * .84, rr), (h, (rr + R) / 2), (h * .9, R * .985), (-h * .9, R)], n)); o.add('wheel', 'box', *spin([(h * .1, .03), (h * .1, rr * .98)], n))
     else: s = R - rr; o.add('wheel', 'tire', *spin([(h * .82, rr + .003), (h * .97, rr + s * .28), (h * .985, rr + s * .70), (h * .82, R - .002)], n)); o.add('wheel', 'tread', *spin([(h * .82, R - .002), (h * .26, R)], n)); o.add('wheel', 'groove', *spin([(h * .26, R - .002), (h * .16, R - .002)], n)); o.add('wheel', 'tread', *spin([(h * .16, R), (-h * .9, R - .004)], n))
@@ -298,5 +298,5 @@ def main():
         c, raw, g = data[k]
         for l, (v, i) in zip(c['levels'], raw): l['v'][0] = len(b); b += v; l['i'][0] = len(b); b += i; b += bytes(-len(b) % 4)
         c['ground'][0] = len(b); b += g; b += bytes(-len(b) % 4); J['cars'][k] = c
-    (out / 'things.bin').write_bytes(b); (out / 'things.json').write_text(json.dumps(J, separators=(',', ':'))); print('things.bin', len(b) // 1024, 'KB, things.json', (out / 'things.json').stat().st_size // 1024, 'KB')
+    J['bytes'] = len(b); (out / 'things.bin.new').write_bytes(b); (out / 'things.json.new').write_text(json.dumps(J, separators=(',', ':'))); (out / 'things.bin.new').replace(out / 'things.bin'); (out / 'things.json.new').replace(out / 'things.json'); print('things.bin', len(b) // 1024, 'KB, things.json', (out / 'things.json').stat().st_size // 1024, 'KB')
 if __name__ == '__main__': main()
