@@ -21,8 +21,9 @@ const BRD_END = { stop: 0.5, wave: 2.4, second: 4.55, light: 4.6, next: 8.1, ove
 
 CHUNKS.arena_board = ['...............', '...............', '...............', '...............', '...............', '...............',
   '...............', '..P............', '###############', '###############'];
-if (!THEMES.gatehall) THEMES.gatehall = {};
-THEMES.gatehall.chunk = 'arena_board';
+['gatehall', 'records'].forEach((n) => { (THEMES[n] = THEMES[n] || {}).chunk = 'arena_board'; });          // the halls it can hang in
+
+const BRD_MORE = {};                                              // attacks that other modules add: { start(st, b, p, ph), step(lv, st, b, p, t0, dt, ph) } by name; a pack asks for them in boss.moves
 
 function brdNext(b, s) { b.state = s; b.t = 0; b.n = 0; }
 function brdJam(st, b) { brdNext(b, 'dizzy'); emit(st, 'dizzy', BRD_X, BRD_Y - 11); }
@@ -65,7 +66,7 @@ function stepBoard(lv, st, inp, dt, def) {
   else if (b.state === 'calm') { if (b.t > 3) brdNext(b, 'idle'); }
   else if (b.state === 'idle') {
     if (b.t > 1.25 / f) {
-      const moves = BRD_MOVES[ph], m = moves[b.seq % moves.length];
+      const moves = (def.moves || BRD_MOVES)[ph], m = moves[b.seq % moves.length];
       b.seq++;
       brdStart(st, b, p, m, ph);
     }
@@ -100,6 +101,7 @@ function stepBoard(lv, st, inp, dt, def) {
       else if (b.t > b.wind + 0.9) brdJam(st, b);
     }
   } else if (b.state === 'ledge') brdLedgeMove(st, b, t0, dt, ph);
+  else if (BRD_MORE[b.state]) BRD_MORE[b.state].step(lv, st, b, p, t0, dt, ph);
   else if (b.state === 'planes') {
     const n = ph === 0 ? 2 : 3;
     if (b.n < n && b.t > 0.85 + b.n * 0.5) {
@@ -121,6 +123,7 @@ function stepBoard(lv, st, inp, dt, def) {
 function brdStart(st, b, p, m, ph) {
   brdNext(b, m); b.sd = brdFar(p);
   if (m === 'rain') { b.wind = BRD_RATTLE[ph]; b.z = brdZones(b, p, ph, 0); emit(st, 'rattle', BRD_X, BRD_LOW, 0); }
+  else if (BRD_MORE[m]) BRD_MORE[m].start(st, b, p, ph);
   else if (m === 'ledge') { b.li = p.x < BRD_X ? 0 : 1; b.wind = 0; emit(st, 'aim', BRD_LEDGE[b.li], BRD_LOW, b.li); }
   else emit(st, m, BRD_X, BRD_LOW, b.sd);
 }

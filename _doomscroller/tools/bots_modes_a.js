@@ -192,7 +192,7 @@
   }
   const fits = (bad, what, s, font, max) => { if (width(s, font) > max) bad.push(what + ' is ' + width(s, font) + ' px wide, ' + max + ' fit: ' + s); };
   window.__checkFeed = function (stage) {
-    const def = ds().EPISODE.stages[stage], c = def.feed, bad = [], wire = /WIRE|NEWS|BULLETIN|TELEX/.test((c.title || '') + ' ' + (c.waveWord || '')) || c.skin === 'wire';
+    const def = ds().EPISODE.stages[stage], c = def.feed, bad = [], wire = /WIRE|NEWS|BULLETIN|TELEX/.test((c.title || '') + ' ' + (c.waveWord || '')) || c.skin === 'wire' || c.skin === 'log';
     common(def, c, 4, bad);
     if ((c.waves || []).length !== 3 || c.waves.some((w) => !(w.dur > 0 && w.speed > 0 && w.every > 0))) bad.push('waves: three of { dur, speed, every } expected');
     const card = (kind, l) => {
