@@ -12,6 +12,10 @@ import numpy as np, cv2
 from PIL import Image
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); from stamp import capsules, stones, noise, cells
 OUT = pathlib.Path(__file__).resolve().parents[2] / 'badlands' / 'data'; n = 1024; names = ['crust', 'mud', 'gravel', 'silt', 'thatch', 'wall', 'slab', 'duff', 'cobble', 'bank']
+def halves():
+    """the same squares at half the size, for a headset alone: a quarter to fetch, a quarter of the memory while they are unpacked. Alone: python3 _badlands/bake/06_surfaces.py --halves"""
+    for f, q in (('skin', 90), ('relief', 94)): im = Image.open(OUT / f'{f}.webp'); im.reduce(2).save(OUT / f'{f}5.webp', quality=q, method=6); print(f + '5.webp', (OUT / f'{f}5.webp').stat().st_size // 1024, 'KB')
+if '--halves' in sys.argv: halves(); sys.exit()
 size = dict(crust=1.28, mud=2.0, gravel=1.6, silt=2.0, thatch=1.0, wall=3.2, slab=2.0, duff=1.0, cobble=2.0, bank=2.4); H, A = {}, {}
 def smooth(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def blur(a, s): return cv2.GaussianBlur(np.pad(a, 64, 'wrap').astype(np.float32), (0, 0), s)[64:-64, 64:-64]
@@ -104,3 +108,4 @@ if len(sys.argv) > 1:
     for k, c, z in zip(names, skin, rel):
         h = z.astype(np.float32) / 255 * meta[k]['deep'] / (size[k] / n); gy, gx = np.gradient(h); L = np.array([-.70, .45, -.55]); L /= np.linalg.norm(L); s = np.clip((-gx * L[0] + L[1] - gy * L[2]) / np.sqrt(1 + gx * gx + gy * gy), 0, 1); p = (c / 255.) ** 2.2 * (s[..., None] * np.array([2.3, 2.0, 1.6]) + np.array([.22, .27, .36])); ps.append((np.clip(p, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)[:640, :640])
     Image.fromarray(np.vstack([np.hstack(ps[:5]), np.hstack(ps[5:])])).resize((2000, 800), Image.LANCZOS).save(sys.argv[1], quality=90)
+halves()

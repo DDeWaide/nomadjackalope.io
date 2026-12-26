@@ -41,16 +41,19 @@ BL.enter = async () => {
   { const rs = r.xr.getReferenceSpace(); if (rs && rs.addEventListener) rs.addEventListener('reset', () => BL.unseat()); }
   if (s.updateTargetFrameRate && s.supportedFrameRates && [...s.supportedFrameRates].includes(72)) s.updateTargetFrameRate(+BL.q.get('hz') || 72).catch(() => { });
   me.yaw += flat.yaw; flat.yaw = 0; flat.pitch = 0;
-  s.addEventListener('end', () => { if (BL.way === 'layer' && !BL.heads && performance.now() - BL.since > 5000) { try { localStorage.setItem('bl:classic', BL.stamp); } catch (e) { } } me.yaw += head.yaw; BL.xr = null; BL.sizeEnd(); sized.on = false; BL.diary && BL.diary(true); BL.unseat(); BL.size(); BL.keep(); BL.page && BL.page('left'); });
+  /* The headset's own menu is open, or the headset is off the head: the world holds its breath (BL.asleep), the hands count for nothing, and it is quiet until you are back */
+  s.addEventListener('visibilitychange', () => { BL.earSleep(BL.asleep()); meter.last = 0; if (BL.asleep() && BL.ready) BL.keep(); }); s.addEventListener('selectstart', () => { if (BL.ready) BL.tune(); });
+  s.addEventListener('end', () => { if (BL.way === 'layer' && !BL.heads && performance.now() - BL.since > 5000) { try { localStorage.setItem('bl:classic', BL.stamp); } catch (e) { } } me.yaw += head.yaw; BL.xr = null; BL.sizeEnd(); sized.on = false; BL.diary && BL.diary(true); BL.unseat(); BL.size(); BL.keep(); BL.earSleep(document.hidden); BL.page && BL.page('left'); });
   BL.page && BL.page('entered'); return s;
 };
+BL.asleep = () => !!BL.xr && !!BL.xr.visibilityState && BL.xr.visibilityState !== 'visible';
 
 /* ---------- what the keys and buttons ask for ---------- */
 BL.commands = dt => { const h = inp.hit;
   if (inp.time) { if (inp.days) BL.passDays(inp.time * dt * 24); else BL.setTime(sky.hours + inp.time * dt * 2.2); BL.say(BL.clock(), 2.2); } if (h.season) BL.nextSeason();
   if (h.pause) { sky.paused = !sky.paused; BL.say((sky.paused ? 'Time stands still: ' : 'Time runs again: ') + BL.clock(), 3); }
   if (h.size) { const ids = Object.keys(SIZES); BL.setSize(ids[(ids.indexOf(me.size) + 1) % ids.length]); BL.say(SIZES[me.size].name, 3.5); }
-  if (h.place) BL.goPlace(h.place - 1); if (h.next) BL.goPlace(me.place + 1);
+  if (h.place) BL.goPlace(h.place - 1); if (h.next && me.veil < .55) BL.goPlace(me.place + 1);     /* pressed in a hurry it is one place, not five: each is a whole land laid out anew */
   if (h.nums) meter.on = !meter.on; if (h.rec && meter.on && !meter.rec) BL.record();
   if (h.music && BL.music) BL.music(); if (h.comfort) { me.comfort = !me.comfort; try { localStorage.setItem('bl:comfort', me.comfort ? '1' : '0'); } catch (e) { } BL.say(me.comfort ? 'Blinders while running: on' : 'Blinders while running: off', 3); }
 };
@@ -62,34 +65,35 @@ let lastT = 0, keptAt = 0; const hp = new V3(), hq = new Q4();
 /* the headset's beat, read off the times it gives its pictures; at half pace nothing is learned, and what was known stays */
 const BEATS = [60, 72, 80, 90, 120], beat = BL.beat = { gaps: new Float32Array(48), i: 0, n: 0, hz: 0 };
 const beatIn = g => { if (!(g > .004 && g < .05)) return; beat.gaps[beat.i] = g; beat.i = (beat.i + 1) % 48; if (++beat.n % 24 || beat.n < 48) return; const m = 1 / Array.from(beat.gaps).sort((a, b) => a - b)[14]; let b = 0; for (const h of BEATS) if (Math.abs(h - m) < Math.abs(b - m)) b = h; if (Math.abs(b - m) < b * .05) beat.hz = b; };
-BL.loop = (t, xf) => { const dt = Math.min(Math.max((t - lastT) / 1000, 0), .1); if (xf) beatIn((t - lastT) / 1000); lastT = t; if (!BL.ready || BL.hold) return; try { BL.tick(dt, xf); } catch (e) { BL.fault('frame', e); BL.mend(); } };
+BL.loop = (t, xf) => { const dt = Math.min(Math.max((t - lastT) / 1000, 0), .1); if (xf) beatIn((t - lastT) / 1000); lastT = t; if (!BL.ready) { if (xf && BL.xr) BL.waitDraw(t, xf); return; } if (BL.hold) return; try { const off = BL.asleep(); BL.tick(off ? 0 : dt, xf, off); } catch (e) { BL.fault('frame', e); BL.mend(); } };
 /* Three.js asks for the next frame after this one has come back, so an error in here would stop the headset for good. It is noted and the next frame has another try. */
 BL.fault = (where, e) => { const s = where + ': ' + String(e && e.message || e).trim().slice(0, 300); if (BL.faults.includes(s)) return; BL.faults.push(s); console.error(where, e); BL.pageLog && BL.pageLog(); };
 BL.mend = () => { press.on = false; duoOut(); BL.renderer.resetState(); BL.renderer.xr.enabled = true; chip.q = null; casts.on = BL.faults.length < 3 && casts.on; };
-BL.tick = (dt, xf = null) => {
+BL.tick = (dt, xf = null, off = false) => {
   const r = BL.renderer; if (meter.resize) { meter.resize = false; BL.size(); }     /* before the frame is drawn: a canvas that changes its size is wiped */
   BL.t0 = performance.now(); BL.frameN++; BL.now += dt; r.info.reset(); let xh = null; const eyeRT = r.getRenderTarget();
   if (xf) { const pose = xf.getViewerPose(r.xr.getReferenceSpace()); if (pose) { BL.heads++; BL.sharpen(pose); _m.fromArray(pose.transform.matrix).decompose(hp, hq, _s); if (!BL.seated()) BL.recentre(hp, hq); xh = { p: hp, q: hq }; } }
-  BL.input(); BL.commands(dt); BL.playerStep(dt, xh); BL.skyStep(dt); U.uCamP.value.copy(eyeP);
+  if (off) { inp.mx = inp.mz = inp.time = 0; inp.run = inp.slow = inp.stand = inp.days = false; inp.hit = {}; } else { BL.input(); BL.commands(dt); } BL.playerStep(dt, xh); BL.skyStep(dt); U.uCamP.value.copy(eyeP);
   BL.groundStep(eyeP); for (const f of BL.steps) f(dt); BL.signStep(dt);
   /* what the chip draws for itself comes before the eyes, never between them */
   const anew = BL.anew; BL.anew = false; BL.chipOn(); press.begin(); const turn = SOLO && !anew && !sky.rush ? BL.frameN % 4 : -1; if (turn < 0 || turn === 2) { BL.skyPress(); BL.hillStep(anew || sky.rush > 0); } if (turn < 0 || turn === 1 || turn === 3) BL.sheetStep(eyeP, anew); if (turn <= 0) BL.cloudStep(turn < 0 ? dt : dt * 4, false); press.end(eyeRT); BL.castStep(r, eyeP, eyeRT, anew); BL.kick();
   BL.eyes(); if (r.xr.isPresenting) { const A = r.xr.getCamera(); r.xr.updateCamera(cam); r.xr.cameraAutoUpdate = false; try { BL.headDraw(A, eyeRT, () => r.render(BL.scene, cam)); } finally { r.xr.cameraAutoUpdate = true; } } else r.render(BL.scene, cam);
   BL.chipOff(); BL.drawn.calls = r.info.render.calls; BL.drawn.tris = r.info.render.triangles;
-  BL.stats(dt, xf); inp.hit = {}; if (BL.now - keptAt > 5) { keptAt = BL.now; BL.keep(); }
+  if (off) meter.last = 0; else BL.stats(dt, xf); inp.hit = {}; if (BL.now - keptAt > 5) { keptAt = BL.now; BL.keep(); } BL.jotStep();
 };
 
 /* ---------- start ---------- */
 (async () => {
-  const cv = document.getElementById('c'), say = t => { BL.loading = t; BL.pageStep && BL.pageStep(); };
-  if (BL.q.get('sessions') !== null) { BL.dead = 'Only the numbers of the last visits. The land is not loaded.'; return; }
+  const cv = document.getElementById('c'), say = t => { BL.loading = t; BL.waitAt(t); BL.pageStep && BL.pageStep(); return BL.jot(t, { loading: 1 }); }; await BL.openNote(); BL.pageLog && BL.pageLog();
+  if (BL.q.get('sessions') !== null) { BL.dead = 'Only the numbers of the last visits. The land is not loaded.'; BL.sessions && BL.sessions(); return; }
   /* is there a headset? Only then are the shaders made for two eyes at once */
   try { BL.hasHead = !!(navigator.xr && await Promise.race([navigator.xr.isSessionSupported('immersive-vr'), new Promise(ok => setTimeout(() => ok(false), 2500))])); } catch (e) { BL.hasHead = false; }
   try { BL.init(cv); } catch (e) { console.error(e); BL.dead = 'This browser cannot draw 3D (WebGL 2). Open the page in Chrome or Edge on a PC with its graphics acceleration on, or in the Quest browser.'; BL.pageStep && BL.pageStep(); return; }
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); BL.dead = 'The graphics chip ran out of memory or was reset. Please load the page again.'; });
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); BL.dead = 'The graphics chip ran out of memory or was reset. Please load the page again.'; BL.jot('the graphics chip was lost', { loading: BL.ready ? 0 : 1 }); if (BL.xr) BL.xr.end().catch(() => { }); });
+  BL.open = true; if (BL.asApp()) BL.goIn(true);     /* as a package it starts in the headset, and waits there */
   try {
-    say('Reading the map'); await BL.loadWorld(say); BL.glsl(); const scene = BL.scene = new THREE.Scene(); scene.add(rig); say('Lighting the sky'); await BL.breath(); await BL.initSky(scene); BL.initShade();
-    say('Raising the ground'); await BL.initGround(scene, say); for (const [t, f] of BL.stages) { say(t); await BL.breath(); await f(scene); }
+    say('Reading the map'); await BL.loadWorld(say); BL.glsl(); const scene = BL.scene = new THREE.Scene(); scene.add(rig); await say('Lighting the sky'); await BL.breath(); await BL.initSky(scene); BL.initShade();
+    say('Raising the ground'); await BL.initGround(scene, say); for (const [t, f] of BL.stages) { await say(t); await BL.breath(); await f(scene); }
     /* where and when: the address line, or where you last were, or the foot of the green trail on a May evening */
     const q = BL.q; let at = null; try { at = JSON.parse(localStorage.getItem('bl:at') || 'null'); if (at && at.v !== 2) { at = null; localStorage.removeItem('bl:size'); } } catch (e) { } if (q.get('fresh') || q.get('place') || q.get('at')) at = null;
     try { const s = q.get('size') || (at && at.size) || (q.get('fresh') ? 'hare' : localStorage.getItem('bl:size')); if (s) BL.setSize(s, true); } catch (e) { } me.S = SIZES[me.size].eye / head.H;
@@ -97,12 +101,17 @@ BL.tick = (dt, xf = null) => {
     if (q.get('at')) { const a = q.get('at').split(',').map(Number); BL.goTo(a[0], a[1], a[2] || 0); } else if (at) { BL.goTo(at.x, at.z, at.yaw); me.walked = at.walked || 0; } else { const i = (+q.get('place') || 1) - 1, p = W.places[i] || W.places[0]; me.place = i; BL.goTo(p.x, p.z, p.yaw); }
     if (q.get('yaw')) me.yaw = +q.get('yaw') * DEG; if (q.get('pitch')) flat.pitch = +q.get('pitch') * DEG;
     try { const o = JSON.parse(localStorage.getItem('bl:shed') || 'null'); if (o && o.tier === BL.tier.id && o.build === BL.stamp && o.n > 0 && !q.get('fresh')) { meter.shed = Math.min(3, o.n | 0); BL.shed(meter.shed); } } catch (e) { } if (q.get('shed')) { meter.shed = +q.get('shed'); BL.shed(meter.shed); }
-    BL.bindLook(cv); BL.playerStep(0, null); BL.skyStep(0); U.uCamP.value.copy(eyeP); BL.groundStep(eyeP); BL.settle();
-    say('Warming up'); await BL.breath(); BL.eyes(); r_compile();
+    BL.bindLook(cv); BL.playerStep(0, null); BL.skyStep(0); U.uCamP.value.copy(eyeP); BL.groundStep(eyeP);
+    await say('Mixing the colours'); await mixed(); await say('Warming up'); await BL.settleSoft(); if (!BL.xr) BL.eyes(); await BL.waitOver();
   } catch (e) { console.error(e); BL.dead = 'The map could not be opened: ' + (e && e.message || e); BL.pageStep && BL.pageStep(); return; }
-  BL.loading = ''; BL.ready = true; if (BL.q.get('hold')) BL.hold = true; BL.pageStep && BL.pageStep();
+  BL.loading = ''; BL.ready = true; if (BL.q.get('hold')) BL.hold = true; if (BL.xr) { me.veil = 1.1; BL.anew = true; BL.tune(); } BL.pageStep && BL.pageStep();
 })();
-function r_compile() { try { BL.renderer.compile(BL.scene, cam); } catch (e) { BL.fault('warm-up', e); } }
+/* Every shader is given to the chip's driver now, a few at a time, and waited for beside the page. Before, they were all asked for at once with the first picture, and the page stood still until the last was done */
+async function mixed() { const r = BL.renderer, met = new Set(); let t = performance.now(); for (const sc of [BL.scene, casts.scene]) { const L = []; sc.traverse(o => { if (o.material && !met.has(o.material)) { met.add(o.material); L.push(o); } }); for (const o of L) { try { r.compile(o, cam, sc); } catch (e) { BL.fault('warm-up', e); } if (performance.now() - t > 14) { await BL.breath(); t = performance.now(); } } }
+  const t0 = performance.now(); for (const m of met) { const p = r.properties.get(m).currentProgram; while (p && p.isReady && !p.isReady() && performance.now() - t0 < 45000) await new Promise(ok => setTimeout(ok, 12)); } }
 addEventListener('pagehide', () => { if (BL.ready) BL.keep(); });
 /* everything round you made ready at once: at the start, and whenever a test asks */
-BL.settle = () => { for (const f of BL.steps) f(0, true); press.begin(); BL.skyPress(); BL.hillStep(true); BL.cloudStep(0, true); BL.sheetStep(eyeP, true); press.end(null); BL.castStep(BL.renderer, eyeP, null, true); BL.anew = false; };
+const rounds = () => [...BL.steps.map(f => () => f(0, true)), ...[() => BL.skyPress(), () => BL.hillStep(true), () => BL.cloudStep(0, true), () => BL.sheetStep(eyeP, true)].map(f => () => { press.begin(); f(); press.end(null); }), () => BL.castStep(BL.renderer, eyeP, null, true)];
+BL.settle = () => { for (const f of rounds()) f(); BL.anew = false; };
+/* the same with a breath here and there, while the page is still loading */
+BL.settleSoft = async () => { let t = performance.now(); for (const f of rounds()) { f(); if (performance.now() - t > 14) { await BL.breath(); t = performance.now(); } } BL.anew = false; };

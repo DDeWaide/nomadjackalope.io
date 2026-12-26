@@ -8,36 +8,42 @@ const W = BL.world = {};
 const SOLO = (BL.q.get('q') || (/Quest|OculusBrowser|Pico|Wolvic/i.test(navigator.userAgent) ? 'solo' : '')) === 'solo';
 BL.breath = () => new Promise(r => setTimeout(r, 0));          /* long preparations pause here, or a headset's browser says the page is not responding */
 
-async function pixels(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
-  const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = b.width; c.height = b.height;
-  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); const d = x.getImageData(0, 0, b.width, b.height); if (b.close) b.close(); c.width = c.height = 1; return d;
-}
+let unpacking = Promise.resolve();     /* a headset unpacks one picture after the other: eight at once take three copies of each */
+const unpack = async url => {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const f = await r.blob(), one = async () => {
+    const b = await createImageBitmap(f, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = b.width; c.height = b.height;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); const d = x.getImageData(0, 0, b.width, b.height); if (b.close) b.close(); c.width = c.height = 1; return d; };
+  if (!BL.own) return one(); const q = unpacking.then(one, one); unpacking = q.then(() => BL.breath(), () => { }); return q; };
+function pixels(url) { return unpack(url); }
+/* long sums in short helpings: f does the rows from a to b, and every 20 ms the browser gets a turn */
+const slowly = async (n, step, f) => { let t = performance.now(); for (let i = 0; i < n; i += step) { f(i, Math.min(n, i + step)); if (performance.now() - t > 20) { await BL.breath(); t = performance.now(); } } };
+/* the page's own copy of a picture that lies on the chip and never changes */
+const letGo = t => { t.onUpdate = () => { t.onUpdate = null; t.mipmaps = []; t.image = { width: t.image.width, height: t.image.height, data: null }; }; return t; };
 BL.pixels = pixels;
 function dataTex(arr, w, h, fmt, type, linear, mips) {
   const t = new THREE.DataTexture(arr, w, h, fmt, type); t.magFilter = linear ? THREE.LinearFilter : THREE.NearestFilter; t.minFilter = mips ? THREE.LinearMipmapLinearFilter : t.magFilter;
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = !!mips; t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.unpackAlignment = 1; t.needsUpdate = true; return t;
 }
 const bytes = d => new Uint8Array(d.data.buffer, d.data.byteOffset, d.data.length);
-const grey = d => { const n = d.width * d.height, a = new Uint8Array(n), s = d.data; for (let i = 0; i < n; i++) a[i] = s[i * 4]; return a; };
-function heights(d, step) { const n = d.width * d.height, a = new Float32Array(n), s = d.data; for (let i = 0; i < n; i++) a[i] = (s[i * 4] * 256 + s[i * 4 + 1]) * step; return a; }
+const grey = async d => { const n = d.width * d.height, a = new Uint8Array(n), s = d.data; await slowly(n, 65536, (i, e) => { for (; i < e; i++) a[i] = s[i * 4]; }); return a; };
+async function heights(d, step) { const n = d.width * d.height, a = new Float32Array(n), s = d.data; await slowly(n, 65536, (i, e) => { for (; i < e; i++) a[i] = (s[i * 4] * 256 + s[i * 4 + 1]) * step; }); return a; }
 
 /* the measured heights four times (or twice) finer by cubic sums, the same as up() in bake/05_erode.py, plus what the weather changed */
 const CUB = s => [((-.5 * s + 1) * s - .5) * s, (1.5 * s - 2.5) * s * s + 1, ((-1.5 * s + 2) * s + .5) * s, (.5 * s - .5) * s * s];
-function fineUp(H, w, h, F, px) {
+async function fineUp(H, w, h, F, px) {
   const nx = w * F, nz = h * F, G = new Float32Array(nx * nz), dec = new Float32Array(256), K = [], O = [], rows = new Map(); for (let v = 0; v < 256; v++) { const q = (v - 128) / 14; dec[v] = Math.sign(q) * q * q; }
   for (let s = 0; s < F; s++) { let u = (s + .5) / F - .5, o = 0; if (u < 0) { u += 1; o = -1; } K.push(CUB(u)); O.push(o); }
   const row = j => { j = clamp(j, 0, h - 1); let r = rows.get(j); if (r) return r; r = new Float32Array(nx); const b = j * w; for (let i = 0; i < w; i++) for (let s = 0; s < F; s++) { const k = K[s], a = i + O[s]; r[i * F + s] = k[0] * H[b + clamp(a - 1, 0, w - 1)] + k[1] * H[b + clamp(a, 0, w - 1)] + k[2] * H[b + clamp(a + 1, 0, w - 1)] + k[3] * H[b + clamp(a + 2, 0, w - 1)]; } rows.set(j, r); if (rows.size > 6) rows.delete(rows.keys().next().value); return r; };
-  for (let j = 0; j < h; j++) for (let s = 0; s < F; s++) { const k = K[s], a = j + O[s], r0 = row(a - 1), r1 = row(a), r2 = row(a + 1), r3 = row(a + 2), b = (j * F + s) * nx; for (let i = 0; i < nx; i++) G[b + i] = k[0] * r0[i] + k[1] * r1[i] + k[2] * r2[i] + k[3] * r3[i] + dec[px[(b + i) * 4]]; }
+  await slowly(h, 8, (j0, j1) => { for (let j = j0; j < j1; j++) for (let s = 0; s < F; s++) { const k = K[s], a = j + O[s], r0 = row(a - 1), r1 = row(a), r2 = row(a + 1), r3 = row(a + 2), b = (j * F + s) * nx; for (let i = 0; i < nx; i++) G[b + i] = k[0] * r0[i] + k[1] * r1[i] + k[2] * r2[i] + k[3] * r3[i] + dec[px[(b + i) * 4]]; } });
   return G;
 }
 /* which way the worn ground leans, on a 4 m grid: the runnels follow it */
-function leanOf(G, gw, gh, F) {
+async function leanOf(G, gw, gh, F) {
   const lw = W.w * 2, lh = W.h * 2, q = new Float32Array(lw * lh), t = new Float32Array(lw * lh), out = new Uint8Array(lw * lh * 2);
-  if (F === 4) { for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) { const k = 2 * j * gw + 2 * i; q[j * lw + i] = (G[k] + G[k + 1] + G[k + gw] + G[k + gw + 1]) * .25; } } else q.set(G);
-  for (let j = 0; j < lh; j++) for (let i = 0, b = j * lw; i < lw; i++) t[b + i] = .25 * q[b + Math.max(0, i - 1)] + .5 * q[b + i] + .25 * q[b + Math.min(lw - 1, i + 1)];
-  for (let j = 0; j < lh; j++) { const b = j * lw, u = Math.max(0, j - 1) * lw, d = Math.min(lh - 1, j + 1) * lw; for (let i = 0; i < lw; i++) q[b + i] = .25 * t[u + i] + .5 * t[b + i] + .25 * t[d + i]; }
-  for (let j = 0; j < lh; j++) { const b = j * lw, u = Math.max(0, j - 1) * lw, d = Math.min(lh - 1, j + 1) * lw; for (let i = 0; i < lw; i++) { const gx = (q[b + Math.min(lw - 1, i + 1)] - q[b + Math.max(0, i - 1)]) / 8, gz = (q[d + i] - q[u + i]) / 8, l = 127 / Math.sqrt(1 + gx * gx + gz * gz); out[(b + i) * 2] = Math.round(128 - gx * l); out[(b + i) * 2 + 1] = Math.round(128 - gz * l); } }
+  if (F === 4) await slowly(lh, 32, (j0, j1) => { for (let j = j0; j < j1; j++) for (let i = 0; i < lw; i++) { const k = 2 * j * gw + 2 * i; q[j * lw + i] = (G[k] + G[k + 1] + G[k + gw] + G[k + gw + 1]) * .25; } }); else q.set(G);
+  await slowly(lh, 32, (j0, j1) => { for (let j = j0; j < j1; j++) for (let i = 0, b = j * lw; i < lw; i++) t[b + i] = .25 * q[b + Math.max(0, i - 1)] + .5 * q[b + i] + .25 * q[b + Math.min(lw - 1, i + 1)]; });
+  await slowly(lh, 32, (j0, j1) => { for (let j = j0; j < j1; j++) { const b = j * lw, u = Math.max(0, j - 1) * lw, d = Math.min(lh - 1, j + 1) * lw; for (let i = 0; i < lw; i++) q[b + i] = .25 * t[u + i] + .5 * t[b + i] + .25 * t[d + i]; } });
+  await slowly(lh, 32, (j0, j1) => { for (let j = j0; j < j1; j++) { const b = j * lw, u = Math.max(0, j - 1) * lw, d = Math.min(lh - 1, j + 1) * lw; for (let i = 0; i < lw; i++) { const gx = (q[b + Math.min(lw - 1, i + 1)] - q[b + Math.max(0, i - 1)]) / 8, gz = (q[d + i] - q[u + i]) / 8, l = 127 / Math.sqrt(1 + gx * gx + gz * gz); out[(b + i) * 2] = Math.round(128 - gx * l); out[(b + i) * 2 + 1] = Math.round(128 - gz * l); } } });
   return out;
 }
 
@@ -45,11 +51,11 @@ const BED0 = 60, BEDD = .25, BEDN = 1024;
 BL.loadWorld = async (say) => {
   const V = '?v=' + BL.stamp, D = 'data/', F = BL.tier.fine;
   Object.assign(W, await (await fetch(D + 'world.json' + V)).json()); W.hx = W.w * W.cell / 2; W.hz = W.h * W.cell / 2; W.fx = W.far_w * W.far_cell / 2; W.rimY = W.rim - W.base;
-  say('the ground'); const [hi, fa, fi] = await Promise.all([pixels(D + 'height.png' + V), pixels(D + 'far.png' + V), pixels(D + (F === 4 ? 'fine.webp' : 'fine4.webp') + V)]);
-  W.H = heights(hi, W.step); W.F = heights(fa, W.step); W.GC = W.cell / F; W.gw = W.w * F; W.gh = W.h * F; await BL.breath(); W.G = fineUp(W.H, W.w, W.h, F, fi.data); await BL.breath();
-  W.lw = W.w * 2; W.lh = W.h * 2; W.L = leanOf(W.G, W.gw, W.gh, F); await BL.breath();
-  say('what grows on it'); const [co, ma, op, fl, tp, be, so, ba] = await Promise.all(['cover.png', 'marks.png', 'open.webp', 'stony.webp', 'trail.png', 'beds.png', F === 4 ? 'sod.webp' : 'sod4.webp', 'bank.webp'].map(f => pixels(D + f + V)));
-  W.cov = bytes(co); W.mk = bytes(ma); W.tr = grey(tp); const og = new Uint8Array(op.width * op.height * 2); for (let i = 0; i < op.width * op.height; i++) { og[i * 2] = op.data[i * 4]; og[i * 2 + 1] = fl.data[i * 4]; } W.og = og; W.sod = grey(so); W.sw = so.width; W.sh = so.height;
+  await say('Unrolling the map'); const [hi, fa, fi] = await Promise.all([pixels(D + 'height.png' + V), pixels(D + 'far.png' + V), pixels(D + (F === 4 ? 'fine.webp' : 'fine4.webp') + V)]);
+  W.H = await heights(hi, W.step); W.F = await heights(fa, W.step); W.GC = W.cell / F; W.gw = W.w * F; W.gh = W.h * F; await BL.breath(); W.G = await fineUp(W.H, W.w, W.h, F, fi.data); await BL.breath();
+  W.lw = W.w * 2; W.lh = W.h * 2; W.L = await leanOf(W.G, W.gw, W.gh, F); await BL.breath();
+  await say('Reading what grows there'); const [co, ma, op, fl, tp, be, so, ba] = await Promise.all(['cover.png', 'marks.png', 'open.webp', 'stony.webp', 'trail.png', 'beds.png', F === 4 ? 'sod.webp' : 'sod4.webp', 'bank.webp'].map(f => pixels(D + f + V)));
+  W.cov = bytes(co); W.mk = bytes(ma); W.tr = await grey(tp); const og = new Uint8Array(op.width * op.height * 2); await slowly(op.width * op.height, 65536, (i, e) => { for (; i < e; i++) { og[i * 2] = op.data[i * 4]; og[i * 2 + 1] = fl.data[i * 4]; } }); W.og = og; W.sod = await grey(so); W.sw = so.width; W.sh = so.height;
   { const n = W.w * W.h, b = ba.data; for (let i = 0; i < n; i++) { W.mk[i * 4 + 1] = b[i * 4]; W.cov[i * 4 + 3] = b[(n + i) * 4]; } }     /* how high the sod stands, and where a creek has cut its bank steep: they travel in two sheets that had room */
   /* the beds: colour, and from their hardness the small steps a slope takes where a hard one comes out */
   { const n = BEDN, c = new Uint8Array(n * 4), hd = new Float32Array(n), run = (a, r) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0, k = 0; for (let j = Math.max(0, i - r); j <= Math.min(n - 1, i + r); j++) { s += a[j]; k++; } o[i] = s / k; } return o; }; for (let i = 0; i < n; i++) { hd[i] = be.data[(n + i) * 4] / 255; c[i * 4] = be.data[i * 4]; c[i * 4 + 1] = be.data[i * 4 + 1]; c[i * 4 + 2] = be.data[i * 4 + 2]; c[i * 4 + 3] = be.data[(n + i) * 4]; }
