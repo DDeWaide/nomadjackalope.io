@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brookside Drive</title><meta name="description" content="One real block in Muskego, Wisconsin, rebuilt from public data for a VR headset."><meta name="robots" content="noindex">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;height:100%;background:#14110f;color:#f1e6d4;font:17px/1.5 Georgia,serif}canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#front{position:fixed;left:0;right:0;bottom:0;padding:clamp(16px,3.4vw,44px);background:linear-gradient(to top,rgba(12,9,8,.88),rgba(12,9,8,.5) 60%,rgba(12,9,8,0))}.look #front{display:none}
+h1{font-weight:400;font-size:clamp(28px,4.6vw,54px);line-height:1.05;margin:0 0 .15em}p{margin:.2em 0;max-width:64ch}.row{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0 6px}button{font:inherit;color:#1a120c;background:#f3c26a;border:0;border-radius:6px;padding:12px 20px;cursor:pointer}button.q{background:transparent;color:#f3dcb0;box-shadow:inset 0 0 0 1.5px #a5834a}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid #fff2d0;outline-offset:2px}[hidden]{display:none!important}small{color:#cdbfa6}small a{color:inherit}#hud{position:fixed;left:14px;top:12px;white-space:pre-wrap;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;font-size:16px}
+</style></head><body><canvas id="c" tabindex="0" aria-label="The street"></canvas><div id="hud" hidden></div>
+<div id="front"><h1>Brookside Drive</h1><p id="note" role="status">Opening ...</p><div class="row"><button id="vr" disabled>Enter VR</button><button id="look" class="q" disabled>Walk around on this screen</button></div>
+<p>Left stick walks, hold the left grip to run. Right stick turns, and up or down on it flies. On a PC: W A S D and the mouse, Space and C for up and down.</p><p><small>Ground, roofs and trees: U.S. Geological Survey. Houses and roads: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. How the houses look: street photos on <a href="https://www.mapillary.com">Mapillary</a>, CC BY-SA.</small></p></div>
+<script src="../krampusnacht/three.min.js"></script><script src="block.js?v=48b8521a"></script></body></html>

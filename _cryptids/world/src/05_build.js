@@ -20,7 +20,7 @@
    The pictures are laid on in meters by themselves: v runs up the face, u level along it, counted from the origin of the current push, so that boards and bricks of neighboring faces fit together.
    b.shade = (x, y, z, nx, ny, nz) => ao   if set, is asked for every corner (in the coordinates before push) and multiplied in */
 const SURF = { lap: 0, batten: 1, shake: 2, brick: 3, stone: 4, paint: 5, shingle: 6, road: 7, concrete: 8, lawn: 9, meadow: 10, litter: 11, gravel: 12, bark: 13, birch: 14, boards: 15 };
-const TILE = [[2, 2], [2.4, 2.4], [2.34, 2.34], [1.704, 1.675], [2.5, 2.5], [2, 2], [2.24, 2.24], [4, 4], [3, 3], [3, 3], [3, 3], [3, 3], [2, 2], [1.2, 1.2], [1.2, 1.2], [2, 2]];
+const TILE = [[2, 2], [2.4, 2.4], [2.34, 2.34], [1.704, 1.675], [2.5, 2.5], [2, 2], [2.24, 2.24], [2, 2], [3, 3], [3, 3], [3, 3], [3, 3], [2, 2], [1.2, 1.2], [1.2, 1.2], [2, 2]];
 const hexRGB = c => typeof c === 'string' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c;
 class Build {
   constructor(room = 4096) { this.nv = 0; this.ni = 0; this.max = room; this.P = new Float32Array(room * 3); this.U = new Float32Array(room * 2); this.B = new Uint8Array(room * 16); this.S = new Int8Array(this.B.buffer); this.I = new Uint32Array(room * 2); this.M = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]; this.stack = []; this.rigid = true; this.shade = null; this.skin(5, [255, 255, 255]); }
