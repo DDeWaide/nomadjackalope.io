@@ -84,14 +84,14 @@ void main(){ float az = (vUv.x - .5) * 6.2831853, el = radians(max(-4.9, vUv.y *
   for (int i = 0; i < 32; i++){ float q = pow(float(i + 1) / 32., 2.) * L, t = (p + q) * .5, dt = q - p; p = q; vec3 P = vec3(0., r0, 0.) + d * t; float l = length(P), h = l - Rg; vec3 u = P / l, D = vec3(exp(-h / 8.), exp(-h / 1.2), max(0., 1. - abs(h - 25.) / 15.)), sc = br * D.x + bm * D.y, ex = br * D.x + be * D.y + bo * D.z + 1e-9, s = vec3(0.);
     for (int k = 0; k < 2; k++){ vec3 g = k == 0 ? uSunD : uMoonD, I = k == 0 ? uSunI : uMoonI; float mu = dot(u, g), nu = dot(d, g); s += I * ((br * D.x * .0596831 * (1. + nu * nu) + bm * D.y * .0795775 * .3916 / pow(1.6084 - 1.56 * nu, 1.5)) * pic(tAirT, h, mu, vec2(${air.TW}., ${air.TH}.)) + sc * pic(tAirM, h, mu, vec2(${air.MW}., ${air.MH}.))); }
     vec3 a = exp(-ex * dt); S += s * (1. - a) / ex * V; V *= a; }
-  o = vec4(S + vec3(.00030, .00046, .00074) * uNight * (1.4 - .5 * d.y), 1.); }`);
+  o = vec4(S + vec3(.00017, .00027, .00046) * uNight * (1.4 - .5 * d.y), 1.); }`);
   await BL.initClouds(); await BL.initStars(scene);
   skyU = Object.assign({}, U, { tMilk: { value: sky.milk }, uDiscs: { value: new THREE.Vector4() } });
   skyMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20), new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth,
     vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 c = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = c.xyww; }`,
     fragmentShader: `precision highp float; varying vec3 vD; uniform vec3 uSunD, uMoonD, uSunI, uMoonI; uniform sampler2D tMilk; uniform mat3 uStar; uniform float uNight, uT, uBow, uAurora; uniform vec4 uDiscs;` + GLSL.noise + GLSL.air() + GLSL.clouds + `
 void main(){ vec3 d = normalize(vD); vec3 c = skyAt(vec3(d.x, max(d.y, .0), d.z)); float sd = dot(d, uSunD), up = smoothstep(-.02, .03, d.y);
-  if (uNight > .01){ vec3 q = d * uStar; vec2 g = vec2(atan(q.y, q.x) / 6.2831853 + .5, .5 - asin(clamp(q.z, -1., 1.)) / 3.14159265); vec3 m = textureLod(tMilk, g, 0.).rgb; c += m * m * vec3(.0052, .0054, .0062) * uNight * smoothstep(0., .25, d.y); }
+  if (uNight > .01){ vec3 q = d * uStar; vec2 g = vec2(atan(q.y, q.x) / 6.2831853 + .5, .5 - asin(clamp(q.z, -1., 1.)) / 3.14159265); vec3 m = textureLod(tMilk, g, 0.).rgb; c += m * m * vec3(.0058, .0060, .0068) * uNight * smoothstep(0., .25, d.y); }
   /* the discs, and the glow of dust round the sun */
   float a = acos(clamp(sd, -1., 1.)); vec3 sc = uSunI * uDiscs.x; c += sc * (.0016 * exp(-a * 9.) + .006 * exp(-a * 38.) + .02 * exp(-a * 160.)) * up; float r = a / .0050; if (r < 1.) c += sc * 34. * pow(1. - r * r * .8, .42) * smoothstep(1., .93, r) * up;
   { vec3 e = d - uMoonD * dot(d, uMoonD); float am = length(e) / .0062; if (am < 1.25 && dot(d, uMoonD) > 0.){ vec3 x = normalize(cross(vec3(0., 1., 0.), uMoonD)), y = cross(uMoonD, x); vec2 s = vec2(dot(e, x), dot(e, y)) / .0062; float z = sqrt(max(0., 1. - dot(s, s))); vec3 n = x * s.x + y * s.y - uMoonD * z; vec2 k = s * 2.3 + 11.; float sea = smoothstep(.42, .62, vnoise(k) * .6 + vnoise(k * 2.1) * .3 + vnoise(k * 5.) * .1) * smoothstep(1., .55, length(s - vec2(-.18, .12))); float lt = smoothstep(-.03, .25, dot(n, uSunD)) + .012; c = mix(c, c * .25 + vec3(1., .97, .90) * uDiscs.y * lt * (.95 - .42 * sea) * (.75 + .25 * z), smoothstep(1., .94, am) * up); }
@@ -105,9 +105,9 @@ void main(){ vec3 d = normalize(vD); vec3 c = skyAt(vec3(d.x, max(d.y, .0), d.z)
 
 /* the stars themselves: 8,400 of them from the Yale Bright Star Catalog, each in its own place, brightness and tint */
 BL.initStars = async scene => {
-  const V = '?v=' + BL.stamp, b = await (await fetch('data/stars.bin' + V)).arrayBuffer(), n = b.byteLength / 8, d = new DataView(b), P = new Float32Array(n * 3), C = new Float32Array(n * 4);
+  const V = '?v=' + BL.stamp, b = await BL.get('data/stars.bin' + V, 'arrayBuffer'), n = b.byteLength / 8, d = new DataView(b), P = new Float32Array(n * 3), C = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) { const ra = d.getUint16(i * 8, true) / 65536 * 2 * Math.PI, de = d.getInt16(i * 8 + 2, true) / 32767 * Math.PI / 2, mg = d.getInt16(i * 8 + 4, true) / 1000, bv = d.getInt16(i * 8 + 6, true) / 1000; P[i * 3] = Math.cos(de) * Math.cos(ra); P[i * 3 + 1] = Math.cos(de) * Math.sin(ra); P[i * 3 + 2] = Math.sin(de); const t = clamp((bv + .3) / 1.9); C[i * 4] = mix(.62, 1.15, t); C[i * 4 + 1] = mix(.78, .86, t); C[i * 4 + 2] = mix(1.25, .5, t); C[i * 4 + 3] = mg; }
-  sky.milk = await new Promise((ok, no) => new THREE.TextureLoader().load('data/milkyway.webp' + V, t => { t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; ok(t); }, undefined, no));
+  const milk = URL.createObjectURL(await BL.get('data/milkyway.webp' + V, 'blob')); sky.milk = await new Promise((ok, no) => new THREE.TextureLoader().load(milk, t => { URL.revokeObjectURL(milk); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; ok(t); }, undefined, no));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aC', new THREE.BufferAttribute(C, 4));
   starPts = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, { uPx: { value: 1 } }), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthFunc: THREE.LessEqualDepth,
     vertexShader: `attribute vec4 aC; uniform mat3 uStar; uniform float uT, uNight, uPx, uExpo; varying vec3 vC;` + GLSL.clouds + `

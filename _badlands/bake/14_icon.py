@@ -1,0 +1,21 @@
+"""The game's sign: the studio's jackalope before the setting sun, on a rim of banded country. For the web app manifest and Meta's store.
+python3 _badlands/bake/14_icon.py      Reads _home/art/jack/cut.png, writes badlands/icon-512.png and icon-192.png. Opaque to the edge, and all that counts lies in the middle four fifths, because a launcher cuts its own shape"""
+import pathlib, cv2, numpy as np
+from PIL import Image
+R = pathlib.Path(__file__).resolve().parents[2]; N = 2048; y, x = np.mgrid[0:N, 0:N].astype(np.float32) / N; rng = np.random.default_rng(12)
+hexes = lambda *h: np.array([[int(q[i:i + 2], 16) for i in (0, 2, 4)] for q in h], np.float32); ramp = lambda t, stops, cols: np.dstack([np.interp(t, stops, cols[:, k]) for k in range(3)]).astype(np.float32)
+over = lambda im, m, c: im + (np.asarray(c, np.float32) - im) * m[..., None]; edge = lambda d: np.clip(d * N / 2.2 + .5, 0, 1)      # d: how far inside, as a part of the picture's width
+def wavy(seed, parts):                                                                                                                 # a line across the picture: a sum of slow and quick waves
+    r = np.random.default_rng(seed); u = np.arange(N) / N; return sum(a * np.interp(u * f % 1000, np.arange(0, int(f) + 3), r.uniform(-1, 1, int(f) + 3)) for f, a in parts).astype(np.float32)
+im = ramp(y, [0, .30, .52, .66, 1], hexes('17132f', '4b2348', 'a63f3c', 'ef8a3f', 'f6a552')); d = np.hypot(x - .5, y - .47); im += np.exp(-np.maximum(d - .26, 0) * 9)[..., None] * np.array([70, 38, 8], np.float32) * .8; im = over(im, edge(.262 - d), np.dstack([np.full_like(y, 255), np.interp(y, [.2, .75], [226, 158]).astype(np.float32), np.interp(y, [.2, .75], [150, 74]).astype(np.float32)]))
+def buttes(im, L, base, rough, seed, cols, thick):                                                                                     # flat tops, steep sides, and the same beds through all of them
+    top = np.full(N, 1.2, np.float32); u = np.arange(N) / N
+    for c, w, h, s in L: k = np.clip((w + s - np.abs(u - c)) / s, 0, 1); k = .34 * k ** 1.7 + .28 * np.clip((k - .72) / .05, 0, 1) + .38 * np.clip((k - .90) / .04, 0, 1); top = np.minimum(top, base - h * k)
+    top = np.minimum(top, base) + wavy(seed, [(9, .006), (34, rough), (120, rough * .5)]); m = edge(y - top[None]); beds = np.cumsum(np.random.default_rng(seed + 5).uniform(.6, 1.5, 60)) * thick; i = np.searchsorted(beds, np.clip(y + wavy(seed + 9, [(3, .004), (22, .0012)])[None] - .3, 0, None)).clip(0, 59); return over(im, m, hexes(*cols)[i % len(cols)] * (1 - .28 * np.clip((y - base + .1) / .2, 0, 1))[..., None])
+im = buttes(im, [(.07, .12, .23, .10), (.95, .11, .27, .10), (.285, .032, .10, .055), (.735, .028, .08, .05)], .715, .004, 3, ['9c4a45', '7d3843', 'b05c4c', '6d3040', '92443f'], .016)
+im = buttes(im, [(.02, .07, .17, .09), (.99, .05, .14, .09), (.21, .04, .05, .05)], .775, .004, 8, ['54283a', '452036', '612f3d', '3b1b30'], .013)
+rim = .835 + wavy(21, [(3, .010), (12, .004), (60, .0012)]); ink = hexes('150b12')[0]; im = over(im, edge(y - rim[None]), ink)
+a = np.array(Image.open(R / '_home/art/jack/cut.png').convert('RGBA'))[..., 3]; ys, xs = np.where(a > 128); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a[int(a.shape[0] * .955):, int(a.shape[1] * .80):] = 0; a = np.pad(a, 44); h = int(N * .655); w = int(a.shape[1] * h / a.shape[0]); a = cv2.resize(a, (w, h), interpolation=cv2.INTER_CUBIC).astype(np.float32); f = np.clip((cv2.GaussianBlur(a, (0, 0), 3.6) - 84) / 20, 0, 1); a = np.clip((cv2.GaussianBlur(a, (0, 0), 7.) - 96) / 16, 0, 1); t = int(h * .22); a[:t] = np.maximum(a, f)[:t]      # the shape without its small steps, the antlers whole
+m = np.zeros((N, N), np.float32); y0 = int(N * .848) - h + int(44 * h / 1165); x0 = int(N * .5 - w * .52); m[y0:y0 + h, x0:x0 + w] = a; im = over(im, m, ink); im += rng.normal(0, 1.6, (N, N, 1)); im = np.clip(im, 0, 255).astype(np.uint8)
+for s in (512, 192): Image.fromarray(im).resize((s, s), Image.LANCZOS).save(R / f'badlands/icon-{s}.png', optimize=True); print(s, (R / f'badlands/icon-{s}.png').stat().st_size // 1024, 'KB')
+Image.fromarray(im).resize((1024, 1024), Image.LANCZOS).save('/tmp/w/icon1024.png')

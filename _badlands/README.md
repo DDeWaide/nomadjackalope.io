@@ -9,23 +9,24 @@ Test builds: every push to the branch `badlands` is served at https://badlands-n
 
 | Path | What it is |
 | --- | --- |
-| `bake/01` to `11` | Make everything in `../badlands/data/`. Each script says at its top what it reads and writes |
+| `bake/01` to `14` | Make everything in `../badlands/data/`. Each script says at its top what it reads and writes |
 | `bake/02_route.py` | Reads Damon's green trail and red mark off his marked copy of the topo sheet. The two pictures are his and are not in the repository; what was read from them is in `data/route.json` |
 | `audio/music.py`, `audio/sounds.py` | The music and every other sound, cut from recordings (see below) |
 | `src/` | The page, joined in the order of the file names by `build.py`. The first lines of each file say what it is for |
+| `offline/` | The page one sees without the internet, and the small worker that shows it. `build.py` makes `../badlands/sw.js` of them |
 | `test/` | Checks and pictures without a headset (see below) |
 | `../badlands/` | What is served: `index.html`, `game.js`, `data/`, `audio/`. Built, never edited by hand |
 
 ## Build
 
 ```
-python3 _badlands/build.py                  # always: writes badlands/index.html and badlands/game.js
+python3 _badlands/build.py                  # always: writes badlands/index.html, badlands/game.js and badlands/sw.js
 ```
 
 The bakes run in the order of their numbers, and only when something in them changes:
 
-- `01` when the elevation tiles change. `03` washes, grass, juniper, rim, horizon. `05` wears the measured ground down to a 2 m grid. Then `04` places and `11` pinnacles, which ask the finished ground.
-- `06` surfaces of the ground, `07` sprigs, `08` animals, `09` stars, `10` finds. These stand alone. `08_beasts.py name --add` puts a new animal behind the ones already baked, `08_beasts.py name --only` makes one anew and leaves the others byte for byte.
+- `01` when the elevation tiles change. `03` washes, grass, juniper, rim, horizon. `05` wears the measured ground down to a 2 m grid and writes what it took away as eight strips (`fine-0.webp` to `fine-7.webp`), so that a headset never has to unpack the whole of it at once. Then `04` places, `11` pinnacles and `12` the patchwork, which ask the finished ground. `12` writes `cover.png` and `marks.png` anew from what `03` left in `data/maps.npz`, so it runs after `03` every time.
+- `06` the ten surfaces of the ground, in two sizes, the smaller for a headset alone (their colours and the sizes and colours of the stones are measured from Damon's pictures; the pictures are not in the repository), `07` sprigs, `08` animals, `09` stars, `10` finds, `13` the walker of the waiting place and `14` the icons (both from the studio's jackalope in `_home/art/jack/`). These stand alone. `08_beasts.py name --add` puts a new animal behind the ones already baked, `08_beasts.py name --only` makes one anew and leaves the others byte for byte.
 
 They need numpy, scipy, opencv, pillow, pyproj and gcc. `build.py` needs node for a syntax check. Three.js r160 is the copy in `../krampusnacht/`.
 
@@ -35,8 +36,9 @@ Comments in `src/` are `/* */` only: a `//` in the middle of a long line silentl
 
 - **Area**: 12,288 m by 7,680 m round Sage Creek Basin, the Quinn Table SE sheet and part of the sheet east of it. Heights 2,550 to 3,248 ft.
 - **Source**: public Terrain Tiles (Mapzen, hosted by AWS Open Data), built in the United States from USGS 3DEP elevation at about 10 m. Nothing from Google is in the game.
-- **In the page**: x is east, z is south, in metres from the middle of the grid; y is height above 700 m. `W.ground(x, z)` in `src/10_world.js` and `land()` in its shader hold the same sums, so the feet and the picture agree.
-- **What the map cannot hold** is worn or added by rule: gullies, knife ridges, ledges, wash beds, sod benches, prairie dog mounds, pinnacles on the sharp crests.
+- **In the page**: x is east, z is south, in metres from the middle of the grid; y is height above 700 m. `W.ground(x, z)` in `src/10_world.js` and `land()` in its shader hold the same sums, so the feet and the picture agree. A PC keeps the finished heights on the 2 m grid. A headset alone keeps the measured heights and one byte for every spot of the 2 m grid, and adds them up where it needs them (`W.slim`, `W.worn`, `wornAt`): the same land in 27 MB instead of 94.
+- **What the map cannot hold** is worn or added by rule: gullies, knife ridges, ledges, wash beds, prairie dog mounds, pinnacles on the sharp crests.
+- **The patchwork** (`bake/12_patches.py`): water is run over the ground and cuts the sod into banks, pans, islands and strips; creeks get bends, with a steep bank on the outside of each. `sod.webp` says how far it is to the edge of the sod, `bank.webp` how high the bank stands there, `stony.webp` where the ground is stony. In the high banks lies a bed of cobbles, with a shoulder of loose ones under it (`bankUp`, `bedIn`). The meadow of the lights and the turf round the great hare are left whole.
 - **Climbing**: a jackalope gets up anything. The steeper it is, the slower it goes, down to about half a metre a second on a wall. The green trail is the quick way onto the plateau.
 - Who stands on the ground stands on the ground as it is drawn (`W.drawn` in `30_ground.js`): far off the triangles are wide, and the drawn ground lies up to half a metre off the true one.
 - Near things are reckoned from a middle that moves along with you (`BL.org`, `uOrg`). Kilometres from the middle of the map a chip's numbers are too coarse, and a blade of grass at your nose would tremble.
@@ -46,19 +48,23 @@ Comments in `src/` are `/* */` only: a `//` in the middle of a long line silentl
 - **Light**: sun, moon, 8,400 stars and the Milky Way stand where they stand over that place at that hour of that day. The colour of the sky comes from the air itself. Three kinds of shadow: the land's, the clouds', and that of everything that stands or walks, in four sheets round you.
 - **The year**: four parts of it can be chosen on the front page, K goes on to the next, and with the right grip held (Shift on a keyboard) the clock turns days. Snow lies on what is level enough to hold it.
 - **Animals**: 27 bones each, one way of walking for all four-footed ones, hair grown on the chip in thin skins. What is far off stands still.
-- **What happens** is in `52_life` (herds, towns, coyotes, the lion), `53_birds`, `55_lights` (the encounter), `56_weather`, `57_places` (the camp, the rattlesnake, the gathering in the storm), `58_small` and `59_events` (the rut, a dust devil, the creek when it runs, the ferret, falling stars, northern lights, Christmas Eve, badger and coyote, stones on clay stems after rain). `61_secrets` holds what nobody points out: the foil hat, the ring of mushrooms, and the great hare, which `bake/10_hare.py` treads into the trail map. The bull who is taken along is in `55_lights`.
-- **The field book** (`65_log`): 56 things to come across. It is kept for one visit.
+- **What happens** is in `52_life` (herds, towns, coyotes, the lion), `53_birds`, `55_lights` (the encounter), `56_weather`, `57_places` (the camp, the rattlesnake, the gathering in the storm), `58_small` and `59_events` (the rut, a dust devil, the creek when it runs, the ferret, falling stars, northern lights, Christmas Eve, badger and coyote, stones on clay stems after rain). `61_secrets` holds what nobody points out: the foil hat, the ring of mushrooms, and the great hare, which `bake/10_hare.py` treads into the trail map. The bull who is taken along is in `55_lights`. `54_turkeys` is a flock in the junipers, `49_banks` holds the junipers that hang off undercut banks and the swallows' nests, `41_willows` the thickets along the creeks.
+- **The field book** (`65_log`): 60 things to come across. It is kept from visit to visit, marks what is new, and can be emptied on the front page. Its last page holds the credits.
+- **The way in** (`85_wait`): one may enter while the land is being laid out, and waits at a horizon at dusk while the studio's jackalope walks across it. `?app=1`, or a package from Meta's store, enters by itself. When the headset's menu is open the world stands still, it is quiet, and the buttons count for nothing (`BL.asleep`).
+- **Without the internet**: every file of the land is fetched by `BL.get`, which waits for a connection and says so (`BL.cut`). `badlands/sw.js` only steps in when the page itself cannot be fetched. It keeps no copy of anything: a new build reaches everybody at once, as before.
 
 ### Speed
 
 - **On a PC with a headset** (`17_eyes.js`, measured on Damon's machine): the page's time and the card's time add up, and once a picture comes late Link gives every second beat only. So both eyes are drawn in one walk, into a picture of their own that gets smaller before one is missed.
-- **In a headset's own browser** the setting `solo` is used (`SOLO` in `10_world.js`, the table in `90_main.js`): about 0.35 million triangles an eye instead of 2, one surface's grain on the ground instead of eight, plainer rock and far trees, two looks into the shadow sheets instead of five, and the chip's own sheets drawn by turns. The rules that draw less when frames are missed (`70_stats.js`, checked by `test/pace.py`) come on top. `?q=solo` shows it anywhere, `?q=mid` gives the older, heavier setting.
-- The page keeps a small diary of its speed in the browser, one line for each minute in a headset, last four visits (`localStorage`, `bl:diary`). It stays on that machine. The front page shows it, with the recorded minutes, under *My sessions*, in letters large enough to photograph in a headset. Players see that button only once they have recorded a minute; a test address shows it after any visit.
+- **In a headset's own browser** the setting `solo` is used (`SOLO` in `10_world.js`, the table in `90_main.js`): about 0.25 to 0.6 million triangles instead of 4 to 6, one surface's grain on the ground (two where two meet) instead of eight, plainer rock, far trees thinned out evenly and drawn a little larger, two looks into the shadow sheets instead of five, and the chip's own sheets drawn by turns. The three sheets of ground round you share one spare: whichever is worst off is laid out next, ahead of where you run, a strip with every picture (`slimStep` in `30_ground`; `test/keep.py` measures whether they keep up). What a square of ground was given is kept while it stays in reach (`choose` in `40_plants`, `rockyStep` in `42_grass`), so walking asks only the ground that is new. The rules that draw less when frames are missed (`70_stats.js`, checked by `test/pace.py`) come on top. `?q=solo` shows it anywhere, `?q=mid` gives the older, heavier setting. **Look at this setting at full size before calling anything finished**: until the afternoon of December 26 its far land was smooth and its clouds had steps, and nobody had looked.
+- **Count the triangles.** Over Link the card's time goes with them, not with the points of the picture. `test/weigh.py` says what a picture weighs at 39 places and which plants and stones make it, and fails over 9 million (.9 on a headset alone). A speed measured on the PC's own screen says little about the headset.
+- Shadows: each of the light's squares has its own short list (`shadeLists` in `40_plants`).
+- The page keeps a small diary of its speed in the browser, one line for each minute in a headset, last four visits (`localStorage`, `bl:diary`). It stays on that machine. The front page shows it, with the recorded minutes, under *My sessions*, in letters large enough to photograph in a headset. Players see that button only once they have recorded a minute; a test address shows it after any visit. Visits that broke off stand there too, with what the page was doing (`11_note`).
 
 ### Address line
 
-`?place=1..9` `?t=18.5` hour `?day=140` day of the year `?at=x,z,yaw` `?size=hare|person|giant` `?q=low|mid|high` `?rate=30` game seconds to the second `?fresh=1` forget where you were.
-For tests: `?hold=1&shots=1` step by hand, `?fix=1` never shrink the picture, `?pair=0|1` one walk for both eyes, `?clip=0`, `?size=0|.8` the eyes' own picture, `?kick=0`, `?dome=` size of the cloud dome, `?ani=`, `?way=classic|layer`, `?scale=`, `?shed=0..3`.
+`?place=1..9` `?t=18.5` hour `?day=140` day of the year `?at=x,z,yaw` `?size=hare|person|giant` `?q=low|mid|high` `?rate=30` game seconds to the second `?fresh=1` forget where you were. `?app=1` go into the headset at once. `?sessions` only the numbers of the last visits, without the land.
+For tests: `?hold=1&shots=1` step by hand, `?fix=1` never shrink the picture, `?pair=0|1` one walk for both eyes, `?clip=0`, `?size=0|.8` the eyes' own picture, `?kick=0`, `?dome=` size of the cloud dome, `?ani=`, `?way=classic|layer`, `?scale=`, `?shed=0..3`, `?tier=sheet:1024,n:96` single numbers of the setting (the table in `90_main.js`).
 
 ### Keys
 
@@ -73,8 +79,17 @@ python3 _badlands/test/emu.py /tmp/eyes.jpg "STICK('left', 0, -1); await F(40); 
 python3 _badlands/test/pair.py /tmp/pair 900x420 "a=place=4&t=11"     # both eyes in one walk against one after the other
 python3 _badlands/test/soak.py 12           # the trail, a wall, and a long simulated walk through all four seasons
 python3 _badlands/test/pace.py              # the rules that draw less
+python3 _badlands/test/near.py              # does a grasshopper or a butterfly fly into the player's eyes?
 python3 _badlands/test/animals.py           # nobody travels lying down, and feet stand on the ground that is drawn
 python3 _badlands/test/nan.py               # sums without an answer, which a headset's own chip paints black
+python3 _badlands/test/work.py              # how long the page itself is busy with a picture: before and after every round of better looks
+python3 _badlands/test/weigh.py             # how many triangles a picture has, at 39 places, and what makes them. Before and after every round of better looks
+python3 _badlands/test/keep.py              # does a list of plants run full, and does the fine ground keep up with a runner?
+python3 _badlands/test/shade.py             # do the light's short lists leave out a shadow?
+python3 _badlands/test/wait.py /tmp/wait    # start as a package from the store would, the headset's menu, the way out
+python3 _badlands/test/offline.py /tmp/off  # what one sees without the internet, on the page and in the headset
+python3 _badlands/test/memory.py            # how much the chip and the page keep, at worst and afterwards
+python3 _badlands/test/long.py              # does it grow over thousands of pictures?
 node _badlands/test/size.mjs                # the rule that makes the eyes' picture smaller on a PC, only while that helps
 ```
 `test/cost.js` is pasted into the open page on a real PC and says what a picture costs there.

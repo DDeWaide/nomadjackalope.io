@@ -1,0 +1,36 @@
+{
+ "id": "/badlands/",
+ "name": "Jackalope in the Badlands",
+ "short_name": "Badlands",
+ "description": "A real piece of the South Dakota badlands at the height of a hare, through a whole day and a whole year. For a VR headset.",
+ "lang": "en-US",
+ "start_url": "/badlands/?app=1",
+ "scope": "/badlands/",
+ "display": "standalone",
+ "orientation": "landscape",
+ "background_color": "#14110d",
+ "theme_color": "#14110d",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "/badlands/icon-192.png",
+   "type": "image/png",
+   "sizes": "192x192",
+   "purpose": "any"
+  },
+  {
+   "src": "/badlands/icon-512.png",
+   "type": "image/png",
+   "sizes": "512x512",
+   "purpose": "any"
+  },
+  {
+   "src": "/badlands/icon-512.png",
+   "type": "image/png",
+   "sizes": "512x512",
+   "purpose": "maskable"
+  }
+ ]
+}

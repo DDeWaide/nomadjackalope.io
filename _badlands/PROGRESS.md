@@ -1,5 +1,91 @@
 # Progress
 
+## December 26, 2026, evening: without the internet, nothing before the eyes, and the trailer
+
+- **Without the internet the game says so.** Meta asks that of every app that needs it (VRC.Quest.Functional.7). A small worker (`offline/`, built into `../badlands/sw.js`) shows a page of our own when the page cannot be fetched, and brings the game up by itself when the connection is back. It keeps no copy of anything. If the connection goes while the land is being laid out, the page and the waiting place in the headset say so, and the loading goes on by itself; before, it broke off with an error. Sounds that could not be fetched are asked for again later. `test/offline.py` is new.
+- **Nothing flies into your eyes any more.** Filming the trailer showed a grasshopper hanging before the camera. Measured: whoever ran through the July grass had one nearer than 45 cm in some 800 pictures of four minutes, the nearest at 2 cm, and that has been live since Christmas. They leap off to the side now, never nearer than 60 cm, sit where they come down and leap again when you come near; butterflies are blown aside before a runner. `test/near.py` is new.
+- **The grasshopper** has a body, long hind legs that trail in the air, feelers and wings with a pale rim. It had been a flat blade with two bent tubes.
+- **The trailer**: 53 seconds, eight scenes and the cover, filmed picture by picture from the game itself on the headset's own setting, cut on the half bars of the game's own music, with the game's own sounds. It is with Damon and not in this repository.
+
+## December 26, 2026, afternoon: the headset's own setting
+
+Damon loves the new look and asked to keep as much of it as possible. While the store pictures were being made, the setting for a headset alone was looked at in full size for the first time, beside the PC's. It was behind in several things, and two faults had been live since Christmas:
+
+- **The woods to the south were missing.** Far junipers were taken from north to south until the list was full. On a headset alone that happened at 32 of 39 places, on a PC at 33. Now they are taken from the middle outward, and where there are too many they are thinned out evenly on all sides and the remaining ones drawn a little larger.
+- **Whoever ran, ran over coarse land.** On a headset alone the finest of the three sheets of ground always came first and the wider ones starved. At 6 m/s the sheets reached 2, 9 and 372 m on average (full: 17, 96 and 480). Now whichever is worst off comes next, laid out ahead of the runner: 12, 94 and 480 m. The finest still drops out at times in a run.
+- **Far land has its relief.** It was measured every 4 m on a headset; now it is every 2 m as on a PC, with ground sheets of 1024 points instead of 512.
+- **Clouds without steps**, on a dome of 1024 points, and by night no more leopard spots of small ones.
+- **Wet clay** shines dully and shows the clouds; it had looked like poured metal. Storm clouds have no rings any more. Both settings.
+- **Nights** are a little darker, the Milky Way a little brighter. Both settings.
+- **The ram's skull**: the horns had been put on the wrong way round. They leave the brow, go back and down, and come forward.
+
+And from looking at the store's pictures at full size, on both settings:
+
+- **The bison** are sculpted anew: a short, broad head in dark wool, a beard that hangs from the chin, a cape of light wool down to the shoulder, long wool in locks. The calves have a calf's face and larger ears. Both have round eyes of their own; the old ones were too coarse to be round and glittered like foil (`ball`, `balls` in `bake/08_beasts.py`). All other animals are byte for byte as before.
+- **The gathering in the storm**: the blue flames stood beside the antlers whenever a head was raised. Now they stand on the points (`beasts.onHead`).
+- Horn, hoof and eye mirrored the sky far too brightly in bad light.
+- Lightning has a glow. The halos of the lights fade out instead of ending at an edge. Blades of grass near a headset's eye have one joint more.
+
+What it costs a headset alone, counted: heaviest place .61 million triangles (this noon .53, Christmas .88), middle .38 (.30, .43), lightest .27 (.19, .25). Chip memory at most 340 MB (291), the page while loading 224 to 299 MB (337), unpacked at once 194 MB (170). Loading with a processor four times slower: 31 s, the noon build 33 on the same machine. The PC's setting weighs what it did at noon.
+
+`test/keep.py` is new: do the lists of plants run full, and does the fine ground keep up with a runner? The noon build fails it on both counts.
+
+Passed: `animals`, `nan` on the headset's setting, `soak` (32 minutes), `size`, `pace`, `pair`, `memory`, `weigh` on three settings, `keep` on two, `wait` on the headset's setting, `emu` as a headset alone and as a PC with one. **Not seen in a headset by anyone yet.**
+
+## December 26, 2026: the patchwork
+
+Damon sent 20 more pictures and asked for better looks: the land more random, not evenly grassy but a patchwork, small rocky areas, and real rock banding like in the first picture (a bed of cobbles in a cut bank). And what it takes to get into the Meta store.
+
+### In the build
+
+- **Patchwork**: water run over the ground cuts the sod into banks, pans, islands and strips. 48 % of the land has sod now, 60 % before; 23 % of what was grass is cut. The meadow of the lights and the turf round the great hare are whole.
+- **Banding**: in the high banks lies a bed of rounded cobbles between two of clay, with a shoulder of loose ones and an apron at the foot. The creeks have bends now, steep on the outside, and milky water.
+- **Stony ground**: fields of dark lag gravel on pale clay, gravel bars in the creek beds, quartz among them. Sizes and colours of the stones are measured from his pictures.
+- **Grass**: golden zones, green patches, seams where two kinds meet.
+- **New**: red willow along the creeks (leaves by season), junipers hanging off undercut banks with their roots in the air, swallows' nests under ledges of sandstone, a flock of wild turkeys, evening primroses in late May, red fruit on the prickly pears from late July. The field book holds 60 things (turkeys, nests, hanging juniper, cobble bed).
+- **Fixed on the way**: junipers were see-through for a moment while they changed from a plain to a full shape. A sheep that had been resting could take two steps before it stood.
+- **A headset alone**: the ground has the same colours as on a PC now, cracked pans, and soft edges where two surfaces meet (it looks at two of them there, at one everywhere else).
+
+### Speed
+
+**In the headset over the PC (Link, RTX 3090), the first build was too heavy.** Damon played it for three minutes on December 26, 9:43 to 9:47 (build 6f0d5d44): 51 to 57 of 72 pictures a second, 21 to 30 % missed, page 2.3 to 2.6 ms, card 5.6 to 6.3 ms although the picture had shrunk to 62 %. One recorded minute: 15.9 million triangles. Christmas morning, with 9.9 million: 59 to 72 of 72. Here it had been called "about as fast as before", from the time a picture took on the same card without the headset. That was wrong: over Link the card's time goes with the triangles, and they had not been counted.
+
+So they were counted (`test/weigh.py`, 39 places, what one picture weighs with the shadows drawn in turns), and more than half of them were found to do nothing:
+
+| PC setting, million triangles a picture | Heaviest place | Middle | Lightest |
+| --- | --- | --- | --- |
+| Live since Christmas (ffd5479d) | 12.5 | 8.8 | 6.4 |
+| This morning (e12109a7) | 13.1 | 9.7 | 6.6 |
+| Noon (a0afce91) | 5.9 | 4.6 | 3.8 |
+| **A headset alone:** live / noon | 0.88 / 0.53 | 0.43 / 0.30 | 0.25 / 0.19 |
+
+- Each of the light's four squares has a list of its own, with only what can throw a shadow into it. Before, every tree within 45 m was drawn, all its leaves, for a square of 12 m. `test/shade.py` draws ten views both ways: not one point differs.
+- Cactus, yucca and flowers have a plain shape beyond 7 to 11 m. Before, every spine was drawn at 70 m, and again in the shadow. Cobbles are plain beyond six metres.
+- Flowers, sage, pinnacles and the quarters of the ground that lie behind you are left out.
+- Before and after look the same side by side at six places on the PC's setting and four on the headset's.
+- The page's own work: 0.7 to 1.4 ms a picture on the test machine, 1.2 to 1.4 on the live build. Draws: 118 to 167 instead of 192 to 237.
+
+**On a headset alone** the Christmas build held 71 to 72 of 72 for nearly all of 22 minutes (slowest two: 64 and 66). That passes Meta's rule (at least 60). The new land has not been played there yet.
+
+### On the way into the store
+
+See `STORE.md`. Done on December 26: one can go in while the land is being laid out and waits at a horizon at dusk (`src/85_wait.js`); `?app=1` or an installed package goes in by itself; the headset's menu stops the world, the sound and the buttons; without controllers it says so; the field book is kept and holds the credits; privacy page, app details, icons.
+
+Loading is gentler: long sums run in short helpings, shaders are made beside the page, and a headset alone fetches the ground's surfaces at the size it uses (170 instead of 210 MB unpacked at once). With a processor four times slower than the test machine's: 11.7 s instead of 19.3, longest stretch without an answer 2 s instead of 4.
+
+`src/11_note.js` writes down through to the disk what the page is doing. If a visit breaks off, the next one shows where, under My sessions. Reason: at about 9:50 that morning the headset locked up, and nobody could say in what. (No game was running in it at that moment, as the diary shows.)
+
+### Checked, and how
+
+- Looked at in software-drawn Chrome: the nine places, the banks, the stony flats, the creeks, the willows in May, October and winter, the great hare from high up, the camp, turkeys, nests, pears; the same on the headset's setting; the place to wait in.
+- `test/soak.py` (trail, wall, 32 minutes through four seasons), `animals.py`, `nan.py`, `pace.py`, `size.mjs`, `pair.py`, `emu.py`, `memory.py`, `shade.py`, `weigh.py`, and `wait.py` on both settings pass.
+- The page was killed twice on purpose, once while loading and once while playing: the notebook named both places.
+
+### Not checked
+
+- The lighter build has not been seen in a headset yet, neither over the PC nor alone.
+- The waiting place, the pause and `?app=1` have only been seen in an emulated Quest 3.
+
 ## The night of December 24 to 25, 2026
 
 Damon ran through the first build on his PC, partly with the headset: "a really good start", about 3 of 10 for looks, no encounters seen, nothing at the top of the table. He asked for 9 or 10 of 10, the encounters, live animals, scattered prairie dog towns, less regular clusters of plants, climbing anywhere but slowly, and a log of what was found. This is what has been built since.
