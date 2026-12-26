@@ -55,7 +55,7 @@ BL.commands = dt => { const h = inp.hit;
   if (h.music && BL.music) BL.music(); if (h.comfort) { me.comfort = !me.comfort; try { localStorage.setItem('bl:comfort', me.comfort ? '1' : '0'); } catch (e) { } BL.say(me.comfort ? 'Blinders while running: on' : 'Blinders while running: off', 3); }
 };
 /* where you were is kept, so the next visit goes on from there */
-BL.keep = () => { if (BL.q.get('fresh')) return; try { localStorage.setItem('bl:at', JSON.stringify({ v: 2, x: +me.x.toFixed(1), z: +me.z.toFixed(1), yaw: +((me.yaw + head.yaw) / DEG).toFixed(1), hours: +sky.hours.toFixed(3), doy: sky.doy, paused: sky.paused, size: me.size, walked: Math.round(me.walked) })); } catch (e) { } };
+BL.keep = () => { if (BL.q.get('fresh')) return; try { localStorage.setItem('bl:at', JSON.stringify({ v: 2, x: +me.x.toFixed(1), z: +me.z.toFixed(1), yaw: +((me.yaw + head.yaw) / DEG).toFixed(1), hours: +sky.hours.toFixed(3), doy: sky.doy, paused: sky.paused, size: me.size, walked: Math.round(me.walked), build: BL.stamp, when: new Date().toISOString().slice(0, 16), in: BL.xr ? 1 : 0 })); } catch (e) { } };
 
 /* ---------- the loop ---------- */
 let lastT = 0, keptAt = 0; const hp = new V3(), hq = new Q4();
@@ -82,6 +82,7 @@ BL.tick = (dt, xf = null) => {
 /* ---------- start ---------- */
 (async () => {
   const cv = document.getElementById('c'), say = t => { BL.loading = t; BL.pageStep && BL.pageStep(); };
+  if (BL.q.get('sessions') !== null) { BL.dead = 'Only the numbers of the last visits. The land is not loaded.'; return; }
   /* is there a headset? Only then are the shaders made for two eyes at once */
   try { BL.hasHead = !!(navigator.xr && await Promise.race([navigator.xr.isSessionSupported('immersive-vr'), new Promise(ok => setTimeout(() => ok(false), 2500))])); } catch (e) { BL.hasHead = false; }
   try { BL.init(cv); } catch (e) { console.error(e); BL.dead = 'This browser cannot draw 3D (WebGL 2). Open the page in Chrome or Edge on a PC with its graphics acceleration on, or in the Quest browser.'; BL.pageStep && BL.pageStep(); return; }

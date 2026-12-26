@@ -2193,10 +2193,14 @@ BL.signStep = dt => {
   mine.onclick = () => { told.textContent = '';
     if (meter.log.length) { put('h3', 'Recorded minutes', told); sheet(['', 'A second', 'Missed', 'Slowest', 'Page, ms', 'Chip, ms', 'Picture', 'Draws', 'Triangles', 'Each eye, quality, build'], meter.log.map(o => [day(o.when), `${o.fps} of ${o.rate}`, o.missed + ' %', o.worst + ' ms', o.cpu, o.gpu ? `${o.gpu} to ${o.gpu95}` : 'not told', Math.round((o.view || 1) * 100) + ' %', o.calls, (o.tris / 1e6).toFixed(2) + ' M', `${o.eye}, ${o.tier}${o.shed ? ', thinned ' + o.shed : ''}${o.pair ? ', one walk' : ''}, ${o.way || 'screen'}, ${o.build}`])); }
     for (const v of kept()) { put('h3', `${day(v.when)}, quality ${v.tier}, ${v.way} way${v.pair ? ', one walk' : ''}, build ${v.build}`, told); for (const f of v.faults || []) put('p', 'Error in ' + f, told); sheet(['', 'A second', 'Missed', 'Slowest', 'Page, ms', 'Chip, ms', 'Picture', 'Draws', 'Place', 'You', 'There'], (v.list || []).map(lineOf)); }
-    if (!told.childNodes.length) put('p', 'Nothing yet. A minute in the headset, and it stands here.', told); visits.hidden = false; visits.scrollTop = 0; $$('shut').focus(); };
-  const shut = $$('shut').onclick = () => { visits.hidden = true; mine.focus(); }; visits.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } });
+    /* where one was last: kept every five seconds, so it also tells where a headset stopped answering */
+    try { const o = JSON.parse(localStorage.getItem('bl:at') || 'null'); if (o) put('p', `Last place kept: ${o.x}, ${o.z}, looking ${o.yaw}, hour ${o.hours}, day ${o.doy}, ${o.size}, ${o.walked} m walked${o.build ? ', build ' + o.build : ''}${o.when ? ', ' + day(o.when) : ''}${o.in ? ', in the headset' : ''}`, told); } catch (e) { }
+    if (!told.childNodes.length) put('p', 'Nothing yet. A minute in the headset, and it stands here.', told); visits.hidden = false; visits.scrollTop = 0; if (!still) $$('shut').focus(); };
+  const shutter = $$('shut'), shut = shutter.onclick = () => { visits.hidden = true; mine.focus(); }; visits.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } });
   $$('copy').onclick = async () => { const text = JSON.stringify({ build: BL.stamp, recorded: meter.log, visits: kept() }, null, 1); let ok = true; try { await navigator.clipboard.writeText(text); } catch (e) { ok = false; } $$('copy').textContent = ok ? 'Copied' : 'This browser does not allow it'; setTimeout(() => { $$('copy').textContent = 'Copy as text'; }, 2500); };
   BL.pageLog();
+  /* ?sessions shows nothing but these numbers and loads no land at all: for a headset that has just stopped answering */
+  const still = BL.q.get('sessions') !== null; if (still) { shutter.hidden = true; mine.onclick(); }
   /* a PC's own screen while the headset is on */
   $$('leave').onclick = () => { if (BL.xr) BL.xr.end().catch(() => { }); }; let at = 0, n0 = 0;
   const away = () => { if (!BL.xr) { at = 0; return; } const now = performance.now(), n = BL.heads, wait = now - BL.since; $$('how').textContent = BL.faults.length ? 'Something went wrong. Error in ' + BL.faults[0] : n ? 'It gets ' + (at && now > at ? Math.round((n - n0) * 1000 / (now - at)) + ' pictures a second.' : 'its pictures.') : wait < 8000 ? 'Waiting for the headset to look.' : 'The headset has not asked for a picture yet. Put it on. If it says that the page is not responding, press Leave VR and start again.'; at = now; n0 = n; };
@@ -2206,7 +2210,7 @@ BL.signStep = dt => {
   ask().then(v => { can = v; quest(v); BL.pageStep(); }); if (navigator.xr) navigator.xr.addEventListener('devicechange', () => ask().then(v => { can = v; quest(v); BL.pageStep(); })); setInterval(BL.pageStep, 500); }
 
 /* ---------- The engine: one renderer, the headset, the loop, the start ---------- */
-BL.stamp = '6f0d5d44'; BL.far = 40000; BL.stages = BL.stages || []; BL.drawn = { calls: 0, tris: 0 }; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
+BL.stamp = 'e12109a7'; BL.far = 40000; BL.stages = BL.stages || []; BL.drawn = { calls: 0, tris: 0 }; BL.heads = 0; BL.xr = null; BL.way = ''; BL.since = 0; BL.ghost = !!BL.q.get('ghost');
 /* What each machine is asked to carry. ?q=low|mid|high forces one, ?scale= sets the sharpness in a headset */
 BL.pickTier = () => {
   const ua = navigator.userAgent, quest = /Quest|OculusBrowser|Pico|Wolvic/i.test(ua), phone = /Android|iPhone|iPad/i.test(ua) && !quest, id = BL.q.get('q') || (quest ? 'solo' : phone ? 'low' : 'high');
@@ -2262,7 +2266,7 @@ BL.commands = dt => { const h = inp.hit;
   if (h.music && BL.music) BL.music(); if (h.comfort) { me.comfort = !me.comfort; try { localStorage.setItem('bl:comfort', me.comfort ? '1' : '0'); } catch (e) { } BL.say(me.comfort ? 'Blinders while running: on' : 'Blinders while running: off', 3); }
 };
 /* where you were is kept, so the next visit goes on from there */
-BL.keep = () => { if (BL.q.get('fresh')) return; try { localStorage.setItem('bl:at', JSON.stringify({ v: 2, x: +me.x.toFixed(1), z: +me.z.toFixed(1), yaw: +((me.yaw + head.yaw) / DEG).toFixed(1), hours: +sky.hours.toFixed(3), doy: sky.doy, paused: sky.paused, size: me.size, walked: Math.round(me.walked) })); } catch (e) { } };
+BL.keep = () => { if (BL.q.get('fresh')) return; try { localStorage.setItem('bl:at', JSON.stringify({ v: 2, x: +me.x.toFixed(1), z: +me.z.toFixed(1), yaw: +((me.yaw + head.yaw) / DEG).toFixed(1), hours: +sky.hours.toFixed(3), doy: sky.doy, paused: sky.paused, size: me.size, walked: Math.round(me.walked), build: BL.stamp, when: new Date().toISOString().slice(0, 16), in: BL.xr ? 1 : 0 })); } catch (e) { } };
 
 /* ---------- the loop ---------- */
 let lastT = 0, keptAt = 0; const hp = new V3(), hq = new Q4();
@@ -2289,6 +2293,7 @@ BL.tick = (dt, xf = null) => {
 /* ---------- start ---------- */
 (async () => {
   const cv = document.getElementById('c'), say = t => { BL.loading = t; BL.pageStep && BL.pageStep(); };
+  if (BL.q.get('sessions') !== null) { BL.dead = 'Only the numbers of the last visits. The land is not loaded.'; return; }
   /* is there a headset? Only then are the shaders made for two eyes at once */
   try { BL.hasHead = !!(navigator.xr && await Promise.race([navigator.xr.isSessionSupported('immersive-vr'), new Promise(ok => setTimeout(() => ok(false), 2500))])); } catch (e) { BL.hasHead = false; }
   try { BL.init(cv); } catch (e) { console.error(e); BL.dead = 'This browser cannot draw 3D (WebGL 2). Open the page in Chrome or Edge on a PC with its graphics acceleration on, or in the Quest browser.'; BL.pageStep && BL.pageStep(); return; }
