@@ -46,7 +46,9 @@ BL.enter = async () => {
   s.addEventListener('end', () => { if (BL.way === 'layer' && !BL.heads && performance.now() - BL.since > 5000) { try { localStorage.setItem('bl:classic', BL.stamp); } catch (e) { } } me.yaw += head.yaw; BL.xr = null; BL.sizeEnd(); sized.on = false; BL.diary && BL.diary(true); BL.unseat(); BL.size(); BL.keep(); BL.earSleep(document.hidden); BL.page && BL.page('left'); });
   BL.page && BL.page('entered'); return s;
 };
-BL.asleep = () => !!BL.xr && !!BL.xr.visibilityState && BL.xr.visibilityState !== 'visible';
+/* 'visible-blurred' is the headset's word for its menu lying over the game, and then no hands reach the page. If hands do reach it for two seconds, there is no menu, and that headset says so by mistake: it is not believed again */
+let tugged = 0; BL.asleep = () => { const s = BL.xr, v = s && s.visibilityState; return !!v && v !== 'visible' && !(v === 'visible-blurred' && s.blMistaken); };
+const tugs = dt => { const s = BL.xr; if (s.visibilityState !== 'visible-blurred') { tugged = 0; return; } let on = false; for (const q of s.inputSources) { const g = q.gamepad; if (g && (g.buttons.some(b => b.pressed) || g.axes.some(a => Math.abs(a) > .4))) on = true; } tugged = on ? tugged + dt : Math.max(0, tugged - dt); if (tugged > 2) { s.blMistaken = true; tugged = 0; BL.earSleep(false); } };
 
 /* ---------- what the keys and buttons ask for ---------- */
 BL.commands = dt => { const h = inp.hit;
@@ -65,7 +67,7 @@ let lastT = 0, keptAt = 0; const hp = new V3(), hq = new Q4();
 /* the headset's beat, read off the times it gives its pictures; at half pace nothing is learned, and what was known stays */
 const BEATS = [60, 72, 80, 90, 120], beat = BL.beat = { gaps: new Float32Array(48), i: 0, n: 0, hz: 0 };
 const beatIn = g => { if (!(g > .004 && g < .05)) return; beat.gaps[beat.i] = g; beat.i = (beat.i + 1) % 48; if (++beat.n % 24 || beat.n < 48) return; const m = 1 / Array.from(beat.gaps).sort((a, b) => a - b)[14]; let b = 0; for (const h of BEATS) if (Math.abs(h - m) < Math.abs(b - m)) b = h; if (Math.abs(b - m) < b * .05) beat.hz = b; };
-BL.loop = (t, xf) => { const dt = Math.min(Math.max((t - lastT) / 1000, 0), .1); if (xf) beatIn((t - lastT) / 1000); lastT = t; if (!BL.ready) { if (xf && BL.xr) BL.waitDraw(t, xf); return; } if (BL.hold) return; try { const off = BL.asleep(); BL.tick(off ? 0 : dt, xf, off); } catch (e) { BL.fault('frame', e); BL.mend(); } };
+BL.loop = (t, xf) => { const dt = Math.min(Math.max((t - lastT) / 1000, 0), .1); if (xf) beatIn((t - lastT) / 1000); lastT = t; if (!BL.ready) { if (xf && BL.xr) BL.waitDraw(t, xf); return; } if (BL.hold) return; try { const off = BL.asleep(); if (off) tugs(dt); BL.tick(off ? 0 : dt, xf, off); } catch (e) { BL.fault('frame', e); BL.mend(); } };
 /* Three.js asks for the next frame after this one has come back, so an error in here would stop the headset for good. It is noted and the next frame has another try. */
 BL.fault = (where, e) => { const s = where + ': ' + String(e && e.message || e).trim().slice(0, 300); if (BL.faults.includes(s)) return; BL.faults.push(s); console.error(where, e); BL.pageLog && BL.pageLog(); };
 BL.mend = () => { press.on = false; duoOut(); BL.renderer.resetState(); BL.renderer.xr.enabled = true; chip.q = null; casts.on = BL.faults.length < 3 && casts.on; };
@@ -84,7 +86,7 @@ BL.tick = (dt, xf = null, off = false) => {
 
 /* ---------- start ---------- */
 (async () => {
-  const cv = document.getElementById('c'), say = t => { BL.loading = t; BL.waitAt(t); BL.pageStep && BL.pageStep(); return BL.jot(t, { loading: 1 }); }; await BL.openNote(); BL.pageLog && BL.pageLog();
+  let slowNote = 0; const cv = document.getElementById('c'), say = t => { BL.loading = t; BL.waitAt(t); BL.pageStep && BL.pageStep(); const n = performance.now(), p = BL.jot(t, { loading: 1 }).then(() => { if (performance.now() - n > 80) slowNote++; }); return slowNote > 2 ? null : p; };     /* written before the step begins, unless the disk is slow */ await BL.openNote(); BL.pageLog && BL.pageLog();
   if (BL.q.get('sessions') !== null) { BL.dead = 'Only the numbers of the last visits. The land is not loaded.'; BL.sessions && BL.sessions(); return; }
   /* is there a headset? Only then are the shaders made for two eyes at once */
   try { BL.hasHead = !!(navigator.xr && await Promise.race([navigator.xr.isSessionSupported('immersive-vr'), new Promise(ok => setTimeout(() => ok(false), 2500))])); } catch (e) { BL.hasHead = false; }
