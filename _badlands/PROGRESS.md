@@ -16,18 +16,43 @@ Damon sent 20 more pictures and asked for better looks: the land more random, no
 
 ### Speed
 
-- On Damon's PC in Chrome, both eyes at full size, without the headset (build 6f0d5d44, 10 am in May, five places): page 1.5 to 2.2 ms, card 5.7 to 7.2 ms, from start to finished picture 7.0 to 8.4 ms. On Christmas morning it was 6.7 to 8.2. The first build of the new land had 7.5 to 8.8: the ground looked up every surface even where another hides it. Triangles 8 to 16 million, 7 to 14 before.
-- A headset alone: 0.27 to 0.53 million for each eye, 82 to 105 draws. Not measured in a headset.
-- The page's own work: the new land first cost two to three times as much (median 3 ms a picture on the test machine, 1.3 before). Now what a square of ground was given is kept while it is in reach: 0.6 to 1.1 ms on a PC's setting, 0.5 to 0.8 on the headset's. That is a little less than before.
+**In the headset over the PC (Link, RTX 3090), the first build was too heavy.** Damon played it for three minutes on December 26, 9:43 to 9:47 (build 6f0d5d44): 51 to 57 of 72 pictures a second, 21 to 30 % missed, page 2.3 to 2.6 ms, card 5.6 to 6.3 ms although the picture had shrunk to 62 %. One recorded minute: 15.9 million triangles. Christmas morning, with 9.9 million: 59 to 72 of 72. Here it had been called "about as fast as before", from the time a picture took on the same card without the headset. That was wrong: over Link the card's time goes with the triangles, and they had not been counted.
+
+So they were counted (`test/weigh.py`, 39 places, what one picture weighs with the shadows drawn in turns), and more than half of them were found to do nothing:
+
+| PC setting, million triangles a picture | Heaviest place | Middle | Lightest |
+| --- | --- | --- | --- |
+| Live since Christmas (ffd5479d) | 12.5 | 8.8 | 6.4 |
+| This morning (e12109a7) | 13.1 | 9.7 | 6.6 |
+| Now | 5.9 | 4.6 | 3.8 |
+| **A headset alone:** live / now | 0.88 / 0.53 | 0.43 / 0.30 | 0.25 / 0.19 |
+
+- Each of the light's four squares has a list of its own, with only what can throw a shadow into it. Before, every tree within 45 m was drawn, all its leaves, for a square of 12 m. `test/shade.py` draws ten views both ways: not one point differs.
+- Cactus, yucca and flowers have a plain shape beyond 7 to 11 m. Before, every spine was drawn at 70 m, and again in the shadow. Cobbles are plain beyond six metres.
+- Flowers, sage, pinnacles and the quarters of the ground that lie behind you are left out.
+- Before and after look the same side by side at six places on the PC's setting and four on the headset's.
+- The page's own work: 0.7 to 1.4 ms a picture on the test machine, 1.2 to 1.4 on the live build. Draws: 118 to 167 instead of 192 to 237.
+
+**On a headset alone** the Christmas build held 71 to 72 of 72 for nearly all of 22 minutes (slowest two: 64 and 66). That passes Meta's rule (at least 60). The new land has not been played there yet.
+
+### On the way into the store
+
+See `STORE.md`. Done on December 26: one can go in while the land is being laid out and waits at a horizon at dusk (`src/85_wait.js`); `?app=1` or an installed package goes in by itself; the headset's menu stops the world, the sound and the buttons; without controllers it says so; the field book is kept and holds the credits; privacy page, app details, icons.
+
+Loading is gentler: long sums run in short helpings, shaders are made beside the page, and a headset alone fetches the ground's surfaces at the size it uses (170 instead of 210 MB unpacked at once). With a processor four times slower than the test machine's: 11.7 s instead of 19.3, longest stretch without an answer 2 s instead of 4.
+
+`src/11_note.js` writes down through to the disk what the page is doing. If a visit breaks off, the next one shows where, under My sessions. Reason: at about 9:50 that morning the headset locked up, and nobody could say in what. (No game was running in it at that moment, as the diary shows.)
 
 ### Checked, and how
 
-- Looked at in software-drawn Chrome: the nine places, the banks, the stony flats, the creeks, the willows in May, October and winter, the great hare from high up, the camp, turkeys, nests, pears; the same on the headset's setting.
-- `test/soak.py` (trail, wall, 96 minutes through four seasons), `test/animals.py`, `test/nan.py` (146 shaders), `test/pace.py`, `test/size.mjs`, `test/pair.py`, `test/emu.py` pass.
+- Looked at in software-drawn Chrome: the nine places, the banks, the stony flats, the creeks, the willows in May, October and winter, the great hare from high up, the camp, turkeys, nests, pears; the same on the headset's setting; the place to wait in.
+- `test/soak.py` (trail, wall, 32 minutes through four seasons), `animals.py`, `nan.py`, `pace.py`, `size.mjs`, `pair.py`, `emu.py`, `memory.py`, `shade.py`, `weigh.py`, and `wait.py` on both settings pass.
+- The page was killed twice on purpose, once while loading and once while playing: the notebook named both places.
 
 ### Not checked
 
-- Nothing of this has been seen in a headset yet.
+- The lighter build has not been seen in a headset yet, neither over the PC nor alone.
+- The waiting place, the pause and `?app=1` have only been seen in an emulated Quest 3.
 
 ## The night of December 24 to 25, 2026
 
