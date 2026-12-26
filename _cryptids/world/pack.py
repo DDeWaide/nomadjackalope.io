@@ -140,7 +140,7 @@ def beside(name, x, y, see, n=3, s=120):
         R.append(np.hstack([np.pad(q, ((0, 2), (0, 2), (0, 0))) for q in r]))
     f = TMP / 'look' / (name + '.jpg'); f.parent.mkdir(parents=True, exist_ok=True); cv2.imwrite(str(f), cv2.resize(np.vstack(R).astype(np.uint8), None, fx=2, fy=2, interpolation=cv2.INTER_NEAREST)[..., ::-1], [1, 94]); return f
 
-sha = lambda b: hashlib.sha1(b).hexdigest()
+sha = lambda b: hashlib.sha1(b).hexdigest()   # 60_people.js compares the first twelve signs of this ('from' in pack.json) with what people.bin was made for: leave it as it is
 def mark(p):
     """how a source is known again. Of people.bin only the places on the sheet count: new moves do not change the pictures"""
     if not p.endswith('.bin'): return sha((OUT / p).read_bytes())[:12]

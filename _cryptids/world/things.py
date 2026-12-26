@@ -71,6 +71,7 @@ class Body:
     def clip0(s, v, t):
         """cut away what lies beyond the middle plane"""
         d = -v[:, 0]; d[np.abs(d) < 5e-4] = 0; M = Mesh(v, t, np.zeros(len(t), int)); M.cut(d); k = d.__len__(); keep = M.v[M.t].mean(1)[:, 0] > 0; M.t, M.g = M.t[keep], M.g[keep]; M.v[np.abs(M.v[:, 0]) < 1e-3, 0] = 0; M.tidy(); M.v = s.snap(M.v.astype(float)); return M
+SEEN = dict(S=(1, 0, 0), X=(1, 0, 0), T=(0, 1, 0), F=(0, 0, 1), R=(0, 0, 1), A=(1 / 2 ** .5, 0, 1 / 2 ** .5), B=(1 / 2 ** .5, 0, -1 / 2 ** .5))
 class Mesh:
     def __init__(s, v, t, g): s.v, s.t, s.g = np.asarray(v, float), np.asarray(t, int), np.asarray(g, int)
     def tidy(s): u, i = np.unique(s.t, return_inverse=True); s.v = s.v[u]; s.t = i.reshape(-1, 3)
@@ -214,10 +215,11 @@ def cutbody(q, lv, M, B):
                 M.g[inn & (M.g == g)] = name((o.get('part', p), o.get('skin', s)))
         elif what in ('gap', 'slit'):
             hw = o.get('w', wide) / 2; cl = what == 'gap'; f = lambda: dist(*uv(M.v), P, cl)
-            if hw > 0: d = split(f() - hw, view); d = split(f() + hw, view)
+            slim = lambda n: hw * np.clip(np.abs(n @ np.array(SEEN[view])), .12, 1)   # as wide on the skin as on paper, also where the skin turns away
+            if hw > 0: d = split(f() - slim(M.nn), view); d = split(f() + slim(M.nn), view)
             elif cl: d = split(f(), view)
             else: continue
-            w, c = where(view); e = dist(*uv(c), P, cl, not cl); e, al = e if not cl else (e, None); band = w & (np.abs(e) < hw); inn = w & (e <= -hw) if cl else np.zeros(len(w), bool)
+            w, c = where(view); e = dist(*uv(c), P, cl, not cl); e, al = e if not cl else (e, None); hc = slim(unit(M.nn[M.t].mean(1))); band = w & (np.abs(e) < hc); inn = w & (e <= -hc) if cl else np.zeros(len(w), bool)
             if not cl: band &= (al > o.get('from_', 0)) & (al < o.get('to', 1))
             if 'z' in o: band &= (c[:, 2] > o['z'][0]) & (c[:, 2] < o['z'][1]); inn &= (c[:, 2] > o['z'][0]) & (c[:, 2] < o['z'][1])
             if 'y' in o: band &= (c[:, 1] > o['y'][0]) & (c[:, 1] < o['y'][1]); inn &= (c[:, 1] > o['y'][0]) & (c[:, 1] < o['y'][1])

@@ -272,7 +272,7 @@ def run(only=None):
                     if hasattr(p, 'rim') and p.rim.max() > 0: k_ = str(dif) + 's'; _t[k_] = _t[k_] if k_ in _t else strands(pic(dif))[..., None]; s_ = raster.pick(np.ascontiguousarray(np.atleast_3d(soft(None, max(1., pic(dif).shape[1] / ppu * .7), k_))), uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64))[:, 0]; rm = over(p.rim, p.f, t, b)[:, 0]; A = A * smooth(rm * .95 - .22, rm * .95 + .05, s_)
             elif p.cls == 5: D = pic(mh.SYS / f"eyes/materials/{c['eyes']}_eye.png"); C = raster.pick(D[..., :3], uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64)); sc = smooth(.10, .02, C.max(1) - C.min(1)) * smooth(.45, .6, lum(C)); C = C * (1 - sc[:, None] * .10); C = C * np.where((sc > .5)[:, None], np.array([1., .955, .92]), 1.)
             elif p.cls == 6: D = pic(sorted(p.dir.glob('*.png'))[0]); D = raster.pick(D, uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64)); A = np.clip(D[:, 3] * 1.15, 0, 1); C = np.tile(hexc(c['haircol'][0]) * .5, (len(X), 1))
-            else: C = np.tile(np.array([.80, .75, .64], np.float32), (len(X), 1))
+            else: C = np.tile(np.array([.66, .61, .52], np.float32), (len(X), 1))
             col[i, :3] = np.clip(C * 255 + .5, 0, 255); col[i, 3] = np.clip(A * 255 + .5, 0, 255); got[i[A > .25]] = True
             # bumps, at half size: the fine shape seen from the coarse one
             f0 = p.lod[0]; i, t, b = cover(p, p.f, True); X = over(p.x, p.f, t, b); uv = over(p.uv, p.f, t, b); N = unit(over(p.n, p.f, t, b)); ao = over(p.ao, p.f, t, b)[:, 0]; Ts, ws = tangents(p.x, p.uv, p.n, p.f); T = unit(over(Ts, p.f, t, b)); w = over(ws, p.f, t, b); Bn = np.cross(N, T) * np.sign(w); D = None
@@ -288,7 +288,7 @@ def run(only=None):
             am = None if not m.get('aom') or p.cls not in (1, 2) else raster.pick(np.ascontiguousarray(soft(m['aom'], pic(m['aom']).shape[1] / ppu * 2)[..., :3]), uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64))[:, 0]
             if p.cls == 4:   # hair: which way it runs at every point, and light and dark strands for the shine
                 p.tan, p.tw = hairways(S, p, c), np.ones(len(p.x))
-                if c['hair'].get('afro') or 'shell' in c['hair']: q_ = np.stack([noise(p.x, 190. , 1), noise(p.x + 3.1, 190., 1), noise(p.x + 7.7, 190., 1)], 1); q_ -= p.n * (q_ * p.n).sum(1, keepdims=True); p.tan = unit(q_ + 1e-5)
+                if c['hair'].get('afro') or 'shell' in c['hair']: p.tw = -np.ones(len(p.x))   # curls: no single way to run, so no band of shine
                 if dif: k = str(dif) + 's'; _t[k] = _t[k] if k in _t else strands(pic(dif))[..., None]; sv = raster.pick(np.ascontiguousarray(np.atleast_3d(soft(None, pic(dif).shape[1] / ppu * 2, k))), uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64))[:, 0]
                 else: sv = noise(X, 700., 2) * .5 + .5
             if p.cls == 5: ao = occ_eye(S, p, X, N)
