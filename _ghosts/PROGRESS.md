@@ -20,7 +20,13 @@ and the anchors are gone. The second build went on with the old numbers. A pictu
 - Only where nothing fits it draws a new map and begins the same hunt once more. The lamps that burn are kept.
 - Where there are no anchors at all (they are likely to go when somebody switches the headset's room features off), the walls hold the world in place. Where anchors and walls disagree for more than a
   second and a half, the walls are right.
+- Anchors in the wide space. Others report that a Quest refuses an anchor whose place is told from the wide space ("Anchor creation failed", in the spring of 2025). Nothing was found that says it has changed since. If so, the
+  second build had no anchors at all in the real headset, and nothing held the world after the headset had lost its place. Now the place is told from the local space, then from the head itself, and "My
+  sessions" says which one was taken, or why none was.
+- When the headset says by how much it counts anew (the reset event carries that since browser 34.3), the world is put back by it at once.
 - Four new lines for the flame: it says when it cannot see, asks for a real lamp, and says when it is back.
+- Nobody gets stuck any more. Whoever gets no nearer to a ghost for three quarters of a minute (a closed door, a gate, a map that is wrong there) is let go from close by, or the ghost hides once more at a
+  nearer place, in the end right beside the player. The same goes for the music box, and Miss Adelaide comes herself if nobody brings it to her. Found because the test player was stuck at a box that lay on the floor.
 - The start page says it in plain sight: real lamps on, television and projector off.
 - "My sessions" lists every such moment: when, what gave it away, how it was solved and how long it took.
 
@@ -38,17 +44,21 @@ All of this in an emulated Quest 3 in a furnished room that nobody had scanned, 
 | A slip of 22 cm and 2.5 degrees, all anchors gone | the map did not fit any more, found after 5 seconds | 0.7 cm, 0.1 degrees |
 | No anchors at all, and it wandered by 43 cm and 6 degrees in 25 seconds | the walls held the world | 4.3 cm, 1 degree |
 | Somebody walked about in front of the player | nothing, as it should be | 0 |
+| A new count, and the headset says itself from where, all anchors gone | put back in the same moment, nothing to notice | 0 |
 | A room that it had never seen | after 9 seconds a new map and the same hunt again, the lit lamps kept | |
 
 - Once more with distances that were wrong by about two and a half hundredths, a rough stand-in for a real camera: 3.7 cm for the turned count, 5.7 cm for the slip, 11.5 cm with no anchors at all. Everything was
   found again, and nothing was noticed that was not there.
 - A whole evening with six losses, each time with another origin (up to 10 metres and 180 degrees away), all anchors gone and bearings that wandered in between: found again every time after 4 to 8 seconds,
   0.6 to 2.7 cm off. The hunt went on where it had stopped, with moths, knocks, a rolling ball, things in the air, a music box in the hand and an open door. All seven lamps, no errors.
-- A whole evening on a screen, Spooky: 493 seconds, no errors, no missing sounds.
+- A whole evening over two storeys, up after a minute and down again after four, with one loss upstairs and one downstairs: found after 7 and 8 seconds, 2 cm off, all seven lamps, no errors.
+- Anchors refused from the wide space, and from the local one as well: the game took the next way at once, and everything held as before.
+- Whole evenings on a screen in Kind, Spooky and Brave: 457 to 493 seconds, no errors, no missing sounds.
+- Six more on a screen with a player who could not leave a patch of floor one metre wide, and one in the emulated headset: all seven lamps every time, at most fifty seconds of waiting at each place.
 
 ### Still not known
 
-What the headset really said, how often it happens, and whether real walls are as easy to recognize as the simulated ones.
+What the headset really said, how often it happens, whether it gives out anchors, and whether real walls are as easy to recognize as the simulated ones. All of that will stand under "My sessions".
 
 ## December 26, 2026, afternoon: the second build, after the first time on a real headset
 
