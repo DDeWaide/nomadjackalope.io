@@ -1557,6 +1557,229 @@ Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
 xavimuse | CC0 1.0 | http://www.freesound.org/people/xavimuse/sounds/233260/
     Contained breathing   (hunt)
 
+---------- The Hodag (game_hodag.mp3, game_plow.mp3, game_fuse.mp3) ----------
+168 recordings by 33 makers. After each: where it is heard. Cut by _cryptids/audio/kits3.py.
+
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/mutant-frog
+    Mutant Frog / mutant_frog/mutant_frog-1.ogg   (hodags)
+    Mutant Frog / mutant_frog/mutant_frog-2.ogg   (hodags)
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/scrapes
+    Scrapes / scrape-1.wav   (plow)
+    Scrapes / scrape-2.wav   (plow)
+    Scrapes / scrape-3.wav   (plow)
+    Scrapes / scrape-4.wav   (plow)
+    Scrapes / scrape-5.wav   (plow)
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/thwack-sounds
+    Thwack Sounds / thwack-01.wav   (spikes)
+    Thwack Sounds / thwack-02.wav   (spikes)
+    Thwack Sounds / thwack-03.wav   (spikes)
+    Thwack Sounds / thwack-04.wav   (spikes)
+    Thwack Sounds / thwack-05.wav   (spikes)
+    Thwack Sounds / thwack-06.wav   (spikes)
+    Thwack Sounds / thwack-07.wav   (spikes)
+    Thwack Sounds / thwack-08.wav   (spikes)
+    Thwack Sounds / thwack-09.wav   (spikes)
+audione | CC0 1.0 | http://www.freesound.org/people/audione/sounds/108160/
+    Breath_Woman.wav   (dynamite, hodags, plow)
+bart | CC0 1.0 | https://opengameart.org/content/68-workshop-sounds
+    68 Workshop Sounds / workshop - dragging metal.wav   (plow, plows)
+bart | CC0 1.0 | https://opengameart.org/content/spring-sounds
+    Spring sounds / door spring - Region #1.wav   (plows)
+    Spring sounds / door spring - Region #2.wav   (plows)
+    Spring sounds / door spring - Region #4.wav   (plows)
+    Spring sounds / door spring - Region #5.wav   (plows)
+Benjamin Burnes | CC0 1.0 | https://gumroad.com/ben_burnes
+    Micro Pack - Organic Wooshes / Swish 1.wav   (spikes)
+    Micro Pack - Organic Wooshes / Swish 2.wav   (spikes)
+    Micro Pack - Organic Wooshes / Swish 3.wav   (spikes)
+    Micro Pack - Organic Wooshes / Swish 4.wav   (spikes)
+    Micro Pack - Organic Wooshes / Swish 5.wav   (spikes)
+    Micro Pack - Organic Wooshes / Swish 6.wav   (spikes)
+    Micro Pack - Organic Wooshes / Twirl 1.wav   (spikes)
+    Micro Pack - Organic Wooshes / Twirl 2.wav   (spikes)
+    Micro Pack - Organic Wooshes / Twirl 3.wav   (spikes)
+    Micro Pack - Organic Wooshes / Twirl 4.wav   (spikes)
+blacklodgegames | CC0 1.0 | https://opengameart.org/content/27-metal-audio-samples-sfx
+    27 Metal Audio Samples (SFX) / dull_metal_collision_01_44k_32bit_stereo.wav   (plow, plows)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_03_44k_32bit_stereo.wav   (plow, plows)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_05_44k_32bit_stereo.wav   (plow, plows)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_09_44k_32bit_stereo.wav   (plow, plows)
+bretbernhoft | CC0 1.0 | https://opengameart.org/content/frequency-static-sound-effects
+    Frequency Static Sound Effects / static11.wav   (plow)
+bretbernhoft | CC0 1.0 | https://opengameart.org/content/general-household-sound-effects
+    General Household Sound Effects / fryingpan01.wav   (fuse)
+chrscrwfrd18 | CC0 1.0 | http://www.freesound.org/people/chrscrwfrd18/sounds/156999/
+    Lightening.wav   (dynamite)
+cidchili | CC0 1.0 | http://www.freesound.org/people/cidchili/sounds/54961/
+    Breath Human Sci.wav   (dynamite, hodags, plow)
+congusbongus | CC0 1.0 | https://opengameart.org/content/bones-rattle
+    Bones rattle / 0.ogg   (dynamite, spikes)
+    Bones rattle / 1.ogg   (dynamite, spikes)
+    Bones rattle / 2.ogg   (dynamite, spikes)
+    Bones rattle / 3.ogg   (dynamite, spikes)
+    Bones rattle / 4.ogg   (dynamite, spikes)
+    Bones rattle / 5.ogg   (dynamite, spikes)
+    Bones rattle / 6.ogg   (dynamite, spikes)
+    Bones rattle / 7.ogg   (dynamite, spikes)
+    Bones rattle / 8.ogg   (dynamite, spikes)
+    Bones rattle / 9.ogg   (dynamite, spikes)
+Darsycho | CC0 1.0 | https://opengameart.org/content/big-scary-troll-sounds
+    Big scary troll sounds / troll-roars_0.ogg   (hodags)
+EZduzziteh | CC0 1.0 | https://opengameart.org/content/frog-croaks
+    Frog Croaks / croak_04.mp3   (hodags)
+EZduzziteh | CC0 1.0 | https://opengameart.org/content/horse-trotting
+    Horse Trotting / Trot.ogg   (stumps)
+EZduzziteh | CC0 1.0 | https://opengameart.org/content/ribbit-frog-sounds
+    Ribbit Frog Sounds / ribbit_03.mp3   (dynamite)
+felix.blume | CC0 1.0 | http://www.freesound.org/people/felix.blume/sounds/163727/
+    Cow mooing in south of France (Limousin)   (hodags)
+gevaroy | CC0 1.0 | http://www.freesound.org/people/gevaroy/sounds/173559/
+    002.wav   (plows)
+gevaroy | CC0 1.0 | http://www.freesound.org/people/gevaroy/sounds/173607/
+    009.wav   (plows)
+ideiasemvideo | CC0 1.0 | http://www.freesound.org/people/ideiasemvideo/sounds/132383/
+    Black_Pigs_Fighting_Alentejo_Portugal_2011.wav   (hodags)
+JohnsonBrandEditing | CC0 1.0 | http://www.freesound.org/people/JohnsonBrandEditing/sounds/244310/
+    Walking on pavement.wav   (stumps)
+Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds
+    Impact Sounds / footstep_concrete_000.ogg   (stumps)
+    Impact Sounds / footstep_concrete_001.ogg   (stumps)
+    Impact Sounds / footstep_concrete_002.ogg   (stumps)
+    Impact Sounds / footstep_concrete_003.ogg   (stumps)
+    Impact Sounds / footstep_concrete_004.ogg   (stumps)
+    Impact Sounds / impactMetal_medium_000.ogg   (spikes)
+    Impact Sounds / impactMetal_medium_001.ogg   (spikes)
+    Impact Sounds / impactMetal_medium_002.ogg   (spikes)
+    Impact Sounds / impactMetal_medium_003.ogg   (spikes)
+    Impact Sounds / impactMining_000.ogg   (spikes)
+    Impact Sounds / impactMining_001.ogg   (spikes)
+    Impact Sounds / impactMining_002.ogg   (spikes)
+    Impact Sounds / impactMining_003.ogg   (spikes)
+    Impact Sounds / impactPlank_medium_000.ogg   (stumps)
+    Impact Sounds / impactPlank_medium_001.ogg   (stumps)
+    Impact Sounds / impactPlank_medium_002.ogg   (stumps)
+    Impact Sounds / impactPlank_medium_003.ogg   (stumps)
+    Impact Sounds / impactPlank_medium_004.ogg   (stumps)
+    Impact Sounds / impactSoft_heavy_000.ogg   (stumps)
+    Impact Sounds / impactSoft_heavy_001.ogg   (stumps)
+    Impact Sounds / impactSoft_heavy_002.ogg   (stumps)
+    Impact Sounds / impactSoft_heavy_003.ogg   (stumps)
+    Impact Sounds / impactSoft_heavy_004.ogg   (stumps)
+    Impact Sounds / impactWood_heavy_000.ogg   (stumps)
+    Impact Sounds / impactWood_heavy_001.ogg   (stumps)
+    Impact Sounds / impactWood_heavy_002.ogg   (stumps)
+    Impact Sounds / impactWood_heavy_003.ogg   (stumps)
+    Impact Sounds / impactWood_heavy_004.ogg   (stumps)
+klangfabrik | CC0 1.0 | http://www.freesound.org/people/klangfabrik/sounds/117773/
+    roaring wind.aiff   (hodags)
+lolamadeus | CC0 1.0 | http://www.freesound.org/people/lolamadeus/sounds/194899/
+    Distressed Mother Cow and Calves.wav   (hodags)
+    Distressed Mother Cow and Calves.wav   (hodags)
+m1a2t3z4 | CC0 1.0 | http://www.freesound.org/people/m1a2t3z4/sounds/112213/
+    Window breaking.MP3   (plows)
+maphill | CC0 1.0 | http://www.freesound.org/people/maphill/sounds/187201/
+    file0306_pond_frog_bird_3.wav   (hodags)
+MedicineStorm | CC0 1.0 | https://opengameart.org/content/medieval-sound-effects-weapon-textures
+    Medieval sound effects - Weapon Textures / medieval_sfx_textures_1_of_2/Crossbow Bolt Pass.wav   (spikes)
+    Medieval sound effects - Weapon Textures / medieval_sfx_textures_1_of_2/Scythian Recurve Arrow Pass.wav   (spikes)
+    Medieval sound effects - Weapon Textures / medieval_sfx_textures_1_of_2/Scythian Recurve Arrow Passby.wav   (spikes)
+    Medieval sound effects - Weapon Textures / medieval_sfx_textures_1_of_2/Scythian Recurve Heavy Arrow Pass.wav   (spikes)
+movethemoon | CC0 1.0 | http://www.freesound.org/people/movethemoon/sounds/205526/
+    Breathing.mp3   (dynamite, plow)
+nickrave | CC0 1.0 | http://www.freesound.org/people/nickrave/sounds/112557/
+    Frightened Breathing.aiff   (dynamite, hodags, plow)
+qubodup | CC0 1.0 | http://www.freesound.org/people/qubodup/sounds/181955/
+    Felix Blume - Cows Mooing 1 min   (hodags)
+qubodup | CC0 1.0 | https://opengameart.org/content/20-rustles-dry-leaves
+    20 Rustles of dry leaves / rustle02.flac   (stumps)
+    20 Rustles of dry leaves / rustle04.flac   (stumps)
+    20 Rustles of dry leaves / rustle05.flac   (stumps)
+    20 Rustles of dry leaves / rustle09.flac   (stumps)
+qubodup | CC0 1.0 | https://opengameart.org/content/35-wooden-crackshitsdestructions
+    35 wooden cracks/hits/destructions / crack02.mp3.flac   (spikes)
+    35 wooden cracks/hits/destructions / crack05.mp3.flac   (spikes)
+    35 wooden cracks/hits/destructions / crack06.mp3.flac   (spikes)
+    35 wooden cracks/hits/destructions / crack09.mp3.flac   (spikes)
+qubodup | CC0 1.0 | https://opengameart.org/content/37-hitspunches
+    37 hits/punches / hit02.mp3.flac   (stumps)
+    37 hits/punches / hit06.mp3.flac   (plows)
+    37 hits/punches / hit07.mp3.flac   (stumps)
+    37 hits/punches / hit08.mp3.flac   (stumps)
+    37 hits/punches / hit13.mp3.flac   (dynamite)
+    37 hits/punches / hit16.mp3.flac   (plows)
+    37 hits/punches / hit21.mp3.flac   (dynamite)
+    37 hits/punches / hit24.mp3.flac   (dynamite, plows, stumps)
+    37 hits/punches / hit26.mp3.flac   (stumps)
+    37 hits/punches / hit27.mp3.flac   (stumps)
+    37 hits/punches / hit29.mp3.flac   (stumps)
+    37 hits/punches / hit31.mp3.flac   (plows, stumps)
+qubodup | CC0 1.0 | https://opengameart.org/content/crash-collision
+    Crash Collision / qubodup-crash.ogg   (plows)
+qubodup | CC0 1.0 | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL1.flac   (stumps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL2.flac   (stumps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL3.flac   (stumps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR1.flac   (stumps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR2.flac   (stumps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR3.flac   (stumps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL1.flac   (stumps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL2.flac   (stumps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL3.flac   (stumps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR1.flac   (stumps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR2.flac   (stumps)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR3.flac   (stumps)
+qubodup | CC0 1.0 | https://opengameart.org/content/liquid-bottle-drink-set
+    Liquid Bottle Drink Set / qubodup-bottle-and-drink-sounds/qubodup-bottle-and-drink-sounds/swallow-01.flac   (dynamite)
+    Liquid Bottle Drink Set / qubodup-bottle-and-drink-sounds/qubodup-bottle-and-drink-sounds/swallow-02.flac   (dynamite)
+    Liquid Bottle Drink Set / qubodup-bottle-and-drink-sounds/qubodup-bottle-and-drink-sounds/swallow-03.flac   (dynamite)
+    Liquid Bottle Drink Set / qubodup-bottle-and-drink-sounds/qubodup-bottle-and-drink-sounds/swallow-05.flac   (dynamite)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    100 CC0 metal and wood SFX / metal_sheet_01.ogg   (spikes)
+    100 CC0 metal and wood SFX / metal_sheet_02.ogg   (spikes)
+    100 CC0 metal and wood SFX / metal_sheet_03.ogg   (spikes)
+    100 CC0 metal and wood SFX / metal_sheet_04.ogg   (spikes)
+    100 CC0 metal and wood SFX / metal_sheet_05.ogg   (plows)
+    100 CC0 metal and wood SFX / wood_hit_01.ogg   (spikes)
+    100 CC0 metal and wood SFX / wood_hit_04.ogg   (spikes, stumps)
+    100 CC0 metal and wood SFX / wood_hit_06.ogg   (spikes)
+    100 CC0 metal and wood SFX / wood_hit_09.ogg   (spikes, stumps)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx-2
+    100 CC0 SFX #2 / sfx100v2_stones_01.ogg   (spikes)
+    100 CC0 SFX #2 / sfx100v2_stones_02.ogg   (spikes)
+    100 CC0 SFX #2 / sfx100v2_stones_03.ogg   (spikes)
+rubberduck | CC0 1.0 | https://opengameart.org/content/25-cc0-bang-firework-sfx
+    25 CC0 bang / firework SFX / bang_03.ogg   (dynamite)
+    25 CC0 bang / firework SFX / bang_04.ogg   (dynamite)
+    25 CC0 bang / firework SFX / bang_05.ogg   (dynamite)
+    25 CC0 bang / firework SFX / bang_06.ogg   (dynamite)
+rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-creature-sfx
+    80 CC0 creature SFX / 80-CC0-creature-SFX_0/hurt_03.ogg   (dynamite)
+Ryding | CC0 1.0 | http://www.freesound.org/people/Ryding/sounds/94344/
+    Fotsteg p\xe5 grus.wav   (stumps)
+soundmary | CC0 1.0 | http://www.freesound.org/people/soundmary/sounds/117617/
+    fireworks.wav   (fuse)
+soundmary | CC0 1.0 | http://www.freesound.org/people/soundmary/sounds/117627/
+    footsteps - gravel pavement.wav   (stumps)
+TheAcidRomance | CC0 1.0 | http://www.freesound.org/people/TheAcidRomance/sounds/260640/
+    Pig Squealing.mp3   (hodags)
+themightyglider | CC0 1.0 | https://opengameart.org/content/moving-boulder
+    Moving Boulder / boulder_drop_0.ogg   (dynamite, stumps)
+themightyglider | CC0 1.0 | https://opengameart.org/content/simple-fuse-sound
+    Simple Fuse Sound / fuse_0.ogg   (fuse)
+Timopy | CC0 1.0 | https://opengameart.org/content/misc-sfx-pack
+    Misc SFX Pack / SFX/SFX/DraggingMetallicObject.ogg   (plow)
+tompallant | CC0 1.0 | http://www.freesound.org/people/tompallant/sounds/257858/
+    Pig_Grunts_Snorts_Breathing_Hackney_City_Farm.wav   (dynamite)
+Vehicle | CC0 1.0 | https://opengameart.org/content/fantasy-accessory-sfx-library
+    Fantasy Accessory SFX Library / dice-two-roll-01.wav   (stumps)
+    Fantasy Accessory SFX Library / dice-two-roll-02.wav   (stumps)
+    Fantasy Accessory SFX Library / dice-two-roll-03.wav   (stumps)
+Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
+    VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr1_Sum.wav   (stumps)
+    VS Chamber Orchestra: Community Edition / Percussion/Claves1_Hit_v1_rr1_Sum.wav   (dynamite, spikes)
+    VS Chamber Orchestra: Community Edition / Percussion/Claves1_Hit_v2_rr1_Sum.wav   (dynamite, spikes)
+    VS Chamber Orchestra: Community Edition / Percussion/Claves1_Hit_v3_rr1_Sum.wav   (dynamite, spikes)
+
 ---------- The Jersey Devil (game_jersey.mp3, game_gallop_roof.mp3, game_roof_fire.mp3) ----------
 98 recordings by 26 makers. After each: where it is heard. Cut by _cryptids/audio/kits2.py.
 
