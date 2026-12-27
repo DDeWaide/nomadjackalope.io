@@ -4445,7 +4445,7 @@
     "north": 36.1,
     "kind": "maple",
     "h": 7.9,
-    "r": 3.6,
+    "r": 4.1,
     "note": "low wide tree of several stems with flat layers of branches, like a hawthorn, right before 4491; a bed of stones and tall flowers at its foot",
     "crown": [
      -36,
@@ -4453,8 +4453,7 @@
     ],
     "sure": 0.8,
     "tone": 0.95,
-    "form": 2,
-    "low": 0.5
+    "form": 53
    },
    {
     "east": -20,
@@ -4515,7 +4514,7 @@
     "east": -25.5,
     "north": -43,
     "kind": "maple",
-    "h": 14,
+    "h": 13.4,
     "r": 5.5,
     "note": "dark round Norway maples in a row, trunks bare to 2 m, white house backs shine through below",
     "crown": [
@@ -4523,14 +4522,15 @@
      -40
     ],
     "sure": 0.9,
-    "low": 0.8,
-    "tone": 0.5
+    "tone": 0.5,
+    "form": 29,
+    "turn": 2.0
    },
    {
     "east": -29.8,
     "north": -37.6,
     "kind": "maple",
-    "h": 13.6,
+    "h": 13.0,
     "r": 5.3,
     "note": "same row",
     "crown": [
@@ -4538,8 +4538,9 @@
      -35
     ],
     "sure": 0.9,
-    "low": 0.8,
-    "tone": 0.5
+    "tone": 0.5,
+    "form": 29,
+    "turn": 0.4
    },
    {
     "east": -27.4,
@@ -4553,8 +4554,8 @@
      -65
     ],
     "sure": 0.8,
-    "low": 0.8,
-    "tone": 0.7
+    "tone": 0.7,
+    "form": 3
    },
    {
     "east": -36.8,
@@ -4565,8 +4566,9 @@
     "note": "maple beside the pole and the yellow guard: short thick pale trunk that leans to the south and forks low, lower boughs at 2 m",
     "crown": null,
     "sure": 0.95,
-    "low": 0,
-    "tone": 0.95
+    "tone": 0.95,
+    "form": 29,
+    "turn": 4.1
    },
    {
     "east": -29.5,
@@ -4688,7 +4690,8 @@
     "sure": 0.9,
     "tone": 1.15,
     "form": 58,
-    "low": 0.2
+    "low": 0.2,
+    "turn": 2.6
    },
    {
     "east": -61.8,
@@ -4726,7 +4729,9 @@
      -98
     ],
     "sure": 0.95,
-    "tone": 1.75
+    "tone": 1.75,
+    "form": 1,
+    "turn": 0.8
    },
    {
     "east": -59.5,
@@ -4971,7 +4976,8 @@
     "crown": null,
     "sure": 0.6,
     "tone": 0.64,
-    "low": 1.2
+    "form": 29,
+    "turn": 5.2
    },
    {
     "east": -31,
@@ -4985,8 +4991,8 @@
      -77
     ],
     "sure": 0.8,
-    "low": 1.0,
-    "tone": 0.7
+    "tone": 0.7,
+    "form": 1
    },
    {
     "east": -27.6,
