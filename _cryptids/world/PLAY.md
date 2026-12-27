@@ -77,6 +77,15 @@ const b = WD.bits.fling(object, { v, w, half: [x, y, z], mid: [x, y, z], mass, b
      b.at, b.q, b.v, b.w, b.rest; b.hold(true) while a hand carries it (then set b.at and b.q); b.gone()
 ```
 
+**In detail** (what the bits builder added):
+- burst: `at` and `dir` may be V3 or [x, y, z]; `color` '#rrggbb', [r, g, b] 0..255 or THREE.Color. `r`: how wide the place is that it comes from, in meters (a hole of 1.5 m: r .7). `for`: seconds that it goes on (a hydrant: `burst('water', { at, dir: [0, 1, 0], for: 8 })`, a torn wire: `burst('spark', { at, for: 3 })`); then it gives back { at, dir, stop() }. One more kind: fire.
+- stain: `n` only for walls and roofs. `dir`: the direction of the blow, the drops lie that way.
+- fling: the object keeps its place in the scene, mesh or group. `b.at` is the MIDDLE of its box, also while `b.hold(true)`. `shape`: 'box' 'rod' 'wheel' 'car' (rod and car are found by their size; say 'wheel' for a wheel, it rolls). `done(b)` when it has come to rest. `life`: seconds it lies before it sinks away (without: it stays). `b.kick(at, push)` with push = mass x speed, `b.wake()`, `b.gone()` takes the object out of the scene, `b.gone(true)` leaves it standing.
+  `on(b, at, speed, what, who, n)`: what is 'ground' 'house' 'tree' 'thing' 'body', who = the house, tree, thing or other body, speed in m/s against the surface. Called once for each blow, BEFORE it is thrown back. If on() gives back a number 0..1, it broke through and loses that share of its speed: hand back `WD.hit(...).stop` directly. Without a number it bounces off.
+  Things larger than about half a meter throw a moving shadow by themselves while they fly, and where they come to rest they go over into WD.casts and WD.sunDirty by themselves: do not register them again (`shade: false` turns that off, `dark`: a material for objects with a vertex shader of their own).
+- tumble: `WD.bits.tumble(A, i0, i1, dt)` with A = { p, v, q, w, r, state, half } gives back how many still fly. `half` (Float32Array, 3 for each, half sizes in own axes) makes a board lie flat on its broad side; without it each piece counts as a cube of half size r. Optional `A.drag` (per meter, .03 a stone, .1 a board), `A.bounce`. state: 1 flies, 2 lies; set it to 1 again and it falls again.
+- pieces and bodies ask `WD.touch.asks.house.push` (null: a hole, they fly through) and `.floor`, and read WD.touch.maps, so WD.touch.set(...) counts at once. After a hole in a roof or floor: `WD.bits.stir(x, z, r)`, then what lies there falls. `WD.bits.count()` tells how many are alive.
+
 ### The neighbors (`67_fear.js`)
 
 ```

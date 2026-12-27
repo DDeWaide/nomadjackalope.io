@@ -1,0 +1,211 @@
+Recordings used in the sounds of the game (Mothman and what he does to the street). Every one was given to the public domain by its maker. Nothing is synthesized.
+They were cut, filtered, tuned up or down, turned round and laid over each other by _cryptids/audio/game.py.
+168 recordings by 26 makers. After each: where it is heard.
+
+Adam_N | CC0 1.0 | http://www.freesound.org/people/Adam_N/sounds/166125/
+    Breathing_scared.wav   (dread)
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/bear-growls
+    Bear Growls / bear_01.flac   (cry)
+    Bear Growls / bear_02.flac   (cry)
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/large-wings-flap
+    Large Wings Flap / wings_flap_large.flac   (air_dive, wings)
+Benjamin Burnes | CC0 1.0 | https://gumroad.com/ben_burnes
+    Micro Pack - Chairmat / Woom 1.wav   (wings)
+    Micro Pack - Chairmat / Woom 2.wav   (wings)
+    Micro Pack - Chairmat / Woom 3.wav   (wings)
+    Micro Pack - Chairmat / Woom 4.wav   (wings)
+    Micro Pack - Chairmat / Woom 6.wav   (wings)
+    Micro Pack - Organic Wooshes / Twirl 1.wav   (air_dive, wings)
+    Micro Pack - Organic Wooshes / Twirl 2.wav   (wings)
+    Micro Pack - Organic Wooshes / Twirl 3.wav   (wings)
+    Micro Pack - Organic Wooshes / Twirl 4.wav   (wings)
+    bb - Books, Paper, Writing (Jan 2021) / Page Turn 1.wav   (wings)
+    bb - Books, Paper, Writing (Jan 2021) / Page Turn 2.wav   (wings)
+    bb - Books, Paper, Writing (Jan 2021) / Page Turn 3.wav   (wings)
+Benjamin Burnes with NazdyNate | CC0 1.0 | https://gumroad.com/ben_burnes
+    Micro Pack - NazdyNate - Electromagnetic Sounds / NazdyNate - EM Room Noise 1.wav   (blackout)
+CleytonKauffman | CC0 1.0 | https://opengameart.org/content/sfx-circuit-breaker
+    SFX - Circuit breaker / switch off.wav   (blackout)
+    SFX - Circuit breaker / switch on.wav   (blackout)
+conleec | CC0 1.0 | http://www.freesound.org/people/conleec/sounds/173865/
+    ANML_M_Ext_Crows_Flock_Angry2.wav   (cry)
+felix.blume | CC0 1.0 | https://freesound.org/s/217506/
+    Wind blowing in a field in Texas, USA   (air_dive, air_glide)
+Huminaatio | CC0 1.0 | http://www.freesound.org/people/Huminaatio/sounds/159348/
+    Vacuum Cleaner 01 -    (blackout)
+JarredGibb | CC0 1.0 | http://www.freesound.org/people/JarredGibb/sounds/233151/
+    Pig - Scream 5 - 96kHz.wav   (cry)
+JarredGibb | CC0 1.0 | http://www.freesound.org/people/JarredGibb/sounds/233160/
+    Rooster - Crow 2 - 96kHz.wav   (cry)
+Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds
+    Impact Sounds / impactPunch_heavy_001.ogg   (blackout, wings)
+    Impact Sounds / impactPunch_heavy_003.ogg   (blackout)
+Kerzoven | CC0 1.0 | https://opengameart.org/content/cat-purr-meow
+    Cat Purr & Meow / cat_purrsleepy_loop.wav   (stare)
+klangfabrik | CC0 1.0 | http://www.freesound.org/people/klangfabrik/sounds/117773/
+    roaring wind.aiff   (air_dive, air_glide, wings)
+nickrave | CC0 1.0 | http://www.freesound.org/people/nickrave/sounds/112557/
+    Frightened Breathing.aiff   (dread)
+Nocturnal_Vanguard | CC0 1.0 | https://opengameart.org/content/evil-screech-1
+    Evil Screech 1 / evil_screech_1.ogg   (cry)
+OwlishMedia | CC0 1.0 | https://opengameart.org/content/202-more-sound-effects
+    202 More Sound Effects / Cloth_02.wav   (wings)
+    202 More Sound Effects / Cloth_03.wav   (air_dive, wings)
+qubodup | CC0 1.0 | https://opengameart.org/content/12-wet-towel-hittingfallingpunching-floor-sounds
+    12 wet towel hitting/falling/punching floor sounds / wet_towel_on_floor-01.flac   (wings)
+    12 wet towel hitting/falling/punching floor sounds / wet_towel_on_floor-02.flac   (wings)
+    12 wet towel hitting/falling/punching floor sounds / wet_towel_on_floor-04.flac   (wings)
+    12 wet towel hitting/falling/punching floor sounds / wet_towel_on_floor-06.flac   (wings)
+    12 wet towel hitting/falling/punching floor sounds / wet_towel_on_floor-09.flac   (wings)
+    12 wet towel hitting/falling/punching floor sounds / wet_towel_on_floor-10.flac   (wings)
+    12 wet towel hitting/falling/punching floor sounds / wet_towel_on_floor-11.flac   (wings)
+qubodup | CC0 1.0 | https://opengameart.org/content/20-rustles-dry-leaves
+    20 Rustles of dry leaves / rustle09.flac   (wings)
+    20 Rustles of dry leaves / rustle13.flac   (wings)
+    20 Rustles of dry leaves / rustle16.flac   (wings)
+    20 Rustles of dry leaves / rustle18.flac   (wings)
+qubodup | CC0 1.0 | https://opengameart.org/content/35-wooden-crackshitsdestructions
+    35 wooden cracks/hits/destructions / crack01.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / crack02.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / crack03.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / crack04.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / crack05.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / crack06.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / crack07.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / crack08.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / crack09.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / impactwood01.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / impactwood02.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / impactwood03.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / impactwood05.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / impactwood07.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / impactwood10.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / impactwood12.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / impactwood13.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / impactwood14.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / impactwood15.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / impactwood23.mp3.flac   (crash)
+    35 wooden cracks/hits/destructions / impactwood24.mp3.flac   (crash)
+qubodup | CC0 1.0 | https://opengameart.org/content/37-hitspunches
+    37 hits/punches / hit02.mp3.flac   (wings)
+    37 hits/punches / hit03.mp3.flac   (crash, wings)
+    37 hits/punches / hit06.mp3.flac   (crash, wings)
+    37 hits/punches / hit07.mp3.flac   (wings)
+    37 hits/punches / hit08.mp3.flac   (wings)
+    37 hits/punches / hit10.mp3.flac   (crash, wings)
+    37 hits/punches / hit14.mp3.flac   (crash, wings)
+    37 hits/punches / hit16.mp3.flac   (wings)
+    37 hits/punches / hit21.mp3.flac   (wings)
+    37 hits/punches / hit22.mp3.flac   (blackout, wings)
+    37 hits/punches / hit24.mp3.flac   (blackout, crash, wings)
+    37 hits/punches / hit26.mp3.flac   (wings)
+    37 hits/punches / hit27.mp3.flac   (wings)
+    37 hits/punches / hit29.mp3.flac   (wings)
+    37 hits/punches / hit31.mp3.flac   (blackout, crash, wings)
+qubodup | CC0 1.0 | https://opengameart.org/content/40-wet-towel-clubpoundhitattack-sounds
+    40 wet towel club/pound/hit/attack sounds / wet_towel_on_body-02.flac   (wings)
+    40 wet towel club/pound/hit/attack sounds / wet_towel_on_body-05.flac   (wings)
+    40 wet towel club/pound/hit/attack sounds / wet_towel_on_body-07.flac   (wings)
+    40 wet towel club/pound/hit/attack sounds / wet_towel_on_body-15.flac   (wings)
+    40 wet towel club/pound/hit/attack sounds / wet_towel_on_body-17.flac   (wings)
+    40 wet towel club/pound/hit/attack sounds / wet_towel_on_body-23.flac   (wings)
+    40 wet towel club/pound/hit/attack sounds / wet_towel_on_body-30.flac   (wings)
+    40 wet towel club/pound/hit/attack sounds / wet_towel_on_body-36.flac   (wings)
+qubodup | CC0 1.0 | https://opengameart.org/content/5-break-crunch-impacts
+    5 break, crunch impacts / impactcrunch01.mp3.flac   (crash, wings)
+    5 break, crunch impacts / impactcrunch02.mp3.flac   (crash, wings)
+    5 break, crunch impacts / impactcrunch03.mp3.flac   (crash, wings)
+    5 break, crunch impacts / impactcrunch04.mp3.flac   (crash, wings)
+    5 break, crunch impacts / impactcrunch05.mp3.flac   (crash)
+qubodup | CC0 1.0 | https://opengameart.org/content/7-mechanical-clicks-and-buzzes
+    7 mechanical clicks and buzzes / mechanical_button-01.flac   (blackout)
+    7 mechanical clicks and buzzes / mechanical_clicks-01.flac   (blackout)
+    7 mechanical clicks and buzzes / mechanical_clicks-02.flac   (blackout)
+    7 mechanical clicks and buzzes / mechanical_clicks-04.flac   (blackout)
+    7 mechanical clicks and buzzes / mechanical_clicks-05.flac   (blackout)
+qubodup | CC0 1.0 | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL2.flac   (wings)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL3.flac   (wings)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR1.flac   (wings)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR3.flac   (wings)
+qubodup | CC0 1.0 | https://opengameart.org/content/peacock-scream
+    Peacock scream / peacockscream.flac   (cry)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    100 CC0 metal and wood SFX / metal_close_01.ogg   (blackout)
+    100 CC0 metal and wood SFX / metal_open_01.ogg   (blackout)
+    100 CC0 metal and wood SFX / metal_slam_01.ogg   (blackout)
+    100 CC0 metal and wood SFX / wood_breaking_01.ogg   (crash)
+    100 CC0 metal and wood SFX / wood_breaking_02.ogg   (crash)
+    100 CC0 metal and wood SFX / wood_cracking_01.ogg   (crash)
+    100 CC0 metal and wood SFX / wood_cracking_02.ogg   (crash)
+    100 CC0 metal and wood SFX / wood_cracking_03.ogg   (crash)
+    100 CC0 metal and wood SFX / wood_cracking_04.ogg   (crash)
+    100 CC0 metal and wood SFX / wood_falling_01.ogg   (crash)
+    100 CC0 metal and wood SFX / wood_falling_02.ogg   (crash)
+    100 CC0 metal and wood SFX / wood_falling_03.ogg   (crash)
+    100 CC0 metal and wood SFX / wood_falling_04.ogg   (crash)
+    100 CC0 metal and wood SFX / wood_falling_05.ogg   (crash)
+    100 CC0 metal and wood SFX / wood_falling_06.ogg   (crash)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx
+    100 CC0 SFX / slam_02.ogg   (blackout)
+rubberduck | CC0 1.0 | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_01.ogg   (crash, wings)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_02.ogg   (crash, wings)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_03.ogg   (crash)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_04.ogg   (crash)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_05.ogg   (crash, wings)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_06.ogg   (crash)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_07.ogg   (crash)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_08.ogg   (crash, wings)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_09.ogg   (crash, wings)
+    75 CC0 breaking / falling / hit sfx / bfh1_wood_breaking_01.ogg   (crash)
+    75 CC0 breaking / falling / hit sfx / bfh1_wood_breaking_02.ogg   (crash)
+    75 CC0 breaking / falling / hit sfx / bfh1_wood_breaking_03.ogg   (crash)
+soundmary | CC0 1.0 | http://www.freesound.org/people/soundmary/sounds/117617/
+    fireworks.wav   (blackout)
+StarNinjas | CC0 1.0 | https://opengameart.org/content/cave-in
+    Cave In / cave_in_-_starninjas_0.ogg   (crash)
+TheAcidRomance | CC0 1.0 | http://www.freesound.org/people/TheAcidRomance/sounds/260640/
+    Pig Squealing.mp3   (cry)
+themightyglider | CC0 1.0 | https://opengameart.org/content/moving-boulder
+    Moving Boulder / boulder_drop_0.ogg   (blackout, wings)
+Tsorthan Grove | CC0 1.0 | https://opengameart.org/content/storm-arwen-2022
+    Storm Arwen 2022 / storm_arwen_2022.flac   (air_dive, air_glide)
+UncleSigmund | CC0 1.0 | http://www.freesound.org/people/UncleSigmund/sounds/30709/
+    breath.wav   (dread)
+Vehicle | CC0 1.0 | https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library
+    Fantasy Weapons and Apparel SFX Library / arrow-feathers-01.wav   (wings)
+    Fantasy Weapons and Apparel SFX Library / arrow-feathers-03.wav   (wings)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-01.wav   (wings)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-02.wav   (wings)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-06.wav   (wings)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-09.wav   (wings)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-10.wav   (wings)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-11.wav   (wings)
+Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
+    VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr1_Sum.wav   (blackout, wings)
+    VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr2_Sum.wav   (blackout, wings)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Contrabass/SusNV/BKCtbss_SusNV_F#0_v1_rr1.wav   (stare)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Contrabass/SusNV/BKCtbss_SusNV_F#1_v3_rr1.wav   (dread)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Contrabass/Trem/BKCtbss_Trem_E0_v1_rr1.wav   (stare)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Contrabass/Trem/BKCtbss_Trem_E1_v2_rr1.wav   (dread)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Contrabass/Trem/BKCtbss_Trem_G#1_v2_rr1.wav   (dread)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/drums/bass/bdrum_ff_1.wav   (crash)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/drums/bass/bdrum_fff_1.wav   (crash)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/drums/bass/bdrum_fff_2.wav   (crash)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/drums/bass/bdrum_mp_1.wav   (dread)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/drums/bass/bdrum_mp_2.wav   (dread)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/drums/bass/bdrum_muted_ff_1.wav   (crash)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/drums/bass/bdrum_muted_fff_1.wav   (crash, wings)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/drums/bass/bdrum_muted_fff_2.wav   (crash, wings)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/drums/bass/bdrum_p_1.wav   (dread)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_pp_1.wav   (dread)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_pp_2.wav   (dread)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_pp_3.wav   (dread)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/varMetal/Gong/gong_hit_mp.wav   (dread)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/varMetal/Gong/gong_hit_p.wav   (dread)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/varMetal/Gong/gong_smack_light1.wav   (dread)
+Zabuhailo | CC0 1.0 | http://www.freesound.org/people/Zabuhailo/sounds/146964/
+    catHowling1.wav   (cry, stare)
+Zabuhailo | CC0 1.0 | http://www.freesound.org/people/Zabuhailo/sounds/146965/
+    catHowling2.wav   (cry, stare)
