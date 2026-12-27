@@ -46,10 +46,16 @@ vec3 horizon(vec3 d){ vec2 h = d.xz/max(length(d.xz), .001); float g = dot(d, uS
 /* what the red eyes look at glows red: a hot middle and a wide weak ring, weaker with the distance */
 vec3 stared(vec3 c, vec3 w){ vec3 d = w - uStare.xyz; float l = max(length(d), .01), a = 1. - dot(d, uStareD)/l, k = uStare.w*(exp(-a*165.) + .24*exp(-a*26.))/(1. + l*.028 + l*l*.0009)*smoothstep(.3, 2.2, l), g = dot(c, vec3(.34, .50, .16)); return c*(1. - .55*min(k, 1.)) + uStareC*(k*(g*1.15/(1. + g*uExp*.55) + .0022)); }
 /* is that place stone? 0 and more: yes, and how long ago the front went over it. Its edge is ragged */
-float stony(vec3 w){ vec2 r = textureLod(uNz, w.xz*.061 + w.y*.021, 1.).rg - .5, s = textureLod(uStone, (w.xz + r*3.4)*uStoneT.y + .5, 0.).rg; return max(s.r - .014, s.g - 1.004 + uStoneT.x); }
-/* what a color sends back as gray granite: light and shade as they were but closer together, no color left. n: the grain, -.5 .. .5 */
-vec3 granite(vec3 c, float n){ float z = uStoneT.z, g = dot(c, vec3(.28, .54, .18)); return vec3(1., .985, .955)*(z*pow(g/z, .54)*(1. + .7*n)); }
-vec3 stoned(vec3 c, vec3 w, float l){ float d = stony(w); if (d < 0.) return c; vec2 q = w.xz + w.yy*vec2(.71, -.53); return granite(c, textureLod(uNz, q*.83, log2(l*.17 + .7)).b - .5) + vec3(.80, 1., .34)*(uStoneT.w*smoothstep(.012, .0, d)); }
+vec2 ragged(vec3 w){ return w.xz + textureLod(uNz, w.xz*.061 + w.y*.021, 1.).rg*3.4 + textureLod(uNz, w.xz*.37, 2.5).gb*1.1 - 2.25; }
+float reached(vec2 p){ vec2 s = textureLod(uStone, p*uStoneT.y + .5, 0.).rg; return max(s.r - .014, s.g - 1.004 + uStoneT.x); }
+float stony(vec3 w){ return reached(ragged(w)); }
+/* what a color sends back as stone: light and shade as they were but closer together, no color left. What was green is paler than what was not: so a lawn is still another thing than the road. n: how much lighter or darker its grain makes it here */
+vec3 granite(vec3 c, float n){ float z = uStoneT.z, g = dot(c, vec3(.28, .54, .18)), m = 1. - min(c.r, min(c.g, c.b))/max(max(c.r, max(c.g, c.b)), 1e-5); g *= 1. + 1.1*smoothstep(.30, .72, m)*smoothstep(.84, 1., c.g/max(c.r, 1e-5)); return vec3(1., .99, .945)*(z*pow(g/z, .52)*(1. + n)); }
+vec3 stoned(vec3 c, vec3 w, float l){ vec2 p = ragged(w); float d = reached(p), e = d; /* it lies on what it covers like a crust, some centimeters high: its border toward the sun is lit, on the other side it throws a shadow */ if (l < 34.) e = reached(p + uSun.xz*(.13/max(length(uSun.xz), .2)));
+  if (d < 0.) return e < 0. ? c : c*mix(.48, 1., smoothstep(10., 34., l));
+  vec2 q = w.xz + w.yy*vec2(.71, -.53); vec3 f = textureLod(uNz, q*.41, log2(l*.10 + .7)).rgb; float n = (textureLod(uNz, q*.071, 2.5).r - .5)*.60 + (f.b - .5)*.20; if (l < 7.) n += (textureLod(uNz, q*1.9, log2(l*.4 + .5)).g - .5)*.36*smoothstep(7., 1.2, l);
+  if (e < 0.) n += .55*smoothstep(34., 10., l);
+  return granite(c, n) + vec3(.80, 1., .34)*(uStoneT.w*smoothstep(.010, .0, d)*smoothstep(.40, .62, f.g)); }
 /* living bodies glow for him when all lamps are dead: add this to what a person sends back */
 vec3 warmth(vec3 n, vec3 v){ if (uNight <= 0.) return vec3(0.); float f = 1. - max(dot(n, v), 0.); return uNight*vec3(.095, .011, .004)*(.22 + .9*f*f); }
 vec3 air(vec3 c, vec3 w){ if (uStare.w > .001) c = stared(c, w); vec3 d = w - cameraPosition; float l = length(d), h = exp(-max(.5*(w.y + cameraPosition.y) - uFog.z, 0.)*.012), f = (1. - exp(-l*l/(l + uFog.w)*uFog.x*h))*uFog.y; return mix(c, horizon(d/max(l, .01)), f); }

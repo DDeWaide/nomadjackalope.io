@@ -659,6 +659,146 @@ Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
 xavimuse | CC0 1.0 | http://www.freesound.org/people/xavimuse/sounds/233260/
     Contained breathing   (hunt)
 
+---------- The Jersey Devil (game_jersey.mp3, game_gallop_roof.mp3, game_roof_fire.mp3) ----------
+98 recordings by 26 makers. After each: where it is heard. Cut by _cryptids/audio/kits2.py.
+
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/bat-screeches
+    Bat Screeches / bat_01.flac   (shrieks)
+    Bat Screeches / bat_02.flac   (shrieks)
+    Bat Screeches / bat_03.flac   (shrieks)
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/large-wings-flap
+    Large Wings Flap / wings_flap_large.flac   (flues, snaps)
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/scrapes
+    Scrapes / scrape-1.wav   (flues)
+    Scrapes / scrape-2.wav   (flues)
+    Scrapes / scrape-3.wav   (flues)
+    Scrapes / scrape-4.wav   (flues)
+    Scrapes / scrape-5.wav   (flues)
+    Scrapes / scrape-6.wav   (flues)
+audione | CC0 1.0 | http://www.freesound.org/people/audione/sounds/108160/
+    Breath_Woman.wav   (gallop_roof, shrieks)
+Bashar3A | CC0 1.0 | https://opengameart.org/content/cat-flapping-ears-sound
+    Cat Flapping Ears sound / cat flap ears.wav   (snaps)
+Benjamin Burnes | CC0 1.0 | https://gumroad.com/ben_burnes
+    Micro Pack - Organic Wooshes / Thunk 1.wav   (snaps)
+    Micro Pack - Organic Wooshes / Thunk 2.wav   (snaps)
+cidchili | CC0 1.0 | http://www.freesound.org/people/cidchili/sounds/54961/
+    Breath Human Sci.wav   (gallop_roof)
+cogitollc | CC0 1.0 | https://opengameart.org/content/crunch-sounds-burnt-toast
+    Crunch sounds (burnt toast) / crunch_7.ogg   (flues)
+EZduzziteh | CC0 1.0 | https://opengameart.org/content/horse-trotting
+    Horse Trotting / Trot.ogg   (clops, flues, gallop_roof)
+felix.blume | CC0 1.0 | http://www.freesound.org/people/felix.blume/sounds/202111/
+    Two bulls singing in the desert of Arizona   (shrieks)
+Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds
+    Impact Sounds / impactPlank_medium_000.ogg   (clops, flues, gallop_roof)
+    Impact Sounds / impactPlank_medium_001.ogg   (clops, flues, gallop_roof)
+    Impact Sounds / impactPlank_medium_002.ogg   (clops, flues, gallop_roof)
+    Impact Sounds / impactPlank_medium_003.ogg   (clops, flues, gallop_roof)
+    Impact Sounds / impactPlank_medium_004.ogg   (clops, flues, gallop_roof)
+    Impact Sounds / impactPunch_heavy_001.ogg   (flues, gallop_roof)
+    Impact Sounds / impactPunch_heavy_003.ogg   (gallop_roof)
+    Impact Sounds / impactWood_heavy_000.ogg   (clops, flues, gallop_roof)
+    Impact Sounds / impactWood_heavy_001.ogg   (clops, flues, gallop_roof)
+    Impact Sounds / impactWood_heavy_002.ogg   (clops, flues, gallop_roof)
+    Impact Sounds / impactWood_heavy_003.ogg   (clops, flues, gallop_roof)
+    Impact Sounds / impactWood_heavy_004.ogg   (clops, flues, gallop_roof)
+Kenney | CC0 1.0 | https://kenney.nl/assets/rpg-audio
+    RPG Audio / dropLeather.ogg   (snaps)
+kingsrow | CC0 1.0 | http://www.freesound.org/people/kingsrow/sounds/181563/
+    Fire Crackling 01.wav   (clops, fires, roof_fire)
+kingsrow | CC0 1.0 | http://www.freesound.org/people/kingsrow/sounds/182368/
+    Fire Crackling 02.mp3   (fires)
+klangfabrik | CC0 1.0 | http://www.freesound.org/people/klangfabrik/sounds/117773/
+    roaring wind.aiff   (fires, flues, roof_fire, shrieks, snaps)
+movethemoon | CC0 1.0 | http://www.freesound.org/people/movethemoon/sounds/205526/
+    Breathing.mp3   (gallop_roof, shrieks)
+nickrave | CC0 1.0 | http://www.freesound.org/people/nickrave/sounds/112557/
+    Frightened Breathing.aiff   (gallop_roof)
+Nocturnal_Vanguard | CC0 1.0 | https://opengameart.org/content/evil-screech-1
+    Evil Screech 1 / evil_screech_1.ogg   (shrieks)
+OwlishMedia | CC0 1.0 | https://opengameart.org/content/202-more-sound-effects
+    202 More Sound Effects / Cloth_02.wav   (snaps)
+    202 More Sound Effects / Cloth_03.wav   (snaps)
+OwlishMedia | CC0 1.0 | https://opengameart.org/content/sound-effects-pack
+    Sound Effects Pack / SCREAM.wav   (shrieks)
+PagDev | CC0 1.0 | https://opengameart.org/content/fireplace-sound-loop
+    Fireplace Sound loop / fire.wav   (roof_fire)
+qubodup | CC0 1.0 | https://opengameart.org/content/20-rustles-dry-leaves
+    20 Rustles of dry leaves / rustle02.flac   (clops)
+    20 Rustles of dry leaves / rustle06.flac   (clops)
+    20 Rustles of dry leaves / rustle09.flac   (clops)
+    20 Rustles of dry leaves / rustle13.flac   (clops)
+    20 Rustles of dry leaves / rustle17.flac   (clops)
+    20 Rustles of dry leaves / rustle19.flac   (clops)
+qubodup | CC0 1.0 | https://opengameart.org/content/37-hitspunches
+    37 hits/punches / hit02.mp3.flac   (clops, flues, gallop_roof)
+    37 hits/punches / hit07.mp3.flac   (clops, flues, gallop_roof)
+    37 hits/punches / hit08.mp3.flac   (clops, flues, gallop_roof)
+    37 hits/punches / hit21.mp3.flac   (flues)
+    37 hits/punches / hit22.mp3.flac   (gallop_roof)
+    37 hits/punches / hit24.mp3.flac   (gallop_roof)
+    37 hits/punches / hit26.mp3.flac   (clops, flues, gallop_roof)
+    37 hits/punches / hit27.mp3.flac   (clops, flues, gallop_roof)
+    37 hits/punches / hit29.mp3.flac   (clops, flues, gallop_roof)
+    37 hits/punches / hit31.mp3.flac   (flues, gallop_roof)
+qubodup | CC0 1.0 | https://opengameart.org/content/5-break-crunch-impacts
+    5 break, crunch impacts / impactcrunch03.mp3.flac   (flues)
+qubodup | CC0 1.0 | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL1.flac   (clops, flues, gallop_roof)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL2.flac   (clops, flues, gallop_roof)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL3.flac   (clops, flues, gallop_roof)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR1.flac   (clops, flues, gallop_roof)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR2.flac   (clops, flues, gallop_roof)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR3.flac   (clops, flues, gallop_roof)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL1.flac   (clops, flues, gallop_roof)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL2.flac   (clops, flues, gallop_roof)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL3.flac   (clops, flues, gallop_roof)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR1.flac   (clops, flues, gallop_roof)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR2.flac   (clops, flues, gallop_roof)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR3.flac   (clops, flues, gallop_roof)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    100 CC0 metal and wood SFX / wood_cracking_01.ogg   (roof_fire)
+    100 CC0 metal and wood SFX / wood_cracking_02.ogg   (roof_fire)
+    100 CC0 metal and wood SFX / wood_cracking_03.ogg   (roof_fire)
+    100 CC0 metal and wood SFX / wood_cracking_04.ogg   (roof_fire)
+    100 CC0 metal and wood SFX / wood_hammer_01.ogg   (clops)
+    100 CC0 metal and wood SFX / wood_hit_04.ogg   (clops)
+    100 CC0 metal and wood SFX / wood_hit_08.ogg   (clops)
+    100 CC0 metal and wood SFX / wood_hit_09.ogg   (clops)
+    100 CC0 metal and wood SFX / wood_misc_06.ogg   (clops)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx-2
+    100 CC0 SFX #2 / sfx100v2_stones_01.ogg   (flues)
+rubberduck | CC0 1.0 | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_breaking_01.ogg   (flues)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_breaking_02.ogg   (flues)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_03.ogg   (gallop_roof)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_04.ogg   (gallop_roof)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_07.ogg   (gallop_roof)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_hit_01.ogg   (flues)
+rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx
+    80 CC0 RPG SFX / stones_02.ogg   (flues)
+Ryding | CC0 1.0 | http://www.freesound.org/people/Ryding/sounds/94344/
+    Fotsteg p\xe5 grus.wav   (clops, flues, gallop_roof)
+soundmary | CC0 1.0 | http://www.freesound.org/people/soundmary/sounds/117627/
+    footsteps - gravel pavement.wav   (clops, flues, gallop_roof)
+StarNinjas | CC0 1.0 | https://opengameart.org/content/donkey-bray
+    Donkey Bray / donkey_bray_-_starninjas_0.ogg   (shrieks)
+Technopeasant | CC0 1.0 | https://opengameart.org/content/baby-animals-sounds-pack
+    Baby Animals - Sounds Pack / Whinny.ogg   (shrieks)
+TheAcidRomance | CC0 1.0 | http://www.freesound.org/people/TheAcidRomance/sounds/260640/
+    Pig Squealing.mp3   (shrieks)
+    Pig Squealing.mp3   (shrieks)
+themightyglider | CC0 1.0 | https://opengameart.org/content/catching-fire
+    Catching fire / flame_0.ogg   (clops, fires)
+themightyglider | CC0 1.0 | https://opengameart.org/content/moving-boulder
+    Moving Boulder / boulder_drop_0.ogg   (gallop_roof)
+Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
+    VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr1_Sum.wav   (flues, gallop_roof)
+    VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr2_Sum.wav   (gallop_roof)
+Zabuhailo | CC0 1.0 | http://www.freesound.org/people/Zabuhailo/sounds/146972/
+    catAttack.wav   (shrieks)
+
 ---------- The Minotaur (game_minotaur.mp3, game_charge.mp3) ----------
 115 recordings by 26 makers. After each: where it is heard. Cut by _cryptids/audio/kits.py.
 
@@ -814,3 +954,110 @@ Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
     VS Chamber Orchestra: Community Edition / Miscellania Raw/Misc 1/brick_scrape2.wav   (mazes)
     VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr1_Sum.wav   (horns, mazes, steps)
     VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr2_Sum.wav   (steps)
+
+---------- The Siren (game_siren.mp3, game_siren_song.mp3, game_sea.mp3) ----------
+74 recordings by 19 makers. After each: where it is heard. Cut by _cryptids/audio/kits2.py.
+
+ani_music | CC0 1.0 | http://freesound.org/people/ani_music/sounds/198403/
+    ambi_glass_rub.flac (Sonic Pi)   (highs)
+bart | CC0 1.0 | https://opengameart.org/content/steam-whistle
+    Steam whistle / steam_whistle.wav   (seas)
+Benjamin Burnes | CC0 1.0 | https://gumroad.com/ben_burnes
+    BB_Retail Therapy Sample Pack / Course Fabric 1.wav   (tails)
+    BB_Retail Therapy Sample Pack / Course Fabric 3.wav   (tails)
+    BB_Retail Therapy Sample Pack / Scratchy Fabric 3.wav   (tails)
+    BB_Retail Therapy Sample Pack / Smooth Texture 1.wav   (tails)
+    bb - Books, Paper, Writing (Jan 2021) / Mech Pencil Writing 1.wav   (tails)
+bevibeldesign | CC0 1.0 | https://freesound.org/people/bevibeldesign/sounds/315942/
+    high note.aiff   (highs)
+cicifyre | CC0 1.0 | https://opengameart.org/content/voice-clip-packs-for-visual-novels-and-rpgs
+    Voice Clip Packs for Visual Novels and RPGs / sigh1.wav   (dreams)
+    Voice Clip Packs for Visual Novels and RPGs / sigh2.wav   (dreams)
+cogitollc | CC0 1.0 | https://opengameart.org/content/crunch-sounds-burnt-toast
+    Crunch sounds (burnt toast) / crunch_7.ogg   (seas)
+daveincamas | CC0 1.0 | http://www.freesound.org/people/daveincamas/sounds/161519/
+    20120720Thunder.wav   (seas)
+IENBA | CC0 1.0 | https://freesound.org/people/IENBA/sounds/850703/
+    Male Whisper   (dreams)
+Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds
+    Impact Sounds / impactBell_heavy_001.ogg   (sea)
+    Impact Sounds / impactBell_heavy_003.ogg   (sea)
+    Impact Sounds / impactGlass_heavy_001.ogg   (highs)
+    Impact Sounds / impactGlass_light_000.ogg   (highs)
+    Impact Sounds / impactGlass_light_001.ogg   (highs)
+    Impact Sounds / impactGlass_light_002.ogg   (highs)
+    Impact Sounds / impactGlass_light_003.ogg   (highs)
+    Impact Sounds / impactGlass_light_004.ogg   (highs)
+    Impact Sounds / impactGlass_medium_000.ogg   (highs)
+    Impact Sounds / impactGlass_medium_002.ogg   (highs)
+klangfabrik | CC0 1.0 | http://www.freesound.org/people/klangfabrik/sounds/117773/
+    roaring wind.aiff   (calls, highs, sea, seas, siren_song)
+otherthings | CC0 1.0 | https://freesound.org/people/otherthings/sounds/65619/
+    Exhale_10115a.wav   (dreams)
+otherthings | CC0 1.0 | https://freesound.org/people/otherthings/sounds/65621/
+    Inhale_10115b.wav   (highs, siren_song)
+owstu | CC0 1.0 | https://freesound.org/people/owstu/sounds/628801/
+    voc snippets 1 note (5).wav   (calls, siren_song)
+Peludo | CC0 1.0 | https://opengameart.org/content/water-splash-and-sand-footsteps
+    Water Splash and sand footsteps / sand_footsteps_0.mp3   (tails)
+qubodup | CC0 1.0 | https://opengameart.org/content/20-rustles-dry-leaves
+    20 Rustles of dry leaves / rustle02.flac   (tails)
+    20 Rustles of dry leaves / rustle06.flac   (tails)
+    20 Rustles of dry leaves / rustle09.flac   (tails)
+    20 Rustles of dry leaves / rustle13.flac   (tails)
+    20 Rustles of dry leaves / rustle16.flac   (tails)
+    20 Rustles of dry leaves / rustle18.flac   (tails)
+qubodup | CC0 1.0 | https://opengameart.org/content/37-hitspunches
+    37 hits/punches / hit06.mp3.flac   (tails)
+    37 hits/punches / hit14.mp3.flac   (tails)
+    37 hits/punches / hit20.mp3.flac   (tails)
+    37 hits/punches / hit24.mp3.flac   (seas, tails)
+    37 hits/punches / hit31.mp3.flac   (seas, tails)
+    37 hits/punches / hit32.mp3.flac   (tails)
+qubodup | CC0 1.0 | https://opengameart.org/content/5-break-crunch-impacts
+    5 break, crunch impacts / impactcrunch01.mp3.flac   (seas)
+    5 break, crunch impacts / impactcrunch02.mp3.flac   (seas)
+    5 break, crunch impacts / impactcrunch03.mp3.flac   (seas)
+    5 break, crunch impacts / impactcrunch05.mp3.flac   (seas)
+qubodup | CC0 1.0 | https://opengameart.org/content/6-short-water-splashes
+    6 Short water splashes / water_splash-01.flac   (seas)
+    6 Short water splashes / water_splash-02.flac   (seas)
+    6 Short water splashes / water_splash-03.flac   (seas)
+    6 Short water splashes / water_splash-05.flac   (seas)
+qubodup | CC0 1.0 | https://opengameart.org/content/beach-ocean-waves
+    Beach Ocean Waves / wave_01_cc0-18363__jasinski__alkaibeach.flac   (sea, seas)
+    Beach Ocean Waves / wave_02_cc0-18363__jasinski__alkaibeach.flac   (sea, seas)
+    Beach Ocean Waves / wave_03_cc0-18363__jasinski__alkaibeach.flac   (sea)
+    Beach Ocean Waves / wave_04_cc0-18363__jasinski__alkaibeach.flac   (sea, seas)
+qubodup | CC0 1.0 | https://opengameart.org/content/water-waves
+    Water Waves / wave_02_cc0-11505__transitking__wavesound.flac   (seas)
+    Water Waves / wave_04_cc0-11505__transitking__wavesound.flac   (seas)
+RandomMind | CC0 1.0 | https://opengameart.org/content/sea-and-river-wave-sounds
+    Sea and river wave sounds / VistulaShort_0.mp3   (sea)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx-2
+    100 CC0 SFX #2 / sfx100v2_stones_01.ogg   (seas)
+rubberduck | CC0 1.0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+    40 CC0 water / splash / slime SFX / slime_03.ogg   (tails)
+    40 CC0 water / splash / slime SFX / splash_02.ogg   (tails)
+    40 CC0 water / splash / slime SFX / splash_04.ogg   (tails)
+    40 CC0 water / splash / slime SFX / splash_07.ogg   (tails)
+    40 CC0 water / splash / slime SFX / splash_11.ogg   (tails)
+    40 CC0 water / splash / slime SFX / splash_12.ogg   (tails)
+    40 CC0 water / splash / slime SFX / splash_13.ogg   (tails)
+    40 CC0 water / splash / slime SFX / splash_14.ogg   (tails)
+rubberduck | CC0 1.0 | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_breaking_01.ogg   (seas)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_breaking_02.ogg   (seas)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_03.ogg   (seas)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_06.ogg   (seas)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_08.ogg   (seas)
+rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx
+    80 CC0 RPG SFX / stones_02.ogg   (seas)
+soundmary | CC0 1.0 | http://www.freesound.org/people/soundmary/sounds/117627/
+    footsteps - gravel pavement.wav   (seas, tails)
+themightyglider | CC0 1.0 | https://opengameart.org/content/breaking-rock
+    Breaking Rock / rock_break_0.ogg   (seas)
+themightyglider | CC0 1.0 | https://opengameart.org/content/moving-boulder
+    Moving Boulder / boulder_drop_0.ogg   (seas, tails)
+Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
+    VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr1_Sum.wav   (seas, tails)

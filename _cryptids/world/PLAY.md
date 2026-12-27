@@ -141,6 +141,33 @@ WD.lampOff(lamp)               this lamp (of WD.stuff.lamps or a house) is dead:
 WD.dark                        0..1: Mothman's blackout. All lamps are off; what you light yourself (sparks, fire) still shines
 ```
 
+### Sound (`70_sound.js`, `../audio/`: sound)
+
+```
+WD.move.say(name, { at, gain, rate, man, who, for })   null when there is no such sound (yet): so write say('song', o) || say('call', o)
+const h = say(name, { at })                             a round goes on until h.stop(seconds). h.move(place) and h.level(0..1) once a picture. Without at: in one's own head
+```
+A name with several takes chooses by itself and never repeats at once. In one's own head a call is softer than at a place, so give `at` only for what others do. Each creature has a tape of its own, fetched as soon as one of the two players is that creature: what stands below for it only sounds then. Head of `70_sound.js`: the rest of the words. `python3 -I _cryptids/audio/game_check.py NAME` says how long and how loud each one is.
+
+**There for everybody.** Steps: `step_` `big_` + asphalt grass gravel porch shingle, `land_soft land_hard take_off thud_grass thud_asphalt`. Air: `whoosh cloth wing_beat wing_open wing_fold`. Wood: `knock creak wood_snap wood_fall beam_fall wall_break siding roof_crack crash_wall crash_roof collapse pole_snap branch leaves tree_fall`. Stone: `brick stone rubble`. Glass: `glass_crack glass_break glass_pane glass_settle`. Metal: `metal_hit metal_dent metal_drag hubcap garage mailbox sign car_open car_close car_alarm crash_car car_land car_pop horn`. Claws: `claw_wall claw_metal claw_ground claw_body body_hit body_fall wet`. Water: `splash`, rounds `hydrant hose`. Fire and wires: `spark transformer lamp_die power_down power_up wire_whip`, rounds `arc fire fire_small`. People (man: true or false): `gasp scream scream_man shout breath run_away`, round `panic`. `boom_low` under everything heavy. `bird dog_far`.
+
+**The creatures.** (n) takes, seconds. R: a round. By itself: the far one from 45 m on. *there*: on the tape already; the others keep these names and about these lengths, whether they are there or not.
+
+| Creature | Names |
+| --- | --- |
+| Bray *there* | `howl` (3) 2.2, far by itself; `growl` (4) 1.3; `snarl` (3) 1.6; `pounce` (3) .7; `paw_`+ground (6) .3; `heartbeat` one beat (4); `hunt` R, ends after 20 s |
+| Medusa *there* | `hiss` (4) 1.3; `snake_strike` (4) .4; `snake_bite` (3) .3; `stone_turn` (4) 1.3; `stone_break` (4) 1.1; `gray` 2.7; `slither_`+ground (4) .9; `glide_grass glide_road` R |
+| Minotaur *there* | `bellow` (3) 2.2; `snort` (5) .9; `hoof_`+ground (6) .5; `horn_hit` (4) .5 (comes by itself with a ram); `toss` (3) .8; `skid` (3) .8; `labyrinth` 3; `maze_down` 2.1; `charge` R |
+| Siren | `siren_song` R 14 to 20; `siren_call` (3) 1.8, far by itself; `high_note` (2) 2, the front from .35 s on; `glass_ring` (3) .5; `tail_road tail_grass` (4) .5; `tail_splash` (3) .8; `sea_in` 4; `sea` R; `rock_up` (3) 1.2; `fog_horn` (2) 3; `dream` (man: true or false, 2 each) .8 |
+| Circe | `wand` (3) .4; `pig_turn` (4) .9; `pig_back` (3, man) .8; `pig_squeal` (5) .3 to .8; `pig_grunt` (6) .2 to .5; `pig_held` (3) 1.2; `trot_road trot_grass` (4) .35; `pigs` R; `cup_throw` (2) .4; `cup_land` (3) 1; `wine_fizz` (2) 1.8; `circe_call` (3) 1.2; `circe_spell` 2.5 |
+| Jersey Devil | `shriek` (4) 1.5, the front from .15 s on, far by itself; `jersey_call` (3) 1.8, far by itself; `jersey_snort` (3) .6; `clop_`+ground (6) .3; `gallop_roof` R; `wing_snap` (8) .35; `chimney_in` (3) .8; `chimney_run` (2) 1.2, inside the flue; `chimney_out` (3) 1; `fire_catch` (3) 1.2; `clop_fire` (4) .4, a hoof that leaves fire; `roof_fire` R |
+| Van Meter Visitor | `beam_on` (2) .5; `beam` R; `beam_off` (2) .5; `scorch` (4) .9, where the light touches; `stench` (3) 1.8; `stench_cloud` R; `cough` (man, 3 each) .9; `wing_leather` (8) .5; `visitor_call` (3) 1.8, far by itself; `talon_`+ground (6) .3; `shaft_open` (2) 2.8; `shaft` R, breath from below; `climb_out` (2) 1.6 |
+| Cerberus | `bark` (4) .7, three at once, a blow, far by itself; `bark_one` (6) .35; `snap3` (3) .6; `snarl3` (3) 1.5; `argue` (2) 1.8; `hound_`+ground (6) .4; `earth_break` (3) 1.2, a hand comes up; `graves` 3.5, the whole street; `moan` (man, 4 each) 1.5; `moans` R; `bones` (4) .5 |
+| Bigfoot | `foot_`+ground (6) .45; `wood_knock` (4) 1, far by itself; `whoop` (3) 1.8, his call, far by itself; `ape_roar` (3) 2.2; `ape_grunt` (4) .6; `hurl` (4) .5; `rock_wrench` (2) 1.5, out of the ground; `boulder_whistle` (3) .8, on its way down; `boulder_land` (6) 1.2 on earth; `boulder_road` (4) 1.2; `hide` `unhide` (3) .9 |
+| Cyclops | `giant_`+ground (6) .7; `stomp` (3) 1.8; `cyclops_roar` (3) 2.8, far by itself; `cyclops_grunt` (4) .8; `bus_lift` (2) 1.8; `house_out` (2) 4.5; `house_land` 3.5 |
+| Poseidon | `trident` (4) .9; `road_crack` (2) 2.8, runs away from him; `road_split` (4) .8; `hydrant_burst` (3) 1.2; `jet` R; `jet_hit` (4) .7; `pool_rise` (2) 2; `flood_in` 4.5; `flood` R; `flood_out` 4.5; `drip` (6) .4; `drips` R; `wave_hit` (4) 1.2; `sea_step_`+ground (6) .5; `poseidon_call` (3) 2.2, far by itself |
+| Talos | `bronze_`+ground (6) .6; `bronze_creak` (6) .4 to .9; `bronze_hit` (4) 1.2, when he is struck; `furnace` R; `glow_up` 2.5; `glow_down` 3; `iron_hiss` (5) 1, where the hot hand touches; `quench` (2) 1.5; `boulder_land` `boulder_road` as Bigfoot; `talos_call` (3) 2.2, far by itself |
+
 ## Budget for all of the game together, both eyes, Quest 3
 
 Now, without the game: 103 draws, 905,000 triangles. The game may add at most 50 draws and 150,000 triangles in the worst moment: the creature 4 draws and 25,000; bits 10 draws and 25,000; two houses open at once 8 draws and 50,000; things 14 draws; trees 6 draws; people as they are. Quest 2: half of it. Blended surfaces that fill the view (dust, smoke) cost most of all on these headsets: few, small, short, and gone close to the eye (under 1.2 m). No `discard` in materials that cover much of the picture. No allocation in the loop that adds up: reuse vectors and arrays.

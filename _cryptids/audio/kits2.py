@@ -1,0 +1,239 @@
+"""The sounds of the second wave of creatures: the Siren, Circe, the Jersey Devil, the Van Meter Visitor, Cerberus, Bigfoot, the Cyclops, Poseidon, Talos.   nice -n 15 python3 -I _cryptids/audio/kits2.py [NAME,NAME ... | siren | circe ...]   (then game_check.py KIT measures the result)
+As in kits.py, whose tools and names of recordings are used here: nothing is synthesized, every sound is cut, tuned, filtered and laid over others out of recordings that their makers gave to the public domain, and every creature has a tape of its own.
+New places where recordings come from:
+  vox:NUMBER   voices from freesound.org, all CC0 (checked sound by sound on their pages by who put them together: github.com/AndrewZarudny/party-band, src/gig/vocalPack.json). Only grown-up people, and nothing that calls itself a synthesizer
+  pi:NAME      the samples of Sonic Pi (github.com/sonic-pi-net/sonic-pi, etc/samples), CC0, with their makers"""
+import importlib.util, json, pathlib, re, sys
+import numpy as np
+from scipy import signal
+sys.dont_write_bytecode = True; HERE = pathlib.Path(__file__).resolve(); sp = importlib.util.spec_from_file_location('kits', HERE.with_name('kits.py')); K_ = importlib.util.module_from_spec(sp); sp.loader.exec_module(K_); globals().update({n: v for n, v in vars(K_).items() if not n.startswith('__') and n not in ('HERE', 'main', 'tape', 'sp')})
+TITLE = dict(siren='The Siren', circe='Circe', jersey='The Jersey Devil', vanmeter='The Van Meter Visitor', cerberus='Cerberus', bigfoot='Bigfoot', cyclops='Polyphemus the Cyclops', poseidon='Poseidon', talos='Talos')
+FIRST, ALSO, AWAY = K_.FIRST, K_.ALSO, K_.AWAY; PB = WORK / 'sounds' / 'partyband'; PI = WORK / 'sounds' / 'sonicpi' / 'etc' / 'samples'; VOX = {}; PIS = {}; before = T_.find
+def find(k):
+    w, n = k.split(':', 1)
+    if w == 'vox':
+        if not VOX: VOX.update({x['file'].split('-')[0]: x for x in json.loads((PB / 'src' / 'gig' / 'vocalPack.json').read_text())['sounds']})
+        x = VOX[n]; assert x['src']['license'] == 'CC0-1.0', n; return str(PB / 'public' / 'samples' / 'vocals' / x['file']), x['src']['title'], x['src']['author'], x['src']['url'], 'CC0 1.0'
+    if w == 'pi':
+        if not PIS: t = (PI / 'README.md').read_text(); assert 'Creative Commons 0 License' in t; PIS.update({m[1]: m[2] for m in re.finditer(r'\* `:(\w+)`\s+- (http\S+)', t)})
+        u = PIS[n]; return str(PI / (n + '.flac')), n + '.flac (Sonic Pi)', re.search(r'/people/([^/]+)/', u)[1], u, 'CC0 1.0'
+    return before(k)
+T_.find = find
+
+# ---------- the bench for a voice ----------
+def track(x, lo, hi, hop=.01):
+    """the melody of a clean voice that nobody has told beforehand: (second, Hz)"""
+    n = int(.04 * SR); w = np.hanning(n); W = np.fft.irfft(np.abs(np.fft.rfft(w, 4 * n)) ** 2); R = []
+    for i in range(0, len(x) - n, int(hop * SR)):
+        c = np.fft.irfft(np.abs(np.fft.rfft(x[i:i + n] * w, 4 * n)) ** 2) / (W + 1e-9); a, b = int(SR / hi), int(SR / lo); k = a + int(np.argmax(c[a:b]))
+        for j in (3, 2):
+            z = int(round(k / j))
+            if z >= a and c[z - 1:z + 2].max() > .88 * c[k]: k = z - 1 + int(np.argmax(c[z - 1:z + 2])); break
+        if c[k] > .45 * c[0]: R.append((i / SR + .02, SR / k))
+    return R
+def marks(x, f0, wide=.45):
+    """where each period of a clean voice begins: the turning of its lowest tone, in samples"""
+    t = np.arange(len(x)) / SR; f = np.interp(t, *zip(*f0)); z = x * np.exp(-2j * np.pi * np.cumsum(f) / SR); b = signal.butter(3, min(.49, float(np.median(f)) * wide / SR), output='sos'); z = signal.sosfiltfilt(b, z.real) + 1j * signal.sosfiltfilt(b, z.imag); ph = 2 * np.pi * np.cumsum(f) / SR + np.unwrap(np.angle(z)); return np.interp(np.arange(np.ceil(ph[0] / 2 / np.pi), np.floor(ph[-1] / 2 / np.pi)) * 2 * np.pi, ph, np.arange(len(x)))
+def relay(x, f0, want, take=None, throat=1., Q=4):
+    """a voice at another height with the throat it has: its own periods, set closer together or farther apart. want: (second, Hz) of the result; take: (second of the result, second of the recording), which moment is heard when; throat: 1.1 is a smaller one"""
+    X = signal.resample_poly(x, Q, 1); S_ = SR * Q; m = marks(x, f0) * Q; T = want[-1][0]; n = int(T * S_) + S_ // 4; y = np.zeros(n); w = np.zeros(n); wt, wf = zip(*want); at, au = zip(*(take or [(0, f0[0][0]), (T, f0[0][0] + T)])); mt = m / S_; per = np.gradient(m); t = 0.
+    while t < T:
+        i = int(np.clip(np.searchsorted(mt, np.interp(t, at, au)), 1, len(m) - 2)); k = np.arange(-int(per[i] / throat), int(per[i] / throat) + 1); s = m[i] + k * throat; a = np.floor(s).astype(int); f = s - a; ok = (a >= 0) & (a + 1 < len(X)); g = np.zeros(len(k)); g[ok] = X[a[ok]] * (1 - f[ok]) + X[a[ok] + 1] * f[ok]; v = np.hanning(len(k)); j = int(round(t * S_)) + k; q = (j >= 0) & (j < n); y[j[q]] += (g * v)[q]; w[j[q]] += v[q]; t += 1 / np.interp(t, wt, wf)
+    e = np.hanning(int(.02 * S_)); return signal.resample_poly(y / np.maximum(signal.fftconvolve(w, e / e.sum(), 'same'), .3), 1, Q)[:int(T * SR)]
+NOTE = {n + str(o): 440 * 2 ** ((i - 9) / 12 + o - 4) for o in range(2, 7) for i, n in enumerate(('C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'))}
+one = lambda x: x / np.sqrt((x ** 2).mean() + 1e-14)
+def space(sec, lo, hi, pre=.05, a=.3, fall=5.5):
+    """a place that answers: a stretch of a recorded storm that dies away"""
+    n = int(sec * SR); q = band(T_.load('esc:5-117773-A', a, 4.6)[:n], lo, hi); q = np.pad(q, (0, n - len(q))) * np.exp(-np.arange(n) / n * fall); p = int(pre * SR); q[:p] = 0; q[p:p + int(.03 * SR)] *= np.linspace(0, 1, int(.03 * SR)); return q / np.sqrt((q ** 2).sum())
+def rolled(x, q, db, round_=False):
+    """x and, db under it, what the place gives back. For a round in a circle"""
+    if round_: Q = np.zeros(len(x)); [Q.__setitem__(slice(0, len(z)), Q[:len(z)] + z) for z in (q[i:i + len(x)] for i in range(0, len(q), len(x)))]; return x + one(np.fft.irfft(np.fft.rfft(x) * np.fft.rfft(Q), len(x))) * np.sqrt((x ** 2).mean()) * G(db)
+    n = len(x) + len(q); w = signal.fftconvolve(x, q)[:n - 1]; y = np.pad(x, (0, len(w) - len(x))); return y + w * G(db) * np.sqrt((x ** 2).mean() / ((w[:len(x)] ** 2).mean() + 1e-14))
+def circle(L, parts):
+    """a round that has no seam: what reaches over its end lies on its beginning"""
+    y = np.zeros(int(L * SR)); [np.add.at(y, (int(t * SR) + np.arange(len(x))) % len(y), x * G(db)) for x, t, db in parts]; return y
+def calm_(x, L=-23): x = x * G(L - lufs(x, True)); return T_.cap(x, .8)
+def go(L, parts, i=.002, o=.2): return fade(lay(*parts)[:int(L * SR)], i, o)
+
+# ---------- the Siren ----------
+SHE = {}
+def she():
+    """the woman who sings: one long note, and at its end she lets it fall, trembling. Her melody, looked up once"""
+    if not SHE: x = T_.load('vox:628801'); SHE.update(x=x, f=track(x, 180, 400))
+    T_.load('vox:628801', 0, .1); return SHE['x'], SHE['f'], 258.7
+def aah(notes, fall, stretch=1., a=0., slide=.09):
+    """she sings: notes (name, seconds) on her long note, one sliding into the next, then her own fall, from the height `fall`. Her drift and her tremble stay as they are"""
+    x, f, C = she(); T1 = sum(d for _, d in notes); T = T1 + 1.19 * stretch; P = [(0, NOTE[notes[0][0]] / C)]; t = 0
+    for (n0, d), (n1, _) in zip(notes, notes[1:] + [(fall, 0)]): t += d; P += [(t, NOTE[n0] / C), (t + slide, NOTE[n1] / C)]
+    P.append((max(T, t + slide + .01), NOTE[fall] / C)); take = [(0, a), (T1, 1.86), (T, 3.05)]; u = np.arange(0, T, .004); w = np.interp(np.interp(u, *zip(*take)), *zip(*f)) * np.interp(u, *zip(*P)); y = one(band(relay(x, f, [(float(p), float(q)) for p, q in zip(u, w)], take), 190)); return y * np.interp(np.arange(len(y)) / SR, (0, .08, .35, T * .45, T - .45, T), (0, .6, .85, 1, .75, 0)), T
+inhale = lambda a=.12, d=.68: one(fade(band(quiet(T_.load('vox:65621', a, d), 10), 350, 7000), .18, .15))
+def song():
+    """the song, a round of sixteen seconds: one woman without words, four slow phrases that fall, a breath before each. Close: she herself. And far at the same time: the same phrases over a second later, dull, rolled out over the water.
+    How: a trained soprano on one long note was heard by a machine that names sounds as a theremin; this woman, who lets her note fall at the end by herself, as humming, a lullaby, singing"""
+    N = []
+    for (nt, fl, st), t in zip((((('E4', .95), ('G4', .75), ('E4', .55)), 'E4', 1.1), ((('A4', 1.15), ('G4', .6)), 'G4', 1.12), ((('F4', .9), ('E4', .8)), 'E4', 1.15), ((('D4', .95), ('E4', .95)), 'D4', 1.2)), (.8, 4.95, 8.75, 12.55)): N += [(aah(list(nt), fl, st)[0], t, 0), (inhale(), t - .72, -17)]
+    near = circle(16.6, N); r = np.sqrt((near ** 2).mean()); far = np.roll(band(near, 250, 1700), int(1.3 * SR)); far = rolled(far, space(3.6, 220, 2200, .1, .9, 4.6), 20, True); return dict(x=calm_(rolled(near, space(2.4, 200, 4500, .04), -9, True) + one(far) * r * G(-8)), hz=16000, kb=56, at='point', lufs=-22, near=12, far=200, fade=.5)
+ROUNDS['siren_song'] = ('siren', song)
+@of('siren')
+def calls():
+    """her call: the beginning of the song, short"""
+    C = [aah([('E4', .32), ('A4', .5)], 'A4', .95, .9)[0], aah([('A4', .7)], 'G4', 1.02, .9)[0], aah([('C4', .28), ('G4', .52)], 'G4', 1., .9)[0]]
+    put('siren', 'siren_call', [fade(rolled(x, space(1.2, 220, 4000, .05), -9), .01, .5) for x in C], (-16, 10, 300, .01)); put('siren', 'siren_call_far', [fade(rolled(band(x, 230, 2300), space(2., 240, 2000, .09, .9), -3), .02, .7) for x in C], (-17, 20, 500, .01))
+SOP = {}
+def note(f, t0, T, deep=1.4, low=1.):
+    """the soprano, eleven seconds on one note with a natural tremble: a piece of it at the height f. low: how far below it she begins and slides up"""
+    if not SOP: x = T_.load('vox:315942'); h = np.array(follow(x, ((.05, 803), (11.4, 803)), reach=.12)); SOP.update(x=x, f=h, m=np.convolve(np.pad(h[:, 1], 40, mode='edge'), np.ones(81) / 81, 'valid'))
+    T_.load('vox:315942', 0, .1); h = SOP['f']; u = np.arange(0, T, .004); w = f * np.interp(u, (0, .20, .30), (low, 1 - (1 - low) * .07, 1)) * (1 + (np.interp(t0 + u, h[:, 0], h[:, 1] / SOP['m']) - 1) * deep * np.clip(u / .6, .2, 1)); return one(relay(SOP['x'], [(float(a), float(b)) for a, b in h], [(float(a), float(b)) for a, b in zip(u, w)], [(0, t0), (T, t0 + T)]))
+rub = lambda f, a, d, i=.1, o=.1: one(swell(cut('pi:ambi_glass_rub', a, min(d * f / 738, 3.1 - a), f / 738, 300, None), i, o))
+@of('siren')
+def highs():
+    """the high note: a breath drawn in, then a soprano (twice, a hair apart) higher than she sang, and the rim of a wine glass at the same height and one octave over it; it swells and breaks off, the glass goes on. And panes that ring just before they burst: the glass, and small glass that is struck, turned round, so that it grows toward the blow"""
+    tk = [K('impact/impactGlass_light_00%d' % n, r=1.7, lo=2000, d=.04, o=.03) for n in range(5)]
+    def high(f, t0, a): sw = lambda x: x * np.interp(np.arange(len(x)) / SR, (0, .08, .8, 1.36, 1.40), (0, .35, .8, 1.1, 0)); y = lay((.02, inhale(.2, .5)[:int(.31 * SR)] * .25, 0), (.33, sw(note(f, t0, 1.42, 1.4, .6)), 0), (.33, sw(note(f * 1.004, t0 + 4, 1.42, 1.4, .6)), -7), (.42, rub(f, a, 1.7, .9, .35), -10), (.45, rub(f * 2, a, 1.5, .8, .4), -16)); return fade(rolled(y, space(.9, 500, 6000, .03), -13), .01, .5)[:int(2.45 * SR)]
+    put('siren', 'high_note', [high(NOTE['C#6'], .6, .1), high(NOTE['C6'], 5.2, .5)], (-13, 5, 320, .005), True)
+    def pane(f, a, g, r, seed): q = np.random.default_rng(seed); b = fade(rev(K('impact/impactGlass_' + g, r=r, lo=700, d=.5, o=.2))[-int(.45 * SR):], .05, .012); return go(.52, [(0, rub(f, a, .5, .40, .03), -6), (.50 - len(b) / SR, b, 0)] + [(float(s), tk[int(q.integers(5))], -22 - 6 * float(q.uniform())) for s in np.sort(q.uniform(.1, .47, 5))], .02, .03)
+    put('siren', 'glass_ring', [pane(2080, .3, 'medium_002', 1.1, 3), pane(2790, .6, 'heavy_001', 1.1, 2), pane(2080, .9, 'medium_000', .8, 4)], (-22, 3, 80, .06), True)
+SL = lambda n, r=.8, d=1., o=.25, lo=80, hi=9000: O('40-cc0-water-splash-slime-sfx/' + n, r=r, lo=lo, hi=hi, d=d, o=o); EZ = lambda n, r=.9, lo=120, hi=10000, d=.9, o=.3: O('6-short-water-splashes/water_splash-0%d' % n, r=r, lo=lo, hi=hi, d=d, o=o)
+@of('siren')
+def tails():
+    """one stroke of a heavy wet tail: it slaps down, water under it, and slides. And how she comes down after a leap"""
+    sl = {g: scales(g) for g in ('asphalt', 'grass')}; blow = lambda h, r=.8: O(HT % h, r=r, lo=45, hi=700, o=.14)
+    for g, w, life in (('asphalt', 'road', (-25, 2, 70, .05)), ('grass', 'grass', (-27, 2, 55, .05))):
+        W, U = sl[g]; put('siren', 'tail_' + w, [go(.56, ((0, SL(k, r), 0), (0, blow((20, 14, 32, 6)[n]), -5), (.10, swell(W[(n * 2 + 1) % len(W)][:int(.42 * SR)], .10, .2), -11), (.12, swell(U[(n * 3) % len(U)][:int(.4 * SR)], .08, .2), -14 if g == 'asphalt' else -6)), .002, .2) for n, (k, r) in enumerate((('splash_02', .9), ('splash_11', .9), ('splash_02', 1.02), ('slime_03', .85)))], life)
+    put('siren', 'tail_splash', [go(.95, ((0, SL(a, .62, 1.3, .4, 50), 0), (0, blow(h, .7), -4), (0, boom(n, .8, 140, .4), -7), (.03, SL(b, .68), -3), (.18, SL('splash_12', 1.2), -10)), .001, .35) for n, (a, b, h) in enumerate((('splash_02', 'splash_13', 20), ('splash_04', 'splash_14', 14), ('splash_02', 'splash_07', 31)))], (-17, 3, 130, .05))
+@of('siren')
+def seas():
+    """the sea comes into the street: a wave draws back over pebbles, then one rolls up and breaks. Rocks that break up through the road, water that runs off them. A ship far away in the fog: a steam whistle, slowed to a quarter"""
+    B_ = 'beach-ocean-waves/wave_0%d_cc0-18363__jasinski__alkaibeach'; Wv = lambda n, r=1., lo=60, hi=9000: raw('oga:' + B_ % n, .02, None, r, lo, hi); peb = hits('esc:4-117627-A', .10, 9, gap=.1, up=5, under=-18, r=1., lo=600, dn=8, o=.04); q = np.random.default_rng(4); L = 4.1; t = lambda x, *p: x * np.interp(np.arange(len(x)) / SR, *zip(*p))
+    back = t(Wv(2, .92, 200), (0, .2), (.5, 1), (1.4, .5), (2.2, 0)); up = lay((0, t(Wv(1, .8, 50), (0, .1), (1.6, 1), (2.6, .8), (4., 0)), 0), (.4, t(Wv(4, .7, 45, 6000), (0, .2), (1.2, 1), (3., .4), (4., 0)), 1), (.9, EZ(5, .5, 60, 5000, 2.), -4), (1.15, EZ(2, .62, 80, 7000, 1.6), -6), (.2, fade(cut('esc:4-161519-A', 1.4, 1.6, .8, 32, 200, 0, .4, .9), .4, .9), -6))
+    put('siren', 'sea_in', [go(L, [(0, one(back), -4), (1.25, one(up), 2)] + [(.25 + 1.5 * float(u), peb[int(q.integers(len(peb)))], -16 - 8 * float(q.uniform())) for u in np.sort(q.uniform(0, 1, 46))], .25, .9)], (-15, 7, 260, 0), True)
+    W = rubble_(); run = lambda n: fade(raw('oga:water-waves/wave_0%d_cc0-11505__transitking__wavesound' % (2, 4, 2)[n], (.3, .2, 1.2)[n], 1.3, 1., 300, 9000), .1, .6)
+    put('siren', 'rock_up', [go(1.45, ((0, low_crack(n, (.66, .6, .7)[n]), 0), (0, boom(n + 1, .7, 140, .6), -1), (.02, grit(.62, 30, 70 + n, W, (-12, 0), (.62, 1.), lambda u: u ** .9), -1), (.12, O(BFH + 'rock_falling_0%d' % (3, 6, 8)[n], r=.75, lo=70), -3), (.42, low_crack(n + 1, .74), -5), (.30, run(n), -5), (.55, EZ(n + 1, .8, 200), -9)), .002, .5) for n in range(3)], (-13, 5, 260, .04))
+    def horn(r): x = one(cut('oga:steam-whistle/steam_whistle', .08, min(2.2, 2.7 * r + .1), r, 45, 1100, 0, .25, .5))[:int(2.7 * SR)]; return fade(rolled(lay((0, x, 0), (0, band(one(speed(np.concatenate([x, x]), .5)[:len(x)]), 40, 400), -14)), space(1.6, 60, 1100, .12, .9), -6), .3, 1.)[:int(3.7 * SR)]
+    put('siren', 'fog_horn', [horn(.22), horn(.26)], (-26, 60, 900, 0), True)
+@of('siren')
+def dreams():
+    """somebody who walks in his sleep: a soft sigh"""
+    N = 'oga:voice-clip-packs-for-visual-novels-and-rpgs/'; f = lambda x: fade(band(quiet(x, 8), 110, 6500), .03, .3); put('siren', 'dream', [f(T_.load(N + 'sigh1')), f(speed(T_.load(N + 'sigh2'), .96)), f(speed(T_.load('vox:850703'), .93)), f(speed(T_.load('vox:65619'), .88)[:int(1.1 * SR)])], (-31, 1.4, 30, .03), who=['w1', 'w1', 'm1', 'm2'])
+def swell_sea():
+    """the sea in the street, a round: small waves on a stony bank, the swell under them, and very far away a bell that hangs on a buoy and strikes when it likes"""
+    L = 13.2; a = raw('oga:sea-and-river-wave-sounds/VistulaShort_0', 118, L + 2.5, .9, 90, 7000); x = ring(even(a, 3., .5), 2., -26)[:int(L * SR)]; L = len(x) / SR; sw = np.zeros(len(x)); BW = 'oga:beach-ocean-waves/wave_0%d_cc0-18363__jasinski__alkaibeach'; q = np.random.default_rng(2)
+    S_ = circle(L, [(swell(one(raw(BW % n, .02, None, r, 50, 5000)), 1.2, 1.6), t, db) for n, r, t, db in ((1, .7, .2, 0), (4, .62, 4.4, -1), (3, .5, 8.3, 0), (2, .66, 11.4, -4))]); bell = [dark(one(K('impact/impactBell_heavy_00%d' % n, r=r, lo=250, hi=2400, d=2.2, o=1.4)), ((0, 2200), (1.5, 700))) for n, r in ((1, .52), (3, .5), (1, .515))]
+    b = circle(L, [(bell[i % 3], t, -float(q.uniform(0, 6))) for i, t in enumerate((1.1, 1.75, 5.2, 7.9, 8.4, 11.6))]); b = rolled(b, space(1.8, 250, 1500, .1, .9), 0, True); return dict(x=calm_(one(x) + one(S_) * G(-1) + one(b) * G(-15)), hz=22050, kb=56, at='point', lufs=-26, near=6, far=140, fade=.8)
+ROUNDS['sea'] = ('siren', swell_sea)
+FIRST['siren'] = 'tail_splash'; AWAY['siren'] = dict(siren_call=['siren_call_far', 45])
+
+# ---------- the Jersey Devil ----------
+WHIN = 'oga:baby-animals-sounds-pack/Whinny'
+neigh = lambda r, a=.18, lo=300: one(band(speed(T_.load(WHIN)[int(a * SR):], r), lo))
+bray_ = lambda r, k=1, lo=180: one(cut('oga:donkey-bray/donkey_bray_-_starninjas_0', (.2, .66)[k], (.32, .66)[k], r, lo, 9000, 6, .02, .15))
+croak = lambda n, r: one(cut('oga:evil-screech-1/evil_screech_1', (.4, 1.93, 3.85, 5.67)[n], (.85, 1.05, .95, .95)[n], r, 120, 10000, 0, .02, .2))
+@of('jersey')
+def shrieks():
+    """the scream that bursts windows: a horse that whinnies, a cat in a fight and a woman's scream at once, bats on top: a machine that names sounds hears a horse and a scream in it, and no person. The call: the same horse, larger, with a donkey and a hoarse throat under it. The snort: a pig, a little slowed, and breath"""
+    cat = lambda r: one(cut('esc:3-146972-A', .62, 1.4, r, 250, 11000, 6, .02, .2)); she_ = lambda r: one(band(speed(T_.load('oga:sound-effects-pack/SCREAM'), r), 300))[:int(1.5 * SR)]; bat = lambda n: one(band(T_.load('oga:bat-screeches/bat_0%d' % n)[:int(1.3 * SR)], 1800))
+    X = [go(1.55, ((0, neigh(w), 0), (0, cat(c), cd), (0, she_(1.), od), (.05, bat(1 + n % 3), -20)), .012, .35) for n, (w, c, cd, od) in enumerate(((1.2, .95, -6, -40), (1.35, .95, -6, -10), (1.35, 1.1, -3, -10), (1.05, 1.1, -3, -40)))]
+    put('jersey', 'shriek', X, (-13, 7, 420, .03)); put('jersey', 'shriek_far', [fade(hall(band(x, 200, 3200), 1., -13, 300, 2600), .012, .5) for x in X], (-14, 20, 700, .03))
+    C = [go(2.1, ((0, neigh(r, .12, 140), 0), (.05, croak(k, .62), kd), (.85, bray_(.62), dd), (.0, cow('1-202111-A', .6, 1.2, .8, 900), cw)), .02, .5) for r, k, kd, dd, cw in ((.78, 1, -7, -40, -40), (.62, 1, -40, -3, -9), (.70, 2, -12, -40, -40))]
+    put('jersey', 'jersey_call', C, (-16, 9, 380, .02)); put('jersey', 'jersey_call_far', [fade(hall(band(x, 160, 2600), 1.1, -12, 260, 2200), .02, .6) for x in C], (-16, 20, 600, .02))
+    pig = lambda k, a, d, r: dark(cut('esc:' + k, a, d, r, 90, 6500, 6, .01, .15), ((0, 6500), (.25, 4000), (.6, 1500))); put('jersey', 'jersey_snort', [go(.66, ((0, pig(*p), 0), (.01, blow_(b, q), -6), (.02, neigh(1.05, 1.05)[:int(.4 * SR)], -11)), .006, .2) for p, b, q in ((('1-260640-A', 1.5, .5, .84), 4, 1.5), (('1-260640-C', 1.2, .5, .88), 1, 1.45), (('1-260640-C', .6, .45, .8), 0, 1.6))], (-24, 1.8, 70, .05))
+@of('jersey')
+def clops():
+    """small hard hooves: a horse's, a little quicker than it was, wood, and what lies under them. On a roof the attic answers. And one that leaves fire behind"""
+    H = hooves(); h = lambda k, n, r=1.: speed(H[k][n % len(H[k])], r); P = lambda *x, L=.32: go(L, x, .002, .12); kn = lambda n, r=1.45: h('wood', n * 3, r)
+    put('jersey', 'clop_asphalt', [P((0, h('horse', n * 2, 1.25 - .03 * n), 0), (0, kn(n), -9), (0, h('earth', n, 1.3), -9)) for n in range(6)], (-25, 2, 100, .05)); put('jersey', 'clop_grass', [P((0, h('earth', n, 1.35), 0), (0, band(h('horse', n * 2 + 1, 1.2), 70, 2400), -1), (.004, h('sand', n, 1.5), -15), (.004, O('20-rustles-dry-leaves/rustle%02d' % (2, 9, 13, 17, 19, 6)[n], d=.25, r=.95, lo=350, hi=7000, i=.005, o=.15), -11)) for n in range(6)], (-29, 2, 60, .05))
+    put('jersey', 'clop_gravel', [P((0, h('gravel', n, 1.3), 0), (0, h('horse', n * 2, 1.2), -2), (.03, h('pebble', n, 1.2), -10)) for n in range(6)], (-26, 2, 90, .05)); roof = lambda n: O(MW + ('wood_hit_08', 'wood_hit_09', 'wood_hit_04', 'wood_misc_06', 'wood_hammer_01', 'wood_hit_04')[n % 6], r=.92, lo=90, hi=2400, d=.25, o=.12); sh = lambda n: P((0, h('horse', n * 2 + 1, 1.22), 0), (0, h('sand', n, 1.45), -12), (0, roof(n), -7), (.002, kn(n + 2, 1.3), -9))
+    put('jersey', 'clop_shingle', [sh(n) for n in range(6)], (-22, 2.5, 130, .05)); sz = lambda n: one(cut('oga:catching-fire/flame_0', .03 * n, .3, .9, 500, 9000, 0, .02, .2))
+    put('jersey', 'clop_fire', [P((0, sh(n), 0), (.012, sz(n), -7), (.03, one(cut('esc:4-181563-A', .5 + .7 * n, .35, 1.1, 700, 11000, 0, .01, .2)), -6), L=.46) for n in range(4)], (-20, 2.5, 130, .05)); SHELF['sh'] = [sh(n) for n in range(6)]
+SHELF = {}
+def gallop():
+    """over the roofs at a gallop, a round: three beats and a leap, shingles that come loose, the empty attic under them. Closed in a circle"""
+    if 'sh' not in SHELF: clops()
+    q = np.random.default_rng(12); st, N = .47, 10; L = st * N; E_ = []; W = [O(BFH + 'rock_falling_0%d' % n, r=1.3, lo=900, d=.35, o=.15) for n in (3, 4, 7)] + [speed(x, 1.5) for x in hooves()['sand']]
+    for i in range(N):
+        for t, g in ((0, -4), (.115, -2), (.235, 0)): E_.append((speed(SHELF['sh'][int(q.integers(6))], float(q.uniform(.93, 1.07))), i * st + t + float(q.uniform(-.008, .008)), g - float(q.uniform(0, 1.5))))
+        E_.append((one(boom(i, 1.05, 180, .25)), i * st + .235, -14)); E_.append((one(W[int(q.integers(len(W)))]), i * st + .26 + float(q.uniform(0, .1)), -14 - 5 * float(q.uniform())))
+        if i % 2 == 0: E_.append((one(blow_(int(q.integers(5)), 1.6, .12)), i * st + .02, -15))
+    return dict(x=calm_(circle(L, [(one(x) if False else norm(x), t, g) for x, t, g in E_]), -24), hz=22050, kb=56, at='point', lufs=-20, near=3, far=150, fade=.12)
+ROUNDS['gallop_roof'] = ('jersey', gallop)
+@of('jersey')
+def snaps():
+    """its wings: short, hard, a skin that is pulled tight: large wings, quickened, a leather that drops, cloth, a cat that shakes its ears"""
+    fl = hits('oga:large-wings-flap/wings_flap_large', .5, 3, gap=.4, up=6, under=-14, lo=70, o=.1); lt = lambda n, r: S(('ken:rpg/dropLeather', 'bb:Organic Wooshes/Thunk 2', 'bb:Organic Wooshes/Thunk 1')[n % 3], r=r, lo=70, hi=3800, i=.01, o=.12, th=-34, tail=-40); cl = lambda n, r: cut('oga:202-more-sound-effects/Cloth_0%d' % (2 + n % 2), .1 + .13 * n, .3, r, 150, 8000, 0, .02, .12); air = lambda a, r: dark(wave(cut('esc:5-117773-A', a, .32 * r, r, 220, 8000, 0, .01, .1), ((0, .1), (.07, 1), (.16, .4), (.32, 0))), ((0, 1500), (.07, 6500), (.3, 900))); ear = lambda r: one(band(speed(T_.load('oga:cat-flapping-ears-sound/cat flap ears')[int(.06 * SR):int(.30 * SR)], r), 200, 7000))
+    put('jersey', 'wing_snap', [go(.36, ((0, one(peak(swell(speed(fl[n % len(fl)], r), .03, .1), .075)), 0), (.02, one(cl(n, 1.)), -4), (.03, fade(ear(.7 + .02 * n), .005, .1), -13), (.035, one(lt(n, q)), -5), (.0, one(air(.4 + .4 * n, 1.5)), -3)), .012, .12) for n, (r, q) in enumerate(((1.2, .9), (1.35, 1.), (1.28, .85), (1.4, .95), (1.15, 1.05), (1.38, .9), (1.3, 1.), (1.24, .8)))], (-20, 2.2, 90, .06), wide=True)
+@of('jersey')
+def flues():
+    """down one chimney: hooves and claws on brick, the air goes in after it, soot. Inside: a hollow rumble that runs through the house. And out of another: soot and bricks burst up, a wing opens, it rains crumbs. The hollow is a short stretch of a storm: whatever goes through the chimney is rolled through that"""
+    tube = space(.42, 80, 900, .002, .5, 4.); hol = lambda x, db=4: one(rolled(x, tube, db)); W = rubble_(); sc = lambda n, a, d, r=1.: one(cut('oga:scrapes/scrape-%d' % n, a, d, r, 260, 8000, 0, .01, .12)); st = lambda a, L, r=1.2: one(cut('esc:5-117773-A', a, L * r, r, 140, 6000, 0, .02, .1)); soot = lambda L, n, seed, u=1.: band(grit(L, n, seed, W, (-14, -2), (1.1, 1.6), lambda v: v ** u), 700); H = hooves(); hk = lambda n: speed(H['horse'][n], 1.1); br = [O(BFH + 'brick_%s' % k, r=.95, lo=140) if False else O(BFH + 'rock_hit_01', r=r, lo=150, hi=7000, o=.15) for k, r in (('a', .95), ('b', 1.15), ('c', 1.3))]
+    put('jersey', 'chimney_in', [go(.92, ((0, hk(n), -4), (.06, hk(n + 3), -6), (.05, sc(1 + n, .1, .34, 1.1), -4), (.16, sc(4 + n, .15, .3, 1.2), -7), (.02, hol(dark(wave(st(.4 + n, .75), ((0, .1), (.32, 1), (.55, .6), (.75, 0))), ((0, 5000), (.3, 2600), (.7, 400)))), 0), (.1, soot(.6, 16, n), -8), (.62, O(HT % (7, 21, 27)[n], r=.8, lo=45, hi=320, o=.16), -3)), .004, .25) for n in range(3)], (-19, 3, 120, .05))
+    put('jersey', 'chimney_run', [go(1.35, ((0, hol(band(wave(st(1. + n, 1.3, .9), ((0, 0), (.3, 1), (.9, .8), (1.3, 0))), 60, 1100)), 0), *[(t, hol(band(hk(m), 60, 1300)), g) for t, m, g in ((.12, 1, -5), (.34, 4, -4), (.52, 2, -7), (.78, 5, -5), (1.0, 3, -9))], (.2, hol(band(sc(2 + n, .1, .5, .8), 80, 1200)), -6), (.3, soot(.8, 12, 20 + n), -17)), .06, .4) for n in range(2)], (-22, 4, 90, .05), True)
+    put('jersey', 'chimney_out', [go(1.25, ((0, one(boom(n + 2, .95, 200, .5)), -3), (0, one(dark(wave(st(2.2 + .6 * n, .8, 1.4), ((0, .3), (.05, 1), (.25, .5), (.8, 0))), ((0, 1200), (.05, 7000), (.5, 1500)))), -1), (.01, br[n], -3), (.09, br[(n + 1) % 3], -7), (.17, br[(n + 2) % 3], -11), (.02, soot(1.1, 34, 40 + n, 1.5), -5), (.12, SHELF_wing(n), -4)), .002, .4) for n in range(3)], (-15, 4, 200, .05))
+def SHELF_wing(n): fl = hits('oga:large-wings-flap/wings_flap_large', .5, 3, gap=.4, up=6, under=-14, lo=70, o=.1); return one(speed(fl[n % len(fl)], 1.1))
+@of('jersey')
+def fires():
+    """shingles that catch fire: the flame jumps up with the air that it draws, then it cracks"""
+    fl = lambda r, lo=120, hi=10000: one(cut('oga:catching-fire/flame_0', .0, .44, r, lo, hi, 0, .02, .5)); cr = lambda k, a, d, r=1.: one(cut('esc:' + k, a, d, r, 300, 12000, 0, .02, .3)); st = lambda a: one(wave(cut('esc:5-117773-A', a, .8, .9, 160, 2600, 0, .02, .3), ((0, 0), (.17, 1), (.42, .35), (.85, 0))))
+    put('jersey', 'fire_catch', [go(1.45, ((.0, st(1 + n), -5), (.04, fl(b), -4), (.05, one(wave(cut('esc:4-181563-A', .4 + n, 1.35, .9, 120, 12000, 0, .02, .3), ((0, 0), (.16, 1), (.5, .8), (1.5, .5)))), 0), (.25, cr('4-182368-A', 1. + n, 1.1, .8), -10)), .01, .5) for n, b in enumerate((.42, .36, .5))], (-18, 3.5, 150, .05))
+def roof():
+    """a burning roof, a round: a fire, slowed, twice, its roar, wood that cracks"""
+    L = 9.6; f = lambda k, a, r: one(ring(even(raw(k, a, None, r, 60, 11000), 2., .5), 1.2)); w = [O(MW + 'wood_cracking_0%d' % n, r=.85, lo=150, hi=9000) for n in (1, 2, 3, 4)]; q = np.random.default_rng(3)
+    def long(x): n = int(L * SR); return np.tile(x, int(np.ceil(n / len(x))) + 1)[:n + int(1.2 * SR)]
+    a = long(f('esc:4-181563-A', .1, .74)); b = long(f('esc:4-181563-A', 1.3, .95)); c = long(f('oga:fireplace-sound-loop/fire', 0, .8)); d = band(long(f('esc:5-117773-A', .1, .6)), 50, 380); m = min(map(len, (a, b, c, d))); y = one(a[:m]) + one(b[:m]) * G(-5) + one(c[:m]) * G(-7) + one(d[:m]) * G(-9); y = ring(y, 1.1, -26); return dict(x=calm_(y + circle((len(y) + .5) / SR, [(one(w[int(q.integers(4))]), float(t), -13 - 7 * float(q.uniform())) for t in np.sort(q.uniform(0, L - 1, 9))])[:len(y)]), hz=24000, kb=64, at='point', lufs=-19, near=5, far=200, fade=.9)
+ROUNDS['roof_fire'] = ('jersey', roof)
+FIRST['jersey'] = 'clop_asphalt'; AWAY['jersey'] = dict(shriek=['shriek_far', 45], jersey_call=['jersey_call_far', 45])
+
+# ---------- Circe ----------
+PIG = lambda k, a, d, r=1., lo=160, hi=11000, i=.012, o=.1: one(cut('esc:' + k, a, d, r, lo, hi, 5, i, o))
+GRUNTS = (('3-257858-A', .22, .27), ('3-257858-A', .74, .30), ('3-257858-A', 2.76, .30), ('3-257858-A', 3.47, .30), ('3-257858-A', 4.46, .30), ('1-260640-A', 4.55, .22)); SQUEALS = (('1-260640-A', .12, .42), ('1-260640-A', 1.2, .72), ('1-260640-A', 3.42, .50), ('4-132383-A', 2.06, .34), ('1-260640-A', .62, .6))
+pfft = lambda a, L=.42: one(dark(wave(cut('esc:5-117773-A', a, L, 1., 200, 6000, 0, .01, .1), ((0, 0), (.05, 1), (.14, .55), (L, 0))), ((0, 5000), (.12, 2600), (L, 700))))
+def tatter(H, n, r=1.75, soft=0): h = lambda k, m, q: speed(H[k][m % len(H[k])], q); return go(.40, [(t, h('horse', n * 4 + i, r * (1 + .04 * i)), g) for i, (t, g) in enumerate(((0, 0), (.055, -3), (.165, -1), (.225, -4)))] + ([(t, band(h('earth', n + i, 1.6), 80, 1400), -4) for i, t in enumerate((0, .06, .165, .23))] if soft else [(t, h('wood', n * 3 + i, 2.), -13) for i, t in enumerate((0, .055, .165, .225))]), .002, .1)
+@of('circe')
+def pigs_():
+    """pigs: running and frightened, snuffling, held up and protesting. Their small hooves"""
+    put('circe', 'pig_squeal', [bend_up(PIG(k, a, d), u) for (k, a, d), u in zip(SQUEALS, ((1., 1.18), (1.1, .95), (1.05, 1.2), (1.1, 1.25), (1.22, 1.05)))], (-20, 3, 170, .06)); put('circe', 'pig_grunt', [PIG(k, a, d, r, 90) for (k, a, d), r in zip(GRUNTS, (1.05, 1.12, 1., 1.08, 1.15, 1.1))], (-27, 2, 60, .06))
+    held = lambda parts: go(1.45, parts, .01, .15); q = lambda n, r=1.: PIG(*SQUEALS[n], r); g = lambda n, r=1.: PIG(*GRUNTS[n], r, 90)
+    put('circe', 'pig_held', [held(((0, bend_up(PIG('1-260640-A', .15, 1.15, 1.02), (1., 1.15)), 0), (.98, g(1), -3))), held(((0, g(2), -4), (.24, bend_up(PIG('1-260640-A', .7, .62), (1.05, 1.25)), 0), (.80, bend_up(PIG('1-260640-A', 3.42, .5), (1.1, 1.)), -1))), held(((0, q(2, 1.1), -2), (.42, bend_up(PIG('1-260640-A', .9, .9), (1.2, 1.)), 0)))], (-19, 3, 150, .04))
+    H = hooves(); put('circe', 'trot_road', [tatter(H, n) for n in range(4)], (-28, 1.6, 70, .06)); put('circe', 'trot_grass', [tatter(H, n + 4, 1.6, 1) for n in range(4)], (-32, 1.6, 45, .06))
+def bend_up(x, u): n = len(x) / SR; return one(fade(bend(x, ((0, u[0]), (n / u[0] * .6, (u[0] + u[1]) / 2), (n / min(u), u[1]))), .012, .08))
+def herd():
+    """twenty pigs at a run, a round: hooves, grunts, now and then a squeal, the ground under them"""
+    H = hooves(); L = 9.6; q = np.random.default_rng(21); u = lambda a, b: float(q.uniform(a, b)); T = [tatter(H, n, 1.6 + .05 * n, n % 2) for n in range(10)]; P = []
+    for k in range(20):
+        st = u(.34, .46); m = int(round(L / st)); st = L / m; off = u(0, st); g = u(-9, 0)
+        for i in range(m): P.append((norm(speed(T[int(q.integers(10))], u(.9, 1.1))), off + i * st + u(-.02, .02), g - u(0, 2)))
+    for t in np.arange(.1, L, .34): k = GRUNTS[int(q.integers(6))]; P.append((norm(PIG(*k, u(.95, 1.25), 100)), float(t) + u(0, .25), -3 - u(0, 8)))
+    for t in np.arange(.4, L, 1.15): k = SQUEALS[int(q.integers(5))]; P.append((norm(bend_up(PIG(*k), (u(.95, 1.2), u(.95, 1.25)))), float(t) + u(0, .5), -3 - u(0, 6)))
+    y = circle(L, P); r = one(band(ring(raw('esc:5-156999-C', .4, 4.4, .7), .8), 35, 160)); r = np.tile(r, 6)[:len(y)]; w = int(.5 * SR); r[:w] *= np.linspace(0, 1, w); r[-w:] *= np.linspace(1, 0, w); return dict(x=calm_(y + r * np.sqrt((y ** 2).mean()) * G(-9), -22), hz=22050, kb=64, at='point', lufs=-20, near=6, far=180, fade=.4)
+ROUNDS['pigs'] = ('circe', herd)
+vs = lambda n, a=0, d=None, r=1., lo=60, hi=None, i=.002, o=.2: one(cut('vs:' + n + '_Sum', a, d, r, lo, hi, 0, i, o)) if d else one(fade(band(speed(T_.load('vs:' + n + '_Sum'), r), lo, hi), i, o))
+@of('circe')
+def spells():
+    """the tap: a dry knock, and a bell tree that a hand has only just touched. A person who becomes a pig: a soft puff, clothes that fall, a pig that is surprised; and back again: the puff turned round, and somebody coughs"""
+    stick = lambda n: one(K('impact/impactWood_light_00%d' % n, r=1.35, lo=250, d=.1, o=.05)); bt = lambda n, a, d, r=1.: vs('BellTree_Stroke%d_v1' % n, a, d, r, 1500, None, .002, .12)
+    put('circe', 'wand', [go(.45, ((0, vs('Claves1_Hit_v%d_rr1' % (n + 1), 0, .12, .8, 300, 7000, .001, .08), -2), (0, stick(n), 0), (.012, bt(1 + n, (.25, .5, .1)[n], .4, 1.1), -9)), .001, .18) for n in range(3)], (-24, 2, 60, .05))
+    cloth = lambda n, a, r=.9: one(cut('oga:202-more-sound-effects/Cloth_0%d' % (2 + n % 2), a, .42, r, 180, 7000, 0, .03, .15)); drop = lambda n: S(('ken:rpg/dropLeather', 'bb:Organic Wooshes/Thunk 2', 'bb:Organic Wooshes/Thunk 1')[n % 3], r=.9, lo=70, hi=2600, i=.01, o=.12, th=-34, tail=-40)
+    put('circe', 'pig_turn', [go(.95, ((0, pfft(.5 + n), 0), (.02, bt(1 + n % 4, .3, .4, 1.2), -20), (.10, cloth(n, .15 + .25 * n), -7), (.24, drop(n), -8), (.42, bend_up(PIG(*SQUEALS[(3, 2, 0, 3)[n]]), ((1.05, 1.35), (1.1, 1.4), (1.05, 1.3), (1.2, 1.5))[n]), -1)), .006, .12) for n in range(4)], (-20, 2.5, 100, .05))
+    co = lambda k, a, d, r: one(cut(k, a, d, r, 110, 8000, 6, .01, .12)); put('circe', 'pig_back', [go(.95, ((0, one(rev(pfft(.7 + n))), 0), (.05, bt(1 + n, .3, .35, 1.1), -20), (.12, cloth(n + 1, .2 + .2 * n), -9), (.40, co(*c), -1)), .02, .15) for n, c in enumerate(COUGHS)], (-23, 2, 70, .03), who=[c[0] for c in WHOSE])
+COUGHS = (('esc:2-87412-A', .79, .48, 1.), ('esc:3-146873-A', .51, .44, 1.), ('esc:5-208761-A', 1.29, .55, 1.)); WHOSE = (('w1',), ('m1',), ('m2',))
+@of('circe')
+def cups():
+    """the cup: it turns as it flies, it strikes the road and hops, and what was in it runs out and foams. Iron pans and an anvil, a stick that somebody whirls; a can that is opened, for the foam"""
+    pan = lambda n, r, d=.7, o=.4: one(cut('oga:33-metal-clang-sounds-cast-iron-pans/cast iron clangs - Marker #%d' % n, .0, d, r, 260, 11000, 0, .001, o)); an = lambda n, r: vs('Anvil_Hit1_v%d' % n, 0, .6, r, 400, 12000, .001, .4); tw = lambda n, a: one(cut('bb:Organic Wooshes/Twirl %d' % n, a, .42, 1.15, 180, 7000, 0, .05, .12))
+    put('circe', 'cup_throw', [go(.44, ((0, tw(n + 1, .4), 0), (.05, fade(rev(an(1, 1.5)[:int(.32 * SR)]), .15, .06), -16)), .02, .1) for n in range(2)], (-25, 2, 60, .05))
+    def land(n): r = (1.25, 1.12, 1.35)[n]; m = (1, 5, 9)[n]; t, P = 0., [(0, O(HT % (21, 27, 7)[n], r=1.1, lo=90, hi=900, d=.2, o=.1), -6)]; [P.append((float(np.interp(i, range(7), (0, .19, .33, .43, .50, .55, .585))), pan(m, r * (1 + .025 * i), .5 if i < 2 else .2, .3), -3.2 * i)) for i in range(7)]; return go(1.15, P + [(0, an(3, 1.35), -7), (.02, SL(('splash_12', 'splash_05', 'splash_13')[n], 1.1, .8, .3), -5), (.35, SL('splash_09', 1.2), -14)], .001, .35)
+    put('circe', 'cup_land', [land(n) for n in range(3)], (-16, 3, 160, .05))
+    beer = lambda a, d, r: one(wave(cut('esc:5-215634-A', a, d, r, 1600, None, 0, .02, .5), ((0, 1), (d / r * .4, .55), (d / r, .1)))); can = one(cut('esc:2-144031-A', .47, .55, .9, 2500, None, 0, .005, .25)); bub = lambda n: one(cut('oga:boiling-water-loops/cooking_without_cover_01_0', .5 + n, 1.8, 1.25, 700, 12000, 0, .05, .6))
+    put('circe', 'wine_fizz', [go(1.9, ((0, SL('splash_12', 1.15, .5, .2), -9), (.03, can, -9 - 5 * n), (.05, beer((.95, 1.5)[n], 2., (1., 1.12)[n]), 0), (.03, dark(bub(n), ((0, 12000), (1.6, 3500))), -6)), .01, .7) for n in range(2)], (-27, 2, 50, .04))
+def low_laugh(k, a, d, f, r=1., lo=250, hi=900):
+    """a woman who laughs, lower: her own periods, farther apart"""
+    x = T_.load(k, max(0, a - .1), d + .2); h = track(x, lo, hi); t = np.arange(.05, d + .14, .01); m = signal.medfilt(np.interp(t, *zip(*h)), 9); have = [(float(p), float(q)) for p, q in zip(t, m)]; T = d; return one(fade(speed(relay(x, have, [(float(p), float(np.interp(p + .1, t, m)) * f) for p in np.arange(0, T, .005)] + [(T, float(m[-1]) * f)], [(0, .1), (T, .1 + T)]), r), .01, .2))
+@of('circe')
+def hostess():
+    """her call: a low laugh, amused. And the last of her powers: a rod struck on the ground, a deep bell, and a rustling that runs away down the street, with small bells in it"""
+    L = [go(1.35, ((0, x, 0), (0, one(rolled(x, space(.5, 250, 4000, .02), 6)), -17)), .01, .3) for x in (one(fade(band(speed(T_.load('oga:voice-clip-packs-for-visual-novels-and-rpgs/laugh', .08, 1.1), .9), 130, 9000), .01, .25)), low_laugh('esc:1-72695-A', .92, 1.3, .52, .95), low_laugh('esc:1-73123-A', 1.4, 1.1, .55, .92))]
+    put('circe', 'circe_call', L, (-19, 5, 160, .015)); gong = one(fade(band(speed(T_.load('vs:gongHit_mf'), .62), 45, 2200), .003, 1.2)); q = np.random.default_rng(8); ru = [one(O('20-rustles-dry-leaves/rustle%02d' % n, r=.95, lo=500, hi=11000, d=.5, i=.02, o=.25)) for n in (2, 6, 9, 13, 16, 18)]; away = [(.35 + 2.1 * float(v) ** 1.1, dark(ru[int(q.integers(6))], ((0, 11000 * (1 - .8 * v)), (1, 9000 * (1 - .85 * v)))), -4 - 13 * float(v)) for v in np.linspace(0, 1, 19)]
+    put('circe', 'circe_spell', [go(2.75, [(0, K('impact/impactWood_heavy_001', r=.75, lo=70, hi=5000, d=.3, o=.15), 0), (0, boom(2, .75, 150, .7), -1), (0, low_crack(1, .8), -8), (.02, gong, -2), (.12, vs('BellTree_Stroke2_v1', .0, 2., .8, 1200, None, .05, .9), -17)] + away, .001, .7)], (-13, 6, 320, 0), True)
+FIRST['circe'] = 'cup_land'
+
+K_.TITLE = TITLE
+if __name__ == '__main__': K_.main()

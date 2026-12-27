@@ -16,11 +16,11 @@ def find(k):
     return old(k)
 T_.find = find
 FW, FA, CL = 'fantasy-weapons-and-apparel-sfx-library/', 'fantasy-accessory-sfx-library/', '202-more-sound-effects/'; RT, V1 = 'bg:Retail Therapy/', 'vq:VSCO 1 Percussion/'
-B = {}; KIT = {}; ORDER = []; LIFE = {}; KEEP = set(); ROUNDS = {}
+B = {}; KIT = {}; ORDER = []; LIFE = {}; KEEP = set(); ROUNDS = {}; WHO = {}; WIDE = set()
 def of(kit):
     def f(g): ORDER.append((kit, g)); return g
     return f
-def put(kit, name, takes, life, keep=False): B[name] = takes; KIT[name] = kit; LIFE[name] = life; keep and KEEP.add(name)     # life: LUFS at `near` meters, near, how far it carries, how much the pitch may wander. In one's own ears it is as loud as at `near`: what a creature shouts itself is therefore given for a greater distance (-15 at 14 m is -9 at 7 m)
+def put(kit, name, takes, life, keep=False, who=None, wide=False): B[name] = takes; KIT[name] = kit; LIFE[name] = life; keep and KEEP.add(name); who and WHO.update({name: who}); wide and WIDE.add(name)     # who: m1, w2 ... for each take. wide: in one's own ears these are two. life: LUFS at `near` meters, near, how far it carries, how much the pitch may wander. In one's own ears it is as loud as at `near`: what a creature shouts itself is therefore given for a greater distance (-15 at 14 m is -9 at 7 m)
 def voice(k, about, dn=8, lo=180, hi=None, a=0, d=None): x = band(quiet(T_.load(k, a, d), dn), lo, hi); return x, follow(x, about)
 def wob(m, seed, deep=.008, rate=5.5, rough=.006):
     """a melody that a living throat sings: a slow tremble and some unrest"""
@@ -206,16 +206,16 @@ def tape(kit):
     for k, f in ORDER:
         if k == kit: NOW[0] = f.__name__; f(); RAW.clear()
     for n, V in sorted(B.items(), key=lambda e: e[0] != FIRST[kit]):
-        L, W = level(V, n in KEEP); gn, near, far, wob_ = LIFE[n]; J[n] = dict(t=[], g=round(G(gn - L), 4), n=near, f=far, w=wob_)
+        L, W = level(V, n in KEEP); gn, near, far, wob_ = LIFE[n]; assert n not in WHO or len(WHO[n]) == len(W), n; J[n] = dict(t=[], g=round(G(gn - L), 4), n=near, f=far, w=wob_, **({'wide': 1} if n in WIDE else {}), **({'who': WHO[n]} if n in WHO else {}))
         for x in W: J[n]['t'].append([round(at, 4), round(len(x) / SR, 4), round(lufs(x), 1)]); T.append((at, x)); at += len(x) / SR + .07
     y = np.zeros(int((at + .15) * SR)); [y.__setitem__(slice(int(round(a * SR)), int(round(a * SR)) + len(x)), x) for a, x in T]; tot = size = T_.mp3(name, y, 0, 6); print('%s.mp3 %.1f s %d KB, %d sounds, %d takes' % (name, len(y) / SR, size // 1024, len(B), len(T)))
     for n, (k, f) in ROUNDS.items():
         if k != kit: continue
         NOW[0] = n; r = f(); x = r['x']; q = int(.3 * SR); z = T_.mp3('game_' + n, np.concatenate([x[-q:], x, x[:q]]), r['kb']); tot += z; L = lufs(x, True); D[n] = dict(f='game_' + n + '.mp3', lead=.3, loop=round(len(x) / SR, 6), hz=r['hz'], at=r['at'], g=round(G(r['lufs'] - L), 4), l=round(L, 1), n=r['near'], far=r['far'], fade=r['fade'], **({'lasts': r['lasts']} if 'lasts' in r else {})); print('game_%s.mp3 %.1f s %d KB, %.1f LUFS' % (n, len(x) / SR, z // 1024, L)); RAW.clear()
     z = T_.back(name); first = next(iter(J.values()))['t'][0][0]; h = z[:int((first + .25) * SR)]; mark = float(np.argmax(np.abs(h) > np.abs(h).max() * .2)) / SR; lag = int(np.argmax(signal.correlate(z[:SR], y[:SR], 'full'))) - SR + 1; assert abs(lag) < 3, lag
-    (OUT / (name + '.json')).write_text(json.dumps(dict(file=name + '.mp3', first=first, mark=round(mark, 5), s=J, beds=D, **({'also': ALSO[kit]} if kit in ALSO else {}), **({'away': AWAY[kit]} if kit in AWAY else {})), separators=(',', ':'))); C = {}
+    (OUT / (name + '.json')).write_text(json.dumps(dict(file=name + '.mp3', first=first, mark=round(mark, 5), s=J, beds=D, **({'also': ALSO[kit]} if kit in ALSO else {}), **({'away': AWAY[kit]} if kit in AWAY else {})), separators=(',', ':'))); g = OUT / 'game.json'; j = json.loads(g.read_text()); j['kits'] = G_.kits(); g.write_text(json.dumps(j, separators=(',', ':'))); C = {}     # the page asks for the tapes that are listed there
     for k, ((t, by, url, lic), names) in USE.items(): C.setdefault((by, url, lic), []).append((t, names))
-    lines = ['%s %s (%s) ----------' % (G_.PART, TITLE[kit], ', '.join([name + '.mp3'] + [d['f'] for d in D.values()])), '%d recordings by %d makers. After each: where it is heard. Cut by _cryptids/audio/kits.py.' % (len(USE), len({c[0] for c in C})), '']
+    lines = ['%s %s (%s) ----------' % (G_.PART, TITLE[kit], ', '.join([name + '.mp3'] + [d['f'] for d in D.values()])), '%d recordings by %d makers. After each: where it is heard. Cut by _cryptids/audio/%s.' % (len(USE), len({c[0] for c in C}), pathlib.Path(sys.argv[0]).name), '']
     for (by, url, lic), v in sorted(C.items(), key=lambda c: (c[0][0].lower(), c[0][1])): lines += [f'{by} | {lic} | {url}'] + [f'    {t}   ({", ".join(sorted(m.strip("_") for m in n))})' for t, n in sorted(v, key=lambda e: e[0])]
     G_.credits(kit, TITLE[kit], '\n'.join(lines) + '\n'); print('   together', tot // 1024, 'KB'); return tot
 def main():

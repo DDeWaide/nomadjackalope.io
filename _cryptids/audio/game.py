@@ -319,6 +319,7 @@ KEEP = {'power_down', 'stare_hit'}               # these begin softly or must ke
 TRY = WORK / 'game_tools' / 'try'
 def wav(name, x): TRY.mkdir(parents=True, exist_ok=True); subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', str(TRY / (name + '.wav'))], input=x.astype(np.float32).tobytes(), check=True)
 PART = '----------'
+def kits(): """the creatures that have a tape of their own"""; return sorted(f.stem[5:] for f in OUT.glob('game_*.json'))
 def credits(kit, title, text):
     """the credits have a part for Mothman (kit None) and one for each other creature (kits.py): who writes one leaves the others as they are"""
     f = OUT / 'game_credits.txt'; P = re.split(r'(?m)^(?=%s )' % PART, f.read_text()) if f.exists() else ['']; rest = {p.split(' (')[0][len(PART) + 1:]: p for p in P[1:]}; own = P[0]
@@ -344,7 +345,7 @@ def main():
     for n, r in rounds().items():
         x = r['x']; q = int(.3 * SR); s = T_.mp3('game_' + n, np.concatenate([x[-q:], x, x[:q]]), r['kb']); tot += s; L = lufs(x, True); D[n] = dict(f='game_' + n + '.mp3', lead=.3, loop=round(len(x) / SR, 6), hz=r['hz'], at=r['at'], g=round(G(r['lufs'] - L), 4), l=round(L, 1), n=r['near'], far=r['far'], **({'fade': r['fade']} if 'fade' in r else {})); print('game_%s.mp3 %.1f s %d KB, %.1f LUFS' % (n, len(x) / SR, s // 1024, L))
     z = T_.back('game'); first = next(iter(J.values()))['t'][0][0]; h = z[:int((first + .25) * SR)]; mark = float(np.argmax(np.abs(h) > np.abs(h).max() * .2)) / SR; lag = int(np.argmax(signal.correlate(z[:SR], y[:SR], 'full'))) - SR + 1; assert abs(lag) < 3, lag
-    (OUT / 'game.json').write_text(json.dumps(dict(file='game.mp3', first=first, mark=round(mark, 5), s=J, beds=D, kits=['bray', 'medusa', 'minotaur'], head={'knock': 'knock_room'}), separators=(',', ':'))); print('together', tot // 1024, 'KB'); C = {}
+    (OUT / 'game.json').write_text(json.dumps(dict(file='game.mp3', first=first, mark=round(mark, 5), s=J, beds=D, kits=kits(), head={'knock': 'knock_room'}), separators=(',', ':'))); print('together', tot // 1024, 'KB'); C = {}
     for k, ((t, by, url, lic), names) in USE.items(): C.setdefault((by, url, lic), []).append((t, names))
     lines = ['Recordings used in the sounds of the game: Mothman and what he does to the street, then the other creatures. Every one was given to the public domain by its maker. Nothing is synthesized.', 'They were cut, filtered, tuned up or down, turned round and laid over each other by _cryptids/audio/game.py.', '%d recordings by %d makers. After each: where it is heard.' % (len(USE), len({c[0] for c in C})), '']
     for (by, url, lic), v in sorted(C.items(), key=lambda c: (c[0][0].lower(), c[0][1])): lines += [f'{by} | {lic} | {url}'] + [f'    {t}   ({", ".join(sorted(n))})' for t, n in sorted(v, key=lambda e: e[0])]
