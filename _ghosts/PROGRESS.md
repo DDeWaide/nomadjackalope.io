@@ -1,5 +1,55 @@
 # Progress
 
+## December 26, 2026, evening: the third build, which finds its place again
+
+After the second time on the real headset: "this is cool", five lamps lit, but twice "it lost the whole room scale, then asked me to redraw, and it was no bueno after that". The wish: "keep it free of the
+boundaries or whatever". And the tall one stays in both "Spooky" and "Brave" (the start page had promised that he only comes in "Brave"; it tells the truth now).
+
+### What happens there
+
+A headset breaks in for two reasons, and a page can forbid neither. In the dark, or before a big moving picture, it loses track of where it is. And it has a leash of its own: developers report a message
+"You've moved too far", about 20 metres from where it was last centred, even in apps that run without a boundary. Either way it may ask for a new boundary, and afterwards it counts from another point
+and the anchors are gone. The second build went on with the old numbers. A picture from the headset showed it: the lantern's map lay on the far side of the wall it was held up to.
+
+### What is new (`18_lost.js`)
+
+- It notices: no place, a place that stands still, a jump of the ground under the feet, the headset's own menu or question, a long standstill, or a map that quietly stops to fit.
+- While it is in doubt the hunt waits, the rooms get light, and nothing is drawn on the map. In the second build the map was smeared over in those seconds.
+- It keeps a copy of the map from a few seconds ago, and compares: is everything where it was? Do the anchors still hold? If not, it asks for a slow look all round and lays what it sees over the old map,
+  turned and shifted in every possible way, until the two fit. Then the hunt goes on where it stopped, every ghost and every lamp in its place.
+- Only where nothing fits it draws a new map and begins the same hunt once more. The lamps that burn are kept.
+- Where there are no anchors at all (they are likely to go when somebody switches the headset's room features off), the walls hold the world in place. Where anchors and walls disagree for more than a
+  second and a half, the walls are right.
+- Four new lines for the flame: it says when it cannot see, asks for a real lamp, and says when it is back.
+- The start page says it in plain sight: real lamps on, television and projector off.
+- "My sessions" lists every such moment: when, what gave it away, how it was solved and how long it took.
+
+### Checked, and how
+
+All of this in an emulated Quest 3 in a furnished room that nobody had scanned, not in a real headset. "Off" is how far a place in the real room lies from where the game believes it to be afterwards.
+
+| What happened to the headset | What the game did | Off |
+| --- | --- | --- |
+| Its own menu, for 2 seconds | the hunt went on after 2 seconds | 0 |
+| No sight for 2.4 seconds, the same count afterwards | went on after 4 seconds | 0 |
+| No sight, then counted from a point 2.2 m away, turned by 140 degrees, the floor 42 cm higher, all anchors gone | "Look slowly all around", found by the map after 7 seconds | 1.3 cm, 0.1 degrees |
+| Turned by 75 degrees, the anchors still held | nothing to notice | 0 |
+| A new count without any sign, all anchors gone | noticed at once, found by the map after 5 seconds | 4.8 cm, 0.9 degrees (with inexact distances) |
+| A slip of 22 cm and 2.5 degrees, all anchors gone | the map did not fit any more, found after 5 seconds | 0.7 cm, 0.1 degrees |
+| No anchors at all, and it wandered by 43 cm and 6 degrees in 25 seconds | the walls held the world | 4.3 cm, 1 degree |
+| Somebody walked about in front of the player | nothing, as it should be | 0 |
+| A room that it had never seen | after 9 seconds a new map and the same hunt again, the lit lamps kept | |
+
+- Once more with distances that were wrong by about two and a half hundredths, a rough stand-in for a real camera: 3.7 cm for the turned count, 5.7 cm for the slip, 11.5 cm with no anchors at all. Everything was
+  found again, and nothing was noticed that was not there.
+- A whole evening with six losses, each time with another origin (up to 10 metres and 180 degrees away), all anchors gone and bearings that wandered in between: found again every time after 4 to 8 seconds,
+  0.6 to 2.7 cm off. The hunt went on where it had stopped, with moths, knocks, a rolling ball, things in the air, a music box in the hand and an open door. All seven lamps, no errors.
+- A whole evening on a screen, Spooky: 493 seconds, no errors, no missing sounds.
+
+### Still not known
+
+What the headset really said, how often it happens, and whether real walls are as easy to recognize as the simulated ones.
+
 ## December 26, 2026, afternoon: the second build, after the first time on a real headset
 
 What was said about the first one: "super clunky", and "I don't think it does roomscale very well". Asked for more: ghosts and lamps in the wrong spots, the boundary popped up, things slid or drifted
