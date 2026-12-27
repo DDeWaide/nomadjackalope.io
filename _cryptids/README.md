@@ -66,4 +66,4 @@ python3 _cryptids/test/town.py OUT.jpg                                        # 
 
 - Zip codes: [us-zips](https://www.npmjs.com/package/us-zips) (MIT) and [zipcodes](https://www.npmjs.com/package/zipcodes) (BSD), both from U.S. census and postal lists.
 - Photo from above: USGS National Map (NAIP), public domain. Houses on the table: OpenStreetMap contributors (ODbL), asked from the Overpass service when a zip code is typed.
-- Fonts: Rye and Cinzel (SIL Open Font License), Special Elite (Apache 2.0).
+- Fonts: Rye and Cinzel (SIL Open Font License), Special Elite (Apache 2.0). In the made-up local paper: UnifrakturCook (`mast.woff2`), Playfair Display (`headline.woff2`) and Old Standard TT (`news.woff2`, `news_i.woff2`), all SIL Open Font License, as Fontsource packs them.

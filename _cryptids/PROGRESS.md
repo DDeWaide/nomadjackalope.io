@@ -4,11 +4,12 @@
 
 What stands now. How it all fits together is in `world/PLAY.md`.
 
-- **He is the creature** (`world/src/74_input.js`, `75_move.js`, `76_*.js`, `63_beast.js`): seen from inside with his own arms and wings, or from behind (B in the headset, V on a PC). All 24 bodies of the museum walk the street. Powers of their own have two so far. Mothman takes off, glides, dives through walls, holds people with his red stare and puts out every lamp. The Beast of Bray Road runs on four paws, climbs walls, pounces along an arc of dots, howls, and hunts at twice the pace. Whoever is seen by a neighbor who gets away grows, up to a giant.
-- **Houses** (`64_wreck_house.js`): a blow cuts a hole where it lands, through siding, sheathing, wool and studs, into rooms that are made at that moment, with furniture and, in some, somebody who hides. Roofs give way. Shops, halls and schools do not break yet.
+- **He is the creature** (`world/src/74_input.js`, `75_move.js`, `76_*.js`, `63_beast.js`): seen from inside with his own arms and wings, or from behind (B in the headset, V on a PC). All 24 bodies of the museum walk the street. Powers of their own have four so far (`76_kit_*.js`; how to make one: `world/KITS.md`). Mothman takes off, glides, dives through walls, holds people with his red stare and puts out every lamp. The Beast of Bray Road runs on four paws, climbs walls, pounces along an arc of dots, howls, and hunts at twice the pace. Medusa turns whoever looks at her to stone, sends her snakes out, and lets a gray front run over the street that turns lawns, trees and houses to stone. The Minotaur charges through walls, tosses cars, and raises a labyrinth out of the road. Whoever is seen by a neighbor who gets away grows, up to a giant.
+- **Houses** (`64_wreck_house.js`): a blow cuts a hole where it lands, through siding, sheathing, wool and studs, into rooms that are made at that moment, with furniture and, in some, somebody who hides. Roofs give way. Shops, halls and schools break too, with their own rooms.
 - **Cars, poles, wires, lamps, signs, fences, yards** (`65_wreck_things.js`), **trees** (`66_wreck_trees.js`), dust, splinters, glass, sparks, fire and a little blood (`62_bits.js`).
 - **Neighbors** (`67_fear.js`): they stare, film, run, freeze, hide indoors, are caught, carried and thrown, and can turn to stone. Made-up adults only; dogs always get away.
-- **Two on one street** (`78_rival.js`, the same small server as the museum): four letters, the same holes, wrecks and neighbors for both. Claws, dives, stares and the blackout meet the other one; three wins end a match.
+- **Two on one street** (`78_rival.js`, the same small server as the museum): four letters, the same holes, wrecks and neighbors for both. Claws, dives, stares, the blackout and whatever is thrown meet the other one; three wins end a match.
+- **The local paper** (`79_paper.js`): whoever comes back finds the front page of "The Muskego Porch Light" (or of any other town, by the same rule), with what broke, who got away, and a picture that a neighbor's phone took while one played. It can be kept as a picture.
 - **Any zip code on the street's own front page**: five digits, the scout looks for the best photographed blocks, and the page builds them. Both players go along.
 
 ### It stopped dead in the headset, and why
@@ -19,6 +20,16 @@ The first report from a real headset came at 7:48 (Quest 3): cars smashed into a
 2. A wreck that struck a garage wall also struck its own doors, and those struck it again: up to 112 blows in one step, and in Chrome on a PC it went on for ever.
 
 Now every search has an end, a car is made finer only up to a limit, and blows that nobody struck count at most a few times a step. An error in one step no longer ends the pictures. Once a second the page writes down what goes on, in the browser only; if a visit stops on its own, the front page says so the next time.
+
+### It stuttered, and why
+
+Measured on the live page in Chrome on a PC, one step or one picture at a time:
+
+1. The grass was sorted into its slices anew after every blow: up to 157 ms. Now 1 step of 96 crashes takes longer than 30 ms (before, 94), and the page needs half the memory.
+2. A chip needs up to a second and a half to get ready for a kind of surface it has never drawn, also when its program was read long before. So everything that can only appear later is drawn once while the street is being built (`WD.stands` in `90_page.js`): a stand-in that shares its numbers and its material and shows one triangle. A stand-in must have numbers of the very same kinds as the real thing, or the chip gets ready for the wrong one. In the headset the same happens again, a sixteenth of it with each of the first pictures.
+3. All programs are read side by side, and from the moment a part of the street stands: a first visit after an update takes 38 seconds on that PC and no longer 55. Later visits find them in the browser.
+
+After that, on a first visit, 1,254 pictures while the Minotaur smashed the street: none took longer than 12 ms, no step longer than 20.
 
 ### Checked, without a headset
 
