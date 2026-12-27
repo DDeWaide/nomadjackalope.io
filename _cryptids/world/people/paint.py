@@ -291,7 +291,7 @@ def skin_paint(S, p, X, N, uv, ao, ratio, deep):
             ed = over(S.hairedge, p.fnow_all, *p.at_now)[:, 0] + .0035 * noise(X, 95., 2); den = smooth(-.0125, .0075, ed); k = np.maximum(smooth(nz * .92, nz * .92 + .16, den ** 1.35 * 1.10) * (.45 + .50 * smooth(-.008, .006, ed)), smooth(nz * .62, nz * .62 + .34, k) * .94 * smooth(.0, .008, ed))[:, None]
         else: k = (smooth(nz * .62, nz * .62 + .34, k) * .94)[:, None]
         p.rootk = k[:, 0] if c['hair'].get('crop') else None
-        col = col * (1 - k) + (tint(c, .26 + .56 * lt_ + .16 * ('shell' in c['hair']) + .42 * (nz - .5)) * (.92 - .08 * lt_ - .10 * ('shell' in c['hair'])) + col * (.08 + .24 * lt_)) * k if not c['hair'].get('crop') else col * (1 - k) + tint(c, .24 + .30 * (nz - .5)) * .74 * k   # dark enough that no light glances off it as off bare skin
+        col = col * (1 - k) + (tint(c, .26 + .56 * lt_ + .16 * ('shell' in c['hair']) + .42 * (nz - .5)) * (.92 - .08 * lt_ - .10 * ('shell' in c['hair'])) + col * (.08 + .24 * lt_)) * k if not c['hair'].get('crop') else col * (1 - k) + tint(c, .82 + .50 * (nz - .5)) * 1.06 * k   # nearly as light as the cropped hair above it, or it would stand before it as a black band
     G = lambda o, r: np.exp(-(((X - o) / r) ** 2).sum(1)); red = np.zeros(len(X), np.float32)
     for s in (1, -1): red += .75 * G([s * .040, mo[1] + .030, tip[2] - .045], [.017, .014, .03]) * head; red += .55 * smooth(.066, .074, np.abs(X[:, 0])) * head * smooth(.05, .02, np.abs(q[:, 1] + .015)) * smooth(.0, -.05, q[:, 2])
     red += .8 * G(tip - [0, 0, .004], [.015, .012, .02]); J = S.J; 
@@ -443,7 +443,7 @@ def run(only=None):
             i, t, b = cover(p, p.f); X = over(p.x, p.f, t, b); uv = over(p.uv, p.f, t, b); ao = over(p.ao, p.f, t, b)[:, 0]; N = unit(over(p.n, p.f, t, b)); A = np.ones(len(X), np.float32)
             ppu = float(np.sqrt(sum(r[2] * r[3] for r in p.rects) / max(sum((p.box[r[4]][2] - p.box[r[4]][0]) * (p.box[r[4]][3] - p.box[r[4]][1]) for r in p.rects), 1e-9))); smp = lambda f: raster.pick(soft(f, pic(f).shape[1] / ppu), uv[:, 0].astype(np.float64) % 1.0000001, uv[:, 1].astype(np.float64) % 1.0000001)
             if p.cls == 0: p.fnow = p.f[t]; p.fnow_all, p.at_now = p.f, (t, b); C = skin_paint(S, p, X, N, uv, ao, 2048 / (p.k * 2048 * p.lo), over(p.deep if hasattr(p, 'deep') else np.zeros(len(p.x)), p.f, t, b)[:, 0])
-            if p.cls == 0 and getattr(p, 'rootk', None) is not None: ao = ao * (1 - .68 * p.rootk)   # hair roots do not shine as skin does
+            if p.cls == 0 and getattr(p, 'rootk', None) is not None: ao = ao * (1 - .42 * p.rootk)   # hair roots do not shine as skin does
             if p.cls == 0:   # the skin photographs are too red for daylight: less color, and dark skin a little lighter, so that it keeps its form in the shade
                 g_ = lum(C)[:, None]; dk = float(smooth(.16, .05, float(np.median(g_)))); C = (g_ + (C - g_) * (.93 - .16 * dk)) * (.885 + .555 * dk)
             elif p.name == 'prop':
