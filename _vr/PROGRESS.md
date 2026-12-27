@@ -250,11 +250,40 @@ He opened the page in the Quest 3's own browser and played both games there, wit
 
 - `test/nan.js` is new: it paints every point magenta whose sum has no answer, and names the shader. Both games in every view, the doors, the storm and the ending on tier `mid`: none left (about 250 pictures). **Run it after every new shader.** A software chip and a PC's card both hide such faults.
 - Checked: whole visits as a Quest (133 checks in the village with the ending, 101 in the wood) and as a PC (139 in the village), all right. The village packs in 15 seconds with a processor slowed down five times, and the longest time without an answer is a quarter of a second.
-- Not known: how many pictures a second the headset makes. He was asked for the line that the front page keeps after recording a minute.
+- Not known then: how many pictures a second the headset makes. The next day he read it off (below).
+
+### The first numbers from a headset alone (Dec 26, about 7:30)
+
+"High 40's in first person and god mode in the forest… mid 60's in the sleigh", processor 5.7 ms a frame, graphics chip "not told" (the Quest's browser has no clock for it). And: "I see the woodsman's hands and he's holding the ax but then I can also see the batons or whatever else he's holding you should remove those in first person in God mode I see them but they're humongous so shortened the batons in God mode too." He also saw Meta's hands and ours at once while the headset's own menu was open.
+
+**Why the forest was slow.** A picture has 13.9 ms at 72 a second. The page needed 5.7, so it was the chip, and what it did too much of was painting: far firs were painted 14 times over, and every stone, sleeve and leaf went through the whole of the mushroom trip, the snow, the lamps of the winter night and the chest's walls while none of it showed. `test/bill.py` counts it (points painted times steps):
+
+| Steps for each point of the picture | Before | Now |
+| --- | --- | --- |
+| Forest, first person | 5,030 | 1,550 |
+| Forest, god mode | 3,720 | 1,350 |
+| Winter forest at the height of the trip, first person | 5,210 | 2,490 |
+| Sleigh, first person | 2,210 | 1,680 |
+| Sleigh, god mode | 1,810 | 1,470 |
+
+He measured the left column; what the right one gives in pictures a second is not known yet.
+
+- `46_thin.js`, `fp/zz_spare.js`: the lean painting, for tiers mid and low only. Parts that have nothing to say are skipped, the ground needs 10 lookups instead of 31, far trees go without bumps, and the three rows of painted firs on the sky are baked into a strip. `?spare=0` gives the old painting. `test/spare.py` puts both side by side.
+- `12_front.js`: needles and leaves go through once without colour and then once with colour and without writing depth. A chip of this kind cannot reject hidden points early for a shader that throws points away and writes depth, so before this every needle behind another was painted in full.
+- The picture starts 8 in 100 larger than the browser's own size (20 before) and grows after a calm evening. What the headset had remembered about its pace is forgotten once (`vr:pace`, v 6).
+- A PC paints what it painted: six moments of the Santa game are the same to the last pixel, three of Krampusnacht the same but for the flicker of the fire and the dots where near things fade out.
+
+**Hands.** In first person nothing but his own hands and the axe: no wand, no stick, no thread of light from a baton, and the firewood no longer lies across his left arm (the plate counts it, and the logs fly past him on the side they come from). On a headset alone the giant holds a thin twig of 21 cm (the hazel stick was 76 cm long), also at the doors, over the chest and in menus, where a thick wand hung in the air. On a PC, with gloves round it, the stick is 31 cm. While the headset's own menu is open our hands are gone and do nothing.
+
+**One photograph is enough now.** On a headset alone the panel lists the last four scenes of the visit with their pictures a second, and after the visit the front page shows up to eight, if the panel was open once.
+
+- Checked: four whole visits (481 checks, headset and PC), the five test players, `stands.py`, and `nan.js` in every season and view of both games: no fault, no point without an answer. Not seen in a headset.
+- **Krampus's village, the same day:** 4,200 steps in first person became 3,260, and 3,770 in god mode 2,820. The needles of the great tree and the garlands go through twice (`kn/zz_light.js`, `VR.frontFirst`), and what stands behind them is not painted any more. On top of that, and not in these figures, because the count takes both sides of such a branch: no look for tracks where nobody trod and for blood where nobody bled, no torch beyond its reach, no glint finer than its point, no stars, moon and clouds behind a mountain (`VK_LEAN` in `30_kn.js`, rule `torches` in `46_thin.js`). How the village runs on the headset he has not said yet.
+- Corrected before anybody complained: from above the lean ground read its height out of the colours of leaves and moss with averages far too low, and half-fallen snow covered nearly everything. The numbers are fitted to the true heights now (`fp/zz_spare.js`), and the bare patches lie where they lay.
 
 ## Open
 
-- **How smoothly the games run on a headset alone.** They do run: he played both on a Quest 3 on Dec 25. The counts are inside the plan (at most 250 draws and 690,000 triangles for both eyes with shadows), the pictures a second are not known. See `STORE.md`.
+- **How smoothly the games run on a headset alone.** Measured by him on Dec 26 before the lean painting: high 40s in the forest, mid 60s in the sleigh, of 72. The store wants at least 60 all the time. What the new build reaches, and how the village runs, only he can read off.
 - What only he can say: how the chain, the blows and the storm between the views feel, how dark the village is, comfort, how loud everything is. First person with everything that came in the night has not been played in a headset.
 - Whether the headset's browser changes the picture's size live (`requestViewportScale`). The emulator does not. If it does not either, the next visit starts smaller.
 - Quest 2 is over its own budget of 400,000 triangles; the lowest tier helps with sharpness and shadows only.

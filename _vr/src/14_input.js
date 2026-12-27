@@ -33,7 +33,7 @@ const edge = (h, k, v) => { const w = h.was[k]; h.was[k] = v; return v && !w; };
 VR.input = (dt, xf) => {
   inp.mx = inp.mz = 0; inp.act = inp.act2 = inp.pick = inp.pause = 0; inp.actHeld = inp.act2Held = 0; inp.ray = null; let trig = 0, ray = null, grips = 0, rs = [0, 0], ls = [0, 0];
   if (xf) {
-    const ses = VR.xr, ref = VR.renderer.xr.getReferenceSpace(), list = ses ? [...ses.inputSources].filter(s => s.targetRayMode === 'tracked-pointer') : []; hands.forEach(h => { h.on = false; });
+    /* while the headset's own menu lies over the game it shows its own hands, and a press is meant for it: ours are gone and do nothing */ const ses = VR.xr, ref = VR.renderer.xr.getReferenceSpace(), list = ses && (!ses.visibilityState || ses.visibilityState === 'visible') ? [...ses.inputSources].filter(s => s.targetRayMode === 'tracked-pointer') : []; hands.forEach(h => { h.on = false; });
     list.forEach((s, i) => {
       const h = hands[s.handedness === 'left' ? 0 : s.handedness === 'right' ? 1 : i % 2], pose = xf.getPose(s.targetRaySpace, ref); h.src = s; h.side = s.handedness; if (!pose) return; h.on = true;
       h.m.fromArray(pose.transform.matrix).premultiply(xrToRig); h.p.setFromMatrixPosition(h.m); h.d.set(0, 0, -1).transformDirection(h.m); h.g.matrix.copy(h.m); h.g.matrixWorldNeedsUpdate = true;
@@ -43,7 +43,7 @@ VR.input = (dt, xf) => {
       if (edge(h, 'a', b(4))) inp.act = 1; if (b(4)) inp.actHeld = 1; if (edge(h, 'b', b(5))) inp.pause = 1; if (edge(h, 's', b(3))) VR.on && VR.on('stick', me);
     });
     /* a controller that was lost and is found again points again */ if (hands[aimWant].on) aimHand = aimWant; else if (!hands[aimHand].on) aimHand = hands[1].on ? 1 : 0; const h = hands[aimHand]; if (h.on) ray = { o: h.p, d: h.d };
-    hand3.forEach(q => { if (q.on && q.seen !== VR.frameN) VR.hold3(q, false, dt, 0, 0); }); hands.forEach(q => { q.g.visible = q.on && (!VR.im || VR.persp === 'god' || ui.menuOn); }); const pick = VR.im && hands[0].on ? ls : Math.hypot(...ls) > Math.hypot(...rs) ? ls : rs, l = Math.hypot(...pick), dz = .16; inp.both = grips > 1 && !VR.im; inp.ls = ls; inp.rs = rs;
+    hand3.forEach(q => { if (q.on && q.seen !== VR.frameN) VR.hold3(q, false, dt, 0, 0); }); /* first person has the hero's own hands, in a menu too: no stick, no pointer, only the thread of light */ hands.forEach(q => { q.g.visible = q.on && VR.persp !== 'first'; }); const pick = VR.im && hands[0].on ? ls : Math.hypot(...ls) > Math.hypot(...rs) ? ls : rs, l = Math.hypot(...pick), dz = .16; inp.both = grips > 1 && !VR.im; inp.ls = ls; inp.rs = rs;
     if (!inp.both && l > dz) { const k = Math.min(1, (l - dz) / (1 - dz)) / l; inp.mx = pick[0] * k; inp.mz = pick[1] * k; }
   } else {
     const k = flatIn.keys, x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), z = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0), l = Math.hypot(x, z) || 1; inp.mx = x / l; inp.mz = z / l; if (k.ShiftLeft || k.ShiftRight) inp.act2Held = 1;

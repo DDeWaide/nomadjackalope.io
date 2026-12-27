@@ -46,8 +46,8 @@
   /* the hazel stick once more, on the same curve and to the same tip, but fine enough for eyes a forearm away: bark with pale dots and two knots,
      and a grip of dark cord wound round it */
   const hazel = m => {
-    const zs = [], S = 14, P = [], C = [], I = [], c = new T.Color(), c2 = new T.Color(), L = STICK.long; for (let z = .124; z > -L; z -= z > -.002 ? .00125 : z > -.2 ? .008 : .013) zs.push(z); zs.push(-L);
-    zs.forEach((z, i) => { const t = (.125 - z) / (L + .125), cord = z > .016 && z < .116, w = 6.2832 * z / .0050; for (let j = 0; j < S; j++) { const a = j / S * 6.2832, k1 = Math.exp(-Math.pow((t - .42) * 52, 2)), k2 = Math.exp(-Math.pow((t - .71) * 60, 2)), wind = cord ? .5 + .5 * Math.cos(w + a) : 0, r = cord ? .0099 + .0009 * Math.sqrt(wind) : (.0086 - .0048 * t) * (1 + .05 * Math.sin(a * 3 + z * 41) + .03 * Math.sin(a * 5 - z * 90)) + k1 * (.0021 + .0014 * Math.cos(a - 1)) + k2 * (.0015 + .0012 * Math.cos(a + 2));
+    const zs = [], S = 14, P = [], C = [], I = [], c = new T.Color(), c2 = new T.Color(), L = STICK.long; for (let z = .124; z > -L; z -= z > -.002 ? .00125 : .005) zs.push(z); zs.push(-L);
+    zs.forEach((z, i) => { const t = (.125 - z) / .765, cord = z > .016 && z < .116, w = 6.2832 * z / .0050; for (let j = 0; j < S; j++) { const a = j / S * 6.2832, k1 = STICK.knot[0](z), k2 = STICK.knot[1](z), wind = cord ? .5 + .5 * Math.cos(w + a) : 0, r = cord ? .0099 + .0009 * Math.sqrt(wind) : STICK.r(z) * (1 + .05 * Math.sin(a * 3 + z * 41) + .03 * Math.sin(a * 5 - z * 90)) + k1 * (.0021 + .0014 * Math.cos(a - 1)) + k2 * (.0015 + .0012 * Math.cos(a + 2));
       P.push(STICK.x(z) - STICK.x(0) + Math.cos(a) * r, STICK.y(z) - STICK.y(0) + Math.sin(a) * r, z); if (cord) c.set(0x5c3018).lerp(c2.set(0x1c0d06), 1 - wind); else { c.set(0x6a4c33).lerp(c2.set(0x94734e), .5 + .5 * Math.sin(a * 2 + z * 60 + Math.sin(z * 23) * 2)); if (h01(i, j) > .92) c.lerp(c2.set(0xc2a77e), .75); c.multiplyScalar(1 - .5 * Math.max(k1, k2) * (.5 + .5 * Math.cos(t * 900))); } c.convertLinearToSRGB(); C.push(c.r, c.g, c.b); } });
     for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < S; j++) { const a = i * S + j, b = i * S + (j + 1) % S; I.push(a, a + S, b, b, a + S, b + S); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
   };
@@ -118,7 +118,7 @@
       const t = VR.now, br = Math.sin(t * 1.55 + H.i * .8);
       for (let n = 0; n < N; n++) { let v = P.at[n] + (P.trig[n] || 0) * H.pull + (P.grip[n] || 0) * H.shut + (P.idle[n] || 0) * H.idle * (1 - H.pull) + (P.loose[n] || 0) * H.loose; if (n < 21) v += (Math.sin(t * NOISE[n] + n * 2.1 + H.i * 1.3) * .55 + Math.sin(t * NOISE[n] * 2.3 + n) * .25 + br * .30) * (k === 'free' ? 1.5 : 1); W[n] = v; C[n] += (v - C[n]) * E; }
       gripOf(_g, C[21], C[22], C[23]).premultiply(fit(H, h, q, k === 'stick' || k === 'rod', dt)); { const e = _g.elements; if (H.side < 0) for (let n = 0; n < 16; n += 4) e[n] = -e[n]; } H.m.matrix.compose(q.rp, q.rq, ONE).multiply(_g); H.m.matrixWorldNeedsUpdate = true; H.inv.copy(H.m.matrix).invert();
-      const o = bones(H); if (k === 'stick') rodIn(H, o, h.g.matrix, .125, -.24, .0098); else if (k === 'rod') rodIn(H, o, h.g.matrix, .046, -.20, .0078); else rodIn(H, o, null, 0, 0, 0);
+      const o = bones(H); if (k === 'stick') rodIn(H, o, h.g.matrix, .125, -STICK.long, .0098); else if (k === 'rod') rodIn(H, o, h.g.matrix, .046, -.20, .0078); else rodIn(H, o, null, 0, 0, 0);
       wrist(H, dt); lit(H, god); H.fresh = false;
     }
   };
