@@ -33,7 +33,7 @@ Everything the store shows is drawn by the game itself, without a graphics chip,
 
 ```
 npm pack @fontsource/dm-serif-display                                      # the title's letters; unpack it
-python3 _badlands/store/film.py look OUT/shots 2560x1440 storm 6.45        # a screenshot: a scene of the trailer at a second. scenes.js has them all. The five: peak 2.9, bison 6.3, storm 6.45, lights 3.6, north 6.2. A sixth to choose from: sea .7
+python3 _badlands/store/film.py look OUT/shots 2560x1440 storm 6.45        # a screenshot: a scene of the trailer at a second. scenes.js has them all. The five: peak 2.9, bison 6.3, storm 6.45, lights 3.6, north 6.2. A sixth to choose from: sea .7. Save them as RGB, the page gives them an empty alpha
 python3 _badlands/store/covers.py OUT/covers FONT.woff2 1 OUT/shots/storm_0.png 1190     # hero, four covers, logo, and the trailer's cover from that picture
 python3 _badlands/store/film.py first OUT/first 960x540 storm,peak         # always before filming: five pictures of each scene, as the film will have them
 python3 _badlands/store/film.py film OUT/film 1920x1080 storm,lights,north,dogs,sea   # and dawn,bison,peak,calf beside it: 25 minutes on two cores

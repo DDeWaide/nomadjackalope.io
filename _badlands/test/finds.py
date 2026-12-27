@@ -2,7 +2,7 @@
 1. Every kind is out there, nothing floats or is buried, and every place of the list is there.
 2. The tenth place, the floor of the old sea: whoever arrives has the sea lizard before him, with nothing in between. (Its first two beds, flat ground and a gentle slope, showed it edge-on to
    eyes that are a foot above the ground.) Looking at it writes it into the field book, and one can hop onto its bank.
-3. The rattlesnake that crawls: it finds a way across at several places, is drawn, rattles from where it is when one comes near, stops, and is gone afterwards.
+3. The rattlesnake that crawls: it finds a way across at several places, is drawn, rattles from where it is when one comes near, stops, and is gone afterwards. (For a picture or two after the sound has arrived it may still come from where it was asked for.)
 Exits non-zero if one of them is wrong."""
 import json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); from look import serve
@@ -24,6 +24,6 @@ def main():
         pg.goto(f'http://127.0.0.1:{s.server_address[1]}/badlands/?hold=1&shots=1&fresh=1&fix=1&{q}'); pg.wait_for_function('window.BL && (BL.ready || BL.dead)'); dead = pg.evaluate('BL.dead || ""'); assert not dead, dead
         r = pg.evaluate(LIE); say(not r['none'] and not r['bad'], sum(r['n'].values()), 'finds, every kind is out there and lies on its ground', json.dumps(r['n']), r['none'], r['bad']); say(len(r['places']) == 10, len(r['places']), 'places'); say(r['low'] < 813, f"what is from the sea lies low: {r['low']:.0f} m at most")
         r = pg.evaluate(SEA); say(all(v['free'] and v['lean'] > 14 and abs(v['aside']) < 48 for v in r['see']), 'the sea lizard lies open before the eyes (degrees its bed is turned toward them, degrees aside, metres away):', [(v['lean'], v['aside'], v['away'], v['free']) for v in r['see']]); say(r['got'], 'looking at it writes it into the book'); say(r['up'] > 1.1, f"and one can hop onto its bank: eyes {r['up']} m over the ground")
-        r = pg.evaluate(SNAKE); o = [v for v in r['out'] if not v.get('none')]; say(len(o) > 3 and all(not v['on'] and not v['shown'] and not v['wrong'] for v in o), f"the crawling snake found a way at {len(o)} of {len(r['out'])} places and went on its way"); say(any(v['rattled'] > 1 for v in o) and any(v['heard'] > .5 for v in o), 'it rattled when it came near, and was heard where it was:', json.dumps(o), r['sound']); say(not r['faults'] and not r['gl'], 'no faults', r['faults'], r['gl']); b.close()
+        r = pg.evaluate(SNAKE); o = [v for v in r['out'] if not v.get('none')]; say(len(o) > 3 and all(not v['on'] and not v['shown'] and v['wrong'] < 3 for v in o), f"the crawling snake found a way at {len(o)} of {len(r['out'])} places and went on its way"); say(any(v['rattled'] > 1 for v in o) and any(v['heard'] > .5 for v in o), 'it rattled when it came near, and was heard where it was:', json.dumps(o), r['sound']); say(not r['faults'] and not r['gl'], 'no faults', r['faults'], r['gl']); b.close()
     s.shutdown(); sys.exit(1 if fail else 0)
 if __name__ == '__main__': main()
