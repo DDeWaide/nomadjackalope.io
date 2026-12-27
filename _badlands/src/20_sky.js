@@ -89,7 +89,7 @@ void main(){ float az = (vUv.x - .5) * 6.2831853, el = radians(max(-4.9, vUv.y *
   skyU = Object.assign({}, U, { tMilk: { value: sky.milk }, uDiscs: { value: new THREE.Vector4() } });
   skyMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20), new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth,
     vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 c = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = c.xyww; }`,
-    fragmentShader: `precision highp float; varying vec3 vD; uniform vec3 uSunD, uMoonD, uSunI, uMoonI; uniform sampler2D tMilk; uniform mat3 uStar; uniform float uNight, uT, uBow, uAurora; uniform vec4 uDiscs;` + GLSL.noise + GLSL.air() + GLSL.clouds + `
+    fragmentShader: `precision highp float; varying vec3 vD; uniform vec3 uSunD, uMoonD, uSunI, uMoonI; uniform sampler2D tMilk; uniform mat3 uStar; uniform float uNight, uT, uBow, uAurora; uniform vec4 uDiscs;` + GLSL.noise + GLSL.air() + GLSL.clouds + GLSL.cloudy + `
 void main(){ vec3 d = normalize(vD); vec3 c = skyAt(vec3(d.x, max(d.y, .0), d.z)); float sd = dot(d, uSunD), up = smoothstep(-.02, .03, d.y);
   if (uNight > .01){ vec3 q = d * uStar; vec2 g = vec2(atan(q.y, q.x) / 6.2831853 + .5, .5 - asin(clamp(q.z, -1., 1.)) / 3.14159265); vec3 m = textureLod(tMilk, g, 0.).rgb; c += m * m * vec3(.0058, .0060, .0068) * uNight * smoothstep(0., .25, d.y); }
   /* the discs, and the glow of dust round the sun */

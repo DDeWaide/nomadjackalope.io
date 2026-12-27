@@ -2,8 +2,12 @@
 1. Somebody walks up to every herd while half of it lies down, and to towns and coyotes. Nobody may travel lying, sitting or on its hind legs. (On Christmas morning 2026 Damon saw a
    bighorn "with tiny legs running around": the one that leads a herd was never told to get up, and ran lying down.)
 2. The ground's heights are read back from the graphics chip and put into the triangles it draws. W.drawn, on which the animals stand, has to say the same.
-Exits non-zero if either is wrong."""
+3. Nine herds graze, walk to another place and run away. Nobody may stand in another. (On December 26, 2026 Damon saw bison "stuck inside each other" in the headset: a herd walked in one file with
+   2.1 m from one to the next, and a bison is 3.2 m long. While they walked, some touched in 83 of 100 looks, up to 18 pairs at once.)
+4. Every animal is one piece. (The bison's tail hung in the air a hand's breadth behind it, the pronghorn's ears an inch off its head.)
+Exits non-zero if one of them is wrong."""
 import json, pathlib, sys
+import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); from look import serve
 from playwright.sync_api import sync_playwright
 WALK = r"""async () => { const L = BL.life, bad = {}, D = .05; BL.setTime(13); BL.setSize('hare', true); let t = 0, moved = 0;
@@ -20,12 +24,40 @@ GROUND = r"""async () => { const W = BL.world, S = BL.sheets, gl = BL.gl, T = BL
       const gx = x / c, gz = z / c, I = Math.floor(gx), J = Math.floor(gz), u = gx - I, v = gz - J, h = (i, j) => at(i * c, j * c), y = (I + J) & 1 ? (u + v < 1 ? h(I, J) + (h(I + 1, J) - h(I, J)) * u + (h(I, J + 1) - h(I, J)) * v : h(I + 1, J + 1) + (h(I, J + 1) - h(I + 1, J + 1)) * (1 - u) + (h(I + 1, J) - h(I + 1, J + 1)) * (1 - v)) : v > u ? h(I, J) + (h(I, J + 1) - h(I, J)) * v + (h(I + 1, J + 1) - h(I, J + 1)) * u : h(I, J) + (h(I + 1, J) - h(I, J)) * u + (h(I + 1, J + 1) - h(I + 1, J)) * v;
       const r = out[c] = out[c] || { n: 0, off: 0, true_: 0 }; r.n++; r.off += Math.abs(W.drawn(x, z) - y); r.true_ += Math.abs(W.ground(x, z, 1) - y); } }
   return Object.entries(out).map(([c, r]) => [+c, r.n, +(r.off / r.n).toFixed(3), +(r.true_ / r.n).toFixed(3)]); }"""
+HERD = r"""async () => { const L = BL.life, D = .05, out = {}; BL.setTime(10); BL.setSize('hare', true); BL.weather.act = 'fair'; BL.weather.len = 1e9;
+  /* each animal as a row of upright pillars from nose to rump, as wide as its own skin */
+  const body = {}; for (const k in BL.beasts.kinds) { const K = BL.beasts.kinds[k], a = K.lod[0].g.attributes.aP, n = a.count; let f = 0, b = 0, r = 0; for (let i = 0; i < n; i++) { f = Math.max(f, -a.getZ(i)); b = Math.max(b, a.getZ(i)); if (a.getY(i) > .35) r = Math.max(r, Math.abs(a.getX(i))); } f *= K.scale; b *= K.scale; r *= K.scale; const m = Math.max(2, Math.ceil((f + b - 2 * r) / (1.2 * r)) + 1); body[k] = { r, z: [...Array(m)].map((_, i) => -f + r + (f + b - 2 * r) * i / (m - 1)), l: Math.max(f, b) }; }
+  const deep = (p, q) => { const A = body[p.kind], B = body[q.kind], s1 = p.size, s2 = q.size, dx = q.x - p.x, dz = q.z - p.z; if (Math.hypot(dx, dz) > A.l * s1 + B.l * s2) return 0; let w = 0; for (const u of A.z) { const x = p.x + Math.sin(p.yaw) * u * s1, z = p.z + Math.cos(p.yaw) * u * s1; for (const v of B.z) { const d = A.r * s1 + B.r * s2 - Math.hypot(q.x + Math.sin(q.yaw) * v * s2 - x, q.z + Math.cos(q.yaw) * v * s2 - z); if (d > w) w = d; } } return w; };
+  const run = (h, secs, tag) => { const o = out[tag] = out[tag] || { looks: 0, touching: 0, worst: 0, pairs: 0 }; let k = 0; for (let t = 0; t < secs; t += D) { BL.now += D; for (const f of BL.steps) f(D); if (++k % 5) continue; o.looks++; let hit = 0; for (let i = 0; i < h.m.length; i++) for (let j = i + 1; j < h.m.length; j++) { const a = h.m[i], b = h.m[j]; if (a.busy || b.busy) continue; const w = deep(a, b); if (w > .10) hit++; if (w > o.worst) o.worst = w; } if (hit) o.touching++; o.pairs = Math.max(o.pairs, hit); if (tag.includes('walks') && h.mode !== 'walk') break; } };
+  for (const h of L.herds.filter(h => h.m.length > 3).slice(0, 9)) { BL.goTo(h.x + 26, h.z + 15, 0); const K = h.kind; run(h, 12, K + ' settles'); run(h, 70, K + ' grazes'); for (let i = 0; i < 40 && h.mode !== 'walk'; i++) { h.t = -1; for (const f of BL.steps) f(D); } BL.goTo(h.x + 26, h.z + 15, 0); run(h, 130, K + ' walks'); run(h, 40, K + ' grazes after a walk'); h.flee(); run(h, 32, K + ' runs away'); await new Promise(r => setTimeout(r, 0)); }
+  return [Object.entries(out), BL.faults.slice(0, 3)]; }"""
+def whole():
+    """what of an animal hangs in the air: its bone, how many points, how far from the rest"""
+    d = pathlib.Path(__file__).resolve().parents[2] / 'badlands' / 'data'; J = json.loads((d / 'beasts.json').read_text()); B = (d / 'beasts.bin').read_bytes(); bad = []
+    for k, q in J['kinds'].items():
+        for l in q['lod'][:2]:
+            n = l['n']; a = np.frombuffer(B, 'u1', n * 32, l['at']).reshape(n, 32); P = np.round(a[:, :8].copy().view('<i2').reshape(n, 4)[:, :3] * (q['scale'] / 32767), 5); u, at = np.unique(P, axis=0, return_inverse=True); at = at.reshape(-1); f = at[np.frombuffer(B, '<u2', l['m'], l['idx']).reshape(-1, 3).astype(int)]; lab = np.arange(len(u))
+            while True:
+                m = lab[f].min(1); new = lab.copy(); [np.minimum.at(new, f[:, c], m) for c in range(3)]; new = new[new]
+                if (new == lab).all(): break
+                lab = new
+            big = np.bincount(lab).argmax()
+            for i in np.unique(lab):
+                S = u[lab == i]
+                if i == big or len(S) < 8: continue
+                gap = np.sqrt(((S[:, None] - u[lab != i][None]) ** 2).sum(2).min()); bone = J['bones'][np.bincount(a[np.isin(at, np.where(lab == i)[0]), 16]).argmax()]
+                if gap > .03 * q['high']: bad.append(f'{k}: {bone}, {len(S)} points, {gap * 100:.1f} cm off')
+    return bad
 def main():
     q = sys.argv[1] if len(sys.argv) > 1 else 'q=solo'; s = serve(); fail = 0
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio']); pg = b.new_page(viewport={'width': 480, 'height': 270}); pg.set_default_timeout(560000); pg.on('pageerror', lambda e: print('PAGE ERROR', str(e)[:400]))
-        pg.goto(f'http://127.0.0.1:{s.server_address[1]}/badlands/?hold=1&shots=1&fresh=1&fix=1&{q}'); pg.wait_for_function('window.BL && (BL.ready || BL.dead)')
+        pg.goto(f'http://127.0.0.1:{s.server_address[1]}/badlands/?hold=1&shots=1&fresh=1&fix=1&{q}'); pg.wait_for_function('window.BL && (BL.ready || BL.dead)'); dead = pg.evaluate('BL.dead || ""'); assert not dead, dead
         for c, n, off, was in pg.evaluate(GROUND): ok = off < .05; fail += not ok; print(f"{'ok  ' if ok else 'FAIL'} triangles {c} m wide, {n} spots: an animal's ground is {off} m off the drawn one (the true ground {was} m)")
-        r = pg.evaluate(WALK); ok = not r['bad'] and not r['faults'] and r['moved'] > 1000; fail += not ok; print('ok  ' if ok else 'FAIL', 'nobody travels lying, sitting or upright:', json.dumps(r)); b.close()
+        r = pg.evaluate(WALK); ok = not r['bad'] and not r['faults'] and r['moved'] > 1000; fail += not ok; print('ok  ' if ok else 'FAIL', 'nobody travels lying, sitting or upright:', json.dumps(r))
+        r, faults = pg.evaluate(HERD); fail += bool(faults)
+        for tag, o in r: ok = o['touching'] <= (.02 if 'runs' in tag else 0) * o['looks'] and o['worst'] < .4; fail += not ok; print('ok  ' if ok else 'FAIL', f"{tag}: in {o['looks']} looks animals stood in each other in {o['touching']}, {o['worst']:.2f} m deep, up to {o['pairs']} pairs at once")
+        b.close()
+    bad = whole(); fail += bool(bad); print('ok  ' if not bad else 'FAIL', 'every animal is one piece', bad or '')
     s.shutdown(); print('PASS' if not fail else 'FAIL'); sys.exit(1 if fail else 0)
 if __name__ == '__main__': main()

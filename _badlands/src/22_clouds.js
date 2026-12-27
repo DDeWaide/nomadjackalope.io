@@ -5,10 +5,13 @@
 GLSL.clouds = `
 uniform sampler2D tDomeA, tDomeB, tHigh; uniform float uDomeMix; uniform vec4 uCirrus; uniform vec3 uCirrusC, uFlockC, uClDir; uniform vec2 uWind;
 vec2 domeUV(vec3 d){ d /= abs(d.x) + abs(d.y) + abs(d.z); return vec2(d.x + d.z, d.x - d.z) * .5 + .5; }
-vec4 cloudAt(vec3 d){ vec2 u = domeUV(vec3(d.x, max(d.y, .0004), d.z)); return mix(textureLod(tDomeA, u, 0.), textureLod(tDomeB, u, 0.), uDomeMix); }
-vec3 withClouds(vec3 c, vec3 d){ if (d.y <= 0.) return c; float k = 1. / (d.y + .085), lod = clamp(log2(k) - 1.2, 0., 6.), low = smoothstep(.0, .20, d.y), sd = max(dot(d, uClDir), 0.), fw = 1. + 1.6 * pow(sd, 5.) + 4. * pow(sd, 60.); vec2 q = d.xz * k; q = vec2(q.x * .82 - q.y * .57, q.x * .57 + q.y * .82);
+vec4 cloudAt(vec3 d){ vec2 u = domeUV(vec3(d.x, max(d.y, .0004), d.z)); return mix(textureLod(tDomeA, u, 0.), textureLod(tDomeB, u, 0.), uDomeMix); }`;
+/* only for what draws points of the picture: a shader that sets corners, like the stars', does not know dFdx and would fail with it */
+GLSL.cloudy = `
+/* the two high floors are looked up as coarsely as the picture's own points lie on them. By height alone, as it was, single flakes of the flocks were hit and missed: white dashes that came and went, most of all on a headset */
+vec3 withClouds(vec3 c, vec3 d){ float k = 1. / (max(d.y, 0.) + .085); vec2 q0 = d.xz * k, gx = dFdx(q0), gy = dFdy(q0); if (d.y <= 0.) return c; float g1 = dot(gx, gx), g2 = dot(gy, gy), lod = clamp(.5 * mix(log2(min(g1, g2) + 1e-12), log2(max(g1, g2) + 1e-12), .7) + log2(float(textureSize(tHigh, 0).x)) - 2.2, 0., 7.), low = smoothstep(.0, .20, d.y), sd = max(dot(d, uClDir), 0.), fw = 1. + 1.6 * pow(sd, 5.) + 4. * pow(sd, 60.); vec2 q = vec2(q0.x * .82 - q0.y * .57, q0.x * .57 + q0.y * .82);
   if (uCirrus.y > .01){ vec2 a = q * vec2(.21, .26) + uWind * .006, m = q * .052 + uWind * .003 + uCirrus.z; vec4 t = textureLod(tHigh, a, lod), t2 = textureLod(tHigh, a * 2.7 + .37, lod + 1.2), p = textureLod(tHigh, m, 0.); float w = smoothstep(uCirrus.x, uCirrus.x + .34, p.g) * smoothstep(.30, .92, t.r * .66 + t2.r * .22 + t.g * .26); w = clamp(w * uCirrus.y * low, 0., 1.); c = mix(c, uCirrusC * fw * (.75 + .5 * t2.r), w); }
-  if (uCirrus.w > .01){ vec2 a = q.yx * vec2(.62, .50) + uWind * .02 + .3, m = q * .075 + uWind * .006 + uCirrus.z * 1.7 + .5; vec4 t = textureLod(tHigh, a, lod), p = textureLod(tHigh, m, 0.); float g = smoothstep(.52, .80, p.g + .16 * (t.g - .5)), h = 1.04 - g * .74 * uCirrus.w, w = smoothstep(h, h + .66, t.b * (.88 + .24 * t.r)); c = mix(c, uFlockC * fw * mix(1.12, .72, w * w), clamp(w * 1.25, 0., 1.) * low * .92); }
+  if (uCirrus.w > .01){ vec2 a = q.yx * vec2(.62, .50) + uWind * .02 + .3, m = q * .075 + uWind * .006 + uCirrus.z * 1.7 + .5; vec4 t = textureLod(tHigh, a, lod + 1.3), p = textureLod(tHigh, m, 0.); float g = smoothstep(.52, .80, p.g + .16 * (t.g - .5)), h = 1.04 - g * .74 * uCirrus.w, w = smoothstep(h, h + .66, t.b * (.88 + .24 * t.r)); c = mix(c, uFlockC * fw * mix(1.12, .72, w * w), clamp(w * 1.25, 0., 1.) * low * .92); }
   vec4 l = mix(vec4(0., 0., 0., 1.), cloudAt(d), smoothstep(.004, .035, d.y)); return c * l.a + l.rgb; }`;
 const puffs = BL.puffs = { tile: 0, wind: [0, 0], live: false, turn: 0 }, HEAP = 19.2, HEAPH = 2.1;     /* the heaps repeat after so many kilometres; so high they can be */
 BL.initClouds = async () => {
