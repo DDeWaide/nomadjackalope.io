@@ -13,8 +13,8 @@ count has changed, and the game goes along without a word. Only three real steps
 | 14 things that look like stairs, in the emulated headset | Third build | Now |
 | --- | --- | --- |
 | "Stairs!" without any stairs, or the floor wrong afterwards | 8 of 14 | none |
-| Floor off after the headset counted from 53 cm higher | 53 cm, for good | 1.5 cm |
-| Places taken for an edge where it goes down | 2197 | none |
+| Floor off after the headset counted from 53 cm higher | 53 cm, for good | at most 2 cm |
+| Places taken for an edge where it goes down, when every distance is measured a third too long | 2197 | 0 to 153 |
 
 Real stairs, once up and once down, are still noticed, and the hunt goes on up there. Found on the way and mended: for half a minute after a question from the headset, somebody who stood before a couch and looked at nothing
 but its seat was given a new floor 45 cm up. It is the fifteenth part of the test now, and stays within 2 cm.
