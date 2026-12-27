@@ -3,7 +3,7 @@
    the headset's distance camera (17_see.js: where there is floor, where something stands), flat pieces from a room scan, and the plain fact that somebody just walked here.
    A haunting is only put where there is floor, nothing on it, and a way to it on foot. On a screen the practice house stands in (data/house). */
 const CELL = .1, GN = 288, WIN = 192, HALF = GN * CELL / 2, grid = () => new Uint8Array(GN * GN);
-const ROOM = GH.room = { real: false, planes: [], boxes: [], rooms: [], path: [], samples: [], past: [], floor: 0, solid: grid(), walk: grid(), open: grid(), known: grid(), seen: grid(), tall: grid(), top: grid(), high: grid(), deep: grid(), edge: grid(), flat: grid(), dirty: true, steps: 0, far: 0, area: 0, has: { planes: false, meshes: false, rays: false, depth: false, wide: false, map: false } };
+const ROOM = GH.room = { real: false, planes: [], boxes: [], rooms: [], path: [], samples: [], past: [], floor: 0, solid: grid(), walk: grid(), open: grid(), known: grid(), seen: grid(), tall: grid(), top: grid(), high: grid(), deep: grid(), edge: grid(), flat: grid(), dirty: true, steps: 0, far: 0, area: 0, /* how high the ceiling is over the floor */ ceil: 2.45, has: { planes: false, meshes: false, rays: false, depth: false, wide: false, map: false } };
 const cell = (x, z) => { const i = floor((x + HALF) / CELL), j = floor((z + HALF) / CELL); return i < 0 || j < 0 || i >= GN || j >= GN ? -1 : j * GN + i; };
 const disc = (A, x, z, r, v) => { const n = Math.ceil(r / CELL); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (i * i + j * j <= n * n + .2) { const c = cell(x + i * CELL, z + j * CELL); if (c >= 0 && A[c] < v) A[c] = v; } ROOM.dirty = true; };
 /* what belongs to one storey and is forgotten on another */
@@ -34,8 +34,7 @@ ROOM.ray = (o, d, far = 12, skip = '') => {
 };
 ROOM.sees = (a, b) => { _a.copy(b).sub(a); const l = _a.length(); if (l < .05) return true; const h = ROOM.ray(a, _a.multiplyScalar(1 / l).clone(), l); return !h || h.t > l - .2; };
 
-/* Stairs that lead down: something that faces up was seen well below the floor, more than once. Half a metre round it nothing is put and no way leads there */
-ROOM.falls = (x, z) => { const c = cell(x, z); if (c < 0 || ROOM.deep[c] >= 120) return; if ((ROOM.deep[c] += 40) < 120) return; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) if (i * i + j * j < 27) { const q = cell(x + i * CELL, z + j * CELL); if (q >= 0 && !ROOM.edge[q]) { ROOM.edge[q] = 140; settle(q); } } ROOM.dirty = true; };
+/* half a metre from where it goes down? (19_floor.js finds that out) */
 ROOM.brink = (x, z) => { const c = cell(x, z); return c >= 0 && ROOM.edge[c] > 0; };
 
 /* ---------- flat pieces from the headset's room scan, if there is one ---------- */
@@ -89,10 +88,11 @@ ROOM.foundFloor = y => { if (!ROOM.floorKnown && GH.live) { ROOM.floorKnown = tr
 /* the first look took something else for the floor, a table perhaps: a look all round knows better */
 ROOM.level = y => { GH.diaryNote && GH.diaryNote('floor corrected by ' + round(y * 100) + ' cm'); moveTo(y); you.tall = clamp(you.head.y, .85, 2); };
 /* up or down the stairs, to another floor */
-ROOM.storey = y => { GH.floorSp = null; GH.diaryNote && GH.diaryNote('another storey, ' + round(y * 100) + ' cm'); ROOM.storeys = (ROOM.storeys || 0) + 1; moveTo(y); };
+ROOM.storey = all => { GH.floorSp = null; GH.diaryNote && GH.diaryNote('another storey, ' + round(all * 100) + ' cm'); ROOM.storeys = (ROOM.storeys || 0) + 1; moveTo(0); };
 
 /* ---------- the practice house ---------- */
 ROOM.practice = async () => {
+  ROOM.ceil = 2.6;
   const S = await GH.shapes('house'), j = S.j, tx = await GH.pic('house.jpg', { sharp: 4 }); ROOM.real = false; ROOM.rooms = j.rooms; ROOM.boxes = j.boxes.map(b => ({ label: b[6], lo: [b[0], b[2], b[4]], hi: [b[1], b[3], b[5]] }));
   ROOM.planes = j.planes.map(p => { const n = new V3(...p.n), c = new V3(...p.c), up = abs(n.y) > .7; return { label: p.label, n, c, up, w: p.w, h: p.h, side: up ? new V3(1, 0, 0) : new V3().crossVectors(UP, n).normalize() }; });
   const m = ROOM.house = new THREE.Mesh(S.geo.house, GH.mat(V_STD, `in vec3 vP, vN; in vec2 vU; uniform sampler2D tHouse; void main(){ vec3 c = texture(tHouse, vU).rgb; o = vec4(c + (nz(gl_FragCoord.xy / 256.).a - .5) / 200., 1.); }`, { tHouse: { value: tx } })); m.renderOrder = -100; m.frustumCulled = false; GH.scene.add(m); ROOM.stamp(); ROOM.has.planes = true;
@@ -129,7 +129,7 @@ const taken = ROOM.taken = [];
 /* bad: places nobody got to (a closed door, a gate, a map that is wrong there). close: how often that has happened in this hunt. Each time the next place lies nearer, and rather where the player has already walked */
 ROOM.bad = []; const closer = (v, a, b) => TALE.close ? min(v, max(.7, a - b * TALE.close)) : v, shut = (x, z) => ROOM.bad.some(q => hypot(q.x - x, q.z - z) < 1.2);
 ROOM.spot = (o = {}) => {
-  const h = you.head, near = closer(o.near || 1.4, 1.4, .25), far = closer(o.far || 6, 3.4, .6), want = closer(o.want || 2.6, 2, .4), W = ROOM.ways(0), C = [], look = atan2(-you.fwd.x, -you.fwd.z);
+  const h = you.head, near = closer(o.near || 1.4, 1.4, .25), far = closer(o.far || 6, 3.4, .6), want = closer(o.want || 2.6, 2, .4), W = ROOM.ways(o.quick || 0), C = [], look = atan2(-you.fwd.x, -you.fwd.z);
   for (let k = 0; k < WN * WN; k++) { if (W.d[k] === 65535) continue; const m = W.d[k] / 5 * WC; if (m > far || m < near) continue; const x = fieldX(k), z = fieldZ(k), e = hypot(x - h.x, z - h.z); if (e < near * .85) continue; let s = random() * .7 - abs(m - want) * .4; let bad = shut(x, z); if (TALE.close && ROOM.walk[cell(x, z)] > 200) s += .8; for (const t of taken) if (hypot(t.x - x, t.z - z) < (o.apart || 1)) bad = true; if (bad) continue; for (const q of ROOM.past) s -= .8 * exp(-((q.x - x) ** 2 + (q.z - z) ** 2) / 1.6); if (o.like) s += o.like(x, z) || 0; C.push([s, x, z, k]); }
   C.sort((a, b) => b[0] - a[0]); const good = []; for (const c of C.slice(0, 90)) { const [, x, z] = c, r = o.room || .25; if (!ROOM.isFree(x, z, r)) continue; if (ROOM.isFree(x, z, r + .2)) c[0] += .4; if (o.hidden || o.shown) { const seen = abs(turnTo(look, atan2(h.x - x, h.z - z))) < 50 * DEG && ROOM.sees(h, _c.set(x, ROOM.floor + .8, z)); c[0] += seen === !!o.shown ? 1 : -1; } good.push(c); if (good.length > 40) break; }
   good.sort((a, b) => b[0] - a[0]); const c = good[floor(random() * min(3, good.length))]; if (c) return new V3(c[1], ROOM.floor, c[2]);
