@@ -46,8 +46,8 @@ reg('s_chili', soup, '#a8341a', '#7a200e', (kid(26), beef(7, 1, .78), cornk(8)),
 reg('s_chowder', soup, '#f8efda', '#efe0c0', (potato(10), cornk(16), (bit('ba', lambda: cube(.17), '#b8543a', '#8a3020', 9, .4), 9, 1, .82)), '#3a5f7a'); reg('s_splitpea', soup, '#8a9a38', '#748428', (carrot(6), (bit('ham', lambda: cube(.2), '#e08a80', '#c86a60', 6, .4, .3), 10, 1, .82))); reg('s_squash', soup, '#f0941e', '#e07f10', (), '#e8e0cc', '#fff2dc')
 reg('s_lentil', soup, '#b87a34', '#96591e', (carrot(7), (bit('le', lambda: ico(2, lambda p: Vector((p.x * .07, p.y * .07, p.z * .03))), '#8a6a2a', '#6a4c18', 6, .4), 90, 1.25, .77)), hb=70); reg('s_celery', soup, '#dfe0b0', '#cdd094', (peab(6), (bit('ce', lambda: cube(.16), '#a9cc5c', '#84b03a', 5, .4, .3), 18, 1.1, .79)))
 def rings(name, c='#e0461c', shape='ring'):
-    R0(); reset((0, -4.6, 3.6), (0, 0, .5), 66); bowl(1.45, .85, '#ffffff'); liquid(1.34, .66, mat('#e0521c', '#c83c0e', 4, .2, .35, .3, 8, coat=.6), .04); m = mat('#f08a3a', '#e8702a', 4, .25, .4, coat=.6)
-    me = ringm(.13, .042, 24) if shape == 'ring' else rbox(.36, .36, .13, .055, 3); pile(lambda i: link(me, m), 130 if shape == 'ring' else 46, 1.2, .8, .7, .03, 70, col=[inner(1.45, .85)]); render(name)
+    R0(); reset((0, -4.6, 3.6), (0, 0, .5), 66); bowl(1.45, .85, '#ffffff'); liquid(1.2, .46, mat('#e0521c', '#c83c0e', 4, .45, .35, .3, 8), .04); m = mat('#f3a04e', '#ea7c30', 4, .32, .4, coat=.3)
+    me = ringm(.13, .042, 24) if shape == 'ring' else rbox(.36, .36, .13, .055, 3); pile(lambda i: link(me, m), 170 if shape == 'ring' else 66, 1.2, .8, .7, .03, 70, col=[inner(1.45, .85)]); render(name)
 reg('s_rings', rings); reg('s_ravioli', rings, shape='sq')
 def beans(name, c, c2, me=None, sz=1, n=190, bc='#f3ead8'):
     R0(); reset((0, -4.6, 3.6), (0, 0, .5), 66); bowl(1.4, .85, bc, m=mat(bc, rough=.3, coat=.4)); m = mat(c, c2, 5, .22, .25, .05, 9, coat=.7); q = (me or bean)(sz); pile(lambda i: link(q, m), n, 1.2, .8, .6, .025, 80, col=[inner(1.4, .85)]); render(name)
@@ -63,7 +63,7 @@ def olives(name, c='#6f8a2a', c2='#566e1c', pim='#d8301c'):
         e = Euler((U(.2, 1.3), U(-.5, .5), U(-.6, .6))); o = link(me, m, (x, y, z), e)
         if pim: link(ico(3), r, Vector((x, y, z)) + e.to_matrix() @ Vector((0, 0, .27)), e, (.09, .09, .07))
     render(name)
-reg('olives', olives); reg('olivesblack', olives, '#241c22', '#120c10', None)
+reg('olives', olives); 
 def pickles(name):
     R0(); reset((0, -4.8, 3.4), (0, 0, .3), 66); m = mat('#7a9a34', '#567a1e', 6, .25, .35, .6, 9, coat=.6); inn = mat('#c8d488', '#aebd62', 7, .25, .5, .2, 10, coat=.6); sd = mat('#e8e6b8', rough=.4)
     for i, (x, y, z, a) in enumerate(((-.8, .5, .25, 1.3), (-.1, .6, .25, 1.6), (.7, .5, .25, 1.85))): link(ico(5, lambda p: Vector((p.x * .27, p.y * .95, p.z * .25)) + p * .05 * nz(p, 5)), m, (x, y, z), (0, 0, a - 1.57))
@@ -85,7 +85,7 @@ def berriesp(name, kinds=('blue', 'rasp', 'straw')):
         q = f(0); return lambda i: link(q, m)
     ra, bl = drup(r), drup(k); pile(lambda i: blue(i) if i % 3 == 0 else ra(i) if i % 3 == 1 else (bl(i) if 'black' in kinds else blue(i)), 58, 1.0, .3, .5, .06, 80, spread=.8); g = mat('#4d9c34', '#377a26', 8, .4, .2); leaves(3, [g], .2, .6, (.0, -.9, .1), .02, (.2, .7), ruff=.05); render(name)
 reg('berries', berriesp); reg('berriesdark', berriesp, ('blue', 'rasp', 'black'))
-def apples(name, c='#c8182a', c2='#8a0c18', c3='#e8862a'):
+def apples(name, c='#b81022', c2='#d8202c', c3='#c8202a'):
     R0(); reset((0, -5.4, 2.4), (0, 0, .75), 64); m = mat(c, c2, 2.4, .2, .25, .04, 40, coat=.8, c3=c3, ramp=(.3, .75)); f = lambda p: Vector((p.x * (1 + .06 * p.z), p.y * (1 + .06 * p.z), p.z * .92 - .3 * math.exp(-(math.hypot(p.x, p.y) / .24) ** 2) * (1 if p.z > 0 else -.45))); st = mat('#5a3a1c', rough=.8); g = mat('#4f9438', '#3a7a28', 5, .35, .2)
     for x, y, z, s, r in ((-.72, .35, .82, .88, .15), (.78, .3, .8, .86, -.2), (0, -.55, .74, .8, .05)): link(ico(5, f), m, (x, y, z), (r, r, x), s); tube([(x, y, z + s * .55), (x + .03, y, z + s * .9), (x + .12, y, z + s * 1.15)], .035, st)
     leaves(1, [g], .2, .7, (.05, -.5, 1.35), .02, (.1, .3), fold=.35); render(name)

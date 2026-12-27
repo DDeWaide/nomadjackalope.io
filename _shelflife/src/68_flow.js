@@ -14,7 +14,7 @@ const FLOW = SL.FLOW = { acc: 0, sleeping: null, saveAt: 0, ageAt: 0 };
   F.step = dt => {
     const W = SL.W; if (!W || W.body.dead) return; const perSec = 24 / (SL.set.day * 60); let dh = dt * perSec;
     if (F.sleeping) { const S = F.sleeping; S.t += dt; SL.black = S.t < .6 || true ? .97 : 0; if (S.t > .9) { dh = min(S.left, dt * 1.15); S.left -= dh; env.lying = true; } else dh = 0; if (S.left <= 0 && !S.wake && SL.SIM.wake) SL.SIM.wake(W, 'you'); if (S.left <= 0 || S.wake || (S.t > 2.4 && HANDS.list.some(h => h.now.trig && !h.was.trig))) { if (!S.wake && S.left > 0 && SL.SIM.wake) SL.SIM.wake(W, 'you'); F.wake(); } }
-    F.acc += dh; const step = F.sleeping ? .1 : .0022; while (F.acc >= step) { F.acc -= step; env.x = ME.x; env.y = ME.y + 1; env.z = ME.z; env.work = ME.work; env.held = HANDS.held(); try { SL.SIM.tick(W, step, env); } catch (e) { SL.fault(e, 'tick'); F.acc = 0; break; } }
+    F.acc += dh; const step = F.sleeping ? .1 : .0022; while (F.acc >= step) { F.acc -= step; env.x = ME.x; env.y = ME.y + 1; env.z = ME.z; env.work = ME.work; env.held = HANDS.held(); env.kneel = ME.bend < -.55; try { SL.SIM.tick(W, step, env); } catch (e) { SL.fault(e, 'tick'); F.acc = 0; break; } }
     env.lying = !!F.sleeping; F.shAt = (F.shAt || 0) - dt; if (F.shAt <= 0) { F.shAt = 1; shelter(); }
     F.events(); F.ageAt -= dt; if (F.ageAt <= 0) { F.ageAt = F.sleeping ? 1.2 : 7; STOCK.age(); } F.saveAt += dt; if (F.saveAt > 45 && !F.sleeping) { F.saveAt = 0; SL.save(); }
   };

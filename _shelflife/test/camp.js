@@ -1,0 +1,10 @@
+/* what belongs together, joined by the player's own hands, seen from near */
+const M = SL.SIM, H = SL.HANDS, out = []; SL.begin(true, 1, true); SL.hourFix = 11; await F(4); SL.ME.goto(9.6, 12.6); await F(3); HEAD(9.6, 1.45, 12.6, 9.6, .8, 11.2); await F(3);
+const at = (p, x, z, y = .02, o) => { const I = M.make(SL.W, p, Object.assign({ quiet: 1, x, y, z, where: 'world' }, o)); SL.TH.add(I, null, null, null, true); return I; };
+const join = (a, b, id) => { const L = SL.RULES.all(SL.W, a, b), m = id ? L.find(q => q.id === id) : L[0]; if (!m) { out.push(a.p + ' + ' + b.p + ': nothing'); return b; } const r = SL.RULES.apply(SL.W, a, b, m); if (r) H.finish(H.R, a, r, false, { x: b.x, y: b.y, z: b.z, u: b.u }, m); out.push(a.p + ' + ' + b.p + ': ' + m.label + ' -> ' + (r && r.main && SL.W.items[r.main] ? SL.nameOf(SL.W.items[r.main]) : '-')); return r && r.main && SL.W.items[r.main] || b; };
+const T = at('sidetable', 9.6, 11.2), ty = SL.TH.size(T)[1] + .01; let s = at('stove', 9.55, 11.2, ty); s = join(at('propane', 9, 11.6), s); await F(2); join(at('pot', 9, 11.5), s);
+let b = at('burner', 10.35, 11.5, .02); b = join(at('propane', 10.8, 11.6), b); await F(2); join(at('kettle', 11, 11.5), b);
+let l = at('lantern', 8.8, 11.4, .02); l = join(at('batteryd', 8.5, 11.8), l); l.on = true; let g = at('firepit', 8.2, 10.6); g = join(at('charcoal', 8.3, 11.8), g); g.lit = true; g.d.fuel = 60;
+const w = at('jarclear' in SL.CAT ? 'jarclear' : 'masonjar', 9.95, 11.35, ty); w.liq = { k: 'water', ml: 300 }; at('mug', 9.2, 11.35, ty); for (const k of ['jam', 'jam_marinara', 'honey', 'sportsdrink_blue']) if (SL.CAT[k]) at(k, 9.15 + .14 * ['jam', 'jam_marinara', 'honey', 'sportsdrink_blue'].indexOf(k), 11.02, ty);
+{ const o = at('jam', 9.1, 12, .9); SL.MESS.smash(o, 5); const q = at('mug', 10, 12.1, .9); SL.MESS.smash(q, 5); M.addMess(SL.W, 'liquid', 9.7, 0, 11.95, .3, 'water', 0, 500); M.addMess(SL.W, 'soil', 10.5, 0, 12, .25, 'soil', 0); }
+await S(1.2); HANDAT('left', 9.2, 1, 12.4, 9.2, .9, 11); HANDAT('right', 10.1, 1, 12.4, 10.1, .9, 11); await F(4); await SHOT(); return out.join('\n   ');

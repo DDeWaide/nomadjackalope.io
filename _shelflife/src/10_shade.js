@@ -225,7 +225,7 @@ vec3 slShadeEx(highp vec3 pos, vec3 n, vec3 v, vec3 albedo, float rough, float m
   }
 #endif
   /* the tubes of the dead ceiling lights hang at two heights */
-  if (slTubes > 0. && n.y < -.9 && min(abs(pos.y - 4.22), abs(pos.y - 4.57)) < .014) col += vec3(.96, 1., 1.02) * slTubes;
+  if (slTubes > 0. && n.y < -.9 && abs(pos.y - (pos.z < -21. ? 4.57 : 4.22)) < .014) col += vec3(.96, 1., 1.02) * slTubes;
   return max(col, vec3(0.));
 }
 vec4 slDetail(highp vec2 uv, float layer) { vec4 t = texture(uDet, vec3(uv, layer)); return vec4(t.xy * 2.0078 - 1.0078, t.zw); }

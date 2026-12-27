@@ -12,3 +12,18 @@
 - `SL.LIGHT.cheap(0..3)` only writes a uniform and the number of lamps, no new programs. `SL.LIGHT.blink(3)`: tubes on for a moment. A tube shows it if its shader adds `colour * slTubes`.
 - `SL.LIGHT.season`: day of the year of day 0 (300). A `day` of 80 or more in update() is taken as the day of the year itself.
 - Floor: roughness under .63 is remapped to wax (`rough * rough * 1.15 + .03`), so a texture of .3 shines like .13. Above .63 it stays matt.
+
+## Round two (December 27, 2026)
+- **Between the boards** (`slFind`, `slShelfIn`, `slBoards` in 10_shade.js, all inside slShade): the compartment a point is in by formula, light from the opening in front, boards throw shadows for sun and lamps. `uShelf` (384 x 1440, two bytes) says what stands there: 4 cm along, 8 steps deep, how crowded and how high. 18_light.js redraws a run when `STOCK.slots[..].cn` changes. **Board heights and rows are numbers in the shader: SL_B, slFind. Change them with LAY.** Things the player puts on a shelf are not on that map. Coolers, freezers, benches and endless racks have no such depth, only the baked light.
+- **Contrast**: `slPunch` pulls light under the hall's mean down and light above it up (mean: `SL.LIGHT.meanK`). `slOut`: longer shoulder, real black, colours 17 % richer.
+- **Materials**: slShadeM, slDetail, slGlass, see the top of 10_shade.js. The six patterns are made at load.
+- **Flashlight**: on a PC a 1024 shadow map with the goods in it. On the headset only with `SL.tier.torch = 1` before the materials are made (512, near goods only), off by default.
+- **Cheaper**: `SL.tier.low = 1` before the materials are made (own programs), `SL.LIGHT.cheap(0..3)` while playing (uniforms).
+- Taps now: goods on a shelf 1 more than before (2 more in sun or lamp light), 1 more within 5 m for slShadeM. Floor, walls, far goods as before. `python3 bake/light/cost.py A.js B.js B.js:low` compares two versions on this machine (not on a Quest): packs on a shelf about 40 % dearer than in round one, floor and walls the same.
+- **Before and after**, noon, headset settings, `ROOT=.. python3 bake/light/shots.py OUT.jpg 12` (the six places are in it):
+  1. baby aisle: evenly white shelves, packs float | boards bright at the edge, dark at the back, packs stand in their own shade
+  2. grocery aisle: grey on grey | deep compartments, sun strip cut by the boards
+  3. tills: flat, floor glossy already | darker hall behind, floor windows stand out
+  4. main aisle end: end cap as bright as the ceiling | end cap graded from top to bottom
+  5. clothing: warm patch without form | the patch shows the window's cross bars, richer wood
+  6. produce: everything equally lit | tables sink into shade, fruit keeps its colour
