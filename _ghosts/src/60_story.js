@@ -56,7 +56,7 @@ const stairStep = dt => {
   if (!GH.live || !ROOM.floorKnown) return; const S = STAIR, F = FEET, h = you.head, e = h.y - ROOM.floor, map = ROOM.has.map;
   if (!S.on) {
     /* close to where it goes down the light comes up, without a word */ S.brink = TALE.sure && ROOM.brink(h.x, h.z); if (F.steps && GH.now - F.at > 7) F.steps = F.climb = 0;
-    /* higher than on any table, and the floor lies far below in plain sight, or nothing is to be seen of it */ S.t = GH.now - F.jump > 4 && ((e - you.tall > 1.15 && (!map || F.here > .2 || GH.now - F.ok > 1.5)) || (e < -.1 && (!map || GH.now - F.ok > 1.5))) ? S.t + dt : 0; if (!(F.steps > 2 && abs(F.climb) > .5) && S.t < .6) return;
+    /* higher than on any table, and the floor lies far below in plain sight, or nothing is to be seen of it */ S.t = GH.now - F.jump > 4 && ((e - you.tall > 1.15 && (!map || F.here > .2 || GH.now - F.ok > 1.5)) || (e < -.1 && (!map || GH.now - F.ok > 1.5))) ? S.t + dt : 0; if (!(F.steps > 2 && abs(F.climb) > .5) && abs(F.climb) < 1.2 && S.t < .6) return;
     S.on = true; S.t = S.calm = S.find = 0; S.last = e + F.climb; S.card = TOOL.card.next !== null ? TOOL.card.next : TOOL.card.text; TALE.pause = 'stairs'; TOOL.say('Stairs! Eyes down.'); if (GH.now - S.said > 45) { S.said = GH.now; GH.hold_(); GH.say('f15'); } GH.diaryNote && GH.diaryNote('on the stairs'); return;
   }
   const a = e + F.climb; if (abs(a - S.last) > .07) { S.last = a; S.calm = S.find = 0; return; } S.calm += dt; if (S.calm < 1.3) return; S.find += dt; if (map && S.find < 5 && GH.now - F.ok > .8) return;

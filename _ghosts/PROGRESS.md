@@ -1,5 +1,41 @@
 # Progress
 
+## December 26, 2026, late evening: the fourth build, without false stairs, and with an "and now what"
+
+Said after the third time on the real headset: "It keeps saying there are stairs when there aren't. And still getting the boundary issues. And the end was abrupt after everyone came through the door, now what?"
+
+### Stairs that were not there (`19_floor.js`)
+
+A headset that asks about its boundary, or that was blind for a moment, counts the floor from another height afterwards. The third build took that for stairs, or left the whole game floating. So did somebody who
+crouched, stood on a couch, or handed the headset to a grown-up. Now the ground under the feet decides: everything that faces up within two steps is measured all the time. If the whole room lies at another height, only the
+count has changed, and the game goes along without a word. Only three real steps in a row are stairs.
+
+| 14 things that look like stairs, in the emulated headset | Third build | Now |
+| --- | --- | --- |
+| "Stairs!" without any stairs, or the floor wrong afterwards | 8 of 14 | none |
+| Floor off after the headset counted from 53 cm higher | 53 cm, for good | 1.5 cm |
+| Places taken for an edge where it goes down | 2197 | none |
+
+Real stairs, once up and once down, are still noticed, and the hunt goes on up there.
+
+### The boundary
+
+A page cannot switch it off, it can only ask for the space without one. Two things are new. If the browser said no to that, the start page says so after the hunt, and what helps: a newer browser, or the flag
+"WebXR experiments", which older versions needed for it. And if the headset breaks in all the same, the page shows the one switch that is known to end it: developer mode, Custom settings, Physical space features off. A company
+that makes mixed reality for this browser works that way. Nobody has tried this game like that. So it was tested with a headset that gives nothing but head and controllers, see below.
+
+### And now what (`61_stars.js`, `62_rounds.js`)
+
+- After the farewell: "Look up." The ceiling opens, the stars behind it lie as far away as stars do, and everybody who went through the door lights up there one after the other, with the name of the player in the middle.
+- A certificate unrolls. It can be looked at again on the start page and kept as a picture.
+- A new, very small flame hiccups to life: Pilot. While the door stood open, some strays got in.
+- Night rounds, as many as one likes: three to five strays a round, seven kinds, each to be caught in its own way: light and squeeze, light alone, knock back, creep up without light, grab in flight, light two in a row, reach up.
+  Every one fills its lamp a little more. The best time for each size of a round is kept.
+- When all seven lamps are full, the door opens, and Mr. Tapper, Miss Adelaide, Rattle and Pip come back to dance round the player. The strays go home with them, and the next night begins.
+- After the first evening the start page has a button straight to the night rounds.
+- Nobody gets stuck: after 50 seconds a stray is tame and comes by itself.
+- In "Spooky" and "Brave" the tall one looks in before every fourth round.
+
 ## December 26, 2026, evening: the third build, which finds its place again
 
 After the second time on the real headset: "this is cool", five lamps lit, but twice "it lost the whole room scale, then asked me to redraw, and it was no bueno after that". The wish: "keep it free of the

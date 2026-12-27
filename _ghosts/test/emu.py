@@ -1,5 +1,5 @@
 """Runs the game in an emulated Quest 3 that stands in a simulated room (IWER and its Synthetic Environment Module: planes, things, rays, depth) and saves what both eyes see, the room included.
-usage: [ROOM=living|bedroom|kitchen|office|none] [NODEPTH=1] [NOPLANES=1] [W=1400 H=740] python3 _ghosts/test/emu.py OUT.jpg "js or @file" [query]
+usage: [ROOM=living|bedroom|kitchen|office|none] [NODEPTH=1] [NOPLANES=1] [NOHIT=1] [NOANCHOR=1] [NOWIDE=1] [W=1400 H=740] python3 _ghosts/test/emu.py OUT.jpg "js or @file" [query]
 Needs /home/claude/emu/sem.bundle.js (esbuild of @iwer/sem with its rooms) and iwer.min.js, see README. In the page: HEAD(x, y, z, tx, ty, tz) puts the head there and looks at a place, TOOLAT(x, y, z, tx, ty, tz, roll)
 puts the right controller, REST() holds the detector in front of the chest, EYE() holds it to the eye, F(n) lets n frames pass (the distance camera only works while window.WET is true: it is slow here), BTN(name, v), SHOT() keeps a picture. What the js returns is printed."""
 import base64, functools, http.server, os, pathlib, sys, threading, time
@@ -19,7 +19,7 @@ window.REST = (dx = .12, dy = -.42, dz = -.42, roll = 0) => { const h = GH.you.h
 window.EYE = (d = .27, roll = 0) => { const h = GH.you.head, f = GH.you.fwd, u = new THREE.Vector3(0, 1, 0).applyQuaternion(GH.you.q), p = h.clone().addScaledVector(f, d).addScaledVector(u, -.16); TOOLAT(p.x, p.y, p.z, p.x + f.x * 3, p.y + f.y * 3, p.z + f.z * 3, roll); };
 window.F = n => new Promise(ok => { GH.dry = true; GH.wet = !!window.WET; const a = GH.frameN + n, t = setInterval(() => { if (GH.frameN >= a) { clearInterval(t); ok(); } }, 8); }); window.S = async s => { const a = GH.now + s; while (GH.now < a) await F(2); };
 window.BTN = (b, v, h = 'right') => dev.controllers[h].updateButtonValue(b, v); window.PULL = async () => { BTN('trigger', 1); await F(3); BTN('trigger', 0); await F(3); }; window.WANT = 0; window.SHOT = async () => { window.ROOMON = true; GH.dry = false; const n = GH.frameN + 2; while (GH.frameN < n) await new Promise(o => setTimeout(o, 10)); window.WANT++; while (window.WANT > 0) await new Promise(o => setTimeout(o, 20)); GH.dry = true; window.ROOMON = false; };
-""" % (str([f for k, f in (('NODEPTH', 'depth-sensing'), ('NOPLANES', 'plane-detection'), ('NOPLANES', 'mesh-detection'), ('NOWIDE', 'unbounded'), ('NOHIT', 'hit-test')) if E.get(k)]), 'true' if E.get('STEREO') else 'false')
+""" % (str([f for k, f in (('NODEPTH', 'depth-sensing'), ('NOPLANES', 'plane-detection'), ('NOPLANES', 'mesh-detection'), ('NOWIDE', 'unbounded'), ('NOHIT', 'hit-test'), ('NOANCHOR', 'anchors')) if E.get(k)]), 'true' if E.get('STEREO') else 'false')
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required'])
     pg = b.new_context(viewport=dict(width=int(E.get('W', 1400)), height=int(E.get('H', 740))), device_scale_factor=1).new_page(); logs = []
