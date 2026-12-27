@@ -6,7 +6,7 @@ Last what each sound is in life: LUFS where it is `near` meters away, how far it
 None of this is a pair of ears."""
 import json, pathlib, sys
 import numpy as np
-HERE = pathlib.Path(__file__).resolve(); src = HERE.with_name('street_check.py').read_text().replace("'street.json'", "'game.json'").rsplit('main()', 1)[0]; M = {'__file__': str(HERE), '__name__': 'check'}; exec(compile(src, 'street_check.py', 'exec'), M); SR, OUT, tape, lufs = (M[k] for k in ('SR', 'OUT', 'tape', 'lufs')); dB = lambda v: 20 * np.log10(np.asarray(v) + 1e-9)
+sys.dont_write_bytecode = True; HERE = pathlib.Path(__file__).resolve(); src = HERE.with_name('street_check.py').read_text().replace("'street.json'", "'game.json'").rsplit('main()', 1)[0]; M = {'__file__': str(HERE), '__name__': 'check'}; exec(compile(src, 'street_check.py', 'exec'), M); SR, OUT, tape, lufs = (M[k] for k in ('SR', 'OUT', 'tape', 'lufs')); dB = lambda v: 20 * np.log10(np.asarray(v) + 1e-9)
 def main():
     M['main'](); only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; J = json.loads((OUT / 'game.json').read_text()); y = tape(J['file']); first = []; last = []; gap = []; n = 0
     for k, s in J['s'].items():

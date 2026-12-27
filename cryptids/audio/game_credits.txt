@@ -1,6 +1,6 @@
 Recordings used in the sounds of the game (Mothman and what he does to the street). Every one was given to the public domain by its maker. Nothing is synthesized.
 They were cut, filtered, tuned up or down, turned round and laid over each other by _cryptids/audio/game.py.
-368 recordings by 58 makers. After each: where it is heard.
+369 recordings by 58 makers. After each: where it is heard.
 
 Adam_N | CC0 1.0 | http://www.freesound.org/people/Adam_N/sounds/166125/
     Breathing_scared.wav   (dread)
@@ -163,10 +163,10 @@ Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds
     Impact Sounds / impactPlank_medium_002.ogg   (claws)
     Impact Sounds / impactPlank_medium_003.ogg   (claws)
     Impact Sounds / impactPlank_medium_004.ogg   (claws)
-    Impact Sounds / impactPunch_heavy_000.ogg   (flesh)
+    Impact Sounds / impactPunch_heavy_000.ogg   (claws, flesh)
     Impact Sounds / impactPunch_heavy_001.ogg   (blackout, claws, flesh, wings)
-    Impact Sounds / impactPunch_heavy_002.ogg   (flesh)
-    Impact Sounds / impactPunch_heavy_003.ogg   (blackout, flesh)
+    Impact Sounds / impactPunch_heavy_002.ogg   (claws, flesh)
+    Impact Sounds / impactPunch_heavy_003.ogg   (blackout, claws, flesh)
     Impact Sounds / impactPunch_heavy_004.ogg   (flesh)
     Impact Sounds / impactSoft_medium_000.ogg   (flesh)
     Impact Sounds / impactSoft_medium_001.ogg   (flesh)
@@ -223,7 +223,7 @@ Nocturnal_Vanguard | CC0 1.0 | https://opengameart.org/content/please-help-someb
     Please help somebody! / please_help_somebody.ogg   (panic, voices)
 OwlishMedia | CC0 1.0 | https://opengameart.org/content/202-more-sound-effects
     202 More Sound Effects / Cloth_02.wav   (wings)
-    202 More Sound Effects / Cloth_03.wav   (air_dive, wings)
+    202 More Sound Effects / Cloth_03.wav   (air_dive, claws, wings)
     202 More Sound Effects / Stationery_07.wav   (claws)
     202 More Sound Effects / Stationery_08.wav   (claws)
     202 More Sound Effects / Velcro_02.wav   (claws)
@@ -353,11 +353,11 @@ rubberduck | CC0 1.0 | https://opengameart.org/content/25-cc0-bang-firework-sfx
     25 CC0 bang / firework SFX / bang_06.ogg   (iron)
 rubberduck | CC0 1.0 | https://opengameart.org/content/25-cc0-mud-sfx
     25 CC0 mud sfx / mud_06.ogg   (flesh)
-    25 CC0 mud sfx / mud_08.ogg   (flesh)
+    25 CC0 mud sfx / mud_08.ogg   (claws, flesh)
     25 CC0 mud sfx / mud_12.ogg   (flesh)
-    25 CC0 mud sfx / mud_18.ogg   (flesh)
-    25 CC0 mud sfx / mud_24.ogg   (flesh)
-    25 CC0 mud sfx / mud_25.ogg   (flesh)
+    25 CC0 mud sfx / mud_18.ogg   (claws, flesh)
+    25 CC0 mud sfx / mud_24.ogg   (claws, flesh)
+    25 CC0 mud sfx / mud_25.ogg   (claws, flesh)
 rubberduck | CC0 1.0 | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
     75 CC0 breaking / falling / hit sfx / bfh1_breaking_01.ogg   (ruin)
     75 CC0 breaking / falling / hit sfx / bfh1_breaking_02.ogg   (ruin)
@@ -409,14 +409,15 @@ UncleSigmund | CC0 1.0 | http://www.freesound.org/people/UncleSigmund/sounds/307
     breath.wav   (dread)
     breath.wav   (panic, voices)
 Vehicle | CC0 1.0 | https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library
-    Fantasy Weapons and Apparel SFX Library / arrow-feathers-01.wav   (wings)
-    Fantasy Weapons and Apparel SFX Library / arrow-feathers-03.wav   (wings)
+    Fantasy Weapons and Apparel SFX Library / arrow-feathers-01.wav   (claws, wings)
+    Fantasy Weapons and Apparel SFX Library / arrow-feathers-02.wav   (claws)
+    Fantasy Weapons and Apparel SFX Library / arrow-feathers-03.wav   (claws, wings)
     Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-01.wav   (wings)
-    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-02.wav   (wings)
-    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-06.wav   (wings)
-    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-09.wav   (wings)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-02.wav   (claws, wings)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-06.wav   (claws, wings)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-09.wav   (claws, wings)
     Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-10.wav   (wings)
-    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-11.wav   (wings)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-11.wav   (claws, wings)
     Fantasy Weapons and Apparel SFX Library / sword-table-leg-scrape-01.wav   (claws, iron)
     Fantasy Weapons and Apparel SFX Library / sword-table-leg-scrape-02.wav   (claws, iron)
     Fantasy Weapons and Apparel SFX Library / sword-table-leg-scrape-03.wav   (claws, iron)

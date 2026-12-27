@@ -1,4 +1,4 @@
-"""Every sound of the street.   nice -n 10 python3 -I _cryptids/audio/street.py   (then street_check.py measures the result)
+"""Every sound of the street.   nice -n 10 python3 -I _cryptids/audio/street.py [evening,wind ...]   (then street_check.py measures the result; with names only these rounds are made anew)
 Nothing is synthesized: each sound is a recording that its maker gave to the public domain, cut, tuned up or down, filtered, and laid over others.
 Writes to cryptids/audio: street.mp3 (all single sounds in a row), street_NAME.mp3 (the rounds that lie in the air), street.json (where each one lies, how loud, how far it carries) and street_credits.txt (every clip that was used).
 
@@ -252,20 +252,22 @@ def calm(x, lo, hi, db, least, F=.35):
     return y
 def over(x, y, db): n = len(x); y = np.tile(y, n // len(y) + 1)[:n] if len(y) < n else y[:n]; return x + y * G(db + lufs(x, True) - lufs(y, True))
 def small(k, r=1., lo=None, hi=None, a=0, d=None, F=.8, x=None): """a short clip made long: a round of itself"""; return ring(raw('esc:' + k, a, d, r, lo, hi) if x is None else x, F)
-def rounds():
-    R = {}
-    NOW[0] = 'evening'; t = calm(raw('air:birds', 0, 129, lo=300), 1700, 4600, 3.5, 1.4)[:int(52 * SR)]; t = over(quiet(t, 6), raw('oga:park-ambiences/park_ambience_birds', 196, 52, lo=1500, hi=9500, dn=5), -1); t = over(t, small('3-129678-A', 1., 2600, 9000), -15); R['evening'] = dict(x=ring(t, 3., -30), hz=32000, kb=60, at='round', lufs=-35)
-    NOW[0] = 'wind'; w = even(raw('air:forest', 0, 42, .97, 90, 7500), 6, .2); r = np.random.default_rng(8); q = np.zeros(len(w)); L = [band(load('oga:20-rustles-dry-leaves/rustle%02d' % n), 700, 7000) for n in (2, 3, 6, 7, 8, 9, 11, 14)]
-    for t in np.sort(r.uniform(0, len(w) / SR - 4, 90)): x = L[int(r.integers(len(L)))]; x = fade(speed(x, float(r.uniform(.8, 1.1))), .25 * min(1, len(x) / SR), .5 * len(x) / SR); i = int(t * SR); q[i:i + len(x)] += x[:len(q) - i] / rms(x, .1).max() * r.uniform(.3, 1)
-    swell = np.interp(np.arange(len(w)) / SR, np.arange(0, 60, 2.5), .55 + .45 * r.uniform(0, 1, 24)); R['wind'] = dict(x=ring(over(w * (.75 + .25 * swell), q * swell, -11), 3., -26), hz=32000, kb=56, at='round', lufs=-36)
-    NOW[0] = 'road'; R['road'] = dict(x=ring(even(raw('oga:high-traffic-road-sounds/gatve Varniu_2', 8., 47, .92, 60, 1100), 5, .55), 4., -24), hz=24000, kb=40, at='road', lufs=-37)
-    NOW[0] = 'crickets'; c = raw('air:night', .4, 44, lo=1500, dn=4); c = over(c, small('4-202749-A', .94, 2000, 12000), -7); c = over(c, small('4-163697-A', .9, 2500, 12000, F=1.), -12); R['crickets'] = dict(x=ring(c, 3., -28, 1.6, True), hz=32000, kb=56, at='round', lufs=-33)
-    NOW[0] = 'murmur'; R['murmur'] = dict(x=ring(even(raw('oga:crowd-shoutingspeaking-ambience/crowd_shouting_0', .8, 26, .97, 170, 2400), 3, .5), 2.5, -24), hz=24000, kb=40, at='point', lufs=-31, near=12, far=220)
-    NOW[0] = 'cooler'; R['cooler'] = dict(x=ring(raw('bb:Fans and Drones/Outdoor AC Unit', 2., 17., lo=110, hi=6000), 2., -24, .03), hz=24000, kb=40, at='point', lufs=-35, near=2, far=45)
-    NOW[0] = 'hum'; R['hum'] = dict(x=ring(even(band(raw('bb:NazdyNate/NazdyNate - EM Room Noise 1', 1., 11., lo=110, hi=7000), 90, n=4), 1.5, .85), 2.5, -24, .03), hz=24000, kb=48, at='point', lufs=-35, near=2, far=40)
-    NOW[0] = 'engine'; R['engine'] = dict(x=ring(raw('esc:3-154758-A', .3, 4.2, 1., 40, 6000), 1., -24, .09), hz=24000, kb=40, at='point', lufs=-32, near=2, far=60)
-    NOW[0] = 'hydrant'; h = raw('air:stream', 20, 13., .74, 60); h = over(h, small('X', x=raw('oga:40-cc0-water-splash-slime-sfx/loop_rain', 0, None, .72, 60)), -2); h = over(h, raw('oga:rain-gutter-loop/rain-gutter-loop_0', 6., 13., .8, 60), -5); h = over(h, small('X', x=raw('oga:waterflow-sound/waterflow', .3, 5., .75, 100)), -6); R['hydrant'] = dict(x=ring(h, 1.8, -22), hz=32000, kb=64, at='point', lufs=-20, near=3, far=120)
-    NOW[0] = 'hose'; h = raw('oga:waterflow-sound/waterflow', .2, 5.2, 1., 150); h = over(raw('air:stream', 60, 10., 1.1, 200), small('X', x=h), 1); h = over(h, small('X', x=raw('oga:40-cc0-water-splash-slime-sfx/loop_rain', 0, None, 1.05, 400)), -7); R['hose'] = dict(x=ring(h, 1.5, -24), hz=32000, kb=56, at='point', lufs=-29, near=1.5, far=40)
+def rounds(want=None):
+    """the four of the evening are short (20 to 30 seconds) and unpacked at the lowest rate that holds them: each is heard from three or four sides at different moments, so nobody hears it go round, and it lies in the memory of a headset"""
+    R = {}; go = lambda n: want is None or n in want
+    if go('evening'): NOW[0] = 'evening'; t = calm(raw('air:birds', 0, 129, lo=300), 1700, 4600, 3.5, 1.4)[:int(27 * SR)]; t = over(quiet(t, 6), raw('oga:park-ambiences/park_ambience_birds', 196, 27, lo=1500, hi=9500, dn=5), -1); t = over(t, small('3-129678-A', 1., 2600, 9000), -15); R['evening'] = dict(x=ring(t, 3., -30), hz=22050, kb=60, at='round', lufs=-35)
+    if go('wind'):
+        NOW[0] = 'wind'; w = even(raw('air:forest', 0, 22, .97, 90, 7500), 6, .2); r = np.random.default_rng(8); q = np.zeros(len(w)); L = [band(load('oga:20-rustles-dry-leaves/rustle%02d' % n), 700, 7000) for n in (2, 3, 6, 7, 8, 9, 11, 14)]
+        for t in np.sort(r.uniform(0, len(w) / SR - 4, 46)): x = L[int(r.integers(len(L)))]; x = fade(speed(x, float(r.uniform(.8, 1.1))), .25 * min(1, len(x) / SR), .5 * len(x) / SR); i = int(t * SR); q[i:i + len(x)] += x[:len(q) - i] / rms(x, .1).max() * r.uniform(.3, 1)
+        swell = np.interp(np.arange(len(w)) / SR, np.arange(0, 60, 2.5), .55 + .45 * r.uniform(0, 1, 24)); R['wind'] = dict(x=ring(over(w * (.75 + .25 * swell), q * swell, -11), 3., -26), hz=16000, kb=56, at='round', lufs=-36)
+    if go('road'): NOW[0] = 'road'; R['road'] = dict(x=ring(even(raw('oga:high-traffic-road-sounds/gatve Varniu_2', 8., 31, .92, 60, 1100), 5, .55), 4., -24), hz=8000, kb=40, at='road', lufs=-37)
+    if go('crickets'): NOW[0] = 'crickets'; c = raw('air:night', .4, 22.6, lo=1500, dn=4); c = over(c, small('4-202749-A', .94, 2000, 12000), -7); c = over(c, small('4-163697-A', .9, 2500, 12000, F=1.), -12); R['crickets'] = dict(x=ring(c, 3., -28, 1.6, True), hz=22050, kb=56, at='round', lufs=-33)
+    if go('murmur'): NOW[0] = 'murmur'; R['murmur'] = dict(x=ring(even(raw('oga:crowd-shoutingspeaking-ambience/crowd_shouting_0', .8, 26, .97, 170, 2400), 3, .5), 2.5, -24), hz=16000, kb=40, at='point', lufs=-31, near=12, far=220)
+    if go('cooler'): NOW[0] = 'cooler'; R['cooler'] = dict(x=ring(raw('bb:Fans and Drones/Outdoor AC Unit', 2., 17., lo=110, hi=6000), 2., -24, .03), hz=16000, kb=40, at='point', lufs=-35, near=2, far=45)
+    if go('hum'): NOW[0] = 'hum'; R['hum'] = dict(x=ring(even(band(raw('bb:NazdyNate/NazdyNate - EM Room Noise 1', 1., 11., lo=110, hi=7000), 90, n=4), 1.5, .85), 2.5, -24, .03), hz=16000, kb=48, at='point', lufs=-35, near=2, far=40)
+    if go('engine'): NOW[0] = 'engine'; R['engine'] = dict(x=ring(raw('esc:3-154758-A', .3, 4.2, 1., 40, 6000), 1., -24, .09), hz=16000, kb=40, at='point', lufs=-32, near=2, far=60)
+    if go('hydrant'): NOW[0] = 'hydrant'; h = raw('air:stream', 20, 13., .74, 60); h = over(h, small('X', x=raw('oga:40-cc0-water-splash-slime-sfx/loop_rain', 0, None, .72, 60)), -2); h = over(h, raw('oga:rain-gutter-loop/rain-gutter-loop_0', 6., 13., .8, 60), -5); h = over(h, small('X', x=raw('oga:waterflow-sound/waterflow', .3, 5., .75, 100)), -6); R['hydrant'] = dict(x=ring(h, 1.8, -22), hz=24000, kb=64, at='point', lufs=-20, near=3, far=120)
+    if go('hose'): NOW[0] = 'hose'; h = raw('oga:waterflow-sound/waterflow', .2, 5.2, 1., 150); h = over(raw('air:stream', 60, 10., 1.1, 200), small('X', x=h), 1); h = over(h, small('X', x=raw('oga:40-cc0-water-splash-slime-sfx/loop_rain', 0, None, 1.05, 400)), -7); R['hose'] = dict(x=ring(h, 1.5, -24), hz=24000, kb=56, at='point', lufs=-29, near=1.5, far=40)
     return R
 
 # ---------- onto the tape ----------
@@ -281,7 +283,9 @@ def level(V, keep=False, top=.8, squeeze=5.):
         for _ in range(4): y = cap(y, top); y = y * G(np.clip(L - lufs(y), -3, 3))
         W.append(cap(y, .84))
     return L, W
+def one_round(n, r): x = r['x']; q = int(.3 * SR); s = mp3('street_' + n, np.concatenate([x[-q:], x, x[:q]]), r['kb']); L = lufs(x, True); print('street_%s.mp3 %.1f s %d KB, %.1f LUFS' % (n, len(x) / SR, s // 1024, L)); return s, dict(f='street_' + n + '.mp3', lead=.3, loop=round(len(x) / SR, 6), hz=r['hz'], at=r['at'], g=round(G(r['lufs'] - L), 4), l=round(L, 1), **({'n': r['near'], 'far': r['far']} if 'near' in r else {}))
 def main():
+    if len(sys.argv) > 1: J = json.loads((OUT / 'street.json').read_text()); J['beds'].update({n: one_round(n, r)[1] for n, r in rounds(sys.argv[1].split(',')).items()}); (OUT / 'street.json').write_text(json.dumps(J, separators=(',', ':'))); return     # only some rounds, out of the same recordings
     for f in ORDER:
         NOW[0] = f.__name__; f(); RAW.clear()
     T = []; J = {}; at = .12; A = []
@@ -291,7 +295,7 @@ def main():
     y = np.zeros(int((at + .15) * SR)); [y.__setitem__(slice(int(round(a * SR)), int(round(a * SR)) + len(x)), x) for a, x in T]; size = mp3('street', y, 0, 6); print('street.mp3 %.1f s %d KB, %d sounds, %d takes' % (len(y) / SR, size // 1024, len(B), len(T)))
     R = rounds(); D = {}; tot = size
     for n, r in R.items():
-        x = r.pop('x'); q = int(.3 * SR); s = mp3('street_' + n, np.concatenate([x[-q:], x, x[:q]]), r['kb']); tot += s; L = lufs(x, True); D[n] = dict(f='street_' + n + '.mp3', lead=.3, loop=round(len(x) / SR, 6), hz=r['hz'], at=r['at'], g=round(G(r['lufs'] - L), 4), l=round(L, 1), **({'n': r['near'], 'far': r['far']} if 'near' in r else {})); r['x'] = x; print('street_%s.mp3 %.1f s %d KB, %.1f LUFS' % (n, len(x) / SR, s // 1024, L))
+        s, D[n] = one_round(n, r); tot += s
     z = back('street'); first = J['step_asphalt']['t'][0][0]; h = z[:int((first + .25) * SR)]; mark = float(np.argmax(np.abs(h) > np.abs(h).max() * .2)) / SR; lag = int(np.argmax(signal.correlate(z[:SR], y[:SR], 'full'))) - SR + 1; assert abs(lag) < 3, lag   # the tape begins where we think it does
     line = next(l.split('|')[3] for l in (HERE.parents[1] / 'world' / 'data' / 'roads.txt').read_text().splitlines() if l.startswith('Janesville Road')); road = [round(v, 1) for p in line.split(',') for v in (float(p.split()[0]), -float(p.split()[1]))]
     (OUT / 'street.json').write_text(json.dumps(dict(file='street.mp3', first=first, mark=round(mark, 5), road=road, s=J, beds=D), separators=(',', ':'))); print('together', tot // 1024, 'KB')

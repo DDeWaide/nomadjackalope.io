@@ -110,7 +110,7 @@ JOBS = {
     'plantfart': job(['plantfart.jpg', 'plantfard.jpg'], thick, 6, low=1),
     'plantbark': job(['plantbark.jpg'], lambda: (color(c) for c in cells(pic('plantbark.jpg'), 4, 1)), 6, light=1, layers=4, see='rgb', squeeze=10),
     'plantbarkn': job(['plantbarkn.jpg'], lambda: (bumps(c) for c in cells(pic('plantbarkn.jpg'), 4, 1)), 5, layers=4, weight=(1, 1, 0, 1), see='xy'),
-    'skins': job(['../data/skins.jpg'], lambda: (numbers(c) for c in cells(pic('../data/skins.jpg'), 4, 4)), 5, layers=16, see='rgb'),   # the museum's sixteen surfaces, worn in the street by 63_beast.js: red and green a lean, blue how light
+    'skins': job(['../data/skins.jpg'], lambda: (numbers(c) for c in cells(pic('../data/skins.jpg'), 4, 4)[:9]), 5, layers=9, see='rgb'),   # the first nine of the museum's sixteen surfaces, all that a creature wears (63_beast.js): red and green a lean, blue how light
     'people_c': job(['people_c.webp', 'people.bin'], person, 6, light=1, squeeze=10),
     'people_n': job(['people_n.jpg', 'people.bin'], personn, 5, see='xyb'),
 }

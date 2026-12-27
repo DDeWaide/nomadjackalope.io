@@ -9,7 +9,7 @@ The page is `../../cryptids/block.html`; test builds are served at https://crypt
 
 - Measured: ground, ditches, roofs, heights and trees from the U.S. Geological Survey's laser survey; outlines of houses and roads from OpenStreetMap; the color of the lawns and what is paved from the public photo from above (USGS).
 - Read from free street photos (Mapillary, CC BY-SA 4.0, June 19, 2020, taken from a car): 20 of the 41 houses with colors, windows, doors, garages and porches; 110 things that stand in the street, from the poles to the nine guard posts; 59 trees; the school across the road, which has been torn down since. Only descriptions and numbers are kept (`data/brookside_cards.json`), no photo and no part of one.
-- Guessed: the 21 houses that no photo shows (`seen: 0`), all back yards, the cars, who lives there. The people are made up. No house numbers, no plates, no faces from photos.
+- Guessed: the 21 houses that no photo shows (`seen: 0`), all back yards, the cars, who lives there, every room behind the walls. The people are made up. No house numbers, no plates, no faces from photos.
 
 ## Files
 
@@ -28,6 +28,16 @@ The page is `../../cryptids/block.html`; test builds are served at https://crypt
 | `src/60_people.js`, `people/` | Ten made-up adults who walk, talk, stare, run and fall |
 | `src/70_sound.js`, `../audio/street*.py` | Sounds of the street, cut from free recordings (`../../cryptids/audio/street_credits.txt`) |
 | `src/80_street.js`, `85_place.js` | Joins the parts; puts poles, signs, mailboxes and people in their places |
+| `PLAY.md` | The game on the street: how its parts talk to each other. Read it before writing one |
+| `src/61_touch.js` | What is solid: floors, walls, rays. `WD.hit`: one blow, handed to everything that can break |
+| `src/62_bits.js` | Splinters, glass, dust, sparks, fire, water, stains, and heavy things that fall and roll |
+| `src/63_beast.js` | The creatures' bodies in the light of the street: walking, flying, from inside and from outside, two at a time |
+| `src/64_wreck_house.js` | Houses that break: layers of a wall, holes, rooms with furniture behind them, roofs that come down |
+| `src/65_wreck_things.js`, `66_wreck_trees.js` | Cars, poles, wires, hydrants, small things; trees that break where they are hit, bushes, hedges |
+| `src/67_fear.js` | What the neighbors do: stare, film, back away, run into their houses, get grabbed and thrown; a little blood |
+| `src/74_input.js`, `75_move.js`, `76_*.js`, `77_show.js` | Buttons and hands; how one moves; claws, grabbing and each creature's own powers (`76_kit_NAME.js`); the card with the buttons, the edges of the view |
+| `src/78_rival.js` | The second player |
+| `try_play.py` | The whole game without a screen, by a script, also in an emulated Quest |
 | `src/90_page.js`, `00_shell.html` | The page: walking, flying, the hour, VR |
 | `brook.py`, `data/` | Packs the measured block, the hand-traced drives, the cracks of the road and the descriptions into `../../cryptids/world/brookside.json` and `brookside_cards.json` |
 | `sky.c`, `sky.py` | The skies: afternoon (as in the photos), evening, dusk. `--again` only develops the last raw picture anew; the values set against the photos stand in `LIGHT`. The sun of the afternoon stands where the shadows in the photos put it (30.6 degrees high, a little north of west), in the evening at 11.5 degrees |
@@ -47,9 +57,9 @@ In the address of the page: `?place=lat,lon` (any point in the United States; `&
 
 The twelve calibrated camera spots of the real photos are in `data/brookside_views.json`, with the recipe for three.js: a render from there lies on the photo almost pixel by pixel. That is how a change is judged: hold it next to the photo, never against memory. The photos stay out of the repository. What helps: measure lawn, road, walls and leaves in both pictures instead of trusting the eye, and let somebody who has not seen the street before grade it.
 
-## For the rooms, later
+## Two players
 
-Two visitors must stand in the same street: a place worked out twice can differ by up to half a meter, depending on which service answered first. So one of the two works it out and hands the description (`WD.J`, plain numbers and texts, plus the ground net `fine`) to the other.
+Both work the street out for themselves and tell each other only what they do. On Brookside Drive both read the same file. Anywhere else a place worked out twice can differ by up to half a meter, depending on which service answered first; one of the two would have to hand its description (`WD.J`, plain numbers and texts, plus the ground net `fine`) to the other. That is not built.
 
 ## Rules
 

@@ -112,6 +112,24 @@ w.state                        'calm' 'stare' 'film' 'run' 'hide' 'frozen' 'held
 
 `WD.grabs.push({ name, find(p, r, me) -> { d: distance, weight, take(i) } or null })`: when a hand closes, the coordinator asks everybody and takes the nearest that is not too heavy. `take(i)` returns `{ move(p, q, dt) (every picture, palm and turn of the hand), drop(v, w) (let go with this speed) }`.
 
+### Two on one street (coordinator, `78_rival.js`)
+
+`WD.rival` is the other player or null: a plain object with the fields of `WD.me` (`as, s, H, eye, q, fwd, face, p, v, speed, mode, run, air, lean, bank, open, beat, hands, act`) and `stare`, `life`. It moves a tenth of a second late. Every blow of `WD.hit` with `by: 'me'` that met something is struck again on the other side with `by: 'rival'`: so whatever breaks must break in the same way from the same blow (the same net of cells for the same house, no dice for what matters). What flies afterwards may differ.
+Whoever strikes says whether a blow met the other one, whoever is struck says what it did. What an attack without a blow does to the sufferer (a stare, the dark) is worked out on the sufferer's own page from `WD.rival`.
+`WD.net.on`, `.friend`, `.host` (this page thinks for the neighbors), `.life`, `.wins`. The bytes are a matter of that file alone: at most 64 a message, some 40 messages a second.
+Try both sides at once: `WORKERD=.../workerd python3 _cryptids/test/duel.py OUT.jpg mothman bray SCRIPT.py`.
+
+**Heavy things for two** (what the things builder added, `65_wreck_things.js`):
+
+```
+WD.ruins.pack()                   about ten times a second: at most 60 bytes about what MY player moved (heavier than 30 kg, or lighter if it was in the hand), or null. After someone new has come it waits until the old blows are over there, then it tells where everything lies
+WD.ruins.unpack(buffer)           the other page: brings its own piece there within .3 s; what flies gets the speed that was told
+WD.ruins.inHand                   [number, number]: what the other one holds in his left and right hand, -1: nothing
+WD.ruins.carry(number, p, q)      once a picture for each hand of the other one with a number: the thing follows that hand (p: V3, q: quaternion, the same two that the other page gives to held.move)
+held.number                       the number of what a hand of mine holds (-1: a tree, a person)
+```
+Whoever moved a thing last tells where it is. A thing in my own hand is never taken from me by a message. Trees and people are not in it.
+
 ### Light (coordinator, `20_light.js`, `80_street.js`)
 
 ```

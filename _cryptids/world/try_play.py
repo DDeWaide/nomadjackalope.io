@@ -2,6 +2,7 @@
    nice -n 10 python3 _cryptids/world/try_play.py OUT.jpg [W H] [-q "as=mothman&sky=evening&skip=plants"] [-e "script"] [-f script.js] [-w SECONDS] [-n] [-x src/62_bits.js=/tmp/mine.js]
 OUT.jpg: the pictures are written next to it as OUT-name.jpg. W H: 960 540 if left out. -q: what stands in the address of the page:
    as=mothman   sky=afternoon|evening|dusk   at=east,north,compass,height,tilt   place=lat,lon   low=1 (the form for a Quest 2)   skip=plants,people,things,houses (leaves them out: faster)   around=0 is always on (no land beyond)
+-g: counts what the graphics chip has to keep; gpu() in the script gives it back as a line.
 -n: no picture is ever drawn (only numbers: fast). -x A=B: takes the file B in place of the source A (or adds it, by its name).
 The script is JavaScript (await allowed) and may use:
    await go(seconds, each)          runs the clock in steps of 1/72 s without drawing; each(t) is called before every step
@@ -18,7 +19,7 @@ The script is JavaScript (await allowed) and may use:
 Two runs that draw may go on at the same time on this machine: the others wait in line. Runs with -n do not wait."""
 import os, base64, fcntl, http.server, pathlib, sys, threading, time
 from playwright.sync_api import sync_playwright
-ROOT = pathlib.Path(__file__).resolve().parents[2]; SRC = pathlib.Path(__file__).resolve().parent / 'src'; a = sys.argv[1:]; out = pathlib.Path(a.pop(0)); W, H, q, js, wait, swap, blind, vr = 960, 540, '', '', 600, {}, False, ''
+ROOT = pathlib.Path(__file__).resolve().parents[2]; SRC = pathlib.Path(__file__).resolve().parent / 'src'; a = sys.argv[1:]; out = pathlib.Path(a.pop(0)); W, H, q, js, wait, swap, blind, vr, count = 960, 540, '', '', 600, {}, False, '', False
 if a and a[0].isdigit(): W, H = int(a.pop(0)), int(a.pop(0))
 while a:
     x = a.pop(0)
@@ -27,11 +28,18 @@ while a:
     elif x == '-f': js += pathlib.Path(a.pop(0)).read_text() + '\n'
     elif x == '-w': wait = int(a.pop(0))
     elif x == '-n': blind = True
+    elif x == '-g': count = True
     elif x in ('-v', '-v2'): vr = 'metaQuest2' if x == '-v2' else 'metaQuest3'
     elif x == '-x': k, v = a.pop(0).split('='); swap[pathlib.Path(k).name] = pathlib.Path(v)
     else: sys.exit('what is ' + x + '?')
 sys.path.insert(0, str(SRC.parent)); import build
 code = build.join(swap)
+GPU = r'''
+(() => { const P = WebGL2RenderingContext.prototype, size = new WeakMap(), bound = {}, C = window.GPU = { buffers: 0, pictures: 0, targets: 0 }; let unit = 0; const wrap = (n, f) => { const old = P[n]; if (old) P[n] = function (...a) { const r = old.apply(this, a); f(...a); return r; }; }, put = (o, v, k, add) => { if (!o) return; const was = size.get(o) || 0; C[k] += (add ? 0 : -was) + v; size.set(o, (add ? was : 0) + v); }, gone = k => o => { if (o && size.has(o)) { C[k] -= size.get(o); size.delete(o); } };
+  const B = { 0x8229: 1, 0x822B: 2, 0x8051: 3, 0x8058: 4, 0x8C43: 4, 0x822D: 2, 0x822F: 4, 0x881A: 8, 0x822E: 4, 0x8230: 8, 0x8814: 16, 0x8D70: 16, 0x81A6: 4, 0x8CAC: 4, 0x88F0: 4, 0x81A5: 2, 0x1908: 4, 0x8C3A: 4, 0x8D7C: 4, 0x8C41: 3 }, px = f => B[f] || (f >= 0x93B0 && f <= 0x93DD ? { 0: 1, 4: 16 / 36, 7: 16 / 64 }[(f - 0x93B0) % 0x20] || .5 : 4), tx = t => bound['t' + unit + (t >= 0x8515 && t <= 0x851A ? 0x8513 : t)], mips = (n, w, h, d) => { let s = 0; for (let i = 0; i < n; i++) s += Math.max(1, w >> i) * Math.max(1, h >> i) * d; return s; };
+  wrap('bindBuffer', (t, b) => { bound['b' + t] = b; }); wrap('activeTexture', u => { unit = u; }); wrap('bindTexture', (t, o) => { bound['t' + unit + t] = o; }); wrap('bindRenderbuffer', (t, o) => { bound.r = o; }); wrap('bufferData', (t, d, u, o, l) => put(bound['b' + t], typeof d === 'number' ? d : d ? (l ? l * (d.BYTES_PER_ELEMENT || 1) : d.byteLength) : 0, 'buffers')); wrap('deleteBuffer', gone('buffers')); wrap('deleteTexture', gone('pictures')); wrap('deleteRenderbuffer', gone('targets'));
+  wrap('texStorage2D', (t, n, f, w, h) => put(tx(t), mips(n, w, h, t === 0x8513 ? 6 : 1) * px(f), 'pictures')); wrap('texStorage3D', (t, n, f, w, h, d) => put(tx(t), mips(n, w, h, d) * px(f), 'pictures')); wrap('texImage2D', (t, l, f, ...a) => { const w = a.length > 4 ? a[0] : a[2].width, h = a.length > 4 ? a[1] : a[2].height; put(tx(t), w * h * px(f), 'pictures', l > 0); }); wrap('texImage3D', (t, l, f, w, h, d) => put(tx(t), w * h * d * px(f), 'pictures', l > 0)); wrap('compressedTexImage2D', (t, l, f, w, h, b, d) => put(tx(t), d.byteLength || d, 'pictures', l > 0)); wrap('compressedTexImage3D', (t, l, f, w, h, d, b, v) => put(tx(t), v.byteLength || v, 'pictures', l > 0)); wrap('renderbufferStorageMultisample', (t, n, f, w, h) => put(bound.r, w * h * n * px(f), 'targets')); wrap('renderbufferStorage', (t, f, w, h) => put(bound.r, w * h * px(f), 'targets'));
+  window.gpu = () => 'chip: forms ' + (C.buffers / 1e6).toFixed(0) + ' MB, pictures ' + (C.pictures / 1e6).toFixed(0) + ' MB, targets ' + (C.targets / 1e6).toFixed(0) + ' MB; browser ' + Math.round(performance.memory.usedJSHeapSize / 1e6) + ' MB'; })();'''
 HELP = r'''
 (() => { const pages = window.SHOTS = [], P = { yaw: null, pitch: null }; let own = null; const me = () => WD.you; const say = (v, d = 0) => v === undefined ? 'undefined' : v === null ? 'null' : typeof v === 'number' ? String(+v.toFixed(3)) : typeof v === 'function' ? 'function' : typeof v !== 'object' ? String(v) : v.isVector3 ? '(' + [v.x, v.y, v.z].map(q => +q.toFixed(3)).join(', ') + ')' : v.isQuaternion ? '(' + [v.x, v.y, v.z, v.w].map(q => +q.toFixed(3)).join(', ') + ')' : v.isObject3D ? 'object ' + (v.name || v.type) : d > 2 ? '...' : Array.isArray(v) || ArrayBuffer.isView(v) ? '[' + Array.from(v.slice(0, 40), q => say(q, d + 1)).join(', ') + (v.length > 40 ? ', ... ' + v.length : '') + ']' : '{ ' + Object.keys(v).slice(0, 24).map(k => k + ': ' + say(v[k], d + 1)).join(', ') + ' }'; window.print = (...a) => console.log('> ' + a.map(v => say(v)).join(' ').slice(0, 2800));
   window.key = (c, on) => dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: c })); window.look = (yaw, tilt = 0) => { me().yaw = -yaw * Math.PI / 180; me().pitch = tilt * Math.PI / 180; }; window.put = (x, n, up = 0) => { if (WD.place_) WD.place_(x, -n, up); else { me().x = x; me().z = -n; me().up = up; } };
@@ -66,7 +74,7 @@ while not blind:
     break
 bad = 0; t = time.time()
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required']); g = b.new_page(viewport=dict(width=W, height=H)); vr and g.add_init_script((ROOT / '_vr/test/lib/iwer.min.js').read_text() + ';window.dev = new IWER.XRDevice(IWER.' + vr + ', { stereoEnabled: true }); dev.installRuntime({ forceInstall: true });'); g.set_default_timeout(wait * 1000)
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required']); g = b.new_page(viewport=dict(width=W, height=H)); vr and g.add_init_script((ROOT / '_vr/test/lib/iwer.min.js').read_text() + ';window.dev = new IWER.XRDevice(IWER.' + vr + ', { stereoEnabled: true }); dev.installRuntime({ forceInstall: true });'); count and g.add_init_script(GPU); g.set_default_timeout(wait * 1000)
     def says(m):
         s = m.text
         if 'GPU stall' in s or 'three.min.js' in s and 'deprecated' in s or 'r150' in s or 'GL Driver' in s: return

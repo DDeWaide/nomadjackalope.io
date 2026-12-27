@@ -1,7 +1,7 @@
 # Cryptids by zip code
 
 A VR game for two in the making: each of you is a cryptid or a figure out of Greek myth, in a real neighborhood rebuilt from map data. This folder is the workshop; the page it builds is `../cryptids/`.
-What stands: the museum with 24 creatures, each doing what it is known for, where you pick one, look at yourself in a mirror, set a zip code and open a room for two (`../cryptids/`); and the first street, Brookside Drive in Muskego (`../cryptids/block.html`, workshop in `world/`). The creatures do not walk the street yet.
+What stands: the museum with 24 creatures, each doing what it is known for, where you pick one, look at yourself in a mirror, set a zip code and open a room for two (`../cryptids/`); and the streets, Brookside Drive in Muskego first (`../cryptids/block.html`, workshop in `world/`). On the street you are the creature you picked: houses, cars, poles and trees break, the neighbors stare, film and run, and a second player with the same four letters is there with you. Which creatures have their own powers already stands in `world/README.md`.
 The plan is a Claude doc in Damon's "360 VR" project ("Cryptids by zip code: VR game plan"). `PROGRESS.md` says what is built, what was checked and how.
 
 Test builds: every push to the branch `cryptids` is served at https://cryptids-nj-site.ddewaide.workers.dev/cryptids/ (see `../_preview/`).
@@ -15,12 +15,12 @@ Test builds: every push to the branch `cryptids` is served at https://cryptids-n
 | `bake/geo.py`, `room.py`, `light.c`, `light.py` | The hall and its alcoves, and the light in them, traced once and kept in two pictures. `light0` holds the lamps of the hall, `light1` the lamps of the alcoves, so that an alcove can go dark |
 | `audio/bank.py`, `audio/museum.py` | All sounds and the music, cut from recordings that were given to the public domain. `../cryptids/audio/credits.txt` says who recorded what |
 | `src/` | The page, joined in the order of the file names by `build.py`. The first lines of each file say what it is for |
-| `server/` | One small Cloudflare Worker, `cryptids-rooms`: the rooms (one Durable Object each) and the counter of the photo library. On the internet since December 26, 2026, at https://cryptids-rooms.ddewaide.workers.dev. It holds the Mapillary key as a secret, `MAPILLARY_TOKEN`: set it in the Worker's settings, never here |
+| `server/` | One small Cloudflare Worker, `cryptids-rooms`: the rooms (one Durable Object each; `/room/BCDF` in the museum, `/street/BCDF` on a street) and the counter of the photo library. On the internet since December 26, 2026, at https://cryptids-rooms.ddewaide.workers.dev. It holds the Mapillary key as a secret, `MAPILLARY_TOKEN`: set it in the Worker's settings, never here |
 | `street/finder.js`, `scout.js`, `scout_net.js` | The scout: which 300 m of a zip code have the most houses with a street photo of their front? `build.py` joins the three into `../cryptids/scout.js`, which runs beside the page |
 | `street/eye.js` | What the scout sees in a photo: house or tree, and what color |
 | `street/`, the rest | The first tests for the streets: houses from cards, breaking them. Not part of any page |
 | `world/` | The streets: see `world/README.md` |
-| `test/` | Checks and pictures without a headset (see below) |
+| `test/` | Checks and pictures without a headset (see below; for the game on the street `world/try_play.py`) |
 | `../cryptids/` | What is served. Built, never edited by hand |
 
 ## Build
@@ -49,6 +49,7 @@ python3 _cryptids/test/look.py OUT.jpg 640 500 mothman:7 '0,3.2,0,-12'          
 python3 _cryptids/test/all24.py OUT.jpg mirror                                  # every creature is greeted, taken and looked at in the mirror; says what is wrong
 python3 _cryptids/test/emu.py OUT.jpg "await F(5);"                             # both eyes inside an emulated Quest 3 (OLD=1: a Quest 2)
 WORKERD=.../workerd python3 _cryptids/test/two.py OUT.jpg                     # the room server on this machine (workerd comes with wrangler) and two visitors in one room
+WORKERD=.../workerd python3 _cryptids/test/duel.py OUT.jpg mothman bray SCRIPT.py  # the same server and two players on one street
 WORKERD=.../workerd python3 _cryptids/test/library.py                         # the counter of the photo library: does the key ever get out?
 python3 _cryptids/test/town.py OUT.jpg                                        # a zip code's whole way through the page, with a made-up town in place of every service on the net
 ```
@@ -56,7 +57,7 @@ python3 _cryptids/test/town.py OUT.jpg                                        # 
 ## Rules
 
 - Only public map data. Nothing from Google. The photo from above and the zip codes are U.S. government data and open lists; houses come from OpenStreetMap; street photos come from Mapillary (CC BY-SA, with credit), so far only the places they were taken from. No photo, face, number plate or house number goes into the game.
-- Pedestrians will be made-up adults. No children. Dogs always get away.
+- Pedestrians are made-up adults. No children. Dogs always get away.
 - No wendigo and no skinwalker: they belong to living beliefs.
 - Recorded sound only. Comments in the page's sources are `/* */` only. No emoji.
 - Never say how it looks or feels in a headset unless a person saw it there.
