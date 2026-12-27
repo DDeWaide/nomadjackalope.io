@@ -74,8 +74,8 @@ def wings():
     up = lambda a, r, t=.13: dark(wave(storm(a, r, .3, 500, 9000), ((0, 0), (t, 1), (.3, 0))), ((0, 1500), (.13, 5200), (.3, 1800)))
     skin = lambda n, a, d, r=.8, lo=300, hi=6500, i=.05, o=.15: cut('oga:202-more-sound-effects/Cloth_0%d' % n, a, d, r, lo, hi, i=i, o=o); flap = lambda r, at, hi=2600: peak(swell(cut('oga:' + WF, 0, .86, r, 45, hi, 0, .04, .2), .05, .3), at); page = lambda n, a, d, r, lo=200, hi=9000, i=.004, o=.12: cut('bg:Books, Paper/Page Turn %d' % n, a, d, r, lo, hi, i=i, o=o)
     V = []
-    for n, (a, ra, c, ca, m, w, rw, p, fr) in enumerate(((0, .55, 2, .10, 3, .2, 1.5, .165, .62), (1, .46, 3, .35, 4, .9, 1.35, .175, .55), (0, .62, 2, .60, 6, 1.7, 1.6, .155, .70), (2, .42, 3, .75, 2, 2.4, 1.45, .18, .58), (0, .50, 2, .95, 3, 3.1, 1.3, .17, .66), (1, .40, 3, 1.10, 4, 3.6, 1.55, .16, .52), (0, .58, 2, .30, 6, .55, 1.4, .17, .74), (2, .48, 3, .55, 2, 2.05, 1.65, .175, .60))):
-        x = lay((0, flap(fr, p), 0), (0, down(w, rw, p), -2), (0, whup(n * 3, .42 + .02 * (n % 4), p + .01), -4), (.0, body(a, ra, p + .02), -9), (p * .4, press(m), -9), (p * .5, skin(c, ca, .26), -15), (p + .2, up(4.2 - w, 1.3 + .1 * (n % 3)), -13), (p + .19, skin(5 - c, ca + .05, .2, 1.), -18))[:int((p + .5) * SR)]
+    for n, (a, ra, c, ca, m, w, rw, p, fr) in enumerate(((0, .55, 2, .10, 3, .2, 1.5, .165, .62), (1, .46, 3, .35, 4, .9, 1.35, .175, .55), (0, .53, 2, .60, 3, 1.7, 1.6, .165, .60), (2, .42, 3, .75, 2, 2.4, 1.45, .18, .58), (0, .50, 2, .95, 3, 3.1, 1.3, .17, .66), (2, .45, 3, 1.10, 4, 2.7, 1.40, .17, .57), (0, .58, 2, .30, 6, .55, 1.4, .17, .74), (2, .48, 3, .55, 2, 2.05, 1.65, .175, .60))):
+        x = lay((0, flap(fr, p), 0), (0, down(w, rw, p), -2), (0, whup((0, 3, 18, 9, 12, 21, 16, 23)[n], .42 + .02 * (n % 4), p + .01), -4), (.0, body(a, ra, p + .02), -9), (p * .4, press(m), -9), (p * .5, skin(c, ca, .26), -15), (p + .2, up(4.2 - w, 1.3 + .1 * (n % 3)), -13), (p + .19, skin(5 - c, ca + .05, .2, 1.), -18))[:int((p + .5) * SR)]
         V.append(fade(tilt(wave(x, ((0, 0), (p * .35, .18), (p * .8, 1), (9, 1))), 300, 2.5), .05, .2))
     B['wing_beat'] = V
     leather = lambda n, r=1., **a: O('fantasy-weapons-and-apparel-sfx-library/quiver-leather-squeeze-%02d' % n, r=r, lo=120, i=.01, o=.12, **a); plume = lambda n, r=1.: O('fantasy-weapons-and-apparel-sfx-library/arrow-feathers-%02d' % n, r=r, lo=500, hi=9000, i=.01, o=.12)
@@ -95,13 +95,13 @@ def dread():
 @sound
 def blackout():
     """the street's power goes: a big breaker, then one after the other down the street, each darker, softer and with more of the houses in it; under them the hum, a vacuum cleaner and a machine room running down like a reel that somebody holds"""
-    sw = lambda n, r, hi, a=0, **q: O(n, r=r, lo=50, hi=hi, d=.5, o=.25, **q); pool = ['sfx-circuit-breaker/switch off', '7-mechanical-clicks-and-buzzes/mechanical_clicks-01', '7-mechanical-clicks-and-buzzes/mechanical_button-01', 'sfx-circuit-breaker/switch on', '7-mechanical-clicks-and-buzzes/mechanical_clicks-02', '7-mechanical-clicks-and-buzzes/mechanical_clicks-05', 'sfx-circuit-breaker/switch off', '7-mechanical-clicks-and-buzzes/mechanical_clicks-04']
-    def far(x, k): e = [(0, x, 0)] + [(t * (1 + .3 * k), band(x, 120, 1500 - 700 * k), -11 + 7 * k + g) for t, g in ((.09, 0), (.17, -3), (.29, -6), (.43, -9))]; return lay(*e)
-    clunk = lambda n, k: far(lay((0, sw(pool[n % 8], .5 - .06 * k, 5200 * (1 - k) + 650), 0), (0, O(MW + ('metal_close_01', 'metal_slam_01', 'metal_open_01', 'metal_slam_02')[n % 4] if n % 4 < 3 else SX + 'slam_02', r=.5, lo=60, hi=3600 * (1 - k) + 420, d=.5, o=.3), -5), (0, boom(n, .7, 150, .6), -3)), k)
+    pool = ['sfx-circuit-breaker/switch off', '7-mechanical-clicks-and-buzzes/mechanical_clicks-04', 'sfx-circuit-breaker/switch on', '7-mechanical-clicks-and-buzzes/mechanical_clicks-05', '7-mechanical-clicks-and-buzzes/mechanical_clicks-02']; latch = [MW + 'metal_close_01', SX + 'slam_02', MW + 'metal_open_01', MW + 'metal_slam_01']
+    def far(x, k): e = [(0, x, 0)] + [(t * (1 + .3 * k), band(x, 120, 1500 - 700 * k), -14 + 8 * k + g) for t, g in ((.09, 0), (.17, -3), (.29, -6), (.43, -9))]; return lay(*e)
+    clunk = lambda n, k: far(lay((0, O(pool[n % 5], r=.56 - .06 * k, lo=90, hi=5200 * (1 - k) + 700, d=.05, o=.05), -3), (.045 + .006 * (n % 3), O(latch[n % 4], r=.5 - .05 * k, lo=70, hi=3400 * (1 - k) + 500, d=.11, o=.12), 0), (.045 + .006 * (n % 3), boom(n, .8, 150, .2), -4)), k)
     off = lambda a, d, pts, hi=2600: dark(bend(band(T_.load('esc:3-159348-A', a, d), 60, 7000), pts), ((0, hi), (1.6, 900), (3, 260))); hum = lambda pts, a=0: bend(band(raw('oga:electronic-device-loop/qubodup-edev'), 60, 3000), pts)
     def down(v):
         H = np.tile(T_.load('bb:NazdyNate/NazdyNate - EM Room Noise 1', 2 + v, 3.), 2); h = dark(bend(band(H, 70, 5000), ((0, 1.), (.35, .97), (1.4, .62), (2.9, .16))), ((0, 3800), (1.5, 1100), (3, 220))); h = wave(h[:int(3.1 * SR)], ((0, 1), (.4, .9), (1.6, .5), (3, 0))); m = wave(off(.9 + .3 * v, 3.9, ((0, .95), (.3, .9), (1.6, .5), (2.8, .22)))[:int(2.9 * SR)], ((0, .7), (.3, 1), (1.6, .6), (2.8, 0))); T = [(0, 0), (.24, .12), (.49, .28), (.75, .42), (1.04, .56), (1.38, .70), (1.78, .84), (2.28, .97)]
-        return fade(lay((0, clunk(v, 0), 0), (.0, fade(cut('esc:2-117617-A', 1.36, .29, .8, 700), .001, .1), -13), (.0, h, -11), (.0, m, -9), *[(t + .012 * ((i * 7 + v) % 3), clunk(i + v, k), -1 - 13 * k) for i, (t, k) in enumerate(T[1:], 1)])[:int(3.4 * SR)], .001, .6)
+        return fade(lay((0, clunk(v, 0), 1), (.0, fade(cut('esc:2-117617-A', 1.36, .29, .8, 700), .001, .1), -15), (.0, band(h, 85, 2600), -10), (.0, band(m, 130, 1200), -18), *[(t + .012 * ((i * 7 + v) % 3), clunk(i + v, k), 0 - 9 * k) for i, (t, k) in enumerate(T[1:], 1)])[:int(3.4 * SR)], .001, .6)
     B['power_down'] = [down(0), down(1)]
 @sound
 def crash():
@@ -158,7 +158,7 @@ def power():
     B['lamp_die'] = [fade(lay((0, tick(sw[n], r), 0), (.015, bz(a, d, rb), -7), (.012, tower(a * 2 + .4, d, 1.1), -1), (d + .01, tick(sw[(n + 3) % 6], r * 1.3), -7), (d + .02, glass(n % 5, 1.25), -13)), .001, .07) for n, (r, a, d, rb) in enumerate(((1., .10, .30, 1.), (.9, .42, .17, 1.12), (1.1, .60, .42, .94), (1.05, .25, .12, 1.2), (.95, .72, .24, .9), (1., .05, .36, 1.06)))]
     clunk = lambda n, hi, r=.5: lay((0, O(('sfx-circuit-breaker/switch on', '7-mechanical-clicks-and-buzzes/mechanical_clicks-02', '7-mechanical-clicks-and-buzzes/mechanical_button-01')[n % 3], r=r, lo=50, hi=hi, d=.5, o=.25), 0), (0, O(MW + 'metal_close_01', r=.5, lo=60, hi=hi * .7, d=.5, o=.3), -6), (0, boom(n, .7, 150, .6), -4))
     H = np.tile(T_.load('bb:NazdyNate/NazdyNate - EM Room Noise 1', 2.2, 3.), 2); hum = wave(dark(bend(band(H, 70, 5000), ((0, .35), (.5, .62), (1.3, .96), (1.9, 1.02), (2.3, 1.), (3.4, 1.))), ((0, 260), (.7, 900), (1.6, 3600), (3.4, 2400)))[:int(3.3 * SR)], ((0, 0), (.25, .25), (.42, .1), (.6, .5), (.72, .2), (1.2, .9), (1.9, 1), (3.3, 0))); start = wave(dark(bend(band(T_.load('esc:2-141682-A', .25, 3.6), 60, 6000), ((0, .55), (1.6, .9), (3, 1.))), ((0, 500), (1.2, 1600), (3, 900)))[:int(3. * SR)], ((0, 0), (.2, .6), (1.3, 1), (3, 0)))
-    B['power_up'] = [fade(lay((0, clunk(0, 4200), 0), (.05, hum, -11), (.05, start, -5), (.52, clunk(1, 1800, .46), -8), (.95, clunk(2, 1100, .42), -12), (.62, tick(sw[2], 1.4), -13), (.70, bz(.1, .16, 1.1), -15), (.93, tick(sw[0], 1.5), -14), (1.02, bz(.4, .1, 1.2), -16), (1.35, tick(sw[4], 1.4), -16), (1.62, glass(2, 1.3), -20))[:int(3.4 * SR)], .001, .9)]
+    B['power_up'] = [fade(lay((0, clunk(0, 4200), 0), (.05, dark(band(hum, 85), ((0, 900), (3, 1100))), -13), (.05, band(start, 120), -4), (.52, clunk(1, 1800, .46), -8), (.95, clunk(2, 1100, .42), -12), (.62, tick(sw[2], 1.4), -13), (.70, bz(.1, .16, 1.1), -15), (.93, tick(sw[0], 1.5), -14), (1.02, bz(.4, .1, 1.2), -16), (1.35, tick(sw[4], 1.4), -16), (1.62, glass(2, 1.3), -20))[:int(3.4 * SR)], .001, .9)]
 @sound
 def ruin():
     """what is larger than a wall: through a roof, and a part of a house that comes down: it groans, cracks run through it, thicker and thicker, then the mass, thunder and drums at the bottom of it, and stones and boards for a while after"""
@@ -167,13 +167,13 @@ def ruin():
     P = [O(BFH + 'rock_falling_0%d' % n, lo=90, hi=7000) for n in (3, 4, 6, 7, 8)] + [O(S2 + 'stones_0%d' % n, lo=90, hi=7000) for n in (1, 2, 3)] + [O(MW + 'wood_falling_0%d' % n, lo=80, hi=7000) for n in (1, 2, 4, 5)] + [O(BFH + n, lo=80, hi=7000) for n in ('wood_falling_01', 'wood_falling_02', 'breaking_01', 'breaking_02', 'falling_03')]   # not rock_falling 1, 2, 5, 9: slowed down they ring like glass
     rest = lambda a, b, n, g0, g1: [(float(t), speed(P[int(q.integers(len(P)))], float(q.uniform(.5, .85))), float(g0 + (g1 - g0) * (t - a) / (b - a) - 4 * q.uniform())) for t in np.sort(a + (b - a) * q.uniform(0, 1, n) ** 1.3)]
     def roof(v, w1, w2, c1, c2, seq): return fade(lay((0, iw(w1, .82, lo=36, d=2.2, o=.6), 0), (0, drum(v, .62, 1.6), 0), (0, slate(v), -10), (.03, slate(v + 1, .55), -11), (.05, iw(w2, .62, hi=700, lo=30, d=2., o=.6), -1), (.06, ck(c1, .85, lo=90, d=1.6, o=.4), -2), (.22, ck(c2, .75, lo=80, d=1.6, o=.5), -4), (.10, long(11 + v % 2, seq, 1.3, .8), -5), (.45, groan(.4 + v * 1.1, .9, .6), -12), *rest(.5, 2.0, 11, -8, -15))[:int(2.7 * SR)], .001, .8)
-    B['crash_roof'] = [roof(0, 17, 5, 9, 2, .3), roof(1, 18, 13, 1, 8, 1.4), roof(2, 12, 7, 6, 4, 3.2), roof(3, 23, 2, 8, 5, 4.6)]
+    B['crash_roof'] = [roof(0, 17, 3, 9, 2, .3), roof(1, 18, 13, 1, 8, 1.4), roof(2, 12, 7, 6, 4, 3.2), roof(3, 23, 2, 8, 5, 4.6)]
     def down(v, T, seqs, w, thunder):
         run = np.cumsum(np.geomspace(.42, .09, 9)); run = run / run[-1] * (T - .25)     # the cracks come faster and faster
         x = [(0, groan(.1 + v * 1.2, 1.5, .5), -9), (.35, groan(3.4 + v * .6, 1.2, .42), -11)] + [(float(t), ck(int(q.integers(1, 10)), float(q.uniform(.62, .9)), lo=70, d=1.1, o=.35), float(-10 + 7 * i / 8)) for i, t in enumerate(run)] + [(T * .55, long(11 + v % 2, seqs[0], 2.2, .72), -7)]
         x += [(T, iw(w[0], .66, lo=28, d=2.6, o=.9), 0), (T + .02, drum(v), 3), (T, long(12 - v % 2, seqs[1], 2.4, .62), -2), (T + .22, iw(w[1], .58, lo=28, d=2.6, o=.9), -2), (T + .3, drum(v + 1, .44), 1), (T + .02, sky(*thunder), 1), (T + .5, iw(w[2], .6, hi=5000, lo=30, d=2., o=.9), -5), (T + .1, O(MW + 'metal_sheet_03', r=.5, lo=60, o=.5), -14), (T + .05, dark(wave(cut('esc:5-117773-A', .3 * v, 3.4, 1.05, 60, 6000), ((0, 0), (.25, 1), (.9, .7), (3, 0))), ((0, 500), (.3, 2600), (1.6, 800))), -8)]
         return fade(lay(*x, *rest(T + .3, T + 2.7, 24, -7, -17))[:int((T + 3.5) * SR)], .02, 1.4)
-    B['collapse'] = [down(0, 1.45, (.4, 2.2), (5, 1, 17), ('5-156999-C', .4, 3.4)), down(1, 1.1, (3.4, 1.), (2, 13, 7), ('4-161519-A', 1.3, 3.4)), down(2, 1.8, (4.8, 3.2), (18, 24, 1), ('5-156999-B', .5, 3.4)), down(3, 1.3, (.9, 4.4), (13, 5, 12), ('1-101296-A', .6, 3.6))]
+    B['collapse'] = [down(0, 1.45, (.4, 2.2), (15, 1, 17), ('5-156999-C', .4, 3.4)), down(1, 1.1, (3.4, 1.), (2, 13, 7), ('4-161519-A', 1.3, 3.4)), down(2, 1.8, (4.8, 3.2), (18, 24, 1), ('5-156999-B', .5, 3.4)), down(3, 1.3, (.9, 4.4), (13, 5, 12), ('1-101296-A', .6, 3.6))]
 @sound
 def iron():
     """cars: the blow, sheet metal that folds, glass, springs. A car that lands: all its weight, then the springs, then what was loose. Poles, wires, and a tire or a tank that gives up"""
@@ -217,7 +217,7 @@ def chest():
 WHO = {}; OLD = {}     # who cries in each take (w: a woman, m: a man), and which takes of the same name on the street's tape stay, and whose they are
 @sound
 def voices():
-    """grown people only. Women: w1 Nocturnal_Vanguard, w2 WuxiaScrub, w3 Ferk, w4 Warfork's woman, w5 SkyRae, w6 cicifyre, w7 ESC-50's frightened breath, w8 ... its other women. Men: m1 HaelDB, m2 Badre-Eddine, m3 xathien, m4 Warfork's man, m5 unleeched, m6 thebardofblasphemy, m7 wolfwoot, m8 Aharabada, m9 qubodup.
+    """grown people only. Women: w1 Nocturnal_Vanguard, w2 WuxiaScrub, w3 Ferk, w4 Warfork's woman, w5 SkyRae, w6 cicifyre, Men: m1 HaelDB, m2 Badre-Eddine, m3 xathien, m4 Warfork's man, m5 unleeched, m6 thebardofblasphemy, m7 wolfwoot, m8 Aharabada, m9 qubodup. x: a breath, which may be anybody's.
     There are few free screams of women: some come twice, the second time bent onto another melody, so that it is another scream of the same woman"""
     v = lambda k, a=None, d=None, r=1., lo=110, hi=None, o=.12, dn=8, tail=-36: S(k, a, d, r=r, lo=lo, hi=hi, dn=dn, i=.004, o=o, th=-26, tail=tail)
     def other(k, a, d, pts, lo=200, o=.25, dn=8): x = T_.load(k)[int(a * SR):int((a + d) * SR)]; return fade(trim(bend(band(quiet(x, dn), lo), pts), -26, -36), .004, o)
@@ -226,10 +226,11 @@ def voices():
     put('scream', ('w3', v(FK, lo=300)), ('w4', v(WF_ + 'death', lo=200, o=.15)), ('w5', v(SK, .35, .98, lo=180, o=.2)), ('w1', other('oga:female-scream-1/female_scream_1', .5, 1.1, ((0, 1.12), (.25, 1.02), (.55, .80), (1.2, .72)), 250)), ('w3', other(FK, 0, .69, ((0, .78), (.18, .92), (.5, .90), (.95, .66)), 300)), ('w2', other(WX, 1.72, 1.5, ((0, .80), (.2, .93), (.45, .84), (1.5, .74)), 350, .45, 14)), ('w4', other(WF_ + 'death', 0, .96, ((0, 1.05), (.3, 1.30), (.6, 1.18), (1., .95)), 220)), ('w5', other(SK, 1.68, .9, ((0, 1.02), (.3, 1.16), (.8, .95)), 200, .2)), ('w1', v(EX, .66, .72, lo=220, o=.2)))
     put('scream_man', ('m2', v(BD + '3', .97, 1.9, o=.3)), ('m3', v(XA + 'Minion_OnFire_002', .04, 1.7, r=.93, o=.35)), ('m4', v(WM + 'falldeath', .16, 1.45, o=.2)), ('m6', v(TB_, 3.94, 1.75, o=.3)), ('m2', v(BD + '7', .66, 1.6, o=.25)), ('m5', v(UN + 'scientist-scream2', .1, 1.0, o=.3)), ('m7', v(WO + 'death1', 0, 1.1, o=.2)), ('m3', v(XA + 'Pikeman_Die_001', .09, 1.5, o=.25)), ('m6', v(TB_, 20.37, 1.25, o=.2)), ('m5', v(UN + 'military-scream3', .02, 1.4, o=.3)), ('m2', v(BD + '9', .46, 1.5, o=.25)))
     put('shout', ('w1', v(HL, 2.44, .52, lo=170)), ('w1', v(HL, 4.04, .95, lo=170)), ('w5', v(SK, 3.2, .62, lo=170)), ('w1', v('oga:female-distressed-no-no-no/female_distressed_no_no_no', 5.08, .85, lo=170)), ('w6', v(RP + 'Type 1/damaged3', lo=200)), ('w1', v('oga:come-on-lets-run/come_on_lets_run', .36, 1.35, lo=170)), ('w6', v(RP + 'Type 2/damaged1', lo=200)), ('w4', v(WF_ + 'pain100', lo=180)), ('w1', v(HL, 10.0, 1.12, lo=170)), ('w6', v(RP + 'Type 1/attack3', lo=200)),
-        ('m7', v(WO + 'no0', 0, .5)), ('m4', v(WM + 'death', .05, .85)), ('m8', v('oga:man-hurt-sounds/ManHurt', 2.14, .58)), ('m6', v(TB_, 29.84, .5)), ('m7', v(WO + 'no1', 0, .42)), ('m2', v(BD + '5', None, None)), ('m9', v('oga:15-vocal-male-strainhurtpainjump-sounds/slightscream-10', None, .7)), ('m7', v(WO + 'hurt0', 0, .5)))
-    put('gasp', ('w7', v('esc:3-166125-A', None, .7, lo=200, dn=12)), ('w8', v('esc:2-95567-A', .1, .8, lo=200, dn=12)), ('w1', v('oga:female-hurt-grunts-groans/female_hurt_grunts_groans_1', 2.08, .62, lo=180)), ('m4', v(WM + 'pain100', None, .5, r=.96)), ('m9', v('oga:15-vocal-male-strainhurtpainjump-sounds/slightscream-03', None, .6)), ('m7', v(WO + 'hurt5', 0, .62)))
-    put('breath', ('w7', v('esc:3-166125-B', .2, 2.2, lo=200, dn=12, o=.25)), ('w8', v('esc:3-108160-A', .2, 2.2, lo=200, dn=12, o=.25)), ('m9', v('esc:5-238492-A', .3, 2.2, lo=170, dn=12, o=.25)))
-    OLD.update(scream={0: 'w1', 1: 'w2'}, scream_man={0: 'm1', 1: 'm1', 3: 'm1'}, shout={0: 'm1', 1: 'm1', 3: 'm1', 4: 'm1', 5: 'm1', 6: 'm1', 7: 'w4', 8: 'w4'}, gasp={0: 'w4', 1: 'm4', 2: 'w6', 3: 'w7'}, breath={0: 'm0', 1: 'm0', 2: 'w7', 3: 'm0'})
+        ('m3', v(XA + 'Minion_Feared_001', None, 1.2, o=.2)), ('m4', v(WM + 'death', .05, .85)), ('m8', v('oga:man-hurt-sounds/ManHurt', 2.14, .58)), ('m6', v(TB_, 29.84, .5)), ('m3', v(XA + 'Minion_DieSpike_002', None, 1.2, o=.2)), ('m2', v(BD + '5', None, None)), ('m9', v('oga:15-vocal-male-strainhurtpainjump-sounds/slightscream-10', None, .7)), ('m7', v(WO + 'hurt0', 0, .5)))
+    put('gasp', ('x1', v('esc:5-234335-A', .25, .55, lo=220, dn=12, r=1.05)), ('x2', v('esc:2-95567-A', .1, .8, lo=220, dn=12, r=1.12)), ('w1', v('oga:female-hurt-grunts-groans/female_hurt_grunts_groans_1', 2.08, .62, lo=180)), ('m4', v(WM + 'pain100', None, .5, r=.96)), ('m9', v('oga:15-vocal-male-strainhurtpainjump-sounds/slightscream-03', None, .6)), ('m7', v(WO + 'hurt5', 0, .62)))
+    pant = lambda k, a, d, r=1.: fade(cut(k, a, d, r, 230, None, 12, .03, .2), .03, .2)      # quick, shallow, through the mouth: somebody hides
+    put('breath', ('x1', pant('esc:5-234335-A', 1.14, 2.02)), ('x2', pant('esc:3-112557-B', .0, 2.12, .97)), ('x1', pant('esc:5-234335-A', 3.12, 1.86, .94)), ('x3', pant('esc:1-30709-B', 2.4, 2.5, 1.1)))
+    OLD.update(scream={0: 'w1', 1: 'w2'}, scream_man={0: 'm1', 1: 'm1', 3: 'm1'}, shout={0: 'm1', 1: 'm1', 3: 'm1', 4: 'm1', 5: 'm1', 6: 'm1', 7: 'w4', 8: 'w4'}, gasp={0: 'w4', 1: 'm4', 2: 'w6', 3: 'x4'}, breath={0: 'x5', 1: 'x5', 2: 'x4', 3: 'x5'})
 @sound
 def feet():
     """somebody runs away: real steps on a pavement, set closer, softer and darker with the distance. One take is two seconds"""
@@ -258,6 +259,40 @@ def rounds(want=None):
         tom = lambda k, about, a: (lambda x: (x, [(u, f) for u, f in follow(x, about) if u >= a]))(band(quiet(T_.load(k), 14), 120)); A = tom('esc:3-146964-A', ((0, 344), (.1, 408), (.3, 441), (.5, 450), (.6, 420), (.7, 440), (.8, 367), (1, 344), (1.2, 320), (1.5, 306), (2, 322), (2.5, 310), (3, 275), (3.6, 262), (4.5, 272), (4.9, 262)), 1.); C = tom('esc:3-146965-A', ((0, 350), (.1, 393), (.25, 424), (.6, 416), (.75, 400), (.85, 393), (1, 340), (1.25, 310), (1.5, 306), (1.9, 340), (2.2, 340), (2.6, 310), (3, 290), (3.5, 277), (4, 256), (4.6, 240)), 1.05)
         one, two = even(sing(*A, drift(98., 1), .05), 1.2, .8), even(sing(*C, drift(104., 2), .05), 1.2, .8); n = min(len(one), len(two)); b = lambda m, r, a, d: even(raw('vq:Strings/Solo Contrabass/' + m, a, d, r, 40, 2200), 1.2, .7); lowb = b('SusNV/BKCtbss_SusNV_F#0_v1_rr1', 1.06, .5, 11.9); tr = b('Trem/BKCtbss_Trem_E0_v1_rr1', 1.19, .4, 10.); pr = ring(raw('oga:cat-purr-meow/cat_purrsleepy_loop', .1, 5.4, .5, 60, 900), .8)
         x = one[:n] / rms(one, .3).max() + .8 * two[:n] / rms(two, .3).max(); x = tilt(x, 110, 2.2); x = over(x, lowb, -8); x = over(x, tr, -9); x = over(x, pr, -16); R['stare'] = dict(x=ring(even(band(x, 45, 3200), 1.6, .6), 2.2, -22), hz=24000, kb=48, at='point', lufs=-25, near=3, far=60, fade=.3); PARTS.update(one=one, two=two, lowb=lowb, tr=tr, pr=pr)
+    if go('arc'):
+        # a live wire on the ground: it strikes, holds for a moment with the hum of the mains in it, spits, lets go again and lies still
+        NOW[0] = 'arc'; L = 11.6; n = int(L * SR); q = np.random.default_rng(43); H = ring(raw('bb:NazdyNate/NazdyNate - EM Room Noise 1', 2., 3., 1., 80, 5000), .5, align=.03); H = np.tile(H, 9)[:n]; Z = ring(raw('oga:electric-buzz/buzz_0', .05, .9, .9, 160, 9000), .15, align=.02); Z = np.tile(Z, 40)[:n]; F = even(np.tile(T_.small('2-117617-A', 1.15, 900, 12000, F=.5), 4)[:n], .5, .8); K_ = raw('bb:Record Fuzzies/Big Crackle', .1, 6.3, 1.2, 700, 13000); K_ = np.tile(ring(K_, .5), 4)[:n]
+        sp = [fade(O('electricity-sound-effects-0/spark', r=r, lo=300)[:int((.04 + .05 * i) * SR)], .0005, .025 + .035 * i) for r in (.5, .64, .8, .95) for i in (0, 1)] + [O('electricity-sound-effects-0/continuousspark', a=.0, d=.04, r=r, lo=500, o=.02) for r in (.6, .75, .9)] + [cut('esc:2-117617-A', a, .07, 1.1, 1100, 12000, 0, .001, .04) for a in (.42, 1.37, 2.61, 3.84)]; e = np.zeros(n); S_ = np.zeros(n); t = .15
+        while t < L - .3:
+            hold = float(q.choice([.03, .06, .12, .25, .45, .8], p=[.26, .24, .2, .16, .09, .05])) * float(q.uniform(.8, 1.25)); a, b = int(t * SR), min(n, int((t + hold) * SR)); u = np.arange(b - a) / SR; e[a:b] = float(q.uniform(.4, 1)) * (.22 + .78 * np.exp(-u / float(q.uniform(.03, .2)))) * np.interp(u, np.arange(0, hold + .05, .023), q.uniform(.25, 1.3, len(np.arange(0, hold + .05, .023))))
+            for u in [t] + list(t + np.sort(q.uniform(.01, hold + .15, int(1 + hold * 9)))): x = norm(sp[int(q.integers(8 if u == t else len(sp)))]) * (float(q.uniform(.6, 1)) if u == t else G(-20 * q.uniform() - 2)); i = int(u * SR); S_[i:i + len(x)] += x[:max(0, n - i)]
+            t += hold + float(q.choice([.03, .08, .2, .5, 1.], p=[.32, .27, .2, .15, .06])) * float(q.uniform(.7, 1.3))
+        k = np.hanning(int(.006 * SR)); e = np.convolve(e, k / k.sum(), 'same'); fz = norm(over(over(F, Z, -3), K_, 2)) * e; x = S_ * .8 + fz * .75 + norm(K_) * .06 + norm(H) * (.012 + .16 * e); R['arc'] = dict(x=ring(band(x, 110, 13000), .6, -24), hz=32000, kb=56, at='point', lufs=-26, near=2.5, far=90, fade=.03)
+    pops = lambda: [y for k in ('3-158476-A', '3-145774-A', '4-182368-A', '5-189212-A') for y in hits('esc:' + k, .09, 12, gap=.08, up=9, under=-14, lo=500, dn=6, o=.04)]
+    def crackle(L, n, seed, W, r):
+        """a fire crackles in flurries, and most of it is faint: single cracks of four recorded fires, thrown over L seconds that way"""
+        q = np.random.default_rng(seed); y = np.zeros(int(L * SR)); t = 0.
+        while t < L:
+            for i in range(int(q.integers(1, 9))):
+                a = int((t + q.exponential(.05) * i) * SR); x = norm(speed(W[int(q.integers(len(W)))], float(q.uniform(*r)))) * G(-22 * q.uniform() ** .8)
+                if a < len(y): y[a:a + len(x)] += x[:len(y) - a]
+            t += q.exponential(4.5 / n)
+        return y
+    camp = lambda k, r, L: even(np.tile(T_.small(k, r, 40, 14000, F=1.), 6)[:int(L * SR)], 1.5, .5)
+    if go('fire'):
+        # a fire as large as a car or a porch: a camp fire and a fireplace, slowed, so that they grow, their crackling, and now and then a beam that gives
+        NOW[0] = 'fire'; L = 12.5; x = over(over(camp('1-17808-A', .8, L), camp('1-17808-B', .7, L), -3), even(raw('oga:fireplace-sound-loop/fire', .5, L * .7 + .1, .7, 45, 700)[:int(L * SR)], 1.5, .5), -3); x = like(x, ((40, -8), (90, -1), (200, 0), (400, -2), (800, -6), (1600, -11), (3200, -14), (6400, -17), (12000, -25)))
+        W_ = strew([O(MW + 'wood_cracking_0%d' % n, r=.8, lo=120, hi=8000) for n in (1, 2, 3, 4)], L, 5, 8, (-9, -1), (.7, 1.), .002, .2); R['fire'] = dict(x=ring(over(over(x, crackle(L, 15, 3, pops(), (.65, 1.1)), 1), W_, -9), 1.8, -22), hz=32000, kb=64, at='point', lufs=-23, near=4, far=140, fade=.8)
+    if go('fire_small'):
+        # as large as a waste bin
+        NOW[0] = 'fire_small'; L = 9.8; x = over(camp('4-182368-A', 1.02, L), camp('4-181563-A', 1.1, L), -4); x = like(x, ((60, -14), (120, -5), (250, 0), (500, -1), (1000, -5), (2000, -9), (4000, -12), (8000, -15), (14000, -26))); R['fire_small'] = dict(x=ring(over(x, crackle(L, 11, 31, pops(), (.85, 1.35)), 1), 1.5, -23), hz=32000, kb=56, at='point', lufs=-31, near=2, far=45, fade=.6)
+    if go('panic'):
+        # grown people, some hundred meters off: a crowd that calls, and over it single screams and shouts, all of them with the street between them and the ear
+        NOW[0] = 'panic'; keep = dict(B), dict(WHO), dict(OLD); voices(); L = 16.5; q = np.random.default_rng(19); P = [x for n in ('scream', 'shout', 'scream', 'shout', 'scream_man') for x in B[n]]; q.shuffle(P); B.clear(); B.update(keep[0]); y = np.zeros(int((L + 2) * SR))
+        for i, t in enumerate(np.sort((np.arange(38) + q.uniform(-.3, 1.3, 38)) / 38 * L)): t = max(0., float(t)); x = norm(speed(P[i % len(P)], float(q.uniform(.92, 1.06)))); d = float(q.uniform(0, 1)); x = band(x, 180, 3600 - 2200 * d) * G(-12 * d); a = int(t * SR); y[a:a + len(x)] += x[:len(y) - a]
+        e = y.copy()
+        for k in range(14): t = .03 + .62 * ((k + q.uniform(0, .8)) / 14) ** 1.25; m = int(t * SR); e[m:] += band(y, 200, 2600 - 130 * k)[:-m] * G(-15 - 14 * t) * (1 if q.random() < .5 else -1)     # what the houses throw back
+        e = e[:int(L * SR)]; w = even(raw('oga:crowd-shoutingspeaking-ambience/crowd_shouting_0', 3., L + .5, .94, 200, 1700), 1.5, .5); x = over(band(e, 200, 2800), w, -9); R['panic'] = dict(x=ring(even(x, 2., .4), 1.6, -23), hz=22050, kb=40, at='point', lufs=-31, near=30, far=420, fade=.8)
     return R
 
 # ---------- onto the tape ----------
@@ -278,7 +313,7 @@ def main():
         return
     T = []; J = {}; at = .12
     for n, V in sorted(B.items(), key=lambda e: e[0] != 'crash_wall'):
-        L, W = level(V, n in KEEP); gn, near, far, wob = LIFE[n]; J[n] = dict(t=[], g=round(G(gn - L), 4), n=near, f=far, w=wob, **({'wide': 1} if n in WIDE else {}))
+        L, W = level(V, n in KEEP); gn, near, far, wob = LIFE[n]; J[n] = dict(t=[], g=round(G(gn - L), 4), n=near, f=far, w=wob, **({'wide': 1} if n in WIDE else {}), **({'who': WHO[n], 'old': OLD[n]} if n in WHO else {})); assert n not in WHO or len(WHO[n]) == len(W)
         for x in W: J[n]['t'].append([round(at, 4), round(len(x) / SR, 4), round(lufs(x), 1)]); T.append((at, x)); at += len(x) / SR + .07
     y = np.zeros(int((at + .15) * SR)); [y.__setitem__(slice(int(round(a * SR)), int(round(a * SR)) + len(x)), x) for a, x in T]
     # the first thing on the tape is a hard, short blow: by it the page finds out where its own decoder puts the beginning

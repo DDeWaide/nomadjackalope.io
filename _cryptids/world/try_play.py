@@ -16,7 +16,7 @@ The script is JavaScript (await allowed) and may use:
    at('left' or 'right', x, y, z)   a controller, meters in the room    stick('left', x, y)    press('right', 'a-button', 1)   ('trigger' 'squeeze' 'thumbstick' 'x-button' 'y-button' 'a-button' 'b-button')
    the pictures show both eyes; what is drawn then: both together
 Two runs that draw may go on at the same time on this machine: the others wait in line. Runs with -n do not wait."""
-import base64, fcntl, http.server, pathlib, sys, threading, time
+import os, base64, fcntl, http.server, pathlib, sys, threading, time
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[2]; SRC = pathlib.Path(__file__).resolve().parent / 'src'; a = sys.argv[1:]; out = pathlib.Path(a.pop(0)); W, H, q, js, wait, swap, blind, vr = 960, 540, '', '', 600, {}, False, ''
 if a and a[0].isdigit(): W, H = int(a.pop(0)), int(a.pop(0))
@@ -56,7 +56,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
         b = {'/cryptids/play-try.js': code, '/cryptids/play-try.html': html}.get(s.path.split('?')[0])
         if b is None: return super().do_GET()
         b = b.encode(); s.send_response(200); s.send_header('Content-Type', 'text/html' if s.path.split('?')[0].endswith('html') else 'text/javascript'); s.send_header('Content-Length', str(len(b))); s.end_headers(); s.wfile.write(b)
-srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Q); srv.daemon_threads = True; threading.Thread(target=srv.serve_forever, daemon=True).start(); t = time.time(); slots = [open(f'/tmp/play{i}.lock', 'w') for i in (0, 1)]
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Q); srv.daemon_threads = True; threading.Thread(target=srv.serve_forever, daemon=True).start(); t = time.time(); slots = [open(f'/tmp/play{i}.lock', 'w') for i in ((0, 1) if not os.environ.get('PLAY_SLOT') else (os.environ['PLAY_SLOT'],))]
 while not blind:
     for f in slots:
         try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); break
