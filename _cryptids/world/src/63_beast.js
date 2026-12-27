@@ -105,7 +105,7 @@ void main(){ vec3 v = normalize(cameraPosition - vW), n = normalize(vN); if (!gl
   /* the sky (and from below the ground) along every edge, on the shaded side too: down and velvet show it most */ c += skylight(n)*(pow(1. - nv, 3.)*wEdge*(.25 + .75*soft)*ao);
   if (thin > 0.) c += thin*thin*max(-d, 0.)*sun*uSunC*(sqrt(al)*wThru*(.10 + .52*s.b));
   c += (al + .015)*wRed*(vA.w*vA.w*wBurn/uExp);
-  c = haze(c, vW);
+  c = air(c, vW);
 #ifdef LAMPS
   if (vA.z > .02) { /* each eye is made of small six-sided panes; hot in the middle, dark red toward the edge */ vec2 g = vZ*7.5, r = vec2(1., 1.7320508), a = mod(g, r) - r*.5, b = mod(g + r*.5, r) - r*.5, e = dot(a, a) < dot(b, b) ? a : b; e = abs(e); float x = max(dot(e, vec2(.5, .8660254)), e.x)*2., px = clamp(length(fwidth(g))*1.6, 0., 1.), line = mix(smoothstep(.78, .98, x), .22, px), hot = pow(nv, 2.2); c = c*(.35 + .3*(1. - min(wBurn, 1.))) + smoothstep(.02, .35, vA.z)*mix(vec3(.42, .006, .003), vec3(2.6, .060, .022), hot)*(1. - .72*line)*(wBurn*1.25/uExp); }
 #else
@@ -121,7 +121,7 @@ void main(){ if (wNeck.w > .5 ? aK.z > .7 : aK.z > .3 && aK.z < .7) { gl_Positio
   vec3 v = normalize(cameraPosition - w); float nv = abs(dot(n, v)), s = sunlit(w, normalize(n + uSun*.7))*(1. - wSoot*nv) /* velvet drinks the light that falls straight on it */, dl = dot(d, uSun), sl = sqrt(max(1. - dl*dl, 0.)), nl = dot(n, uSun), b = max(dot(v, -uSun), 0.), rk = mix(.46, .86, clamp((wUnder - .36)/.64, 0., 1.)), ao = aC.a*mix(rk, 1., sqrt(t)); vec3 al = (pow(aC.rgb, vec3(2.2))*wCoat + wLift)*(mix(rk*1.15, 1.32, sqrt(t))*(.76 + .48*fract(aK.w*7.3)));
   vec3 c = al*(uSunC*(s*(.70*clamp(nl*.75 + .25, 0., 1.) + .45*sl*clamp(nl + .35, 0., 1.))) + (skylight(n) + lampon(n))*ao), h = normalize(uSun + v); float th = dot(d, h);
   c += (al*1.7 + .010)*(uSunC*(s*t*(1. - nv*nv)*(.10 + 2.6*b*b*b)) + skylight(n)*(.45*t*(1. - nv)*(1. - nv)*ao)) + skylight(n)*(.010*ao*(.35 + .65*t)*clamp(1.35 - uSunC.g*6., .25, 1.)) + uSunC*(s*.020*pow(max(1. - th*th, 0.), 24.)*clamp(nl + .3, 0., 1.)*ao);
-  c += skylight(n)*(wEdge*(1. - nv)*(1. - nv)*(.35 + .65*t)*ao); vA = haze(vec3(0.), w); vB = haze(c, w) - vA; vU = vec2(aK.x, t); gl_Position = projectionMatrix*viewMatrix*vec4(w, 1.); }`;
+  c += skylight(n)*(wEdge*(1. - nv)*(1. - nv)*(.35 + .65*t)*ao); vA = air(vec3(0.), w); vB = air(c, w) - vA; vU = vec2(aK.x, t); gl_Position = projectionMatrix*viewMatrix*vec4(w, 1.); }`;
   const FUR_F = `uniform sampler2D wHair; in vec3 vA, vB; in vec2 vU; void main(){ vec4 q = texture(wHair, vU); float g = q.g/max(q.r, .05)*2., f = max(length(fwidth(vU*vec2(256., 256.))), .12), a = clamp((q.r - .46)*max(1.5/f, 1.15) + .5, 0., 1.); o = vec4(film(vA + vB*mix(1., g, .8)), smoothstep(.12, .80, a)); }`;
   /* the light around burning eyes: a disk before each of them, larger the farther one stands off, gone when the head is turned away */
   const HALO_V = `uniform vec4 wAt[2]; uniform vec3 wLook; uniform float wBurn; out vec2 vU; out float vK; void main(){ vec4 a = wAt[int(position.z + .5)]; vec3 d = cameraPosition - a.xyz; float l = length(d); d /= l; float r = a.w*(1. + l*.045); vU = position.xy; vK = wBurn*smoothstep(-.15, .45, dot(d, wLook))*smoothstep(.25, 1.2, l); vec4 c = viewMatrix*vec4(a.xyz + d*min(a.w*.55, l*.5), 1.); c.xy += position.xy*r; gl_Position = vK < .002 ? vec4(2., 2., 2., 1.) : projectionMatrix*c; }`;
@@ -152,7 +152,7 @@ void main(){ float u = vQ.x, k = vQ.z, R = mix(1.52, 1.06, k), sp = mix(.80, 1.2
   { /* the map of what moves is coarse for a body: four looks along the skin make its edges soft */ vec3 t = cross(N, uSun); t /= max(length(t), 1e-3); gFoot2 = (uShadow2M*vec4((t + .8*cross(N, t))*.11, 0.)).xyz; }
 #endif
   float d = dot(N, uSun), nv = max(dot(N, V), 0.), sun = sunlit(vW, d < 0. ? -N : normalize(N + uSun*.25))*(1. - wSoot*nv), rim = pow(1. - nv, 3.); vec3 col = surface(al, M, V, .95, .016, ao, sun*mix(1., pit, .6)); col += (al*1.4 + .004)*(uSunC*(sun*rim*(.3 + 1.4*pow(max(dot(V, -uSun), 0.), 2.)))) + skylight(N)*((rim*wEdge*1.3 + rim2*.018)*ao);
-  col += max(-d, 0.)*sun*uSunC*wThru*(thin*thin*(1. - .88*vein)*(.012 + .13*sqrt(al.r))*(.45 + 1.1*s.b)*(1. - .75*disk + .5*core*disk)*(.7 + .6*z.r)); o = vec4(film(haze(col, vW)), e); }`;
+  col += max(-d, 0.)*sun*uSunC*wThru*(thin*thin*(1. - .88*vein)*(.012 + .13*sqrt(al.r))*(.45 + 1.1*s.b)*(1. - .75*disk + .5*core*disk)*(.7 + .6*z.r)); o = vec4(film(air(col, vW)), e); }`;
   /* seen through walls: every layer of the body covers the same share of a pixel's samples, so arms, wings and trunk melt into one flat shape without a second look at the depth */
   const GHOST_F = `precision highp float; uniform float wGhost; out vec4 o; void main(){ ivec2 p = ivec2(gl_FragCoord.xy) & 3; int m = p.x ^ p.y; float b = (float(((m & 1) << 3) | ((p.y & 1) << 2) | (m & 2) | (p.y >> 1)) + .5)/16., a = wGhost*.5;
 #ifdef DOTS

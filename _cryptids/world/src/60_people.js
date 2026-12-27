@@ -113,7 +113,7 @@ void main(){ int k = int(vK.x + .5); float lb = k == 4 ? .4 : 0.; /* hair is rea
   else if (k == 8) l = surface(c, n, v, .58, .04, ao, s) + c*side*(.6*ao);
 #endif
   else { float r = k == 2 ? .78 : .88; l = surface(c, n, v, r, .03, ao, s) + c*side*(.6*ao); float z = pow(1. - nv, 3.); l += c*z*(skylight(n)*.45*ao + uSunC*s*.10); }
-  if (!ROCK) l += warmth(n, v)*uWarm; o = vec4(film(haze(l, vW)), a); }`;
+  if (!ROCK) l += warmth(n, v)*uWarm; o = vec4(film(air(l, vW)), a); }`;
 
   Q.load = () => Q.wait = Q.wait || (async () => {
     const at = WD.dir, pic = async (f, srgb) => { const b = await (await fetch(at + f)).blob(), o = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }; if (WD.low) { const i = await createImageBitmap(b, o); Object.assign(o, { resizeWidth: i.width / 2, resizeHeight: i.height / 2, resizeQuality: 'high' }); i.close(); } const t = new THREE.Texture(await createImageBitmap(b, o)); t.flipY = false; t.premultiplyAlpha = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = WD.low ? 2 : 4; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.onUpdate = () => { /* the chip has it now: 67 MB of memory less */ t.onUpdate = null; t.image.close(); }; t.needsUpdate = true; return t; };
