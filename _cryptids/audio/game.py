@@ -252,6 +252,10 @@ def feet():
         for i in range(n): k = i / (n - 1); x = fade(speed(T[int(q.integers(len(T)))], float(q.uniform(1.02, 1.14))), .002, .1); L.append((t, dark(x, ((0, 9000 - 5500 * k), (1, 7000 - 5000 * k))), -11 * k - (1.6 if i % 2 else 0) - float(q.uniform(0, 1.5)))); t += p * float(q.uniform(.95, 1.05))
         return fade(lay(*L), .002, .1)
     B['run_away'] = [run(p) for p in (.29, .27, .31, .28)]
+@sound
+def guest():
+    """somebody comes into the room (a friend who plays along): three knocks on a heavy door, slowed, and the room that answers: the same knocks rolled through a stretch of a recorded storm that dies away. It is the last on the tape, so that nothing else had to move for it"""
+    x = cut('esc:5-251426-B', .36, .60, .8, 55, 7000, 8, .002, .05); n = int(.9 * SR); h = band(T_.load('esc:5-117773-A', .3, 3.2)[:n], 120, 2600) * np.exp(-np.arange(n) / n * 5.5); h[:int(.012 * SR)] = 0; y = np.concatenate([x, np.zeros(n)]); w = signal.fftconvolve(x, h)[:len(y)]; w = np.pad(w, (0, len(y) - len(w))); B['knock_room'] = [fade(y + w * G(-15) * np.sqrt((x ** 2).mean() / ((w[:len(x)] ** 2).mean() + 1e-12)), .002, .4)]
 
 # ---------- the rounds ----------
 PARTS = {}
@@ -309,11 +313,18 @@ def rounds(want=None):
 
 # ---------- onto the tape ----------
 # how loud each is in life, in LUFS where it is `near` meters away, how far it carries, and how much the pitch may wander (share)
-LIFE = dict(scream=(-15, 3, 260, .03), scream_man=(-16, 3, 260, .03), shout=(-19, 3, 200, .03), gasp=(-28, 1.5, 45, .03), breath=(-31, 1.2, 25, .03), run_away=(-30, 2, 60, .04), power_up=(-20, 8, 300, 0), lamp_die=(-27, 3, 90, .06), crash_roof=(-10, 6, 420, .05), collapse=(-8, 9, 600, .04), crash_car=(-10, 5, 420, .05), car_land=(-9, 6, 450, .05), pole_snap=(-12, 5, 380, .05), wire_whip=(-19, 3, 150, .06), car_pop=(-10, 6, 450, .04), claw_wall=(-18, 2.5, 130, .06), claw_metal=(-17, 2.5, 150, .06), claw_ground=(-20, 2.5, 110, .06), claw_body=(-16, 3, 160, .06), body_hit=(-21, 2, 80, .06), body_fall=(-22, 2, 80, .06), phone_drop=(-26, 1.5, 45, .05), shoe=(-35, 1.2, 25, .06), boom_low=(-17, 4, 300, .04), wing_beat=(-18, 2.5, 90, .05), wing_fold=(-30, 1.5, 40, .05), wing_open=(-19, 2.5, 110, .05), land_soft=(-22, 2.5, 90, .05), land_hard=(-13, 4, 260, .05), take_off=(-19, 2.5, 110, .05), call=(-9, 10, 700, .03), call_near=(-16, 2, 300, .03), stare_hit=(-21, 5, 90, .04), power_down=(-14, 8, 400, 0), crash_wall=(-9, 6, 450, .05))
+LIFE = dict(knock_room=(-20, 2, 90, 0), scream=(-15, 3, 260, .03), scream_man=(-16, 3, 260, .03), shout=(-19, 3, 200, .03), gasp=(-28, 1.5, 45, .03), breath=(-31, 1.2, 25, .03), run_away=(-30, 2, 60, .04), power_up=(-20, 8, 300, 0), lamp_die=(-27, 3, 90, .06), crash_roof=(-10, 6, 420, .05), collapse=(-8, 9, 600, .04), crash_car=(-10, 5, 420, .05), car_land=(-9, 6, 450, .05), pole_snap=(-12, 5, 380, .05), wire_whip=(-19, 3, 150, .06), car_pop=(-10, 6, 450, .04), claw_wall=(-18, 2.5, 130, .06), claw_metal=(-17, 2.5, 150, .06), claw_ground=(-20, 2.5, 110, .06), claw_body=(-16, 3, 160, .06), body_hit=(-21, 2, 80, .06), body_fall=(-22, 2, 80, .06), phone_drop=(-26, 1.5, 45, .05), shoe=(-35, 1.2, 25, .06), boom_low=(-17, 4, 300, .04), wing_beat=(-18, 2.5, 90, .05), wing_fold=(-30, 1.5, 40, .05), wing_open=(-19, 2.5, 110, .05), land_soft=(-22, 2.5, 90, .05), land_hard=(-13, 4, 260, .05), take_off=(-19, 2.5, 110, .05), call=(-9, 10, 700, .03), call_near=(-16, 2, 300, .03), stare_hit=(-21, 5, 90, .04), power_down=(-14, 8, 400, 0), crash_wall=(-9, 6, 450, .05))
 WIDE = {'wing_beat', 'wing_open', 'wing_fold'}   # in one's own ears these are two: one take on the left, another on the right
 KEEP = {'power_down', 'stare_hit'}               # these begin softly or must keep their length
 TRY = WORK / 'game_tools' / 'try'
 def wav(name, x): TRY.mkdir(parents=True, exist_ok=True); subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', str(TRY / (name + '.wav'))], input=x.astype(np.float32).tobytes(), check=True)
+PART = '----------'
+def credits(kit, title, text):
+    """the credits have a part for Mothman (kit None) and one for each other creature (kits.py): who writes one leaves the others as they are"""
+    f = OUT / 'game_credits.txt'; P = re.split(r'(?m)^(?=%s )' % PART, f.read_text()) if f.exists() else ['']; rest = {p.split(' (')[0][len(PART) + 1:]: p for p in P[1:]}; own = P[0]
+    if kit is None: own = text
+    else: rest[title] = text
+    f.write_text(''.join(p.rstrip('\n') + '\n\n' for p in [own] + [rest[t] for t in sorted(rest)]).rstrip('\n') + '\n')
 def main():
     want = sys.argv[1].split(',') if len(sys.argv) > 1 else None
     for f in ORDER:
@@ -333,9 +344,9 @@ def main():
     for n, r in rounds().items():
         x = r['x']; q = int(.3 * SR); s = T_.mp3('game_' + n, np.concatenate([x[-q:], x, x[:q]]), r['kb']); tot += s; L = lufs(x, True); D[n] = dict(f='game_' + n + '.mp3', lead=.3, loop=round(len(x) / SR, 6), hz=r['hz'], at=r['at'], g=round(G(r['lufs'] - L), 4), l=round(L, 1), n=r['near'], far=r['far'], **({'fade': r['fade']} if 'fade' in r else {})); print('game_%s.mp3 %.1f s %d KB, %.1f LUFS' % (n, len(x) / SR, s // 1024, L))
     z = T_.back('game'); first = next(iter(J.values()))['t'][0][0]; h = z[:int((first + .25) * SR)]; mark = float(np.argmax(np.abs(h) > np.abs(h).max() * .2)) / SR; lag = int(np.argmax(signal.correlate(z[:SR], y[:SR], 'full'))) - SR + 1; assert abs(lag) < 3, lag
-    (OUT / 'game.json').write_text(json.dumps(dict(file='game.mp3', first=first, mark=round(mark, 5), s=J, beds=D), separators=(',', ':'))); print('together', tot // 1024, 'KB'); C = {}
+    (OUT / 'game.json').write_text(json.dumps(dict(file='game.mp3', first=first, mark=round(mark, 5), s=J, beds=D, kits=['bray', 'medusa', 'minotaur'], head={'knock': 'knock_room'}), separators=(',', ':'))); print('together', tot // 1024, 'KB'); C = {}
     for k, ((t, by, url, lic), names) in USE.items(): C.setdefault((by, url, lic), []).append((t, names))
-    lines = ['Recordings used in the sounds of the game (Mothman and what he does to the street). Every one was given to the public domain by its maker. Nothing is synthesized.', 'They were cut, filtered, tuned up or down, turned round and laid over each other by _cryptids/audio/game.py.', '%d recordings by %d makers. After each: where it is heard.' % (len(USE), len({c[0] for c in C})), '']
+    lines = ['Recordings used in the sounds of the game: Mothman and what he does to the street, then the other creatures. Every one was given to the public domain by its maker. Nothing is synthesized.', 'They were cut, filtered, tuned up or down, turned round and laid over each other by _cryptids/audio/game.py.', '%d recordings by %d makers. After each: where it is heard.' % (len(USE), len({c[0] for c in C})), '']
     for (by, url, lic), v in sorted(C.items(), key=lambda c: (c[0][0].lower(), c[0][1])): lines += [f'{by} | {lic} | {url}'] + [f'    {t}   ({", ".join(sorted(n))})' for t, n in sorted(v, key=lambda e: e[0])]
-    (OUT / 'game_credits.txt').write_text('\n'.join(lines) + '\n')
+    credits(None, '', '\n'.join(lines) + '\n')
 if __name__ == '__main__': main()

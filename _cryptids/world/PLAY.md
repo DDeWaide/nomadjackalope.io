@@ -130,6 +130,8 @@ held.number                       the number of what a hand of mine holds (-1: a
 ```
 Whoever moved a thing last tells where it is. A thing in my own hand is never taken from me by a message. Trees and people are not in it.
 
+**Wires** (`65_wreck_things.js`): `WD.ruins.wire(at, r, power)` gives back how many: every wire that passes within r of at (V3) comes loose and tears there, power .5 for a thin one, 1.5 for a thick cable. Live ones flash, and the lamps within 45 m go out a moment later. Whatever falls through wires calls it. A blow of `WD.hit` higher than 2.6 m does the same by itself.
+
 ### Light (coordinator, `20_light.js`, `80_street.js`)
 
 ```

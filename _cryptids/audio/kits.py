@@ -39,7 +39,7 @@ def howls():
     H = []
     for n, (m, a, b, w, other) in enumerate([(((0, 190), (.25, 330), (.46, 352), (.54, 425), (1.15, 418), (1.55, 360), (1.9, 280), (2.2, 215)), two, one, 'dog-snarl', None), (((0, 184), (.26, 320), (.48, 341), (.56, 412), (1.2, 405), (1.61, 349), (1.98, 272), (2.29, 209)), one, two, 'dog-growl', -10), (((0, 175), (.18, 300), (.7, 318), (.8, 400), (1.35, 395), (1.75, 330), (2.05, 255), (2.3, 195)), two, one, 'dog-grumble', None)]):
         m = wob(m, 7, .005, 5, .004); half = [(t, f / 2) for t, f in m]; H.append(fade(lay((0, sing(*a, m, .45), 0), (0, sing(*b, half, .5), -12), (0, sing(*a, half, .5), -15), (0, snarl(w), -13), *([(.04, sing(*b, [(t, f * 1.008) for t, f in m], .45), other)] if other else [])), .02, .4))
-    put('bray', 'howl', H, (-9, 7, 700, .02)); put('bray', 'howl_far', [fade(hall(band(x, 110, 2400), 1.3, -13), .02, .5) for x in H], (-13, 20, 1000, .02))
+    put('bray', 'howl', H, (-9, 7, 700, .02)); put('bray', 'howl_far', [fade(hall(band(x, *b), .9, -16, *h), .02, .5) for x, b, h in zip(H, ((150, 3600), (110, 2400), (150, 3600)), ((300, 3000), (180, 1800), (300, 3000)))], (-13, 20, 1000, .02))
 @of('bray')
 def growls():
     """short growls and a snarl: two dogs (one of them angry, so near that one hears its throat), slowed to half or more, a bear far under them"""
@@ -83,22 +83,24 @@ def hunt_():
     ROUNDS['hunt'] = ('bray', make)
 
 # ---------- Medusa ----------
-WOOD_ = V1 + 'varWood/'; RAW_ = 'vq:Miscellania Raw/Misc 1/'
+STRIKES, BITES = ((5, 1.1, 1.3, 0, 5), (1, 1.2, 1.15, 3, 8), (2, 1.1, 1.3, 2, 7), (3, 1.5, 1.4, 0, 6)), ((32, 2, 8, 4, 3), (24, 1, 12, 0, 1), (6, 3, 8, 3, 6)); WOOD_ = V1 + 'varWood/'; RAW_ = 'vq:Miscellania Raw/Misc 1/'
 @of('medusa')
 def snakes():
     """many snakes at once: air that escapes from a narrow place, at different speeds, short and long, each with a breath of its own; a maraca, shaken by a quicker hand, for the rattle. The strike: a hiss that shoots up, something thin that whips past, jaws that snap (a twig). The bite: the snap, a dull blow, a little wet"""
-    q = np.random.default_rng(3); AIR, MIS, STE = 'oga:100-cc0-sfx-2/sfx100v2_air_01', 'oga:100-cc0-sfx-2/sfx100v2_misc_02', 'esc:3-159346-B'
+    AIR, MIS, STE = 'oga:100-cc0-sfx-2/sfx100v2_air_01', 'oga:100-cc0-sfx-2/sfx100v2_misc_02', 'esc:3-159346-B'
     def one(k, r, d, up=None, lo=1100):
         x = band(speed(T_.load(k, q.uniform(0, .5) if k == AIR else 0. if k == MIS else q.uniform(.2, 3.5), d * r + .1), r), lo, None)[:int(d * SR)]; n = len(x); d = n / SR; u = q.uniform(.02, .08) if up is None else up; t = np.arange(n) / SR; m = max(5, int(d * 30)); f = np.interp(t, np.linspace(0, d, m), q.uniform(.45, 1., m)); return x / (rms(x, .05).max() + 1e-9) * np.interp(t, (0, u, u + .08, d * .55, d), (0, 1, .7, .75, 0)) * f
     rat = lambda a, d, r=1.25, i=.08, o=.3: cut(WOOD_ + 'maraca_shake', a, d * r, r, 1500, None, 0, i, o); H = []
-    for n in range(4):
-        L = [(0., one((AIR, MIS, AIR, AIR)[n], (1.1, 1., .9, 1.25)[n], .5), 0)]; t = .10
+    for sd, n in ((10, 2), (5, 1), (7, 3), (38, 2)):
+        q = np.random.default_rng(sd); L = [(0., one(AIR, (1.1, 1., .9, 1.25)[n], .5), 0)]; t = .10
         for i in range(9): L.append((t, one((AIR, AIR, MIS, AIR, STE, AIR, MIS)[(i + n) % 7], float(q.choice([.7, .85, 1., 1.2, 1.45, 1.75])), float(q.choice([.14, .2, .3, .45, .6])), lo=float(q.choice([1100, 2200, 3500]))), -float(q.uniform(0, 8)))); t += float(q.uniform(.05, .17))
         H.append(fade(lay(*L, (.05, rat(.6 + 1.2 * n, .9), (-8, -13, -10, -16)[n]))[:int(1.45 * SR)], .012, .3))
     put('medusa', 'hiss', H, (-22, 2, 60, .05))
     whip = lambda n, r=1.35: peak(S('bb:Organic Wooshes/Swish %d' % n, r=r, lo=700, i=.02, o=.06), .13); snap = lambda n: lay((0, O(WD + 'crack0%d.mp3' % (2, 5, 9, 6)[n % 4], r=1.6, lo=1300, hi=11000, d=.05, o=.03), 0), (.0, K('impact/impactPlank_medium_00%d' % (n % 5), r=1.7, lo=600, hi=5000, d=.05, o=.035), -7)); punch = lambda h: O(HT % h, r=1.05, lo=90, hi=1100, d=.22, o=.1)
-    put('medusa', 'snake_strike', [fade(lay((0, one(AIR, (1.1, 1.35, .95, 1.2)[n], .30, .10), 0), (.01, one(MIS, (1.3, 1., 1.5, 1.15)[n], .26, .09), -4), (.0, whip(1 + n), -2), (.155, snap(n), 1), (.16, one(AIR, 1.5, .2, .01), -9))[:int(.42 * SR)], .006, .1) for n in range(4)], (-20, 2, 60, .05))
-    put('medusa', 'snake_bite', [fade(lay((0, snap(n + 1), 0), (.0, punch((20, 14, 32)[n]), -1), (.004, O('25-cc0-mud-sfx/mud_%02d' % (8, 24, 18)[n], r=1.15, lo=260, hi=5000, d=.25, o=.1), -7), (.03, one(AIR, (1.2, .9, 1.4)[n], .3, .02), -10))[:int(.38 * SR)], .001, .12) for n in range(3)], (-21, 2, 70, .05))
+    def strike(w, r1, r2, sn, sd): nonlocal q; q = np.random.default_rng(sd); return fade(lay((0, one(AIR, r1, .30, .10), 0), (.01, one(MIS, r2, .26, .09), -4), (.0, whip(w), -2), (.155, snap(sn), 1), (.16, one(AIR, 1.5, .2, .01), -9))[:int(.42 * SR)], .006, .1)
+    def bite(h, sn, m, t, sd): nonlocal q; q = np.random.default_rng(sd); return fade(lay((0, snap(sn), 0), (.0, punch(h), -1), (.004, O('25-cc0-mud-sfx/mud_%02d' % m, r=1.15, lo=260, hi=5000, d=.25, o=.1), -9), (.002, toast[t], -3 if t else -30), (.03, one(AIR, 1.2, .3, .02), -12))[:int(.38 * SR)], .001, .12)
+    toast = hits('oga:crunch-sounds-burnt-toast/crunch_7', .10, 6, gap=.05, up=5, under=-18, o=.05, lo=300)
+    put('medusa', 'snake_strike', [strike(*x) for x in STRIKES], (-20, 2, 60, .05)); put('medusa', 'snake_bite', [bite(*x) for x in BITES], (-21, 2, 70, .05))
 def grit(L, n, seed, W, db=(-14, 0), r=(.55, .95), when=None):
     """stones that crack and rub: n short pieces thrown over L seconds. when(u): where on the way (0..1) the u-th share of them lies"""
     q = np.random.default_rng(seed); y = np.zeros(int(L * SR) + SR)
@@ -112,8 +114,8 @@ def low_crack(n, r=.62): return lay((0, O('5-break-crunch-impacts/impactcrunch0%
 def stones():
     """flesh that becomes stone: a crackling that runs together, thicker and slower, a brick that is pushed over another, and a low crack when it stands. A statue that breaks. And the front that runs away over the street: all of that, farther and darker with every moment, over a thunder"""
     W = rubble_(); ro = lambda n, r=.8, lo=120, hi=8000: O(BFH + 'rock_falling_0%d' % n, r=r, lo=lo, hi=hi); brick = lambda k, r, lo=140: cut(RAW_ + ('brick_scrape', 'brick_scrape2')[k], (.0, .24)[k], (.92, .82)[k], r, lo, 7000, 6, .03, .12)
-    def turn(n, L=1.2): at = L - .28; g = grit(at, 38, 14 + n, W, (-14, 0), (.68, 1.08), lambda u: u ** .62); g = wave(g[:int((at + .1) * SR)], ((0, .12), (at * .5, .5), (at, 1), (at + .1, .4))); return fade(lay((0, g, 0), (.05, wave(brick(n % 2, .72), ((0, 0), (at * .8, 1), (at, .6), (2, 0))), -9), (at, low_crack((2, 1, 2, 1)[n], (.62, .7, .71, .64)[n]), 1), (at + .10, ro((3, 4, 6, 8)[n], .85, 300), -10))[:int((L + .2) * SR)], .02, .3)
-    put('medusa', 'stone_turn', [turn(n) for n in range(4)], (-18, 3, 150, .05))
+    def turn(sd, k, c, r, f, db, lo, L=1.2): at = L - .28; g = grit(at, 38, sd, W, (-14, 0), (.68, 1.08), lambda u: u ** .62); g = wave(g[:int((at + .1) * SR)], ((0, .12), (at * .5, .5), (at, 1), (at + .1, .4))); return fade(lay((0, band(g, lo, None), 0), (.05, wave(brick(k, .72), ((0, 0), (at * .8, 1), (at, .6), (2, 0))), db), (at, low_crack(c, r), 1), (at + .10, ro(f, .85, 300), -10))[:int((L + .2) * SR)], .02, .3)
+    put('medusa', 'stone_turn', [turn(*x) for x in ((27, 0, 2, .62, 3, -9, 160), (32, 1, 1, .70, 4, -9, 160), (16, 0, 2, .68, 6, -5, 300), (33, 0, 2, .62, 3, -9, 160))], (-18, 3, 150, .05))
     RB = lambda n, r=.72: O(BFH + 'rock_breaking_0%d' % n, r=r, lo=60, hi=9000, o=.3); st = lambda n, r=.9: O(S2 + 'stones_0%d' % n, r=r, lo=160, hi=8500)
     put('medusa', 'stone_break', [fade(lay((0, RB(a, .7), 0), (0, O(BFH + 'rock_hit_01', r=r, lo=45, hi=3000, o=.2), -1), (0, boom(n + 1, .75, 150, .7), 0), (.0, O('stonecutter-sfx/stonecutter_0', d=.4, a=(.02, .46, .92, .02)[n], r=.7, lo=120, hi=8000, o=.2), -5), (.04, RB(b, .85), -4), (.17, ro(c, .8), -6), (.33, st(1 + n % 3, .85), -8), (.52, ro(e, .72), -11), (.74, st(1 + (n + 1) % 3, .7), -15))[:int(1.5 * SR)], .001, .5) for n, (a, b, c, e, r) in enumerate(((1, 2, 3, 6, .7), (2, 3, 4, 7, .62), (3, 1, 6, 8, .75), (1, 3, 7, 4, .55)))], (-13, 4, 260, .05))
     def front(L=2.7):
@@ -147,7 +149,7 @@ def blow_(n, r=1., o=.25):
 def bulls():
     """the bellow: a cow, slowed to three quarters, and another that roars more than it calls; a rush of air before it (with a third cow in it, a machine heard a didgeridoo). The snort: pigs, slowed to two thirds, and the air of a very large nose"""
     roar = lambda a, r=.75: cow('1-202111-A', a, 1.55, r); air = lambda n: blow_(n, 1., .3)
-    put('minotaur', 'bellow', [fade(lay(*x)[:int(2.25 * SR)], .02, .55) for x in (((0, cow('5-194899-B', .1, 1.75, .76), 0), (.03, roar(.45), -3), (0, air(1), -13)), ((0, cow('5-194899-C', .78, 1.7, .74), 0), (.02, roar(3., .7), -1), (.12, cow('1-81269-A', .05, 1.7, .74), -7), (0, air(3), -13)), ((0, cow('4-174860-B', .2, 1.65, .74), 0), (.03, roar(.45), -3), (0, air(0), -13)))], (-10, 6, 600, .02))
+    put('minotaur', 'bellow', [fade(lay(*x)[:int(2.25 * SR)], .02, .55) for x in (((0, cow('5-194899-B', .1, 1.75, .76), 0), (.03, roar(.45), -3), (0, air(1), -13)), ((0, cow('5-194899-C', .78, 1.7, .74), 0), (.02, roar(3., .7), -1), (.12, cow('1-81269-A', .05, 1.7, .74), -7), (0, air(3), -13)), ((0, cow('4-174860-B', .2, 1.6, .74), 0), (.03, roar(.45, .74), -3), (0, air(3), -13)))], (-10, 6, 600, .02))
     pig = lambda k, a, d, r, o=.2: dark(cut('esc:' + k, a, d, r, 70, 5200, 6, .012, o), ((0, 5200), (.25, 3000), (.7, 1300))); chest = lambda a, r=.6: cow('1-202111-A', a, .45, r, 700, .03, .3)
     put('minotaur', 'snort', [fade(lay(*x)[:int(1.05 * SR)], .008, .3) for x in (((0, pig('1-260640-A', 1.5, .5, .62), 0), (.01, blow_(1), -7), (0, chest(.6), -14)), ((0, pig('1-260640-C', 1.2, .5, .62), 0), (.02, blow_(4), -5), (.55, blow_(2, 1.1), -9)), ((0, pig('1-260640-C', .6, .5, .64), 0), (.02, blow_(4, 1.12), -5), (0, chest(3.2), -15)), ((0, pig('2-158746-A', .6, .55, .68), 0), (.03, blow_(3, 1.15), -9), (0, blow_(1, 1.1), -10)), ((0, blow_(4, 1.1), -5), (.05, pig('2-158746-B', 1.8, .55, .66), 0), (.42, blow_(2), -8)))], (-20, 2, 90, .05))
 def hooves():
@@ -195,13 +197,33 @@ def charge_():
 ROUNDS['charge'] = ('minotaur', charge_)
 
 # ---------- onto the tapes ----------
-def rounds(want=None): return {n: f() for n, (kit, f) in ROUNDS.items() if want is None or n in want or kit in want}
+TITLE = dict(bray='The Beast of Bray Road', medusa='Medusa', minotaur='The Minotaur')
+FIRST = dict(bray='paw_asphalt', medusa='stone_break', minotaur='horn_hit')     # the first on a tape is a hard, short blow: by it the page finds out where its own decoder puts the beginning
+ALSO = dict(medusa=dict(gray='stone_wave', slither='slither_asphalt', slither_shingle='slither_asphalt'), minotaur=dict(labyrinth='maze_up'))     # other words for the same
+AWAY = dict(bray=dict(howl=['howl_far', 45]))     # from so many meters on one hears this one instead
+def tape(kit):
+    B.clear(); USE.clear(); T = []; J = {}; D = {}; at = .12; name = 'game_' + kit
+    for k, f in ORDER:
+        if k == kit: NOW[0] = f.__name__; f(); RAW.clear()
+    for n, V in sorted(B.items(), key=lambda e: e[0] != FIRST[kit]):
+        L, W = level(V, n in KEEP); gn, near, far, wob_ = LIFE[n]; J[n] = dict(t=[], g=round(G(gn - L), 4), n=near, f=far, w=wob_)
+        for x in W: J[n]['t'].append([round(at, 4), round(len(x) / SR, 4), round(lufs(x), 1)]); T.append((at, x)); at += len(x) / SR + .07
+    y = np.zeros(int((at + .15) * SR)); [y.__setitem__(slice(int(round(a * SR)), int(round(a * SR)) + len(x)), x) for a, x in T]; tot = size = T_.mp3(name, y, 0, 6); print('%s.mp3 %.1f s %d KB, %d sounds, %d takes' % (name, len(y) / SR, size // 1024, len(B), len(T)))
+    for n, (k, f) in ROUNDS.items():
+        if k != kit: continue
+        NOW[0] = n; r = f(); x = r['x']; q = int(.3 * SR); z = T_.mp3('game_' + n, np.concatenate([x[-q:], x, x[:q]]), r['kb']); tot += z; L = lufs(x, True); D[n] = dict(f='game_' + n + '.mp3', lead=.3, loop=round(len(x) / SR, 6), hz=r['hz'], at=r['at'], g=round(G(r['lufs'] - L), 4), l=round(L, 1), n=r['near'], far=r['far'], fade=r['fade'], **({'lasts': r['lasts']} if 'lasts' in r else {})); print('game_%s.mp3 %.1f s %d KB, %.1f LUFS' % (n, len(x) / SR, z // 1024, L)); RAW.clear()
+    z = T_.back(name); first = next(iter(J.values()))['t'][0][0]; h = z[:int((first + .25) * SR)]; mark = float(np.argmax(np.abs(h) > np.abs(h).max() * .2)) / SR; lag = int(np.argmax(signal.correlate(z[:SR], y[:SR], 'full'))) - SR + 1; assert abs(lag) < 3, lag
+    (OUT / (name + '.json')).write_text(json.dumps(dict(file=name + '.mp3', first=first, mark=round(mark, 5), s=J, beds=D, **({'also': ALSO[kit]} if kit in ALSO else {}), **({'away': AWAY[kit]} if kit in AWAY else {})), separators=(',', ':'))); C = {}
+    for k, ((t, by, url, lic), names) in USE.items(): C.setdefault((by, url, lic), []).append((t, names))
+    lines = ['%s %s (%s) ----------' % (G_.PART, TITLE[kit], ', '.join([name + '.mp3'] + [d['f'] for d in D.values()])), '%d recordings by %d makers. After each: where it is heard. Cut by _cryptids/audio/kits.py.' % (len(USE), len({c[0] for c in C})), '']
+    for (by, url, lic), v in sorted(C.items(), key=lambda c: (c[0][0].lower(), c[0][1])): lines += [f'{by} | {lic} | {url}'] + [f'    {t}   ({", ".join(sorted(m.strip("_") for m in n))})' for t, n in sorted(v, key=lambda e: e[0])]
+    G_.credits(kit, TITLE[kit], '\n'.join(lines) + '\n'); print('   together', tot // 1024, 'KB'); return tot
 def main():
-    want = sys.argv[1].split(',') if len(sys.argv) > 1 else None; kits = ['bray', 'medusa', 'minotaur']; tapes = [k for k in kits if not want or k in want]
-    if want and not tapes:
-        for kit, f in ORDER:
-            if f.__name__ in want: NOW[0] = f.__name__; f(); RAW.clear()
-        for n, V in B.items(): L, W = level(V, n in KEEP); print(n, len(W), 'takes', [round(len(x) / SR, 2) for x in W], 'at', round(L, 1), 'LUFS'); [G_.wav(f'{n}_{i}', x) for i, x in enumerate(W)]
-        for n in list(ROUNDS):
-            if n in want or n in want: NOW[0] = n; r = ROUNDS[n][1](); x = r['x']; G_.wav('round_' + n, np.concatenate([x, x])); print('round', n, round(len(x) / SR, 2), 's, twice in the file')
+    want = sys.argv[1].split(',') if len(sys.argv) > 1 else None; tapes = [k for k in TITLE if not want or k in want]
+    if tapes: print('all', sum(tape(k) for k in tapes) // 1024, 'KB'); return
+    for kit, f in ORDER:
+        if f.__name__ in want: NOW[0] = f.__name__; f(); RAW.clear()
+    for n, V in B.items(): L, W = level(V, n in KEEP); print(n, len(W), 'takes', [round(len(x) / SR, 2) for x in W], 'at', round(L, 1), 'LUFS'); [G_.wav(f'{n}_{i}', x) for i, x in enumerate(W)]
+    for n in list(ROUNDS):
+        if n in want or n + '_' in want: NOW[0] = n; r = ROUNDS[n][1](); x = r['x']; G_.wav('round_' + n, np.concatenate([x, x])); print('round', n, round(len(x) / SR, 2), 's, twice in the file')
 if __name__ == '__main__': main()
