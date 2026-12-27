@@ -86,6 +86,11 @@
    ["n7", "[gently] Follow the golden sparks. They always know the way."],
    ["n8", "[curious] Let's try another room. Carry me through a door."],
    ["n9", "[whispers] Somebody's hiding, just over there."]]],
+  ["wickM", "wick", [
+   ["m1", "[worried] Oh! I can't see the room any more. Could somebody switch a real lamp on?"],
+   ["m2", "[relieved] There we are. I know where I am again."],
+   ["m3", "[softly] Hold on, I've lost my bearings. Look slowly all around the room for me?"],
+   ["m4", "[curious] I don't know this place yet. Look all the way round, and I'll draw a new map of it."]]],
   ["adelaide", "adelaide", [
    ["g1", "[softly] Oh... hello."],
    ["g2", "[sad] Have you seen my music? I only put it down for a moment. [short pause] And then it was a hundred years."],
