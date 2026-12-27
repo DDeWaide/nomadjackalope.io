@@ -4165,17 +4165,19 @@
   "about": "Trees as the photos of June 2020 show them, trunk places and heights measured where possible (about 1 to 3 m off, more when sure is low). crown = the line in crowns.txt that stands for the same tree, null = not in that list. Many crowns in that list are taller in truth: the laser scan flew without leaves. kind is the nearest of maple, oak, ash, birch, spruce, locust, crimson, pine.",
   "list": [
    {
-    "east": -113.5,
-    "north": 52.7,
+    "east": -113.2,
+    "north": 54.0,
     "kind": "ash",
-    "h": 20,
-    "r": 4.2,
+    "h": 23,
+    "r": 6.4,
     "note": "black walnut or ash: one straight gray trunk .7 m thick, first branches at 5 m, long hanging feathered leaves over the road",
     "crown": [
      -113,
      56
     ],
-    "sure": 0.9
+    "sure": 0.9,
+    "form": 14,
+    "turn": 0.6
    },
    {
     "east": -112,

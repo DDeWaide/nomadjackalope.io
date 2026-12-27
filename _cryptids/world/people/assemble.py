@@ -85,6 +85,40 @@ def unroll(P):
         near = moved | (np.asarray(A @ moved.astype(float)).ravel() > 0); r = A[q][:, q]; w = near[q]; y = X[q, 1]
         for _ in range(3): y = np.where(w, .5 * y + .5 * np.asarray(r @ y).ravel() / np.maximum(np.asarray(r.sum(1)).ravel(), 1), y)
         X[q, 1] = np.where(w, np.minimum(y, X[q, 1] + .004), X[q, 1]); ao = np.where(near, np.maximum(ao, np.median(ao[q])), ao); p.x = X[p.pid].astype(p.x.dtype); p.ao = ao[p.pid].astype(p.ao.dtype); p.rolled = int(moved.sum())
+RIMS = ('floral', 'tee', 'sport', 'stripes', 'sweat', 'sprig', 'check', 'plaid')
+def rims(p):
+    """the free edges of a garment, each as a closed row of points: neck, sleeve ends, hem"""
+    F = p.pid[p.f]; E = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); u, c = np.unique(E, axis=0, return_counts=True); e = u[(c == 1) & (u[:, 0] != u[:, 1])]; nb = {}; out = []; left = set()
+    for a, b in e.tolist(): nb.setdefault(a, []).append(b); nb.setdefault(b, []).append(a); left |= {a, b}
+    while left:
+        q = [left.pop()]
+        while True:
+            n = [b for b in nb[q[-1]] if b in left]
+            if not n: break
+            q.append(n[0]); left.discard(n[0])
+        if len(q) > 24 and q[0] in nb[q[-1]] and all(len(nb[a]) == 2 for a in q): out.append(np.array(q))
+    return out
+def turns_(X): d = unit_(np.roll(X, -1, 0) - X); return np.degrees(np.arccos(np.clip((d * np.roll(d, 1, 0)).sum(1), -1, 1)))
+def even_rims(p):
+    """an edge that was cut and has fallen is a zigzag: here it becomes an even line again, and the cloth next to it follows half of the way"""
+    n = int(p.pid.max()) + 1; X = np.zeros((n, 3)); X[p.pid] = p.x; D = np.zeros((n, 3)); W = np.zeros(n); F = p.pid[p.f]; on = np.zeros(n, bool)
+    for q in rims(p):
+        Y = X[q].copy()
+        if turns_(Y).mean() > 30: continue   # the folds of a wide skirt stay
+        for i in range(40): Y = Y + (.5 if i % 2 == 0 else -.525) * ((np.roll(Y, 1, 0) + np.roll(Y, -1, 0)) / 2 - Y)
+        D[q] = Y - X[q]; on[q] = True
+    S_ = np.zeros((n, 3)); m = on[F]
+    for k in range(3):
+        for j in range(3): t = m[:, k] & ~m[:, j]; np.add.at(S_, F[t, j], D[F[t, k]]); np.add.at(W, F[t, j], 1)
+    X += D + S_ / np.maximum(W, 1)[:, None] * .5; p.x = X[p.pid].astype(p.x.dtype)
+def keep_rims(p):
+    """which points of the edges must stay in the near form: one every 13 mm at neck and arms, one every 24 mm at the hem"""
+    n = int(p.pid.max()) + 1; X = np.zeros((n, 3)); X[p.pid] = p.x; L = np.zeros(n, bool); low = p.x[:, 1].min()
+    for q in rims(p):
+        Y = X[q]
+        if turns_(Y).mean() > 30: continue
+        l = np.linalg.norm(np.roll(Y, -1, 0) - Y, axis=1); gap = .024 if Y[:, 1].mean() < low + .10 else .013; m = max(int(l.sum() / gap), 12); s = np.r_[0, np.cumsum(l)[:-1]]; L[q[np.unique(np.searchsorted(s, np.arange(m) * l.sum() / m).clip(0, len(q) - 1))]] = True
+    return L[p.pid]
 def flaps(P):
     """what has rolled in under the hem of a shirt is not drawn: seen from outside it would be small teeth"""
     for p in P:
@@ -154,7 +188,7 @@ def build(c):
     a, b, F = join(None, mh.BODY[:, :, 0], mh.BT, mh.BODY[:, :, 1]); sk = Part('skin', S.X[a], mh.BT[b], np.unique(a, return_inverse=True)[1], F, twist(mh.BW[a], S.X[a], J), cls=0, k=.75, spec=dict(paint='skin'), bud=None, dir=None); sk.blink = (S.M(S.Vb) - S.X)[a]; sk.fear = (S.M(S.Vf) - S.X)[a]; sk.smile = (S.M(S.Vs) - S.X)[a]; sk.base = a
     if 'shell' in h:   # very short hair: a thin coat over the scalp
         e = (S.eye[0] + S.eye[1]) / 2; hd = sk.w[:, ix['head']] > .9; ears = np.zeros(len(a), bool); q = sk.x - e; line = np.where(q[:, 2] > -.035, .062, np.where(q[:, 2] > -.075, .062 - (-.035 - q[:, 2]) * 1.0, .02 - .055 * smooth(-.085, -.16, q[:, 2]))); d = q[:, 1] - line; d[~hd] = -.1; keep = (d[F] > -.02).all(1); import copy; p = copy.deepcopy(sk); p.name = 'hair'; p.cls = 4; p.k = .30; p.spec = dict(h, paint='shell'); p.bud = h['bud']; d2 = d.copy(); p.take(keep); d2 = d2[np.unique(F[keep])]; n = p.normals(); d2 = np.minimum(d2, .05); p.x += n * (h['shell'] * smooth(.002, .040, d2) + .0006)[:, None]; p.d2 = d2; rounder(p); d2 = p.d2; p.edge = None; p.wet = smooth(.0, .034, d2); S.fade = np.zeros(len(mh.BV)); np.maximum.at(S.fade, a, smooth(-(.007 + .027 * smooth(-.03, -.07, q[:, 2])), .012, d) * hd); p.wet = smooth(.0, .034, d2); p.clip(d2 + .002); p.edge = p.wet.copy(); q_ = p.pieces(p.pid); n_ = np.bincount(q_[p.f[:, 0]]); k_ = n_[q_[p.f[:, 0]]] > 60; e_ = p.edge; u_ = np.unique(p.f[k_]); p.take(k_); p.edge = e_[u_]; p.wet[:] = 0; P.append(p)
-    occl = [p for p in P if p.cls in (1, 2, 3)]; scene(np.concatenate([p.x[p.f] for p in occl])); n = sk.normals(); out = away(sk.x, n, -.006, .09); out2 = away(sk.x, n, -.016, .09); tr = cKDTree(np.concatenate([p.x[np.unique(p.f)] for p in occl])); cd = tr.query(sk.x)[0]; d = np.zeros(len(sk.x), bool); d[np.isin(a, list(dele))] = True; hid = (d & ((out < .089) | (cd < .035))) | (out < .030) | (out2 < .034); foot = sk.w[:, [ix[q + s] for q in ('foot_', 'ball_') for s in 'lr']].sum(1) > .5; hid |= foot & (sk.x[:, 1] < .075); hid[sk.w[:, ix['head']] > .5] = False; ar_ = sk.w[:, [ix[q + s] for q in ('lowerarm_', 'forearm_', 'upperarm_') for s in 'lr']].sum(1) > .5; rm_ = [rimpoints(p) for p in P if p.cls == 1]; rd_ = cKDTree(np.concatenate(rm_)).query(sk.x)[0]; hid[ar_ & (rd_ < .042)] = False; in_ = one_pid(sk, (smooth(.004, .016, rd_) * .0065 + smooth(.007, .024, rd_) * np.where(sk.w[:, [ix['upperarm_l'], ix['upperarm_r']]].sum(1) > .5, .011, .002)) * ar_ * (out < .06)); sk.x = sk.x - sk.normals() * in_[:, None]   # a bent elbow draws the lower arm out of its sleeve: some more skin stays under the cuff, drawn in a little so that it does not come through the sleeve
+    [even_rims(p) for p in P if p.cls == 1 and p.spec.get('paint') in RIMS]; occl = [p for p in P if p.cls in (1, 2, 3)]; scene(np.concatenate([p.x[p.f] for p in occl])); n = sk.normals(); out = away(sk.x, n, -.006, .09); out2 = away(sk.x, n, -.016, .09); tr = cKDTree(np.concatenate([p.x[np.unique(p.f)] for p in occl])); cd = tr.query(sk.x)[0]; d = np.zeros(len(sk.x), bool); d[np.isin(a, list(dele))] = True; hid = (d & ((out < .089) | (cd < .035))) | (out < .030) | (out2 < .034); foot = sk.w[:, [ix[q + s] for q in ('foot_', 'ball_') for s in 'lr']].sum(1) > .5; hid |= foot & (sk.x[:, 1] < .075); hid[sk.w[:, ix['head']] > .5] = False; ar_ = sk.w[:, [ix[q + s] for q in ('lowerarm_', 'forearm_', 'upperarm_') for s in 'lr']].sum(1) > .5; rm_ = [rimpoints(p) for p in P if p.cls == 1]; rd_ = cKDTree(np.concatenate(rm_)).query(sk.x)[0]; hid[ar_ & (rd_ < .042)] = False; in_ = one_pid(sk, (smooth(.004, .016, rd_) * .0065 + smooth(.007, .024, rd_) * np.where(sk.w[:, [ix['upperarm_l'], ix['upperarm_r']]].sum(1) > .5, .011, .002)) * ar_ * (out < .06)); sk.x = sk.x - sk.normals() * in_[:, None]   # a bent elbow draws the lower arm out of its sleeve: some more skin stays under the cuff, drawn in a little so that it does not come through the sleeve
     if (c['wear'][0].get('hang') or {}).get('collar') and not c['wear'][0]['hang'].get('tuck'):   # between the tails of a shirt one sees what is worn below it
         lo_ = np.percentile(P[0].x[np.unique(P[0].f)][:, 1], 1); wb = P[1].x[np.unique(P[1].f)]; wb = wb[(np.abs(wb[:, 0]) < .05) & (wb[:, 2] > J[ix['spine_01'], 2] + .02)][:, 1].max(); S.below = (wb - .006, lo_ + .19, c['wear'][0].get('below', c['wear'][0]['base'])); hid[(np.abs(sk.x[:, 0]) < .085) & (sk.x[:, 1] > S.below[0]) & (sk.x[:, 1] < S.below[1]) & (sk.x[:, 2] > J[ix['spine_01'], 2] + .02)] = False
     for w in c['wear']:   # under a skirt the legs begin a little above the hem
@@ -199,6 +233,7 @@ def build(c):
         if p.name == 'prop': p.ao[:] = 1.; p.lod = [p.f, fewer(p, [min(len(p.f), 44)])[0], p.f[:0]]; continue
         if p.name == 'locks': p.wet = np.clip(p.wet * (.88 + .12 * smooth(0, .35, p.tip)), 0, 1); p.ao = np.maximum(p.ao, .52); p.lod = [p.f, p.f[p.first % 6 == 0], p.f[:0]]; continue   # how light each lock is: its own tone, how deep it lies, darker at the root
         p.lod = fewer(p, [min(b, len(p.f)) for b in p.bud], p.name == 'skin')
+        if p.cls == 1 and p.spec.get('paint') in RIMS: p.lock = keep_rims(p); p.lod[0] = fewer(p, [min(p.bud[0], len(p.f))], True)[0]
         if p.name == 'skin':   # near by half of the skin's triangles belong to the head: a mouth and a nose need them, a shin does not
             hv, im_, lo, hi = p.w[:, ix['head']] > .5, p.imp, .05, 80.
             for _ in range(7):
