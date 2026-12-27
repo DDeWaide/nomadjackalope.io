@@ -1,5 +1,26 @@
 # Progress
 
+## December 27, 2026: the real land, Deer Haven, and coyotes that look like coyotes
+
+Damon merged pull request #11 at 05:14, and it went live. Then he wrote, with pictures from Google Earth and his marked topo sheet: the hoodoos are "far too common and regular looking", the pinnacles on some formations are "open underneath and hanging over the edges", dead junipers should not sway, Deer Haven is missing and "getting up through deer haven should require the user to follow game trails", the table is "largely vertical cliff", event animals "shouldn't just disappear", and the jackalope "should lead you somewhere cool". Later the same morning, from playing: the coyotes look derpy and too large beside the tents, their front paws are off the ground when they howl, and the campfire is heard when it is out and burns all night. **Nobody has seen this build in a headset yet.**
+
+- **The ground is the real one now.** It came from elevation data with a height every 10 m. The U.S. Geological Survey has flown the whole area with a laser, a height every metre, and that is what one stands on: every flute, every gully, the slumped blocks of Deer Haven (`bake/00_air`, `02_relief`). At one spot of the table's edge the scan falls 21 m within 12 m; the game now falls the same 21 m within 2, because a grid leans walls outward and `sheer()` draws them back in.
+- **Every juniper stands where it stands.** 11,132 of them, read off the government's aerial pictures: thick in Deer Haven, along the table's northeast side and at its southeast end, large and by themselves elsewhere, as Damon had marked. A rule had placed them before. The grass comes from the same pictures.
+- **Deer Haven** is a place of its own (the eleventh). Two deer trails lead up through the cliff above the wood, found by asking which way costs an animal least on the measured ground. Off them the cliff cannot be climbed, not even by a jackalope; it says so, with a buzz. Mule deer live there. **The edge of the table** is the twelfth place, with Sage Creek below it.
+- **48 hoodoos** in the whole land, in six groups and some loners, eight shapes. There had been one on every other flat below a wall, in three shapes. **2,023 pinnacles** in uneven groups; there had been 7,800, evenly spaced. Whatever lies below a stone's foot goes down to the ground on that side (`seat()` in `48_stones`).
+- **Nothing floats far off.** On a headset the land beyond a few hundred metres is drawn with triangles 8 to 32 m wide, and they cut the points off narrow crests, by up to 20 m. Pinnacles and trees stood on the true ground, so they hung in the air above the drawn one. Now they stand on what is drawn, like the animals (`GLSL.drawn`).
+- **Nobody appears or vanishes in view.** Whoever comes, comes from behind a rise or from far off, and goes the same way. The badger digs itself out of a burrow and into another. The lion now walks where it can be seen; before, it often stood behind its own crest or a juniper.
+- **The wild jackalope** leads whoever runs after it on four legs. The first time it goes to a hollow where seven to nine others ring, box and leap; later to the nearest thing that is not yet in the field book. It finds its way over the real ground, looks back, and waits.
+- **The coyote is sculpted anew**, in its true size: 22 inches at the shoulder and three feet long, where it had been a quarter larger. It has a face with eyes, a mouth and cupped ears. It sits like a dog when it howls, on straight forelegs, with the muzzle sixty degrees up; before, it sat like a hare, its paws hung 9 cm in the air and its head lay folded over its back. It lies on its forearms.
+- **Animals keep their coat from farther off.** On a headset alone only the bare skin was drawn beyond a few metres: everybody got thin and dark. The skin now stands out by half the hair and has the hair's brightness, on every setting.
+- **A foot that is out of reach** no longer stops short: the upper bone turns toward it, just as far as it has to.
+- **The campfire** is lit at sunset, burns down after an hour and a half, and its coals glow for another hour. The lamps in the tents go out one after the other. What one hears goes with it. The mistake was that a sound could only be ended by its group, and the fire had none; the dust devil had the same fault.
+- **The field book** has 72 things.
+
+New tests: `guests.py` (the cliff, who comes and goes, where the wild jackalope leads). `animals.py` measures how far paws are off the ground in every pose, and fails on the build before. `finds.py` listens to the campfire.
+
+A packaged web app cannot have a price in Meta's store: see `STORE.md`.
+
 ## December 27, 2026, night: a storm that gets dark, new prairie dogs and calves, and what is older than the prairie
 
 Damon merged pull request #9 at 21:59 on December 26, 2026, and it went live. Then he wrote that the prairie dog in the trailer "looks derpy… and the calf bison right after too", that the storm "should get darker in the experience and then brighten as it passes", and that out there are "relics", "dinosaur fossils, and rattlesnakes too". **Nobody has seen this build in a headset yet.**

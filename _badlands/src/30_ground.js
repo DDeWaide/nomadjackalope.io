@@ -11,6 +11,14 @@ float farH(vec2 p, float d){ float e = edgeIn(p), a = 0., b = 0.; if (e > 0.){ a
 vec3 farLean(vec2 p){ const float s = 1. / ${W.far_w.toFixed(1)}; vec2 u = (p + ${W.fx.toFixed(1)}) / ${(2 * W.fx).toFixed(1)}; return normalize(vec3(textureLod(tF, u - vec2(s, 0.), 0.).r - textureLod(tF, u + vec2(s, 0.), 0.).r, ${(2 * W.far_cell).toFixed(1)}, textureLod(tF, u - vec2(0., s), 0.).r - textureLod(tF, u + vec2(0., s), 0.).r)); }
 /* the ground's height at p, for an eye d metres away */
 float groundAt(vec2 p, float d){ int k = d < uReach.x ? 0 : d < uReach.y ? 1 : d < uReach.z ? 2 : 3; float a; if (k == 3) a = farH(p, d); else { a = sheetH(k, p); float r = uReach[k], t = smoothstep(r * .84, r, d); if (t > 0.) a = mix(a, k == 2 ? farH(p, d) : sheetH(k + 1, p), t); } return a; }`;
+/* the height at p of the triangles as they are drawn (W.drawn below says the same to the page). Far off they are wide and cut the points off narrow crests: by 6 m at 600 m on a headset alone, by 20 where the land is torn.
+   What stands there has to stand on what is seen, or it floats. Wants uCamP, and groundAt before it */
+GLSL.drawn = () => { const T = BL.tier, N = T.n; return `
+float meshAt(vec2 p, float c){ vec2 g = p / c, i = floor(g), f = g - i, A = i * c, D = A + c, B = vec2(D.x, A.y), E = vec2(A.x, D.y); float b = groundAt(B, distance(B, uCamP.xz)), e = groundAt(E, distance(E, uCamP.xz));
+  if (mod(i.x + i.y, 2.) > .5){ if (f.x + f.y < 1.){ float a = groundAt(A, distance(A, uCamP.xz)); return a + (b - a) * f.x + (e - a) * f.y; } float h = groundAt(D, distance(D, uCamP.xz)); return h + (e - h) * (1. - f.x) + (b - h) * (1. - f.y); }
+  float a = groundAt(A, distance(A, uCamP.xz)), h = groundAt(D, distance(D, uCamP.xz)); return f.y > f.x ? a + (e - a) * f.y + (h - e) * f.x : a + (b - a) * f.x + (h - b) * f.y; }
+float drawnAt(vec2 p){ float c = ${T.cell.toFixed(4)}, k = 0.; for (int l = 1; l < ${T.levels}; l++){ float s = c * 2.; vec2 q = abs(p - floor(uCamP.xz / s + .5) * s); float u = max(q.x, q.y) / c; if (u < ${(N * .48).toFixed(2)}){ k = clamp((u - ${(N * .36).toFixed(2)}) / ${(N * .1).toFixed(2)}, 0., 1.); break; } c = s; }
+  float a = c < .5 ? groundAt(p, distance(p, uCamP.xz)) : k < 1. ? meshAt(p, c) : 0.; return k > 0. ? mix(a, meshAt(p, c * 2.), k) : a; }`; };
 GLSL.mine = `
 uniform highp sampler2DArray tNearN, tNearM; uniform sampler2D tFarN, tFarM;
 void sheetAt(int k, vec2 p, vec2 dx, vec2 dz, out vec4 N, out vec4 M){ vec4 s = uSheet[k]; vec3 u = vec3((p - s.xy) * s.z + .5, s.w); N = textureGrad(tNearN, u, dx * s.z, dz * s.z); M = textureGrad(tNearM, u, dx * s.z, dz * s.z); }
@@ -195,10 +203,12 @@ BL.sheetStep = (cam, all) => { const n = BL.tier.sheet; if (W.slim) slimStep(cam
 const corners = { at: new Float64Array(8192).fill(-1), h: new Float32Array(8192), o: {} };
 const corner = (L, c, i, j) => { const key = (L * 1048576 + i + 524288) * 1048576 + j + 524288, s = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(L, 83492791)) >>> 19; if (corners.at[s] === key) return corners.h[s];
   const R = BL.tier.n / 2 * c, tx = R <= 18 ? sheets.W[0] / BL.tier.sheet : R <= 120 ? sheets.W[1] / BL.tier.sheet : R <= 520 ? sheets.W[2] / BL.tier.sheet : 9; corners.at[s] = key; return corners.h[s] = W.spot(i * c, j * c, 2, corners.o, tx).h; };
-W.drawn = (x, z) => { const T = BL.tier, H = T.n / 2; let L = 0, c = T.cell; for (; L < T.levels - 1; L++, c *= 2) { const s2 = c * 2, d = Math.max(Math.abs(x - Math.round(eyeP.x / s2) * s2), Math.abs(z - Math.round(eyeP.z / s2) * s2)); if (d < H * .82 * c) break; }     /* from .72 to .92 of the way out the corners slide over to the next ring's */
-  if (c < .5) return W.ground(x, z, 1); const gx = x / c, gz = z / c, i = Math.floor(gx), j = Math.floor(gz), u = gx - i, v = gz - j, b = corner(L, c, i + 1, j), e = corner(L, c, i, j + 1);
+const meshed = (L, c, x, z) => { const gx = x / c, gz = z / c, i = Math.floor(gx), j = Math.floor(gz), u = gx - i, v = gz - j, b = corner(L, c, i + 1, j), e = corner(L, c, i, j + 1);
   if ((i + j) & 1) { if (u + v < 1) { const a = corner(L, c, i, j); return a + (b - a) * u + (e - a) * v; } const d = corner(L, c, i + 1, j + 1); return d + (e - d) * (1 - u) + (b - d) * (1 - v); }
   const a = corner(L, c, i, j), d = corner(L, c, i + 1, j + 1); return v > u ? a + (e - a) * v + (d - e) * u : a + (b - a) * u + (d - b) * v; };
+/* from .72 to .92 of the way out the corners of a ring slide over to the next ring's */
+W.drawn = (x, z) => { const T = BL.tier, N = T.n; let L = 0, c = T.cell, k = 0; for (; L < T.levels - 1; L++, c *= 2) { const s2 = c * 2, u = Math.max(Math.abs(x - Math.round(eyeP.x / s2) * s2), Math.abs(z - Math.round(eyeP.z / s2) * s2)) / c; if (u < N * .48) { k = clamp((u - N * .36) / (N * .1)); break; } }
+  const a = c < .5 ? W.ground(x, z, 1) : k < 1 ? meshed(L, c, x, z) : 0; return k > 0 ? mix(a, meshed(L + 1, c * 2, x, z), k) : a; };
 /* Each ring lies round you in four quarters, and those behind you need not be drawn. A quarter spans ninety degrees. How far off to the side it begins, how steeply you look up or down, and how high
    or deep the land of that ring can lie from where you are, tell whether any of it can come into the eyes. The innermost ring is always whole: its middle can be a hand's breadth away from your feet */
 const ahead_ = new V3(), side_ = [0, 0, 0, 0]; const quarterStep = () => { const f = ahead_.set(0, 0, -1).applyQuaternion(head.q).applyAxisAngle(UPY, BL.me.yaw), h = Math.hypot(f.x, f.z), a = Math.atan2(f.z, f.x), in_ = BL.tier.n / 4 - 2, slack = 1.5 / in_, wide = (view.wide || .3) - .05;

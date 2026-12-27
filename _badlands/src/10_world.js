@@ -105,7 +105,8 @@ function rill(x, z, dx, dz, lam, seed) {
 }
 /* metres to the nearest marked trail (63.75 when there is none near), and how near counts as being on it */
 W.trailWide = 1.5;
-W.trailAt = (x, z) => { const B = W.trail_box, u = x - B.x0 - .5, v = z - B.z0 - .5; if (u < -.5 || v < -.5 || u > B.w - .5 || v > B.h - .5) return 63.75; return bil(W.tr, B.w, B.h, u, v) / 4 * .5; };
+/* the green trail and those of Deer Haven lie on two sheets, one above the other in one picture */
+W.trailAt = (x, z) => { for (const B of W.trail_boxes) { const u = x - B.x0 - .5, v = z - B.z0 - .5; if (u >= -.5 && v >= -.5 && u <= B.w - .5 && v <= B.h - .5) return bil(W.tr, W.trail_sheet[0], W.trail_sheet[1], u, clamp(v, 0, B.h - 1) + B.v) / 4 * .5; } return 63.75; };
 W.wob = (x, z) => vnoise(x * .043, z * .043) * .65 + vnoise(x * .117 + 9, z * .117) * .35;     /* the slow wobble that keeps edges from being ruled lines */
 W.bend = (x, z) => (vnoise(x * .012, z * .012) - .5) * 9;                                        /* how far the beds of rock are bent up or down here */
 const stepAt = y => { const f = clamp((y - BED0) / BEDD - .5, 0, BEDN - 2), i = Math.floor(f); return mix(W.steps[i], W.steps[i + 1], f - i); };
@@ -158,9 +159,9 @@ float bendAt(vec2 p){ return (vnoise(p * .012) - .5) * 9.; }
 float tallAt(vec2 p){ return smoothstep(.50, .68, vnoise(p * .045 + 60.)); }
 float greenIn(vec2 p, float n1, float n2){ return clamp(n1 * 1.30 - .20 + (n2 - .5) * .55, 0., 1.) * (1. - .62 * tallAt(p)); }`;
   /* W.spot in full, for drawing the sheets of ground. tx is how wide one dot of the sheet is: what is finer than that is left out */
-  const B = W.trail_box; GLSL.land = GLSL.noise + GLSL.where + `
+  GLSL.land = GLSL.noise + GLSL.where + `
 ${W.slim ? 'uniform highp sampler2D tHc; uniform highp sampler2D tFi;' : 'uniform highp sampler2D tG;'} uniform highp sampler2D tF; uniform highp sampler2D tSteps; uniform sampler2D tCover; uniform sampler2D tMarks; uniform sampler2D tLean; uniform sampler2D tTrail; uniform sampler2D tSod;
-float trailD(vec2 p){ vec2 u = (p - vec2(${f(B.x0)}, ${f(B.z0)})) / vec2(${f(B.w)}, ${f(B.h)}); return u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1. ? 63.75 : textureLod(tTrail, u, 0.).r * 31.875; }
+float trailD(vec2 p){ vec2 u;${W.trail_boxes.map(B => ` u = p - vec2(${f(B.x0)}, ${f(B.z0)}); if (u.x >= 0. && u.y >= 0. && u.x <= ${f(B.w)} && u.y <= ${f(B.h)}) return textureLod(tTrail, vec2(u.x, clamp(u.y, .5, ${f(B.h - .5)}) + ${f(B.v)}) / vec2(${f(W.trail_sheet[0])}, ${f(W.trail_sheet[1])}), 0.).r * 31.875;`).join('')} return 63.75; }
 float bilF(vec2 f){ vec2 mx = vec2(${f(W.far_w - 1)}, ${f(W.far_h - 1)}), i = floor(f), u = f - i; ivec2 a = ivec2(clamp(i, vec2(0.), mx)), b = ivec2(clamp(i + 1., vec2(0.), mx));
   return mix(mix(texelFetch(tF, a, 0).r, texelFetch(tF, ivec2(b.x, a.y), 0).r, u.x), mix(texelFetch(tF, ivec2(a.x, b.y), 0).r, texelFetch(tF, b, 0).r, u.x), u.y); }
 vec4 cw(float s){ return vec4(((-.5 * s + 1.) * s - .5) * s, (1.5 * s - 2.5) * s * s + 1., ((-1.5 * s + 2.) * s + .5) * s, (.5 * s - .5) * s * s); }

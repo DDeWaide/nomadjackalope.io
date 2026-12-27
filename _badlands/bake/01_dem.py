@@ -1,6 +1,6 @@
 """Elevation tiles -> height grids.   python3 _badlands/bake/01_dem.py
 Reads the Terrain Tiles (terrarium PNG, zoom 14 and 11) kept in _badlands/data/tiles and writes, in _badlands/data:
-  height.npy   float32 metres, 8 m grid, UTM zone 13N (NAD83), row 0 = north
+  measured.npy float32 metres, 8 m grid, UTM zone 13N (NAD83), row 0 = north (since the laser scan, 02_relief.py, only 02_route.py still reads it)
   far.npy      float32 metres, 64 m grid around the same centre
   grid.json    where the grids lie
 The tiles are public: Mapzen/AWS Terrain Tiles, here built from USGS 3DEP elevation."""
@@ -62,7 +62,7 @@ EE, NN = np.meshgrid(E, N); h = sample(m, Z, X0, Y0, EE, NN)
 ec, nc = E0 + W * CELL / 2, N1 - H * CELL / 2; FE0, FN1 = ec - FW * FCELL / 2, nc + FH * FCELL / 2
 FE = FE0 + (np.arange(FW) + .5) * FCELL; FN = FN1 - (np.arange(FH) + .5) * FCELL
 FEE, FNN = np.meshgrid(FE, FN); far = sample(f, FZ, FX0, FY0, FEE, FNN)
-np.save(DATA / 'height.npy', h); np.save(DATA / 'far.npy', far)
+np.save(DATA / 'measured.npy', h); np.save(DATA / 'far.npy', far)
 grid = dict(crs='EPSG:26913', cell=CELL, w=W, h=H, e0=E0, n1=N1, far_cell=FCELL, far_w=FW, far_h=FH, far_e0=FE0, far_n1=FN1,
             min=round(float(h.min()), 2), max=round(float(h.max()), 2), sheet_top_n=round(ntop, 1),
             source='Terrain Tiles (Mapzen, hosted by AWS Open Data), zoom 14 and 11; in the United States built from USGS 3DEP elevation')

@@ -54,7 +54,7 @@ BL.stages.push(['Laying out the bones', async () => { await BL.loadFinds(); cons
      of bare, even ground beside a creek: three such places were looked out by hand */
   for (const [x, z] of [[-736.7, 123], [556.6, 857.5], [-2897.3, 2342.5]]) { const g = {}; W.steep(x, z, g, 4); const t = Math.hypot(g.gx, g.gz) || 1, ux = g.gx / t, uz = g.gz / t, at = (a, b) => [x + ux * a - uz * b, z + uz * a + ux * b]; finds.banks.push(finds.put('mosa', x, z, { sink: .035, span: 4, yaw: Math.atan2(-uz, ux), size: 1 })); finds.banks[finds.banks.length - 1].to = [ux, uz];
     for (const [a, b] of [[-2.3, -2.2], [-1.9, 1.6], [-2.9, 4.1], [4.9, -1]]) { const p = at(a, b); if (W.spot(p[0], p[1], 1).sod < .4) finds.put('ammo', p[0], p[1], { sink: .012 }); }
-    if (W.places.length === 9) { const p = at(-3.9, 1.1), q = at(0, .2); W.places.push({ name: 'The floor of an old sea', x: p[0], z: p[1], yaw: Math.atan2(-(q[0] - p[0]), -(q[1] - p[1])) / Math.PI * 180 }); } }
+    if (!W.places.some(q => q.name === 'The floor of an old sea')) { const p = at(-3.9, 1.1), q = at(0, .2); W.places.splice(9, 0, { name: 'The floor of an old sea', x: p[0], z: p[1], yaw: Math.atan2(-(q[0] - p[0]), -(q[1] - p[1])) / Math.PI * 180 }); } }
   /* the edge of the sod wears back, and what was dropped or burnt there comes to light at its foot */
   const edge = (x, z) => { const s = W.spot(x, z, 1).sod; if (s > .35 || W.steep(x, z, null, 1.5) > 16 || cov(x, z, 1) > .3) return false; for (let k = 0; k < 6; k++) { const a = k * 1.047; if (W.spot(x + Math.cos(a) * 1.8, z + Math.sin(a) * 1.8, 1).sod > .75) return true; } return false; };
   strew('point', 60, edge, { sink: .0005 }); strew('hearth', 22, (x, z) => edge(x, z) && even(x, z, 1, 11), { sink: .018 });

@@ -6,6 +6,10 @@ What Meta asks, what is done, and what is missing. Read on December 26, 2026 fro
 
 The game goes in as a packaged web app that starts straight in VR. The package is a thin shell round https://nomadjackalope.io/badlands/. A new build of the page reaches players without a new package. A new package is needed only for another name, icon, version number or key.
 
+## What it can cost
+
+A packaged web app cannot have a price in Meta's store. Another developer who has shipped one says so: it is listed as free, and it can sell something inside (durable or consumable items through the browser's Digital Goods API, which works only in an app installed from the store; no subscriptions; Meta's Data Use Checkup comes first). So the way to money is a free download and one unlock that is bought once. Whoever sells an unlock should not have the whole game on a public page beside it. A paid app would have to be a native one, built anew in another engine. Read on December 27, 2026: developers.meta.com/vr/documentation/web/ps-iap, github.com/mirzaaghazadeh/iwsdk-webxr-skills. What the unlock would hold is Damon's to decide; nothing of it is built.
+
 ## What Meta checks
 
 | Asked | State |
