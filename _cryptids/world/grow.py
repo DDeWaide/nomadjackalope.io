@@ -172,14 +172,14 @@ def vase(name, seed, S):
     r = np.random.default_rng(seed); H, R, low = S['H'], S['R'], S['low']; p = Plant(S); p.lines = []; cell = S['cells'][0]; tr = S['trunk']
     def grow(b, d, L, rad, order):
         n = (7, 6, 4, 3)[order]; q = [b]; bow = r.normal(0, .05, 3)
-        for i in range(n): d = unit(d + bow + UP * (.0, .045, .10, .13)[order] + r.normal(0, (.03, .05, .07, .10)[order], 3)); q.append(q[-1] + d * L / n)
+        for i in range(n): d = unit(d + bow + UP * (.0, .045, .10, .13)[order] * S.get('rise', .45) + r.normal(0, (.03, .05, .07, .10)[order], 3)); q.append(q[-1] + d * L / n)
         q = np.array(q); rr = rad * (1 - .82 * np.linspace(0, 1, n + 1)) + .004; p.lines.append((q, rr, order))
         if order == 3: return
         m = (0, S.get('twigs', 9), 7)[order]
         for j in range(m): t = .20 + .76 * (j + r.uniform(.2, .8)) / m; k = min(int(t * n), n - 1); f = t * n - k; b_ = q[k] * (1 - f) + q[k + 1] * f; along = unit(q[k + 1] - q[k]); e = unit(np.cross(along, UP + .01)); g = np.cross(e, along); a = j * 2.399963 + r.uniform(-.5, .5) + order; grow(b_, unit(along * .84 + (e * np.cos(a) + g * np.sin(a)) * .56 + UP * .06), L * (1 - .70 * t) * r.uniform(.38, .62), (rr[k] * (1 - f) + rr[k + 1] * f) * .52, order + 1)
     y0 = H * low; yy = np.array([-.35, 0, .12, .30, .60, y0]); lean = r.normal(0, .03, 2); G = np.stack([lean[0] * yy, yy, lean[1] * yy], 1); rr = np.array([1.12, 1.08, 1.05, 1.02, 1., .92]) * tr; p.lines.append((G, rr, 0)); p.tube(G, rr, S['bark'], (0,), lobes=(4, r.uniform(0, 6))); p.tube(G[[0, 2, 5]], rr[[0, 2, 5]], S['bark'], (1, 2)); n0 = S.get('limbs', 7); a0 = r.uniform(0, 6)
     for i in range(n0):
-        an = a0 + i * 2.399963; tilt = (.03 + .85 * (i / (n0 - 1)) ** .9) * r.uniform(.9, 1.1); y = y0 * (1 - .22 * i / n0 * r.uniform(0, 1.6)); d = np.array([np.sin(tilt) * np.cos(an), np.cos(tilt), np.sin(tilt) * np.sin(an)]); L = min((H - y) / max(.30, np.cos(tilt)) * (1.0 - .06 * i / n0), (H - y) * 1.02, R * 1.10 / max(.12, np.sin(tilt))); grow(np.array([lean[0] * y, y, lean[1] * y]), d, L, tr * (.56 - .16 * i / n0), 1)
+        an = a0 + i * 2.399963; tilt = (.05 + S.get('spread', 1.12) * (i / (n0 - 1)) ** .85) * r.uniform(.9, 1.1); y = y0 * (1 - .22 * i / n0 * r.uniform(0, 1.6)); d = np.array([np.sin(tilt) * np.cos(an), np.cos(tilt), np.sin(tilt) * np.sin(an)]); L = min((H - y) / max(.30, np.cos(tilt)) * (1.0 - .06 * i / n0), (H - y) * 1.02, R * 1.10 / max(.12, np.sin(tilt))); grow(np.array([lean[0] * y, y, lean[1] * y]), d, L, tr * (.56 - .16 * i / n0), 1)
     for q, w, o in p.lines[1:]:
         if o == 1: p.tube(q, w, S['bark'], (0,)); p.tube(q[[0, 2, 4, 6]], w[[0, 2, 4, 6]], S['bark'], (1,)); p.tube(q[[0, 3, 6]], w[[0, 3, 6]], S['bark'], (2,))
         if o == 2: p.tube(q[[0, 2, 4]], w[[0, 2, 4]], S['bark'], (0,)); w[0] > .013 and p.tube(q[[0, 4]], w[[0, 4]], S['bark'], (1,))
@@ -359,7 +359,8 @@ def far(p, tex, views=None, turn=.72, soft=None, green=0, bare_=False, tips=Fals
             g3 = np.zeros((h, w), np.uint8); px = h / (FY1 - FY0) / S['H']
             for l9, r9, o9 in p.lines:
                 X9 = np.round(pr(l9)[:, :2] * 8).astype(np.int32)
-                for i in range(len(l9) - 1): cv2.line(g3, tuple(X9[i].tolist()), tuple(X9[i + 1].tolist()), 1, int(max((1.6, 1.25, .8, .5)[o9] * SS, (r9[i] + r9[i + 1]) * px) + .5), 8, 3)
+                if o9 == 3 and int(abs(l9[0][0]) * 977) % 5 < 2: continue          # so far away the finest twigs would only be dust
+                for i in range(len(l9) - 1): cv2.line(g3, tuple(X9[i].tolist()), tuple(X9[i + 1].tolist()), 1, int(max((2., 1.5, 1., .7)[o9] * SS, (r9[i] + r9[i + 1]) * px * 1.15) + .5), 8, 3)
             O[g3 > 0, 3] = 1; O[g3 > 0, :3] = 1; O[g3 > 0, 7:10] = S.get('tint', (.060, .054, .049)); O[g3 > 0, 10:14] = (.35, 0, .2, 0); Z[g3 > 0] = 99
         elif bare_:
             k3 = np.ones((3, 3), np.uint8); w3 = (O[..., 3] > 0).astype(np.uint8); g3 = cv2.dilate(w3, k3); r3 = np.random.default_rng(7); ends = [q for q in p.wood[0][-1] if q['R'].max() < .09 and q['P'][1][1] > S['H'] * .3]
@@ -431,8 +432,8 @@ TREES = [
  ('pine', 22, pine, dict(H=18., R=3.2, low=.42, prof=lambda u: .62 + 1.15 * u - 1.62 * u * u, sag=.26, cells=(24,), bark=5, views=4)),
  ('pine', 23, pine, dict(H=20., R=2.7, low=.36, prof=lambda u: .80 + .55 * u - 1.18 * u * u, sag=.38, side=.8, cells=(24,), bark=5, views=4)),
  ('pine', 24, pine, dict(H=16., R=3.6, low=.48, prof=lambda u: .55 + 1.65 * u - 1.95 * u * u, sag=.14, side=.6, cells=(24,), bark=5, views=4)),
- ('dead', 93, vase, dict(H=9., R=4.4, low=.17, limbs=8, twigs=9, trunk=.13, cells=(27,), bark=0, views=4)),
- ('dead', 60, vase, dict(H=11., R=3.9, low=.24, limbs=7, twigs=9, trunk=.15, cells=(27,), bark=0, views=4)),
+ ('dead', 93, vase, dict(H=9., R=4.8, low=.15, limbs=9, twigs=7, trunk=.13, cells=(27,), bark=0, views=4)),
+ ('dead', 60, vase, dict(H=11., R=4.6, low=.22, limbs=8, twigs=7, trunk=.15, cells=(27,), bark=0, views=4)),
  ('maple', 40, full, dict({**SILVERY, **only}, H=15., R=6.6, low=.05, prof=dome(.36, .50, .80), forks=4, open=1.1, limb=.24)),
  ('maple', 41, full, dict({**MAPLE, **only}, H=12., R=4.0, low=.04, prof=dome(.32, .66, .82), forks=2, open=.6, limb=.2)),
  ('maple', 42, full, dict({**SILVERY, **only}, H=17., R=6.2, low=.04, prof=dome(.46, .50, .72), forks=3, open=.7, limb=.34)),
