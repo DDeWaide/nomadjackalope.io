@@ -468,6 +468,172 @@ Zabuhailo | CC0 1.0 | http://www.freesound.org/people/Zabuhailo/sounds/146964/
 Zabuhailo | CC0 1.0 | http://www.freesound.org/people/Zabuhailo/sounds/146965/
     catHowling2.wav   (cry, stare)
 
+---------- Cerberus (game_cerberus.mp3, game_moans.mp3) ----------
+123 recordings by 28 makers. After each: where it is heard. Cut by _cryptids/audio/kits2.py.
+
+adharca | CC0 1.0 | https://freesound.org/people/adharca/sounds/319253/
+    Low chant.wav   (moans)
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/bear-growls
+    Bear Growls / bear_01.flac   (barks)
+    Bear Growls / bear_02.flac   (barks)
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/undead-moans
+    Undead Moans / undead-2.ogg   (graves, moaners, moans)
+    Undead Moans / undead-3.ogg   (graves, moaners, moans)
+    Undead Moans / undead-4.ogg   (graves, moaners, moans)
+artisticdude | CC0 1.0 | https://opengameart.org/content/zombies-sound-pack
+    Zombies Sound Pack / zombie-10.wav   (graves, moaners, moans)
+CaveboyTup | CC0 1.0 | https://opengameart.org/content/wolf-monster-sound
+    Wolf Monster Sound / wolf_monster_6.mp3   (barks)
+chrscrwfrd18 | CC0 1.0 | http://www.freesound.org/people/chrscrwfrd18/sounds/156999/
+    Lightening.wav   (graves)
+cogitollc | CC0 1.0 | https://opengameart.org/content/crunch-sounds-burnt-toast
+    Crunch sounds (burnt toast) / crunch_7.ogg   (graves)
+congusbongus | CC0 1.0 | https://opengameart.org/content/bones-rattle
+    Bones rattle / 0.ogg   (graves)
+    Bones rattle / 1.ogg   (graves)
+    Bones rattle / 2.ogg   (graves)
+    Bones rattle / 3.ogg   (graves)
+    Bones rattle / 4.ogg   (graves)
+    Bones rattle / 5.ogg   (graves)
+    Bones rattle / 6.ogg   (graves)
+    Bones rattle / 7.ogg   (graves)
+    Bones rattle / 8.ogg   (graves)
+    Bones rattle / 9.ogg   (graves)
+EZduzziteh | CC0 1.0 | https://opengameart.org/content/horse-trotting
+    Horse Trotting / Trot.ogg   (pads)
+felix.blume | CC0 1.0 | http://www.freesound.org/people/felix.blume/sounds/199261/
+    A dog barking (close recording)   (barks)
+InDaHouse20 | CC0 1.0 | http://www.freesound.org/people/InDaHouse20/sounds/114587/
+    Buddy Bark.wav   (barks)
+Jace | CC0 1.0 | http://www.freesound.org/people/Jace/sounds/155312/
+    Dog Barking   (barks)
+Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds
+    Impact Sounds / footstep_carpet_000.ogg   (pads)
+    Impact Sounds / footstep_carpet_001.ogg   (pads)
+    Impact Sounds / footstep_carpet_002.ogg   (pads)
+    Impact Sounds / footstep_carpet_003.ogg   (pads)
+    Impact Sounds / footstep_carpet_004.ogg   (pads)
+    Impact Sounds / impactPlank_medium_000.ogg   (barks, pads)
+    Impact Sounds / impactPlank_medium_001.ogg   (barks, pads)
+    Impact Sounds / impactPlank_medium_002.ogg   (barks, pads)
+    Impact Sounds / impactPlank_medium_003.ogg   (barks, pads)
+    Impact Sounds / impactPlank_medium_004.ogg   (barks, pads)
+    Impact Sounds / impactPunch_heavy_001.ogg   (barks, graves, pads)
+    Impact Sounds / impactSoft_heavy_000.ogg   (pads)
+    Impact Sounds / impactSoft_heavy_001.ogg   (pads)
+    Impact Sounds / impactSoft_heavy_002.ogg   (pads)
+    Impact Sounds / impactSoft_heavy_003.ogg   (pads)
+    Impact Sounds / impactSoft_heavy_004.ogg   (pads)
+    Impact Sounds / impactWood_heavy_000.ogg   (pads)
+    Impact Sounds / impactWood_heavy_001.ogg   (pads)
+    Impact Sounds / impactWood_heavy_002.ogg   (pads)
+    Impact Sounds / impactWood_heavy_003.ogg   (pads)
+    Impact Sounds / impactWood_heavy_004.ogg   (pads)
+klangfabrik | CC0 1.0 | http://www.freesound.org/people/klangfabrik/sounds/117773/
+    roaring wind.aiff   (barks, moaners, moans)
+lavenderdotpet | CC0 1.0 | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds
+    angerdog/angerdog1.ogg   (barks)
+    angerdog/angerdog2.ogg   (barks)
+    angerdog/angerdog3.ogg   (barks)
+    angerdog/angerdog5.ogg   (barks)
+    angerdog/angerdog6.ogg   (barks)
+Ligidium | CC0 1.0 | http://www.freesound.org/people/Ligidium/sounds/192236/
+    Miniature Dachshund Bark - Indoors.wav   (barks)
+magnus589 | CC0 1.0 | http://www.freesound.org/people/magnus589/sounds/184575/
+    Dog barking outside   (barks)
+Nocturnal_Vanguard | CC0 1.0 | https://opengameart.org/content/female-hurt-grunts-groans
+    Female Hurt Grunts & Groans / female_hurt_grunts_groans_1.ogg   (moaners, moans)
+pauliuw | CC0 1.0 | https://opengameart.org/content/dog-sounds
+    Dog sounds / Dog Bark 2.wav   (barks)
+Pierre Grandjean | CC0 1.0 | http://www.freesound.org/people/Pierre%20Grandjean/sounds/203128/
+    Toupie1.mp3   (barks)
+    Toupie1.mp3   (barks)
+qubodup | CC0 1.0 | https://opengameart.org/content/20-rustles-dry-leaves
+    20 Rustles of dry leaves / rustle02.flac   (pads)
+    20 Rustles of dry leaves / rustle06.flac   (pads)
+    20 Rustles of dry leaves / rustle09.flac   (pads)
+    20 Rustles of dry leaves / rustle13.flac   (pads)
+    20 Rustles of dry leaves / rustle17.flac   (pads)
+    20 Rustles of dry leaves / rustle19.flac   (pads)
+qubodup | CC0 1.0 | https://opengameart.org/content/35-wooden-crackshitsdestructions
+    35 wooden cracks/hits/destructions / crack02.mp3.flac   (barks)
+    35 wooden cracks/hits/destructions / crack05.mp3.flac   (barks)
+    35 wooden cracks/hits/destructions / crack06.mp3.flac   (barks)
+    35 wooden cracks/hits/destructions / crack09.mp3.flac   (barks)
+qubodup | CC0 1.0 | https://opengameart.org/content/37-hitspunches
+    37 hits/punches / hit02.mp3.flac   (graves, pads)
+    37 hits/punches / hit06.mp3.flac   (graves)
+    37 hits/punches / hit07.mp3.flac   (graves, pads)
+    37 hits/punches / hit08.mp3.flac   (graves, pads)
+    37 hits/punches / hit14.mp3.flac   (barks, graves)
+    37 hits/punches / hit20.mp3.flac   (barks, graves)
+    37 hits/punches / hit22.mp3.flac   (pads)
+    37 hits/punches / hit24.mp3.flac   (barks, graves, pads)
+    37 hits/punches / hit26.mp3.flac   (graves, pads)
+    37 hits/punches / hit27.mp3.flac   (graves, pads)
+    37 hits/punches / hit29.mp3.flac   (graves, pads)
+    37 hits/punches / hit31.mp3.flac   (barks, graves, pads)
+    37 hits/punches / hit32.mp3.flac   (barks, graves)
+qubodup | CC0 1.0 | https://opengameart.org/content/5-break-crunch-impacts
+    5 break, crunch impacts / impactcrunch03.mp3.flac   (graves)
+qubodup | CC0 1.0 | https://opengameart.org/content/dog-snarl-grunt-grumble
+    Dog Snarl Grunt Grumble / dog-growl.flac   (barks)
+    Dog Snarl Grunt Grumble / dog-grumble.flac   (barks)
+    Dog Snarl Grunt Grumble / dog-snarl.flac   (barks)
+qubodup | CC0 1.0 | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL1.flac   (pads)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL2.flac   (pads)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL3.flac   (pads)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR1.flac   (pads)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR2.flac   (pads)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR3.flac   (pads)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL1.flac   (pads)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL2.flac   (pads)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL3.flac   (pads)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR1.flac   (pads)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR2.flac   (pads)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR3.flac   (pads)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    100 CC0 metal and wood SFX / wood_cracking_01.ogg   (graves)
+    100 CC0 metal and wood SFX / wood_cracking_02.ogg   (graves)
+    100 CC0 metal and wood SFX / wood_cracking_03.ogg   (graves)
+    100 CC0 metal and wood SFX / wood_cracking_04.ogg   (graves)
+    100 CC0 metal and wood SFX / wood_hit_04.ogg   (pads)
+    100 CC0 metal and wood SFX / wood_hit_09.ogg   (pads)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx-2
+    100 CC0 SFX #2 / sfx100v2_stones_01.ogg   (graves)
+rubberduck | CC0 1.0 | https://opengameart.org/content/25-cc0-mud-sfx
+    25 CC0 mud sfx / mud_05.ogg   (graves)
+    25 CC0 mud sfx / mud_08.ogg   (graves)
+    25 CC0 mud sfx / mud_18.ogg   (graves)
+    25 CC0 mud sfx / mud_24.ogg   (graves)
+rubberduck | CC0 1.0 | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_breaking_01.ogg   (graves)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_breaking_02.ogg   (graves)
+rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx
+    80 CC0 RPG SFX / stones_02.ogg   (graves)
+Ryding | CC0 1.0 | http://www.freesound.org/people/Ryding/sounds/94344/
+    Fotsteg p\xe5 grus.wav   (pads)
+soundmary | CC0 1.0 | http://www.freesound.org/people/soundmary/sounds/117627/
+    footsteps - gravel pavement.wav   (pads)
+themightyglider | CC0 1.0 | https://opengameart.org/content/breaking-rock
+    Breaking Rock / rock_break_0.ogg   (graves)
+themightyglider | CC0 1.0 | https://opengameart.org/content/moving-boulder
+    Moving Boulder / boulder_drop_0.ogg   (barks, graves, pads)
+troutsneeze | CC0 1.0 | https://opengameart.org/content/dog-o-sfx
+    Dog-O SFX / dog-o-sfx/Dog-O SFX/chomp.flac   (barks)
+Vehicle | CC0 1.0 | https://opengameart.org/content/fantasy-accessory-sfx-library
+    Fantasy Accessory SFX Library / dice-two-roll-01.wav   (pads)
+    Fantasy Accessory SFX Library / dice-two-roll-02.wav   (pads)
+    Fantasy Accessory SFX Library / dice-two-roll-03.wav   (pads)
+Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
+    VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr1_Sum.wav   (barks, graves, pads)
+Zane Little Music | CC0 1.0 | https://opengameart.org/content/deep-bone-crackbreak-sfx
+    Deep Bone Crack/Break SFX / deep_breaks/Deep Break 1.wav   (graves)
+    Deep Bone Crack/Break SFX / deep_breaks/Deep Break 4.wav   (graves)
+    Deep Bone Crack/Break SFX / deep_breaks/Deep Break 8.wav   (graves)
+    Deep Bone Crack/Break SFX / deep_breaks/Deep Break 9.wav   (graves)
+
 ---------- Circe (game_circe.mp3, game_pigs.mp3) ----------
 83 recordings by 23 makers. After each: where it is heard. Cut by _cryptids/audio/kits2.py.
 
