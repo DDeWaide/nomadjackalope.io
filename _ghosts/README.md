@@ -27,6 +27,7 @@ Comments in the sources are `/* */` only: a `//` in a long line ends it without 
 | `15_room.js` | what is known about the house, on a map of ten centimetre fields. `ROOM.spot`, `ROOM.wall`, `ROOM.table` find places for a haunting, `ROOM.route` the way there on foot |
 | `16_lock.js` | stakes (anchors) in the real house. In every frame the game's world is laid over them again, so that nothing slides when the headset corrects itself |
 | `17_see.js` | fetches a small picture of the headset's distances back, ten times a second, and draws the map from it. No room scan needed. What only one picture shows does not count |
+| `18_lost.js` | when the headset loses its place: keeps a copy of the map, compares what is seen now with it, finds the way back by turning and shifting one over the other, and holds the world in place where there are no anchors |
 | `20_glow.js` | light on the real room: how far everything is (depth picture, else the scan), then dusk, torch, ghost light and frost laid over the camera's picture |
 | `26_guide.js` | what to do next: the card, the golden sparks along the way, the light that hovers where somebody hides |
 | `30_tool.js` | the lantern: scope, needle, numerals, lamps, valves, flame, card |
@@ -61,7 +62,9 @@ Before the main picture two small ones are made: `tRoom` (distance and facing of
     python3 _ghosts/test/page.py PREFIX                                the start page on a PC, a phone, a Quest
     python3 _ghosts/test/emu.py OUT.jpg @_ghosts/test/emubot.js        the whole evening in an emulated Quest 3 in a simulated room
 
-With `WANDER=metres per minute` in the script before `emubot.js` the emulated headset loses its bearings slowly, as a real one does. With NOPLANES=1 the house was never scanned.
+With `WANDER=metres per minute` in the script before `emubot.js` the emulated headset loses its bearings slowly, as a real one does. With NOPLANES=1 the house was never scanned. With `STAIRS=[seconds, ...]` the player goes up to a second storey and down again, with `LOSE=[seconds, ...]` the headset goes blind, counts from another point afterwards and has lost all its anchors.
+
+    python3 _ghosts/test/emu.py OUT.jpg @_ghosts/test/lost.js "scare=spooky"        nine ways to lose the place, one after the other, and by how much the house is off afterwards. With `window.NOISE = .025` in front, every distance is wrong by about two and a half hundredths, as from a real camera
 
 `emu.py` needs `npm i iwer @iwer/sem esbuild` and one file made from them; how is written at its top.
 
@@ -70,7 +73,7 @@ In the address: `?q=two|three|pc` picks the settings of a headset, `?scale=` the
 ## Rules this game keeps
 
 - The real room is never blacked out: at most 58 percent darker, less round the player's feet.
-- Nothing chases, nothing touches from behind, no sudden loud noise. The tall one comes only when "Brave" was chosen, and it stops two metres away.
+- Nothing chases, nothing touches from behind, no sudden loud noise. The tall one comes once in "Spooky", where he only stands there and goes by himself, and in "Brave", where he comes closer and speaks, and stops two metres away. "Kind" goes without him. The start page says so.
 - Hauntings are put where the floor has been seen and is free, and never within half a metre of stairs that lead down. On stairs everything stops. On another floor the lantern looks for the floor again, takes the whole game there and begins the same hunt afresh.
 - The microphone is off until a grown-up switches it on.
 - Nothing about the player leaves the browser: name, settings, lamps and diary stay in its own storage.
