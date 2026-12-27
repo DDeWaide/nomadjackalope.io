@@ -77,6 +77,8 @@ WD.warm.push(() => [mesh, ...])      one mesh for every material (shader) that o
 ```
 To see what still comes late: `WD.R.info.programs.length` before and after your blow. `userData.cold = true` on a mesh keeps it out.
 
+Better: `python3 try_first.py REPO "as=NAME&sky=evening"` plays near a neighbor, a car and a house and names everything that the chip meets for the first time only then; the list must be empty. On a real chip: `?salt=N` (any number not used before) makes every program new, as on a first visit after an update; then no picture may take longer than 30 ms. This found the hair and lashes of the neighbors, which show only close by: the first one who came near held the picture for 1.3 seconds on a PC.
+
 ### What houses hide (coordinator, `87_sees.js`)
 
 `q.hid` (a house of `WD.homes.list`, a thing of `WD.stuff.list`) and `p.hid` (a plant) are true while nobody at about the player's eye can see it past the walls: then it is not drawn, and nothing else changes: it still stands there, can be hit, throws its shadow. A house with a hole in it (`WD.wreck.by.get(q).seen`) hides nothing. A picture from another eye goes through `WD.sees.whole(f)`. `?sees=0` turns it off. The houses of a town are drawn in pieces out of one long list (`WD.gather` in `85_place.js`).
