@@ -22,14 +22,14 @@ The page is `../../cryptids/block.html`; test builds are served at https://crypt
 | `src/26_beyond.js`, `try_beyond.mjs` | The real land out to 1,100 m around the measured square, for those who fly, worked out in a worker; its test with the services replaced |
 | `src/30_house.js`, `31_house_school.js` | Houses from a line of measurements and a card |
 | `src/32_house_shop.js`, `33_house_hall.js` | Town buildings: shops, blocks of flats, halls, churches; `WD.houses.kindOf` chooses the kind |
-| `src/40_plants.js`, `grow.py`, `leaves.py`, `plant_bark.py` | Trees, bushes, grass. `leaves.py` draws branch ends leaf by leaf (near: `leafc`, middle: `leafmc`), `grow.py` hangs them on limbs in flat layers with gaps between them, and takes the pictures of the far trees from the same crowns |
+| `src/40_plants.js`, `grow.py`, `leaves.py`, `plant_bark.py` | Trees, bushes, grass. `leaves.py` draws branch ends leaf by leaf (near: `leafc`, middle: `leafmc`), `grow.py` lays them over boughs that fill a crown, with a trunk and limbs that reach for them, and takes the pictures of the far trees from the same crowns. A tree of the photographed block can name its shape and how it stands: `form` and `turn` in `data/brookside_cards.json`, the numbers in `grow.py` |
 | `src/50_things.js`, `51_*.js`, `things*.py` | Cars, poles, wires, lamps, signs, yard things (shapes in `things.bin`, small pictures in `things.png`) |
 | `src/60_people.js`, `people/` | Ten made-up adults who walk, talk, stare, run and fall |
 | `src/70_sound.js`, `../audio/street*.py` | Sounds of the street, cut from free recordings (`../../cryptids/audio/street_credits.txt`) |
 | `src/80_street.js`, `85_place.js` | Joins the parts; puts poles, signs, mailboxes and people in their places |
 | `src/90_page.js`, `00_shell.html` | The page: walking, flying, the hour, VR |
 | `brook.py`, `data/` | Packs the measured block, the hand-traced drives, the cracks of the road and the descriptions into `../../cryptids/world/brookside.json` and `brookside_cards.json` |
-| `sky.c`, `sky.py` | The skies: afternoon (as in the photos), evening, dusk. `--again` only develops the last raw picture anew; the values set against the photos stand in `LIGHT` |
+| `sky.c`, `sky.py` | The skies: afternoon (as in the photos), evening, dusk. `--again` only develops the last raw picture anew; the values set against the photos stand in `LIGHT`. The sun of the afternoon stands where the shadows in the photos put it (30.6 degrees high, a little north of west), in the evening at 11.5 degrees |
 | `paint.py` | The surfaces: siding, brick, shingles, asphalt, lawn |
 
 ## Build and look
@@ -44,7 +44,7 @@ python3 _cryptids/world/stage.py OUT.jpg 1600 900 FILES -e "js"    # a still wit
 
 In the address of the page: `?place=lat,lon` (any point in the United States; `&zip=` brings the house colors along that the museum's scout found), `?sky=afternoon|evening|dusk`, `?at=east,north,compass,height,tilt`, `?low=1` (the simple form for a Quest 2), `?scale=.9` (sharpness in the headset), `?pack=0`. On a PC the key N shows pictures a second, draws and triangles.
 
-The twelve calibrated camera spots of the real photos are in `data/brookside_views.json`, with the recipe for three.js: a render from there lies on the photo almost pixel by pixel. That is how a change is judged: hold it next to the photo, never against memory. The photos stay out of the repository.
+The twelve calibrated camera spots of the real photos are in `data/brookside_views.json`, with the recipe for three.js: a render from there lies on the photo almost pixel by pixel. That is how a change is judged: hold it next to the photo, never against memory. The photos stay out of the repository. What helps: measure lawn, road, walls and leaves in both pictures instead of trusting the eye, and let somebody who has not seen the street before grade it.
 
 ## For the rooms, later
 

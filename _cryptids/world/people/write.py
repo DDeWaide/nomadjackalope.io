@@ -35,7 +35,22 @@ def cachewise(F, n, size=20):
                 i += 1
         f = best
     return F[out]
+SKIRT = dict(wool=dict(top=.050, high=.110, pull=.038, calf=.30), floral=dict(top=.045, high=.080, pull=.035, calf=.90))
+def skirted(S):
+    """a skirt in a walk. What it always covers of the legs is drawn in (pull, in meters) from the hem on and closed above it (top, over the hem): so no knee and no thigh comes through the cloth. It begins earliest on the inner side in front, which the other leg pushes through the cloth; at the back, where one looks up under a lifted hem, a leg stays whole farther up (high). Which leg a place in front goes with is asked anew, now that the cloth has fallen; the back of its hem goes along with the calf that swings up behind (calf: the share). Only places, bones and triangles change, never a place in the picture: the pictures stay as they are"""
+    for g in S.P:
+        if g.name not in SKIRT: continue
+        o = SKIRT[g.name]; J = S.J; sk = S.skin; y0 = J[ix['thigh_l'], 1]; knee = J[ix['calf_l'], 1]; F = g.pid[g.f]; E = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); u, c = np.unique(E, axis=0, return_counts=True); X = np.zeros((g.pid.max() + 1, 3)); X[g.pid] = g.x; rim = X[np.unique(u[c == 1])]; rim = rim[rim[:, 1] < y0 - .15]; rt = cKDTree(rim[:, [0, 2]])
+        w = g.w.astype(np.float64); wide = abs(J[ix['thigh_l'], 0]) * .86; one = smooth(-wide, wide, g.x[:, 0]); low = smooth(y0 - .04, y0 - .16, g.x[:, 1]) * smooth(J[ix['calf_l'], 2] - .05, J[ix['calf_l'], 2] + .03, g.x[:, 2]) * (w[:, [ix[z + s] for z in ('thigh_', 'calf_') for s in 'lr']].sum(1) > .5); back = smooth(knee + .10, knee - .08, g.x[:, 1]) * smooth(.02, -.05, g.x[:, 2] - J[ix['calf_l'], 2])
+        for z in ('thigh_', 'calf_'): l, r = ix[z + 'l'], ix[z + 'r']; both = w[:, l] + w[:, r]; w[:, l] += (both * one - w[:, l]) * low; w[:, r] = both - w[:, l]
+        for s in 'lr': t, c_ = ix['thigh_' + s], ix['calf_' + s]; more = np.minimum(np.maximum(o['calf'] * back * (w[:, t] + w[:, c_]) - w[:, c_], 0), w[:, t]); w[:, t] -= more; w[:, c_] += more
+        g.w = w.astype(np.float32)
+        leg = sk.w[:, [ix[z + s] for z in ('thigh_', 'calf_') for s in 'lr']].sum(1) > .5; d, j = rt.query(sk.x[:, [0, 2]], k=4); h = sk.x[:, 1] - rim[j, 1].mean(1); x = sk.x.copy(); top = np.full(len(x), o['top'])
+        for s in 'lr':
+            a, b = J[ix['thigh_' + s]], J[ix['calf_' + s]]; m = leg & ((x[:, 0] > 0) == (a[0] > 0)); d_ = (b - a) / np.linalg.norm(b - a); ax = a + ((x - a) @ d_)[:, None] * d_; r = x - ax; l = np.maximum(np.linalg.norm(r, axis=1), 1e-6); front = smooth(-.75, -.15, r[:, 2] / l); inner = front * smooth(-.1, .5, -np.sign(a[0]) * r[:, 0] / l); t = o['high'] + (o['top'] - o['high']) * front - .012 * inner; q = smooth(.05 - .065 * front - .030 * inner, t, h); t = t + front * .012 + inner * .035; over = np.maximum(h - t, 0); y = ax + r * np.where(over > 0, .30, 1 - np.minimum((o['pull'] + .010 * inner) * q / l, .7))[:, None] + d_ * (over / -d_[1])[:, None]; x[m] = y[m]; top[m] = t[m]
+        sk.x = x; gone = leg & (h > top); sk.lod = [f[~gone[f].all(1)] for f in sk.lod]
 def pack(SS, pics, SIDE=4096):
+    for S in SS: skirted(S)
     blob = bytearray(); J = dict(pics=pics, bones=B, parents=[], groups=[g[0] for g in GROUP], box=BOX, mid=[0, 1.05, 0], people=[])
     import mh
     par = {b: (mh.RIG[b]['parent'] if mh.RIG[b]['parent'] in mh.BONES else None) for b in mh.BONES}
