@@ -15,7 +15,7 @@ const MUSIC = ['walk', 'home', 'waltz', 'beyond'];
 SND.need = async n => { if (SND.buf[n] || SND.asked[n]) return SND.asked[n]; return SND.asked[n] = (async () => { try { SND.buf[n] = await unpack(await (await fetched(n + '.mp3')).arrayBuffer(), MUSIC.includes(n) ? 24000 : 48000); } catch (e) { GH.fault('sound', e); } })(); };
 /* a spoken line, unpacked. soon(...) has the next ones ready before they are needed */
 SND.voice = id => { const V = SND.said, J = SND.J && SND.J.voices[id]; if (V.has(id)) { const q = V.get(id); V.delete(id); V.set(id, q); return q; } if (!J) return Promise.reject(new Error('no line ' + id)); const q = unpack(SND.voices.slice(J.at[0], J.at[0] + J.at[1])).then(b => (q.b = b)); V.set(id, q); while (V.size > 18) V.delete(V.keys().next().value); return q; };
-GH.soon = (...L) => { if (SND.on) for (const id of L.flat().reverse()) SND.voice(id).catch(() => { }); };
+GH.soon = (...L) => { if (SND.on) for (const id of L.flat().reverse()) SND.voice(TALE.after && AS[id] || id).catch(() => { }); };
 SND.move = (q, p) => { if (q.positionX) { q.positionX.value = p.x; q.positionY.value = p.y; q.positionZ.value = p.z; } else q.setPosition(p.x, p.y, p.z); };
 SND.pan = (p, near = 1.2, roll = 1.1) => { const q = SND.ctx.createPanner(); q.panningModel = near < .5 || SND.live > (GH.own ? 5 : 9) ? 'equalpower' : 'HRTF'; q.distanceModel = 'inverse'; q.refDistance = near; q.rolloffFactor = roll; SND.move(q, p); return q; };
 /* one noise. at: where; k: how loud; r: faster or slower; i: which of several; wait: seconds */

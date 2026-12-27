@@ -5,7 +5,8 @@
   "pip": ["XjGYkUkzth8BPs29fmcV", "Teddy Twinkle - Cute Cartoon Boy"],
   "rattle": ["b1A9OAVD1Yu0SjoFdv4A", "Percival - Gothic Storyteller"],
   "tapper": ["yvKg3CwzCYDTwyHnWQLg", "Steve - Senior Northern British"],
-  "hollow": ["2DwyWvJJS5LeWSltZbS6", "Geoffrey Durst"]
+  "hollow": ["2DwyWvJJS5LeWSltZbS6", "Geoffrey Durst"],
+  "pilot": ["piI8Kku0DcvcL6TTSeQt", "Flicker - Cheerful Fairy & Sparkly Sweetness"]
  },
  "retired": ["a4", "a5", "a9", "a10", "b4", "b5", "b6", "b7", "b14", "c1", "d3", "f10", "h7"],
  "takes": [
@@ -121,6 +122,41 @@
    ["j5", "[amused] No, no. Listen again."]]],
   ["hollow", "hollow", [
    ["k1", "[whispers] [slowly] Put out... the light."],
-   ["k2", "[whispers] [slowly] I was here first."]]]
+   ["k2", "[whispers] [slowly] I was here first."]]],
+  ["wickW", "wick", [
+   ["w1", "[softly] Whenever it's dark, look up. [short pause] We'll leave a light on for you."]]],
+  ["pilotA", "pilot", [
+   ["p1", "[hiccups] Oh! [short pause] Hello? Is this thing on?"],
+   ["p2", "[excited] I'm Pilot! I'm the new flame. Wick said the Lamplighter would show me how it's done. [gasps] Is that YOU?"],
+   ["p3", "[whispers] Um. While the door was open, some strays got in. Little ones. All over your house. [short pause] I counted three. Then I lost count."],
+   ["p4", "[eager] Squeeze the trigger, and we'll round them up!"],
+   ["p5", "[delighted] Got one!"],
+   ["p6", "[giggles] It tickles!"],
+   ["p7", "[excited] That's all of them! For now. [short pause] Again? Let's go again!"],
+   ["p8", "[amazed] You're GOOD at this."],
+   ["p21", "[excited] You're back! [short pause] They're back too. Ready?"]]],
+  ["pilotB", "pilot", [
+   ["p20", "[curious] Ooh, there's one! Point me at it, and squeeze."],
+   ["p9", "[whispers] That one's shy. Point me at the floor, walk up slowly, and touch it."],
+   ["p10", "[excited] That one's fast! Grab it when it shoots past!"],
+   ["p11", "[curious] Two of them! Light one, then the other. Quick!"],
+   ["p12", "[whispers] Look up. [short pause] No, UP up."],
+   ["p13", "[outraged] Hey! It stole one of our lamps! Don't let it out of the light!"],
+   ["p14", "[whispers] That one only says one thing. Knock. [short pause] So... say it back!"],
+   ["p15", "[proud] That's our best time yet!"]]],
+  ["pilotC", "pilot", [
+   ["p16", "[gasps] All seven lamps are full! Do you know what that means? [short pause] Listen. The door."],
+   ["p17", "[amazed] They came back. [whispers] They came back to DANCE."],
+   ["p18", "[sleepily] Same time tomorrow, Lamplighter? [yawns] I'll leave myself on."],
+   ["p19", "[worried] Um. Who's the tall one?"],
+   ["p22", "[relieved] It's gone. I wasn't scared. [short pause] I was a LITTLE bit scared."],
+   ["q8", "[whispers] That one was too far away. Look, it's coming to us!"]]],
+  ["pilotD", "pilot", [
+   ["q1", "[worried] Hey, I can't see the room! Can somebody turn on a real lamp?"],
+   ["q2", "[relieved] Oh, there it is. I know where we are again."],
+   ["q3", "[nervous] Um. I'm lost. Look slowly all around the room for me?"],
+   ["q4", "[curious] I've never been in here! Look all the way around, so I can draw it."],
+   ["q5", "[worried] Stairs! Eyes down, and hold the rail. I'll wait."],
+   ["q6", "[eager] Follow the gold sparks! They know the way."]]]
  ]
 }

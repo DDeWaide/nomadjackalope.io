@@ -10,7 +10,7 @@ def speak(raw):
     for k, (x, words, who) in takes(raw).items():
         if k in old: continue
         x = band(x, 90 if who != 'hollow' else 40, 13000)
-        if who == 'wick': x = np.tanh(band(x, 170, 7600) * 1.6) / 1.6; x = even(x, -19); x = room(x, .22, .10, 5200)          # out of the little grille of the detector
+        if who in ('wick', 'pilot'): x = np.tanh(band(x, 170, 7600 if who == 'wick' else 9500) * 1.6) / 1.6; x = even(x, -19); x = room(x, .22, .10, 5200)          # out of the little grille of the detector
         elif who == 'hollow': x = speed(x, .84); x = room(even(x, -19), 2.4, .42, 1900); x = x + band(np.roll(speed(np.concatenate([x, x]), .5)[:len(x)], 900), None, 300) * .5
         else: x = room(even(x, -19), dict(adelaide=1.6, pip=.8, rattle=1.0, tapper=.8)[who], dict(adelaide=.15, pip=.08, rattle=.11, tapper=.13)[who], 5200)
         x = fade(np.clip(x, -1, 1), .006, .08); q = env(np.concatenate([x, np.zeros(400)]), .04); b = mp3(np.concatenate([np.zeros(int(.03 * SR)), x, np.zeros(int(.06 * SR))]))
