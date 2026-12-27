@@ -58,13 +58,13 @@ Before the main picture two small ones are made: `tRoom` (distance and facing of
 ## Tests
 
     python3 _ghosts/test/look.py OUT.jpg W H '0,0,20,-8:.5' '@js'      a photograph in the practice house
-    python3 _ghosts/test/hunt.py OUT.jpg '' 0                          somebody plays the whole evening on the screen in seconds
+    python3 _ghosts/test/hunt.py OUT.jpg '' 0                          somebody plays the whole evening on the screen in seconds. With `FENCE=0,0,.5` in front the player cannot leave a small patch of floor, so the ghosts have to come nearer
     python3 _ghosts/test/page.py PREFIX                                the start page on a PC, a phone, a Quest
     python3 _ghosts/test/emu.py OUT.jpg @_ghosts/test/emubot.js        the whole evening in an emulated Quest 3 in a simulated room
 
 With `WANDER=metres per minute` in the script before `emubot.js` the emulated headset loses its bearings slowly, as a real one does. With NOPLANES=1 the house was never scanned. With `STAIRS=[seconds, ...]` the player goes up to a second storey and down again, with `LOSE=[seconds, ...]` the headset goes blind, counts from another point afterwards and has lost all its anchors.
 
-    python3 _ghosts/test/emu.py OUT.jpg @_ghosts/test/lost.js "scare=spooky"        nine ways to lose the place, one after the other, and by how much the house is off afterwards. With `window.NOISE = .025` in front, every distance is wrong by about two and a half hundredths, as from a real camera
+    python3 _ghosts/test/emu.py OUT.jpg @_ghosts/test/lost.js "scare=spooky"        ten ways to lose the place, one after the other, and by how much the house is off afterwards. With `window.NOISE = .025` in front, every distance is wrong by about two and a half hundredths, as from a real camera. With `window.REFUSE = 1` the headset takes no anchors from the wide space, as a Quest is reported to do
 
 `emu.py` needs `npm i iwer @iwer/sem esbuild` and one file made from them; how is written at its top.
 
