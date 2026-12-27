@@ -16,7 +16,7 @@ WD.rival = null;
 WD.net = (() => {
   const q = WD.q.get('rooms') || '', AT = /^ws:\/\/(127\.0\.0\.1|localhost):\d+$/.test(q) ? q : 'wss://cryptids-rooms.ddewaide.workers.dev', ABC = 'BCDFGHJKLMNPQRSTVWXZ', LATE = .12, FIRST = 3;
   const N = { url: AT, on: false, code: '', n: -1, ws: null, tries: 0, host: true, friend: false, list: [], todo: [], t: 0, pt: 0, kt: 0, k: 0, sent: 0, got: 0, wins: [0, 0], life: 1, sore: 0, down: 0, safe: 0, frozen: 0, eyed: 0, red: 0, night: -1, say: '' };
-  const MODES = ['walk', 'jump', 'fly', 'dive', 'land', 'pounce', 'charge', 'climb', 'down'], ACTS = ['', 'howl', 'stare', 'strike', 'toss', 'shout', 'daze', 'reach', 'lift', 'hurl', 'point', 'sing', 'hide', 'heave', 'tap', 'throw', 'spell'], KINDS = ['claw', 'ram', 'dive', 'stomp', 'thrown', 'blast', 'fall'], t1 = V3(), t2 = V3(), t3 = V3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+  const MODES = ['walk', 'jump', 'fly', 'dive', 'land', 'pounce', 'charge', 'climb', 'down'], ACTS = ['', 'howl', 'stare', 'strike', 'toss', 'shout', 'daze', 'reach', 'lift', 'hurl', 'point', 'sing', 'hide', 'heave', 'tap', 'throw', 'spell', 'stamp'], KINDS = ['claw', 'ram', 'dive', 'stomp', 'thrown', 'blast', 'fall'], t1 = V3(), t2 = V3(), t3 = V3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   const said = t => { N.say = t; const e = document.getElementById('room'); if (e) e.textContent = t; }, tell = (t, s = 3.2) => { said(t); WD.show && WD.show.say(t, s); }, play = (n, o) => WD.move && WD.move.say(n, o);
 
   /* ================= writing and reading bytes ================= */

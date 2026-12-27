@@ -209,7 +209,7 @@ const ofPart = (b, g, L = LIST) => { let n = 0; const nt = b.ni / 3, G = b.G, I 
 const weld = (b, o, g) => { const v0 = b.nv, t0 = b.ni / 3; room(b, o.nv, o.ni); const K = b.k, U = b.U; /* cars have no picture coordinates */ if (U.length < (v0 + o.nv) * 2) b.U = NOSET; b.add(o); if (b.U === NOSET) b.U = U; b.k = K; b.G.fill(g, t0, b.ni / 3); if (o.X) b.X.set(o.X.subarray(0, o.nv), v0); touched(b, v0, b.nv, t0, b.ni / 3); };
 /* ================ cars ================
    S: { b: the form near by, b1: the one for farther off and for the shadow, G: names of the parts, main: the piece, n: blows so far, off: { part: 1 hangs, 2 gone }, glass: { part: 1 cracked, 2 gone } } */
-const CAR = { sedan: 1450, hatch: 1250, suv: 1950, van: 1950, pickup: 2150, boxy: 1350, cross: 1550 };
+const CAR = { sedan: 1450, hatch: 1250, suv: 1950, van: 1950, pickup: 2150, boxy: 1350, cross: 1550, bus: 9800 };
 const coat = (b, l, col) => { const names = Object.keys(l.parts), G = b.G = new Uint8Array(b.I.length / 3 | 0); names.forEach((n, i) => G.fill(i, l.parts[n][0] / 3, (l.parts[n][0] + l.parts[n][1]) / 3)); const B = b.B, X = b.X = new Uint8Array(b.max); for (let i = 0, k = 8; i < b.nv; i++, k += 16) if (B[k + 4] === 3 && B[k + 7] === 255) { B[k] = B[k] * col[0] / 255; B[k + 1] = B[k + 1] * col[1] / 255; B[k + 2] = B[k + 2] * col[2] / 255; B[k + 7] = 253; }
   names.forEach((n, g) => { if (n.startsWith('wheel')) for (let k = l.parts[n][0]; k < l.parts[n][0] + l.parts[n][1]; k++) X[b.I[k]] = 4; });
   /* which corners are lamps: 1 amber, 2 red, 3 white; times four: how near to the middle of its lamp, 0 to 63 */
