@@ -55,7 +55,7 @@ His voice, in short: he is not stupid. He is lonely, sleepless and allergic to c
 
 ### 2. Levels
 
-- `platform`: `theme`, `chunks` (from `start` to `exit`, two `checkpoint`s), `slots` (letters a, b, c, d, h to enemies), `thoughts` (`{ on: chunk name, or 'name#2' for the second one, text (two lines), face }`). Optional: `vent` (`steam`, `blast`, `arc`, `laser`, `geyser`: jets on `vent_row` and `vent_gap`), `dark: true` (only his torch), `phys` (the Moon: `{ g: 430, holdG: 150, jumpV: 160, maxFall: 260 }`), `clueArt: 'ice'`, `exitArt: 'rover' | 'hatch'`, `skins: { suit: 'hazmat' }`.
+- `platform`: `theme`, `chunks` (from `start` to `exit`, two `checkpoint`s), `slots` (letters a, b, c, d, h to enemies), `thoughts` (`{ on: chunk name, or 'name#2' for the second one, text (two lines), face }`; one that comes too soon waits until the one before has been spoken). Optional: `vent` (`steam`, `blast`, `arc`, `laser`, `geyser`: jets on `vent_row` and `vent_gap`), `dark: true` (only his torch), `phys` (the Moon: `{ g: 430, holdG: 150, jumpV: 160, maxFall: 260 }`), `clueArt: 'ice'`, `exitArt: 'rover' | 'hatch'`, `skins: { suit: 'hazmat' }`.
   - Places: street, lab, farm, plant, moon, closed, servers, compound, market (a supermarket at night), gate (an empty airport), watch (a data hall that watches itself), road (an American road at 3 a.m., whose billboard looks at him).
   - Enemies: walkers marmot, pheasant, minirover, robodog, cart, bag; floaters germ, dust, orb, pplane; sprayers suit, hazmat, guard; hoppers flea, kernel, rock, can, peas; and the drone, which drops black bars.
   - Chunks: box_row, spring_up, spring_chain, lift_gap, lift_up, hopper_field, flat_a, gap1, steps, hazard_run, double_gap, tower, pits_plat, yarn_room, mixed_1, suit_hall, goo_pools, drone_alley, high_road, vanish_bridge, vanish_climb, staircase, pillars, gauntlet, ledges, cocoa_stop, zigzag, vanish_run, germ_cloud, vent_row, vent_gap, wall_hop, pipe_run, crane_lift, plus start, checkpoint and exit. On the Moon leave out `mixed_1`, because the planner stalls at its pit.
@@ -94,7 +94,7 @@ Everything is in D minor around one motif, D F E A, a question that only resolve
   3. `python3 audio/voice.py cut NNN` finds the lines by their words, finishes them to -18 LUFS and writes `audio/out/vo_epN.mp3`. `voice.py check` lists lines whose words changed after they were recorded.
   4. `python3 audio/build_audio.py voices manifest` puts the times into the game. Build, then `python3 tools/test_voices.py /tmp/ds NNN` must end with `PROBLEMS 0`: every line is spoken, none late, none cut off.
 
-  The recordings themselves stay outside the repo. An episode without a voice file plays fine: his lines are then only typed. As of Dec 26, 2026 those are episodes 009 (25 lines, 624 credits) and 010. A line that hangs on one word is worth a take of its own (`STRESS` in `voice.py`).
+  The recordings themselves stay outside the repo. An episode without a voice file plays fine: his lines are then only typed. As of Dec 27, 2026 that is only episode 010 (29 lines, 689 credits; its numbers and its quiet line are already in `voice.py`). A line that hangs on one word is worth a take of its own (`STRESS` in `voice.py`).
 
 ### 5. Build and test
 
