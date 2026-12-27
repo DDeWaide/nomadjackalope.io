@@ -255,6 +255,10 @@ def make():
         D, r, e = rc.turns(src, t0, t1, 30); fw = rot(D[-6:, ix['spine_02']], Z).mean(0); q = axis(Y, -np.arctan2(fw[0], fw[2])); D = mul(q, D); r = rot(q, r); r = r - [r[-1, 0], 0, r[-1, 2]]; n = len(D); add('getup' + nm, D[::1], r[::1], (n - 1) / 30 / 1.15, 'once', 'body', fear=.25)
         g = np.linspace(0, 1, int(n / fast * 24 / 30) + 1); g = g ** 1.25 * .93 + g * .07; f = (1 - g) * (n - 1); a = np.minimum(np.floor(f).astype(int), n - 2); F = slerp(D[a], D[a + 1], (f - a)[:, None, None]); u = (f - a)[:, None]; add('fall' + nm, F, r[a] * (1 - u) + r[a + 1] * u, (len(F) - 1) / 24, 'once', 'body', fear=.8)
         k = 60; t = np.arange(k) / k * 2 * np.pi; H = np.repeat(D[:1], k, 0); bend(H, 'spine_02', X, np.sin(t) * .9); bend(H, 'spine_03', X, np.sin(t - .4) * .7); bend(H, 'head', X, np.sin(t) * -.8); H = np.concatenate([H, H[:1]]); add('lie' + nm, H, np.repeat(r[:1], k + 1, 0), 3.4, 'loop', 'body', fear=.1, eyes=1. if nm else .8)
+    # for those who meet something out of a legend (67_fear.js): creeping with the hands before the chest (recorded; run backward it is backing away), kneeling behind something and running for one's life (Mesh2Motion, CC0)
+    f = 30; D, r, e = rc.turns('142_17', 22.8, 25.6, fps=f); D, r, v = rc.straight(D, r); E, a, b = rc.cycle(D, r, .9, 1.9, f); k = min(6, len(D) - b - 1); D, r = loop(D[a:b + k], r[a:b + k], k); D, r = np.concatenate([D, D[:1]]), np.concatenate([r, r[:1]]); level(D, 4); add('creep', D, r - [r[:, 0].mean(), 0, r[:, 2].mean()], (len(D) - 1) / f, 'loop', gait=1); print(f'   creep: loop {(b - a) / f:.2f} s, seam {E:.3f}')
+    for nm, src in (('sprint', 'sprint'), ('sprint2', 'run-female')): gait(nm, src); level(M[nm]['D'], -4)
+    D, r, e = turns('crouch-idle', 20); level(D, 6); add('crouch', D, r - [r[:, 0].mean(), 0, r[:, 2].mean()], e, 'loop')
     return M
 if __name__ == '__main__':
     make(); SS = [assemble.get(c) for c in CAST]; people = []
@@ -271,6 +275,6 @@ if __name__ == '__main__':
             if PB[i] >= 0: L[:, i] = mul(inv(D[:, PB[i]]), D[:, i])
         L = nrm(L[:, :56]); 
         for f in range(1, len(L)): s = (L[f] * L[f - 1]).sum(-1) < 0; L[f][s] *= -1
-        src = srcjoints(D, m['root']); J0 = np.array([RP.get(b, np.zeros(3)) for b in B]); A0 = np.zeros((NBN, 4)); A0[:, 3] = 1; W, P = fk(D, m['root'], J0, A0); low = soles(W, P, J0)[..., 1].min(1); lift = np.maximum(low - low.min() - .010, 0) if nm in ('jog', 'jog2', 'run') else np.zeros(len(low)); root = np.c_[m['root'], lift]; q = {k: v for k, v in m.items() if k in ('kind', 'ground', 'fear', 'back', 'eyes')}; q.update(sec=round(m['end'], 4), q=np.round(L * 32767).astype(np.int16), p=np.round(root * 8000).astype(np.int16)); mv[nm] = q; tot += len(L)
+        src = srcjoints(D, m['root']); J0 = np.array([RP.get(b, np.zeros(3)) for b in B]); A0 = np.zeros((NBN, 4)); A0[:, 3] = 1; W, P = fk(D, m['root'], J0, A0); low = soles(W, P, J0)[..., 1].min(1); lift = np.maximum(low - low.min() - .010, 0) if nm in ('jog', 'jog2', 'run', 'sprint', 'sprint2') else np.zeros(len(low)); root = np.c_[m['root'], lift]; q = {k: v for k, v in m.items() if k in ('kind', 'ground', 'fear', 'back', 'eyes')}; q.update(sec=round(m['end'], 4), q=np.round(L * 32767).astype(np.int16), p=np.round(root * 8000).astype(np.int16)); mv[nm] = q; tot += len(L)
         print(f"{nm:8s} {m['end']:5.2f} s {len(L):4d} frames" + (f"  speed {people[0]['speed'][nm]:.2f} m/s, slips {np.mean(m['slip']):.2f} m/s" if m.get('gait') else ''))
     pickle.dump(dict(moves=mv, people=people, head=dict(mb=56, hands=hands())), open('/tmp/people/moves.pkl', 'wb')); print(tot, 'frames', tot * 56 * 8 / 1e6, 'MB')

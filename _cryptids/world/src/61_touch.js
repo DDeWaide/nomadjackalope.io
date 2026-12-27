@@ -2,7 +2,7 @@
    WD.touch.floor(x, z, y), .push(p, r, h), .ray(o, d, max): see PLAY.md. Roofs and porches come from two pictures of all houses, one looked at from above, one from below, read back once as heights; walls from the outlines.
    What has been broken answers for itself: WD.touch.asks.house, .thing, .tree, .person.
    WD.hit(h) hands a blow to everybody in WD.hitters. WD.after holds what runs once when the street stands. */
-WD.after = []; WD.hitters = []; WD.grabs = []; WD.blood = WD.q.get('blood') === null ? 1 : clamp(+WD.q.get('blood') || 0, 0, 2); WD.dark = 0; WD.lampOff = WD.lampOff || (() => { });
+WD.after = []; WD.warm = []; WD.hitters = []; WD.grabs = []; WD.blood = WD.q.get('blood') === null ? 1 : clamp(+WD.q.get('blood') || 0, 0, 2); WD.dark = 0; WD.lampOff = WD.lampOff || (() => { });
 WD.me = { as: '', s: 1, H: 1.75, eye: V3(0, 1.65, 0), q: new THREE.Quaternion(), fwd: V3(0, 0, -1), face: 0, p: V3(), v: V3(), speed: 0, mode: 'walk', air: 0, lean: 0, bank: 0, open: [0, 0], beat: [0, 0], first: false, legend: 0, charge: 0, hands: [0, 1].map(i => ({ i, s: i ? 'R' : 'L', on: false, p: V3(), q: new THREE.Quaternion(), v: V3(), last: V3(), rd: V3(0, 0, -1), grip: 0, trig: 0, g: false, t: false, gHit: false, tHit: false, held: null, src: null })) };
 WD.hit = h => { let left = 1; const got = { stop: 0, by: [] }; h.r = h.r || .4; for (const q of WD.hitters) try { const s = q.hit(h) || 0; if (s > 0) { left *= 1 - Math.min(s, 1); got.by.push(q.name); } } catch (e) { if (WD.faults.length < 20) WD.fault('blow, ' + q.name, e); } got.stop = 1 - left; if (got.by.length && h.by === 'me' && WD.powers) WD.powers.earn(.03 + .02 * Math.min(h.power, 5)); return got; };
 WD.touch = (() => {

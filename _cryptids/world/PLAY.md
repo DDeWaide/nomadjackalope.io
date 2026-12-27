@@ -67,6 +67,15 @@ It asks every hitter: `WD.hitters.push({ name, hit(h) { ...; return 0..1 } })`. 
 **power**: 1 = one blow of the claw of a creature of 2.4 m: breaks a window or a door, tears a hole of half a meter into the outer wall, dents a car, kills a person, bends a mailbox. 3 = Mothman's dive at 35 m/s: a hole of 1.3 to 1.6 m through wall or roof, throws a car three meters, snaps a pole or a trunk of 25 cm. 10 = a creature of ten meters: a third of a house. **r**: how far it reaches around `at`, in meters; the caller sets it.
 A blow comes often (two claws, five times a second). A hitter answers in under 2 ms; what takes longer is cut into slices over the next pictures (`WD.steps`), or done ahead while the creature comes near.
 
+### Drawn once before one arrives (coordinator, `90_page.js`)
+
+A graphics chip needs up to a second to get ready for a kind of surface it has never drawn: in the live page the first hole in a wall held the picture for .7 seconds. So `WD.once()` draws everything once behind the front page. It shows every mesh that stands in `WD.scene` unseen for that one picture, and the meshes that the functions in `WD.warm` give back:
+
+```
+WD.warm.push(() => [mesh, ...])      one mesh for every material (shader) that only appears later: with a triangle or two, its real material and the attributes and instancing it will have. They are taken out again afterwards
+```
+To see what still comes late: `WD.R.info.programs.length` before and after your blow. `userData.cold = true` on a mesh keeps it out.
+
 ### Bits (`62_bits.js`)
 
 ```
