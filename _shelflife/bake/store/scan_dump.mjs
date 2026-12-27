@@ -1,0 +1,3 @@
+/* takes the pictures of the floor and wood scans out of the furniture package (surf.py feeds on them).   node scan_dump.mjs PACKAGE OUT */
+import fs from 'node:fs'; const [PK, OUT] = process.argv.slice(2);
+for (const n of ['floor.concrete', 'floor.oak', 'timber.grey-oak']) { const s = fs.readFileSync(`${PK}/models/${n}.js`, 'utf8'), b = Buffer.from(s.match(/"([A-Za-z0-9+/=]+)"/)[1], 'base64'), jl = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + jl)), bin = b.subarray(28 + jl); j.images.forEach((im, i) => { const v = j.bufferViews[im.bufferView], o = v.byteOffset || 0; fs.writeFileSync(`${OUT}/${n}_${i}.webp`, bin.subarray(o, o + v.byteLength)); }); }

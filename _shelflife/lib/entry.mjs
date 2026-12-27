@@ -1,0 +1,2 @@
+import * as T from 'three'; import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'; import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'; import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'; import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'; import RAPIER from '@dimforge/rapier3d-compat';
+globalThis.THREE = Object.assign({}, T, { GLTFLoader, KTX2Loader, MeshoptDecoder, cloneSkinned: clone }); globalThis.RAPIER = RAPIER;

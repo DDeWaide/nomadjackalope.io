@@ -1,0 +1,6 @@
+"""How many draws and triangles one eye needs with the headset's settings, at many places.   python3 _shelflife/test/weigh.py [quest|pc]"""
+import os, subprocess, sys
+P = ['0,18.6,0,-4','-8,14,30,-4','8,14,-30,-4','-23.4,-3,0,-5','-20.2,-10,0,-5','-14,-10,0,-5','-9.4,-2,0,-4','-9.4,-18,180,-4','-20,5.6,50,-22','-20,6,0,-10','-27,-10,0,-5','-4.6,-10,0,-5','2,-3,0,-8','5,-16,180,-5','10.6,0,0,-4','15,-10,0,-5','21.4,-10,180,-5','28,-10,0,-5','14.6,4,0,-10','20,8,40,-10','24,12,0,-8','-4,6,20,-10','0,0,0,-4','0,0,180,-4','34,-10,90,-5','40,0,40,-8','-20,-24,-90,-5','0,-24,90,-5','20,-24,90,-5','-10,16,-150,-4']
+e = dict(os.environ, W='192', H='108', Q=sys.argv[1] if len(sys.argv) > 1 else 'quest'); r = subprocess.run(['python3', os.path.join(os.path.dirname(__file__), 'look.py'), '/tmp/weigh.jpg', *P, '@SL.FLOW.step = () => {};'], env=e, capture_output=True, text=True).stdout
+L = [l for l in r.splitlines() if 'draws' in l]; print('\n'.join(L)); N = [(int(l.split('draws ')[1].split()[0]), int(l.split('triangles ')[1].split()[0])) for l in L]
+if N: print('most draws', max(n[0] for n in N), 'most triangles', max(n[1] for n in N), 'middle', sorted(n[1] for n in N)[len(N) // 2]); print([l for l in r.splitlines() if 'faults' in l])
