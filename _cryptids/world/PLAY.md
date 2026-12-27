@@ -1,0 +1,115 @@
+# The street becomes a game: brief for everyone who builds a piece of it
+
+Read `BRIEF.md` first (rules, world, budget, `Build`, `WD.solid`, style). This one says how the creature, the breaking and the neighbors fit together.
+
+## What it is
+
+You are the creature. The first one is Mothman, 2.4 m tall, in the real street that stands (`cryptids/block`). You fly over it, look at people until they freeze, dive through a wall at the speed of a car, put out every lamp. Whatever you hit comes apart, and the wreckage stays. People stare, film and run. A little blood: a red burst, a stain that stays, one shoe left standing. Not more.
+
+The player's bar, in his words: "real dialed in", and for the looks "at least 8 out of 10". The street itself is graded 7 to 7.5 by AI helpers who had never seen it. **Whatever you add must look at least as good as what already stands there**: same light, same surfaces, real thickness, real weight. A gray box that flies through the air is a fault, a wall that opens on nothing is a fault, a person who slides is a fault. Look at your own pictures like a hard critic, name the three worst things, fix them, look again.
+
+It must run on a Quest 3 (72 pictures a second) and in a simpler form on a Quest 2 (`WD.low`).
+
+## Who owns what
+
+| File in `src/` | Holds | Owner |
+| --- | --- | --- |
+| `61_touch.js` | `WD.touch` (what is solid), `WD.hit` (a blow goes to everybody), `WD.after`, `WD.sunDirty` | coordinator |
+| `62_bits.js` | `WD.bits`: dust, splinters, glass, sparks, leaves, blood, stains, and heavy bodies that tumble | bits |
+| `63_beast.js` | `WD.wear`: the 24 creatures of the museum in the light of the street, worn whole, walking, flying | body |
+| `64_wreck_house.js` | `WD.wreck`: houses that break, with rooms behind the walls | houses |
+| `65_wreck_things.js` | cars, poles, wires, lamps, hydrants, signs, mailboxes, fences: break, grab, throw | things |
+| `66_wreck_trees.js` | trees, bushes, hedges | trees |
+| `67_fear.js` | `WD.fear`: what the neighbors do, and what happens to them | people |
+| `75_move.js`, `76_powers.js`, `77_show.js`, `90_page.js`, `80_street.js`, `20_light.js` | the player: input, walking, flying, powers, light, page | coordinator |
+| `70_sound.js`, `../audio/` | sounds | sound |
+
+Work only in your own files. If a file of somebody else needs a change, say so in your report, or (when it is one line that only adds a hook) message the coordinator. **No git commands that change anything, no pushing: the coordinator commits.** `cryptids/block.js` and `block.html` are built by the coordinator; build your own copy with `try_play.py` (below), never into `cryptids/`.
+
+## The shared words
+
+World: meters, x east, y up, z south. `THREE` r160. Helpers `PI clamp lerp smooth hash dice V3(x, y, z)` are there. `WD.low`: Quest 2. All page sources are joined into one function in the order of the file names, so everything may use everything at run time, but at load time only what stands before it.
+
+```
+WD.after.push(async J => { ... })      runs once, when the street stands (houses, plants, things, people are there), before the first picture. J: the description of the place
+WD.steps.push((eye, dt) => { ... })    runs every picture. dt in seconds, up to .1; never count pictures
+WD.sky                                 'afternoon' 'evening' 'dusk'; may change at any time
+WD.blood                               0 none, 1 a little (default), 2 more
+```
+
+### The player (coordinator)
+
+```
+WD.me = { as: 'mothman' or '' (a person), s: how many times as large as a person's own body the visitor is (1.17 for Mothman; the world is scaled by it, up to 6 later),
+  H: height in meters, eye: V3, q: Quaternion of the head, fwd: V3, face: angle around y (as Math.atan2(-fwd.x, -fwd.z)),
+  p: V3 the lowest point of the body (feet), v: V3 meters a second, speed (along the ground), mode: 'walk' 'jump' 'fly' 'dive' 'land',
+  air: 0 on the ground .. 1 flying, lean: 0 upright .. 1 flat in the air, bank: roll in radians, open: [left, right] 0 wing folded .. 1 spread, beat: [left, right] -1 .. 1 (wing up .. down), 
+  hands: [left, right] each { on, p: V3 (palm), q: Quaternion, v: V3 (m/s, in the world), grip 0..1, trig 0..1, g, t: pressed, gHit, tHit: pressed in this very picture, held: what it holds or null },
+  first: true when seen from inside (VR), false when the camera stands behind it }
+```
+
+### What is solid (coordinator, `61_touch.js`)
+
+```
+WD.touch.floor(x, z, y)        { y, what, who }: the highest surface at or below y (plus a step of .4 m): ground, roof, porch, car. what: 'ground' 'house' 'thing'
+WD.touch.push(p, r, h)         moves the point p = V3 (feet of an upright body, radius r, height h) out of walls, trunks, cars; returns { what, who, n } or null
+WD.touch.ray(o, d, max, o)     { t, at: V3, n: V3, what: 'ground' 'house' 'thing' 'tree' 'person', who } or null. who: the house of WD.homes.list, the thing of WD.stuff.list, the tree of WD.plants.near, the person of WD.crowd
+WD.touch.asks                  { house: { floor(q, x, z, y), push(q, p, r, h), ray(q, o, d, max) }, thing: {...}, tree: {...}, person: {...} }: put your own answers here for what has been broken. Each may return undefined: "as if it were whole"
+```
+
+### A blow (coordinator, `61_touch.js`)
+
+```
+const got = WD.hit({ at: V3, dir: V3 (length 1, where the force goes), power, r, kind: 'claw' 'ram' 'dive' 'stomp' 'thrown' 'blast' 'fall', by: 'me' 'thing' 'rival', what: what strikes, if it is a thing })
+```
+It asks every hitter: `WD.hitters.push({ name, hit(h) { ...; return 0..1 } })`. The number says how much of the striker's speed you take away (glass .1, a door .3, a wall .7, a car .6, a thick trunk .9); 0: you were not touched. A hitter makes its own noise, dust and pieces, and tells the neighbors (`WD.fear.noise`).
+
+**power**: 1 = one blow of the claw of a creature of 2.4 m: breaks a window or a door, tears a hole of half a meter into the outer wall, dents a car, kills a person, bends a mailbox. 3 = Mothman's dive at 35 m/s: a hole of 1.3 to 1.6 m through wall or roof, throws a car three meters, snaps a pole or a trunk of 25 cm. 10 = a creature of ten meters: a third of a house. **r**: how far it reaches around `at`, in meters; the caller sets it.
+A blow comes often (two claws, five times a second). A hitter answers in under 2 ms; what takes longer is cut into slices over the next pictures (`WD.steps`), or done ahead while the creature comes near.
+
+### Bits (`62_bits.js`)
+
+```
+WD.bits.burst(kind, { at, dir, speed, spread: 0..1, n, size, life, color })   kinds: dust smoke splinter glass brick shingle siding plaster leaf twig spark ember dirt grass water steam paper metal blood cloth
+WD.bits.stain(kind, { at, n, size, turn })                                     kinds: blood soot oil wet crack. On ground, roofs, walls; stays, the oldest ones go when there are too many
+const b = WD.bits.fling(object, { v, w, half: [x, y, z], mid: [x, y, z], mass, bounce, grip, life, keep, on(b, at, speed, what) })
+     a heavy thing on its own: flies, tumbles, strikes ground and houses, comes to rest and lies. object: a THREE.Object3D that already stands where it starts. half: half its size in its own axes, mid: the middle of that box in its own axes
+     b.at, b.q, b.v, b.w, b.rest; b.hold(true) while a hand carries it (then set b.at and b.q); b.gone()
+```
+
+### The neighbors (`67_fear.js`)
+
+```
+WD.crowd                       the list: { who, step(dt, eye) }; who.p is the person of 60_people.js
+WD.fear.noise(at, loud)        something was loud there; loud = how far it is heard, in meters (glass 25, a wall 70, a crash 120)
+WD.fear.near(x, z, r)          who stands there: [w, ...]
+WD.fear.freeze(w, seconds)     the red stare met them
+WD.fear.call(at)               the creature called: everybody within 70 m turns and looks
+WD.fear.take(w, i)             hand i has them; .drop(w, v): let go with the speed v
+WD.fear.hurt(w, h)             a blow h as above
+w.state                        'calm' 'stare' 'film' 'run' 'hide' 'frozen' 'held' 'fly' 'down' 'gone'
+```
+
+### Things in the hand (`65_wreck_things.js`, `64_wreck_house.js`, `66_wreck_trees.js`)
+
+`WD.grabs.push({ name, find(p, r, me) -> { d: distance, weight, take(i) } or null })`: when a hand closes, the coordinator asks everybody and takes the nearest that is not too heavy. `take(i)` returns `{ move(p, q, dt) (every picture, palm and turn of the hand), drop(v, w) (let go with this speed) }`.
+
+### Light (coordinator, `20_light.js`, `80_street.js`)
+
+```
+WD.sunDirty(x, z, r)           what throws a shadow there has changed: that part of the shadow map is drawn anew, soon. Keep WD.casters true: what is gone must not be in it, what lies there now should be (WD.casts(mesh))
+WD.moves(mesh, darkMaterial)   what flies or walks throws a shadow of its own, drawn for every picture. Only large things
+WD.lampOff(lamp)               this lamp (of WD.stuff.lamps or a house) is dead: its pool of light and its glow go out
+WD.dark                        0..1: Mothman's blackout. All lamps are off; what you light yourself (sparks, fire) still shines
+```
+
+## Budget for all of the game together, both eyes, Quest 3
+
+Now, without the game: 103 draws, 905,000 triangles. The game may add at most 50 draws and 150,000 triangles in the worst moment: the creature 4 draws and 25,000; bits 10 draws and 25,000; two houses open at once 8 draws and 50,000; things 14 draws; trees 6 draws; people as they are. Quest 2: half of it. Blended surfaces that fill the view (dust, smoke) cost most of all on these headsets: few, small, short, and gone close to the eye (under 1.2 m). No `discard` in materials that cover much of the picture. No allocation in the loop that adds up: reuse vectors and arrays.
+
+## How to look at it
+
+`_cryptids/world/try_play.py`: the whole page, joined from `src/` in memory, in a browser without a screen; the clock stands still between your commands. Read its first lines. One picture of the whole street takes most of a minute on this machine, so make one run give you several pictures, and use `skip=` to leave out what you do not need. `stage.py` for a single thing in the real light is faster still. Both wait in line when somebody else draws. Pictures of 960 x 540 are enough.
+For movement look at a row of pictures (every tenth of a second or so) in one sheet. Numbers help: is the foot still while it stands, does a piece end up in the ground, how long does the longest step take.
+
+Report at the end: what is done, how to call it, what it costs (triangles, draws, milliseconds of the longest step), what is still weak, honestly. Do not contact the player.
