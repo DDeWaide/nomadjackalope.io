@@ -8069,7 +8069,7 @@ WD.paper = (() => {
   /* a match is over: the paper brings it, for both */ P.over = () => { const N = WD.net; if (!N || !P.rival) return; P.final = { who: P.rival, wins: N.wins.slice() }; setTimeout(() => P.hang(20).catch(e => WD.fault('paper', e)), 2800); };
 
   /* what it struck last, and whom it lifted: for the picture and the count */
-  WD.after.push(() => { const hit = WD.hit; WD.hit = h => { const g = hit(h); if (h.by === 'me' && g.by.length && h.power > .4) { P.act = Math.min(1.4, Math.max(P.act, .35 + .3 * Math.min(h.power, 3))); P.what = g.by[0]; P.at.copy(h.at); } return g; }; if (WD.fear && WD.fear.take) { const take_ = WD.fear.take; WD.fear.take = (w, i) => { P.held = (P.held || 0) + 1; return take_(w, i); }; } WD.steps.push(step); });
+  WD.after.push(() => { const hit = WD.hit; WD.hit = h => { const g = hit(h); if (h.by === 'me' && g.by.length && h.power > .4) { P.act = Math.min(1.4, Math.max(P.act, .35 + .3 * Math.min(h.power, 3))); P.what = g.by[0]; P.at.copy(h.at); } return g; }; if (WD.fear && WD.fear.take) { const take_ = WD.fear.take; WD.fear.take = (w, i, c) => { /* c: whose claw it is. What the other player takes is not counted here */ if (!c || !c.k) P.held = (P.held || 0) + 1; return take_(w, i, c); }; } WD.steps.push(step); });
   return P; })();
 
 /* ---------- The whole block put together: ground, houses, plants, things, people, lamps. Each builder's part may be missing: then the street does without it ---------- */

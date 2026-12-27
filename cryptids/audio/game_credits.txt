@@ -2342,6 +2342,187 @@ Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
     VS Chamber Orchestra: Community Edition / Percussion/susCymb1-bow-1.wav   (stilts)
     VS Chamber Orchestra: Community Edition / Percussion/susCymb1-bow-3.wav   (stilts)
 
+---------- The Harpy (game_harpy.mp3, game_twister.mp3) ----------
+142 recordings by 26 makers. After each: where it is heard. Cut by _cryptids/audio/kits3.py.
+
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/large-wings-flap
+    Large Wings Flap / wings_flap_large.flac   (gusts, plumes, takers)
+bart | CC0 1.0 | https://opengameart.org/content/68-workshop-sounds
+    68 Workshop Sounds / workshop - dragging metal.wav   (gusts)
+Benjamin Burnes | CC0 1.0 | https://gumroad.com/ben_burnes
+    BB_Retail Therapy Sample Pack / Ceramic Bowl 1.wav   (takers)
+    BB_Retail Therapy Sample Pack / Ceramic Bowl 2.wav   (takers)
+    BB_Retail Therapy Sample Pack / Ceramic Bowl 3.wav   (takers)
+    BB_Retail Therapy Sample Pack / Ceramic Bowl 4.wav   (takers)
+    BB_Retail Therapy Sample Pack / Ceramic Bowl 5.wav   (takers)
+    BB_Retail Therapy Sample Pack / Ceramic Bowl 6.wav   (takers)
+    Micro Pack - Chairmat / Woom 1.wav   (plumes)
+    Micro Pack - Chairmat / Woom 2.wav   (plumes)
+    Micro Pack - Chairmat / Woom 3.wav   (plumes)
+    Micro Pack - Chairmat / Woom 4.wav   (plumes)
+    Micro Pack - Chairmat / Woom 6.wav   (plumes)
+    Micro Pack - Organic Wooshes / Slash.wav   (plumes)
+    Micro Pack - Organic Wooshes / Thunk 1.wav   (plumes)
+    Micro Pack - Organic Wooshes / Thunk 2.wav   (plumes)
+    Micro Pack - Organic Wooshes / Twirl 1.wav   (plumes, twister, twisters)
+    Micro Pack - Organic Wooshes / Twirl 2.wav   (plumes, twister, twisters)
+    Micro Pack - Organic Wooshes / Twirl 3.wav   (plumes, twister, twisters)
+    Micro Pack - Organic Wooshes / Twirl 4.wav   (plumes, twister, twisters)
+    bb - Books, Paper, Writing (Jan 2021) / Page Turn 1.wav   (plumes)
+    bb - Books, Paper, Writing (Jan 2021) / Page Turn 2.wav   (plumes)
+    bb - Books, Paper, Writing (Jan 2021) / Page Turn 3.wav   (plumes)
+bevibeldesign | CC0 1.0 | https://freesound.org/people/bevibeldesign/sounds/315942/
+    high note.aiff   (harpies)
+blacklodgegames | CC0 1.0 | https://opengameart.org/content/27-metal-audio-samples-sfx
+    27 Metal Audio Samples (SFX) / dull_metal_collision_01_44k_32bit_stereo.wav   (gusts)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_05_44k_32bit_stereo.wav   (gusts)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_07_44k_32bit_stereo.wav   (gusts)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_11_44k_32bit_stereo.wav   (gusts)
+conleec | CC0 1.0 | http://www.freesound.org/people/conleec/sounds/173865/
+    ANML_M_Ext_Crows_Flock_Angry2.wav   (harpies)
+eksaa | CC0 1.0 | http://www.freesound.org/people/eksaa/sounds/232495/
+    Polish hen cackling.wav   (harpies)
+EZduzziteh | CC0 1.0 | https://opengameart.org/content/horse-trotting
+    Horse Trotting / Trot.ogg   (plumes)
+felix.blume | CC0 1.0 | https://freesound.org/s/217506/
+    Wind blowing in a field in Texas, USA   (gusts, twister, twisters)
+Frankie01234 | CC0 1.0 | http://www.freesound.org/people/Frankie01234/sounds/214869/
+    A Murder of Crows   (harpies)
+gevaroy | CC0 1.0 | http://www.freesound.org/people/gevaroy/sounds/173559/
+    002.wav   (gusts)
+JohnsonBrandEditing | CC0 1.0 | http://www.freesound.org/people/JohnsonBrandEditing/sounds/244310/
+    Walking on pavement.wav   (plumes)
+Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds
+    Impact Sounds / footstep_carpet_000.ogg   (plumes)
+    Impact Sounds / footstep_carpet_001.ogg   (plumes)
+    Impact Sounds / footstep_carpet_002.ogg   (plumes)
+    Impact Sounds / footstep_carpet_003.ogg   (plumes)
+    Impact Sounds / footstep_carpet_004.ogg   (plumes)
+    Impact Sounds / impactPlank_medium_000.ogg   (plumes)
+    Impact Sounds / impactPlank_medium_001.ogg   (plumes)
+    Impact Sounds / impactPlank_medium_002.ogg   (plumes)
+    Impact Sounds / impactPlank_medium_003.ogg   (plumes)
+    Impact Sounds / impactPlank_medium_004.ogg   (plumes)
+    Impact Sounds / impactPunch_heavy_001.ogg   (plumes)
+    Impact Sounds / impactWood_heavy_000.ogg   (plumes)
+    Impact Sounds / impactWood_heavy_001.ogg   (plumes)
+    Impact Sounds / impactWood_heavy_002.ogg   (plumes)
+    Impact Sounds / impactWood_heavy_003.ogg   (plumes)
+    Impact Sounds / impactWood_heavy_004.ogg   (plumes)
+Kenney | CC0 1.0 | https://kenney.nl/assets/rpg-audio
+    RPG Audio / dropLeather.ogg   (plumes)
+klangfabrik | CC0 1.0 | http://www.freesound.org/people/klangfabrik/sounds/117773/
+    roaring wind.aiff   (gusts, harpies, plumes, twister, twisters)
+m1a2t3z4 | CC0 1.0 | http://www.freesound.org/people/m1a2t3z4/sounds/112213/
+    Window breaking.MP3   (gusts)
+OwlishMedia | CC0 1.0 | https://opengameart.org/content/202-more-sound-effects
+    202 More Sound Effects / Cloth_02.wav   (plumes, takers)
+    202 More Sound Effects / Cloth_03.wav   (plumes, takers)
+    202 More Sound Effects / Cloth_04.wav   (takers)
+    202 More Sound Effects / Cloth_05.wav   (takers)
+OwlishMedia | CC0 1.0 | https://opengameart.org/content/sound-effects-pack
+    Sound Effects Pack / Owlish Media Sound Effects/Cloth, Rustle/320144__owlstorm__blanket-movement-6.wav   (plumes, takers)
+    Sound Effects Pack / SCREAM.wav   (harpies)
+Q.K. | CC0 1.0 | http://www.freesound.org/people/Q.K./sounds/56233/
+    Crows_01.wav   (harpies)
+qubodup | CC0 1.0 | https://opengameart.org/content/20-rustles-dry-leaves
+    20 Rustles of dry leaves / rustle02.flac   (gusts, plumes, twisters)
+    20 Rustles of dry leaves / rustle04.flac   (plumes, twister, twisters)
+    20 Rustles of dry leaves / rustle05.flac   (plumes, twister, twisters)
+    20 Rustles of dry leaves / rustle09.flac   (gusts, plumes, twister, twisters)
+    20 Rustles of dry leaves / rustle13.flac   (plumes)
+    20 Rustles of dry leaves / rustle16.flac   (plumes)
+    20 Rustles of dry leaves / rustle18.flac   (plumes)
+qubodup | CC0 1.0 | https://opengameart.org/content/35-wooden-crackshitsdestructions
+    35 wooden cracks/hits/destructions / crack02.mp3.flac   (twister, twisters)
+    35 wooden cracks/hits/destructions / crack05.mp3.flac   (twisters)
+    35 wooden cracks/hits/destructions / crack06.mp3.flac   (twisters)
+    35 wooden cracks/hits/destructions / crack09.mp3.flac   (twister, twisters)
+qubodup | CC0 1.0 | https://opengameart.org/content/37-hitspunches
+    37 hits/punches / hit02.mp3.flac   (plumes, takers, twisters)
+    37 hits/punches / hit03.mp3.flac   (plumes)
+    37 hits/punches / hit06.mp3.flac   (plumes, twisters)
+    37 hits/punches / hit07.mp3.flac   (plumes)
+    37 hits/punches / hit08.mp3.flac   (plumes, takers)
+    37 hits/punches / hit10.mp3.flac   (plumes)
+    37 hits/punches / hit14.mp3.flac   (plumes, twisters)
+    37 hits/punches / hit16.mp3.flac   (plumes)
+    37 hits/punches / hit21.mp3.flac   (plumes)
+    37 hits/punches / hit22.mp3.flac   (plumes)
+    37 hits/punches / hit24.mp3.flac   (gusts, plumes, twisters)
+    37 hits/punches / hit26.mp3.flac   (plumes, takers)
+    37 hits/punches / hit27.mp3.flac   (plumes)
+    37 hits/punches / hit29.mp3.flac   (plumes, takers)
+    37 hits/punches / hit31.mp3.flac   (plumes, twisters)
+    37 hits/punches / hit32.mp3.flac   (twisters)
+qubodup | CC0 1.0 | https://opengameart.org/content/5-break-crunch-impacts
+    5 break, crunch impacts / impactcrunch01.mp3.flac   (plumes)
+    5 break, crunch impacts / impactcrunch02.mp3.flac   (plumes)
+    5 break, crunch impacts / impactcrunch03.mp3.flac   (plumes)
+    5 break, crunch impacts / impactcrunch04.mp3.flac   (plumes)
+qubodup | CC0 1.0 | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL1.flac   (plumes)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL2.flac   (plumes)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL3.flac   (plumes)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR1.flac   (plumes)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR2.flac   (plumes)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR3.flac   (plumes)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL1.flac   (plumes)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL2.flac   (plumes)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL3.flac   (plumes)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR1.flac   (plumes)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR2.flac   (plumes)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR3.flac   (plumes)
+Rango Mango | CC0 1.0 | https://opengameart.org/content/solo-seagull-sound-effects
+    Solo Seagull Sound Effects / Seagull Ambient 4.wav   (harpies)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    100 CC0 metal and wood SFX / metal_sheet_01.ogg   (gusts)
+    100 CC0 metal and wood SFX / metal_sheet_02.ogg   (twister, twisters)
+    100 CC0 metal and wood SFX / metal_sheet_03.ogg   (gusts)
+    100 CC0 metal and wood SFX / metal_sheet_04.ogg   (gusts, twister, twisters)
+    100 CC0 metal and wood SFX / metal_sheet_05.ogg   (gusts, twister, twisters)
+    100 CC0 metal and wood SFX / wood_hit_01.ogg   (twister, twisters)
+    100 CC0 metal and wood SFX / wood_hit_04.ogg   (plumes, twister, twisters)
+    100 CC0 metal and wood SFX / wood_hit_06.ogg   (twister, twisters)
+    100 CC0 metal and wood SFX / wood_hit_09.ogg   (plumes, twister, twisters)
+rubberduck | CC0 1.0 | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_03.ogg   (plumes)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_04.ogg   (plumes)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_06.ogg   (plumes)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_07.ogg   (plumes)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_08.ogg   (plumes)
+Ryding | CC0 1.0 | http://www.freesound.org/people/Ryding/sounds/94344/
+    Fotsteg p\xe5 grus.wav   (plumes)
+soundmary | CC0 1.0 | http://www.freesound.org/people/soundmary/sounds/117627/
+    footsteps - gravel pavement.wav   (plumes)
+themightyglider | CC0 1.0 | https://opengameart.org/content/moving-boulder
+    Moving Boulder / boulder_drop_0.ogg   (gusts, plumes)
+Tsorthan Grove | CC0 1.0 | https://opengameart.org/content/storm-arwen-2022
+    Storm Arwen 2022 / storm_arwen_2022.flac   (gusts, twister, twisters)
+Vehicle | CC0 1.0 | https://opengameart.org/content/fantasy-accessory-sfx-library
+    Fantasy Accessory SFX Library / dice-two-roll-01.wav   (plumes, takers)
+    Fantasy Accessory SFX Library / dice-two-roll-02.wav   (plumes, takers)
+    Fantasy Accessory SFX Library / dice-two-roll-03.wav   (plumes, takers)
+Vehicle | CC0 1.0 | https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx
+    Fantasy Sound Effects (Tinysized SFX) / tinysized/sfx-cc0/coin-spin-fall-01.wav   (takers)
+Vehicle | CC0 1.0 | https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library
+    Fantasy Weapons and Apparel SFX Library / arrow-feathers-01.wav   (harpies, plumes)
+    Fantasy Weapons and Apparel SFX Library / arrow-feathers-02.wav   (harpies, plumes)
+    Fantasy Weapons and Apparel SFX Library / arrow-feathers-03.wav   (harpies, plumes)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-01.wav   (plumes)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-02.wav   (plumes)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-06.wav   (plumes)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-09.wav   (plumes)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-10.wav   (plumes)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-11.wav   (plumes)
+Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
+    VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr1_Sum.wav   (gusts, plumes)
+    VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr2_Sum.wav   (plumes)
+    VS Chamber Orchestra: Community Edition / Percussion/susCymb1-bow-1.wav   (twister)
+    VS Chamber Orchestra: Community Edition / Percussion/susCymb1-bow-4.wav   (twister)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/drums/bass/bdrum_muted_fff_1.wav   (plumes)
+    VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/drums/bass/bdrum_muted_fff_2.wav   (plumes)
+
 ---------- The Hodag (game_hodag.mp3, game_plow.mp3, game_fuse.mp3) ----------
 168 recordings by 33 makers. After each: where it is heard. Cut by _cryptids/audio/kits3.py.
 
