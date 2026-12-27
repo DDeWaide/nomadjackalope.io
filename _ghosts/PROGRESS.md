@@ -16,7 +16,8 @@ count has changed, and the game goes along without a word. Only three real steps
 | Floor off after the headset counted from 53 cm higher | 53 cm, for good | 1.5 cm |
 | Places taken for an edge where it goes down | 2197 | none |
 
-Real stairs, once up and once down, are still noticed, and the hunt goes on up there.
+Real stairs, once up and once down, are still noticed, and the hunt goes on up there. Found on the way and mended: for half a minute after a question from the headset, somebody who stood before a couch and looked at nothing
+but its seat was given a new floor 45 cm up. It is the fifteenth part of the test now, and stays within 2 cm.
 
 ### The boundary
 
@@ -35,6 +36,23 @@ that makes mixed reality for this browser works that way. Nobody has tried this 
 - After the first evening the start page has a button straight to the night rounds.
 - Nobody gets stuck: after 50 seconds a stray is tame and comes by itself.
 - In "Spooky" and "Brave" the tall one looks in before every fourth round.
+
+### Checked, and how
+
+On a screen and in an emulated Quest 3 in a furnished room, not in a real headset.
+
+- Three whole evenings on the screen (Kind, Spooky, Brave), each with the ending, a night of rounds and the dance: no faults.
+- One whole evening in the emulated headset that wandered by 5 metres and lost its place three times: found again within 1 to 2 cm, then the stars, the certificate, a night of rounds with all seven kinds, the dance, and the second night.
+- The same with nothing but head and controllers (no distance camera, no anchors, no flat pieces, no rays): all seven lamps, the ending, and all seven strays, four times each. Ghosts then stand where the player has walked, or straight ahead.
+- The place lost twice in the middle of the rounds: they went on where they were.
+- Two answers that fit the map nearly as well are not enough any more to say where the headset is. Once a strange room had been taken for the known one that way.
+- How long the test player takes for a stray: 1 to 8 seconds. A child will take longer, nobody knows how much.
+
+### What nobody knows yet
+
+- Whether the browser of the real headset gives the wide space at all. The start page says it after the next hunt.
+- What this game does in a real headset with Physical space features off.
+- How the sky, the certificate and the strays look there, how smoothly they run, and whether a child finds the seven ways to catch them by the card and the small flame alone.
 
 ## December 26, 2026, evening: the third build, which finds its place again
 
