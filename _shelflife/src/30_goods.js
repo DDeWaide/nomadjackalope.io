@@ -33,7 +33,7 @@ void main(){
   vec2 lu = vR.xy + clamp(vU, .002, .998) * vR.zw, gx = dFdx(vU) * vR.zw, gy = dFdy(vU) * vR.zw, rp = vec2(vSk.y), sx = dFdx(vU) * rp, sy = dFdy(vU) * rp; bool sk = uSkin > .5 && vSk.x < 254.; vec4 t = vec4(.5, .5, .5, 1.); int kd = 0; vec3 thin = vec3(0.); if (sk) t = textureGrad(tSkin, vec3(vU * rp, vSk.x), sx, sy); vec3 grey = sk ? t.rgb * 2. : vec3(1.);
   if (m < .5) { if (vR.z > 0.) { float cd = vC1.w, sp = floor(cd / 64.), pA = mod(cd, 8.), pB = mod(floor(cd / 8.), 8.); if (sp > .5) { float s = sp < 1.5 ? .4 : .5; vec2 u = vU; if (u.x < s) { u.x /= s; lu = vR.xy + clamp(u, .003, .997) * vR.zw; gx.x /= s; gy.x /= s; } else { u.x = (u.x - s) / (1. - s); lu = vRB.xy + clamp(u, .004, .996) * vRB.zw; gx = dFdx(vU) * vRB.zw / vec2(1. - s, 1.); gy = dFdy(vU) * vRB.zw / vec2(1. - s, 1.); pA = pB; } } a = textureGrad(tLab, vec3(lu, pA), gx, gy).rgb;
 #ifdef SL_NOPANE
-    if (vHi > .5 && sp > .5) { float s = sp < 1.5 ? .4 : .5; if (vU.x < s) a = texture(tHi, vec3(vU.x / s, vU.y, vHi - 1.)).rgb; }
+    if (vHi > .5 && sp > .5) { float s = sp < 1.5 ? .4 : .5; if (vU.x < s) a = texture(tHi, vec3(vU.x / s, 1. - vU.y, vHi - 1.)).rgb; }
 #endif
   } else a = vC1.rgb; ro = .34; }
   else if (m < 1.5) { a = vC1.rgb * grey; ro = .38; } else if (m < 2.5) { a = vC2.rgb * grey; ro = .38; } else if (m < 3.5) { a = vC3.rgb * grey; ro = .38; }
