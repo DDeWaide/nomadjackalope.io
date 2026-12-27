@@ -200,9 +200,9 @@ for (x0, y0), (x1, y1) in PIPES:       # grass that no mower reaches, along both
 for x, y, h, r in [(-34.95, -153.4, .52, .42), (-35.6, -153.6, .6, .45), (-35.2, -152.2, .55, .45), (-34.9, -151.2, .5, .42), (-36.4, -152.9, .6, .5), (-35.9, -151.5, .55, .5)]: EXTRA.append([x, y, h, r, 'weeds', 0, .54])       # tall grass where the mower does not go, at the corner of the photo A41
 # what grows in the beds, as A16 shows it (the big ones are things in the list above): a light fern, flowers, more broad leaves on the side that no photo shows
 for x, y, h, r, k, tone in [(-106.15, 56.85, .5, .3, 'weeds', 1), (-106.2, 53.5, .44, .32, 'hedge', .9), (-101.8, 80.8, .36, .26, 'hedge', .7), (-90.4, 87.6, .45, .34, 'hedge', 1)]: EXTRA.append([x, y, h, r, k, 0, tone])
-# the school as A41 shows it: four slim dark arborvitae at its left corner; before the long annex a hedge that nobody has cut for a while (it hides all of the wall but the upper meter), pale tall weeds at the fence, grass along its foot
+# the school as A41 shows it: four slim dark arborvitae at its left corner; before the long annex a low hedge that nobody has cut for a while, pale tall weeds at the fence, grass along its foot
 for x, y, h, r in [(-2.4, -177.1, 5.0, .14), (-3.25, -177.05, 5.6, .14), (-4.75, -177.35, 5.7, .15), (-5.45, -177.6, 4.1, .08)]: EXTRA.append([x, y, h, r, 'hedge', 0, .85])
-for i, h in enumerate([1.0, 1.5, 1.60, 1.46, 1.25, 1.2]): EXTRA.append([round(1.9 + 4 * i, 2), round(-175.3 + 2.5 * i + (hash(i * 7) % 5 - 2) * .1, 2), round(h * .84, 2), 1.95, 'shrub', 0, .42 + .06 * (i % 3)])
+for i in range(10): f = i / 9 * 5; EXTRA.append([round(1.9 + 4 * f, 2), round(-175.3 + 2.5 * f + (i * 7 % 5 - 2) * .1, 2), round(float(np.interp(f, range(6), [.42, .95, 1.0, .82, .52, .45])), 2), round(1.30 + .12 * (i * 3 % 4), 2), 'shrub', 0, .42 + .06 * (i % 3)])          # its top measured in A41: the strip of wall under the roof stays free
 for x, y, h, r in [(5.0, -163.2, 1.0, .6), (4.2, -163.9, 1.1, .65), (3.3, -164.5, .9, .6), (-1.6, -175.4, .6, .5), *[(-2.8 - 1.9 * i, -176.85 - .9 * i, .44 + .06 * (i * 5 % 3), .6) for i in range(5)]]: EXTRA.append([round(x, 2), round(y, 2), h, r, 'weeds'])
 # the wires: from pole to pole
 LINES = [q['along'] for q in CARDS['wires']['lines']]

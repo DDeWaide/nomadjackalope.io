@@ -3692,7 +3692,7 @@
    "r": 0.42,
    "as": "hedge",
    "note": "dense dark round bush in the corner bed, 3 m wide",
-   "tone": 0.55
+   "tone": 1.0
   },
   {
    "kind": "boulder",
@@ -4214,7 +4214,7 @@
     "north": 41.4,
     "kind": "locust",
     "h": 9.3,
-    "r": 3.6,
+    "r": 4.3,
     "note": "light yellow-green round tree before the crimson one, golden locust",
     "crown": [
      -78,
@@ -4236,7 +4236,7 @@
      52
     ],
     "sure": 0.8,
-    "tone": 0.74
+    "tone": 0.87
    },
    {
     "east": -66,
@@ -4294,17 +4294,18 @@
    {
     "east": -76,
     "north": 98.2,
-    "kind": "oak",
+    "kind": "ash",
     "h": 18.6,
-    "r": 5.9,
+    "r": 4.8,
     "note": "open irregular crown, lobed dark leaves, oak or maple, bare trunk to 5 m",
     "crown": [
      -76,
      99
     ],
     "sure": 0.6,
-    "tone": 1.02,
-    "form": 55
+    "tone": 1.12,
+    "form": 14,
+    "turn": 0.0
    },
    {
     "east": -63.4,
@@ -4502,11 +4503,11 @@
     "form": 4
    },
    {
-    "east": -37.0,
-    "north": 36.1,
+    "east": -37.3,
+    "north": 35.8,
     "kind": "maple",
-    "h": 9.3,
-    "r": 4.9,
+    "h": 7.4,
+    "r": 4.1,
     "note": "low wide tree of several stems with flat layers of branches, like a hawthorn, right before 4491; a bed of stones and tall flowers at its foot",
     "crown": [
      -36,
@@ -4515,7 +4516,7 @@
     "sure": 0.8,
     "tone": 0.95,
     "form": 1,
-    "turn": 0.0
+    "turn": 3.0
    },
    {
     "east": -20,
@@ -4644,7 +4645,8 @@
      -20,
      -97
     ],
-    "sure": 0.9
+    "sure": 0.9,
+    "tone": 0.9
    },
    {
     "east": -30,
@@ -4654,7 +4656,8 @@
     "r": 1.9,
     "note": "second",
     "crown": null,
-    "sure": 0.9
+    "sure": 0.9,
+    "tone": 0.9
    },
    {
     "east": -30,
@@ -4664,7 +4667,8 @@
     "r": 2.0,
     "note": "third",
     "crown": null,
-    "sure": 0.9
+    "sure": 0.9,
+    "tone": 0.9
    },
    {
     "east": -57.3,
@@ -4846,8 +4850,8 @@
     "sure": 0.8
    },
    {
-    "east": 10.2,
-    "north": -165.9,
+    "east": 11.3,
+    "north": -163.7,
     "kind": "oak",
     "h": 13.0,
     "r": 4.9,
@@ -4939,7 +4943,7 @@
     "note": "the second of two maples side by side",
     "crown": null,
     "sure": 0.8,
-    "tone": 0.76
+    "tone": 0.9
    },
    {
     "east": -30.4,
@@ -5054,7 +5058,7 @@
      -77
     ],
     "sure": 0.8,
-    "tone": 0.7,
+    "tone": 0.63,
     "form": 1
    },
    {
@@ -5067,7 +5071,7 @@
     "crown": null,
     "sure": 0.8,
     "low": 2.2,
-    "tone": 0.76
+    "tone": 0.68
    },
    {
     "east": -29.0,
@@ -5079,7 +5083,7 @@
     "crown": null,
     "sure": 0.8,
     "low": 2.6,
-    "tone": 0.75
+    "tone": 0.68
    },
    {
     "east": -29.7,
@@ -5091,7 +5095,7 @@
     "crown": null,
     "sure": 0.8,
     "low": 2.6,
-    "tone": 0.7
+    "tone": 0.63
    },
    {
     "east": -27.5,
@@ -5106,7 +5110,7 @@
     ],
     "sure": 0.8,
     "low": 1,
-    "tone": 0.75
+    "tone": 0.68
    },
    {
     "east": -25.6,
@@ -5118,7 +5122,7 @@
     "crown": null,
     "sure": 0.8,
     "low": 1.8,
-    "tone": 0.8
+    "tone": 0.72
    },
    {
     "east": -30.2,
@@ -5130,7 +5134,7 @@
     "crown": null,
     "sure": 0.8,
     "low": 2.4,
-    "tone": 0.75
+    "tone": 0.68
    },
    {
     "east": -28.4,
@@ -5145,7 +5149,7 @@
     ],
     "sure": 0.8,
     "low": 2.4,
-    "tone": 0.75
+    "tone": 0.68
    },
    {
     "east": -24,
@@ -5157,7 +5161,7 @@
     "crown": null,
     "sure": 0.8,
     "low": 1.4,
-    "tone": 0.85
+    "tone": 0.77
    },
    {
     "east": -82,
@@ -5466,8 +5470,8 @@
     "east": -102.2,
     "north": 79.7,
     "kind": "crimson",
-    "h": 2.6,
-    "r": 0.85,
+    "h": 2.05,
+    "r": 0.72,
     "note": "small red-leaved tree in the corner bed",
     "crown": null,
     "sure": 0.85
@@ -5551,7 +5555,7 @@
     "note": "its dark crown hangs before the pines and hides the middle of their trunks",
     "crown": null,
     "sure": 0.7,
-    "tone": 0.55,
+    "tone": 0.5,
     "form": 29
    }
   ]
