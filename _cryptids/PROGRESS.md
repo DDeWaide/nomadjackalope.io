@@ -15,7 +15,7 @@ After the afternoon the street went through seven more rounds. In each one, pict
 | 7 | 7.5 | 7 | closed crowns (partly a mistake: after a dense place the coarse trees stayed), people at arm's length, a smooth lawn |
 | 8 | 7.5 | 6.5 | the road's even surface, trees farther off, people close up, no boards to be seen on walls in the shade |
 
-Two such looks at much the same street can lie half a point apart, so it stands at 7.5 for likeness and between 6.5 and 7 for looks, not at the 8 that was asked for. What the last look named as broken has been mended since (see below); that version has not been graded.
+Two such looks at much the same street can lie half a point apart, so it stands at 7.5 for likeness and between 6.5 and 7 for looks, not at the 8 that was asked for. Most of what the last look named as broken has been mended since (see below); that version has not been graded.
 
 - **Trees** (`crown.py`, `leaves.py`, `grow.py`, `src/40_plants.js`): crowns built the way real ones are, from limbs that end in masses of leaves down to the single leaf, light on top and dark below. The middle distance no longer has a coarse form of its own: the fine near form thins out and what stays grows a little, so nothing jumps and nothing smears. The fine forms come back within a few pictures after a dense place and reach a third farther where few trees stand. Whoever flies sees whole trees. Measured against the photos, crowns are now as rough at every size as real ones (1.05 to 1.19 times; before, .70 to .85 in the middle sizes). The trees that stand in the photos have the shape, the size and the turn that comes closest.
 - **Lawn** (`41_grass.js`): dense small tufts at one's feet, single blades out to 15 m, rough strips at the road's edge, at posts and ditches.
@@ -25,6 +25,7 @@ Two such looks at much the same street can lie half a point apart, so it stands 
 - **Evening and dusk**: warm light that comes back from the ground, dark crowns after sunset, light from windows and lamps that fades with distance.
 - **Main streets**: bricked-up windows, painted old signs, eight people out, pools of warm light on the pavement in the evening, dark shops behind mirroring glass by day.
 - **Mended after the last look**: shadows of people far off that fell apart into dots, a torn strap and a hole in a dress in one pose, a black band under cropped hair, grass on asphalt, hard black dashes in concrete roads.
+- **Still open from it**: conifers without needles from afar, twigs of the far bare tree that break into dots, a white blob in the old woman's parting, a pale line of foundation under one garage door, wires that end behind a tree where the photo shows them going on to the pole.
 
 ### Checked, without a headset
 
