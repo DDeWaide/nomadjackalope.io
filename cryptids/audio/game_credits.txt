@@ -468,6 +468,143 @@ Zabuhailo | CC0 1.0 | http://www.freesound.org/people/Zabuhailo/sounds/146964/
 Zabuhailo | CC0 1.0 | http://www.freesound.org/people/Zabuhailo/sounds/146965/
     catHowling2.wav   (cry, stare)
 
+---------- Arachne (game_arachne.mp3, game_thread.mp3, game_weave.mp3) ----------
+111 recordings by 17 makers. After each: where it is heard. Cut by _cryptids/audio/kits3.py.
+
+ani_music | CC0 1.0 | http://freesound.org/people/ani_music/sounds/198403/
+    ambi_glass_rub.flac (Sonic Pi)   (eights)
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/thwack-sounds
+    Thwack Sounds / thwack-01.wav   (looms)
+    Thwack Sounds / thwack-02.wav   (looms)
+    Thwack Sounds / thwack-03.wav   (looms, threads)
+    Thwack Sounds / thwack-04.wav   (looms, threads)
+    Thwack Sounds / thwack-05.wav   (looms, threads)
+    Thwack Sounds / thwack-06.wav   (looms)
+    Thwack Sounds / thwack-07.wav   (looms)
+    Thwack Sounds / thwack-08.wav   (looms)
+    Thwack Sounds / thwack-09.wav   (looms)
+Benjamin Burnes | CC0 1.0 | https://gumroad.com/ben_burnes
+    BB_Retail Therapy Sample Pack / Alien Chittering 1.wav   (arachnes)
+    BB_Retail Therapy Sample Pack / Alien Chittering 2.wav   (arachnes)
+    BB_Retail Therapy Sample Pack / Alien Chittering 3.wav   (arachnes)
+    BB_Retail Therapy Sample Pack / Course Fabric 1.wav   (looms, thread, weave, webs)
+    BB_Retail Therapy Sample Pack / Course Fabric 2.wav   (arachnes, eights, looms, thread, weave, webs)
+    BB_Retail Therapy Sample Pack / Course Fabric 3.wav   (looms, thread, weave, webs)
+    BB_Retail Therapy Sample Pack / Course Fabric 4.wav   (arachnes, eights, looms, thread, weave, webs)
+    BB_Retail Therapy Sample Pack / Course Fabric 5.wav   (arachnes, eights, looms, thread, weave, webs)
+    Micro Pack - Organic Wooshes / Swish 1.wav   (arachnes, looms, weave, webs)
+    Micro Pack - Organic Wooshes / Swish 2.wav   (arachnes, looms, weave, webs)
+    Micro Pack - Organic Wooshes / Swish 3.wav   (arachnes, looms, weave, webs)
+    Micro Pack - Organic Wooshes / Swish 4.wav   (looms, weave, webs)
+    Micro Pack - Organic Wooshes / Swish 5.wav   (looms, weave)
+    Micro Pack - Organic Wooshes / Swish 6.wav   (weave)
+    Micro Pack - Organic Wooshes / Twirl 1.wav   (looms, threads, webs)
+    Micro Pack - Organic Wooshes / Twirl 2.wav   (looms, threads, webs)
+    Micro Pack - Organic Wooshes / Twirl 3.wav   (looms, threads, webs)
+    Micro Pack - Organic Wooshes / Twirl 4.wav   (looms, threads, webs)
+EZduzziteh | CC0 1.0 | https://opengameart.org/content/horse-trotting
+    Horse Trotting / Trot.ogg   (eights)
+JohnsonBrandEditing | CC0 1.0 | http://www.freesound.org/people/JohnsonBrandEditing/sounds/244310/
+    Walking on pavement.wav   (eights)
+Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds
+    Impact Sounds / impactPlank_medium_000.ogg   (eights, looms, weave)
+    Impact Sounds / impactPlank_medium_001.ogg   (eights, looms, weave)
+    Impact Sounds / impactPlank_medium_002.ogg   (eights, looms, weave)
+    Impact Sounds / impactPlank_medium_003.ogg   (eights, looms, weave)
+    Impact Sounds / impactPlank_medium_004.ogg   (eights, looms, weave)
+    Impact Sounds / impactWood_heavy_000.ogg   (eights)
+    Impact Sounds / impactWood_heavy_001.ogg   (eights)
+    Impact Sounds / impactWood_heavy_002.ogg   (eights)
+    Impact Sounds / impactWood_heavy_003.ogg   (eights)
+    Impact Sounds / impactWood_heavy_004.ogg   (eights)
+klangfabrik | CC0 1.0 | http://www.freesound.org/people/klangfabrik/sounds/117773/
+    roaring wind.aiff   (arachnes, thread)
+Nocturnal_Vanguard | CC0 1.0 | https://opengameart.org/content/female-hurt-grunts-groans
+    Female Hurt Grunts & Groans / female_hurt_grunts_groans_1.ogg   (arachnes)
+OwlishMedia | CC0 1.0 | https://opengameart.org/content/202-more-sound-effects
+    202 More Sound Effects / MoreSounds/Velcro/Velcro_01.wav   (looms, thread, threads, webs)
+    202 More Sound Effects / MoreSounds/Velcro/Velcro_02.wav   (looms, thread, threads, webs)
+    202 More Sound Effects / MoreSounds/Velcro/Velcro_03.wav   (looms, thread, threads, webs)
+qubodup | CC0 1.0 | https://opengameart.org/content/20-rustles-dry-leaves
+    20 Rustles of dry leaves / rustle02.flac   (eights)
+    20 Rustles of dry leaves / rustle04.flac   (eights)
+    20 Rustles of dry leaves / rustle05.flac   (eights)
+    20 Rustles of dry leaves / rustle09.flac   (eights)
+qubodup | CC0 1.0 | https://opengameart.org/content/37-hitspunches
+    37 hits/punches / hit02.mp3.flac   (eights)
+    37 hits/punches / hit07.mp3.flac   (eights)
+    37 hits/punches / hit08.mp3.flac   (eights)
+    37 hits/punches / hit26.mp3.flac   (eights)
+    37 hits/punches / hit27.mp3.flac   (eights)
+    37 hits/punches / hit29.mp3.flac   (eights)
+qubodup | CC0 1.0 | https://opengameart.org/content/40-wet-towel-clubpoundhitattack-sounds
+    40 wet towel club/pound/hit/attack sounds / wet_towel_on_body/wet_towel_on_body/wet_towel_on_body-09.flac   (webs)
+    40 wet towel club/pound/hit/attack sounds / wet_towel_on_body/wet_towel_on_body/wet_towel_on_body-17.flac   (webs)
+    40 wet towel club/pound/hit/attack sounds / wet_towel_on_body/wet_towel_on_body/wet_towel_on_body-21.flac   (webs)
+    40 wet towel club/pound/hit/attack sounds / wet_towel_on_body/wet_towel_on_body/wet_towel_on_body-29.flac   (webs)
+qubodup | CC0 1.0 | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL1.flac   (eights)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL2.flac   (eights)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL3.flac   (eights)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR1.flac   (eights)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR2.flac   (eights)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR3.flac   (eights)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL1.flac   (eights)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL2.flac   (eights)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL3.flac   (eights)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR1.flac   (eights)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR2.flac   (eights)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR3.flac   (eights)
+Reitanna | CC0 1.0 | https://freesound.org/people/Reitanna/sounds/252225/
+    deep inhale.wav   (arachnes)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    100 CC0 metal and wood SFX / wood_hit_01.ogg   (arachnes, weave)
+    100 CC0 metal and wood SFX / wood_hit_04.ogg   (arachnes, eights, weave)
+    100 CC0 metal and wood SFX / wood_hit_06.ogg   (arachnes, weave)
+    100 CC0 metal and wood SFX / wood_hit_09.ogg   (arachnes, eights, looms, weave)
+    100 CC0 metal and wood SFX / wood_squeak_01.ogg   (arachnes, eights, looms, weave, webs)
+    100 CC0 metal and wood SFX / wood_squeak_02.ogg   (eights, looms, thread, weave, webs)
+rubberduck | CC0 1.0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+    40 CC0 water / splash / slime SFX / splash_02.ogg   (webs)
+    40 CC0 water / splash / slime SFX / splash_05.ogg   (webs)
+    40 CC0 water / splash / slime SFX / splash_11.ogg   (webs)
+    40 CC0 water / splash / slime SFX / splash_12.ogg   (webs)
+rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-creature-sfx
+    80 CC0 creature SFX / 80-CC0-creature-SFX_0/spit_01.ogg   (threads, webs)
+    80 CC0 creature SFX / 80-CC0-creature-SFX_0/spit_02.ogg   (threads, webs)
+    80 CC0 creature SFX / 80-CC0-creature-SFX_0/spit_03.ogg   (threads, webs)
+Ryding | CC0 1.0 | http://www.freesound.org/people/Ryding/sounds/94344/
+    Fotsteg p\xe5 grus.wav   (eights)
+soundmary | CC0 1.0 | http://www.freesound.org/people/soundmary/sounds/117627/
+    footsteps - gravel pavement.wav   (eights)
+Vehicle | CC0 1.0 | https://opengameart.org/content/fantasy-accessory-sfx-library
+    Fantasy Accessory SFX Library / dice-two-roll-01.wav   (eights, looms, weave)
+    Fantasy Accessory SFX Library / dice-two-roll-02.wav   (eights, looms, weave)
+    Fantasy Accessory SFX Library / dice-two-roll-03.wav   (eights, looms, weave)
+Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
+    VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr1_Sum.wav   (looms)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A5_p.wav   (eights, looms, thread, webs)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C6_p.wav   (looms, webs)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C7_p.wav   (eights, looms, threads, webs)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E6_p.wav   (arachnes, eights, looms, thread, threads, webs)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G6_p.wav   (eights, looms, threads, webs)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Pizz/LLVln_Pizz_A4_f_RR1.wav   (looms, webs)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Pizz/LLVln_Pizz_A4_p_RR1.wav   (arachnes, looms, weave, webs)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Pizz/LLVln_Pizz_A5_f_RR1.wav   (arachnes, looms, threads, webs)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Pizz/LLVln_Pizz_A5_p_RR1.wav   (looms, weave)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Pizz/LLVln_Pizz_C5_f_RR1.wav   (looms, webs)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Pizz/LLVln_Pizz_C5_p_RR1.wav   (arachnes, looms, weave, webs)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Pizz/LLVln_Pizz_E4_p_RR1.wav   (webs)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Pizz/LLVln_Pizz_E5_f_RR1.wav   (arachnes, looms, threads, webs)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Pizz/LLVln_Pizz_E5_p_RR1.wav   (looms, weave, webs)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Pizz/LLVln_Pizz_E6_f_RR1.wav   (looms, threads, webs)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Pizz/LLVln_Pizz_G4_f_RR1.wav   (arachnes, looms)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Pizz/LLVln_Pizz_G4_p_RR1.wav   (arachnes, looms, weave, webs)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Pizz/LLVln_Pizz_G5_f_RR1.wav   (looms, threads, webs)
+    VS Chamber Orchestra: Community Edition / Strings/Solo Violin/Pizz/LLVln_Pizz_G5_p_RR1.wav   (looms)
+w.forster.1@gmail.com | CC0 1.0 | https://opengameart.org/content/creaky-door-hinge-spooky
+    Creaky Door Hinge Spooky / creaky_door_hinge.wav   (eights, thread, weave, webs)
+
 ---------- Bigfoot (game_bigfoot.mp3) ----------
 97 recordings by 19 makers. After each: where it is heard. Cut by _cryptids/audio/kits2.py.
 
@@ -888,7 +1025,7 @@ Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
     VS Chamber Orchestra: Community Edition / Percussion/gongHit_mf.wav   (hostess)
 
 ---------- El Chupacabra (game_chupacabra.mp3, game_drain.mp3) ----------
-138 recordings by 31 makers. After each: where it is heard. Cut by _cryptids/audio/kits3.py.
+134 recordings by 29 makers. After each: where it is heard. Cut by _cryptids/audio/kits3.py.
 
 Alvinwhatup2 | CC0 1.0 | http://www.freesound.org/people/Alvinwhatup2/sounds/133977/
     Gulp.mp3   (drain)
@@ -899,11 +1036,6 @@ AntumDeluge | CC0 1.0 | https://opengameart.org/content/thwack-sounds
     Thwack Sounds / thwack-04.wav   (quills)
     Thwack Sounds / thwack-05.wav   (quills)
     Thwack Sounds / thwack-06.wav   (quills)
-bart | CC0 1.0 | https://opengameart.org/content/steam-release-sounds
-    Steam release sounds / steam_hisses/steam hisses - Marker #1.wav   (chupas)
-    Steam release sounds / steam_hisses/steam hisses - Marker #2.wav   (chupas)
-    Steam release sounds / steam_hisses/steam hisses - Marker #3.wav   (chupas)
-    Steam release sounds / steam_hisses/steam hisses - Marker #4.wav   (chupas)
 Benjamin Burnes | CC0 1.0 | https://gumroad.com/ben_burnes
     Micro Pack - Organic Wooshes / Swish 1.wav   (quills)
     Micro Pack - Organic Wooshes / Swish 2.wav   (quills)
@@ -935,6 +1067,8 @@ felix.blume | CC0 1.0 | http://www.freesound.org/people/felix.blume/sounds/14019
     A herd of sheep are bleating, some dogs are barking and the horses are neighing... in a field in patagonia (Tierra del Fuego, Argentina).   (chupas)
 felix.blume | CC0 1.0 | http://www.freesound.org/people/felix.blume/sounds/197408/
      A herd of sheep are bleating, some dogs are barking and the horses are neighing... in a field in patagonia (Tierra del Fuego, Argentina)   (chupas)
+Huminaatio | CC0 1.0 | http://www.freesound.org/people/Huminaatio/sounds/159346/
+    Vacuum Cleaner 02  - short    (chupas)
 ideiasemvideo | CC0 1.0 | http://www.freesound.org/people/ideiasemvideo/sounds/132383/
     Black_Pigs_Fighting_Alentejo_Portugal_2011.wav   (chupas)
 JohnsonBrandEditing | CC0 1.0 | http://www.freesound.org/people/JohnsonBrandEditing/sounds/244310/
@@ -973,10 +1107,8 @@ MedicineStorm | CC0 1.0 | https://opengameart.org/content/medieval-sound-effects
     Medieval sound effects - Weapon Textures / medieval_sfx_textures_1_of_2/Scythian Recurve Heavy Arrow Pass.wav   (quills)
 Nocturnal_Vanguard | CC0 1.0 | https://opengameart.org/content/evil-screech-1
     Evil Screech 1 / evil_screech_1.ogg   (chupas)
-Oneirophile | CC0 1.0 | http://www.freesound.org/people/Oneirophile/sounds/120160/
-    Cat Wants Food   (chupas)
 otherthings | CC0 1.0 | https://freesound.org/people/otherthings/sounds/65621/
-    Inhale_10115b.wav   (chupas, drains)
+    Inhale_10115b.wav   (drains)
 OwlishMedia | CC0 1.0 | https://opengameart.org/content/202-more-sound-effects
     202 More Sound Effects / Cloth_02.wav   (quills)
     202 More Sound Effects / Cloth_03.wav   (quills)
@@ -1032,6 +1164,8 @@ rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-metal-and-wood-sf
     100 CC0 metal and wood SFX / wood_hit_04.ogg   (bares, quills)
     100 CC0 metal and wood SFX / wood_hit_06.ogg   (quills)
     100 CC0 metal and wood SFX / wood_hit_09.ogg   (bares, quills)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx-2
+    100 CC0 SFX #2 / sfx_100_v2/sfx100v2_air_01.ogg   (chupas)
 rubberduck | CC0 1.0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx
     40 CC0 water / splash / slime SFX / bubble_01.ogg   (drains)
     40 CC0 water / splash / slime SFX / slime_01.ogg   (drain, drains)
@@ -1046,8 +1180,6 @@ SGAK | CC0 1.0 | http://www.freesound.org/people/SGAK/sounds/87565/
     gulps.wav   (drain)
 soundmary | CC0 1.0 | http://www.freesound.org/people/soundmary/sounds/117627/
     footsteps - gravel pavement.wav   (bares)
-TheAcidRomance | CC0 1.0 | http://www.freesound.org/people/TheAcidRomance/sounds/260640/
-    Pig Squealing.mp3   (chupas)
 themightyglider | CC0 1.0 | https://opengameart.org/content/moving-boulder
     Moving Boulder / boulder_drop_0.ogg   (leaps)
 timgormly | CC0 1.0 | http://www.freesound.org/people/timgormly/sounds/145387/
@@ -1061,8 +1193,8 @@ Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
     VS Chamber Orchestra: Community Edition / Percussion/Claves1_Hit_v1_rr1_Sum.wav   (quills)
     VS Chamber Orchestra: Community Edition / Percussion/Claves1_Hit_v2_rr1_Sum.wav   (quills)
     VS Chamber Orchestra: Community Edition / Percussion/Claves1_Hit_v3_rr1_Sum.wav   (quills)
-Zabuhailo | CC0 1.0 | http://www.freesound.org/people/Zabuhailo/sounds/146965/
-    catHowling2.wav   (chupas)
+Zabuhailo | CC0 1.0 | http://www.freesound.org/people/Zabuhailo/sounds/146972/
+    catAttack.wav   (chupas)
 zwier | CC0 1.0 | http://www.freesound.org/people/zwier/sounds/200329/
     Sheep_in_field.aiff   (chupas)
 
@@ -2524,7 +2656,7 @@ Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
     VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/drums/bass/bdrum_muted_fff_2.wav   (plumes)
 
 ---------- The Hodag (game_hodag.mp3, game_plow.mp3, game_fuse.mp3) ----------
-168 recordings by 33 makers. After each: where it is heard. Cut by _cryptids/audio/kits3.py.
+167 recordings by 33 makers. After each: where it is heard. Cut by _cryptids/audio/kits3.py.
 
 AntumDeluge | CC0 1.0 | https://opengameart.org/content/mutant-frog
     Mutant Frog / mutant_frog/mutant_frog-1.ogg   (hodags)
@@ -2595,8 +2727,6 @@ EZduzziteh | CC0 1.0 | https://opengameart.org/content/frog-croaks
     Frog Croaks / croak_04.mp3   (hodags)
 EZduzziteh | CC0 1.0 | https://opengameart.org/content/horse-trotting
     Horse Trotting / Trot.ogg   (stumps)
-EZduzziteh | CC0 1.0 | https://opengameart.org/content/ribbit-frog-sounds
-    Ribbit Frog Sounds / ribbit_03.mp3   (dynamite)
 felix.blume | CC0 1.0 | http://www.freesound.org/people/felix.blume/sounds/163727/
     Cow mooing in south of France (Limousin)   (hodags)
 gevaroy | CC0 1.0 | http://www.freesound.org/people/gevaroy/sounds/173559/
@@ -2644,7 +2774,7 @@ lolamadeus | CC0 1.0 | http://www.freesound.org/people/lolamadeus/sounds/194899/
 m1a2t3z4 | CC0 1.0 | http://www.freesound.org/people/m1a2t3z4/sounds/112213/
     Window breaking.MP3   (plows)
 maphill | CC0 1.0 | http://www.freesound.org/people/maphill/sounds/187201/
-    file0306_pond_frog_bird_3.wav   (hodags)
+    file0306_pond_frog_bird_3.wav   (dynamite, hodags)
 MedicineStorm | CC0 1.0 | https://opengameart.org/content/medieval-sound-effects-weapon-textures
     Medieval sound effects - Weapon Textures / medieval_sfx_textures_1_of_2/Crossbow Bolt Pass.wav   (spikes)
     Medieval sound effects - Weapon Textures / medieval_sfx_textures_1_of_2/Scythian Recurve Arrow Pass.wav   (spikes)
@@ -3334,7 +3464,7 @@ bonebrah | CC0 1.0 | https://opengameart.org/content/stone-door
 bretbernhoft | CC0 1.0 | https://opengameart.org/content/general-household-sound-effects
     General Household Sound Effects / fryingpan01.wav   (acid_jet, acids)
 chrscrwfrd18 | CC0 1.0 | http://www.freesound.org/people/chrscrwfrd18/sounds/156999/
-    Lightening.wav   (burrow_grass, burrow_road)
+    Lightening.wav   (burrow_grass, burrow_road, storms)
 cidchili | CC0 1.0 | http://www.freesound.org/people/cidchili/sounds/54961/
     Breath Human Sci.wav   (holes)
 cogitollc | CC0 1.0 | https://opengameart.org/content/crunch-sounds-burnt-toast

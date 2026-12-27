@@ -195,10 +195,9 @@ def cloth_paint(S, p, X, uv, ao, D, F, t, b, mpu, edge=None):
     """color of cloth and a height for small bumps (meters)"""
     w = p.spec; k = w['paint']; base = hexc(w.get('base', '#888888')); n = len(X); U = uv * mpu; L = lum(D) if D is not None else np.ones(n, np.float32); h = np.zeros(n, np.float32); weave = n2(U[:, 0], U[:, 1], 900., 1) * .5 + n2(U[:, 0], U[:, 1], 380., 1, 3.) * .5; big = noise(X, 7., 3); q = np.percentile(L, [4, 50, 96]) if n else [0, .5, 1]; Ln = np.clip((L - q[0]) / max(q[2] - q[0], 1e-3), 0, 1); Lr = np.clip(L / max(q[1], .02), .15, 1.8); C = np.tile(base, (n, 1)); trim = hexc(w['trim']) if 'trim' in w else base * .6; J = S.J; Xo = over(getattr(p, 'org', p.x), F, t, b)   # patterns are printed on the cloth before it falls
     if k in ('tee', 'sport', 'legging', 'sweat', 'stripes'):
-        he = w.get('heather', .2); m = n2(U[:, 0] * .3, U[:, 1], 900., 2) * .6 + n2(U[:, 0], U[:, 1] * .3, 900., 2, 9.) * .4; C = C * (1 + (m * .22 * he + weave * .05))[:, None]
+        he = w.get('heather', .2); m = n2(U[:, 0] * .3, U[:, 1], 900., 2) * .6 + n2(U[:, 0], U[:, 1] * .3, 900., 2, 9.) * .4; C = C * (1 + m * .10 * he)[:, None]
         if D is not None and (D[:, 2] - D[:, 0]).max() > .3:   # the darker ring at the neck of the blue shirts
             ring = smooth(.32, .24, L) * (D[:, 0] < .16) * (D[:, 2] > .3); ring = ring * smooth(.130, .105, np.hypot(X[:, 0], (X[:, 2] - J[ix['neck_01'], 2]) * .9)) * smooth(J[ix['neck_01'], 1] - .105, J[ix['neck_01'], 1] - .085, X[:, 1]); C = C * (1 - ring[:, None]) + (hexc(w['trim']) if k in ('sport', 'stripes') else base * .80) * ring[:, None]; h += ring * .0008
-        if k == 'stripes': a, y, arm = around(S, p, Xo, F, t, b); s = line((y / .030) % 1, .5, .34, .06); s *= smooth(np.percentile(X[:, 1], 99.5) - .035, np.percentile(X[:, 1], 99.5) - .05, X[:, 1]); C = C * (1 - s[:, None]) + trim * (1 + weave[:, None] * .08) * s[:, None]
         if k == 'legging': o = D is not None and (L > .7); s = np.asarray(o, np.float32) * .8 if o is not False else 0; C = C * (1 - np.reshape(s, (-1, 1))) + trim * np.reshape(s, (-1, 1))
         if k == 'sweat':
             a, y, arm = around(S, p, Xo, F, t, b); lo = X[:, 1].min(); hem = (X[:, 1] < lo + .055) & (arm < .5) & (p.name != 'hood'); wr = np.zeros(n, bool)
@@ -208,35 +207,23 @@ def cloth_paint(S, p, X, uv, ao, D, F, t, b, mpu, edge=None):
                 x, y2 = np.abs(X[:, 0]), X[:, 1] - lo; fr = X[:, 2] > J[ix['spine_01'], 2] + .02; edge = np.maximum(np.maximum(x - .135 - np.minimum(0, .13 - y2) * .55, .058 - y2), y2 - .215); C *= (1 - .32 * line(edge, 0, .004, .003) * fr - .12 * line(edge, -.008, .0016, .0016) * fr)[:, None]; h += smooth(.002, -.002, edge) * fr * .0016
                 for sg in (-1, 1): s = line(X[:, 0], sg * (.032 + .1 * np.maximum(0, y - .0) * 0), .0055, .002) * fr * (X[:, 1] > J[ix['spine_03'], 1] - .02) * (X[:, 1] < J[ix['neck_01'], 1] - .015); C = C * (1 - s[:, None]) + trim * s[:, None]; h += s * .0022
     elif k in ('denim', 'twill', 'khaki'):
-        if k == 'denim': li = hexc(w['light']); C = base + (li - base) * (.24 + .46 * Ln ** 1.2)[:, None]; C += (D - L[:, None]) * .12 if D is not None else 0; C *= (1 + weave * .14)[:, None]
+        if k == 'denim': li = hexc(w['light']); C = base + (li - base) * (.24 + .46 * Ln ** 1.2)[:, None]; C += (D - L[:, None]) * .12 if D is not None else 0; C *= (1 + weave * .03)[:, None]
         else: C = C * np.clip(.80 + .20 * Lr if k == 'twill' else .56 + .44 * Lr ** .8, .12, 1.25)[:, None] * (1 + weave * .06)[:, None]
         h += (Ln - .5) * .0006
     elif k in ('plaid', 'check'):
-        a, y, arm = around(S, p, Xo, F, t, b); se = hexc(w.get('second', '#ffffff')); th = .5 + weave * .5
-        if k == 'plaid':
-            P1 = lambda x: smooth(.0, .05, np.abs(((x / .054) % 1) - .5) - .20) ; bands = lambda x: 1 - P1(x); v1, v2 = bands(a), bands(y); C = C * (1 - ((v1 * .5 + v2 * .5) * .86)[:, None]) + trim * ((v1 * .5 + v2 * .5) * .86)[:, None]
-            for x, o in ((a, 0.), (y, .3)): s = line((x / .054) % 1, .06, .04, .03) * (.30 + .25 * th); C = C * (1 - s[:, None]) + se * s[:, None]
-        else:
-            for x in (a, y): s = line((x / .021) % 1, .5, .16, .08) * .55; C = C * (1 - s[:, None]) + trim * s[:, None]
+        a, y, arm = around(S, p, Xo, F, t, b)   # the threads themselves, and what is woven into them: cloth.py
+        if k == 'check':
             C *= np.clip(.68 + .32 * Lr ** .75, .3, 1.12)[:, None]
         C *= (1 + weave * .08)[:, None]; fr = (X[:, 2] > J[ix['spine_02'], 2] + .03) & (arm < .5); pl = line(X[:, 0], .014, .0028, .002) * fr + line(X[:, 0], -.014, .0016, .0012) * fr * .4
         if k == 'plaid':
             C *= (1 - .45 * pl)[:, None]; h += smooth(-.014, -.016, -X[:, 0]) * smooth(.016, .014, -X[:, 0]) * fr * .0006; yb = (X[:, 1] / .085) % 1; bt = smooth(.0062, .0050, np.hypot(X[:, 0], (yb - .5) * .085)) * fr * (X[:, 1] < J[ix['neck_01'], 1] - .03); C = C * (1 - bt[:, None]) + np.array([.86, .83, .76]) * bt[:, None]; h += bt * .0016
             px, py = X[:, 0] - .082, X[:, 1] - (J[ix['spine_03'], 1] + .035); e = np.maximum(np.abs(px) - .052, np.abs(py) - .058 + np.abs(px) * .22 * (py < 0)); C *= (1 - .4 * line(e, 0, .003, .002) * fr)[:, None]; h += smooth(.002, -.002, e) * fr * .0011
     elif k in ('sprig', 'floral'):
-        if k == 'sprig': a, y, arm = around(S, p, Xo, F, t, b); a, y = U[:, 0], U[:, 1]; cell, r0 = .030, .0060
-        else: a, y = U[:, 0], U[:, 1]; cell, r0 = .062, .021
-        se = hexc(w.get('second', '#ffffff')); gr = np.array([.25, .36, .20], np.float32)
-        for lay in range(1 if k == 'sprig' else 3):
-            c2 = cell * (1, .55, .33)[lay]; rr = r0 * (1, .42, .22)[lay]; ga, gy = a / c2 + 7.3 * lay, y / c2 + 3.1 * lay; i, j = np.floor(ga).astype(np.int64), np.floor(gy).astype(np.int64)
-            H = lambda s: (((i * 73856093) ^ (j * 19349663) ^ (s * 83492791 + lay * 977)) & 0xffff) / 65535.
-            dx, dy = (ga - i - .5 - (H(1) - .5) * .42) * c2, (gy - j - .5 - (H(2) - .5) * .42) * c2; r = np.hypot(dx, dy); th = np.arctan2(dy, dx) + H(3) * 6.28; pet = rr * (.62 + .38 * np.abs(np.cos(th * 2.5))); m = smooth(pet + .0012, pet - .0006, r) * (H(4) < (.95, .75, .8)[lay]); col = trim if (lay != 1) else se; col = np.where((H(5) < .3)[:, None], se, col) if lay == 0 and k == 'floral' else np.tile(col, (n, 1))
-            C = C * (1 - m[:, None]) + col * (1 - .16 * np.abs(np.sin(th * 2.5)) * m)[:, None] * m[:, None]; m2 = smooth(rr * .30, rr * .20, r) * m; C = C * (1 - m2[:, None]) + (np.array([.45, .22, .08]) if lay == 0 and k == 'floral' else base * .7) * m2[:, None]
-            if k == 'floral' and lay == 0: lf = smooth(.0045, .003, np.abs(dy * np.cos(H(6) * 6) + dx * np.sin(H(6) * 6))) * smooth(rr * 1.45, rr * 1.25, r) * (1 - m) * .8; C = C * (1 - lf[:, None]) + gr * lf[:, None]
+        a, y, arm = around(S, p, Xo, F, t, b)   # the flowers: cloth.py
         C *= (1 + weave * .05)[:, None]
         if k == 'sprig': fr = (X[:, 2] > J[ix['spine_02'], 2] + .03) & (arm < .5); pl = line(Xo[:, 0], .013, .0016, .0014) * fr + line(Xo[:, 0], -.013, .0016, .0014) * fr; C *= (1 - .16 * pl)[:, None]; h -= pl * .0006; yb = (Xo[:, 1] / .078) % 1; bt = smooth(.0052, .0042, np.hypot(Xo[:, 0], (yb - .5) * .078)) * fr * (X[:, 1] < J[ix['neck_01'], 1] - .10); C = C * (1 - bt[:, None]) + np.array([.80, .79, .75]) * bt[:, None]; h += bt * .0014
     elif k == 'wire': C = C * (1 + weave * .02)[:, None]
-    elif k == 'wool': C = C * (1 + weave * .16 + n2(U[:, 0], U[:, 1], 160., 2) * .06)[:, None]
+    elif k == 'wool': C = C * (1 + n2(U[:, 0], U[:, 1], 160., 2) * .04)[:, None]
     elif k == 'cap':
         u, v = uv[:, 0], uv[:, 1]; br = v < .345; C = np.where(br[:, None], trim if False else base * .92, C) * (1 + weave * .10)[:, None]; s = line(((u * 6 + .0) % 1), 0, .022, .012) + line(((u * 6) % 1), 1, .022, .012); s *= ~br; C *= (1 - .22 * s)[:, None]; h -= s * .0009
         for o in (.035, -.035): d = line((u * 6 + .5) % 1, .5 + o * 14 * 0 + np.sign(o) * .46, .010, .006) * ~br; C = C * (1 + .10 * d[:, None])
