@@ -3092,17 +3092,25 @@
   },
   {
    "kind": "guard post",
-   "east": -55.2,
-   "north": 54.3,
+   "east": -54.8,
+   "north": 53.07,
    "sure": 0.85,
-   "h": 1.35
+   "h": 1.44,
+   "foot": 0.72,
+   "band": 0.54,
+   "plain": 1,
+   "note": "measured in A22: 17 cm thick, upright, the paint of its short cap is gone, gray wood on top"
   },
   {
    "kind": "guard post",
-   "east": -53.0,
-   "north": 49.9,
+   "east": -52.69,
+   "north": 49.14,
    "sure": 0.85,
-   "h": 1.35
+   "h": 1.65,
+   "foot": 0.8,
+   "band": 0.5,
+   "plain": 1,
+   "note": "measured in A22: 18 cm thick, upright, the tallest"
   },
   {
    "kind": "hydrant",
@@ -3120,11 +3128,11 @@
   },
   {
    "kind": "flagpole",
-   "east": -106.2,
-   "north": 57.0,
+   "east": -105.8,
+   "north": 56.4,
    "sure": 0.9,
-   "h": 5.5,
-   "note": "slim pole on a small mound with brown mulch and low plants, US flag and a dark blue flag below it, both hang almost straight down",
+   "h": 5.7,
+   "note": "slim pole on a mound with brown mulch and leafy plants, its lower part thicker and light; US flag and a dark blue flag below it, both hang almost straight down",
    "turn": 2.9
   },
   {
@@ -3339,23 +3347,19 @@
    "east": 14,
    "north": -156.6,
    "sure": 0.8,
-   "note": "chain link, 1.8 m high, from the sidewalk up the slope, along the front of the school and on over the open slope to the right",
+   "note": "chain link, 1.75 m high, from the sidewalk up the slope: one straight line beside the annex, a corner, up to the school, along its front and on over the open slope to the right",
    "along": [
     [
-     14,
-     -156.6
+     14.4,
+     -157.8
     ],
     [
-     4.6,
-     -162.6
+     -1.2,
+     -167.5
     ],
     [
-     -0.4,
-     -168.4
-    ],
-    [
-     -3.2,
-     -175.6
+     -1.6,
+     -176.5
     ],
     [
      -14.5,
@@ -3369,11 +3373,11 @@
   },
   {
    "kind": "message board",
-   "east": -5.6,
-   "north": -173.2,
+   "east": -5.2,
+   "north": -174.8,
    "sure": 0.5,
    "note": "small dark frame on two posts with a concrete foot, on the crest of the slope before the school",
-   "faces": 58
+   "faces": 22
   },
   {
    "kind": "flagpole",
@@ -3655,80 +3659,89 @@
   },
   {
    "kind": "shrub",
-   "east": -104.5,
-   "north": 78.8,
+   "east": -104.84,
+   "north": 79.2,
    "sure": 0.8,
-   "h": 1.3,
-   "r": 0.72,
-   "as": "round",
+   "h": 1.2,
+   "r": 0.42,
+   "as": "hedge",
    "note": "dense dark round bush in the corner bed, 3 m wide",
-   "tone": 0.6
+   "tone": 0.55
   },
   {
    "kind": "boulder",
-   "east": -103.4,
-   "north": 76.9,
+   "east": -103.7,
+   "north": 77.75,
    "sure": 0.8,
-   "note": "two gray stones at the edge of the corner bed",
-   "small": 0.55,
-   "seed": 9
+   "note": "big gray stone in the corner bed",
+   "small": 0.7,
+   "seed": 197,
+   "color": "#4b4a47"
   },
   {
    "kind": "boulder",
-   "east": -102.5,
-   "north": 76.5,
+   "east": -104.4,
+   "north": 76.8,
    "sure": 0.8,
-   "small": 0.55,
-   "seed": 12
+   "small": 0.58,
+   "seed": 46,
+   "note": "the smaller one before it",
+   "color": "#55534e"
   },
   {
    "kind": "spreading juniper",
    "east": -100.6,
    "north": 54.4,
    "sure": 0.8,
-   "h": 0.8,
+   "h": 1.2,
    "r": 1.5,
    "note": "dark low juniper beside the flagpole",
-   "tone": 0.6
+   "tone": 0.62,
+   "dense": 1,
+   "lean": 0.1
   },
   {
    "kind": "spreading juniper",
    "east": -97.0,
    "north": 54.2,
    "sure": 0.8,
-   "h": 0.8,
+   "h": 1.05,
    "r": 1.5,
-   "tone": 0.6
+   "tone": 0.62,
+   "dense": 1
   },
   {
    "kind": "shrub",
-   "east": -104.6,
-   "north": 56.2,
+   "east": -105.2,
+   "north": 55.7,
    "sure": 0.8,
-   "h": 0.6400000000000001,
-   "r": 0.434,
-   "as": "round",
-   "note": "broad leaves at the foot of the flagpole"
+   "h": 0.46,
+   "r": 0.22,
+   "as": "hedge",
+   "note": "broad leaves in the bed of the flagpole",
+   "tone": 1.8
   },
   {
    "kind": "shrub",
-   "east": -103.4,
-   "north": 55.2,
+   "east": -107.35,
+   "north": 56.85,
    "sure": 0.8,
-   "h": 0.7200000000000001,
-   "r": 0.496,
-   "as": "round",
-   "note": "broad leaves at the foot of the flagpole"
+   "h": 0.38,
+   "r": 0.18,
+   "as": "hedge",
+   "note": "broad leaves in the bed of the flagpole",
+   "tone": 1.7
   },
   {
    "kind": "shrub",
-   "east": -105.6,
-   "north": 55.6,
+   "east": -108.1,
+   "north": 54.2,
    "sure": 0.8,
-   "h": 0.48,
-   "r": 0.372,
-   "as": "round",
-   "note": "broad leaves at the foot of the flagpole"
+   "h": 0.4,
+   "r": 0.24,
+   "as": "hedge",
+   "note": "broad leaves in the bed of the flagpole",
+   "tone": 1.4
   },
   {
    "kind": "culvert end",
@@ -3824,16 +3837,17 @@
   },
   {
    "kind": "weeds",
-   "east": -60.9,
-   "north": -73.8,
+   "east": -58.9,
+   "north": -71.35,
    "sure": 0.9,
    "to": [
-    -60.3,
-    -73.2
+    -58.75,
+    -71.25
    ],
    "n": 2,
-   "h": 0.95,
-   "note": "tuft of tall ornamental grass in a round bed of stones"
+   "h": 1.05,
+   "note": "one upright tuft of ornamental grass at the left end of the round bed",
+   "r": 0.3
   },
   {
    "kind": "hedge",
@@ -3951,34 +3965,73 @@
   },
   {
    "kind": "shrub",
-   "east": -96.9,
-   "north": 48.2,
+   "east": -104.2,
+   "north": 53.95,
    "sure": 0.8,
-   "h": 1.75,
-   "r": 1.25,
-   "note": "red barberry in the bed before 3771",
-   "as": "crimson",
-   "tone": 2.6
+   "h": 1.1,
+   "r": 0.46,
+   "note": "red-brown barberry in the bed of the flagpole",
+   "as": "hedge",
+   "tone": -1.65
   },
   {
    "kind": "shrub",
-   "east": -98.0,
-   "north": 47.5,
+   "east": -106.75,
+   "north": 54.7,
    "sure": 0.6,
    "h": 0.5,
-   "r": 0.42,
-   "note": "leafy plants in the bed before 3771",
-   "as": "round"
+   "r": 0.28,
+   "note": "leafy plant in the bed of the flagpole",
+   "as": "hedge",
+   "tone": 1.3
   },
   {
    "kind": "shrub",
-   "east": -99.3,
-   "north": 48.4,
+   "east": -107.7,
+   "north": 55.6,
    "sure": 0.6,
-   "h": 0.45,
-   "r": 0.4,
-   "note": "leafy plants in the bed before 3771",
-   "as": "round"
+   "h": 0.26,
+   "r": 0.14,
+   "note": "low dark plant in the bed of the flagpole",
+   "as": "hedge",
+   "tone": 0.6
+  },
+  {
+   "kind": "boulder",
+   "east": -104.3,
+   "north": 80.9,
+   "sure": 0.7,
+   "small": 0.42,
+   "seed": 12,
+   "note": "low stone at the left end of the corner bed",
+   "color": "#4f4c47"
+  },
+  {
+   "kind": "bird bath",
+   "east": -109.1,
+   "north": 55.7,
+   "sure": 0.5,
+   "note": "red clay, .7 m high, a foot that widens below and a flat bowl: what it is cannot be told for sure"
+  },
+  {
+   "kind": "utility pole",
+   "east": -49.7,
+   "north": -253.4,
+   "sure": 0.6,
+   "turn": 0,
+   "up": -1.2,
+   "h": 10.5,
+   "note": "far behind the junction in A41, crossarm; its foot is hidden by the slope, so its distance follows from the usual height"
+  },
+  {
+   "kind": "utility pole",
+   "east": -52.5,
+   "north": -244.7,
+   "sure": 0.6,
+   "turn": 0,
+   "up": -1.2,
+   "h": 10.5,
+   "note": "the nearer one, two crossarms"
   }
  ],
  "wires": {
@@ -4093,7 +4146,7 @@
      36
     ],
     "sure": 0.9,
-    "tone": 1.5
+    "tone": 0.72
    },
    {
     "east": -83,
@@ -4107,7 +4160,8 @@
      43
     ],
     "sure": 0.6,
-    "tone": 0.7
+    "tone": 0.95,
+    "form": 15
    },
    {
     "east": -80.6,
@@ -4121,7 +4175,7 @@
      52
     ],
     "sure": 0.8,
-    "tone": 0.9
+    "tone": 0.74
    },
    {
     "east": -66,
@@ -4135,7 +4189,8 @@
      47
     ],
     "sure": 0.95,
-    "tone": 0.6
+    "tone": 1.6,
+    "form": 51
    },
    {
     "east": -122,
@@ -4164,15 +4219,16 @@
     "sure": 0.7
    },
    {
-    "east": -103.2,
-    "north": 86.7,
+    "east": -103.8,
+    "north": 86.9,
     "kind": "spruce",
     "h": 27,
-    "r": 3.6,
+    "r": 3.1,
     "note": "tall old spruce at the left border of A16: boughs with hanging twigs; its trunk stands outside of the picture, so its place along that line is a guess",
     "crown": null,
     "sure": 0.6,
-    "tone": 0.7
+    "tone": 0.9,
+    "form": 21
    },
    {
     "east": -76,
@@ -4186,7 +4242,8 @@
      99
     ],
     "sure": 0.6,
-    "tone": 1.25
+    "tone": 1.02,
+    "form": 55
    },
    {
     "east": -63.4,
@@ -4200,8 +4257,10 @@
      85
     ],
     "sure": 0.95,
-    "low": 2.0,
-    "tone": 1.7
+    "low": 0.3,
+    "tone": 1.6,
+    "form": 72,
+    "turn": 1.25
    },
    {
     "east": -76,
@@ -4261,7 +4320,8 @@
      78
     ],
     "sure": 0.9,
-    "tone": 1.3
+    "tone": 1.3,
+    "form": 57
    },
    {
     "east": -54.5,
@@ -4272,7 +4332,8 @@
     "note": "the second one, light brown bark, leaning a little",
     "crown": null,
     "sure": 0.9,
-    "tone": 1.3
+    "tone": 1.3,
+    "form": 57
    },
    {
     "east": -44,
@@ -4361,35 +4422,39 @@
      45
     ],
     "sure": 0.7,
-    "tone": 0.8
+    "tone": 0.97,
+    "form": 52
    },
    {
     "east": -31.4,
     "north": 44.0,
     "kind": "maple",
-    "h": 6.0,
-    "r": 2.1,
+    "h": 6.2,
+    "r": 2.6,
     "note": "young, round, bright yellow-green, one of two side by side before the travel trailer",
     "crown": [
      -29,
      43
     ],
     "sure": 0.9,
-    "tone": 1.2
+    "tone": 1.35,
+    "form": 4
    },
    {
     "east": -37.0,
     "north": 36.1,
     "kind": "maple",
     "h": 7.9,
-    "r": 3.3,
+    "r": 3.6,
     "note": "low wide tree of several stems with flat layers of branches, like a hawthorn, right before 4491; a bed of stones and tall flowers at its foot",
     "crown": [
      -36,
      37
     ],
     "sure": 0.8,
-    "tone": 0.9
+    "tone": 0.95,
+    "form": 2,
+    "low": 0.5
    },
    {
     "east": -20,
@@ -4403,22 +4468,24 @@
      10
     ],
     "sure": 0.6,
-    "tone": 0.65
+    "tone": 0.9,
+    "form": 52
    },
    {
     "east": -39.3,
     "north": 19.8,
     "kind": "ash",
-    "h": 11.3,
-    "r": 3.4,
+    "h": 10.4,
+    "r": 3.0,
     "note": "young walnut or hickory, upright, very big hanging leaves, black mailbox under it",
     "crown": [
      -36,
      13
     ],
     "sure": 0.9,
-    "tone": 1.3,
-    "low": 1.0
+    "tone": 0.64,
+    "low": 1.0,
+    "form": 84
    },
    {
     "east": -35.2,
@@ -4441,7 +4508,8 @@
     "note": "bare dead tree, pale gray twigs, stands out before the dark maples (dead ash trees are a mark of these years here)",
     "crown": null,
     "sure": 0.8,
-    "tone": 0.45
+    "tone": 0.55,
+    "form": 60
    },
    {
     "east": -25.5,
@@ -4478,7 +4546,7 @@
     "north": -65,
     "kind": "maple",
     "h": 11.0,
-    "r": 3.9,
+    "r": 4.7,
     "note": "same row",
     "crown": [
      -27,
@@ -4486,7 +4554,7 @@
     ],
     "sure": 0.8,
     "low": 0.8,
-    "tone": 0.6
+    "tone": 0.7
    },
    {
     "east": -36.8,
@@ -4545,7 +4613,8 @@
      6
     ],
     "sure": 0.95,
-    "tone": 1.3
+    "tone": 1.3,
+    "form": 53
    },
    {
     "east": -58.8,
@@ -4559,8 +4628,9 @@
      28
     ],
     "sure": 0.8,
-    "low": 1.3,
-    "tone": 0.45
+    "low": 1.6,
+    "tone": 0.45,
+    "form": 29
    },
    {
     "east": -69,
@@ -4600,21 +4670,25 @@
     "r": 5,
     "note": "bare dead crowns stick out of the top of the grove",
     "crown": null,
-    "sure": 0.5
+    "sure": 0.5,
+    "form": 60,
+    "tone": 0.55
    },
    {
     "east": -61.5,
     "north": -54.8,
     "kind": "maple",
     "h": 9.1,
-    "r": 2.7,
+    "r": 3.0,
     "note": "NOT a shrub: young maple, bright yellow-green, before the right end of 3906",
     "crown": [
      -61,
      -54
     ],
     "sure": 0.9,
-    "tone": 1.2
+    "tone": 1.15,
+    "form": 58,
+    "low": 0.2
    },
    {
     "east": -61.8,
@@ -4624,18 +4698,21 @@
     "r": 0.55,
     "note": "thin young tree in the round bed of stones at the drive of 3906, leans",
     "crown": null,
-    "sure": 0.7
+    "sure": 0.7,
+    "form": 13,
+    "tone": 0.6
    },
    {
     "east": -84.0,
     "north": -107.7,
     "kind": "maple",
     "h": 17,
-    "r": 4.1,
+    "r": 4.9,
     "note": "dark dense round tree behind 3736, towers over its ridge",
     "crown": null,
     "sure": 0.8,
-    "tone": 0.45
+    "tone": 0.36,
+    "form": 29
    },
    {
     "east": -59.0,
@@ -4649,7 +4726,7 @@
      -98
     ],
     "sure": 0.95,
-    "tone": 1.7
+    "tone": 1.75
    },
    {
     "east": -59.5,
@@ -4703,13 +4780,14 @@
    {
     "east": 10.2,
     "north": -165.9,
-    "kind": "maple",
+    "kind": "oak",
     "h": 13.0,
     "r": 4.9,
-    "note": "old broad round oak on the slope before the school, pale leaning trunk .9 m thick; drawn as a maple because its crown is as dense and round",
+    "note": "old broad round oak on the slope before the school, pale leaning trunk .9 m thick, bare to 4.7 m",
     "crown": null,
     "sure": 0.9,
-    "tone": 0.8
+    "tone": 0.8,
+    "form": 54
    },
    {
     "east": 20.5,
@@ -4793,65 +4871,70 @@
     "note": "the second of two maples side by side",
     "crown": null,
     "sure": 0.8,
-    "tone": 0.9
+    "tone": 0.76
    },
    {
     "east": -30.4,
     "north": 41.4,
     "kind": "maple",
-    "h": 5.0,
-    "r": 1.4,
+    "h": 5.3,
+    "r": 2.1,
     "note": "the second of the two, its trunk is pale",
     "crown": null,
     "sure": 0.8,
-    "tone": 1.2
+    "tone": 1.35,
+    "form": 4
    },
    {
     "east": -27.4,
     "north": 38.6,
     "kind": "spruce",
     "h": 9.2,
-    "r": 2.1,
+    "r": 2.9,
     "note": "dark blue spruce between the trailer and the garage of 4491, stands before the roof",
     "crown": null,
     "sure": 0.8,
-    "tone": 0.6
+    "tone": 1.05,
+    "form": 51
    },
    {
     "east": -5.4,
     "north": 37.3,
     "kind": "spruce",
     "h": 12.6,
-    "r": 2.6,
+    "r": 3.6,
     "note": "dark spruce behind the trailer, between it and the golden tree behind 4545",
     "crown": [
      -3,
      40
     ],
     "sure": 0.8,
-    "tone": 0.5
+    "tone": 0.6,
+    "form": 51
    },
    {
     "east": -4.4,
     "north": 33.6,
     "kind": "spruce",
     "h": 11.2,
-    "r": 2.4,
+    "r": 3.4,
     "note": "the second one, lower, half behind the first",
     "crown": null,
     "sure": 0.8,
-    "tone": 0.5
+    "tone": 0.6,
+    "form": 51
    },
    {
     "east": -7.5,
     "north": 41.5,
     "kind": "spruce",
     "h": 9.5,
-    "r": 2.4,
+    "r": 3.2,
     "note": "a third one, only its brown inside shows",
     "crown": null,
     "sure": 0.5,
-    "tone": 0.5
+    "tone": 0.6,
+    "form": 51
    },
    {
     "east": -5,
@@ -4871,22 +4954,23 @@
     "north": 7.2,
     "kind": "spruce",
     "h": 7.6,
-    "r": 2,
+    "r": 2.6,
     "note": "dark spruce right of the golden tree, behind the tall grass",
     "crown": null,
     "sure": 0.7,
-    "tone": 0.4
+    "tone": 0.5,
+    "form": 51
    },
    {
     "east": -23.5,
     "north": -57.5,
     "kind": "maple",
     "h": 11.6,
-    "r": 4.4,
+    "r": 5.0,
     "note": "dark maple between the rows, before the white houses",
     "crown": null,
     "sure": 0.6,
-    "tone": 0.55,
+    "tone": 0.64,
     "low": 1.2
    },
    {
@@ -4894,7 +4978,7 @@
     "north": -68.5,
     "kind": "maple",
     "h": 12.2,
-    "r": 4.3,
+    "r": 4.8,
     "note": "next in the row, its trunk stands further back",
     "crown": [
      -28,
@@ -4902,7 +4986,7 @@
     ],
     "sure": 0.8,
     "low": 1.0,
-    "tone": 0.6
+    "tone": 0.7
    },
    {
     "east": -27.6,
@@ -4914,7 +4998,7 @@
     "crown": null,
     "sure": 0.8,
     "low": 2.2,
-    "tone": 0.7
+    "tone": 0.76
    },
    {
     "east": -29.0,
@@ -5007,18 +5091,18 @@
     "tone": 0.85
    },
    {
-    "east": -80,
+    "east": -82,
     "north": -83,
     "kind": "maple",
-    "h": 21,
-    "r": 6.5,
+    "h": 17.2,
+    "r": 7.0,
     "note": "big dark maple behind 3906, towers over the roof",
     "crown": [
      -80,
      -83
     ],
     "sure": 0.8,
-    "tone": 1.1
+    "tone": 0.55
    },
    {
     "east": 17,
@@ -5029,7 +5113,8 @@
     "note": "dark open tree behind the low wing, left of the brick school",
     "crown": null,
     "sure": 0.7,
-    "tone": 0.75
+    "tone": 0.6,
+    "form": 55
    },
    {
     "east": 12.6,
@@ -5040,7 +5125,8 @@
     "note": "its neighbor",
     "crown": null,
     "sure": 0.5,
-    "tone": 0.8
+    "tone": 0.64,
+    "form": 55
    },
    {
     "east": 8.2,
@@ -5051,7 +5137,8 @@
     "note": "light green, stands higher than the roof of the school, right at its left corner",
     "crown": null,
     "sure": 0.8,
-    "tone": 1.0
+    "tone": 1.0,
+    "form": 56
    },
    {
     "east": -11.6,
@@ -5062,40 +5149,45 @@
     "note": "light green round tree right behind the school, shows at its right",
     "crown": null,
     "sure": 0.85,
-    "tone": 1.4
+    "tone": 1.4,
+    "form": 1
    },
    {
     "east": -29.6,
     "north": -192.6,
     "kind": "dead",
-    "h": 8.2,
-    "r": 3.0,
+    "h": 7.6,
+    "r": 2.1,
     "note": "bare gray tree on the open slope right of the school",
     "crown": null,
     "sure": 0.8,
-    "tone": 0.4
+    "tone": 0.5,
+    "form": 93
    },
    {
-    "east": -33.6,
-    "north": -204,
+    "east": -31.7,
+    "north": -203.2,
     "kind": "dead",
-    "h": 7,
-    "r": 2.0,
+    "h": 5.4,
+    "r": 1.4,
     "note": "a second, lower bare one",
     "crown": null,
     "sure": 0.7,
-    "tone": 0.4
+    "tone": 0.5,
+    "form": 60
    },
    {
     "east": -30.4,
     "north": -191.6,
     "kind": "maple",
-    "h": 2.8,
-    "r": 1.4,
-    "note": "far right on the skyline: low trees only",
+    "h": 2.5,
+    "r": 1.15,
+    "note": "low green shrubs at the foot of the bare tree",
     "crown": null,
     "sure": 0.5,
-    "tone": 0.7
+    "tone": 0.7,
+    "form": 4,
+    "low": 0.7
    },
    {
     "east": -50.5,
@@ -5347,6 +5439,51 @@
     "sure": 0.5,
     "low": 2.2,
     "tone": 0.5
+   },
+   {
+    "east": -135.6,
+    "north": 80.1,
+    "kind": "maple",
+    "h": 23,
+    "r": 8.3,
+    "note": "behind the camera of A16: throws the deep shade over the left lawn and the corner bed. The sun stood at compass 274.7, 30.6 degrees high, so the south edge of the shade (north 72 to 73 between east -114 and -110) leads back to a crown whose south edge lies at north 73.6; the photo from above shows it, light green, east -147 to -129, north 73 to 95",
+    "sure": 0.85,
+    "tone": 1.1,
+    "form": 72
+   },
+   {
+    "east": -141.8,
+    "north": 87.6,
+    "kind": "maple",
+    "h": 24.5,
+    "r": 7.0,
+    "note": "the other half of the same wide crown",
+    "sure": 0.8,
+    "tone": 1.1,
+    "form": 72
+   },
+   {
+    "east": -94,
+    "north": -82,
+    "kind": "maple",
+    "h": 15.5,
+    "r": 4.0,
+    "note": "behind 3906, further back: shows right of the big one over the roof",
+    "crown": null,
+    "sure": 0.5,
+    "tone": 1.0
+   },
+   {
+    "east": -30.6,
+    "north": -89.8,
+    "kind": "maple",
+    "h": 12,
+    "r": 3.2,
+    "note": "its dark crown hangs before the pines and hides the middle of their trunks",
+    "crown": null,
+    "sure": 0.7,
+    "tone": 0.55,
+    "form": 29
    }
   ]
  },

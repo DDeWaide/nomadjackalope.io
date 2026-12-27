@@ -175,9 +175,9 @@ def hood(S, top, **k):
             t = 2 * np.pi * j / (nj - 1); x, y = np.cos(t), np.sin(t); lowp = np.clip(-y, 0, 1); dip = .018 * bk ** 1.2 * np.exp(-((t - np.pi / 2) / .42) ** 2); p = c + out * (x * r1 * (1 + .25 * lowp * bk) + r1 * .55) + np.array([0, y * r2 - dip, 0]); p[1] -= lowp ** 1.2 * (.075 * bk ** 3.2); p[2] -= lowp * .012 * bk ** 2; p += out * (.0035 * np.sin(4.7 * ang + 1.2 * t) * bk + .0025 * np.sin(9 * ang - 2 * t + 1) * bk); P[j, i] = p
     p = grid(P[:, ::-1], 'hood', S, False, None, None, **k); g = p.pid.reshape(nj, ni); g[-1] = g[0]; p.pid = np.unique(g.ravel(), return_inverse=True)[1]; hw = p.w[:, ix['head']]; p.w[:, ix['neck_01']] += hw; p.w[:, ix['head']] = 0; nw = p.w[:, ix['neck_01']] * .6; p.w[:, ix['neck_01']] -= nw; p.w[:, ix['spine_03']] += nw; return p
 
-def fewer(p, want):
-    """the triangles left at each step"""
-    n = int(p.pid.max()) + 1; X = np.zeros((n, 3)); X[p.pid] = p.x; im = np.zeros(n, np.float32); np.maximum.at(im, p.pid, p.imp.astype(np.float32)); tri = p.f.astype(np.int32).copy(); out = np.zeros(len(tri) * 3 * len(want), np.int32); got = np.zeros(len(want), np.int32); lock = np.zeros(n, np.int8)
+def fewer(p, want, lock_=False):
+    """the triangles left at each step. lock_: points marked in p.lock stay"""
+    n = int(p.pid.max()) + 1; X = np.zeros((n, 3)); X[p.pid] = p.x; im = np.zeros(n, np.float32); np.maximum.at(im, p.pid, p.imp.astype(np.float32)); tri = p.f.astype(np.int32).copy(); out = np.zeros(len(tri) * 3 * len(want), np.int32); got = np.zeros(len(want), np.int32); lock = np.zeros(n, np.int8); np.maximum.at(lock, p.pid, p.lock.astype(np.int8)) if lock_ and hasattr(p, 'lock') else None
     lib.fewer(len(tri), i4(tri), len(p.x), i4(p.pid.astype(np.int32).copy()), n, f8(X.copy()), f4(im), lock.ctypes.data_as(ctypes.c_char_p), len(want), i4(np.array(want, np.int32)), i4(out), i4(got)); o, r = 0, []
     for g in got: r.append(out[o * 3:(o + g) * 3].reshape(-1, 3).copy()); o += g
     return r

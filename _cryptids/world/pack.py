@@ -7,7 +7,7 @@ The packing itself is Arm's astcenc (Apache 2.0). It lives outside this reposito
 What a file holds: the levels one after the other, THE SMALLEST FIRST, so that a Quest 2 reads the front of the file and leaves the biggest level where it is. A level of an array holds its layers one after the other. Every level is squeezed for itself (deflate) if that makes it smaller."""
 import ctypes, fcntl, gzip, hashlib, json, os, pathlib, subprocess, sys, time, zlib
 import cv2, numpy as np
-HERE = pathlib.Path(__file__).resolve().parent; OUT = HERE.parents[1] / 'cryptids' / 'world'; ASTC = pathlib.Path(os.environ.get('ASTC', '/home/claude/work/astc')); TMP = pathlib.Path('/tmp/pack'); WAY = 3; CRISP = .35   # WAY: count up when the code below changes what comes out
+HERE = pathlib.Path(__file__).resolve().parent; OUT = HERE.parents[1] / 'cryptids' / 'world'; ASTC = pathlib.Path(os.environ.get('ASTC', '/home/claude/work/astc')); TMP = pathlib.Path('/tmp/pack'); WAY = 3; CRISP = .15   # WAY: count up when the code below changes what comes out
 
 # ---------- light and numbers ----------
 LUT = np.array([v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in np.arange(256) / 255.], np.float32)
@@ -33,14 +33,14 @@ def numbers(c, n=99):
     for k in range(min(n, chain(x.shape[1], x.shape[0]))): x = half(x) if k else x; L.append(b8(x if x.shape[2] == 4 else np.dstack([x, np.ones(x.shape[:2], np.float32)])))
     return L
 def cutout(c, a, cx, cy, n, cut=128, bare=None):
-    """as in 40_plants.js (copies): color weighed by what is there, and in every cell of the sheet as much leaf in each level as in the biggest, so that far crowns do not get thin. bare: the cell with the bare twigs, which do get thin"""
+    """as in 40_plants.js (copies): color weighed by what is there, and in every cell of the sheet as much leaf in each level as in the biggest, so that far crowns do not get thin. bare: the cells with bare twigs, which do get thin"""
     c = LUT[c[..., :3]]; a = a.astype(np.float32); L = [np.dstack([srgb(c), a.astype(np.uint8)])]; want = None
     for k in range(n):
         h, w = a.shape; cell = ((np.arange(h) + .5) * cy / h).astype(int)[:, None] * cx + ((np.arange(w) + .5) * cx / w).astype(int)[None]
         if want is None: want = np.bincount(cell.ravel(), (a >= cut).ravel(), cx * cy) / np.bincount(cell.ravel(), minlength=cx * cy)
         else:
             order = np.lexsort((-a.ravel(), cell.ravel())); many = np.bincount(cell.ravel(), minlength=cx * cy); first = np.cumsum(many) - many; t = a.ravel()[order][first + np.minimum((want * many).astype(int), many - 1)]
-            f = np.clip(cut / np.maximum(t, 1), .7, 3.4); f[[] if bare is None else [bare]] = 1; f = f[cell]; L.append(np.dstack([srgb(c), np.minimum(255, a * f + .5).astype(np.uint8)]))
+            f = np.clip(cut / np.maximum(t, 1), .7, 3.4); f[[] if bare is None else np.atleast_1d(bare)] = 1; f = f[cell]; L.append(np.dstack([srgb(c), np.minimum(255, a * f + .5).astype(np.uint8)]))
         if k == n - 1: break
         u = a + .5; s = half(u); c = half(c * u[..., None]) / s[..., None]; a = half(a)
     return [L[0]] + [crisp(q, k + 1) for k, q in enumerate(L[1:])]
@@ -89,7 +89,7 @@ def surfaces():
 def leaf(): cx, cy = place('cells'); yield cutout(pic('leafc.jpg'), one(pic('leafa.png')), cx, cy, 6, bare=27)
 def leafm(): cx, cy = place('cells'); yield cutout(pic('leafmc.jpg'), one(pic('leafma.png')), cx, cy, 6, bare=27)
 def leafn(): n = pic('leafn.jpg'); yield bumps(n, cv2.resize(one(pic('leafa.png')), n.shape[1::-1], interpolation=cv2.INTER_AREA), 5)
-def far(): cx, cy = place('sheet'); yield cutout(pic('plantfarc.jpg'), one(pic('plantfara.png')), cx, cy, 5)
+def far(): cx, cy = place('sheet'); yield cutout(pic('plantfarc.jpg'), one(pic('plantfara.png')), cx, cy, 5, bare=[e['tile'] + i for e in json.loads((OUT / 'plants.json').read_text())['trees'].get('dead', []) for i in range(e['views'])])
 def thick(): t = pic('plantfart.jpg'); yield numbers(np.dstack([t[..., :3], one(pic('plantfard.jpg'))]), 5)
 def person(): M = sheet(); L = bodies(pic('people_c.webp'), M); yield L, seen(M, L)
 def personn():
