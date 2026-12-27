@@ -83,7 +83,7 @@ const clearAt = (x, z, by, floor_) => { const c = cell(x, z); if (c < 0) return;
 /* points on upright things, to find bare walls among them */
 ROOM.keep = (p, n) => { ROOM.samples.push({ p, n: n.setY(0).normalize() }); if (ROOM.samples.length > 1500) ROOM.samples.splice(0, 150); };
 /* the whole game comes along to this height: here the floor is from now on, and the map starts afresh */
-const moveTo = y => { LOCK.lift(-y); you.head.y -= y; ROOM.floor = 0; for (const k of LAYERS) ROOM[k].fill(0); ROOM.path = []; ROOM.samples = []; ROOM.past = []; way.at = -9; for (const k of known.values()) if (k.mat) k.mat.elements[13] -= y; if (known.size) ROOM.build(); else ROOM.stamp(); };
+const moveTo = y => { LOCK.lift(-y); you.head.y -= y; ROOM.floor = 0; for (const k of LAYERS) ROOM[k].fill(0); ROOM.path = []; ROOM.samples = []; ROOM.past = []; way.at = -9; LOST.forget(); for (const k of known.values()) if (k.mat) k.mat.elements[13] -= y; if (known.size) ROOM.build(); else ROOM.stamp(); };
 /* where the floor is. The first time the whole world is moved there, afterwards only what is put on it */
 ROOM.foundFloor = y => { if (!ROOM.floorKnown && GH.live) { ROOM.floorKnown = true; moveTo(y); GH.diaryNote && GH.diaryNote('floor found'); } else if (abs(y - ROOM.floor) < .25) ROOM.floor = y; };
 /* the first look took something else for the floor, a table perhaps: a look all round knows better */
