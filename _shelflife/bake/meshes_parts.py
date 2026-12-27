@@ -3,7 +3,7 @@ from meshes_kit import *
 def q3(L, a, b, c): return (a, b, c)[L]
 def cap(r, h, L, mat=C3, y=0, ribs=30, part=1, dome=.0, tamper=True, r1=None, crease=30):
     """screw cap with grip ribs, its lower ring stays on the bottle"""
-    r1 = r1 or r; m = M(); n = q3(L, ribs * 2, 12, 6)
+    r1 = r1 or r; m = M(); n = q3(L, ribs * 2, 12 if r < 1.7 else 18 if r < 2.8 else 22, 6 if r < 2.2 else 10)
     if L: return lathe([(0, y), (r, y), (r1, y + h), (0, y + h + dome)], n, mat, part=part, crease=40)
     e = min(.12, h * .15); prof = fil([(r - .1, y + (h * .2 if tamper else 0)), (r, y + (h * .22 if tamper else .02)), (r1, y + h - e * 1.4), (r1 - e, y + h, e * .5), (r1 * .55, y + h + dome * .7), (0, y + h + dome)], 1); u = np.arange(n + 1); a = (u / n - .25) * tau; k = np.where(u % 2 == 0, 1., 1 - min(.07 / r, .05)); G = []
     for i, (rr_, yy) in enumerate(prof): kk = k if 0 < i < len(prof) - 3 else np.ones(n + 1); G.append(np.stack([rr_ * kk * np.sin(a), np.full(n + 1, yy), rr_ * kk * np.cos(a)], 1))
@@ -75,39 +75,72 @@ def carton(w, h, d, L, r=None, open=True, content=None, seams=True):
         m += seam((-w / 2 + s, 0, d * .18), (w / 2 - s, 0, d * .18), .07, (0, -1, 0), uv=uvd)
     dp = min(h * .8, float(np.clip(h * .22, 1.3, 4.))); iw, id_ = w - .16, d - .16; I = [(0, 1), (1, 0)]
     R, u = rr(iw, id_, r * .6, 1, False); wall = [np.stack([R[:, 0], np.full(len(R), y), R[:, 1]], 1) for y in (h - .02, h - dp)]; m += loft([(None, wall[0]), (None, wall[1])], None, CARD, part=2, crease=30)
-    fh = min(d * .48, h * .7)
-    for sx, sz, wd in ((0, 1, w), (0, -1, w), (1, 0, d), (-1, 0, d)):  # flaps, hanging outside
-        f = min(fh, h * .8); a = .28; P0 = V(sx * (w / 2 + .05), h, sz * (d / 2 + .05)); t = V(sz, 0, -sx) * wd / 2 * .97; o = V(sx, 0, sz); G = np.array([[P0 - t + o * x + V(0, -y, 0), P0 + t + o * x + V(0, -y, 0)] for x, y in ((f * a, f * .96), (f * .06, f * .3 * .3), (0, 0))]); m += leafquad(G, None, 'card', CARD, crease=50, part=2)
+    fh = min(d * .48, h * .7); g = rng(int(w * 10 + h))
+    for sx, sz, wd in ((0, 1, w), (0, -1, w), (1, 0, d), (-1, 0, d)):  # flaps, thrown open, none at the same angle
+        f = min(fh, (w if sx else d) * .49, h * .8); dr = math.radians(12 + 34 * g.random()); P0 = V(sx * (w / 2 + .02), h, sz * (d / 2 + .02)); t = V(sz, 0, -sx) * wd / 2 * .975; o = V(sx, 0, sz); k = q3(L, 4, 1, 1); G = []; tw = g.normal() * .1
+        for i in range(k + 1): q = 1 - i / k; an = dr * (.35 + .65 * q); G.append([P0 - t * (1 - .05 * q) + o * f * q * cos(an) + V(0, -f * q * sin(an) * (1 + tw), 0), P0 + t * (1 - .05 * q) + o * f * q * cos(an) + V(0, -f * q * sin(an) * (1 - tw), 0)])
+        m += leafquad(np.array(G), None, 'card', CARD, crease=50, part=2)
     if content: m += content(iw, id_, h - dp)
     else: m += lumps(iw / 2, id_ / 2, h - dp + .3, min(1., d * .08), 3., WHITE, L, 3, rect=True)
     return m
-def bag(w, h, d, L, crimp=(1.2, 1.2), ex=2.2, fill=None, wr=.25, seed=0, n=None, pinch=.05, mat=LABEL, low=0, lay=None, fold=0, back=True, serr=True, sag=0, lump=0, lsc=2., gus=0, tdepth=None):
-    """filled bag standing in the x-y plane: two printed sheets, sealed edges. low: belly towards the bottom, fill: height profile"""
-    nx, ny = n or q3(L, (18, 20), (6, 6), (2, 3)); m = M(); c0, c1 = crimp; t = np.linspace(0, 1, ny - (2 if L < 2 else 0) + 1); vs = c0 / h + t * (1 - (c0 + c1) / h); vs = np.unique(np.r_[0, vs, 1]) if L < 2 else np.r_[0, vs[1:-1], 1]
-    if L < 2 and c0 <= 0: vs = vs[vs >= 0]
-    X, Y = np.meshgrid(np.linspace(-1, 1, nx + 1), vs); inn = np.clip((Y - c0 / h) / (1 - (c0 + c1) / h), 0, 1)
-    env = (1 - np.abs(X) ** ex) ** (1 / 1.7); b = np.clip(inn * (1 - inn) * 4, 0, 1) ** .55 if fill is None else fill(inn); T = env * b; T = T / max(T.max(), 1e-6)
+def bag(w, h, d, L, crimp=(1.2, 1.2), ex=2.2, fill=None, wr=.25, seed=0, n=None, pinch=.05, mat=LABEL, low=0, lay=None, serr=True, lump=0, lsc=2., fin=FILM, tear=None, inside=WHITE, stuff=None, inlay=None, slump=1.):
+    """filled bag standing in the x-y plane: two printed sheets, sealed edges. low: belly towards the bottom, fill: height profile.
+    tear: height (cm below the top) where it rips open: above it part 1, below it a ragged edge, the inside and stuff(X, Z, y) as part 2. NOW.VAR gives sisters that differ in dents, lean and belly"""
+    var = NOW.VAR; tear = None if var else tear; g = rng(seed * 31 + var * 7 + 5); seed = seed + var * 17; nx, ny = n or q3(L, (18, 20), (8, 8), (2, 3)); m = M(); c0, c1 = crimp
+    if L < 2:
+        lo_, hi_ = c0 / h, 1 - c1 / h; vs = lo_ + np.linspace(0, 1, ny - 1) * (hi_ - lo_); vs = np.r_[0, vs, 1] if c0 > 0 else np.r_[vs, 1]
+        if c1 <= 0: vs = vs[:-1]; vs[-1] = 1
+        if tear: vt = 1 - tear / h; k = int(np.abs(vs[2:-2] - vt).argmin()) + 2; vs[k] = vt
+        vs = np.unique(vs)
+    else: vs = np.linspace(0, 1, ny + 1)
+    X, Y = np.meshgrid(np.linspace(-1, 1, nx + 1), vs); inn = np.clip((Y - c0 / h) / max(1 - (c0 + c1) / h, 1e-6), 0, 1); sk = (0, .22, -.2)[var] * slump
+    env = np.clip(1 - np.abs(X + sk * .35 * (1 - X * X)) ** ex, 0, 1) ** (1 / 1.7); b = np.clip(inn * (1 - inn) * 4, 0, 1) ** .55 if fill is None else fill(np.clip(inn + (0, .05, -.045)[var] * slump * np.sin(inn * pi), 0, 1)); T = env * b; T = T / max(T.max(), 1e-6)
     if low: T *= 1 + low * (.5 - inn)
-    T /= T.max(); xx = X * w / 2 * (1 - pinch * T.max(1, keepdims=True) * 1.0); yy = Y * h
+    T /= T.max(); xx = X * w / 2 * (1 - pinch * T.max(1, keepdims=True)); lean = np.clip((Y - .72) / .28, 0, 1) ** 2 * (0, .2, -.15)[var] * d * slump; yy = Y * h - (Y > .99) * np.abs(X) ** 3 * (.012, .03, .02)[var] * h * slump; side = []
     for s in (1, -1):
         Q = np.stack([xx, yy, np.full_like(xx, s * 7.)], 2); z = T * d / 2
         if L < 2 and wr:
-            e0, e1 = np.exp(-np.abs(Y * h - c0) / (h * .13)), np.exp(-np.abs((1 - Y) * h - c1) / (h * .13)); nz = vnoise(np.stack([X * w / 2 / (w * .055), Y * h / (h * .35), 0 * X + s * 3.3 + seed], 2), seed) * (e0 + e1) * 1.2 + fbm(np.stack([X * w / 12, Y * h / 8, 0 * X + s + seed], 2), 3, seed) * .8; ed = np.exp(-(1 - np.abs(X)) * 7) * vnoise(np.stack([X * 3, Y * h / 1.6, 0 * X + s + seed * 3], 2), seed + 5) * 1.1; z = z + wr * (nz + ed) * np.clip(T * 6, 0, 1)
+            e0, e1 = np.exp(-np.abs(Y * h - c0) / (h * .13)), np.exp(-np.abs((1 - Y) * h - c1) / (h * .13)); nz = vnoise(np.stack([X * w / 2 / (w * .055), Y * h / (h * .35), 0 * X + s * 3.3 + seed], 2), seed) * (e0 + e1) * 1.2 + fbm(np.stack([X * w / 12, Y * h / 8, 0 * X + s + seed], 2), 3, seed) * .8; ed = np.exp(-(1 - np.abs(X)) * 7) * vnoise(np.stack([X * 3, Y * h / 1.6, 0 * X + s + seed * 3], 2), seed + 5) * 1.1
+            q = np.stack([X * w / 2 / (w * .17) + seed, Y * h / (w * .2), 0 * X + s * 2.1], 2); cr = 1 - np.abs(vnoise(q, seed + 21)) * 2.4; cr2 = 1 - np.abs(vnoise(q * 1.7 + 5, seed + 22)) * 2.6; z = z + wr * (nz + ed + .75 * np.clip(cr, 0, 1) ** 2 + .45 * np.clip(cr2, 0, 1) ** 2 - .35) * np.clip(T * 6, 0, 1)
         if lump and L < 2: z = z + lump * vnoise(Q / lsc, seed + 9) * np.clip(T * 3, 0, 1)
-        if serr and L == 0: cr = (Y * h < c0 - 1e-6) | (Y * h > h - c1 + 1e-6); z = np.where(cr, .06 * (np.arange(nx + 1) % 2 * 2 - 1) * 0 + .035, np.maximum(z, .035))
-        else: z = np.maximum(z, .03)
-        if gus: z = np.maximum(z, 0)
-        G = np.stack([xx, yy, s * z], 2); u = (X + 1) / 4 * .992 + .001; U = np.stack([u, Y], 2)
-        if s < 0: U = np.stack([.503 + (1 - X) / 4 * .992, Y], 2); G = G[:, ::-1]; U = U[:, ::-1]
-        if mat == LABEL: grid(m, G, U, mat, crease=80)
-        else: grid(m, G, None, mat, crease=80, lay=lay)
-    c = m.c; P = np.vstack([c[0]['P'], c[1]['P']]); T2 = np.vstack([c[0]['T'], c[1]['T'] + len(c[0]['P'])]); r = M().add(P, T2, np.vstack([c[0]['uv'], c[1]['uv']]) if c[0]['uv'] is not None else None, mat, crease=75, lay=lay)
-    if L == 0 and serr:  # embossed ribs of the seals
-        for y0, y1 in (((0, c0),) if c0 > .5 else ()) + (((h - c1, h),) if c1 > .5 else ()):
-            for i in range(1, 4): y = y0 + (y1 - y0) * i / 4
+        z = np.maximum(z, .035); G = np.stack([xx, yy, s * z + lean], 2); side.append(G); u = (X + 1) / 4 * .992 + .001; U = np.stack([u if s > 0 else .503 + (1 - X) / 4 * .992, Y], 2)
+        if s < 0: G = G[:, ::-1]; U = U[:, ::-1]
+        pt = np.where((vs[1:] + vs[:-1]) / 2 > vt, 1, 0) if tear and L < 2 else 0; grid(m, G, U if mat == LABEL else None, mat, crease=80, lay=None if mat == LABEL else lay, part=pt)
+    c = m.c; r = M().add(np.vstack([c[0]['P'], c[1]['P']]), np.vstack([c[0]['T'], c[1]['T'] + len(c[0]['P'])]), np.vstack([c[0]['uv'], c[1]['uv']]) if c[0]['uv'] is not None else None, mat, np.r_[c[0]['part'], c[1]['part']], crease=75, lay=lay, fin=fin)
+    if L == 0 and serr:
+        for y0, y1, top in (((0, c0, 0),) if c0 > .5 else ()) + (((h - c1, h, 1),) if c1 > .5 else ()):
             for s in (1, -1):
-                k = 5; ys = np.linspace(y0 + .12, y1 - .12, k * 2 + 1); xs = V(-1, 1) * s * w / 2 * .985; G = np.array([[(x, yy_, s * (.045 + (.05 if j % 2 else 0))) for x in xs] for j, yy_ in enumerate(ys)]); U = np.array([[((x / w + .5) * .49 if s > 0 else .505 + (.5 - x / w) * .49, yy_ / h) for x in xs] for yy_ in ys]); r += grid(M(), G, U if mat == LABEL else None, mat, crease=20, lay=lay)
+                k = 5; ys = np.linspace(y0 + .12, y1 - .12, k * 2 + 1); xs = np.linspace(-1, 1, 5) * s * w / 2 * .985; dz = np.interp(xs, xx[-1], lean[-1]) if top else 0 * xs; dy = -(np.abs(xs / w * 2) ** 3) * (.012, .03, .02)[var] * h * slump * top; G = np.array([[(x, yy_ + dy[i], s * (.045 + (.05 if j % 2 else 0)) + dz[i]) for i, x in enumerate(xs)] for j, yy_ in enumerate(ys)]); U = np.array([[((x / w + .5) * .49 if s > 0 else .505 + (.5 - x / w) * .49, yy_ / h) for x in xs] for yy_ in ys]); r += grid(M(), G, U if mat == LABEL else None, mat, crease=20, lay=lay, part=top if tear else 0, fin=fin)
+    if tear and L < 2: r += torn(side, int(np.abs(vs - vt).argmin()), w, h, L, mat, inside, stuff, inlay, seed, fin, tear)
     return r
+def torn(side, k, w, h, L, mat, inside, stuff, inlay, seed, fin, tear, depth=None):
+    """ragged mouth of a ripped bag. side: the front and the back sheet (rows x cols x 3), k the row where it ripped"""
+    m = M(); F, B = side[0][k], side[1][k]; N = q3(L, 34, 12, 4); t = np.linspace(0, 1, N + 1); ip = lambda R: np.stack([np.interp(t * (len(R) - 1), np.arange(len(R)), R[:, i]) for i in range(3)], 1); f, b = ip(F), ip(B); g = rng(seed + 90); dp = depth or min(h * .05, 1.8); hw = np.maximum((f[:, 2] - b[:, 2]) / 2, .02)
+    for s, R, a in ((1, f, 1.), (-1, b, .72)):
+        jag = (.55 + .5 * vnoise(np.stack([t * 7, 0 * t + s, 0 * t], 1), seed + 3) + .28 * (g.random(N + 1) - .5)) * tear * .78 * a; jag = np.clip(jag, tear * .1, tear * .95) * np.clip(np.sin(t * pi) * 3, .35, 1); fl = np.clip(jag * (.55 + .5 * vnoise(np.stack([t * 4, 0 * t + s, 0 * t + 3], 1), seed + 4)), 0, None) * (1.15 if s > 0 else .8); up = jag * .8
+        P = np.array([R, R + np.stack([0 * t, up * .55, s * fl * .3], 1), R + np.stack([.05 * w * (t - .5) * 0, up * (1 - .5 * (fl / tear) ** 1.), s * fl], 1)]); vv = np.clip(P[..., 1] / h, 0, 1); uu = (.001 + .496 * t) if s > 0 else (.999 - .496 * t); U = np.stack([np.repeat(uu[None], 3, 0), vv], 2)
+        o = grid(M(), P if s > 0 else P[:, ::-1], (U if s > 0 else U[:, ::-1]) if mat == LABEL else None, mat, part=2, crease=50, lay=None if mat == LABEL else inlay, fin=fin); m += o; I = P - V(0, 0, s * .05); m += grid(M(), I[:, ::-1] if s > 0 else I, None, inside, part=2, crease=50, lay=inlay)
+        W = np.array([R - V(0, dp, 0) - np.stack([0 * t, 0 * t, s * .02 * hw], 1), R - V(0, 0, s * .03)]); m += grid(M(), W[:, ::-1] if s > 0 else W, None, inside, part=2, crease=60, lay=inlay, ao=.8)
+    nz = q3(L, 9, 5, 1); q = np.linspace(0, 1, nz + 1); G = np.array([f * (1 - e) + b * e for e in q]); G[..., 1] -= dp; m += within((stuff or powder(WHITE))(G, L, seed), side, k); return m
+def within(m, side, k):
+    """keep the contents between the front and the back sheet"""
+    A = np.stack(side); ys = A[0, :k + 1, A.shape[2] // 2, 1]; nx = A.shape[2] - 1
+    for c in m.c:
+        P = np.array(c['P'], float); r = np.interp(P[:, 1], ys, np.arange(k + 1)); i = np.minimum(r.astype(int), max(k - 1, 0)); f = r - i; hw = lerp(np.abs(A[0, i, -1, 0]), np.abs(A[0, i + 1, -1, 0]), f); q = np.clip(P[:, 0] / hw, -.94, .94); P[:, 0] = q * hw; u = (q + 1) / 2 * nx; j = np.minimum(u.astype(int), nx - 1); g = u - j
+        z = [lerp(lerp(A[s, i, j, 2], A[s, i, j + 1, 2], g), lerp(A[s, i + 1, j, 2], A[s, i + 1, j + 1, 2], g), f) for s in (0, 1)]; up = np.clip(P[:, 1] - ys[-1], 0, None) * .35; mid = (z[0] + z[1]) / 2; e = np.minimum(.14, (z[0] - z[1]) * .2); P[:, 2] = np.minimum(np.maximum(P[:, 2], z[1] + e - up), z[0] - e + up); c['P'] = P
+    return m
+# ---------- what is in a bag. each gets G, a grid over the mouth (front row first) ----------
+def powder(mat, lay='grain', amp=.35, sc=2.2):
+    def f(G, L, seed): G = G.copy(); e = np.sin(np.linspace(0, 1, G.shape[0]) * pi)[:, None] * np.sin(np.linspace(0, 1, G.shape[1]) * pi)[None]; G[..., 1] += amp * 2 * fbm(G / sc, 3, seed) + amp * 1.6 * e; return grid(M(), G, np.stack([G[..., 0], G[..., 2]], 2), mat, lay=lay, part=2, crease=75)
+    return f
+def pieces_(make, size, n, base=None, mats=(C1,), rise=.8, tilt=40, turn=360):
+    """many single things lying in the mouth: make(i, g, L) -> mesh about its own middle"""
+    def f(G, L, seed):
+        m = (base or powder(mats[0], 'grain', .2))(G, L, seed); g = rng(seed + 3); W = np.ptp(G[..., 0]); D_ = max(np.ptp(G[..., 2]), .5); k = min(q3(L, n, max(4, n // 5), 0), int(4.5 * W * D_ / size ** 2) + 3); rows, cols = G.shape[:2]
+        for i in range(k): u, v = (i * .6180339 + .5) % 1 * .84 + .08, ((i + .5) / k * .74 + .13); a, b_ = v * (rows - 1), u * (cols - 1); p = G[int(a), int(b_)] + (G[min(int(a) + 1, rows - 1), min(int(b_) + 1, cols - 1)] - G[int(a), int(b_)]) * V(b_ % 1, .5, a % 1); m += make(i, g, L).rx(g.normal() * tilt).rz(g.normal() * tilt).ry(g.random() * turn).mv(p[0], p[1] + size * (.12 + .3 * g.random()) * rise, p[2]).set(part=2)
+        return m
+    return f
+def blob(r, mat, lay=None, k=.25, a=(6, 4), b=(4, 3), crease=80, **kw): return lambda i, g, L: ball(r, *(a if L == 0 else b), mat, (lambda A, F, G: G * (1 + k * vnoise(G / max(np.min(r), .1) * .9 + i * 3.1, 5))[..., None]) if k else None, lay=lay, uvk=(.1, .4), crease=crease, **kw)
 def lie(m): return m.rx(-90)
 def seamring(m): return m
 def helix(R, y0, y1, turns, n, a0=0): t = np.linspace(0, 1, n + 1); a = a0 + t * turns * tau; return np.stack([R * np.cos(a), y0 + (y1 - y0) * t, R * np.sin(a)], 1)

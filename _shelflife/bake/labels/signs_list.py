@@ -14,3 +14,6 @@ a('stock_a', 300, 120, 170); a('stock_b', 300, 120, 170); a('stock_c', 300, 120,
 a('tv_off', 1100, 620, 380); a('tv_card', 130, 180, 170); a('tablet_off', 250, 170, 200); a('tablet_card', 130, 100, 170); a('sale_card', 280, 180, 230); a('sale_card2', 280, 180, 230); a('hang_low', 600, 400, 256); a('register_screen', 300, 220, 200); a('cart_plate', 180, 60, 170); a('basket_logo', 200, 80, 170)
 a('poster_harvest', 610, 914, 330); a('poster_circle', 610, 914, 300); a('poster_camp', 610, 914, 330); a('poster_jobs', 430, 560, 250); a('poster_safety', 430, 560, 270); a('poster_flyer', 280, 430, 270)
 for i in range(1, 9): a(f'mag{i}', 210, 280, 230)
+# round two: shelf cards and a header board for the end of an aisle, one for each department
+a('soldout', 200, 130, 220); a('soldout2', 200, 130, 220); a('limit2', 200, 130, 220); a('limit2_hand', 220, 160, 220); a('back_soon', 200, 130, 200); a('clearance', 300, 130, 220); a('unit_empty', 300, 90, 200); a('take_one', 200, 130, 200)
+for d in 'grocery produce dairy frozen snacks drinks household pharmacy beauty baby pets home kitchen toys books office electronics hardware auto camping garden clothing'.split(): a('end_' + d, 900, 230, 330)

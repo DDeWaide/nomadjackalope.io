@@ -10,6 +10,38 @@
 - `BUILD.pieces`, `can`, `make`, `undo` (takes apart), `around(W, x, z)` (shelter from walls and roofs). A piece asks for roles (`ROLE`), the cheapest fitting material is used first (`stuff`: strength, warmth, light, cost).
 - Danger rules (bleach with acid, bleach with alcohol, charcoal indoors) only have consequences, no amounts and no recipe. No weapons: the pointed pole and the long cutter only have the tag `ratpole`.
 
+## Round two: things that join for good
+**Order for the lead when a rule is done** (`r = RULES.apply(...)`): `gone`, `made`, `changed` as before, then
+- `r.put: [u]`: these stay things of their own (a pot on a burner, a lamp beside the station), but `apply` has set their `x, y, z, a`: take them out of the hand, body still, exactly there. Lifting it again is just picking it up.
+- a part with `slide: [x, y, z]` comes from there (metres, in the frame of the whole thing) and ends at its place. A part with `hide: 1` may be dropped when it has arrived (batteries, a bulb); `RULES.tick` clears what is left of them.
+- `x_` shapes take their colours from `as`. **A part whose `p` is a product should take `as` too** (sliced bread, a present, a taped sleeve): use the art of `as`, the mesh of `p`.
+- `I.d.paint` = '#rrggbb' tints the whole thing, all parts. `I.d.flame` = where the flame stands.
+
+**Taking apart, folding, tearing**: `RULES.solo(W, I)` -> `[{ v, label, secs }]` for the verbs of one thing (`~apart` with a label that fits, such as "Unscrew the propane", `~unfold`, `~fold`, `~tear`); `RULES.act(W, I, v)` does it and gives the same result as `apply`. `RULES.partLabel(I)` and `RULES.part(W, I)` are the first of these alone. The last thing that was added comes off first; what was used up meanwhile stays used up (a half empty cylinder comes back half empty). Glue, tape, wire twists and anything cut do not come apart. Notes for it are kept in `I.d.und`.
+
+**SIM verbs that do the same thing without the look**: a rule names them in `over` (`gas`, `cells load`, `stoke loadbox`, `plug`, `cool`). `RULES.byId[m.id].over`: leave those verbs out of the list while the rule is on offer.
+
+**A rule option** `un: 1` makes it undoable, `off` is the label, `ok(I)` says whether it still holds, `back(K, I, B, was, cells)` settles what the returned thing B gets, `undo(K, I)` is for docked things.
+
+**Soil**: `I.d.top` = height of the soil, `I.d.bed` = [w, d, x, z] of it. `RULES.relevel(I)` sets both and the drawn soil to `I.d.soil.l`; call it when a sack is tipped over a planter that a rule has made (`RULES.tick` does it too, a little later).
+
+**Exact points**: `SPOT` in `40_rules.js` (valve, gas, fire, terminals, sockets, tap ...), a point of the same name in goods.json wins. `pin(part, its point, place)` sets a part so that the point is exactly there; `cable(A, B, sag)`, `arc`, `rod`, `turnBox` (tape round something with corners).
+
+**Variants**: every table and every `bs(I) === 'id'` goes by the base (`root`), so a variant needs nothing. A variant with `own: 1` counts as a product of its own: only its tags speak. Names use its own short name (`own`), books, magazines and games go by their kind.
+
+Pictures: `node test/rules_look/things.mjs test/rules_look/joined.json && python3 test/rules_look/shot.py OUT.png 'cols=5&rows=4&from=0&a=.55'` (`a` = side it is seen from).
+
+## Read by eye: random pairs with all variants loaded
+Always the first thing offered. Counted as nonsense: what no one would try, or what comes out with a silly name or effect.
+| sample | pairs read | nonsense | what it was |
+| --- | --- | --- | --- |
+| 1 (seed 101) | 200 of 200 | 29 | painting ginger, soap, tape and foil; food into paint tins; "the the quiet house"; a dressing with pancake syrup; a new tote turned to compost by a paperback; a pole wrapped in a backpack; a tin forced with a razor |
+| 2 (seed 202) | 145 of 230 (not the plain tying, writing) | 14 | book titles as if they were things; soap poured into a cleanser; a rain catcher into the compost tumbler; hair color painted blue |
+| 3 (seed 303) | 120 of 200 (not the plain tying, writing, painting, beds) | 7 | dry shampoo wound round a mop; a toy knight called "the bear"; a mug that sands a bike |
+| 4 (seed 404) | 200 of 200 | 11 | splints padded with work gloves; a pot of nothing but sesame oil; wood stain painted brown; a scent bag made of a glove |
+| 5 (seed 505, after all that) | 150 of 150 | 5 | felt toy mice as a seat; a plastic figure in a rain shell; cotton swabs painted red; a pot of dry raisins |
+All but the raisins are mended in the rules, not in a list of exceptions by id. So about three in a hundred still raise an eyebrow, and now and then a clumsy article ("a duck pate").
+
 ## For SIM: what made things carry
 A made thing keeps a product id as `p` (its main part) and overrides that product's numbers in `I.d`. **Read every number through `SL.prop(I, k)`** = `I.d[k] ?? CAT[I.p][k]` (defined at the top of `40_rules.js`, which loads before `42_sim.js`). So `hold, eat, serve, life, warm, soft, burn, lum, watt, wh, heat, pv, seed, cell` all just work on made things.
 A sealed product may have `liq: null` and `open: false`: it is still full of `CAT.liq`.
@@ -64,10 +96,10 @@ Fields in `I.d` that want a clock (SIM acts on them):
 | x_strip | .06 .004 .5 | cloth strip, mat 8 |
 
 ## Count (node test/rules_count.mjs 60000 write)
-- 237 rules in 16 families. 295 products, 43660 pairs.
-- As sold, 5263 pairs match a rule (5938 different things to do with them); 2955 of these pairs do more than tie, tape, pour, wrap, stack or write.
-- Depth 1: 2238 different results (1428 without the plain unions).
-- Depth 2: 8632 new results seen in 149809 tried pairs, plain unions left out (12.1 % match).
-- Depth 3: 7124 more seen in 60000 random tries; at least about 113826 by the seen-once, seen-twice estimate (Chao1).
-- Seen by name in all: 17994.
-- Of these, 12428 are dishes and sandwiches (1282 of them named as mistakes: candy with fish and the like), 5566 are things: tools, light, water, beds, garden, power.
+- 263 rules in 16 families. 368 products, 67896 pairs.
+- As sold, 9822 pairs match a rule (11499 different things to do with them); 3699 of these pairs do more than tie, tape, pour, wrap, stack, write, paint or put one thing in another.
+- Depth 1: 5205 different results (1623 without the plain unions).
+- Depth 2: 12549 new results seen in 239087 tried pairs, plain unions left out (10.8 % match).
+- Depth 3: 7348 more seen in 60000 random tries; at least about 185412 by the seen-once, seen-twice estimate (Chao1).
+- Seen by name in all: 25102.
+- Of these, 15528 are dishes and sandwiches (1647 of them named as mistakes: candy with fish and the like), 9574 are things: tools, light, water, beds, garden, power.

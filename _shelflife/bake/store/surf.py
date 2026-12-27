@@ -69,7 +69,7 @@ def ceramic():
     d, ix, iy, _, _ = grid(12, 12); j = 1 - ss(1.4, 3.0, d); dome = np.sqrt(np.clip(ss(1.4, 7, d), 0, 1)); tone = cell(ix, iy, -1, 1, 51); col = C(.905, .905, .885) * (1 + .014 * tone)[..., None]; dirt = ss(-1, 2, noise(1, 14, 1, seed=52)); col = mix(col, mix(C(.66, .645, .60) + 0 * col, C(.42, .40, .36), dirt), j)
     save(4, col, 1.0 * dome + .03 * noise(6, 50, 1, seed=53), .16 + .6 * j + .03 * noise(2, 30, 1, seed=54), N / 1.2, extra=np.stack([cell(ix, iy, -1, 1, 55), cell(ix, iy, -1, 1, 56)], -1) * .012)
 def paint():
-    peel = noise(90, 330, .3, seed=61); cl = noise(1, 10, 1.3, seed=62); s = scratches(110, 8, 90, (.4, 1.0), 63, .3); sc = scratches(20, 10, 50, (1.2, 3), 64, .8); sm = blur(ss(.4, 2.6, noise(2, 26, 1, seed=65)), 3); col = C(.92, .92, .915) * (1 + .010 * cl)[..., None]
+    peel = noise(90, 330, .3, seed=61); cl = noise(1, 10, 1.3, seed=62); s = scratches(110, 8, 90, (.4, 1.0), 63, .3); sc = scratches(20, 10, 50, (1.2, 3), 64, .8); sm = blur(ss(.4, 2.6, noise(2, 26, 1, seed=65)) * .35, 3); col = C(.92, .92, .915) * (1 + .010 * cl)[..., None]
     col = mix(col, C(.70, .69, .665), sm * .13); col = mix(col, C(.42, .41, .40), sc * .22); col = mix(col, C(.62, .615, .6), s * .28); save(5, col, .012 * peel - .04 * s, .40 + .02 * cl + .07 * sm + .10 * s + .01 * peel, N / 1.5)
 def perf():
     n = 48; p = N / n; cx = (xx + .5) % p - p / 2; cy = (yy + .5) % p - p / 2; r = np.hypot(cx, cy); hole = 1 - ss(p * .15, p * .15 + 1.5, r); rim = np.exp(-((r - p * .19) / 1.4) ** 2); cl = noise(1, 10, 1.2, seed=71); s = scratches(70, 8, 70, (.4, 1), 72, .3)

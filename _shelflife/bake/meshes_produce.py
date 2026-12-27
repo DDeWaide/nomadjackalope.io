@@ -6,12 +6,17 @@ def patch(m, k, mat=SKIN):
     """a plain stem colour out of the strip at the foot of layer leafC"""
     for c in m.c: c['mat'][:] = mat; c['lay'] = 'leafC'; P = c['P']; s = np.ptp(P, axis=0).max() + 1e-6; c['uv'] = np.stack([(PATCH[k] + .5 + .35 * np.sin(P[:, 0] * 3 + P[:, 2] * 2)) / 8, .012 + .036 * (P[:, 1] - P[:, 1].min()) / s], 1)
     return m
+METALS = dict(brass=0, copper=1, zinc=2, steel=3, rust=4, iron=5, blued=6, foil=7)
+def metal(m, k):
+    """bare metal in a colour of its own out of the skin layer 'metal' (mat stays 5)"""
+    for c in m.c: c['mat'][:] = METAL; c['lay'] = 'metal'; P = c['P']; c['uv'] = np.stack([(P[:, 0] + P[:, 1]) * .06 % 1, (METALS[k] + .5 + .38 * np.sin(P[:, 2] * 1.3 + P[:, 1] * .7)) / 8], 1)
+    return m
 def stem(P, r, k='wood', seg=6, L=0, caps='flat'): return patch(sweep(P, r, seg if L == 0 else 4, SKIN, caps, crease=60), k) if L < 2 else M()
 def nn(G, sc, amp, s=0, o=2): return amp * fbm(G / sc, o, s)
 def rad(G, k): return G * np.stack([k, np.ones_like(k), k], -1)
 @shape('apple')
 def apple(w, h, d, L, pid=None):
-    a, b = q3(L, (34, 18), (13, 8), (8, 5)); R = w / 2
+    a, b = q3(L, (34, 18), (20, 11), (11, 6)); R = w / 2
     def f(A, F, G):
         lob = 1 + .035 * np.cos(5 * A) * np.clip((pi / 2 - F) / 1.3, 0, 1) ** 1.2 + .015 * np.sin(2 * A + 1); y = -np.cos(F); r = np.sin(F) ** .86 * (1 + .1 * y) * lob; yy = y * .47 * h + .012 * h - .2 * h * np.exp(-(r / .26) ** 2) * (y > 0) + .1 * h * np.exp(-(r / .24) ** 2) * (y < 0); return np.stack([r * np.sin(A) * R, yy, r * np.cos(A) * R], -1) * (1 + nn(G, 3, .05, 2)[..., None])
     m = ball(1, a, b, SKIN, f, 'apple_orange', LO); t = h * .33
@@ -19,17 +24,17 @@ def apple(w, h, d, L, pid=None):
     return m
 @shape('orange')
 def orange(w, h, d, L, pid=None):
-    a, b = q3(L, (34, 18), (13, 8), (8, 5)); m = ball((w / 2, h / 2, d / 2), a, b, SKIN, lambda A, F, G: G * (1 + nn(G, 2.5, .03, 5) - .05 * np.exp(-((pi - F) / .22) ** 2))[..., None], 'apple_orange', HI)
+    a, b = q3(L, (34, 18), (20, 11), (11, 6)); m = ball((w / 2, h / 2, d / 2), a, b, SKIN, lambda A, F, G: G * (1 + nn(G, 2.5, .03, 5) - .05 * np.exp(-((pi - F) / .22) ** 2))[..., None], 'apple_orange', HI)
     if L == 0: m += patch(lathe([(0, 0), (.34, 0), (.3, .12), (.0, .16)], 7, SKIN, crease=50).mv(0, h / 2 * .945, 0), 'green')
     return m
 @shape('lemon')
 def lemon(w, h, d, L, pid=None):
-    a, b = q3(L, (30, 18), (11, 8), (7, 5))
+    a, b = q3(L, (30, 18), (20, 11), (11, 6))
     def f(A, F, G): t = -np.cos(F); r = np.sin(F) ** .95 * (1 + .03 * np.cos(3 * A)); y = t * .43 + np.sign(t) * .075 * sstep(.86, 1, np.abs(t)); r = r * (1 - .0 * t); return np.stack([r * np.sin(A) * w / 2, y * d, r * np.cos(A) * h / 2], -1) * (1 + nn(G * 3, 1.6, .05, 6)[..., None])
     return ball(1, a, b, SKIN, f, 'lemon_avocado', LO).rx(90)
 @shape('avocado')
 def avocado(w, h, d, L, pid=None):
-    a, b = q3(L, (30, 20), (11, 8), (7, 5))
+    a, b = q3(L, (30, 20), (20, 11), (11, 6))
     def f(A, F, G): t = -np.cos(F); k = 1 - .26 * sstep(-.35, 1, t) - .02 * t; r = np.sin(F) * k; return np.stack([r * np.sin(A) * w / 2, t * h / 2, r * np.cos(A) * d / 2], -1) * (1 + nn(G * 3, .8, .04, 7) + nn(G * 3, 2.2, .04, 3))[..., None]
     m = ball(1, a, b, SKIN, f, 'lemon_avocado', HI)
     if L == 0: m += patch(lathe([(0, 0), (.4, 0), (.38, .14), (0, .2)], 7, SKIN).mv(0, h * .485, 0), 'wood')
@@ -41,27 +46,27 @@ def calyx(n, r, w, up, L, k='green', curl=.5, surf=None):
     return m
 @shape('tomato')
 def tomato(w, h, d, L, pid=None):
-    a, b = q3(L, (36, 16), (13, 7), (8, 5))
+    a, b = q3(L, (36, 16), (20, 11), (11, 6))
     def f(A, F, G): y = -np.cos(F); lob = 1 + .025 * np.cos(6 * A + .5) * sstep(-.2, 1, y) + .012 * np.sin(3 * A); r = np.sin(F) ** .84 * lob; yy = y * h * .48 - .15 * h * np.exp(-(r / .24) ** 2) * (y > 0) + .05 * h * np.exp(-(r / .2) ** 2) * (y < 0); return np.stack([r * np.sin(A) * w / 2, yy, r * np.cos(A) * d / 2], -1) * (1 + nn(G * 3, 2.4, .03, 9))[..., None]
     m = ball(1, a, b, SKIN, f, 'tomato_pepper', LO); y = h * .335; m += calyx(5, 2.0, .3, 0, L, surf=lambda z: .48 * h * np.sqrt(np.maximum(1 - (z / (w / 2)) ** 2, 0)) - .15 * h * np.exp(-(z / (w / 2) / .24) ** 2) + .1 + .25 * (z > 1.5) * (z - 1.5)); m += stem([(0, y - .2, 0), (.05, y + .7, 0), (.3, y + 1.1, .1)], [.2, .16, .2], 'green', 6, L); return m
 @shape('potato')
 def potato(w, h, d, L, pid=None):
-    a, b = q3(L, (30, 20), (11, 8), (7, 5)); return ball((w / 2, h / 2, d / 2), a, b, SKIN, lambda A, F, G: np.sign(G) * np.abs(G / V(w, h, d) * 2) ** .92 * V(w, h, d) / 2 * (1 + nn(G, 3.2, .22, 11) + nn(G, 1.2, .035, 12) - .05 * np.exp(-np.linalg.norm(G - V(w * .2, h * .4, d * .15), axis=-1) ** 2 / .25))[..., None], 'potato_sweet', LO)
+    a, b = q3(L, (30, 20), (20, 11), (11, 6)); return ball((w / 2, h / 2, d / 2), a, b, SKIN, lambda A, F, G: np.sign(G) * np.abs(G / V(w, h, d) * 2) ** .92 * V(w, h, d) / 2 * (1 + nn(G, 3.2, .22, 11) + nn(G, 1.2, .035, 12) - .05 * np.exp(-np.linalg.norm(G - V(w * .2, h * .4, d * .15), axis=-1) ** 2 / .25))[..., None], 'potato_sweet', LO)
 @shape('sweetpotato')
 def sweetpotato(w, h, d, L, pid=None):
-    a, b = q3(L, (28, 24), (10, 8), (7, 5))
+    a, b = q3(L, (28, 24), (20, 11), (11, 6))
     def f(A, F, G): t = -np.cos(F); r = np.sin(F) ** 1.15 * (1 + .06 * np.cos(3 * A + t * 3)); P = np.stack([r * np.sin(A) * w / 2, t * d / 2, r * np.cos(A) * h / 2], -1); P = P * (1 + nn(P, 2.6, .2, 14) + nn(P, .9, .03, 3))[..., None]; P[..., 0] += .5 * np.sin(t * 2.4); return P
     return ball(1, a, b, SKIN, f, 'potato_sweet', HI).rx(90)
 @shape('onion')
 def onion(w, h, d, L, pid=None):
-    a, b = q3(L, (24, 18), (11, 8), (7, 5))
+    a, b = q3(L, (24, 18), (20, 11), (11, 6))
     def f(A, F, G): t = -np.cos(F); r = np.sin(F) ** .9; y = t * .4 * h; k = sstep(.8, 1, t); r = np.maximum(r, k * .09 * (1 + .3 * np.cos(4 * A))); y = y + k * h * .12; return np.stack([r * np.sin(A) * w / 2, y, r * np.cos(A) * d / 2], -1) * (1 + nn(G * 3, 3, .03, 15))[..., None]
     m = ball(1, a, b, SKIN, f, 'onion_garlic', LO)
     if L == 0: g = rng(3); m += merge(*[stem([(0, -h * .39, 0), (g.normal() * .4, -h * .42 - .1, g.normal() * .4), (g.normal() * .8, -h * .43 - .15, g.normal() * .8)], [.05, .04, .02], 'root', 3, 0, None) for _ in range(12)])
     return m
 @shape('garlic')
 def garlic(w, h, d, L, pid=None):
-    a, b = q3(L, (30, 14), (14, 7), (8, 4))
+    a, b = q3(L, (30, 14), (20, 11), (11, 6))
     def f(A, F, G): t = -np.cos(F); lob = 1 - .13 * np.abs(np.cos(4 * A)) ** 6 * np.sin(F); r = np.sin(F) ** .8 * lob * (1 - .1 * t); k = sstep(.72, 1, t); y = t * h * .36 + k * h * .24; r = np.maximum(r * (1 - k * .5), k * .12); return np.stack([r * np.sin(A) * w / 2, y, r * np.cos(A) * d / 2], -1)
     m = ball(1, a, b, SKIN, f, 'onion_garlic', HI)
     if L == 0: m += patch(lathe([(0, 0), (.7, 0), (.6, .2), (0, .3)], 9, SKIN).mv(0, -h * .37, 0), 'root')
@@ -103,7 +108,7 @@ def lettuce(w, h, d, L, pid=None):
     m += lathe([(0, 0), (1.7, .1), (1.9, 1.2), (1.2, 2.5)], q3(L, 10, 6, 4), SKIN, lay='lettuce', uvk=(.02, .1), crease=60); m.c[-1]['uv'][:, 0] = .25; return m
 @shape('pepper')
 def pepper(w, h, d, L, pid=None):
-    a, b = q3(L, (32, 18), (12, 8), (8, 4))
+    a, b = q3(L, (32, 18), (20, 11), (11, 6))
     def f(A, F, G):
         y = -np.cos(F); k = np.abs(np.cos(2 * A + .3)) ** 1.3 if False else .5 + .5 * np.cos(4 * A); lob = .86 + .14 * k ** .55; t = (y + 1) / 2; r = np.sin(F) ** .62 * (.8 + .2 * sstep(0, .75, t)) * lerp(1, lob, .85); yy = y * h * .435; yy = yy - h * .11 * np.exp(-(r / .3) ** 2) * (y > 0) + h * .07 * np.exp(-(r / .22) ** 2) * (y < 0) - (1 - k) * .03 * h * (y > .3) + (1 - k) * .06 * h * (y < -.5); return np.stack([r * np.sin(A) * w / 2, yy - h * .06, r * np.cos(A) * d / 2], -1) * (1 + nn(G * 4, 3, .04, 21))[..., None]
     m = ball(1, a, b, SKIN, f, 'tomato_pepper', HI); y = h * .285
@@ -118,7 +123,7 @@ def cucumber(w, h, d, L, pid=None):
     return m
 @shape('corn', hero=1)
 def corn(w, h, d, L, pid=None):
-    a, b = q3(L, (32, 26), (10, 7), (6, 3)); R = w * .4; l = d * .84; m = M(); rows = 14
+    a, b = q3(L, (32, 26), (20, 11), (11, 6)); R = w * .4; l = d * .84; m = M(); rows = 14
     def f(A, F, G):
         t = 1 - F / pi * 1.; t = F / pi; e = np.clip(1 - np.abs(t * 2 - 1) ** 5, 0, 1) ** .5 * (1 - .2 * t); return np.stack([e * np.sin(A) * R, (t - .5) * l, e * np.cos(A) * R], -1)
     if L == 0:  # kernels: raised cells
@@ -143,16 +148,16 @@ def pumpkin(w, h, d, L, pid=None):
     m = ball(1, a, b, SKIN, f, 'pumpkin_melon', LO); y = h * .26; s = q3(L, 10, 5, 4); T = np.arange(s) / s * tau; sec = np.stack([np.cos(T), np.sin(T)], 1) * (1 + .16 * (np.arange(s) % 2)[:, None]); m += patch(sweep(spline([(0, y - .6, 0), (0, y + 1.2, 0), (.6, y + 3.2, .2), (1.9, y + 5, .4)], q3(L, 7, 3, 2)), np.interp(np.linspace(0, 1, q3(L, 8, 4, 3)), [0, .25, .7, 1], [2.3, 1.35, 1.0, 1.3]), s, SKIN, sec=sec, crease=45), 'pale'); return m
 @shape('watermelon')
 def watermelon(w, h, d, L, pid=None):
-    a, b = q3(L, (30, 20), (12, 8), (8, 5)); m = ball(1, a, b, SKIN, lambda A, F, G: np.stack([np.sin(F) ** .9 * np.sin(A) * w / 2, -np.cos(F) * d / 2, np.sin(F) ** .9 * np.cos(A) * h / 2], -1) * (1 + nn(G * 12, 12, .04, 25))[..., None], 'pumpkin_melon', HI).rx(90)
+    a, b = q3(L, (30, 20), (20, 11), (11, 6)); m = ball(1, a, b, SKIN, lambda A, F, G: np.stack([np.sin(F) ** .9 * np.sin(A) * w / 2, -np.cos(F) * d / 2, np.sin(F) ** .9 * np.cos(A) * h / 2], -1) * (1 + nn(G * 12, 12, .04, 25))[..., None], 'pumpkin_melon', HI).rx(90)
     if L == 0: m += stem([(0, 0, -d / 2 + .1), (.2, .5, -d / 2 - .6)], [.4, .28], 'straw', 7)
     return m
 @shape('pineapple', hero=1, lim2=160)
 def pineapple(w, h, d, L, pid=None):
-    hb = h * .56; a, b = q3(L, (32, 22), (10, 7), (7, 4)); u = np.arange(a + 1) / a; G = []; nd = 8
+    hb = h * .56; a, b = q3(L, (32, 22), (20, 11), (11, 6)); u = np.arange(a + 1) / a; G = []; nd = 8
     for j in range(b + 1):
         t = j / b; e = max(.0, 1 - abs(t * 2 - 1) ** 3.6) ** .5 * .97 * (1.02 - .07 * t); e = max(e, .3 if t == 1 else 0); A = (u - .25) * tau; ph = np.arange(a + 1) * nd / a * 2 + (j % 2); k = (1 + .055 * (np.cos((u * nd * 2 + j / b * nd * 1.375) * tau / 2) * np.cos((u * nd * 2 - j / b * nd * 1.375) * tau / 2))) if L == 0 else np.ones(a + 1); G.append(np.stack([np.sin(A) * w / 2 * .95 * e * k, np.full(a + 1, t * hb), np.cos(A) * d / 2 * .95 * e * k], 1))
     m = grid(M(), np.array(G), np.stack(np.meshgrid(u, np.linspace(.004, .6, b + 1)), 2), SKIN, lay='pineapple', crease=75); g = rng(6)
-    N = q3(L, 40, 12, 5)
+    N = q3(L, 40, 22, 12)
     for i in range(N):
         s = i / N; an = i * 137.5; ln = h * (.18 + .3 * s if s < .4 else .46 - .1 * (s - .4)) * (.92 + .16 * g.random()); out = 1.15 - .95 * s; n = q3(L, 3, 2, 1); t = np.linspace(0, 1, n + 1); wd = 1.7 * (1.15 - .4 * s); r = 1.5 * (1 - s) + .2; P = [np.stack([V(-1, 0, 1) * wd / 2 * (1 - tt ** 1.6) + 0, np.full(3, hb - .6 + s * 1.8 + tt * ln * (1 - .35 * out * tt)) + V(.12, 0, .12), np.full(3, r + ln * out * .62 * tt ** 1.5) + V(.2, 0, .2) * (1 - tt)], 1)[:, :] for tt in t]; m += leafquad(np.array(P), np.stack([np.repeat(V(.05, .5, .95)[None], n + 1, 0), np.repeat((.62 + .37 * t)[:, None], 3, 1)], 2), 'pineapple', mat=SKIN, both=L < 2).ry(an)
     return m
@@ -191,7 +196,7 @@ def banana(w, h, d, L, pid=None):
     return m
 @shape('herbpot', 'wrap', lim0=2400, lim1=460, lim2=160)
 def herbpot(w, h, d, L, pid=None):
-    r = w * .36; hp = h * .36; s = q3(L, 26, 10, 6); m = lathe(fil([(0, .1), (r * .72, 0, .1), (r * .74, .1), (lerp(r * .74, r * .97, .1), h * .03), (r * .95, h * .32), (r * .96, h * .325), (r * 1.06, h * .33, .08), (r * 1.06, hp, .1), (r * .97, hp), (r * .9, hp - 1)], 1), s, C1, label=(h * .03, h * .32), crease=45); m += lumps(r * .92, r * .92, hp - .8, .25, .9, SOIL, L, 3, part=0); g = rng(21)
+    r = w * .36; hp = h * .36; s = q3(L, 26, 18, 10); m = lathe(fil([(0, .1), (r * .72, 0, .1), (r * .74, .1), (lerp(r * .74, r * .97, .1), h * .03), (r * .95, h * .32), (r * .96, h * .325), (r * 1.06, h * .33, .08), (r * 1.06, hp, .1), (r * .97, hp), (r * .9, hp - 1)], 1), s, C1, label=(h * .03, h * .32), crease=45); m += lumps(r * .92, r * .92, hp - .8, .25, .9, SOIL, L, 3, part=0); g = rng(21)
     N = q3(L, 9, 5, 0)
     for i in range(N):
         a = i * 2.4; q = sqrt((i + .5) / N); x, z = cos(a) * q * r * .75, sin(a) * q * r * .75; tx, tz = cos(a) * q * w * .34, sin(a) * q * w * .34; tp = h * (.97 - .22 * q) - g.random() * 1.; m += stem([(x, hp - .8, z), (lerp(x, tx, .5), (hp + tp) / 2, lerp(z, tz, .5)), (tx, tp - .5, tz)], [.16, .13, .1], 'green', 5, L)

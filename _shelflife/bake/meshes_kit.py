@@ -6,11 +6,14 @@ import mapbox_earcut as earcut
 _k = C.CDLL('/home/claude/mpy/libkit.so'); _mo = C.CDLL('/home/claude/mpy/libmeshopt.so'); _mo.meshopt_simplifyWithAttributes.restype = C.c_size_t; _mo.meshopt_simplifySloppy.restype = C.c_size_t; _mo.meshopt_optimizeVertexFetchRemap.restype = C.c_size_t
 fp = lambda a: a.ctypes.data_as(C.c_void_p)
 LABEL, C1, C2, C3, CLEAR, METAL, RUB, WOOD, CLOTH, SKIN, LENS, LIQ, WHITE, CARD, CLOTH3, SOIL, LEAF, CHROME = range(18)
-LAYERS = ['apple_orange', 'lemon_avocado', 'tomato_pepper', 'potato_sweet', 'onion_garlic', 'carrot_cucumber', 'banana_mushroom', 'broccoli', 'lettuce', 'corn', 'pumpkin_melon', 'pineapple', 'grape_straw', 'meat', 'leafA', 'leafB', 'leafC', 'cloth', 'fleece', 'card', 'wood', 'woodend', 'soil', 'bark', 'grain', 'rope', 'paper', 'mesh']
+LAYERS = ['apple_orange', 'lemon_avocado', 'tomato_pepper', 'potato_sweet', 'onion_garlic', 'carrot_cucumber', 'banana_mushroom', 'broccoli', 'lettuce', 'corn', 'pumpkin_melon', 'pineapple', 'grape_straw', 'meat', 'leafA', 'leafB', 'leafC', 'cloth', 'fleece', 'card', 'wood', 'woodend', 'soil', 'bark', 'grain', 'rope', 'paper', 'mesh', 'fur', 'metal']
 LY = {n: i for i, n in enumerate(LAYERS)}
-TILE = {'cloth': 12., 'fleece': 12., 'card': 40., 'wood': 60., 'woodend': 12., 'soil': 24., 'bark': 30., 'grain': 20., 'rope': 6., 'paper': 14., 'mesh': 4.}  # cm covered by one repeat
+TILE = {'cloth': 12., 'fleece': 12., 'card': 40., 'wood': 60., 'woodend': 12., 'soil': 24., 'bark': 30., 'grain': 20., 'rope': 6., 'paper': 14., 'mesh': 4., 'fur': 9.}  # cm covered by one repeat
 DEFLAY = {WOOD: 'wood', CLOTH: 'cloth', CLOTH3: 'cloth', CARD: 'card', SOIL: 'soil'}
 SHAPES = {}
+class NOW: BIG = False; TOL = 1.; L = 0; VAR = 0; FIN = 0  # the lod and the variation (0, 1, 2) being built
+# how a surface takes the light, vertex byte 6: 0 as the material says, 1 crinkled film, 2 uncoated paper, 3 coated carton, 4 paper label on a hard thing, 5 foil, 6 rough moulded plastic, 7 polished
+FILM, PAPER, CARTON, STICKER, FOIL, ROUGH, POLISH = 1, 2, 3, 4, 5, 6, 7
 def shape(name, fam='none', dims=None, **kw):
     def deco(f): SHAPES[name] = dict(f=f, fam=fam, dims=dims, **kw); return f
     return deco
@@ -20,14 +23,14 @@ def sstep(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 
 def rng(s): return np.random.default_rng(s)
 
 class M:
-    def __init__(s): s.c = []; s.flame = s.lens = s.liq = None
-    def add(s, P, T, uv=None, mat=C1, part=0, ao=1., lay=None, crease=40., N=None, tile=None, grain=None, rep=None, nob=False):
+    def __init__(s): s.c = []; s.flame = s.lens = s.liq = None; s.pt = {}
+    def add(s, P, T, uv=None, mat=C1, part=0, ao=1., lay=None, crease=40., N=None, tile=None, grain=None, rep=None, nob=False, fin=0):
         """nob: throws no shade on the rest. uv None + a layer: boxed projection at true scale. uv given with a tiling layer: uv in cm. uv given with a fruit layer or label: as is (0..1, u may run past 1)"""
         P = np.asarray(P, float).reshape(-1, 3); T = np.asarray(T, int).reshape(-1, 3)
         if len(T) == 0: return s
         mat = np.broadcast_to(np.asarray(mat), len(T)).copy(); part = np.broadcast_to(np.asarray(part), len(T)).copy(); ao = np.broadcast_to(np.asarray(ao, float), len(P)).copy()
-        s.c.append(dict(P=P, T=T, uv=None if uv is None else np.asarray(uv, float).copy(), mat=mat, part=part, ao=ao, lay=lay, crease=crease, N=None if N is None else np.asarray(N, float).copy(), tile=tile, grain=grain, rep=rep, nob=nob)); return s
-    def __iadd__(s, o): s.c += o.c; s.flame = s.flame or o.flame; s.lens = s.lens or o.lens; s.liq = s.liq or o.liq; return s
+        s.c.append(dict(P=P, T=T, uv=None if uv is None else np.asarray(uv, float).copy(), mat=mat, part=part, ao=ao, lay=lay, crease=crease, N=None if N is None else np.asarray(N, float).copy(), tile=tile, grain=grain, rep=rep, nob=nob, fin=fin)); return s
+    def __iadd__(s, o): s.c += o.c; s.flame = s.flame or o.flame; s.lens = s.lens or o.lens; s.liq = s.liq or o.liq; s.pt = {**o.pt, **s.pt}; return s
     def copy(s): m = M(); m.c = [{k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in c.items()} for c in s.c]; return m
     def lin(s, A, t=(0, 0, 0)):
         A = np.asarray(A, float); flip = np.linalg.det(A) < 0; iA = np.linalg.inv(A).T
@@ -104,8 +107,17 @@ def lathe(prof, seg, mat=C1, label=None, mats=None, lay=None, tile=None, uvk=Non
         for y in label:
             k = [i for i in range(len(prof) - 1) if (prof[i][1] - y) * (prof[i + 1][1] - y) < -1e-9 and prof[i + 1][1] > prof[i][1]]
             if k: i = k[0]; a, b = prof[i], prof[i + 1]; t = (y - a[1]) / (b[1] - a[1]); prof = np.insert(prof, i + 1, a + (b - a) * t, 0)
-    u = np.arange(seg + 1) / seg; a = (u - .25) * tau; G = np.stack([np.outer(prof[:, 0], np.sin(a)), np.repeat(prof[:, 1:2], seg + 1, 1), np.outer(prof[:, 0], np.cos(a))], 2); mid = (prof[1:] + prof[:-1]) / 2; up = np.diff(prof[:, 1]); mt = np.full(len(mid), mat)
+    mid = (prof[1:] + prof[:-1]) / 2; mt = np.full(len(mid), mat)
     if mats: mt = np.array([mats(r, y, i) for i, (r, y) in enumerate(mid)])
+    if NOW.L and len(prof) > 5 and not any(isinstance(q, np.ndarray) for q in kw.values()):  # far away: fewer rings, never fewer sides
+        cut = [0] + [i for i in range(1, len(mid)) if mt[i] != mt[i - 1] or (label and min(abs(prof[i][1] - y) for y in label) < 1e-6)] + [len(mid)]; tol = min(np.ptp(prof, axis=0).max() * (.009 if NOW.L == 1 else .03) * NOW.TOL, prof[:, 0].max() * (.03 if NOW.L == 1 else .1)); keep = set(cut)
+        def rdp(i, j):
+            if j - i < 2: return
+            p, q = prof[i], prof[j]; e = q - p; n = np.linalg.norm(e); w = prof[i + 1:j] - p; t = np.clip(w @ e / max(n * n, 1e-9), 0, 1); d = np.linalg.norm(w - t[:, None] * e, axis=1); k = int(d.argmax())
+            if d[k] > tol: k += i + 1; keep.add(k); rdp(i, k); rdp(k, j)
+        for i, j in zip(cut[:-1], cut[1:]): rdp(i, j)
+        K = sorted(keep); mt = mt[K[:-1]]; prof = prof[K]
+    u = np.arange(seg + 1) / seg; a = (u - .25) * tau; G = np.stack([np.outer(prof[:, 0], np.sin(a)), np.repeat(prof[:, 1:2], seg + 1, 1), np.outer(prof[:, 0], np.cos(a))], 2); mid = (prof[1:] + prof[:-1]) / 2; up = np.diff(prof[:, 1])
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(prof, axis=0), axis=1))]; m = M(); U = np.repeat(u[None], len(prof), 0)
     if label:
         y0, y1 = label; on = (mid[:, 1] > y0) & (mid[:, 1] < y1) & (up > 1e-6); on &= mid[:, 0] > prof[:, 0].max() * .4; mt[on] = LABEL; v = np.clip((prof[:, 1] - y0) / (y1 - y0), 0, 1)
@@ -253,11 +265,41 @@ def simp(P, T, tris):
     if len(T) <= tris: return P, T
     s = np.ptp(P, axis=0).max(); T = simp_idx((P - P.min(0)) / s, T, tris, np.zeros((len(P), 1)), [0.], 0); k, j = np.unique(T, return_inverse=True); return P[k], j.reshape(-1, 3)
 
+# ---------- what is in a clear vessel ----------
+INSIDE = dict(bottle=(LIQ, 0), bottlewide=(LIQ, 0), bottlebig=(LIQ, 0), bottletall=(LIQ, 0), bottleround=(LIQ, 0), bottlepump=(LIQ, 0), spraybottle=(LIQ, None), jugclear=(LIQ, -.06), jarclear=(LIQ, 0), pitcher=(LIQ, -.1), bottlesmall=(C1, 0), jar=(None, 0), jarwide=(C1, 0))
+q3 = lambda L, a, b, c: (a, b, c)[L]
+def inside(m, w, L, mat, x0, y0, y1, k=.955):
+    """a solid body inside the wall (part 8 = part 0, never simplified): the wall is measured by rays from the axis, rings all the way up so that liquid can be clamped to its level"""
+    T = np.concatenate([c['P'][c['T'][c['part'] == 0]] for c in m.c]); n = q3(L, 24, 14, 8); a = np.arange(n) / n * tau; D = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); R = []
+    if x0 is None: q = T[np.abs(T[..., 1].mean(1) - y1 * .5) < y1 * .4].reshape(-1, 3); x0 = (q[:, 0].min() + q[:, 0].max()) / 2 / w
+    O0 = V(x0 * w, 0, 0); E1, E2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; last = np.full(n, .5)
+    t = q3(L, np.r_[0, .035, .09, np.linspace(.2, 1, 9)], np.array([0, .06, .3, .55, .78, 1.]), np.array([0, 1.])); ys = y0 + (y1 - y0) * t; ys[0] = max(y0, .12)
+    for y in ys:
+        s = O0 + V(0, y + 1e-4, 0) - T[:, 0]; Qv = np.cross(s, E1); r = np.full(n, np.inf)
+        for i in range(n):
+            h = np.cross(D[i], E2); de = (E1 * h).sum(1); ok = np.abs(de) > 1e-9; f = 1 / np.where(ok, de, 1); u = f * (s * h).sum(1); v = f * (Qv @ D[i]); d = f * (E2 * Qv).sum(1); hit = d[ok & (u > -1e-4) & (v > -1e-4) & (u + v < 1.0001) & (d > .05)]
+            if len(hit): r[i] = hit.min()
+        r = np.where(np.isfinite(r), r, last); r = np.minimum(r, np.median([np.roll(r, q) for q in range(-2, 3)], 0) * 1.03); r = np.minimum(r, last) if x0 == -.06 and y > ys[-1] * .6 else r; last = r; R.append(np.maximum(r * k - .04, .1))
+    R[0] = R[0] * .9; P = np.array([O0 + D * r[:, None] + V(0, y, 0) for r, y in zip(R, ys)]); g = np.concatenate([P, P[:, :1]], 1); c0 = np.repeat((O0 + V(0, ys[0], 0))[None, None], n + 1, 1); c1 = np.repeat((O0 + V(0, ys[-1], 0))[None, None], n + 1, 1)
+    return grid(M(), np.concatenate([c0, g, c1]), None, mat, part=8, crease=70)
+def weld(P, T, N, A, lim):
+    """corners that differ only a little in their normal become one vertex (a quarter less to store)"""
+    k = np.concatenate([np.round(P * 16000), A], 1).astype(np.int64); _, g = np.unique(k, axis=0, return_inverse=True); g = g.reshape(-1); o = np.argsort(g, kind='stable'); m = np.empty(len(P), int); NN = []; keep = []; i = 0
+    while i < len(o):
+        j = i
+        while j < len(o) and g[o[j]] == g[o[i]]: j += 1
+        cl = []
+        for v in o[i:j]:
+            for c in cl:
+                if N[v] @ c[0] > lim: c[1] += N[v]; m[v] = c[2]; break
+            else: cl.append([N[v], N[v].copy(), len(keep)]); m[v] = len(keep); keep.append(v)
+        NN += [c[1] / np.linalg.norm(c[1]) for c in cl]; i = j
+    return m[T], np.array(NN).reshape(-1, 3), np.array(keep, int)
 # ---------- finishing ----------
 VT = np.dtype([('p', '<i2', 3), ('s', '<i2'), ('n', 'i1', 3), ('mat', 'u1'), ('uv', '<u2', 2), ('ao', 'u1'), ('part', 'u1'), ('lay', 'u1'), ('rep', 'u1')])
 def bake(m, dims, lim=None, rays=40):
     """-> vertices (structured, 20 bytes), indices, facts. dims (w, h, d) cm: the box is fitted to it exactly"""
-    lo, hi = m.box(); ce = (lo + hi) / 2; ex = np.maximum(hi - lo, 1e-6); fit = np.array(dims) / ex; Pa, Na, UV, MT, PT, AO, LA, RE = [], [], [], [], [], [], [], []; blk = []
+    lo, hi = m.box(); ce = (lo + hi) / 2; ex = np.maximum(hi - lo, 1e-6); fit = np.array(dims) / ex; Pa, Na, UV, MT, PT, AO, LA, RE, FI = [], [], [], [], [], [], [], [], []; blk = []
     for c in m.c:
         P = (c['P'] - V(ce[0], lo[1], ce[2])) * fit; T = c['T']; A_ = P[T]; ok_ = np.linalg.norm(np.cross(A_[:, 1] - A_[:, 0], A_[:, 2] - A_[:, 0]), axis=1) > 1e-6
         if not ok_.any(): continue
@@ -281,9 +323,9 @@ def bake(m, dims, lim=None, rays=40):
             else: uv3 = uv[T] if uv is not None else np.zeros((nt, 3, 2)); L[:] = LY[lay]; uv3 = uv3 - np.minimum(0, np.floor(uv3.reshape(-1, 2).min(0) + 1e-6))
             R = min(max(1, int(np.ceil(uv3.max() - 1e-6))), 255); rep[:] = R; uv3 = uv3 / R; L[mat == LABEL] = 255
         else: uv3 = uv[T] if uv is not None else np.zeros((nt, 3, 2))
-        Pa.append(q); Na.append(N); UV.append(uv3.reshape(-1, 2)); MT.append(np.repeat(mat, 3)); PT.append(np.repeat(part, 3)); AO.append(c['ao'][T].reshape(-1)); LA.append(np.repeat(L, 3)); RE.append(np.repeat(rep, 3))
-    P, N, UV, MT, PT, AO, LA, RE = map(np.concatenate, (Pa, Na, UV, MT, PT, AO, LA, RE)); D = np.array(dims, float)
-    key = np.concatenate([np.round(P / D * 16000), np.round(N * 60), np.round(UV * 8000), MT[:, None], PT[:, None], LA[:, None], RE[:, None], np.round(AO * 20)[:, None]], 1).astype(np.int32); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); T = inv.reshape(-1, 3); T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; P, N, UV, MT, PT, AO, LA, RE = [a[first] for a in (P, N, UV, MT, PT, AO, LA, RE)]
+        Pa.append(q); Na.append(N); UV.append(uv3.reshape(-1, 2)); MT.append(np.repeat(mat, 3)); PT.append(np.repeat(part, 3)); AO.append(c['ao'][T].reshape(-1)); LA.append(np.repeat(L, 3)); RE.append(np.repeat(rep, 3)); fi = c.get('fin') or 0; FI.append(np.repeat(np.where(mat == LABEL, fi or NOW.FIN, fi), 3))
+    P, N, UV, MT, PT, AO, LA, RE, FI = map(np.concatenate, (Pa, Na, UV, MT, PT, AO, LA, RE, FI)); D = np.array(dims, float)
+    key = np.concatenate([np.round(P / D * 16000), np.round(N * 60), np.round(UV * 8000), MT[:, None], PT[:, None], LA[:, None], RE[:, None], FI[:, None], np.round(AO * 20)[:, None]], 1).astype(np.int32); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); T = inv.reshape(-1, 3); T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; P, N, UV, MT, PT, AO, LA, RE, FI = [a[first] for a in (P, N, UV, MT, PT, AO, LA, RE, FI)]
     def thin(T, lim):
         """fewer triangles of T, about lim"""
         if len(T) <= lim: return T
@@ -298,11 +340,14 @@ def bake(m, dims, lim=None, rays=40):
             for opt in (0, 32) if lim < 500 else (0,):
                 R = simp_idx(P / s, Tk, lim, at, wt, opt); q = abs(math.log(max(len(R), 1) / lim)) + (1 if len(R) < 4 else 0) + th
                 if best is None or q < best[0] - .02: best = (q, R)
-            if len(best[1]) <= lim * 1.25: break
+            if len(best[1]) <= lim * (1.25 if (PT[T[0, 0]] != 2) else 1.7): break
         return best[1]
     if lim:
-        q2 = PT[T[:, 0]] == 2; T3 = np.vstack([thin(T[~q2], lim), thin(T[q2], int(lim * .5))]) if lim > 120 else thin(T[~q2], lim)
-        k, j = np.unique(T3, return_inverse=True); T = j.reshape(-1, 3); P, N, UV, MT, PT, AO, LA, RE = [a[k] for a in (P, N, UV, MT, PT, AO, LA, RE)]
+        if NOW.VAR: T = T[PT[T[:, 0]] != 2]
+        q8 = PT[T[:, 0]] == 8; TK = T[q8]; T = T[~q8]; q2 = PT[T[:, 0]] == 2; T3 = np.vstack([TK, thin(T[~q2], lim), thin(T[q2], int(lim * .5) if lim < 600 else 1000 if NOW.BIG else 640)]) if lim > 120 else np.vstack([TK, thin(T[~q2], lim)])
+        k, j = np.unique(T3, return_inverse=True); T = j.reshape(-1, 3); P, N, UV, MT, PT, AO, LA, RE, FI = [a[k] for a in (P, N, UV, MT, PT, AO, LA, RE, FI)]
+    PT = np.where(PT == 8, 0, PT)
+    T, N, vk = weld(P / D, T, N, np.concatenate([np.round(UV * 4000), MT[:, None], PT[:, None], LA[:, None], RE[:, None], FI[:, None], np.round(AO * 10)[:, None]], 1), cos(math.radians((25, 38, 45)[NOW.L]))); P, UV, MT, PT, AO, LA, RE, FI = [a[vk] for a in (P, UV, MT, PT, AO, LA, RE, FI)]
     ao = np.ones(len(P), np.float32); BT = np.concatenate([b[0] for b in blk]) if blk else np.zeros((0, 9)); tp = np.concatenate([b[1] for b in blk]) if blk else np.zeros(0); far = float(np.clip(D.max() * .5, 3, 40)); eps = float(D.max() * .002 + .01)
     for vs, bl in ((PT != 2, tp != 2), (PT == 2, tp != 1)):
         if vs.any() and bl.any(): Q = np.ascontiguousarray(P[vs], np.float32); NN = np.ascontiguousarray(N[vs], np.float32); B = np.ascontiguousarray(BT[bl], np.float32); o = np.zeros(len(Q), np.float32); _k.ao(fp(Q), fp(NN), len(Q), fp(B), len(B), C.c_float(far), rays, C.c_float(eps), fp(o)); ao[vs] = o
@@ -311,9 +356,9 @@ def bake(m, dims, lim=None, rays=40):
         if len(Tq): I = np.ascontiguousarray(Tq.reshape(-1), np.uint32); o_ = np.zeros_like(I); _mo.meshopt_optimizeVertexCache(fp(o_), fp(I), C.c_size_t(len(I)), C.c_size_t(len(P))); O.append(o_)
     O = np.concatenate(O); nc = int((~q2).sum()) * 3; rm = np.zeros(len(P), np.uint32); nu = _mo.meshopt_optimizeVertexFetchRemap(fp(rm), fp(O), C.c_size_t(len(O)), C.c_size_t(len(P))); O = rm[O]
     X = np.zeros(nu, dtype=VT); ok = rm != 0xffffffff; r = rm[ok]; q = P / D; q[:, 1] = np.clip(q[:, 1], 0, 1)
-    X['p'][r] = np.round(np.clip(q[ok], -1, 1) * 32767); X['n'][r] = np.round(np.clip(N[ok], -1, 1) * 127); X['mat'][r] = MT[ok]; X['uv'][r] = np.round(np.clip(UV[ok], 0, 1) * 65535); X['ao'][r] = np.round(np.clip(ao[ok], 0, 1) * 255); X['part'][r] = PT[ok]; X['lay'][r] = LA[ok]; X['rep'][r] = RE[ok]
+    X['p'][r] = np.round(np.clip(q[ok], -1, 1) * 32767); X['n'][r] = np.round(np.clip(N[ok], -1, 1) * 127); X['mat'][r] = MT[ok]; X['uv'][r] = np.round(np.clip(UV[ok], 0, 1) * 65535); X['ao'][r] = np.round(np.clip(ao[ok], 0, 1) * 255); X['part'][r] = PT[ok]; X['lay'][r] = LA[ok]; X['rep'][r] = RE[ok]; X['s'][r] = FI[ok]
     assert nu < 65535; tr = lambda p: None if p is None else [round(float(v), 4) for v in ((V(*p) - V(ce[0], lo[1], ce[2])) * fit / D)]
-    return X, O.astype('<u2'), dict(nc=nc, flame=tr(m.flame), lens=tr(m.lens), liq=None if m.liq is None else [round(float((y - lo[1]) / ex[1]), 4) for y in m.liq], off=[round(float(v), 2) for v in fit])
+    return X, O.astype('<u2'), dict(nc=nc, flame=tr(m.flame), lens=tr(m.lens), pt={k: tr(v) for k, v in m.pt.items()}, liq=None if m.liq is None else [round(float((y - lo[1]) / ex[1]), 4) for y in m.liq], off=[round(float(v), 2) for v in fit])
 def simp_idx(P, T, tris, attr, w, opt):
     if len(T) <= tris: return np.asarray(T)
     P4 = np.ascontiguousarray(P, np.float32); I = np.ascontiguousarray(T.reshape(-1), np.uint32); D = np.zeros_like(I); A = np.ascontiguousarray(attr, np.float32); W = np.asarray(w, np.float32); e = C.c_float()

@@ -30,5 +30,5 @@ for id, e in J['ids'].items():
         print('%-14s %-9s loop %5.1f %6.1f %6.1f   the two sides differ by %.0f dB, jump %.4f of %.4f' % (id, e['f'], n, lv(x[i:j]), lv(x[i:j]) + g, r, k, d))
         if r > -6 and q > -50: bad.append(f'{id}: the joint does not match ({r:.0f} dB)')
         if k > d * 1.5: bad.append(f'{id}: click at the joint')
-kb = sum(f.stat().st_size for f in D.glob('*.mp3')) / 1024; mem = sum(tape(f).size * 4 * (24 / 32 if f.startswith('music') else 1) for f in J['files']) / 1e6; small = sum(tape(f).size * 4 for f in ('stuff', 'feet', 'tools', 'packs', 'heat', 'store', 'alive', 'thunder', 'hall', 'small')) / 1e6
-print(f'{len(J["ids"])} ids, {len(J["files"])} files, {kb:.0f} KB (limit 9000), unpacked {mem:.0f} MB if all at once, {small:.0f} MB always there'); kb < 9000 or bad.append('too big'); print('\n'.join(bad) or 'nothing wrong'); sys.exit(1 if bad else 0)
+kb = sum(f.stat().st_size for f in D.glob('*.mp3')) / 1024; mem = sum(tape(f).size * 4 * (24 / 32 if f.startswith('music') else 1) for f in J['files']) / 1e6; small = sum(tape(f).size * 4 for f in ('stuff', 'feet', 'tools', 'packs', 'heat', 'store', 'alive', 'broken', 'thunder', 'hall', 'small')) / 1e6
+print(f'{len(J["ids"])} ids, {len(J["files"])} files, {kb:.0f} KB (limit 10100), unpacked {mem:.0f} MB if all at once, {small:.0f} MB always there'); kb < 10100 or bad.append('too big'); print('\n'.join(bad) or 'nothing wrong'); sys.exit(1 if bad else 0)

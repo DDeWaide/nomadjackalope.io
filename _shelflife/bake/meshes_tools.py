@@ -37,7 +37,7 @@ def cordcoil(w, h, d, L, pid=None):
     m += bent(18, min(7, h * .9), w / 2, 8, y=h / 2, off=.05); return m
 @shape('speaker')
 def speaker(w, h, d, L, pid=None):
-    r = d / 2; s = q3(L, 28, 12, 8); yc = r + h - d; m = lathe(fil([(0, -w / 2), (r * .8, -w / 2, .3), (r * .98, -w / 2 + .9, .5), (r, -w / 2 + 1.6), (r, w / 2 - 1.6), (r * .98, w / 2 - .9, .5), (r * .8, w / 2, .3), (0, w / 2)], 2 if L == 0 else 1), s, CLOTH, mats=lambda a, y, i: RUB if abs(y) > w / 2 - 1.6 else CLOTH, crease=45, tile=5.).rz(90).mv(0, yc, 0)
+    r = d / 2; s = q3(L, 28, 18, 10); yc = r + h - d; m = lathe(fil([(0, -w / 2), (r * .8, -w / 2, .3), (r * .98, -w / 2 + .9, .5), (r, -w / 2 + 1.6), (r, w / 2 - 1.6), (r * .98, w / 2 - .9, .5), (r * .8, w / 2, .3), (0, w / 2)], 2 if L == 0 else 1), s, CLOTH, mats=lambda a, y, i: RUB if abs(y) > w / 2 - 1.6 else CLOTH, crease=45, tile=5.).rz(90).mv(0, yc, 0)
     if L == 2: return m
     for x in (1, -1): m += lathe([(0, 0), (r * .66, 0), (r * .62, .1), (0, .14)], 18, C3).rz(-90 * x).mv(x * w / 2, yc, 0)
     m += solidbox(w * .6, h - d + .8, d * .5, .3, (1, 1, 1), 1, RUB)
@@ -46,7 +46,7 @@ def speaker(w, h, d, L, pid=None):
 @shape('alarm')
 def alarm(w, h, d, L, pid=None):
     """stands with its face up"""
-    r = w / 2; s = q3(L, 40, 14, 8); m = lathe(fil([(0, 0), (r, 0), (r, h * .25, .15), (r * .97, h * .3), (r * .94, h * .55, .4), (r * .8, h * .86, .8), (r * .5, h, 1), (0, h)], 2 if L == 0 else 1), s, C1, crease=45)
+    r = w / 2; s = q3(L, 40, 22, 12); m = lathe(fil([(0, 0), (r, 0), (r, h * .25, .15), (r * .97, h * .3), (r * .94, h * .55, .4), (r * .8, h * .86, .8), (r * .5, h, 1), (0, h)], 2 if L == 0 else 1), s, C1, crease=45)
     if L < 2:
         n = q3(L, 24, 8, 0)
         for i in range(n): m += solidbox(.35, .5, 1.1, 0, (1, 1, 1), 0, RUB, ao=.6).mv(0, h * .42, r * .955 - .5).ry(i * 360 / n)
@@ -163,7 +163,7 @@ def cables(w, h, d, L, pid=None):
     return m
 @shape('caulk', 'wrap')
 def caulk(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 28, 12, 7); yb = h * .74; lab = (h * .06, h * .68)
+    r = w / 2; s = q3(L, 28, 18, 10); yb = h * .74; lab = (h * .06, h * .68)
     if L == 2: return lathe([(0, 0), (r, 0), (r, yb), (.9, yb + .3), (.4, h), (0, h)], s, WHITE, label=lab)
     m = lathe(fil([(0, 1.2), (r * .9, 1.2), (r * .9, 0), (r, 0, .05), (r, h * .06), (r, h * .68), (r, yb, .1), (r * .8, yb + .1), (1.3, yb + .25, .2), (1.25, yb + 1.2, .1), (.85, yb + 1.3, .1), (.35, h - .2), (0, h)], 1), s, WHITE, label=lab, crease=40)
     if L == 0:
@@ -178,7 +178,7 @@ def plywood(w, h, d, L, pid=None):
     for i in range(n): m += solidbox(w - .06 * (i % 2), t, d - .06 * (i % 2), 0, (1, 1, 1), 0, WOOD, y=i * t, skip=() if i in (0, n - 1) else ('top', 'bottom'), ao=.62 if i % 2 else 1, grain=2 if i % 2 == 0 else 0)
     return m
 @shape('pipe')
-def pipe(w, h, d, L, pid=None): r = w / 2; s = q3(L, 28, 12, 7); return merge(lathe([(r * .86, -d / 2), (r, -d / 2), (r, d / 2), (r * .86, d / 2)], s, C1, crease=40), lathe([(r * .86, d / 2), (r * .86, -d / 2)], s, C1)).rx(90).mv(0, r, 0)
+def pipe(w, h, d, L, pid=None): r = w / 2; s = q3(L, 28, 18, 10); return merge(lathe([(r * .86, -d / 2), (r, -d / 2), (r, d / 2), (r * .86, d / 2)], s, C1, crease=40), lathe([(r * .86, d / 2), (r * .86, -d / 2)], s, C1)).rx(90).mv(0, r, 0)
 @shape('noodle')
 def noodle(w, h, d, L, pid=None):
     r = w / 2; n = q3(L, 10, 4, 2); z = np.linspace(-d / 2, d / 2, n + 1); S = [(r * .3, -d / 2 + 1), (r * .3, -d / 2), (r * .92, -d / 2), (r, -d / 2 + .3)] + [(r, q) for q in z[1:-1]] + [(r, d / 2 - .3), (r * .92, d / 2), (r * .3, d / 2), (r * .3, d / 2 - 1)]; return lathe(S, q3(L, 24, 10, 6), C1, crease=50, lay='grain', tile=8.).rx(90).mv(0, r, 0)
@@ -211,7 +211,7 @@ def gloves(w, h, d, L, pid=None):
     m += solidbox(w * .72, h * .16, .5, .05, (1, 1, 1), 0, CARD, y=h * .84).mv(0, 0, .1); m += tag(9 * .95, h * .155, True).mv(0, h * .92, .42); return m
 @shape('beanie')
 def beanie(w, h, d, L, pid=None):
-    s = q3(L, 36, 14, 8); rx, rz = w / 2, d / 2; fold = lathe(fil([(.93, 0, .0), (1., .12, .1), (1., h * .34, .5), (.95, h * .37, .2), (.94, h * .3)], q3(L, 3, 1, 0)), s, CLOTH, lay='fleece', crease=70); m = lathe(spline([(.93, h * .3, 0), (.94, h * .5, 0), (.84, h * .74, 0), (.52, h * .93, 0), (0, h, 0)], q3(L, 9, 4, 2))[:, :2], s, CLOTH, lay='fleece', crease=80); m += fold
+    s = q3(L, 36, 22, 12); rx, rz = w / 2, d / 2; fold = lathe(fil([(.93, 0, .0), (1., .12, .1), (1., h * .34, .5), (.95, h * .37, .2), (.94, h * .3)], q3(L, 3, 1, 0)), s, CLOTH, lay='fleece', crease=70); m = lathe(spline([(.93, h * .3, 0), (.94, h * .5, 0), (.84, h * .74, 0), (.52, h * .93, 0), (0, h, 0)], q3(L, 9, 4, 2))[:, :2], s, CLOTH, lay='fleece', crease=80); m += fold
     def f(P): a = np.arctan2(P[:, 0], P[:, 2]); k = 1 + (.018 * np.cos(a * 18) if L == 0 else 0) + .03 * np.sin(a * 2 + P[:, 1] / 4); return np.stack([P[:, 0] * rx * k, P[:, 1] + .3 * np.sin(a * 3) * (P[:, 1] / h), P[:, 2] * rz * k], 1)
     for c in m.c: c['uv'][:, 0] *= rx
     m.warp(f)
@@ -252,7 +252,7 @@ def backpack(w, h, d, L, pid=None):
     m += label('backpack', k=.6).mv(0, h * .3, d * .405); return m
 @shape('petbed')
 def petbed(w, h, d, L, pid=None):
-    n = q3(L, 44, 18, 8); P = lambda k: sq(w * k, d * k, n, 3.); u = P(1)[1]; R = h * .5; m = M(); a = np.linspace(0, tau, q3(L, 13, 7, 5) + 1)
+    n = q3(L, 44, 22, 12); P = lambda k: sq(w * k, d * k, n, 3.); u = P(1)[1]; R = h * .5; m = M(); a = np.linspace(0, tau, q3(L, 13, 7, 5) + 1)
     base = P(1)[0]; rad = np.linalg.norm(base, axis=1); nrm = base / rad[:, None]; wd = min(w, d) * .13; G = []
     for q in a: low = 1 - .3 * sstep(d * .25, d * .5, base[:, 1]) * (np.abs(base[:, 0]) < w * .25); c = rad - wd * (1.0 - np.cos(q)); y = R * low * (1 + np.sin(q)); w_ = .5 * vnoise(np.stack([base[:, 0] / 5, np.full(n + 1, q * 1.5), base[:, 1] / 5], 1), 4) * (L < 2); G.append(np.stack([nrm[:, 0] * (c + w_), np.maximum(y + w_ * .6, 0), nrm[:, 1] * (c + w_)], 1))
     G = np.array(G); per = u * (w + d) * 1.6; m += grid(M(), G, np.stack([np.repeat(per[None], len(a), 0), np.repeat((a * wd)[:, None], n + 1, 1)], 2), CLOTH, lay='fleece', crease=80)
@@ -261,7 +261,7 @@ def petbed(w, h, d, L, pid=None):
 @shape('sleepingbag')
 def sleepingbag(w, h, d, L, pid=None, tagit=True):
     """in its stuff sack, lying along z"""
-    r = w / 2; n = q3(L, 30, 12, 8); z = np.linspace(-1, 1, q3(L, 17, 7, 4)); G = []; a = np.arange(n + 1) / n * tau
+    r = w / 2; n = q3(L, 30, 22, 12); z = np.linspace(-1, 1, q3(L, 17, 7, 4)); G = []; a = np.arange(n + 1) / n * tau
     for i, t in enumerate(z): k = 1 - abs(t) ** 7 * .45; wr = .02 * np.sin(a * 9 + 3 * t) * abs(t) ** 2 + .015 * np.sin(a * 5 + i) + .02 * vnoise(np.stack([np.cos(a) * 3, np.sin(a) * 3, 0 * a + t * 3], 1), 3); k = k * (1 + wr * (L < 2)) * (1 - .05 * (abs(abs(t) - .5) < .08)); G.append(np.stack([np.cos(a) * r * k, r + np.sin(a) * r * k, np.full(n + 1, t * d * .47)], 1))
     G = np.array(G); U = np.stack([np.repeat((a * r)[None], len(z), 0), np.repeat((z * d / 2)[:, None], n + 1, 1)], 2); m = grid(M(), G, U, CLOTH, lay='cloth', crease=80)
     for i, s in ((0, -1), (-1, 1)):

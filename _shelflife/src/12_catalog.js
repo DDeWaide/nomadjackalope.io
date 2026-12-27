@@ -8,6 +8,9 @@ Tags say what a thing can do, never what it is for in one recipe: the rules in 4
   warm  0..1 how much it keeps the cold off      soft  0..1 as a bed       n  pieces in a package       seed  which plant */
 const CAT = SL.CAT = {}, CATL = SL.CATL = [];
 const P = (id, name, brand, dept, shape, dim, kg, tags, props = {}, art = ['#ffffff', '#222222', '#888888']) => { const o = { id, name, brand, dept, shape, w: dim[0] / 100, h: dim[1] / 100, d: dim[2] / 100, kg, tags: tags ? tags.split(' ') : [], art, i: CATL.length }; for (const k in props) o[k] = props[k]; CAT[id] = o; CATL.push(o); };
+/* a second kind of something: another flavour, another brand. It inherits everything from its base and only changes what is given */
+const V = (base, key, name, art, props = {}) => { const b = CAT[base], id = base + '_' + key; if (!b || CAT[id]) return; const o = Object.assign({}, b, { id, base, name, art: art || b.art, tags: b.tags.slice(), i: CATL.length }); if (b.eat) o.eat = Object.assign({}, b.eat); for (const k in props) o[k] = k === 'eat' ? Object.assign({}, b.eat, props.eat) : props[k]; CAT[id] = o; CATL.push(o); };
+SL.base = id => CAT[id] && CAT[id].base || id;
 /* ===== produce: loose on slanted tables ===== */
 P('apple', 'Apple', '', 'produce', 'apple', [7.5, 7, 7.5], .18, 'food produce organic', { eat: { kcal: 95, ml: 150, vit: .1 }, life: 24, seed: 'apple' });
 P('banana', 'Bananas', '', 'produce', 'banana', [18, 9, 14], .7, 'food produce organic', { eat: { kcal: 420, ml: 500, vit: .3 }, serve: 4, life: 6 });
@@ -319,3 +322,13 @@ P('slop', 'Rotten Mush', '', 'made', 'heap', [14, 4, 14], .3, 'organic rotten', 
 P('tprollone', 'Paper Roll', 'Plainly', 'made', 'rollone', [11, 11, 11], .12, 'paper absorb tinder filtercloth', { n: 40, heat: 2 }, ['#f4f4f2', '#ffffff', '#c8a878']);
 P('tealightone', 'Tealight', 'Hearthside', 'made', 'tealight', [3.8, 1.8, 3.8], .014, 'light flame wax', { burn: 4, lum: 10 }, ['#f2ece0', '#ffffff', '#c8ccd0']);
 P('bagone', 'Trash Bag', 'Tuffwell', 'made', 'heap', [22, 5, 22], .05, 'plastic sheet waterproof bag', { hold: 30 }, ['#1f1f22', '#ffffff', '#1f1f22']);
+/* ===== the small stove, and what is left when something breaks ===== */
+P('burner', 'Single Burner Stove', 'North Fork', 'camping', 'burner', [15, 11, 15], .35, 'stove metal cooktop', { kw: 2.5 }, ['#24583a', '#ffffff', '#c8ccd0']);
+P('shard', 'Glass Shard', '', 'made', 'shard', [9, .6, 5], .03, 'cut sharp glass', {}, ['#cfe4e0', '#ffffff', '#9fb8b4']);
+P('neck', 'Broken Bottle', '', 'made', 'neck', [6, 12, 6], .12, 'cut sharp glass weapon', {}, ['#cfe4e0', '#ffffff', '#9fb8b4']);
+/* what breaks, how, and from what speed on a concrete floor (m/s; out of the hand about 4.8, off a low shelf about 2.5). Variants made after this line inherit it */
+for (const [brk, list] of Object.entries({
+  glass: 'jam 2.2 hotsauce 2.3 candle 2.4 masonjar 2.2 jars 2 mirror 1.8 aquarium 1.8 bulb 1.5', ceramic: 'mug 2 planter 2.8 lamp 2.2',
+  jug: 'milk 6 watergal 6 bleach 6.5 detergent 7 vinegar 6 motoroil 7 antifreeze 6.5 oil 6 water 7.5 sportsdrink 7.5 dishsoap 8 shampoo 8 alcohol 7.5 sanitizer 7 spraycleaner 7 ojuice 5.5 oatmilk 5.5 broth 5.5 yogurt 5.2 icecream 6.5 colacan 7 lighterfluid 7.5 honey 8 pitcher 5.4',
+  soft: 'eggs 1.2 tomato 4.4 strawberry 5 grapes 5 watermelon 4.6 pumpkin 5.8 avocado 5.4 orange 7 lemon 8 pepper 7 cucumber 6.5 banana 7 apple 8 flour 5.6 sugar 6',
+})) { const w = list.split(' '); for (let i = 0; i < w.length; i += 2) { if (!CAT[w[i]]) continue; CAT[w[i]].brk = brk; CAT[w[i]].brkAt = +w[i + 1]; } }

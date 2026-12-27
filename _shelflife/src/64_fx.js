@@ -13,6 +13,7 @@ void main(){ float k = vB.x, life = vB.y, seed = vB.z, al = vB.w; vec2 u = vU; v
   else if (k < 5.5) { float r = length(u - .5) * 2.; a = smoothstep(1., .6, r) * al * .7; c = (slAmb(vP, vec3(0., 1., 0.)) * .5) * a; }
   else if (k < 6.5) { float r = length(u - .5) * 2.; a = smoothstep(1., 0., r) * al * .35; c = slAmb(vP, vec3(0., 1., 0.)) * .4 * a + slBeam(vP) * slSunCol * .3 * a; }
   else { a = smoothstep(.5, .1, abs(u.x - .5)) * al * .3; c = slAmb(vP, vec3(0., 1., 0.)) * .8 * a + slBeam(vP) * slSunCol * .4 * a; }
+  if (k > 7.5) { float r = length(u - .5) * 2.; a = smoothstep(1., .8, r); c = (slAmb(vP, vec3(0., 1., 0.)) * .8 + slBeam(vP) * slSunCol * .3) * vec3(.16, .10, .06) * a; }
   if (a < .003 && dot(c, vec3(1.)) < 1e-4) discard; vec4 o = slOut(c / max(a, .04), 1.); frag = vec4(o.rgb * max(a, .04 * step(.0001, dot(c, vec3(1.)))), k < .5 || k > 2.5 && k < 3.5 ? a * .4 : a); }` }); m.transparent = true; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.side = THREE.DoubleSide; mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 20; SL.scene.add(mesh); };
   F.put = (k, x, y, z, s, a, seed) => { if (F.n >= MAX) return; const o = F.n++ * 8; d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = s; d[o + 4] = k; d[o + 5] = 0; d[o + 6] = seed; d[o + 7] = a; };
   F.born = (k, x, y, z, s, life, vx, vy, vz, a = 1) => { if (F.P.length > 260) return; F.P.push({ k, x, y, z, s, life, t: 0, vx, vy, vz, a, r: Math.random() * 9 }); };

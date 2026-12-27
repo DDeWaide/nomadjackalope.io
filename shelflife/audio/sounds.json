@@ -176,6 +176,26 @@
 "secs":31.52,
 "kb":309,
 "ch":2
+},
+"pour-grain":{
+"secs":9.35,
+"kb":65,
+"ch":1
+},
+"pour-soil":{
+"secs":17.1,
+"kb":117,
+"ch":1
+},
+"pour-water":{
+"secs":6.5,
+"kb":45,
+"ch":1
+},
+"broken":{
+"secs":63.49,
+"kb":497,
+"ch":1
 }
 },
 "ids":{
@@ -3202,9 +3222,333 @@
 1.9
 ]
 ]
+},
+"glass:crack":{
+"f":"broken",
+"g":0.4467,
+"near":2.5,
+"v":[
+[
+0.1,
+0.2383
+],
+[
+0.429,
+0.27
+],
+[
+0.789,
+0.435
+],
+[
+1.314,
+0.53
+]
+]
+},
+"glass:big":{
+"f":"broken",
+"g":1.2589,
+"near":5,
+"v":[
+[
+1.934,
+3.0194
+],
+[
+5.044,
+3.4828
+],
+[
+8.617,
+3.5428
+]
+]
+},
+"glass:screen":{
+"f":"broken",
+"g":0.8913,
+"near":3.5,
+"v":[
+[
+12.25,
+1.7738
+],
+[
+14.114,
+1.849
+],
+[
+16.053,
+2.0696
+]
+]
+},
+"ceramic:break":{
+"f":"broken",
+"g":0.631,
+"near":2.4,
+"v":[
+[
+18.213,
+0.6266
+],
+[
+18.93,
+0.6327
+],
+[
+19.653,
+0.3242
+],
+[
+20.068,
+0.8777
+]
+]
+},
+"jug:split":{
+"f":"broken",
+"g":0.5623,
+"near":2.4,
+"v":[
+[
+21.036,
+1.4799
+],
+[
+22.606,
+1.8164
+],
+[
+24.513,
+1.2158
+]
+]
+},
+"splat":{
+"f":"broken",
+"g":0.3981,
+"near":2,
+"v":[
+[
+25.819,
+0.7388
+],
+[
+26.648,
+0.7459
+],
+[
+27.484,
+0.68
+],
+[
+28.254,
+0.6042
+],
+[
+28.949,
+0.74
+]
+]
+},
+"tear:sack":{
+"f":"broken",
+"g":0.4467,
+"near":2,
+"v":[
+[
+29.779,
+2.0413
+],
+[
+31.911,
+2.2666
+],
+[
+34.268,
+1.85
+]
+]
+},
+"spill":{
+"f":"broken",
+"g":0.3162,
+"near":2,
+"v":[
+[
+36.208,
+1.65
+],
+[
+37.948,
+1.98
+],
+[
+40.018,
+1.58
+],
+[
+41.688,
+1.1868
+]
+]
+},
+"sweep":{
+"f":"broken",
+"g":0.2512,
+"near":1.6,
+"v":[
+[
+42.965,
+1.4472
+],
+[
+44.503,
+1.3987
+],
+[
+45.992,
+1.5633
+],
+[
+47.646,
+1.2572
+]
+]
+},
+"gas:screw":{
+"f":"broken",
+"g":0.2239,
+"near":1.6,
+"v":[
+[
+48.994,
+1.25
+],
+[
+50.334,
+1.6
+],
+[
+52.024,
+1.35
+]
+]
+},
+"clunk":{
+"f":"broken",
+"g":0.2818,
+"near":2,
+"v":[
+[
+53.464,
+0.6451
+],
+[
+54.2,
+0.4569
+],
+[
+54.747,
+0.7206
+],
+[
+55.558,
+0.4
+]
+]
+},
+"snapin":{
+"f":"broken",
+"g":0.1995,
+"near":1.6,
+"v":[
+[
+56.048,
+0.246
+],
+[
+56.385,
+0.317
+],
+[
+56.792,
+0.2528
+]
+]
+},
+"battery:door":{
+"f":"broken",
+"g":0.1585,
+"near":1.6,
+"v":[
+[
+57.135,
+0.5708
+],
+[
+57.796,
+0.677
+],
+[
+58.563,
+0.684
+]
+]
+},
+"shelf:hit":{
+"f":"broken",
+"g":0.8913,
+"near":3,
+"v":[
+[
+59.337,
+1.2391
+],
+[
+60.667,
+1.2298
+],
+[
+61.987,
+1.2083
+]
+]
+},
+"pour:grain":{
+"f":"pour-grain",
+"g":0.4467,
+"near":1.5,
+"loop":[
+0.25,
+8.85
+]
+},
+"pour:soil":{
+"f":"pour-soil",
+"g":0.3981,
+"near":1.5,
+"loop":[
+0.25,
+16.599969
+]
+},
+"pour:water":{
+"f":"pour-water",
+"g":0.3548,
+"near":1.5,
+"loop":[
+0.25,
+6.0
+]
 }
 },
 "credits":[
+"002.wav by gevaroy (http://www.freesound.org/people/gevaroy/sounds/173559/, CC0)",
+"009.wav by gevaroy (http://www.freesound.org/people/gevaroy/sounds/173607/, CC0)",
+"027.wav by gevaroy (http://www.freesound.org/people/gevaroy/sounds/173618/, CC0)",
 "060316 rain on a tin roof.mp3 by pflanigan (freesound.org/s/390270, CC0)",
 "100 CC0 SFX #2 by rubberduck (opengameart.org / kenney.nl, CC0)",
 "100 CC0 SFX by rubberduck (opengameart.org / kenney.nl, CC0)",
@@ -3216,14 +3560,20 @@
 "68 Workshop Sounds by bart (opengameart.org / kenney.nl, CC0)",
 "7 Eating Crunches by StarNinjas (https://opengameart.org/content/7-eating-crunches, CC0)",
 "75 CC0 breaking / falling / hit sfx by rubberduck (opengameart.org / kenney.nl, CC0)",
+"8 wet squish, slurp impacts by qubodup (https://opengameart.org/content/8-wet-squish-slurp-impacts, CC0)",
 "Alfred Purr.wav by taure (freesound.org/s/376392, CC0)",
 "BB_Retail Therapy Sample Pack by Ben Burnes and guests (abstractionmusic.com, CC0)",
 "Banging on a door.MP3 by SoundsForHim (freesound.org/s/412857, CC0)",
+"Big Splash.wav by Bird_man (freesound.org/s/316744, CC0)",
 "Boiling Water, Bubble, Saucepan by Kinoton (freesound.org/s/353111, CC0)",
+"Breaking Glass  by ngruber (http://www.freesound.org/people/ngruber/sounds/204777/, CC0)",
+"Breaking Glass Stereo by GN2013 (freesound.org/s/199906, CC0)",
+"Breaking Glass Window.wav by krnash (freesound.org/s/389793, CC0)",
 "Bubbles 10032015.aif by bernalchaves (freesound.org/s/317654, CC0)",
 "Campfire 2_01.aif by bobv2 (freesound.org/s/400900, CC0)",
 "Chips Bag Sounds by JumboSizedFish (https://opengameart.org/content/chips-bag-sounds, CC0)",
 "Coffee machine steam by gerardcatala (freesound.org/s/153290, CC0)",
+"Concrete and Glass breaking in dumpster by rodincoil (freesound.org/s/321143, CC0)",
 "Creaky Door Hinge Spooky by w.forster.1@gmail.com (https://opengameart.org/content/creaky-door-hinge-spooky, CC0)",
 "Crunch sounds (burnt toast) by cogitollc (https://opengameart.org/content/crunch-sounds-burnt-toast, CC0)",
 "Crunch sounds (cucumber) by cogitollc (https://opengameart.org/content/crunch-sounds-cucumber, CC0)",
@@ -3262,6 +3612,7 @@
 "Heartbeat sounds by bart (https://opengameart.org/content/heartbeat-sounds, CC0)",
 "HeavyRainOnRoof.wav by edsward (freesound.org/s/397409, CC0)",
 "House Fly, Take Of, Fly By by Kinoton (freesound.org/s/352075, CC0)",
+"Impact Sounds by Kenney (opengameart.org / kenney.nl, CC0)",
 "J7_fire extinguisher.mp3 by Iamgiorgio (freesound.org/s/371839, CC0)",
 "Knocking five times.MP3 by SoundsForHim (freesound.org/s/412856, CC0)",
 "Light Switch Turn On And Off SFX by FunnyDude (https://opengameart.org/content/light-switch-turn-on-and-off-sfx-0, CC0)",
@@ -3311,6 +3662,7 @@
 "Water Drips/drops by acmkyne (freesound.org/s/273331, CC0)",
 "Water Trickling Ambience-old1.wav by Bird_man (freesound.org/s/316778, CC0)",
 "Water on Cup_1-2.aif by lucaslara (http://www.freesound.org/people/lucaslara/sounds/154439/, CC0)",
+"Water splash, emptying a bucket 1 by wormer2 (freesound.org/s/415668, CC0)",
 "Water_Drink.wav by Q.K. (http://www.freesound.org/people/Q.K./sounds/56270/, CC0)",
 "Welding_Electric Sparks.wav by weaveofkev (freesound.org/s/396240, CC0)",
 "Window breaking.MP3 by m1a2t3z4 (http://www.freesound.org/people/m1a2t3z4/sounds/112213/, CC0)",
@@ -3327,15 +3679,19 @@
 "bb - Rubik's Cube (Feb 2021) by Ben Burnes and guests (abstractionmusic.com, CC0)",
 "bb - Smol Mechanisms (May 2021) by Ben Burnes and guests (abstractionmusic.com, CC0)",
 "bb - Toolbox Rummaging (Sept 2021) by Ben Burnes and guests (abstractionmusic.com, CC0)",
+"big smash with glass break.wav by drewkelly (freesound.org/s/171996, CC0)",
 "binaural-birds-06-05-2013.flac by dwareing (http://www.freesound.org/people/dwareing/sounds/187769/, CC0)",
 "bird chirps4.wav by keweldog (http://www.freesound.org/people/keweldog/sounds/182795/, CC0)",
 "bottle pouring splash glug water restaurant by spanrucker (freesound.org/s/272216, CC0)",
 "break pumpkin by TinyWorlds (https://opengameart.org/content/break-pumpkin, CC0)",
 "breaking glass with feet.wav by squidge316 (freesound.org/s/404923, CC0)",
 "breaking_glass1.wav by reg7783 (freesound.org/s/204185, CC0)",
+"breaking_glass_mirror_Rode_NTG3.wav by gladkiy (freesound.org/s/276938, CC0)",
+"bucket_splash.mp3 by minian89 (freesound.org/s/195955, CC0)",
 "cansound.wav by BranRainey (http://www.freesound.org/people/BranRainey/sounds/69165/, CC0)",
 "carpet_11a_sneakers_walk.wav by sturmankin (freesound.org/s/271925, CC0)",
 "cat meow short by skymary (freesound.org/s/412017, CC0)",
+"ceramicCups1.wav by kikuchiyo (freesound.org/s/214187, CC0)",
 "ceramicCups6.wav by kikuchiyo (freesound.org/s/214188, CC0)",
 "chain drop by satanicupsman (freesound.org/s/147589, CC0)",
 "cooking-gas-burner.wav by cynthia_1968 (freesound.org/s/342637, CC0)",
@@ -3359,11 +3715,13 @@
 "jm_natural-elements_wind-01-tornado-inside-a-metalic-squeaking-building by julien-matthey (freesound.org/s/557188, CC0)",
 "lighter flick by SamsterBirdies (freesound.org/s/398977, CC0)",
 "notepad_pencil writing.wav by ekfink (freesound.org/s/235503, CC0)",
+"plate.wav by Closetwalrus (freesound.org/s/370298, CC0)",
 "singleSplash.wav by Zabuhailo (freesound.org/s/143257, CC0)",
 "sneeze.wav by sagetyrtle (http://www.freesound.org/people/sagetyrtle/sounds/54505/, CC0)",
 "soda can open by fultron12 (http://www.freesound.org/people/fultron12/sounds/130245/, CC0)",
 "teapot sounds by liltechdude (https://opengameart.org/content/teapot-sounds, CC0)",
 "thunder_inside_the_house_02.wav by FoxZine (freesound.org/s/434155, CC0)",
+"water splash- shampoo bottle by morganveilleux (freesound.org/s/389997, CC0)",
 "water splash- small by morganveilleux (freesound.org/s/390005, CC0)",
 "wet_rubber_footsteps.wav by j1987 (freesound.org/s/335760, CC0)",
 "wood breaking.aiff by SoundCollectah (freesound.org/s/109359, CC0)"

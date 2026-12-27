@@ -5,15 +5,18 @@ SL.STORE.update(W, dt)     moves what opens, picks the size class of every piece
 SL.STORE.parts             { name: { name, kind, grab: Vector3 (where a hand takes it, moves along), open: 0..1 now, want: 0..1 wanted, both (swings either way: -1..1) } }
 SL.STORE.set(name, v, now) opens (1) or shuts (0) a thing.   SL.STORE.at(p, r) the nearest thing one could take hold of
    freezer0..15  swingAL AR BL BR (give way by themselves to whoever walks)  doorA doorB doorBreak doorOffice  stall1..4  tank1..4  hatch  grille  dock1 dock2  panel  baler  fridge fridgetop  microwave  locker0..5  safe  fireexit (locked)  sky0..47 stk-22 ... (roof windows, open = broken)
+SL.STORE.smash(name, { x, y, z, force })   a blow (force about kg x m/s: from 1 it cracks, from 4 or the second time it breaks). null, or { name, kind: 'glass'|'screen', state: 1|2, w, h, x, y, z, nx, nz, hx, hy, hz }. Writes SL.W.broken[name]
+SL.STORE.hitAt(x, y, z, r) name of the glass, screen or mirror standing there, or null.   SL.STORE.hitSeg(from, to, r) the same along a flight: { name, x, y, z, t }
+   tv0..12  freezer0..15  cooler0..11 (low front)  mini0..5 (drinks coolers at the tills, also parts that open)  till0..5  desk0 desk1 rxpc0 rxpc1 officepc microwave  mirrorA..D  rx0..3  officewin0 1  front0..6 side0..5 shop0..15  swingwinAL ...  sky.. stk..
 SL.STORE.chunks            [{ name, lo, hi, mesh }] boxes of the pieces, for whoever wants to cull along
 SL.STORE.solids            boxes of things that are not in LAY.solids and stop a person (front glass, carts, tables, loads in the stock room), same form
 SL.STORE.signs             where the printed signs hang */
-const STORE = SL.STORE = { group: new THREE.Group(), parts: {}, list: [], chunks: [], solids: [], signs: [], near: 4.5, mid: 13.5 };
+const STORE = SL.STORE = { group: new THREE.Group(), parts: {}, list: [], chunks: [], solids: [], signs: [], near: 4, mid: 12 };
 {
-  const K = STORE, U = { uA: { value: null }, uN: { value: null }, uPart: { value: null } }; K.U = U; K.group.name = 'store';
+  const K = STORE, U = { uA: { value: null }, uN: { value: null }, uPart: { value: null }, uHead: { value: new THREE.Vector3(0, 1.6, 0) } }; K.U = U; K.group.name = 'store';
   const VERT = /* glsl */`
 in vec4 aP; in vec4 aN; in vec4 aT; in vec2 aUv; in vec4 aC; in vec4 aM;
-out highp vec3 vP; out vec3 vN; out vec3 vT; out highp vec2 vUv; out vec4 vC; flat out vec4 vM; flat out float vL;
+out highp vec3 vP; out vec3 vN; out vec3 vT; out highp vec2 vUv; out vec4 vC; flat out vec4 vM; flat out float vL; out highp vec3 vW;
 #ifdef PARTS
 uniform highp vec4 uPart[PARTS * 2];
 vec3 turn(vec3 p, vec3 k, float a){ float c = cos(a), s = sin(a); return p * c + cross(k, p) * s + k * dot(k, p) * (1. - c); }
@@ -23,23 +26,26 @@ void main(){
 #ifdef PARTS
   int i = int(aT.w + .5) * 2 - 2; highp vec4 P = uPart[i], Q = uPart[i + 1]; if (Q.w > -.5) { p += Q.xyz * Q.w; p.y = min(p.y, P.x); } else { p = turn(p - P.xyz, Q.xyz, P.w) + P.xyz; n = turn(n, Q.xyz, P.w); t = turn(t, Q.xyz, P.w); }
 #endif
-  vP = p; vN = n; vT = t; vUv = vec2(aUv.x, -aUv.y) / 4096.; vC = vec4(aC.rgb * (aC.rgb * (aC.rgb * .305306011 + .682171111) + .012522878), aC.a); vM = vec4(aM.x * .01, aM.yz / 255., aM.w); vL = aN.w; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+  vP = p; vN = n; vT = t; vUv = vec2(aUv.x, -aUv.y) / 4096.; vC = vec4(aC.rgb * (aC.rgb * (aC.rgb * .305306011 + .682171111) + .012522878), aC.a); vM = vec4(aM.x * .01, aM.y / 255., aM.z, aM.w); vL = aN.w; vW = vec3(0.); if (aM.z > .5) { int e = int(aP.w * 32767. + (aP.w < 0. ? -.5 : .5)) + 32767, d = int(aM.z + .5); vec2 q = vec2(float(e & 255) / 255., float(e >> 8) / 254.); float y0 = d < 6 ? float(d - 2) * .25 : d < 9 ? float(d - 6) * .25 : d < 11 ? .75 + float(d - 9) * .078125 : .90625, h = d < 9 ? .25 : d < 11 ? .078125 : .09375; vW = vec3(q.x, y0 + (.02 + .96 * (1. - q.y)) * h, d < 6 ? 16. : 17.); }
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
   const FRAG = /* glsl */`
-in highp vec3 vP; in vec3 vN; in vec3 vT; in highp vec2 vUv; in vec4 vC; flat in vec4 vM; flat in float vL;
+in highp vec3 vP; in vec3 vN; in vec3 vT; in highp vec2 vUv; in vec4 vC; flat in vec4 vM; flat in float vL; in highp vec3 vW;
 uniform mediump sampler2DArray uA; uniform mediump sampler2DArray uN;
 void main(){
   vec3 a = texture(uA, vec3(vUv, vL)).rgb; vec3 q = texture(uN, vec3(vUv, vL)).rgb; vec3 v = normalize(cameraPosition - vP), N = normalize(vN);
 #ifdef LEAF
-  if (dot(a, vec3(1.)) < .014) discard; vec3 alb = a * vC.rgb; frag = slOut(slShadeEx(vP, N, v, alb, .55, 0., vC.a, alb * vec3(.7, .8, .3)), 1.);
+  if (dot(a, vec3(1.)) < .02) discard; if (!gl_FrontFacing) N = -N; vec3 alb = a * vC.rgb; bool pp = vM.w > 6.; frag = slOut(slShadeEx(vP, N, v, alb, pp ? .7 : .55, 0., vC.a, alb * (pp ? vec3(.16) : vec3(.7, .8, .3))), 1.);
 #else
-  vec2 m = q.xy * 2. - 1.; float ml = length(m); bool fl = vM.w > .5 && vM.w < 2.5; /* eight bits are too coarse for a mirror: what is nearly flat is flat */ m *= fl ? .6 * smoothstep(.03, .09, ml) : smoothstep(.010, .035, ml); vec3 T = normalize(vT - N * dot(vT, N)), B = cross(N, T); vec3 n = normalize(N * sqrt(max(1. - dot(m, m), .05)) + T * m.x + B * m.y);
+  vec2 m = q.xy * 2. - 1.; float ml = length(m); bool fl = vM.w > .5 && vM.w < 2.5; /* eight bits are too coarse for a mirror: what is nearly flat is flat */ m *= fl ? .6 * smoothstep(.03, .09, ml) : smoothstep(.010, .035, ml); /* worn paint: walls by their place, shelves by the piece of the wear picture they were given */ highp vec3 wu = vW; bool wl = vM.w > 4.5 && vM.w < 5.5; if (wl) wu = vec3((abs(N.x) > .6 ? vP.z : vP.x) * .5 + .37 * floor((abs(N.x) > .6 ? vP.x : vP.z) + .5), -vP.y / 2.72, 18.); highp vec2 dx = dFdx(wu.xy), dy = dFdy(wu.xy); vec4 wr = vec4(1., 0., 0., .5); if (wu.z > 1. && vP.y < 2.72) { wr.rgb = textureGrad(uA, wu, dx, dy).rgb; vec3 z = textureGrad(uN, wu, dx, dy).rgb; vec2 zz = z.xy * 2. - 1.; m += zz * smoothstep(.01, .05, length(zz)); wr.w = z.z; if (!wl) { /* cleaner where one looks, dirtier by the feet, and no two bays alike */ float hb = fract(sin(floor((vP.z + 16.) / 1.2) * 12.99 + floor(vP.x / 1.6) * 78.23) * 43758.5), ky = mix(1., .5, smoothstep(.25, 1.35, vP.y)) * (.55 + .65 * hb); wr.r = 1. - (1. - wr.r) * ky; wr.b *= ky; wr.g *= .6 + .4 * ky; wr.w = mix(.5, wr.w, ky); } }
+  vec3 T = normalize(vT - N * dot(vT, N)), B = cross(N, T); vec3 n = normalize(N * sqrt(max(1. - dot(m, m), .05)) + T * m.x + B * m.y);
   float f = vM.w, ao = vC.a, r = q.z * vM.x, me = vM.y; vec3 alb = a * vC.rgb;
   if (f > .5 && f < 2.5) {
     vec4 g = texture(uA, vec3((vP.x + 30.) / 76., (vP.z + 31.) / 56., 15.)); ao = g.b; float w = g.r, s = g.g; vec3 k = mix(vec3(.42, .36, .29), vec3(1.), w); alb *= k * mix(.55, 1., s); r = min(r + (1. - w) * .16 + (1. - s) * .12, .5 + r * .1);
     if (f > 1.5) { highp vec2 c = floor(vP.xz / .3 + .001); float h = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.547); alb *= .955 + .07 * h; n = normalize(n + vec3(h - .5, 0., fract(h * 7.7) - .5) * .0045); r += (fract(h * 17.3) - .5) * .05; }
   } else if (f > 4.5 && f < 5.5) { float y = vP.y; alb *= mix(vec3(.70, .66, .60), vec3(1.), smoothstep(-.05, .55, y + (a.g - .7) * 1.2)); }
-  if (me > .5 || vM.x < 1.3) r = min(r, .6); else r = max(r, .64); if (vP.z < -26.94 && vP.y < 2.72 && vP.x > -14. && vP.x < 8.) r = max(r, .64);
+  if ((vL > 7.5 && vL < 10.5) || vL > 18.5) r = max(r, .66); else if (me > .5 || vM.x < 1.3) r = min(r, .6); else r = max(r, .64); if (vP.z < -26.94 && vP.y < 2.72 && vP.x > -14. && vP.x < 8.) r = max(r, .64);
+  alb *= mix(vec3(.20, .155, .11), vec3(1.), wr.r); alb = mix(alb, min(vec3(.36, .325, .27), alb * .55 + .12), wr.b * (wl ? .7 : .85)); alb = mix(alb, vec3(.085, .072, .06), wr.g * .85); r = r + (wr.w - .5) * .5 + wr.b * .2; if (wr.g > .5) me = 0.;
   /* the daylight is stored coarsely: keep the bright garden from shining round the wall between */
   highp vec3 p = vP; p.x = p.x < 29.97 ? min(p.x, 29.45) : max(p.x, 30.6);
   vec3 c = slShade(p, n, v, alb, r, me, ao);
@@ -48,35 +54,110 @@ void main(){
   frag = slOut(c, 1.);
 #endif
 }`;
-  const GV = VERT.replace('in vec4 aP;', 'in vec4 aP; in vec4 aG; out vec4 vG;').replace('vP = p;', 'vP = p; vG = aG;');
-  /* glass: what it mirrors, a little dust, and fog where the cold still sits. Colour already multiplied by its cover */
-  const GLASS = /* glsl */`
-in highp vec3 vP; in vec3 vN; in vec4 vG; uniform mediump sampler2DArray uA;
-void main(){
-  vec3 v = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, v) < 0.) n = -n; float d = texture(uA, vec3(vG.xy * vec2(.6, .6), 5.)).g, e = 1. - texture(uA, vec3(vG.xy * .37 + .3, 1.)).g;
-  float dust = .035 + .22 * (1. - smoothstep(.60, .84, d)), fog = vG.z * smoothstep(.5, .04, vG.w + (e - .55) * .5) * .5; float a = clamp(dust + fog, 0., .9);
-  vec3 c = slShade(vP, n, v, vec3(0.), .07, 0., 1.) + slAmb(vP, n) * vec3(.82, .86, .86) * a; vec4 o = slOut(c, 1.); float nv = max(dot(n, v), 0.); frag = vec4(o.rgb, clamp(a + .05 + .55 * pow(1. - nv, 4.), 0., 1.));
-}`;
   const mesh = (g, m, name) => { const o = new THREE.Mesh(g, m); o.name = name; o.matrixAutoUpdate = false; K.group.add(o); return o; };
   K.load = async () => {
-    const base = SL.base || 'data/', [J, bin, A, N] = await Promise.all([SL.json(base + 'store.json'), SL.bytes(base + 'store.bin'), SL.tex(base + 'surf_a.ktx2', { aniso: 8 }), SL.tex(base + 'surf_n.ktx2', { aniso: 2 })]); await THREE.MeshoptDecoder.ready; const D = THREE.MeshoptDecoder, src = new Uint8Array(bin);
+    const base = SL.dataAt || 'data/', [J, bin, A, N] = await Promise.all([SL.json(base + 'store.json'), SL.bytes(base + 'store.bin'), SL.tex(base + 'surf_a.ktx2', { aniso: 8 }), SL.tex(base + 'surf_n.ktx2', { aniso: 2 })]); await THREE.MeshoptDecoder.ready; const D = THREE.MeshoptDecoder, src = new Uint8Array(bin);
     for (const t of [A, N]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; } U.uA.value = A; U.uN.value = N; K.J = J; K.solids = J.solids;
-    const np = J.parts.length, pv = U.uPart.value = new Float32Array(np * 8); K.pv = pv; const opaque = K.mat = SL.shader({ vertex: VERT, fragment: FRAG, uniforms: U }), leaf = SL.shader({ vertex: VERT, fragment: FRAG, uniforms: U, defines: { LEAF: 1, SL_FLAT: 1 } }), moving = SL.shader({ vertex: VERT, fragment: FRAG, uniforms: U, defines: { PARTS: np } });
+    const np = J.parts.length, pv = U.uPart.value = new Float32Array(np * 8); K.pv = pv; const opaque = K.mat = SL.shader({ vertex: VERT, fragment: FRAG, uniforms: U }), leaf = SL.shader({ vertex: VERT, fragment: FRAG, uniforms: U, defines: { LEAF: 1, SL_FLAT: 1 }, side: THREE.DoubleSide }), moving = SL.shader({ vertex: VERT, fragment: FRAG, uniforms: U, defines: { PARTS: np } });
     for (const c of J.chunks) {
       const vb = new Uint8Array(c.nv * 28), ib = new Uint8Array(c.ni * 4); D.decodeGltfBuffer(vb, c.nv, 28, src.subarray(c.v[0], c.v[0] + c.v[1]), 'ATTRIBUTES'); D.decodeGltfBuffer(ib, c.ni, 4, src.subarray(c.i[0], c.i[0] + c.i[1]), 'TRIANGLES');
       const s16 = new Int16Array(vb.buffer), u16 = new Uint16Array(vb.buffer), i8 = new Int8Array(vb.buffer), P = new Int16Array(c.nv * 4), nn = new Int8Array(c.nv * 4), tt = new Int8Array(c.nv * 4), uv = new Uint16Array(c.nv * 2), cc = new Uint8Array(c.nv * 4), mm = new Uint8Array(c.nv * 4);
-      for (let i = 0; i < c.nv; i++) { const h = i * 14, b = i * 28, q = i * 4; P[q] = s16[h]; P[q + 1] = s16[h + 1]; P[q + 2] = s16[h + 2]; for (let k = 0; k < 4; k++) { nn[q + k] = i8[b + 8 + k]; tt[q + k] = i8[b + 12 + k]; cc[q + k] = vb[b + 20 + k]; mm[q + k] = vb[b + 24 + k]; } uv[i * 2] = u16[h + 8]; uv[i * 2 + 1] = u16[h + 9]; }
+      for (let i = 0; i < c.nv; i++) { const h = i * 14, b = i * 28, q = i * 4; P[q] = s16[h]; P[q + 1] = s16[h + 1]; P[q + 2] = s16[h + 2]; P[q + 3] = s16[h + 3]; for (let k = 0; k < 4; k++) { nn[q + k] = i8[b + 8 + k]; tt[q + k] = i8[b + 12 + k]; cc[q + k] = vb[b + 20 + k]; mm[q + k] = vb[b + 24 + k]; } uv[i * 2] = u16[h + 8]; uv[i * 2 + 1] = u16[h + 9]; }
       const g = new THREE.BufferGeometry(), set = (n, a, s, z) => g.setAttribute(n, new THREE.BufferAttribute(a, s, z)); set('aP', P, 4, true); set('aN', nn, 4, false); set('aT', tt, 4, false); set('aUv', uv, 2, false); set('aC', cc, 4, true); set('aM', mm, 4, false); const idx = new Uint32Array(ib.buffer); g.setIndex(new THREE.BufferAttribute(c.nv < 65536 ? new Uint16Array(idx) : idx, 1)); for (const k in g.attributes) g.attributes[k].onUpload(function () { this.array = null; });
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(c.hi[0] - c.lo[0], c.hi[1] - c.lo[1], c.hi[2] - c.lo[2]) / 2 / c.s); const o = mesh(g, c.name === 'parts' ? moving : c.name === 'leaf' ? leaf : opaque, 'store ' + c.name); o.matrix.makeScale(c.s, c.s, c.s).setPosition(...c.c); o.matrixWorld.copy(o.matrix); if (c.name === 'parts') { o.frustumCulled = false; K.moving = o; } c.mesh = o; K.chunks.push(c); }
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(c.hi[0] - c.lo[0], c.hi[1] - c.lo[1], c.hi[2] - c.lo[2]) / 2 / c.s); const o = mesh(g, c.name === 'parts' ? moving : c.name[0] === 'x' ? leaf : opaque, 'store ' + c.name); o.matrix.makeScale(c.s, c.s, c.s).setPosition(...c.c); o.matrixWorld.copy(o.matrix); if (c.name === 'parts') { o.frustumCulled = false; K.moving = o; } c.mesh = o; K.chunks.push(c); }
     /* what opens */
     for (const [i, p] of J.parts.entries()) { K.parts[p.name] = Object.assign(p, { i, now: p.open, want: p.open, grab0: new THREE.Vector3(...p.grab), grab: new THREE.Vector3(...p.grab), speed: p.slide ? .5 : 2.2, v: 0 }); K.list.push(p); place(p); }
-    glass(J); roofs(); await signs(J, base); K.group.matrixAutoUpdate = false; K.update(null, 0);
+    panes(J); roofs(); await signs(J, base); K.group.matrixAutoUpdate = false; K.update(null, 0);
   };
   const ax = new THREE.Vector3(), pivot = new THREE.Vector3();
   const place = p => { const o = p.i * 8, v = K.pv; ax.set(...p.axis); if (p.slide) { v[o] = p.clip || 99; v[o + 4] = p.axis[0]; v[o + 5] = p.axis[1]; v[o + 6] = p.axis[2]; v[o + 7] = p.now * p.slide; p.grab.copy(p.grab0).addScaledVector(ax, p.now * p.slide); } else { v[o] = p.pivot[0]; v[o + 1] = p.pivot[1]; v[o + 2] = p.pivot[2]; v[o + 3] = p.now * p.turn; v[o + 4] = p.axis[0]; v[o + 5] = p.axis[1]; v[o + 6] = p.axis[2]; v[o + 7] = -1; pivot.set(...p.pivot); p.grab.copy(p.grab0).sub(pivot).applyAxisAngle(ax, p.now * p.turn).add(pivot); } };
-  const glass = J => { const V = [], Nn = [], Tt = [], G = [], I = []; for (const [a, b, y0, y1, part, fog] of J.glass) { const n = V.length / 4, dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; for (const [q, y, u, w] of [[a, y0, 0, 0], [b, y0, 1, 0], [b, y1, 1, 1], [a, y1, 0, 1]]) { V.push(q[0], y, q[1], 0); Nn.push(-dz / L, 0, dx / L, 0); Tt.push(0, 0, 0, part); G.push(u * L + n * .37, w * (y1 - y0), fog, w); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); }
-    const g = new THREE.BufferGeometry(), nv = V.length / 4; g.setAttribute('aP', new THREE.Float32BufferAttribute(V, 4)); g.setAttribute('aN', new THREE.Float32BufferAttribute(Nn, 4)); g.setAttribute('aT', new THREE.Float32BufferAttribute(Tt, 4)); g.setAttribute('aG', new THREE.Float32BufferAttribute(G, 4)); g.setAttribute('aUv', new THREE.Float32BufferAttribute(new Float32Array(nv * 2), 2)); g.setAttribute('aC', new THREE.Float32BufferAttribute(new Float32Array(nv * 4).fill(1), 4)); g.setAttribute('aM', new THREE.Float32BufferAttribute(new Float32Array(nv * 4), 4)); g.setIndex(I);
-    const vert = GV.replace('int i = int(aT.w + .5) * 2 - 2;', 'int i = max(int(aT.w + .5) * 2 - 2, 0);').replace('if (Q.w > -.5)', 'if (aT.w < .5) {} else if (Q.w > -.5)'), m = SL.shader({ vertex: vert, fragment: GLASS, uniforms: U, defines: { PARTS: J.parts.length }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }); const o = K.glass = mesh(g, m, 'store glass'); o.frustumCulled = false; o.renderOrder = 5; };
+  /* ---- glass, screens, mirrors: whole, cracked (1), broken (2). One quad each, its state in an attribute that is only written when something breaks ----
+     the crack picture (layer 20 of the normals) says for every point which shard it belongs to: middle of the shard in r, g and the way to the next crack in b */
+  const PV = /* glsl */`
+in vec3 position; in vec3 normal; in vec3 aU; in vec4 aQ; in vec4 aK; in vec4 aB; uniform highp vec4 uPart[PARTS * 2];
+out highp vec3 vP; out vec3 vN; out vec3 vU; out highp vec2 vQ; flat out vec4 vS; flat out highp vec4 vB; out vec3 vE;
+vec3 turn(vec3 p, vec3 k, float a){ float c = cos(a), s = sin(a); return p * c + cross(k, p) * s + k * dot(k, p) * (1. - c); }
+void main(){ highp vec3 p = position; vec3 n = normal, u = aU; if (aK.x > .5) { int i = int(aK.x + .5) * 2 - 2; highp vec4 P = uPart[i], Q = uPart[i + 1]; p = turn(p - P.xyz, Q.xyz, P.w) + P.xyz; n = turn(n, Q.xyz, P.w); u = turn(u, Q.xyz, P.w); }
+  vP = p; vN = n; vU = u; vQ = aQ.xy; vS = vec4(aQ.zw, aK.yz); vB = aB; vec3 e = cameraPosition - p; vE = vec3(dot(e, u), dot(e, cross(n, u)), dot(e, n)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); if (vS.w > .5 && vS.w < 1.5 && aB.x < .5) gl_Position = vec4(2., 2., 2., 1.); }`;
+  const CRACK = /* glsl */`
+in highp vec3 vP; in vec3 vN; in vec3 vU; in highp vec2 vQ; flat in vec4 vS; flat in highp vec4 vB; in vec3 vE; uniform mediump sampler2DArray uA; uniform mediump sampler2DArray uN;
+/* x: crack line 0..1, y: chance of this shard 0..1, z: 1 where it has fallen out, w: how far from the blow (m) */
+vec4 crack(out vec2 tilt){ highp vec2 d = (vQ - vB.yz) / vB.w, uv = clamp(vec2(.5 + d.x * .25, .5 - d.y * .25), .003, .997); vec3 k = texture(uN, vec3(uv, 20.), -1.2).rgb; vec2 c = (k.xy - .5) * 4. * vB.w + vB.yz; float r = .5 + .5 * sin(k.x * 27. + k.y * 19.), g = k.z * .03 * vB.w, w = clamp(max(fwidth(vQ.x), fwidth(vQ.y)), .0002, .02); tilt = vec2(sin(k.x * 21. + k.y * 9. + 1.), sin(k.y * 23. + k.x * 7. + 2.)) * .022; if (vB.x < .5) { tilt = vec2(0.); return vec4(0., r, 0., 9.); }
+  float line = (1. - smoothstep(.0004, .0008 + w * .75, g)) * mix(1., .5, smoothstep(.0015, .008, w)) * (.55 + .45 * sin(k.x * 31. + k.y * 13. + (vQ.x + vQ.y) * 9.)), e = min(min(c.x, vS.x - c.x), min(c.y, vS.y - c.y)), lim = clamp(min(vS.x, vS.y) * .2, .012, .15); float gone = vB.x > 1.5 && e > lim * (.12 + 1.1 * r * r) ? 1. : 0.; line *= vB.x > 1.5 ? 1. : mix(1., .55, smoothstep(.2, 1.4, length(d))) ; return vec4(line, r, gone, length(vQ - vB.yz)); }
+`;
+  const GLASS = CRACK + /* glsl */`
+void main(){
+  vec3 v = normalize(cameraPosition - vP), n = normalize(vN); bool back = dot(n, v) < 0.; if (back) n = -n; vec2 tl; vec4 k = crack(tl); vec3 T = normalize(vU), B = cross(n, T);
+  if (vS.w > .5 && vS.w < 1.5) { /* a dead screen */
+    if (k.z > .5) { vec3 E = normalize(vE); vec2 q = vQ - E.xy / max(E.z, .15) * .03; vec2 m = min(q, vS.xy - q); vec3 am = slAmb(vP, n); vec3 c; if (min(m.x, m.y) < 0.) c = am * .06; else { vec2 g = fract(q / vec2(.075, .06)) - .5; float led = 1. - smoothstep(.05, .09, length(g * vec2(1.25, 1.))); float sh = .25 + .6 * smoothstep(0., .07, min(m.x, m.y)); vec3 al = mix(vec3(.60, .61, .60), vec3(.10, .11, .115), smoothstep(.62, .7, .5 + .5 * sin(k.y * 21. + 2.))); al = mix(al, vec3(.78, .74, .5), led); c = slShade(vP - n * .03, n, v, al, .6, 0., sh * .55); } frag = slOut(c, 1.); return; }
+    vec3 c = slShade(vP, normalize(n + T * tl.x + B * tl.y), v, vec3(.012, .013, .015), .12, 0., 1.); float bl = 1. - smoothstep(.02, .10 + .1 * k.y, k.w * (1. + .5 * k.y)); c = mix(c, slAmb(vP, n) * vec3(.010, .008, .016), bl * .8); c += slAmb(vP, n) * k.x * vec3(.55, .6, .62); frag = slOut(c, 1.); return; }
+  if (k.z > .5) discard;
+  float d = texture(uA, vec3(vQ * .6 + vB.zy, 5.)).g, e = 1. - texture(uA, vec3(vQ * .37 + .3, 1.)).g, h = vQ.y / vS.y;
+  float dust = .035 + .22 * (1. - smoothstep(.60, .84, d)), fog = vS.z * smoothstep(.5, .04, h + (e - .55) * .5) * .5; if (vS.w > 1.5) { dust = .10; fog = 0.; } float a = clamp(dust + fog, 0., .9);
+  vec3 m = normalize(n + T * tl.x + B * tl.y); vec3 am = slAmb(vP, n); vec3 c = slShade(vP, m, v, vec3(0.), .07, 0., 1.) + am * vec3(.82, .86, .86) * a; float nv = max(dot(m, v), 0.); float al = clamp(a + .05 + .55 * pow(1. - nv, 4.), 0., 1.);
+  float near = vB.x > .5 ? 1. - smoothstep(.0, .05 * vB.w, k.w) : 0.; c += am * (k.x * vec3(.75, .86, .82) + near * .5); al = max(al, max(k.x * .72, near * .7)); vec4 o = slOut(c, 1.); frag = vec4(o.rgb, al);
+}`;
+  /* a mirror in a small room looks at that room's own walls; one in the hall uses the store's picture. In both one meets oneself, and one's lamp */
+  const MIRROR = CRACK + /* glsl */`
+uniform highp vec3 uHead;
+/* a person as rounded bars melted together, y counted from the eyes. fl: how far down the floor is */
+float bar(vec3 p, vec3 a, vec3 b, float r0, float r1){ vec3 q = p - a, d = b - a; float h = clamp(dot(q, d) / dot(d, d), 0., 1.); return length(q - d * h) - mix(r0, r1, h); }
+float melt(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
+float body(vec3 p, float fl){ vec3 q = vec3(abs(p.x), p.yz); float d = length(p - vec3(0., .0, -.012)) - .112; d = melt(d, bar(p, vec3(0., -.05, -.02), vec3(0., -.22, -.02), .085, .07), .06); vec3 t = vec3(q.x * .72, q.y, q.z * 1.12); d = melt(d, bar(t, vec3(0., -.34, -.01), vec3(0., -.74, -.01), .118, .112), .06); d = melt(d, bar(q, vec3(0., -.275, -.015), vec3(.165, -.30, -.015), .072, .062), .06); d = melt(d, melt(bar(q, vec3(.19, -.31, -.01), vec3(.235, -.58, -.02), .056, .047), bar(q, vec3(.235, -.58, -.02), vec3(.215, -.82, .075), .046, .036), .03), .035);
+  float l = melt(bar(q, vec3(.082, -.80, -.01), vec3(.098, -.80 - (fl - .80) * .5, .005), .088, .062), bar(q, vec3(.098, -.80 - (fl - .80) * .5, .005), vec3(.105, .09 - fl, -.01), .062, .05), .04); l = min(l, bar(q, vec3(.105, .045 - fl, -.03), vec3(.125, .04 - fl, .14), .045, .04)); return melt(d, l, .05); }
+void main(){
+  vec3 v = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, v) < 0.) discard; vec2 tl; vec4 k = crack(tl); vec3 T = normalize(vU), B = cross(n, T);
+  if (k.z > .5) { float g = texture(uA, vec3(vQ * .8, 9.)).g; frag = slOut(slShade(vP, n, v, vec3(.17, .14, .11) * (.6 + g), .9, 0., .8), 1.); return; }
+  vec3 m = normalize(n + (T * tl.x + B * tl.y) * 1.6), r = reflect(-v, m), c; highp vec3 o = vP; float far = 1e3;
+  if (vP.z < -27. && vP.y < 3.) {
+    bool L = vP.x < -10.2; vec3 lo = vec3(L ? -13.94 : -10.14, 0., -30.9), hi = vec3(L ? -10.26 : -6.06, 2.7, -27.06), s = sign(r), t3 = (mix(lo, hi, step(0., r)) - o) / (abs(r) * s + (1. - abs(s)) * 1e-5); t3 = mix(vec3(1e3), t3, step(1e-4, abs(r))); float t = min(t3.x, min(t3.y, t3.z)); vec3 hn = t == t3.x ? vec3(-s.x, 0., 0.) : t == t3.y ? vec3(0., -s.y, 0.) : vec3(0., 0., -s.z); highp vec3 h = o + r * t; vec3 al; float ro = .5;
+    float ts = r.z < -.001 ? (-29.35 - o.z) / r.z : 1e3; highp vec3 hs = o + r * ts; if (ts < t && ts > 0. && hs.y > .3 && hs.y < 1.98) { t = ts; h = hs; hn = vec3(0., 0., 1.); al = vec3(.25, .36, .34); float jx = L ? min(abs(h.x + 13.22), min(abs(h.x + 12.58), min(abs(h.x + 11.72), abs(h.x + 11.08)))) : min(abs(h.x + 9.22), min(abs(h.x + 8.58), min(abs(h.x + 7.62), abs(h.x + 6.98)))); al *= smoothstep(.002, .012, jx); }
+    else { vec2 q = abs(hn.y) > .5 ? h.xz : abs(hn.x) > .5 ? h.zy : h.xy; if (hn.y > .5) al = textureLod(uA, vec3(q / 1.2, 4.), 1.).rgb * vec3(.69, .68, .63); else if (hn.y < -.5) al = vec3(.8, .78, .7) * (min(fract(q.x / .6), fract(q.y / .6)) < .04 ? 1.15 : 1.); else if (h.y < 1.5) al = textureLod(uA, vec3(q / 1.2, 4.), 1.).rgb * .88; else al = h.y < 1.56 ? vec3(.02, .19, .17) : vec3(.78, .74, .66); }
+    c = slShade(h, hn, -r, al, ro, 0., .85); far = t;
+  }
+#ifdef HALL
+  else { vec3 s = sign(r), ir = 1. / max(abs(r), vec3(1e-4)), w = mix(vec3(-29.9, 0., -20.9), vec3(29.9, 5.8, 20.9), step(0., r)), t3 = (w - o) * s * ir; float t = min(t3.x, min(t3.y, t3.z)), cl, ts = slShelves(vP + r * .05, r, cl); highp vec3 h = o + r * min(t, ts); vec3 hn, al; float ro = .8;
+    if (ts < t && cl < 0.) { hn = abs(r.x) > abs(r.z) ? vec3(-s.x, 0., 0.) : vec3(0., 0., -s.z); float y = h.y / .36, l = fract(y); al = mix(vec3(.30, .28, .24), vec3(.72, .69, .62), step(.88, l)); t = ts; c = slShade(h, hn, -r, al, ro, 0., .35 + .65 * step(.88, l)); }
+    else if (t == t3.y && r.y < 0.) { bool pk = h.x > -8.4 && h.z > -.6 && h.z < 10.8; al = textureLod(uA, vec3(h.xz / 2.4, pk ? 3. : 0.), t * .4).rgb; if (abs(h.z + .75) < .15 || abs(h.z - 10.95) < .15 || abs(h.x + 8.55) < .15) al *= vec3(.03, .2, .18); c = slShade(h, vec3(0., 1., 0.), -r, al, .3, 0., .9); }
+    else if (t == t3.y) { float win = slRoofWin(h.xz, .02, .02), j = step(.93, fract(h.x / 1.5 + .5 + .035)); al = vec3(.72, .71, .68) * mix(.6 + .4 * step(.35, fract(h.z / .15)), 1., clamp(t * .12, 0., 1.)); c = mix(slShade(h, vec3(0., -1., 0.), -r, al * (1. - j * .3), .9, 0., .8), slUp, win); }
+    else { hn = t == t3.x ? vec3(-s.x, 0., 0.) : vec3(0., 0., -s.z); al = h.y > 2.72 && h.y < 3.42 ? vec3(.012, .155, .14) : h.y > 3.42 && h.y < 3.56 ? vec3(.8, .27, .035) : textureLod(uA, vec3((t == t3.x ? h.z : h.x) / 1.6, -h.y / 1.6, 2.), 1.5).rgb * vec3(.9, .87, .79); c = slShade(h, hn, -r, al, .9, 0., 1.); if (hn.z < -.5) { float a = abs(h.x); if ((a < 5.9 && h.y < 2.9) || (a > 10. && a < 26. && h.y > 2.62 && h.y < 4.38)) c = slFront * (min(fract(h.x * .5), .97) > .03 ? 1. : .1); } }
+    far = t; }
+#else
+  else { c = slShade(vP, m, v, vec3(.94), .06, 1., 1.); far = 60.; }
+#endif
+  float room = far;
+  /* oneself: a hooded head and a coat */
+  vec3 H = uHead, bz = normalize(vec3(vP.x - H.x, 1e-4, vP.z - H.z)), bx = normalize(cross(vec3(0., 1., 0.), bz)); bz = cross(bx, vec3(0., 1., 0.)); highp vec3 lo = o - H; lo = vec3(dot(lo, bx), lo.y, dot(lo, bz)); vec3 lr = vec3(dot(r, bx), r.y, dot(r, bz));
+  { float fl = max(H.y, .9), ry = lo.y - lr.y * dot(lo.xz, lr.xz) / max(dot(lr.xz, lr.xz), 1e-4); float off = abs(lo.x * lr.z - lo.z * lr.x) / max(length(lr.xz), 1e-3);
+    if (off < .34 && ry < .3 && lr.z < 0.) { float t = max(-dot(lo.xz, lr.xz) / max(dot(lr.xz, lr.xz), 1e-4) - .4, .02), d = 1.; for (int i = 0; i < 26; i++) { d = body(lo + lr * t, fl); if (d < .002) break; t += d * .92; if (t > far) break; }
+      if (d < .01 && t < far) { vec3 p = lo + lr * t; vec2 e = vec2(.004, 0.); vec3 en = normalize(vec3(body(p + e.xyy, fl) - body(p - e.xyy, fl), body(p + e.yxy, fl) - body(p - e.yxy, fl), body(p + e.yyx, fl) - body(p - e.yyx, fl)));
+        vec3 al = p.y < .045 - fl + .06 ? vec3(.05, .045, .04) : p.y < -.80 && abs(p.x) < .2 ? vec3(.032, .040, .062) : p.y < -.835 ? vec3(.26, .16, .11) : vec3(.045, .095, .10); vec2 fc = vec2(p.x, p.y + .015); if (p.z > .03 && length(fc / vec2(.066, .086)) < 1.) { al = vec3(.30, .185, .13); al *= 1. - .55 * smoothstep(.02, .008, length(vec2(abs(fc.x) - .031, (fc.y - .012) * 1.7))) - .4 * smoothstep(.014, .006, abs(fc.y + .042)) * smoothstep(.03, .02, abs(fc.x)); }
+        else if (abs(p.x) < .004 && p.y < -.24 && p.y > -.76 && p.z > 0.) al *= .35;
+        en = normalize(en + vec3(0., .16, .1) * sin(p.y * 46. + 6. * sin(p.x * 17. + p.y * 7.)) * step(p.y, -.2)); highp vec3 h = o + r * t; float f = texture(uA, vec3(p.xy * 2.2 + p.z, 10.)).g; c = slShade(h, normalize(bx * en.x + vec3(0., en.y, 0.) + bz * en.z), -r, al * (.55 + .7 * f), .9, 0., .85); far = t; } } }
+  /* the lamp in one's hand looks back */
+  int N = int(uS[9].x + .5); for (int i = 0; i < SL_MAXLAMP; i++) { if (i >= N) break; highp vec3 Lp = uS[26 + i * 3].xyz; vec4 C = uS[27 + i * 3], Q = uS[28 + i * 3]; highp vec3 d = Lp - o; float t = dot(d, r); if (t < .02 || t > room + .3) continue; float an = sqrt(max(dot(d, d) - t * t, 0.)) / t, f = 1.; if (Q.w > -.99) f = smoothstep(0., .6, (dot(-r, Q.xyz) - Q.w) / (1. - Q.w)) + .03; float sz = .022 / t; c += C.rgb * f * (260. * (1. - smoothstep(sz * .7, sz, an)) + 2.2 * exp(-an * 22.) + 14. * exp(-an / (sz + .004) * 1.2)); }
+  float spot = smoothstep(.55, .9, texture(uA, vec3(vQ * .45, 5.)).g), low = smoothstep(.12, .0, min(vQ.y, min(vQ.x, vS.x - vQ.x))); vec3 am = slAmb(vP, n); c = c * vec3(.93, .96, .95) * (1. - low * .35) + am * (.02 + .05 * (1. - spot) + .05 * low); c = mix(c, am * vec3(.7, .76, .75), k.x * .8); frag = slOut(c, 1.);
+}`;
+  const PK = { glass: 0, screen: 1, flat: 2, mirror: 3 };
+  const panes = J => {
+    K.panes = {}; K.paneL = []; const all = J.panes.concat((J.flat || []).map(f => Object.assign({ kind: 'flat', part: 0, fog: 0 }, f))), sets = [all.filter(p => p.kind !== 'mirror'), all.filter(p => p.kind === 'mirror')];
+    sets.forEach((L, si) => { const n = L.length, V = new Float32Array(n * 12), Nn = new Float32Array(n * 12), Uu = new Float32Array(n * 12), Qq = new Float32Array(n * 16), Kk = new Float32Array(n * 16), Bb = new Float32Array(n * 16), I = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+      const g = new THREE.BufferGeometry(); L.forEach((p, i) => { a.set(...p.u); b.set(...p.v); p.w = a.length() * 2; p.h = b.length() * 2; c.copy(a).cross(b).normalize(); a.normalize(); p.n = c.toArray(); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([x, y], k) => { const o = i * 4 + k; for (let q = 0; q < 3; q++) { V[o * 3 + q] = p.c[q] + p.u[q] * x + p.v[q] * y; Nn[o * 3 + q] = p.n[q]; Uu[o * 3 + q] = [a.x, a.y, a.z][q]; } Qq.set([(x + 1) / 2 * p.w, (y + 1) / 2 * p.h, p.w, p.h], o * 4); Kk.set([p.part || 0, p.fog || 0, PK[p.kind], 0], o * 4); Bb.set([0, hash(i, 3), hash(i, 4), 1], o * 4); }); I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); if (p.name) { Object.assign(p, { state: 0, i, g, Bb, back: J.parts[(p.part || 0) - 1] }); K.panes[p.name] = p; K.paneL.push(p); } });
+      const at = (nm, d, s) => g.setAttribute(nm, new THREE.BufferAttribute(d, s)); at('position', V, 3); at('normal', Nn, 3); at('aU', Uu, 3); at('aQ', Qq, 4); at('aK', Kk, 4); at('aB', Bb, 4); g.setIndex(I);
+      const base = { vertex: PV.replace(/in vec3 (position|normal); /g, ''), uniforms: U, defines: { PARTS: J.parts.length } }, m = si ? SL.shader(Object.assign(base, { fragment: MIRROR, defines: Object.assign({}, base.defines, /float slShelves\(/.test(SL.GLSL.light) && /float slRoofWin\(/.test(SL.GLSL.light) ? { HALL: 1 } : {}) })) : SL.shader(Object.assign(base, { fragment: GLASS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); const o = mesh(g, m, si ? 'store mirrors' : 'store glass'); o.frustumCulled = false; if (si) K.mirrors = o; else { K.glass = o; o.renderOrder = 5; } }); };
+  /* where a sheet is now (doors turn): middle, normal, half sides */
+  const T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), T3 = new THREE.Vector3(), T4 = new THREE.Vector3(), T5 = new THREE.Vector3(), now = p => { T1.set(...p.c); T2.set(...p.u); T3.set(...p.v); T4.set(...p.n); const d = p.back; if (d && !d.slide) { ax.set(...d.axis); const a = d.now * d.turn; pivot.set(...d.pivot); T1.sub(pivot).applyAxisAngle(ax, a).add(pivot); T2.applyAxisAngle(ax, a); T3.applyAxisAngle(ax, a); T4.applyAxisAngle(ax, a); } };
+  /* writes the state into the picture. hx, hy: where it was hit, metres from the lower left corner */
+  const crackIt = (p, s, hx, hy) => { p.state = s; const j = hash(p.i, 9), k = [s, hx === undefined ? p.hx ?? p.w * (.3 + .4 * j) : hx, hy === undefined ? p.hy ?? p.h * (.35 + .35 * hash(p.i, 7)) : hy, clamp(max(p.w, p.h) * .62, .22, 1.35)]; p.hx = k[1]; p.hy = k[2]; for (let i = 0; i < 4; i++) p.Bb.set(s ? k : [0, hash(p.i, 3), hash(p.i, 4), 1], (p.i * 4 + i) * 4); p.g.attributes.aB.needsUpdate = true; };
+  const near = (p, x, y, z) => { now(p); T5.set(x, y, z).sub(T1); const u = T5.dot(T2) / (p.w / 2), v = T5.dot(T3) / (p.h / 2), n = T5.dot(T4), dx = max(0, abs(u) - p.w / 2), dy = max(0, abs(v) - p.h / 2); p._u = u; p._v = v; return Math.hypot(dx, dy, n); };
+  K.hitAt = (x, y, z, r = .12) => { let b = null, d = r; for (const p of K.paneL) { if (p.state > 1 || abs(p.c[0] - x) > 3 || abs(p.c[2] - z) > 3) continue; const e = near(p, x, y, z); if (e < d) { d = e; b = p.name; } } if (!b && y > 5.55) for (const p of K.list) if (p.kind === 'sky' && p.now < .5 && abs(p.r.x - x) < p.r.w / 2 + r && abs(p.r.z - z) < p.r.d / 2 + r) return p.name; return b; };
+  /* the same along the way something flew in one step, so that fast things do not slip through. a, b: { x, y, z }. gives { name, x, y, z, t } */
+  K.hitSeg = (a, b, r = .06) => { let best = null, bt = 2; const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz); for (const p of K.paneL) { if (p.state > 1 || abs(p.c[0] - a.x) > 3 + L || abs(p.c[2] - a.z) > 3 + L) continue; now(p); const da = (a.x - T1.x) * T4.x + (a.y - T1.y) * T4.y + (a.z - T1.z) * T4.z, dn = dx * T4.x + dy * T4.y + dz * T4.z; if (abs(dn) < 1e-6) continue; const s = da > 0 ? r : -r, t = (s - da) / dn; if (t < -.001 || t > 1 || t >= bt) continue; const x = a.x + dx * t, y = a.y + dy * t, z = a.z + dz * t; if (near(p, x, y, z) > r * 1.6) continue; bt = t; best = { name: p.name, x, y, z, t }; } if (!best && b.y > 5.5) { const n = K.hitAt(b.x, b.y, b.z, r); if (n) best = { name: n, x: b.x, y: b.y, z: b.z, t: 1 }; } return best; };
+  /* a blow. force: about mass (kg) times speed (m/s); under 1 nothing happens, under 4 it cracks, more or a second blow breaks it. gives null or { name, kind, state, w, h, x, y, z, nx, nz, hx, hy, hz } (middle of the sheet, its normal, the point that was hit) */
+  K.smash = (name, o = {}) => { const f = o.force === undefined ? 5 : o.force, W = o.W || SL.W, keep = s => { if (W) (W.broken = W.broken || {})[name] = s; }, s = K.parts[name]; if (s && s.kind === 'sky') { if (f < 3 || s.want > .5) return null; K.set(name, 1); keep(2); return { name, kind: 'glass', state: 2, w: s.r.w, h: s.r.d, x: s.r.x, y: s.r.y, z: s.r.z, nx: 0, nz: 0, down: 1, hx: o.x ?? s.r.x, hy: s.r.y, hz: o.z ?? s.r.z }; }
+    const p = K.panes[name]; if (!p || p.state > 1 || f < 1) return null; const st = p.state + (f >= 4 || p.state ? 2 : 1) > 1 ? 2 : 1; if (o.x !== undefined) { near(p, o.x, o.y, o.z); crackIt(p, st, clamp(p._u + p.w / 2, .01, p.w - .01), clamp(p._v + p.h / 2, .01, p.h - .01)); } else crackIt(p, st); keep(st); now(p); return { name, kind: p.kind === 'screen' ? 'screen' : 'glass', state: st, w: p.w, h: p.h, x: T1.x, y: T1.y, z: T1.z, nx: T4.x, nz: T4.z, hx: o.x ?? T1.x, hy: o.y ?? T1.y, hz: o.z ?? T1.z }; };
+  /* the save says what is broken */
+  let seen = null, seenN = -1; const sync = W => { const b = W && W.broken || null, n = b ? Object.keys(b).length : 0; if (b === seen && n === seenN) return; seen = b; seenN = n; for (const p of K.paneL) { const s = b && b[p.name] || 0; if (s !== p.state) crackIt(p, s); } if (b) for (const k in b) { const q = K.parts[k]; if (q && q.kind === 'sky' && b[k] && q.want < .5) K.set(k, 1, 1); } };
   /* the clear domes on the roof. broken: gone but for a few teeth in the frame */
   const roofs = () => { const V = [], I = [], nx = 6, nz = 10; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = i / nx - .5, z = j / nz - .5, e = (1 - Math.pow(abs(x * 2), 3.5)) * (1 - Math.pow(abs(z * 2), 4.5)); V.push(x * 1.34, Math.pow(max(e, 0), .55) * .24, z * 2.64); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; I.push(a, b, d, a, d, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I); g.computeVertexNormals(); const L = LAY.lights.roof, m = SL.shader({ side: THREE.DoubleSide, uniforms: U, vertex: 'out highp vec3 vP; out vec3 vN; out vec2 vQ; flat out float vK; void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vP = w.xyz; vN = normal; vQ = position.xz; vK = instanceMatrix[3].x * .37 + instanceMatrix[3].z * .11; gl_Position = projectionMatrix * viewMatrix * w; }', fragment: /* glsl */`
@@ -103,14 +184,14 @@ frag = slOut(c, 1.); }` });
   /* ---- every picture ---- */
   const eye = new THREE.Vector3(0, 1.65, 18), DOOR = [[-9.7, 'A'], [10.3, 'B']];
   K.update = (W, dt) => {
-    if (!K.J) return; if (SL.ME && SL.ME.head) eye.copy(SL.ME.head);
+    if (!K.J) return; if (SL.ME && SL.ME.head) eye.copy(SL.ME.head); U.uHead.value.copy(eye); sync(W || SL.W); K.mirrors.visible = eye.z < -26 || (eye.z > -4 && eye.z < 14 && eye.x > -14 && eye.x < 14);
     /* swing doors lean away from whoever stands in them and fall shut behind */
     for (const [x, n] of DOOR) { const dz = eye.z + 21, on = abs(eye.x - x) < 1.45 && abs(dz) < 1.25, c = K.cart && abs(K.cart.x - x) < 1.6 && abs(K.cart.z + 21) < 1.4 ? K.cart.z + 21 : 0; for (const [s, k] of [['L', 1], ['R', 1]]) { const p = K.parts['swing' + n + s]; if (!p || p.held) continue; if (on || c) { if (!p.dir) p.dir = (on ? dz : c) > 0 ? -1 : 1; p.want = p.dir * clamp(1.35 - abs(on ? dz : c) * .5); p.speed = 4; } else { p.want = 0; p.dir = 0; p.speed = 1.3; } } }
     let moved = false; for (const p of K.list) { if (p.now === p.want) continue; const d = p.want - p.now, s = p.speed * dt * (p.slide ? 1 : clamp(abs(d) * 3 + .12, .12, 1)); p.now = abs(d) <= s ? p.want : p.now + sign(d) * s; p.open = abs(p.now); if (p.sky !== undefined) breakSky(p); else place(p); moved = true; if (p.now === p.want) SL.tell('door', p); }
     if (moved && K.moving) K.moving.material.uniformsNeedUpdate = true;
     /* what can be seen at all, and how finely */
     const P = K.parts, shut = ['swingAL', 'swingAR', 'swingBL', 'swingBR'].every(n => P[n].open < .03), back = eye.z < -20.9, byDoor = DOOR.some(([x]) => Math.hypot(eye.x - x, eye.z + 21) < (back ? 3.2 : 7)), thru = !shut || byDoor, inn = eye.z < -26.8 && eye.x > -14.2 && eye.x < 8.2, wc = inn || ['doorA', 'doorB', 'doorBreak', 'doorOffice'].some(n => P[n].open > .02);
-    for (const c of K.chunks) { const m = c.mesh, n = c.name; let v = true; if (n === 'stock') v = back || thru; else if (n === 'rooms') v = back && wc; else if (n === 'out') v = !back; else if (n === 'garden') v = !back && (eye.x > 6 || abs(eye.z + 10) < 9); else if (n === 'shell' || n[0] === 'c') v = !back || thru; m.visible = v; if (!v) continue;
+    for (const c of K.chunks) { const m = c.mesh, n = c.name; let v = true; if (n === 'stock' || n === 'xs') v = back || thru; else if (n[0] === 'x' && n !== 'xg') v = !back; else if (n === 'rooms') v = back && wc; else if (n === 'out') v = !back; else if (n === 'garden' || n === 'xg') v = !back && (eye.x > 6 || abs(eye.z + 10) < 9); else if (n === 'shell' || n[0] === 'c') v = !back || thru; m.visible = v; if (!v) continue;
       const dx = max(c.lo[0] - eye.x, 0, eye.x - c.hi[0]), dy = max(c.lo[1] - eye.y, 0, eye.y - c.hi[1]), dz = max(c.lo[2] - eye.z, 0, eye.z - c.hi[2]), d = Math.hypot(dx, dy, dz), k = c.k === undefined ? 0 : c.k, q = SL.tier && SL.tier.id === 'pc' ? 1.7 : 1, a = K.near * q, b = K.mid * q; const l = d < a + (k === 0 ? .6 : 0) ? 0 : d < b + (k <= 1 ? 1 : 0) ? 1 : 2; if (l !== c.k) { c.k = l; m.geometry.setDrawRange(c.lod[l][0], c.lod[l][1]); } }
   };
 }

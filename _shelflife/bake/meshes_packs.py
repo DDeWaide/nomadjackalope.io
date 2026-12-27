@@ -10,7 +10,7 @@ def tab(L, r, y, part=1):
     o = ell(.42, .62, 12); i = ell(.26, .26, 8, 0, .22); m = plate([o * V(1, 1), i], .09, .03, METAL, crease=35).rx(-90); m.mv(0, .1, .25); m += lathe(fil([(0, .16), (.17, .16, .05), (.17, 0)], 1)[::-1] * V(1, 1), 8, METAL).mv(0, 0, -.12); k = r / 3.2; return m.sc(k * 1.45, 1.2, k * 1.45).mv(0, y + .02, r * .08).set(part=part)
 @shape('can', 'wrap', per=['beanscan', 'corncan', 'tomcan', 'soup', 'fruitcan', 'colacan'])
 def can(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 36, 14, 7); m = M()
+    r = w / 2; s = q3(L, 36, 22, 12); m = M()
     if pid == 'colacan':
         rn = r * .82
         if L == 2: return lathe([(0, 0), (r * .8, 0), (r, h * .06), (r, h * .9), (rn, h), (0, h * .99)], s, METAL, label=(h * .06, h * .9))
@@ -30,7 +30,7 @@ def can(w, h, d, L, pid=None):
     return m
 @shape('canwide', 'wrap', per=['coffee', 'nuts'])
 def canwide(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 40, 14, 8)
+    r = w / 2; s = q3(L, 40, 22, 12)
     if L == 2: return lathe([(0, 0), (r * .98, 0), (r * .98, h * .9), (r, h * .9), (r, h), (0, h)], s, C2, label=(h * .03, h * .89))
     e = r * .985; m = lathe(fil([(0, .3), (r * .85, .3), (r * .9, 0, .1), (r, 0, .1), (r, .4, .1), (e, h * .045), (e, h * .905), (e - .25, h * .905)], 1), s, METAL, label=(h * .045, h * .905), crease=45)
     y = h * .9; m += lathe(fil([(r * .99, y), (r, y + .05), (r, h - .25, .1), (r - .3, h, .12), (r - .8, h, .1), (r - 1.1, h - .3, .1), (0, h - .3)], 2 if L == 0 else 1), s, C3, part=1, crease=40)
@@ -55,7 +55,7 @@ def canrect(w, h, d, L, pid=None):
 def bottlebody(p, s, h, lab, mat, L, **kw): return lathe(p, s, mat, label=(lab[0] * h, lab[1] * h), crease=50, **kw)
 @shape('bottle', 'wrap')
 def bottle(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 32, 12, 6); hc = 1.35; rn = 1.25; yt = h - hc; lab = (.36, .66)
+    r = w / 2; s = q3(L, 32, 22, 12); hc = 1.35; rn = 1.25; yt = h - hc; lab = (.36, .66)
     if L == 2: return lathe([(0, 0), (r, 0), (r, h * .74), (rn, h * .92), (rn, h), (0, h)], s, CLEAR, label=(lab[0] * h, lab[1] * h), mats=lambda a, y, i: C1 if y > h * .92 else CLEAR)
     p = [(0, .7), (r * .55, .25), (r * .8, 0, .2), (r, .7, .5)]
     if L == 0:
@@ -69,25 +69,25 @@ def bottle(w, h, d, L, pid=None):
     m += neck(rn * .92, yt - .4, h - .15, L, CLEAR); m += cap(rn * 1.12, hc, L, C1, yt - .05, 24); m.liq = (.4, h * .9); return m
 @shape('bottlewide', 'wrap')
 def bottlewide(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 32, 12, 6); rn = 1.9; hc = 1.7; yt = h - hc
+    r = w / 2; s = q3(L, 32, 22, 12); rn = 1.9; hc = 1.7; yt = h - hc
     if L == 2: return lathe([(0, 0), (r, 0), (r, h * .74), (rn, h * .92), (rn, h), (0, h)], s, CLEAR, label=(h * .2, h * .68), mats=lambda a, y, i: C2 if y > h * .92 else CLEAR)
     p = fil([(0, .6), (r * .6, .3), (r * .85, 0, .2), (r, .8, .5), (r, h * .13, .3), (r * .93, h * .155, .4), (r, h * .185, .3), (r * .97, h * .2), (r * .97, h * .68), (r, h * .695, .3), (r * .9, h * .73, .5), (r * .98, h * .775, .6), (rn * 1.2, h * .88, 1.), (rn * 1.05, h * .9, .2), (rn, yt)], q3(L, 3, 1, 0)); m = lathe(p, s, CLEAR, label=(h * .2, h * .68), crease=55)
     if L == 0: m.warp(lambda P: P * np.where((P[:, 1:2] < h * .19) | (P[:, 1:2] > h * .69) & (P[:, 1:2] < h * .8), 1 - .035 * np.maximum(0, np.cos(8 * np.arctan2(P[:, :1], P[:, 2:]))) ** 2, 1) * V(1, 0, 1) + P * V(0, 1, 0))
     m += neck(rn * .95, yt - .3, h - .15, L, CLEAR); m += cap(rn * 1.12, hc, L, C2, yt, 30); m.liq = (.4, h * .9); return m
 @shape('bottlebig', 'wrap')
 def bottlebig(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 32, 12, 6); rn = 1.5; hc = 2; yt = h - hc
+    r = w / 2; s = q3(L, 32, 22, 12); rn = 1.5; hc = 2; yt = h - hc
     if L == 2: return lathe([(0, 0), (r, 0), (r, h * .72), (rn, h * .92), (rn, h), (0, h)], s, CLEAR, label=(h * .15, h * .57), mats=lambda a, y, i: C2 if y > h * .92 else CLEAR)
     m = lathe(fil([(0, .8), (r * .6, .3), (r * .86, 0, .3), (r, 1.2, .8), (r, h * .13, .2), (r * .975, h * .145), (r * .975, h * .575), (r, h * .59, .3), (r * .86, h * .665, 1.), (r * .93, h * .73, 1.), (rn * 1.25, h * .88, 1.4), (rn, yt - .2, .2), (rn, yt)], q3(L, 3, 1, 0)), s, CLEAR, label=(h * .145, h * .575), crease=55)
     m += neck(rn * .92, yt - .2, h - .2, L, CLEAR); m += cap(rn * 1.15, hc, L, C2, yt, 28); m.liq = (.4, h * .88); return m
 @shape('bottlesmall', 'wrap')
 def bottlesmall(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 28, 10, 6); rn = .95; hc = 2.1; yt = h - hc
+    r = w / 2; s = q3(L, 28, 18, 10); rn = .95; hc = 2.1; yt = h - hc
     if L == 2: return lathe([(0, 0), (r, 0), (r, h * .56), (rn, h * .72), (rn, h), (0, h)], s, CLEAR, label=(h * .09, h * .51), mats=lambda a, y, i: C3 if y > h * .87 else CLEAR)
     m = lathe(fil([(0, .5), (r * .7, .2), (r * .92, 0, .2), (r, .7, .3), (r * .985, h * .09), (r * .985, h * .51), (r, h * .55, .6), (rn * 1.3, h * .66, 1.3), (rn, h * .74, .8), (rn, yt - .3), (rn * 1.2, yt - .2, .05), (rn * 1.2, yt - .02, .05), (rn, yt)], q3(L, 3, 1, 0)), s, CLEAR, label=(h * .09, h * .51), crease=50)
     m += neck(rn, yt, h - .3, L, CLEAR); m += cap(rn * 1.3, hc, L, C3, yt, 22, tamper=False); m.liq = (.4, h * .72); return m
 def ovalbottle(w, h, d, L, lab, top, neckr, mat=C1, e=3., shoulder=.8, waist=0, lay=None, n=None):
-    s = n or q3(L, 32, 12, 8); ys = q3(L, [0, .012, .04, lab[0], .3, .45, lab[1], shoulder, shoulder + (top - shoulder) * .35, shoulder + (top - shoulder) * .7, shoulder + (top - shoulder) * .92, top], [0, .03, lab[0], lab[1], shoulder, shoulder + (top - shoulder) * .6, top], [0, lab[0], lab[1], shoulder, top]); ys = sorted(set(ys)); R = []; u = None
+    s = n or q3(L, 32, 22, 12); ys = q3(L, [0, .012, .04, lab[0], .3, .45, lab[1], shoulder, shoulder + (top - shoulder) * .35, shoulder + (top - shoulder) * .7, shoulder + (top - shoulder) * .92, top], [0, .03, lab[0], lab[1], shoulder, shoulder + (top - shoulder) * .6, top], [0, lab[0], lab[1], shoulder, top]); ys = sorted(set(ys)); R = []; u = None
     for t in ys:
         k = 1.; f = 0
         if t < .04: k = .93 + .07 * sqrt(min(1, t / .04))
@@ -102,13 +102,13 @@ def bottlesqueeze(w, h, d, L, pid=None):
     if L == 2: return m + 0 if False else merge(m, cyl(rn * 1.1, hc, 6, cm, y=yt, part=1))
     m += neck(rn * .9, yt - .1, yt + 1.1, L, mat)
     if pid == 'popcorn': m += cap(rn * 1.15, hc, L, cm, yt, 34, tamper=False)
-    else: m += lathe(fil([(rn * 1.05, yt), (rn * 1.25, yt + .1, .1), (rn * 1.25, yt + 1.1, .2), (rn * .8, yt + 1.5, .2), (rn * .42, yt + 2.3, .2), (rn * .42, h - .1, .1), (rn * .3, h), (0, h)], 2 if L == 0 else 1), q3(L, 28, 10, 6), cm, part=1, crease=35)
+    else: m += lathe(fil([(rn * 1.05, yt), (rn * 1.25, yt + .1, .1), (rn * 1.25, yt + 1.1, .2), (rn * .8, yt + 1.5, .2), (rn * .42, yt + 2.3, .2), (rn * .42, h - .1, .1), (rn * .3, h), (0, h)], 2 if L == 0 else 1), q3(L, 28, 18, 10), cm, part=1, crease=35)
     m.liq = (.3, h * .72); return m
 @shape('bottleflat', 'wrap')
 def bottleflat(w, h, d, L, pid=None):
     hc = 2.4; rn = min(w, d) * .3; top = 1 - (hc + .15) / h; m = ovalbottle(w, h, d, L, (.1, .72), top, rn, C1, 3.4, .76); yt = top * h; m += neck(rn * .8, yt - .1, yt + 1.4, L, C1)
     if L == 2: return merge(m, cyl(rn * 1.1, hc, 6, C3, y=yt, part=1))
-    m += lathe(fil([(rn, yt + .05), (rn * 1.16, yt + .1, .06), (rn * 1.16, h - .15, .15), (rn * .3, h, .1), (0, h)], 2 if L == 0 else 1), q3(L, 30, 12, 6), C3, part=1, crease=40)
+    m += lathe(fil([(rn, yt + .05), (rn * 1.16, yt + .1, .06), (rn * 1.16, h - .15, .15), (rn * .3, h, .1), (0, h)], 2 if L == 0 else 1), q3(L, 30, 22, 12), C3, part=1, crease=40)
     if L == 0: m += lathe([(rn * 1.17, h - .95), (rn * 1.17, h - .87)], 30, C3, part=1, ao=.35); m += plate([rr2(rn * .7, .3, .1)], .3, .08, C3).mv(0, h - .8, rn * 1.2).set(part=1)
     m.liq = (.2, h * .75); return m
 def rr2(w, h, r, n=2, cx=0, cy=0): p, _ = rr(w, h, r, n, False); q = p[:-1] * V(1, -1); q = np.stack([q[:, 0] + cx, q[:, 1] + cy], 1); return q[::-1] if area2(q) < 0 else q
@@ -129,7 +129,7 @@ def spraybottle(w, h, d, L, pid=None):
     m += sweep(spline([(x0 + 2.4, h - 2.9, 0), (x0 + 3.1, h - 4., 0), (x0 + 2.9, h - 5.4, 0), (x0 + 3.5, h - 6.9, 0)], q3(L, 8, 3, 2)), (.28, .75), q3(L, 10, 5, 4), WHITE, part=1); m.liq = (.2, h * .5); return m
 @shape('aerosol', 'wrap')
 def aerosol(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 32, 12, 7); y1 = h * .8
+    r = w / 2; s = q3(L, 32, 22, 12); y1 = h * .8
     if L == 2: return lathe([(0, 0), (r, 0), (r, y1), (r * .92, y1 + .5), (r * .92, h), (0, h)], s, C3, label=(h * .05, h * .79), mats=lambda a, y, i: C3)
     m = lathe(fil([(0, .5), (r * .75, .4), (r * .86, 0, .08), (r, .08, .08), (r, .4, .08), (r * .98, h * .05), (r * .98, h * .79), (r, y1 - .1, .1), (r * .97, y1 + .15, .1), (r * .72, y1 + 1.1, .5), (.95, y1 + 1.45), (.95, y1 + 1.7), (0, y1 + 1.7)], 2 if L == 0 else 1), s, METAL, label=(h * .05, h * .79), crease=45)
     m += lathe(fil([(r * .9, y1 + .2), (r * .93, y1 + .3), (r * .92, h - .3, .3), (r * .8, h, .2), (0, h - .05)], 2 if L == 0 else 1), s, C3, part=1, crease=40)
@@ -137,14 +137,14 @@ def aerosol(w, h, d, L, pid=None):
     return m
 @shape('pillbottle', 'wrap')
 def pillbottle(w, h, d, L, pid=None):
-    r = w / 2; hc = h * .22; yt = h - hc; s = q3(L, 32, 12, 7)
+    r = w / 2; hc = h * .22; yt = h - hc; s = q3(L, 32, 22, 12)
     if L == 2: return lathe([(0, 0), (r * .95, 0), (r * .95, yt), (r, yt), (r, h), (0, h)], s, WHITE, label=(h * .08, h * .68))
     m = lathe(fil([(0, .3), (r * .8, .2), (r * .88, 0, .15), (r * .96, .4, .3), (r * .96, h * .08), (r * .96, h * .68), (r * .94, h * .72, .4), (r * .78, yt + .1, .3)], 2 if L == 0 else 1), s, WHITE, label=(h * .08, h * .68), crease=50); m += neck(r * .76, yt - .1, h - .4, L, WHITE); m += cap(r, hc, L, WHITE, yt, 44, tamper=False)
     if L == 0: m += lumps(r * .6, r * .6, h - 1.5, .5, .9, C1, L, 3)
     return m
 @shape('stick', 'wrap')
 def stick(w, h, d, L, pid=None):
-    m = ovalbottle(w, h * .7, d, L, (.17, .91), 1., min(w, d) * .5 * .98, C1, 2.3, .98); m = M(); s = q3(L, 28, 10, 7); P = lambda k: sq(w * k, d * k, s, 2.3)
+    m = ovalbottle(w, h * .7, d, L, (.17, .91), 1., min(w, d) * .5 * .98, C1, 2.3, .98); m = M(); s = q3(L, 28, 18, 10); P = lambda k: sq(w * k, d * k, s, 2.3)
     u = P(1)[1]; y1 = h * .7; R = [(0, P(.94)[0]), (.15, P(.99)[0]), (h * .15, P(.99)[0]), (h * .67, P(.99)[0]), (y1, P(.99)[0]), (y1, P(.9)[0]), (y1 + .5, P(.9)[0])] if L < 2 else [(0, P(1)[0]), (h * .15, P(1)[0]), (h * .67, P(1)[0]), (h, P(1)[0])]
     m += loft(R, u, C1, label=(h * .15, h * .67), cap0=True, cap1=True, crease=45)
     if L < 2: m += loft([(y1 + .03, P(.985)[0]), (y1 + .08, P(1)[0]), (h - .5, P(.98)[0]), (h - .12, P(.9)[0]), (h, P(.7)[0])], u, C3, cap1=True, part=1, crease=50); m += loft([(y1 + .5, P(.78)[0]), (y1 + 1.4, P(.76)[0]), (y1 + 1.9, P(.6)[0]), (y1 + 2.1, P(.2)[0])], u, WHITE, cap1=True, part=2, crease=70)
@@ -153,47 +153,47 @@ def stick(w, h, d, L, pid=None):
 JARIN = dict(peanutbutter=CARD, jam=C1, jelly=C3)
 @shape('jar', 'wrap', per=['peanutbutter', 'jam', 'jelly'])
 def jar(w, h, d, L, pid=None):
-    r = w / 2; hc = 1.9; yt = h - hc; s = q3(L, 36, 12, 7); lab = (h * .12, h * .67); fm = {'peanutbutter': C1, 'jam': C1, 'jelly': C3}.get(pid, C1); rc = r * .9
+    r = w / 2; hc = 1.9; yt = h - hc; s = q3(L, 36, 22, 12); lab = (h * .12, h * .67); fm = {'peanutbutter': C1, 'jam': C1, 'jelly': C3}.get(pid, C1); rc = r * .9
     if L == 2: return lathe([(0, 0), (r, 0), (r, yt - .8), (rc, yt), (rc, h), (0, h)], s, CLEAR, label=lab, mats=lambda a, y, i: (WHITE if pid == 'jelly' else C3 if pid != 'jam' else C2) if y > yt else fm)
-    m = lathe(fil([(0, .35), (r * .7, .3), (r * .85, 0, .2), (r, .9, .6), (r, h * .11, .1), (r * .98, h * .12), (r * .98, h * .67), (r, h * .68, .1), (r, max(yt - 1.5, h * .7), .9), (rc * .93, yt - .1, .3), (rc * .93, yt)], q3(L, 3, 1, 0)), s, CLEAR, label=lab, mats=lambda a, y, i: fm if y < h * .7 else CLEAR, crease=50); m += neck(rc * .86, yt - .1, h - .25, L, CLEAR, inside=False); m += lathe([(rc * .72, h - .26), (rc * .72, h - 2.6)], q3(L, 24, 8, 5), CLEAR, part=2, crease=80); m += cap(rc, hc, L, WHITE if pid == 'jelly' else C3 if pid != 'jam' else C2, yt, 48, tamper=False, dome=.05)
+    m = lathe(fil([(0, .35), (r * .7, .3), (r * .85, 0, .2), (r, .9, .6), (r, h * .11, .1), (r * .98, h * .12), (r * .98, h * .67), (r, h * .68, .1), (r, max(yt - 1.5, h * .7), .9), (rc * .93, yt - .1, .3), (rc * .93, yt)], q3(L, 3, 1, 0)), s, CLEAR, label=lab, crease=50); m += neck(rc * .86, yt - .1, h - .25, L, CLEAR, inside=False); m += lathe([(rc * .72, h - .26), (rc * .72, h - 2.6)], q3(L, 24, 8, 5), CLEAR, part=2, crease=80); m += cap(rc, hc, L, WHITE if pid == 'jelly' else C3 if pid != 'jam' else C2, yt, 48, tamper=False, dome=.05)
     if L == 0: m += lumps(rc * .78, rc * .78, h - 2.2, .15, 2.2, fm, L, 6)
     m.liq = (.4, h * .8); return m
 def knurl(r, y0, y1, n, mat, part): return M()
-@shape('jarclear', 'wrap', lim0=2600, lim1=360)
+@shape('jarclear', 'wrap', lim0=2300, lim1=700)
 def jarclear(w, h, d, L, pid=None):
-    r = w / 2; hc = 1.8; yt = h - hc; s = q3(L, 36, 12, 7); rc = r * .84; lab = (h * .27, h * .63)
+    r = w / 2; hc = 1.8; yt = h - hc; s = q3(L, 36, 22, 12); rc = r * .84; lab = (h * .27, h * .63)
     if L == 2: return lathe([(0, 0), (r, 0), (r, yt - 1), (rc, yt), (rc, h), (0, h)], s, CLEAR, label=lab, mats=lambda a, y, i: C3 if y > yt else CLEAR)
     m = lathe(fil([(0, .6), (r * .7, .4), (r * .84, 0, .2), (r * .97, .8, .5), (r, h * .15, .5), (r * .99, h * .27), (r * .99, h * .63), (r, h * .7, .8), (rc * .93, yt - .3, .7), (rc * .93, yt)], q3(L, 3, 1, 0)), s, CLEAR, label=None if L == 9 else lab, crease=60); m += neck(rc * .92, yt - .1, h - .15, L, CLEAR, inside=False); m += lathe([(rc * .78, h - .15), (rc * .78, yt), (r * .9, yt - 2), (r * .92, 1.2), (0, .9)], s, CLEAR, part=2, crease=70)
     m += lathe(fil([(rc, yt), (rc * 1.04, yt + .05), (rc * 1.02, yt + .3), (rc, yt + .5), (rc * 1.03, yt + .7), (rc, yt + .9), (rc, h - .1, .1), (rc - .25, h, .1), (rc * .8, h, .05), (rc * .78, h - .08)], 1), s, C3, part=1, crease=35); m += lathe(fil([(rc * .8, h - .1), (rc * .62, h - .04, .03), (rc * .56, h - .1, .03), (0, h - .02)], 1), s, METAL, part=1, crease=50); m.liq = (.5, h * .82); return m
 @shape('candlejar', 'wrap')
 def candlejar(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 36, 12, 7); lab = (h * .2, h * .7); wy = h * .8
+    r = w / 2; s = q3(L, 36, 22, 12); lab = (h * .2, h * .7); wy = h * .8
     if L == 2: m = lathe([(0, 0), (r, 0), (r, h), (0, h * .8)], s, C1, label=lab, mats=lambda a, y, i: C1); m.flame = (0, h * .85, 0); return m
-    m = lathe(fil([(0, .6), (r * .85, .5), (r * .92, 0, .2), (r, .5, .4), (r * .995, h * .2), (r * .995, h * .7), (r * .996, wy), (r, h - .1, .1), (r - .3, h, .1), (r - .36, h - .3), (r - .38, wy)], q3(L, 3, 1, 0)), s, CLEAR, label=lab, mats=lambda a, y, i: C1 if y < wy and a > r * .8 else CLEAR, crease=50); m += lathe([(r - .4, wy), (r * .7, wy - .1), (.6, wy - .12), (0, wy - .18)], s, C1, crease=80); m += sweep([(0, wy - .2, 0), (0, wy + .5, 0), (.08, wy + 1.1, .05)], .09, 6, CARD); m += lathe(fil([(r * 1., h * .97), (r * 1.0, h), (r * .99, h + .35, .1), (r * .8, h + .45, .1), (0, h + .4)], 1), s, WOOD, part=1, crease=40) if False else M(); m.flame = (.08, wy + 1.15, .05); return m
+    m = lathe(fil([(0, .6), (r * .85, .5), (r * .92, 0, .2), (r, .5, .4), (r * .995, h * .2), (r * .995, h * .7), (r * .996, wy), (r, h - .1, .1), (r - .3, h, .1), (r - .36, h - .3), (r - .38, wy)], q3(L, 3, 1, 0)), s, CLEAR, label=lab, crease=50); m += lathe([(0, .7), (r * .88, .7), (r - .42, 1.3), (r - .42, wy), (r * .7, wy - .1), (.6, wy - .12), (0, wy - .18)], s, C1, crease=50, part=8); m += sweep([(0, wy - .2, 0), (0, wy + .5, 0), (.08, wy + 1.1, .05)], .09, 6, CARD); m += lathe(fil([(r * 1., h * .97), (r * 1.0, h), (r * .99, h + .35, .1), (r * .8, h + .45, .1), (0, h + .4)], 1), s, WOOD, part=1, crease=40) if False else M(); m.flame = (.08, wy + 1.15, .05); return m
 @shape('tub', 'wrap')
 def tub(w, h, d, L, pid=None, content=WHITE):
-    r = w / 2; s = q3(L, 40, 14, 8); b = r * .8; yl = h * .91; R = r * .96; at = lambda t: lerp(b, R * .985, t); lab = (h * .06, h * .84)
+    r = w / 2; s = q3(L, 40, 22, 12); b = r * .8; yl = h * .91; R = r * .96; at = lambda t: lerp(b, R * .985, t); lab = (h * .06, h * .84)
     if L == 2: return lathe([(0, 0), (b, 0), (at(.92), h * .9), (r, h * .9), (r, h), (0, h)], s, C1, label=lab)
     m = lathe(fil([(0, .3), (b * .88, .25), (b * .92, 0, .1), (b, .15, .1), (at(.06), h * .06), (at(.85), h * .84), (at(.87), h * .86), (R, h * .87, .05), (R, yl, .05), (R - .25, yl)], 2 if L == 0 else 1), s, WHITE, label=lab, crease=50); m += lathe(fil([(r * .985, h * .9), (r, h * .905), (r, h - .15, .12), (r - .25, h, .1), (r - .6, h, .1), (r - .8, h - .35, .1), (0, h - .3)], 2 if L == 0 else 1), s, C1, part=1, crease=40)
     if L == 0: m += lathe([(R - .25, yl), (R - .6, h * .5)], 36, WHITE, part=2, crease=80); m += lumps(R - .4, R - .4, h * .8, .2, 2.5, content, L, 3)
     return m
 @shape('icecreamtub', 'wrap')
 def icecreamtub(w, h, d, L, pid=None):
-    n = q3(L, 32, 12, 8); P = lambda k: sq(w * k, d * k, n, 2.6); u = P(1)[1]; lab = (h * .07, h * .85)
+    n = q3(L, 32, 22, 12); P = lambda k: sq(w * k, d * k, n, 2.6); u = P(1)[1]; lab = (h * .07, h * .85)
     if L == 2: return loft([(0, P(.84)[0]), (h * .07, P(.86)[0]), (h * .85, P(.95)[0]), (h * .85, P(1)[0]), (h, P(1)[0])], u, C1, label=lab, cap0=True, cap1=True)
     m = loft([(.2, P(.76)[0]), (0, P(.8)[0]), (.1, P(.83)[0]), (h * .07, P(.85)[0]), (h * .85, P(.94)[0]), (h * .88, P(.95)[0]), (h * .9, P(.93)[0])], u, WHITE, label=lab, cap0=True, crease=50); m += loft([(h * .86, P(.98)[0]), (h * .865, P(1)[0]), (h - .2, P(1)[0]), (h, P(.975)[0]), (h, P(.93)[0]), (h - .3, P(.9)[0])], u, C1, cap1=True, part=1, crease=40)
     if L == 0: m += lathe([(1, h * .9), (.94, h * .55)], 32, WHITE, part=2).lin(np.diag([w * .46, 1, d * .46])); m += lumps(w * .455, d * .455, h * .78, .5, 3., C1, L, 3)
     return m
 @shape('cup', 'wrap')
 def cup(w, h, d, L, pid=None):
-    r = w / 2; b = r * .7; s = q3(L, 36, 14, 8); lab = (h * .04, h * .94); at = lambda t: lerp(b, r * .95, t)
+    r = w / 2; b = r * .7; s = q3(L, 36, 22, 12); lab = (h * .04, h * .94); at = lambda t: lerp(b, r * .95, t)
     if L == 2: return lathe([(0, 0), (b, 0), (at(.96), h * .96), (r, h * .96), (r, h), (0, h)], s, WHITE, label=lab)
     m = lathe(fil([(0, .5), (b * .9, .4), (b * .94, 0, .1), (b, .1, .1), (at(.04), h * .04), (at(.94), h * .94), (at(.95), h * .95), (r - .1, h * .95), (r, h * .97, .12), (r - .05, h - .05, .1), (r - .4, h - .02)], 2 if L == 0 else 1), s, WHITE, label=lab, crease=50); m += lathe([(r - .02, h - .06), (r * .85, h - .01), (0, h)], s, C1, part=1, crease=50)
     if L == 0: m += plate([rr2(1.4, 1.2, .5)], .03, 0, C1).rx(-80).mv(0, h - .12, r + .35).set(part=1); m += lathe([(r - .3, h - .02), (at(.5) - .2, h * .5)], 30, WHITE, part=2, crease=80); m += lumps(at(.62) - .3, at(.62) - .3, h * .62, .7, .8, C3, L, 5)
     return m
 @shape('canister', 'wrap', per=['oats', 'salt'])
 def canister(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 40, 14, 8); lab = (h * .035, h * .955)
+    r = w / 2; s = q3(L, 40, 22, 12); lab = (h * .035, h * .955)
     if L == 2: return lathe([(0, 0), (r, 0), (r, h), (0, h)], s, C1, label=lab)
     m = lathe(fil([(0, .5), (r * .93, .45), (r * .96, 0, .05), (r, 0, .08), (r, .3, .05), (r * .985, h * .035), (r * .985, h * .955), (r * .97, h * .958)], 1), s, CARD, label=lab, crease=40)
     if pid == 'salt': m += lathe(fil([(r * .985, h * .955), (r, h * .96), (r, h, .08), (r * .95, h, .05), (r * .93, h - .3), (0, h - .3)], 1), s, C1, crease=40); m += plate([rr2(1.6, 1.3, .2)], .12, .04, METAL).rx(-90).mv(0, h - .22, r * .45).set(part=1); m += plate([rr2(1.2, 1., .1)], .05, 0, RUB).rx(-90).mv(0, h - .27, r * .45).set(part=2); return m
@@ -203,7 +203,7 @@ def canister(w, h, d, L, pid=None):
 # ---------- jugs ----------
 def jugbody(w, h, d, L, lab, mat, nk, xn=0, handle='right', e=5., taper=.86, top=.9, rec=(.56, .86), depth=.34, clearm=False):
     """blow-moulded jug: printed lower body, waist beside the handle, neck at xn"""
-    n = q3(L, 36, 16, 8); ts = q3(L, [0, .01, .03, .06, lab[0], .2, lab[1] - .02, lab[1], lab[1] + .02, rec[0], rec[0] + .03, rec[0] + .07, .7, .78, rec[1] - .06, rec[1] - .02, rec[1] + .01, top], [0, .03, lab[0], lab[1], rec[0], rec[0] + .06, rec[1] - .05, rec[1], top], [0, lab[0], lab[1], top]); ts = sorted(set(ts)); R = []; u0 = None
+    n = q3(L, 36, 22, 12); ts = q3(L, [0, .01, .03, .06, lab[0], .2, lab[1] - .02, lab[1], lab[1] + .02, rec[0], rec[0] + .03, rec[0] + .07, .7, .78, rec[1] - .06, rec[1] - .02, rec[1] + .01, top], [0, .03, lab[0], lab[1], rec[0], rec[0] + .06, rec[1] - .05, rec[1], top], [0, lab[0], lab[1], top]); ts = sorted(set(ts)); R = []; u0 = None
     for t in ts:
         k = 1 - .07 * (1 - sqrt(min(1, t / .045))) if t < .045 else 1.; f = np.clip((t - lab[1]) / (top - lab[1]), 0, 1); sh = 1 - (1 - taper * .5) * f ** 3.2
         ww, dd = w * k * lerp(1, sh, 1), d * k * lerp(1, 1 - .42 * f ** 3.2, 1); p, u = sq(ww, dd, n, lerp(e, 2.6, f)); u0 = u if u0 is None else u0; p = p.copy(); p[:, 0] += xn * f ** 2.2 * .8
@@ -325,7 +325,7 @@ def waterpack(w, h, d, L, pid=None):
         for j in range(nz):
             x, z = -w / 2 + px * (i + .5), -d / 2 + pz * (j + .5); k = .94
             if L: m += lathe([(r * .9, h * .78), (1.4, h * .92)], 4, CLEAR).mv(x * k, 0, z * k); m += lathe([(1.5, h * .92), (1.5, h), (0, h)], 4, C1, crease=30).mv(x * k, 0, z * k); continue
-            m += lathe([(r * .98, h * .74), (r * .85, h * .8), (1.5, h * .9), (1.35, h * .93)], s, CLEAR, crease=70).mv(x * k, 0, z * k); m += lathe([(1.45, h * .93), (1.45, h - .1), (1.25, h), (0, h)], s, C1, crease=40).mv(x * k, 0, z * k)
+            m += lathe([(r * .98, h * .74), (r * .85, h * .8), (1.5, h * .9), (1.35, h * .93)], s, CLEAR, crease=70).mv(x * k, 0, z * k); m += lathe([(r * .92, h * .74), (r * .79, h * .797), (1.35, h * .89), (0, h * .89)], 6, LIQ, part=8, crease=70).mv(x * k, 0, z * k); m += lathe([(1.45, h * .93), (1.45, h - .1), (1.25, h), (0, h)], s, C1, crease=40).mv(x * k, 0, z * k)
     if L == 0:  # shrink film over the caps
         X, Z = np.meshgrid(np.linspace(-w / 2 + .8, w / 2 - .8, 13), np.linspace(d / 2 - .8, -d / 2 + .8, 9)); 
     return m
@@ -337,73 +337,105 @@ def rollpack(w, h, d, L, pid=None):
     def film(G):
         x, y, z = G[..., 0], G[..., 1], G[..., 2]; a = 1 - np.abs(np.cos(x / px * pi)) if nx % 2 == 0 else 1 - np.abs(np.sin(x / px * pi)) ; a = np.abs(((x / px + (nx % 2) / 2) % 1) - .5) * 2; b = np.abs(((z / pz + (nz % 2) / 2) % 1) - .5) * 2; bulge = lambda t: np.sqrt(np.clip(1 - t ** 2 * .92, 0, 1)); f = sstep(d / 2 - 1.5, d / 2 - .3, np.abs(z)); s = sstep(w / 2 - 1.5, w / 2 - .3, np.abs(x)); G = G.copy(); dep = 1.9; G[..., 2] -= np.sign(z) * f * (1 - bulge(a)) * dep; G[..., 0] -= np.sign(x) * s * (1 - bulge(b)) * dep
         hh = np.abs(((y / ph) % 1) - .5) * 2 if ny > 1 else 0 * y; G[..., 2] -= np.sign(z) * f * (hh > .93) * .35; t = sstep(h - 1.2, h - .3, y); G[..., 1] -= t * (np.maximum(a, 0) ** 6 + b ** 6) * .5; w_ = .13 * vnoise(np.stack([x / 1.1, y / 6, z / 1.1], -1), 5) + .1 * vnoise(np.stack([x / 5, y / 1.2, z / 5], -1), 8); return G + w_[..., None]
-    m = gbox(w, h, d, 1.3, (18 if L == 0 else 6, 8 if L == 0 else 2, 12 if L == 0 else 4), 2 if L == 0 else 1, f=film, crease=75)
+    B_ = dict(r=1.3, n=(18 if L == 0 else 8, 8 if L == 0 else 3, 12 if L == 0 else 6), k=2 if L == 0 else 1, f=film, crease=75, fin=FILM); m = gbox(w, h, d, skip=('top',), **B_); m += gbox(w, h, d, skip=('front', 'back', 'left', 'right', 'bottom'), **B_).set(part=1); m += ripbox(w * .95, h * .93, d * .95, L, 3.2, WHITE, 3, fin=FILM)
+    for i in range(nx):
+        for j in range(nz): r_ = min(px, pz) / 2 * .94; m += lathe([(2.1, h - 6), (2.1, h - 1.2), (r_ - .3, h - 1.2), (r_, h - 1.5), (r_, h - 6)][::-1], q3(L, 20, 10, 5), WHITE, crease=40, part=2, lay='paper').mv(-w / 2 + px * (i + .5), 0, -d / 2 + pz * (j + .5))
     if L == 0: X = np.linspace(-5, 5, 9); m += leafquad(np.array([np.stack([X, h - .4 + 2.6 * (1 - (X / 5) ** 2) ** .5 * .5 + t * .2, np.full(9, (t - .5) * 2.4)], 1) for t in (0, 1)]), None, None, C3, crease=60) if False else M()
     return m
 @shape('softpack', 'box')
 def softpack(w, h, d, L, pid=None):
     if L == 2: return gbox(w, h, d, 0, (1, 1, 1), 0)
     def f(G): x, y, z = G[..., 0] / w * 2, G[..., 1] / h, G[..., 2] / d * 2; k = 1 - .05 * (x * x) * (np.abs(z) > .9); st = np.abs(np.sin(y * h / 1.7)) ** .5 * .25 * (np.abs(z) > .93); n = .22 * fbm(np.stack([G[..., 0] / 5, G[..., 1] / 2.2, G[..., 2] / 5], -1), 3, 3) + .16 * vnoise(np.stack([G[..., 0] / .9, G[..., 1] / 5, G[..., 2] / .9], -1), 7) * sstep(.75, 1., y); G = G * np.stack([1 + 0 * k, 1 + 0 * k, k], -1); G[..., 2] += np.sign(z) * (st - .2) * (1 - np.abs(x) ** 4); return G + n[..., None]
-    m = gbox(w, h, d, 2.6, (14 if L == 0 else 4, 14 if L == 0 else 3, 7 if L == 0 else 3), 3 if L == 0 else 1, f=f, crease=75)
+    B_ = dict(r=2.6, n=(14 if L == 0 else 6, 14 if L == 0 else 5, 7 if L == 0 else 4), k=3 if L == 0 else 1, f=f, crease=75, fin=FILM); m = gbox(w, h, d, skip=('top',), **B_); m += gbox(w, h, d, skip=('front', 'back', 'left', 'right', 'bottom'), **B_).set(part=1); m += ripbox(w * .93, h * .92, d * .9, L, 3.4, WHITE, 4, fin=FILM); nk = q3(L, 13, 6, 0)
+    for i in range(nk): m += gbox(w * .8 / nk * 1.02, h * .3, d * .74, .5, (1, 1, 3 if L == 0 else 1), 1, mats=dict.fromkeys(('front', 'back', 'left', 'right', 'top', 'bottom'), WHITE), lay='fleece', y=h * .62 + .5 * sin(i * 2.3)).set(part=2).mv(-w * .4 + w * .8 * (i + .5) / nk)
     if L == 0:  # carrying handle on top
-        X = np.linspace(-1, 1, 11); G = np.array([np.stack([X * 7, h - .5 + 2.2 * np.sqrt(np.clip(1 - X ** 4, 0, 1)), np.full(11, z)], 1) for z in (.9, -.9)]); m += leafquad(G, None, None, C1, crease=60)
+        X = np.linspace(-1, 1, 11); G = np.array([np.stack([X * 7, h - .5 + 2.2 * np.sqrt(np.clip(1 - X ** 4, 0, 1)), np.full(11, z)], 1) for z in (.9, -.9)]); m += leafquad(G, None, None, C1, crease=60, part=1)
     return m
 @shape('flourbag', 'box')
 def flourbag(w, h, d, L, pid=None):
     if L == 2: return gbox(w, h, d, 0, (1, 1, 1), 0)
     def f(G): x, y, z = G[..., 0] / w * 2, G[..., 1] / h, G[..., 2] / d * 2; b = 1 + .05 * np.sin(np.clip(y, 0, 1) * pi) - .02; n = .16 * fbm(G / V(4, 5, 4), 3, 2) + .1 * vnoise(np.stack([G[..., 0] / 1.4, G[..., 1] / 7, G[..., 2] / 1.4], -1), 7) * sstep(.55, 1, y); return G * np.stack([.97 * b, 1 + 0 * b, .95 * b + .04 * (1 - x * x) * (y < .9)], -1) + n[..., None]
     m = gbox(w, h * .97, d, .7, (8 if L == 0 else 3, 10 if L == 0 else 3, 6 if L == 0 else 2), 2 if L == 0 else 1, f=f, crease=60, skip=('top',) if L == 0 else ())
-    if L == 0: t = gbox(w, h * .97, d, .7, (8, 10, 6), 2, f=f, skip=('front', 'back', 'left', 'right', 'bottom'), crease=60).set(part=1); m += t; m += gbox(w * .93, .5, d * .42, .15, (6, 1, 1), 1, y=h * .955, f=lambda G: G + .08 * vnoise(G / 2, 4)[..., None]).set(part=1).mv(0, 0, d * .12); m += lumps(w * .45, d * .44, h * .88, .3, 3, WHITE, 0, 6, rect=True)
-    return m
+    if L == 0: t = gbox(w, h * .97, d, .7, (8, 10, 6), 2, f=f, skip=('front', 'back', 'left', 'right', 'bottom'), crease=60).set(part=1); m += t; m += gbox(w * .93, .5, d * .42, .15, (6, 1, 1), 1, y=h * .955, f=lambda G: G + .08 * vnoise(G / 2, 4)[..., None]).set(part=1).mv(0, 0, d * .12); m += lumps(w * .468, d * .455, h * .86, .3, 3, WHITE, 0, 6, rect=True, lay='grain'); m += ripbox(w * .94, h * .93, d * .92, L, h * .09, CARD, 6)
+    [c.update(fin=PAPER) for c in m.c]; return m
 @shape('breadloaf', 'box')
 def breadloaf(w, h, d, L, pid=None):
     if L == 2: return gbox(w * .94, h, d * .9, 0, (1, 1, 1), 0)
     D = d * .86
     def f(G):
         x, y, z = G[..., 0] / w * 2, G[..., 1] / h, G[..., 2]; mush = 1 + .09 * exp2(y - .72, .16) - .06 * exp2(y - .42, .16); top = 1 - .13 * np.abs(x) ** 2.4 * sstep(.6, 1, y); wv = .07 * np.sin(z * tau / 1.35) * (np.abs(x) < .97) * (y > .55); n = .1 * fbm(np.stack([G[..., 0] / 3, y * h / 3, z / 1.3], -1), 3, 2); return np.stack([G[..., 0] * mush * .93, G[..., 1] * top + wv + n, z + n], -1)
-    m = gbox(w, h, D, 1.6, (6 if L == 0 else 3, 7 if L == 0 else 3, 20 if L == 0 else 4), 2 if L == 0 else 1, f=f, crease=75).mv(0, 0, -d / 2 + D / 2 + .1)
+    m = gbox(w, h, D, 1.6, (6 if L == 0 else 3, 7 if L == 0 else 3, 20 if L == 0 else 4), 2 if L == 0 else 1, f=f, crease=75, skip=('front',) if L < 2 else ()).mv(0, 0, -d / 2 + D / 2 + .1)
+    if L < 2:
+        m += gbox(w, h, D, 1.6, (6 if L == 0 else 3, 7 if L == 0 else 3, 20 if L == 0 else 4), 2 if L == 0 else 1, f=f, crease=75, skip=('back', 'left', 'right', 'top', 'bottom')).mv(0, 0, -d / 2 + D / 2 + .1).set(part=1)
+        o = [fil([(-w * .41, h * .06, 1), (w * .41, h * .06, 1), (w * .4, h * .52, .8), (w * .45, h * .68, 1.5), (w * .4, h * .9, 2.4), (-w * .4, h * .9, 2.4), (-w * .45, h * .68, 1.5), (-w * .4, h * .52, .8)], q3(L, 3, 1, 0), True)]
+        for i, (ry_, z_) in enumerate(((0, -.8), (3, .7), (-4, 2.1))[:q3(L, 3, 2, 0)]): sl = plate(o, 1.2, .15, SKIN, crease=50, part=2); sl.set(lay='banana_mushroom', uv=None); sl.c[-1]['uv'] = np.stack([sl.c[-1]['P'][:, 0] / w * .5 + .5, .86 + .05 * np.sin(sl.c[-1]['P'][:, 1])], 1); m += sl.ry(ry_).mv(0, 0, d / 2 - (d - D) - 1.4 + z_ - 1.2); m += plate([o[0], inset(o[0] if area2(o[0]) > 0 else o[0][::-1], .35)], 1.24, 0, SKIN, crease=50, part=2).set(lay='potato_sweet', uv=None).ry(ry_).mv(0, 0, d / 2 - (d - D) - 1.4 + z_ - 1.2)
     m2 = M(); s = q3(L, 20, 8, 4); z0 = d / 2 - (d - D) + .1  # gathered neck and tie
-    Rz = [(z0 - .8, .8, .75), (z0 + .5, .5, .5), (z0 + 1.5, .16, .2), (z0 + 1.9, .1, .12), (z0 + 2.4, .2, .16), (d / 2, .36, .22)]; G = []
+    Rz = [(z0 - .8, .8, .75), (z0 + .5, .5, .5), (z0 + 1.5, .16, .2), (z0 + 1.9, .1, .12), (z0 + 2.4, .2, .16), (d / 2, .36, .22)]; G = []; m0 = len(m.c)
     for i, (z, a, b) in enumerate(Rz): t = (np.arange(s + 1) / s) * tau; k = 1 + (.16 * np.cos(t * 7) if L == 0 and i > 0 else 0); G.append(np.stack([np.cos(t) * a * w / 2 * k, h * .45 + np.sin(t) * b * h / 2 * k, np.full(s + 1, z)], 1))
-    m += grid(M(), np.array(G), np.zeros((len(G), s + 1, 2)) + V(.2, .9) + np.stack(np.meshgrid(np.linspace(-.1, .1, s + 1), np.linspace(-.05, .05, len(G))), 2), LABEL, crease=70); m += plate([rr2(2.2, 2.4, .3)], .12, 0, C3).mv(0, h * .45, z0 + 1.9).set(part=1); return m
+    m += grid(M(), np.array(G), np.zeros((len(G), s + 1, 2)) + V(.2, .9) + np.stack(np.meshgrid(np.linspace(-.1, .1, s + 1), np.linspace(-.05, .05, len(G))), 2), LABEL, crease=70); m += plate([rr2(2.2, 2.4, .3)], .12, 0, C3).mv(0, h * .45, z0 + 1.9).set(part=1)
+    if L < 2:
+        for c in m.c[m0:]: c['part'][:] = 1
+        a = np.linspace(0, tau, q3(L, 40, 16, 6) + 1); e = (np.abs(np.cos(a)) ** 4 + np.abs(np.sin(a)) ** 4) ** -.25; j = 1 + .12 * np.sin(a * 5) + .1 * np.sin(a * 11 + 1); A = np.array([np.stack([np.cos(a) * e * w * k, h * .48 + np.sin(a) * e * h * k * .96, z0 - .8 + q * j], 1) for k, q in ((.45, -.6), (.49, 1.2), (.56, 3.2), (.6, 3.0))]); U = np.stack([np.repeat((.05 + .3 * a / tau)[None], 4, 0), np.repeat(np.array([[.5], [.55], [.6], [.62]]), len(a), 1)], 2); m += leafquad(A, U, None, LABEL, part=2, crease=60)
+    [c.update(fin=FILM) for c in m.c if (c['mat'] == LABEL).any()]; return m
+def ripbox(w, y, d, L, up, inside, seed, ul=(.4, .1), fin=PAPER):
+    """ragged mouth of a paper or film block, open upwards at height y"""
+    P, u = rr(w, d, min(w, d) * .12, 3, False); s = np.linspace(0, 1, q3(L, 56, 20, 8) + 1); R = np.stack([np.interp(s, u, P[:, 0]), 0 * s + y, np.interp(s, u, P[:, 1])], 1); g = rng(seed); j = up * (.45 + .5 * vnoise(np.stack([np.cos(s * tau) * 3, np.sin(s * tau) * 3, 0 * s], 1), seed) + .55 * g.random(len(s))); j = np.clip(j, up * .1, up); j[-1] = j[0]; o = R * V(1, 0, 1); o /= np.linalg.norm(o, axis=1, keepdims=True) + 1e-9; A = np.array([R - V(0, up * .8, 0), R, R + V(0, .5, 0) * j[:, None] * .9 + o * j[:, None] * .12, R + V(0, .6, 0) * j[:, None] + o * j[:, None] * .75]); U = np.stack([np.repeat(np.where(s < .5, .01 + .76 * s, .51 + .76 * (s - .5))[None], 4, 0), np.clip(.8 * A[..., 1] / (y + up), 0, .79)], 2); m = grid(M(), A[1:], U[1:], LABEL, part=2, crease=50, fin=fin); q = A - o[None] * .05; m += grid(M(), q[:, ::-1], None, inside, part=2, crease=50); return m
 def exp2(t, s): return np.exp(-(t / s) ** 2)
 # ---------- bags, pouches ----------
+def patchmat(m, k):
+    from meshes_produce import patch
+    return patch(m, k)
+def chipbit(i, g, L):
+    r = 1.7 + g.random() * .9; n = 5 if L == 0 else 3; X, Z = np.meshgrid(np.linspace(-1, 1, n), np.linspace(1, -1, n)); k = np.maximum(np.abs(X), np.abs(Z)) / (np.hypot(X, Z) + 1e-9); X, Z = X * k * r, Z * k * r * .8; return patchmat(leafquad(np.stack([X, .22 * X * X / r * 1.6 - .16 * Z * Z / r + .1 * np.sin(X * 3 + i), Z], 2), None, None, SKIN), ('yellow', 'straw', 'yellow')[i % 3]).set(ao=.75 + .25 * g.random())
+def bear(i, g, L):
+    c = (C1, C3, C2, C1, C3)[i % 5]; m = ball((.45, .62, .36), 5, 4, c); m += ball((.33, .32, .3), 5, 3, c).mv(0, .75, 0)
+    if L == 0 and i % 3 == 0:
+        for q in (1, -1): m += ball(.13, 4, 3, c).mv(q * .24, 1.03, 0); m += ball((.16, .16, .24), 4, 3, c).mv(q * .27, -.5, .25)
+    return m
+def slab(a, b, c, mat, k=.12, **kw): return lambda i, g, L: gbox(a, b, c, min(k, b * .45), (2, 1, 2) if L == 0 else (1, 1, 1), 1 if L == 0 else 0, lambda G: G + .12 * a * vnoise(G / a * 2 + i * 3.3, 4)[..., None], mats=dict.fromkeys(('front', 'back', 'left', 'right', 'top', 'bottom'), mat), **kw).mv(0, -b / 2, 0)
+def cube(i, g, L): return gbox(2.5, 2.2, 2.5, .5, (1, 1, 1), 1 if L == 0 else 0, lambda G: G * (1 + .14 * vnoise(G / 1.6 + i * 2.7, 3))[..., None], mats=dict.fromkeys(('front', 'back', 'left', 'right', 'top', 'bottom'), CLEAR)).mv(0, -1.1, 0)
+def link(i, g, L): return patchmat(sweep(spline([(-4.6, .1, 0), (-1.5, 0, .15), (1.5, 0, .1), (4.6, .15, -.1)], q3(L, 8, 3, 1)), np.interp(np.linspace(0, 1, q3(L, 9, 4, 2)), [0, .08, .92, 1], [.55, 1.15, 1.15, .55]), q3(L, 9, 6, 4), SKIN, 'round' if L == 0 else 'flat'), 'red').set(lay='potato_sweet')
+def tlight(i, g, L): m = lathe([(0, -.8), (1.75, -.8), (1.85, .7), (1.7, .7), (1.7, .45), (0, .4)], q3(L, 12, 8, 5), METAL, mats=lambda a, y, j: WHITE if y < .6 and y > .38 else METAL, crease=35); return m
+def kib(i, g, L): return ball((.62, .4, .62), 6 if L == 0 else 4, 3, SKIN, lambda A, F, G: G * (1 + .18 * vnoise(G * 2 + i, 2))[..., None], lay='potato_sweet', uvk=(.62, .8), ao=.42 + .2 * g.random())
+STUFF = dict(chips=pieces_(chipbit, 3.0, 46, powder(CHROME, None, .2)), peasfrozen=pieces_(blob(.42, C1, None, .12), .85, 60), beansdry=pieces_(blob((.72, .38, .46), C1, None, .1), 1., 60), lentils=pieces_(blob((.34, .17, .34), C1, None, .1, (5, 3), (3, 2)), .5, 44), candy=pieces_(bear, 1.2, 20), tealights=pieces_(lambda i, g, L: tlight(i, g, L).lin(np.eye(3) * .62), 2.3, 14, powder(METAL, None)), cotton=pieces_(blob(1.5, WHITE, 'fleece', .25, (8, 5)), 2.7, 26), skewers=pieces_(lambda i, g, L: rod((0, -6, 0), (0, 2.2 + g.random(), 0), .16, 5 if L == 0 else 3, WOOD), .5, 46, rise=0, tilt=4),
+    jerky=pieces_(lambda i, g, L: slab(2.4, .3, 4.2, C1)(i, g, L).rx(90).mv(0, -.9, 0), 2., 9, rise=.3, tilt=7), hotdogs=pieces_(lambda i, g, L: link(i, g, L).rz(90).mv(0, -3.4, 0), 3.3, 4, rise=0, tilt=1), socks=powder(C1, 'fleece', .5, 5), babyfood=powder(C1, None, .1), ziptie=pieces_(lambda i, g, L: rbox(.3, 14, .1, .02, 0, C1).mv(0, -10.5, 0), .5, 24, rise=0, tilt=4), sponge=pieces_(lambda i, g, L: slab(8, 2.2, 5, C1, .3, lay='grain')(i, g, L).rx(90).mv(0, -.6, 0), 2.6, 3, rise=0, tilt=2), tortilla=pieces_(lambda i, g, L: cyl(8, .25, q3(L, 24, 12, 5), SKIN, .06).set(lay='banana_mushroom', uv=None).rx(90).mv(0, -5.6, 0), 1.2, 4, rise=0, tilt=2), rice=powder(WHITE, 'grain', .3, 2.), curtain=powder(C1, 'cloth', .3, 6), showercurtain=powder(C1, 'cloth', .3, 6),
+    soil=powder(SOIL, 'soil', .8, 4.), compost=powder(SOIL, 'soil', .9, 3.5), sand=powder(C1, 'grain', .6, 7.), gravel=pieces_(blob((.95, .7, .85), C1, 'grain', .25, (6, 4)), 1.6, 80), charcoal=pieces_(blob((2.6, 1.6, 2.4), RUB, None, .16, (8, 5), (6, 3), 60), 4.6, 26, powder(RUB, None, .6, 4)), dogfood=pieces_(kib, 1.25, 90, powder(WOOD, 'bark', .4, 3)), birdseed=pieces_(lambda i, g, L: ball((.26, .2, .42), 5 if L == 0 else 4, 3, (C1, C2, C1, C1, WHITE)[i % 5]), .6, 110, powder(C1, 'grain', .4, 2)), ice=pieces_(cube, 2.7, 26, powder(CLEAR, None, .5, 3)))
 @shape('pillow', 'flat')
-def pillow(w, h, d, L, pid=None): return bag(w, h, d, L, (1.6, 1.6), 2.6, wr=.42, seed=1, pinch=.07, n=q3(L, (22, 24), (6, 7), (2, 3)))
-@shape('bag', 'flat', per=['peasfrozen', 'cotton', 'skewers', 'beansdry', 'candy'])
-def pbag(w, h, d, L, pid=None): return bag(w, h, d, L, (1., 1.6), 2.6, low=.35, wr=.22, seed=3, lump=.16 if pid in ('peasfrozen', 'beansdry', 'candy') else .3 if pid == 'cotton' else 0, lsc=.8 if pid != 'cotton' else 3, pinch=.05, fill=lambda t: np.clip(t * 5, 0, 1) ** .5 * np.clip((1 - t) * 1.9, 0, 1) ** .7)
+def pillow(w, h, d, L, pid=None): return bag(w, h, d, L, (1.6, 1.6), 2.6, wr=.5, seed=1, pinch=.07, n=q3(L, (22, 24), (9, 10), (2, 3)), tear=h * .17, inside=CHROME, stuff=STUFF['chips'], slump=1.3)
+@shape('bag', 'flat', per=['peasfrozen', 'cotton', 'skewers', 'beansdry', 'candy', 'lentils', 'tealights'])
+def pbag(w, h, d, L, pid=None): return bag(w, h, d, L, (1., 1.6), 2.6, low=.35, wr=.22, seed=3, lump=.16 if pid in ('peasfrozen', 'beansdry', 'candy') else .3 if pid == 'cotton' else 0, lsc=.8 if pid != 'cotton' else 3, pinch=.05, fill=lambda t: np.clip(t * 5, 0, 1) ** .5 * np.clip((1 - t) * 1.9, 0, 1) ** .7, tear=h * .2, stuff=STUFF.get(pid, STUFF['beansdry']))
 @shape('pouch', 'flat', per=['hotdogs', 'tortilla', 'sponge', 'curtain', 'showercurtain', 'jerky', 'babyfood', 'ziptie', 'socks'])
 def pouch(w, h, d, L, pid=None):
     if h < d or pid in ('hotdogs', 'tortilla', 'sponge', 'curtain', 'showercurtain'):
-        if pid in ('curtain', 'showercurtain'): m = bag(w, d, h, L, (.8, 1.8), 9, wr=.12, pinch=.01, fill=lambda t: np.clip(t * 12, 0, 1) ** .5 * np.clip((1 - t) * 14, 0, 1) ** .5)
-        elif pid == 'tortilla': m = bag(w, d, h, L, (.9, 2.2), 3, wr=.1, pinch=.02, fill=lambda t: np.clip(1 - (np.abs(t - .47) * 2.02) ** 5, 0, 1) ** .6)
-        elif pid == 'sponge': m = bag(w, d, h, L, (.8, .8), 6, wr=.3, pinch=.05, fill=lambda t: np.clip(t * 7, 0, 1) ** .5 * np.clip((1 - t) * 7, 0, 1) ** .5)
+        if pid in ('curtain', 'showercurtain'): m = bag(w, d, h, L, (.8, 1.8), 9, wr=.12, pinch=.01, fill=lambda t: np.clip(t * 12, 0, 1) ** .5 * np.clip((1 - t) * 14, 0, 1) ** .5, tear=d * .12, stuff=STUFF['curtain'])
+        elif pid == 'tortilla': m = bag(w, d, h, L, (.9, 2.2), 3, wr=.1, pinch=.02, fill=lambda t: np.clip(1 - (np.abs(t - .47) * 2.02) ** 5, 0, 1) ** .6, tear=d * .2, stuff=STUFF['tortilla'])
+        elif pid == 'sponge': m = bag(w, d, h, L, (.8, .8), 6, wr=.3, pinch=.05, fill=lambda t: np.clip(t * 7, 0, 1) ** .5 * np.clip((1 - t) * 7, 0, 1) ** .5, tear=d * .2, stuff=STUFF['sponge'])
         else:
-            m = bag(w, d, h, L, (.9, .9), 5, wr=.06, pinch=.01, fill=lambda t: np.clip(t * 9, 0, 1) ** .5 * np.clip((1 - t) * 9, 0, 1) ** .5)
+            m = bag(w, d, h, L, (.9, .9), 5, wr=.06, pinch=.01, fill=lambda t: np.clip(t * 9, 0, 1) ** .5 * np.clip((1 - t) * 9, 0, 1) ** .5, tear=d * .2, stuff=STUFF['hotdogs'])
             if L == 0: m.warp(lambda P: np.stack([P[:, 0], P[:, 1], P[:, 2] * (1 - .28 * (np.abs(np.cos(P[:, 0] / (w * .92) * 4 * pi)) ** 6 * 0 + np.abs(((P[:, 0] / (w * .235) + 2) % 1) - .5) ** 3 * 6))], 1))
         return lie(m).mv(0, h / 2, 0)
     f = {'socks': lambda t: np.clip(t * 8, 0, 1) ** .5 * np.clip((1 - t) * 4, 0, 1) ** .5, 'ziptie': lambda t: np.clip(t * 9, 0, 1) ** .5 * np.clip((1 - t) * 3, 0, 1) ** .7}.get(pid, lambda t: np.clip(t * 7, 0, 1) ** .5 * np.clip((1 - t) * 1.5, 0, 1) ** .8); hs = pid == 'babyfood'
-    m = bag(w, h * (.91 if hs else 1), d, L, (.7, 1.6 if not hs else .8), 3.2, low=.5, wr=.14, seed=4, pinch=.02, fill=f)
+    m = bag(w, h * (.91 if hs else 1), d, L, (.7, 1.6 if not hs else .8), 3.2, low=.5, wr=.18, seed=4, pinch=.02, fill=f, tear=None if hs else h * (.2 if pid != 'ziptie' else .16), stuff=STUFF.get(pid, STUFF['jerky']))
     if hs: m += (neck(.55, h * .9, h * .93, L, WHITE, False) if L < 2 else M()); m += cap(.95, h * .1, L, C1 if False else WHITE, h * .9, 14)
     elif L == 0: m += seam((-w / 2 + .3, h - 2.4, .35), (w / 2 - .3, h - 2.4, .35), .1, (0, 0, 1), .5, uv=(.25, .9)) if False else M()
     return m
 @shape('sacksmall', 'flat')
-def sacksmall(w, h, d, L, pid=None): return bag(w, h, d, L, (1., 2.), 3.4, low=.25, wr=.3, seed=5, lump=.06, lsc=.7, pinch=.04, fill=lambda t: np.clip(t * 6, 0, 1) ** .5 * np.clip((1 - t) * 3, 0, 1) ** .6)
-@shape('sack', 'flat', per=['charcoal', 'soil', 'sand', 'dogfood', 'birdseed', 'gravel'])
+def sacksmall(w, h, d, L, pid=None): return bag(w, h, d, L, (1., 2.), 3.4, low=.25, wr=.3, seed=5, lump=.06, lsc=.7, pinch=.04, fill=lambda t: np.clip(t * 6, 0, 1) ** .5 * np.clip((1 - t) * 3, 0, 1) ** .6, tear=h * .17, stuff=STUFF['rice'])
+@shape('sack', 'flat', per=['charcoal', 'soil', 'compost', 'sand', 'dogfood', 'birdseed', 'gravel'])
 def sack(w, h, d, L, pid=None):
-    paper = pid in ('charcoal', 'dogfood', 'birdseed'); m = bag(w, h, d, L, (1.6, 2.6 if paper else 2.), 4.2 if paper else 3.2, low=.12, wr=.55 if not paper else .4, seed=6, lump={'charcoal': .5, 'gravel': .16}.get(pid, .12), lsc={'charcoal': 3.2, 'gravel': 1.1}.get(pid, 5.), pinch=.035, fill=lambda t: np.clip(t * 7, 0, 1) ** .5 * np.clip((1 - t) * 6, 0, 1) ** .5, serr=not paper, n=q3(L, (20, 22), (6, 7), (2, 3)))
+    paper = pid in ('charcoal', 'dogfood', 'birdseed'); m = bag(w, h, d, L, (1.6, 2.6 if paper else 2.), 4.2 if paper else 3.2, low=.12, wr=.55 if not paper else .4, seed=6, lump={'charcoal': .5, 'gravel': .16}.get(pid, .12), lsc={'charcoal': 3.2, 'gravel': 1.1}.get(pid, 5.), pinch=.035, fill=lambda t: np.clip(t * 7, 0, 1) ** .5 * np.clip((1 - t) * 6, 0, 1) ** .5, serr=not paper, n=q3(L, (20, 22), (9, 10), (2, 3)), fin=PAPER if paper else FILM, tear=h * .15, inside=CARD if paper else WHITE, inlay='card' if paper else None, stuff=STUFF.get(pid, STUFF['soil']), slump=1.2)
     if paper and L == 0:  # stitched tape
-        for s in (1, -1): m += rbox(w * .99, 2.2, .1, .03, 0, CARD, y=h - 2.4).mv(0, 0, s * .12)
-        for i in range(16): x = -w / 2 + w * (i + .5) / 16; m += rod((x - w / 45, h - 1.4, .24), (x + w / 45, h - 1.4, .24), .09, 4, WHITE)
-        m += sweep(spline([(w / 2 - .4, h - 1.4, .2), (w / 2 + .1, h - 2, .5), (w / 2 - .2, h - 4, .7)], 5), .08, 4, WHITE)
+        for s in (1, -1): m += rbox(w * .97, 2.2, .1, .03, 0, CARD, y=h - 2.9, part=1).mv(0, 0, s * .12 + (0, .2, -.15)[NOW.VAR] * d * 1.2)
+        for i in range(16): x = -w / 2 + w * (i + .5) / 16; z_ = .24 + (0, .2, -.15)[NOW.VAR] * d * 1.2; m += rod((x - w / 45, h - 1.9, z_), (x + w / 45, h - 1.9, z_), .09, 4, WHITE, part=1)
+        m += sweep(spline([(w / 2 - .4, h - 1.4, .2), (w / 2 + .1, h - 2, .5), (w / 2 - .2, h - 4, .7)], 5), .08, 4, WHITE, part=1)
     return m
 @shape('icebag', 'flat', dims=None)
 def icebag(w, h, d, L, pid=None):
-    hb = h * .87; m = bag(w, hb, d, L, (.6, 0), 2.6, wr=.5, seed=7, lump=.42, lsc=1.7, pinch=.06, serr=False, low=.2, fill=lambda t: np.clip(t * 6, 0, 1) ** .5 * np.clip((1 - t) * 2.2 + .02, 0, 1) ** .9, n=q3(L, (22, 22), (6, 6), (2, 3)))
+    hb = h * .87; m = bag(w, hb, d, L, (.6, 0), 2.6, wr=.5, seed=7, lump=.42, lsc=1.7, pinch=.06, serr=False, low=.2, fill=lambda t: np.clip(t * 6, 0, 1) ** .5 * np.clip((1 - t) * 2.2 + .02, 0, 1) ** .9, n=q3(L, (22, 22), (9, 9), (2, 3)), tear=hb * .2, inside=CLEAR, stuff=STUFF['ice'])
     if L == 2: return merge(m, plate([V((0, hb - 1), (w * .22, h), (-w * .22, h))], .5, 0, CLEAR))
     s = q3(L, 20, 8, 4); G = []; 
     for i, (y, a) in enumerate(((hb - 1.2, w * .3), (hb - .2, 1.1), (hb + .5, .8), (hb + 1.2, 1.1), (h, w * .2))): t = np.arange(s + 1) / s * tau; k = 1 + .2 * np.cos(t * 6) * (i > 0); G.append(np.stack([np.sin(t) * a * k, np.full(s + 1, y) + (i == 4) * .5 * np.cos(t * 5), np.cos(t) * a * .55 * k], 1))
-    m += grid(M(), np.array(G), None, CLEAR, crease=70); m += lathe([(1., hb), (1.25, hb + .2), (1.25, hb + .8), (1., hb + 1)], s, C2, part=1); return m
+    m += grid(M(), np.array(G), None, CLEAR, crease=70, part=1); m += lathe([(1., hb), (1.25, hb + .2), (1.25, hb + .8), (1., hb + 1)], s, C2, part=1); return m
 @shape('blister', 'flat', per=['yeast', 'batteryaa', 'batteryd', 'mousetrap', 'toothbrush', 'floss', 'marker', 'glue', 'walkie', 'watertabs', 'strawfilter', 'fishline', 'paracord'], lim1=330)
 def blister(w, h, d, L, pid=None):
     if pid == 'yeast':
@@ -468,7 +500,7 @@ def bar(w, h, d, L, pid=None):
 @shape('meattray', 'flat', per=['groundbeef', 'chicken'])
 def meattray(w, h, d, L, pid=None):
     """foam tray, the meat, film with the label on it"""
-    n = q3(L, 32, 12, 8); P = lambda k, e=5: sq(w * k, d * k, n, e); u = P(1)[1]
+    n = q3(L, 32, 22, 12); P = lambda k, e=5: sq(w * k, d * k, n, e); u = P(1)[1]
     if L == 2: m = loft([(0, P(.86)[0]), (h * .8, P(1)[0])], u, WHITE, cap0=True, cap1=False); m += capf(np.stack([P(1)[0][:, 0], np.full(n + 1, h * .8), P(1)[0][:, 1]], 1), True, SKIN, lay='meat', dome=h * .2); m.c[-1]['uv'] = meatuv(m.c[-1]['P'], w, d, pid); m += tag(w * .42, d * .5, False).rx(-90).mv(w * .2, h * .99, d * .12); return m
     m = loft([(0, P(.84)[0]), (.1, P(.86)[0]), (h * .5, P(.965)[0]), (h * .56, P(1)[0]), (h * .62, P(1)[0]), (h * .62, P(.965)[0]), (h * .3, P(.93)[0])], u, WHITE, cap0=True, crease=45)
     k = q3(L, 30, 10, 2); t = np.linspace(-1, 1, k + 1); X, Z = np.meshgrid(t, -t); r = np.maximum(np.abs(X), np.abs(Z)); K = (np.abs(X) ** 4 + np.abs(Z) ** 4) ** .25 + 1e-9; X, Z = X * r / K * w * .455, Z * r / K * d * .455; e = np.clip(1 - r ** 6, 0, 1)
@@ -485,7 +517,7 @@ def meatuv(P, w, d, pid): s = 0 if pid == 'groundbeef' else .5; return np.stack(
 @shape('clamshell', 'flat', per=['strawberry', 'salad'], hero=1, lim0=4000)
 def clamshell(w, h, d, L, pid=None):
     from meshes_produce import strawb
-    n = q3(L, 28, 12, 8); P = lambda k, e=5: sq(w * k, d * k, n, e); u = P(1)[1]; m = M(); rng_ = rng(5); yb = h * .6; Pq = lambda k, y: np.stack([P(k)[0][:-1, 0], np.full(n, y), P(k)[0][:-1, 1]], 1)
+    n = q3(L, 28, 18, 10); P = lambda k, e=5: sq(w * k, d * k, n, e); u = P(1)[1]; m = M(); rng_ = rng(5); yb = h * .6; Pq = lambda k, y: np.stack([P(k)[0][:-1, 0], np.full(n, y), P(k)[0][:-1, 1]], 1)
     if pid == 'salad':
         N = q3(L, 74, 18, 4); m += gbox(w * .8, h * .74, d * .78, 2, (3, 2, 3) if L == 0 else (1, 1, 1), 1 if L < 2 else 0, mats=dict.fromkeys(('front', 'back', 'left', 'right', 'top', 'bottom'), SKIN), lay='leafB', y=.3, f=lambda G: G * (1 + .06 * vnoise(G / 2, 3))[..., None], ao=.5)
         for c in m.c: q = c['P']; c['uv'] = np.stack([.12 + .13 * (np.sin(q[:, 0] * .7 + q[:, 2] * .3) + 1), .62 + .12 * (np.sin(q[:, 1] * .9 + q[:, 2] * .4) + 1)], 1)
@@ -515,7 +547,7 @@ def saladleaf(s, L, k):
 @shape('punnet', 'flat', lim1=460)
 def punnet(w, h, d, L, pid=None):
     from meshes_produce import mushroomcap
-    n = q3(L, 28, 12, 8); P = lambda k, e=6: sq(w * k, d * k, n, e); u = P(1)[1]; yb = h * .74; m = loft([(0, P(.82)[0]), (.15, P(.85)[0]), (yb, P(.96)[0]), (yb + .1, P(1)[0]), (yb + .4, P(1)[0]), (yb + .4, P(.95)[0]), (h * .3, P(.88)[0])], u, C1, cap0=True, crease=45); g = rng(8); nx, nz = (4, 3)
+    n = q3(L, 28, 18, 10); P = lambda k, e=6: sq(w * k, d * k, n, e); u = P(1)[1]; yb = h * .74; m = loft([(0, P(.82)[0]), (.15, P(.85)[0]), (yb, P(.96)[0]), (yb + .1, P(1)[0]), (yb + .4, P(1)[0]), (yb + .4, P(.95)[0]), (h * .3, P(.88)[0])], u, C1, cap0=True, crease=45); g = rng(8); nx, nz = (4, 3)
     if L == 2: m += lumps(w * .46, d * .46, yb, .6, 4, SKIN, 1, 3, part=0, n=3, lay=None); m.c[-1]['mat'][:] = WHITE
     else:
         for i in range(nx):

@@ -246,6 +246,18 @@ def paper():
 @layer
 def mesh():
     y, x = np.mgrid[0:N, 0:N]; p = 16; a, b = (x % p) - 7.5, (y % p) - 7.5; wx, wy = np.abs(a) < 2.6, np.abs(b) < 2.6; over = ((x // p) + (y // p)) % 2 == 0; sh = np.where(wx & (over | ~wy), 1 - (a / 3.4) ** 2 * .8, 1 - (b / 3.4) ** 2 * .8); c = flat('#c4c8cc', N, N) * (.35 + .65 * sh)[..., None]; return np.dstack([c, (wx | wy) * 1.])
+@layer
+def fur():
+    """plush: short tufts lying one way"""
+    n = 0
+    for i, (a, l, wd) in enumerate(((1.35, 5, 1.5), (1.95, 4, 1.4), (.8, 4, 1.4), (2.6, 4, 1.4))): r = np.random.default_rng(310 + i).normal(size=(N, N)); y, x = np.mgrid[-14:15, -14:15]; k = np.exp(-((x * cos(a) + y * sin(a)) / l) ** 2 - ((-x * sin(a) + y * cos(a)) / wd) ** 2) * (1 + .7 * np.tanh((x * cos(a) + y * sin(a)) / 4)); n = n + np.maximum(0, np.real(np.fft.ifft2(np.fft.fft2(r) * np.fft.fft2(k, (N, N))))) ** 1.3 / k.sum()
+    n = (n - n.mean()) / n.std(); return grey(n * .9 + noise(N, N, 7, 7, 320) * .35 + noise(N, N, 34, 34, 321) * .15, .17)
+@layer
+def metal():
+    """eight bands of 64 rows, colour itself: brass, copper, galvanised, brushed steel, rust, cast iron, blued steel, foil"""
+    out = np.zeros((N, N, 3)); C8 = ('#c39a4a', '#b8693c', '#a9aeb0', '#b9babb', '#6e3a1e', '#2c2b2a', '#39424e', '#d4d6d8')
+    for i, c in enumerate(C8): h = 64; s = noise(N, h, 60, .8, 330 + i); b = noise(N, h, 14, 9, 340 + i); k = (.05, .06, .1, .05, .22, .14, .07, .04)[i]; q = C(c) * (1 + k * s * .6 + k * b)[..., None]; q = mix(q, flat('#4a2f1c' if i < 2 else '#3a3634', N, h), ss(1.6, 2.8, noise(N, h, 5, 4, 350 + i)) * (.5 if i in (0, 1, 4) else .2)); out[i * h:(i + 1) * h] = q
+    return out
 if __name__ == '__main__':
     want = sys.argv[1:]
     for i, n in enumerate(LAYERS):

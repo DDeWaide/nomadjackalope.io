@@ -10,9 +10,9 @@ def flamecard(w, h, d, L, pid=None):
     for a in (0, 90): m += leafquad(np.array([[(-w / 2, 0, 0), (w / 2, 0, 0)], [(-w / 2, h, 0), (w / 2, h, 0)]]), np.array([[(0, 0), (1, 0)], [(0, 1), (1, 1)]], float), None, LENS).ry(a)
     return m
 @shape('ring', dims=(10, 1, 10))
-def ring(w, h, d, L, pid=None): return sweep(circ(w / 2 - h / 2, q3(L, 32, 16, 8), h / 2)[:-1], h / 2, q3(L, 8, 5, 3), C1, closed=True, crease=80)
+def ring(w, h, d, L, pid=None): return sweep(circ(w / 2 - h / 2, q3(L, 32, 22, 12), h / 2)[:-1], h / 2, q3(L, 8, 5, 3), C1, closed=True, crease=80)
 @shape('disc', dims=(10, 1, 10))
-def disc(w, h, d, L, pid=None): return cyl(w / 2, h, q3(L, 36, 16, 8), C1, .12 if L < 2 else 0, 2 if L == 0 else 1)
+def disc(w, h, d, L, pid=None): return cyl(w / 2, h, q3(L, 36, 22, 12), C1, .12 if L < 2 else 0, 2 if L == 0 else 1)
 @shape('puddle', dims=(60, .6, 50))
 def puddle(w, h, d, L, pid=None):
     n = q3(L, 40, 20, 10); a = np.arange(n + 1) / n * tau; k = 1 + .2 * np.sin(2 * a + 1) + .13 * np.sin(3 * a + 2) + .08 * np.sin(5 * a); P = lambda q, y: np.stack([np.sin(a) * w / 2 * k * q, np.full(n + 1, y), np.cos(a) * d / 2 * k * q], 1); return loft([(None, P(1, 0)), (None, P(.985, h * .6)), (None, P(.95, h)), (None, P(.5, h)), (None, P(.001, h))], None, LIQ, crease=80)
@@ -24,7 +24,7 @@ def duct(w, h, d, L, pid=None):
     return leafquad(np.array(G), np.stack([np.repeat((a * w / 2)[None], ny + 1, 0), np.repeat((y * h / 2)[:, None], n + 1, 1)], 2), 'cloth', C1)
 @shape('cord', dims=(100, 12, 3))
 def cord(w, h, d, L, pid=None): t = np.linspace(-1, 1, q3(L, 25, 11, 5)); return ropeline(np.stack([t * w / 2, .8 + (h - 1.6) * t * t, .6 * np.sin(t * 5)], 1), .7, L, C1)
-@shape('gravelheap', dims=(40, 12, 40), hero=1)
+@shape('gravelheap', dims=(40, 12, 40), hero=1, lim0=1700)
 def gravelheap(w, h, d, L, pid=None):
     m = heapm(w, h * .8, d, L, C1, 'grain', 11, rough=.2); g = rng(8); n = q3(L, 120, 8, 0)
     for i in range(n): a = i * 2.4; q = sqrt((i + .5) / n) * w * .47; s = .9 + g.random() * .9; m += pebble(s, i, 5 if L == 0 else 4, 3, C1, 'grain', .25, crease=70, ao=.65 + .35 * g.random()).ry(g.random() * 360).mv(q * cos(a), h * .72 * max(0, 1 - (q / w * 2) ** 1.6) + s * .3, q * sin(a))
@@ -34,7 +34,7 @@ def plank(w, h, d, L, pid=None): return solidbox(w, h, d, .2, (1, 1, 1), q3(L, 2
 @shape('sheetdrape', dims=(100, 60, 40))
 def sheetdrape(w, h, d, L, pid=None):
     """cloth over an edge at the front: lies on top, hangs in folds"""
-    nx, ny = q3(L, (26, 16), (9, 6), (3, 3)); x = np.linspace(-1, 1, nx + 1); s = np.linspace(0, 1, ny + 1); G = []; top = d * .82; amp = 1.6; f = np.sin(x * 11 + 1.2 * np.sin(x * 3)) * amp + .6 * amp * np.sin(x * 23 + 2)
+    nx, ny = q3(L, (26, 16), (20, 11), (11, 6)); x = np.linspace(-1, 1, nx + 1); s = np.linspace(0, 1, ny + 1); G = []; top = d * .82; amp = 1.6; f = np.sin(x * 11 + 1.2 * np.sin(x * 3)) * amp + .6 * amp * np.sin(x * 23 + 2)
     for ss in s: q = ss * (top + h); k = np.clip((q - top) / h, 0, 1); z = -d / 2 + min(q, top) + k ** .5 * (d - top) * .55 + f * k ** .7 * .6; y = h - .6 + .4 * vnoise(np.stack([x * 4, 0 * x + q / 9, 0 * x], 1), 3) if q < top else h - .6 - (q - top) * (1 - .6 / h) + 0 * x; G.append(np.stack([x * w / 2 * (1 - .04 * k), y, np.broadcast_to(z, x.shape)], 1))
     G = np.array(G)[::-1]; return leafquad(G, np.stack([G[..., 0], np.repeat((s[::-1] * (top + h))[:, None], nx + 1, 1)], 2), 'cloth', CLOTH)
 @shape('pricetag', 'flat', dims=(6, 3.2, .15))
@@ -49,7 +49,7 @@ def wiregrid(P00, P10, P01, P11, nu, nv, r, seg, mat=METAL):
 def cartbody(w, h, d, L, pid=None):
     """wire shopping cart, pushed from the back (-z), handle bar at 1.02 m. Wheels: cartwheel, 13 cm, at x +-.215, z -.34 and x +-.17, z +.35"""
     m = M(); sg = 3; fr = q3(L, 10, 6, 4); y0b, y0f = 50, 56; y1b, y1f = 95, 82; zb, zf = -d / 2 + 6, d / 2 - 1; wb, wf = 26, 21; tw = 26.6; R = q3(L, .2, .32, .5)
-    Bl = lambda q: ((q * wb * .9, y0b, zb), (q * wf * .86, y0f, zf - 4), (q * tw, y1b, zb), (q * wf * 1.06, y1f, zf)); nu, nv = q3(L, (24, 7), (9, 3), (3, 2)); a, b = Bl(1), Bl(-1)
+    Bl = lambda q: ((q * wb * .9, y0b, zb), (q * wf * .86, y0f, zf - 4), (q * tw, y1b, zb), (q * wf * 1.06, y1f, zf)); nu, nv = q3(L, (24, 7), (20, 11), (11, 6)); a, b = Bl(1), Bl(-1)
     for c in (a, b): m += wiregrid(*c, nu, nv, R, sg); m += rod(c[2], c[3], .62, fr, METAL)
     m += wiregrid(b[1], a[1], b[3], a[3], q3(L, 12, 5, 2), nv, R, sg); m += wiregrid(b[0], a[0], b[1], a[1], q3(L, 12, 5, 2), q3(L, 9, 4, 1), R, sg); m += rod(b[3], a[3], .62, fr, METAL); m += rod(b[1], a[1], .5, fr, METAL); m += wiregrid((-wb * .9, y0b, zb), (wb * .9, y0b, zb), (-tw, y1b - 2, zb), (tw, y1b - 2, zb), q3(L, 14, 5, 2), q3(L, 5, 3, 2), R, sg)
     if L < 2:
@@ -68,8 +68,8 @@ def cartbody(w, h, d, L, pid=None):
 @shape('cartwheel', dims=(4, 13, 13))
 def cartwheel(w, h, d, L, pid=None):
     """castor wheel, axle along x"""
-    r = h / 2; return lathe(fil([(0, -2), (1, -2), (1.1, -.9), (r * .66, -.7), (r * .72, -1.4, .2), (r * .96, -1.6, .5), (r, -.9, .3), (r, .9, .3), (r * .96, 1.6, .5), (r * .72, 1.4, .2), (r * .66, .7), (1.1, .9), (1, 2), (0, 2)], q3(L, 2, 1, 0)), q3(L, 30, 14, 8), C3, mats=lambda a, y, i: RUB if a > r * .7 else METAL if a < 1.2 else WHITE, crease=45).rz(90).mv(0, r, 0)
-@shape('basket', dims=(44, 38, 30), hero=1, lim2=160, lim1=680)
+    r = h / 2; return lathe(fil([(0, -2), (1, -2), (1.1, -.9), (r * .66, -.7), (r * .72, -1.4, .2), (r * .96, -1.6, .5), (r, -.9, .3), (r, .9, .3), (r * .96, 1.6, .5), (r * .72, 1.4, .2), (r * .66, .7), (1.1, .9), (1, 2), (0, 2)], q3(L, 2, 1, 0)), q3(L, 30, 22, 12), C3, mats=lambda a, y, i: RUB if a > r * .7 else METAL if a < 1.2 else WHITE, crease=45).rz(90).mv(0, r, 0)
+@shape('basket', dims=(44, 38, 30), hero=1, lim2=160, lim1=680, lim0=3600)
 def basket(w, h, d, L, pid=None):
     """hand basket, handles up"""
     m = M(); hb = h * .6; t = .5; nj = 3 if L == 0 else 1
@@ -98,7 +98,7 @@ def x_drape(w, h, d, L, pid=None):
     n = q3(L, 48, 20, 8); P = lambda k: sq(w * k, d * k, n, 14)[0]; u = sq(w, d, n, 14)[1]; f = np.sin(u[:-1] * tau * 11 + 2 * np.sin(u[:-1] * tau * 3)); f = np.r_[f, f[0]]; R = []; per = u * 2 * (w + d)
     for y, a, k in q3(L, ((0, 1, 1), (h * .5, .7, .985), (h * .85, .3, .97), (h * .97, .06, .955), (h, 0, .92), (h, 0, .5), (h, 0, .001)), ((0, 1, 1), (h * .6, .6, .98), (h * .97, 0, .955), (h, 0, .001)), ((0, .5, 1), (h, 0, .96), (h, 0, .001))): p = P(k); nr = p / np.linalg.norm(p, axis=1, keepdims=True); p = p + nr * (f * a * 3.4 - a * 3)[:, None]; R.append(np.stack([p[:, 0], np.full(n + 1, y), p[:, 1]], 1))
     R = np.array(R); return leafquad(R, np.stack([np.repeat(per[None], len(R), 0), np.repeat(np.r_[0, np.cumsum(np.linalg.norm(np.diff(R, axis=0), axis=2).mean(1))][:, None], n + 1, 1)], 2), 'cloth', CLOTH, crease=60)
-def capcover(w, h, d, L, mat, lay): n = q3(L, 32, 18, 8); a = np.arange(n + 1) / n * tau; r = w / 2; f = np.sin(a * 13) * .3; R = [np.stack([np.sin(a) * (r * k + f * e), np.full(n + 1, y) + e * .3 * np.sin(a * 7), np.cos(a) * (r * k + f * e)], 1) for k, y, e in ((.985, .3, 1), (.93, h * .35, .6), (.95, h * .8, 0), (.93, h, 0), (.5, h - .3, 0), (.001, h - .4, 0))]; return leafquad(np.array(R), np.stack([np.repeat((a * r)[None], 6, 0), np.repeat(np.arange(6)[:, None] * 2.5, n + 1, 1)], 2) if lay else None, lay, mat, both=lay is not None)
+def capcover(w, h, d, L, mat, lay): n = q3(L, 32, 22, 12); a = np.arange(n + 1) / n * tau; r = w / 2; f = np.sin(a * 13) * .3; R = [np.stack([np.sin(a) * (r * k + f * e), np.full(n + 1, y) + e * .3 * np.sin(a * 7), np.cos(a) * (r * k + f * e)], 1) for k, y, e in ((.985, .3, 1), (.93, h * .35, .6), (.95, h * .8, 0), (.93, h, 0), (.5, h - .3, 0), (.001, h - .4, 0))]; return leafquad(np.array(R), np.stack([np.repeat((a * r)[None], 6, 0), np.repeat(np.arange(6)[:, None] * 2.5, n + 1, 1)], 2) if lay else None, lay, mat, both=lay is not None)
 @shape('x_cap', dims=(30, 5, 30))
 def x_cap(w, h, d, L, pid=None): return capcover(w, h, d, L, CLEAR, None)
 @shape('x_capcloth', dims=(30, 5, 30), lim1=310, lim2=160)
@@ -120,7 +120,7 @@ def x_ring(w, h, d, L, pid=None):
     if L < 2: m += ball((1.4, 1.1, 1.2), 8, 5, CLOTH, lay='rope').mv(0, h / 2, w / 2 - 1.2)
     return m
 @shape('x_band', dims=(10, 5, 10))
-def x_band(w, h, d, L, pid=None): n = q3(L, 32, 18, 9); a = np.linspace(0, tau, n + 1); G = np.array([np.stack([np.sin(a) * (w / 2 - .1 + .06 * np.sin(a * 9 + y)), np.full(n + 1, y), np.cos(a) * (w / 2 - .1 + .06 * np.sin(a * 9 + y))], 1) for y in np.linspace(0, h, q3(L, 3, 2, 2))]); return leafquad(G, np.stack([np.repeat((a * w / 2)[None], len(G), 0), G[..., 1]], 2), 'cloth', C1)
+def x_band(w, h, d, L, pid=None): n = q3(L, 32, 22, 12); a = np.linspace(0, tau, n + 1); G = np.array([np.stack([np.sin(a) * (w / 2 - .1 + .06 * np.sin(a * 9 + y)), np.full(n + 1, y), np.cos(a) * (w / 2 - .1 + .06 * np.sin(a * 9 + y))], 1) for y in np.linspace(0, h, q3(L, 3, 2, 2))]); return leafquad(G, np.stack([np.repeat((a * w / 2)[None], len(G), 0), G[..., 1]], 2), 'cloth', C1)
 @shape('x_stick', dims=(2, 100, 2))
 def x_stick(w, h, d, L, pid=None): return lathe(fil([(0, 0), (w / 2, 0, .15), (w / 2 * .97, h / 2), (w / 2, h, .15), (0, h)], 1), q3(L, 14, 8, 5), WOOD, crease=40)
 def skirt(m, w, d): c = m.c[0]; e = (np.maximum(np.abs(c['P'][:, 0]) / w, np.abs(c['P'][:, 2]) / d) > .499) | (np.hypot(c['P'][:, 0] / w, c['P'][:, 2] / d) > .4995); c['P'][e, 1] = 0; return m
@@ -146,7 +146,7 @@ def x_tin(w, h, d, L, pid=None):
 def x_flame(w, h, d, L, pid=None): m = lathe(spline([(0, 0, 0), (w * .3, h * .07, 0), (w / 2, h * .28, 0), (w * .34, h * .55, 0), (w * .1, h * .85, 0), (0, h, 0)], q3(L, 12, 7, 4))[:, :2], q3(L, 12, 8, 5), LENS, crease=80); m.flame = (0, 0, 0); return m
 @shape('x_log', dims=(8, 8, 30))
 def x_log(w, h, d, L, pid=None):
-    r = w / 2; n = q3(L, 40, 18, 7); t = np.linspace(0, 1, n + 1); a = t * 3 * tau; R = r * (.35 + .62 * t); P = np.stack([R * np.cos(a), R * np.sin(a)], 1); G = np.array([np.stack([P[:, 0], r + P[:, 1], np.full(n + 1, z)], 1) for z in (-d / 2, d / 2)]); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; m = leafquad(G, np.array([np.stack([s, np.full(n + 1, z)], 1) for z in (0., d)]), 'card', CARD); b = np.arange(q3(L, 18, 10, 5)) / q3(L, 18, 10, 5) * tau
+    r = w / 2; n = q3(L, 40, 22, 12); t = np.linspace(0, 1, n + 1); a = t * 3 * tau; R = r * (.35 + .62 * t); P = np.stack([R * np.cos(a), R * np.sin(a)], 1); G = np.array([np.stack([P[:, 0], r + P[:, 1], np.full(n + 1, z)], 1) for z in (-d / 2, d / 2)]); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; m = leafquad(G, np.array([np.stack([s, np.full(n + 1, z)], 1) for z in (0., d)]), 'card', CARD); b = np.arange(q3(L, 18, 10, 5)) / q3(L, 18, 10, 5) * tau
     for z in (-d * .27, d * .27): m += sweep(np.stack([np.cos(b) * r * .985, r + np.sin(b) * r * .985, np.full(len(b), z)], 1), .2 if L < 2 else .35, q3(L, 5, 3, 3), WHITE, closed=True, lay='rope')
     return m
 @shape('x_scraps', dims=(30, 5, 30))

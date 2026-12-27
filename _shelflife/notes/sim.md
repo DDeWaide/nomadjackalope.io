@@ -30,18 +30,26 @@ All numbers worth balancing: `SIM.K`, the table at the top. `W` is plain JSON; a
 - `I.d.cap` = watt hours a self-made pack can hold. `liq.ors` = rehydration drink.
 
 ## Tests (node)
-`test/sim_verbs.mjs [-v]` every product, every verb, every fixture, cost. `test/sim_mix.mjs [seed] [n]` things made by the rules. `test/sim_facts.mjs` the physics. `test/sim_stock.mjs` litres, calories, filled fronts. `test/sim_robots.mjs [seeds] [plain|careless|skilled] [max=] [season=] [-v]` how long the store lasts.
+`test/sim_verbs.mjs [-v] [own | all]` every base product (own: the independent variants), every verb, every fixture, cost. `test/sim_mix.mjs [seed] [n]` things made by the rules. `test/sim_facts.mjs` the physics. `test/sim_stock.mjs` litres, calories, filled fronts. `test/sim_robots.mjs [seeds] [plain|careless|skilled] [max=] [season=] [-v]` how long the store lasts.
 
-## Balance now (autumn, plenty 1)
-Shelves about 66 l + 61 l in heater, tanks, pipes. Food that keeps 87 to 90 days, pet food 26 more, fresh goods far more than anyone can eat before they rot.
+## Round two: breaking, tearing, pouring (test/sim_break.mjs)
+- `brk`, `brkAt` at the end of 12_catalog.js, before the variants, so flavours inherit them. `SIM.breaks(I, v)` asks, `SIM.smash(W, I, { v, x, y, z })` does it: null if it holds, else `{ kind, spill: { k, ml }, bits, kept, sound, text, made }`. `kept`: the thing stays (some eggs, some jars of a pack, a split jug). It says and plays nothing itself. Without `v` it always breaks.
+- `SIM.blow(W, { kg, v, x, y, z, u? })` -> `[{ u, name, r }]`: loose things near the blow that broke (u = the thing thrown, left out).
+- `W.mess` = `[{ id, k: glass | ceramic | liquid | soil | grain | mush, x, y, z, r, c, n, f, ml? }]`, `f` 1..0 fades while it dries. `SIM.addMess`, `SIM.messAt(W, x, z, r)`, `SIM.cleanUp(W, x, z, 'sweep' | 'soak' | 'hands')`. Glass cuts who sleeps in it or kneels (`env.kneel`), seldom through a sole; it plays `glass:step`.
+- `W.broken[name] = 1 | 2` or `SIM.broke(W, name, level)`: sky / stk 2 = open roof window, freezer and cooler thaw sooner, front / glass / shop / vest / swing / doorA / doorB / win cool the front, office.
+- `SIM.canTear(I)`, `SIM.tear(W, I, 'hands' | 'cut')` -> `{ ok, text, k, sound }`. `SIM.tip(W, I, J, dt)` dt in real seconds -> `{ k, rate, l, over }` or null. `SIM.bulk(I)` -> `{ k, l, p }` what is in it in litres. Kinds: soil sand gravel litter coal grain powder bricks nails seeds, or the liquid's name.
+- Levels: soil in `I.d.soil.l`, other grains in `I.d.bulk = { k, l, p }`, a load on a trowel or shovel in `I.d.load = { k, l, p }`, liquids in `I.liq`. An emptied sack stays as an empty sack (`I.n` 0, tag `empty`).
+- Stoves: `SIM.attachGas(W, S, G)` (takes the cylinder out of the world, sets `S.d.gas` MJ and `S.d.cyl`), `SIM.detachGas(W, S)`. Works for `stove` and `burner`.
+- `SIM.base(id)`: like SL.base, but a variant marked `own` counts as itself.
+
+## Balance now (autumn, plenty 1, stock of 16_stock.js)
+Drink is the clock: 70 to 79 l on the shelves + 61 l in heater, tanks, pipes. Food would last for years; tins give little water (`K.body.tinWater`), salty food costs some (`saltThirst`), the same meal again and again costs mood (`sameness`), open food draws rats.
 | robot | dies on day | of |
 | --- | --- | --- |
-| plain (3 seeds) | 29, 29, 29 | thirst |
-| careless (3) | 12, 13, 13 | carbon monoxide, bad water with other settings |
-| skilled (3) | 126, 130, 143 | hunger |
-| gardener: film on every bed, mostly potatoes (2) | 205, 208 | bad water; the garden gives 2,000 to 2,200 kcal a day from day 150 on |
-Between the end of the shelves (about day 130) and spring the gardener lives off body fat: the food loop closes, but only just.
-Turn first: `K.fix.heater`, `LEFT` in 15_layout.js, `K.body.waterIdle`, `K.climate.slab` (winter indoors), `K.garden.lo / hi` and the last number in each `CROP.out`.
+| plain (3 seeds) | 30, 33, 35 | thirst |
+| careless (2) | 13, 13 | carbon monoxide, bad water |
+| skilled (2) | 218, 222 | bad water |
+Turn first: `K.fix.heater`, the drinks in `LEFT` (15_layout.js), `K.body.waterIdle`, `K.climate.slab` (winter indoors), `K.body.sameness`.
 
 ## Animals
 With `W.life` there, SIM leaves the cat to 66_life.js (the verb only puts the can down) and with `SL.LIFE.rats` the nibbling too. `SL.LIFE.beside` warms, soothes and helps sleep.

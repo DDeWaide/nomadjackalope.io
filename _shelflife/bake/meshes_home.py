@@ -8,9 +8,9 @@ def hangtag(pid, k=1.):
     """card tag on a string"""
     m = label(pid, True, k=k).rz(6); w, h = tagsize(CATP[pid]); h *= k; m += sweep(spline([(0, h * .42, .02), (.4, h * .75, .3), (.1, h * 1.05, -.4)], 5), .05, 4, WHITE, None); return m
 # ---------- cleaning ----------
-@shape('bucket', 'wrap', lim1=460, lim2=160)
+@shape('bucket', 'wrap', lim2=160)
 def bucket(w, h, d, L, pid=None):
-    r = w / 2; hb = h; b = r * .74; s = q3(L, 40, 14, 8); at = lambda t: lerp(b, r * .95, t); lab = (h * .22, h * .72)
+    r = w / 2; hb = h; b = r * .74; s = q3(L, 40, 22, 12); at = lambda t: lerp(b, r * .95, t); lab = (h * .22, h * .72)
     p = [(0, .4), (b * .94, .35), (b * .96, 0, .15), (b, .1, .15), (at(.22), lab[0]), (at(.72), lab[1]), (at(.85), h * .85), (at(.86) + .35, h * .855, .1), (at(.88) + .35, h * .885, .1), (at(.89), h * .89), (at(.985), h * .975), (r, h * .98, .15), (r, h, .15), (r * .95, h, .1), (at(.97) - .3, h * .965), (b - .3, .9), (0, .8)]
     m = lathe(fil(p, 1), s, C1, label=lab, crease=45) if L < 2 else lathe([(0, 0), (b, 0), (at(.22), lab[0]), (at(.72), lab[1]), (r, h), (r * .93, h), (b, 1.5), (0, 1.2)], s, C1, label=lab)
     if L < 2:
@@ -76,7 +76,7 @@ def filterpack(w, h, d, L, pid=None):
 # ---------- kitchen ----------
 @shape('pot')
 def pot(w, h, d, L, pid=None):
-    r = min(d / 2, w * .37); s = q3(L, 40, 14, 8); hb = h * .8
+    r = min(d / 2, w * .37); s = q3(L, 40, 22, 12); hb = h * .8
     if L == 2: m = lathe([(0, 0), (r, 0), (r, hb), (r * .95, hb + .4), (0, hb + 1.2)], s, METAL); m += rbox(w, 1.2, 4, .01, 0, METAL, y=hb * .78); m += cyl(1.6, h - hb, 5, RUB, y=hb, part=1); return m
     m = lathe(fil([(0, .1), (r * .8, 0, .3), (r * .97, .1, .5), (r * .98, .9, .1), (r, 1., .1), (r, hb - .3, .1), (r * 1.03, hb, .1), (r * .97, hb, .05), (r * .97, 1.3, .8), (0, 1.1)], 2 if L == 0 else 1), s, METAL, crease=45)
     lid = lathe(fil([(r * .95, hb - .2), (r * 1.035, hb + .05), (r * 1.035, hb + .3, .1), (r * .9, hb + .7, .5), (r * .4, hb + 1.7, 2), (1.2, hb + 1.8), (1., hb + 2.3), (1.9, hb + 2.9, .3), (1.8, h - .1, .4), (0, h)], 2 if L == 0 else 1), s, METAL, mats=lambda a, y, i: RUB if y > hb + 2. and a < 2.2 else METAL, part=1, crease=45); m += lid
@@ -84,16 +84,16 @@ def pot(w, h, d, L, pid=None):
     m.liq = (1.2, hb * .9); return m
 @shape('pan', lim2=160)
 def pan(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 40, 14, 8); z = d / 2 - r; hb = h * .78
+    r = w / 2; s = q3(L, 40, 22, 12); z = d / 2 - r; hb = h * .78
     p = [(0, .1), (r * .72, 0, .3), (r * .8, .3, .8), (r * .97, hb - .1, .3), (r, hb, .1), (r * .985, hb + .12, .05), (r * .95, hb - .1, .3), (r * .77, .75, .8), (0, .5)]; m = lathe(fil(p, 2 if L == 0 else 1 if L == 1 else 0), s, METAL, mats=lambda a, y, i: C1 if i > (10 if L == 0 else 7 if L == 1 else 4) else METAL, crease=45).mv(0, 0, z)
     zz = z - r; H = spline([(0, hb * .7, zz + .5), (0, hb * .9, zz - 2.5), (0, h - .9, zz - 6), (0, h - .8, zz - 11), (0, h - 1.2, -d / 2 + .3)], q3(L, 12, 4, 2)); m += sweep(H, (np.interp(np.linspace(0, 1, len(H)), [0, .15, .5, .9, 1], [.4, .5, .75, .8, .4]), np.interp(np.linspace(0, 1, len(H)), [0, .12, .3, .8, 1], [1.7, .9, 1.25, 1.5, .9])), q3(L, 12, 6, 4), RUB, crease=60)
     if L == 0:
         for x in (-.8, .8): m += ball((.38, .2, .38), 8, 4, CHROME).mv(x, hb * .82, zz + 1.35)
         m += solidbox(4.2, 1.6, .5, .2, (1, 1, 1), 1, METAL).mv(0, hb * .4, zz + .55)
     m.liq = (.6, hb * .8); return m
-@shape('kettle', lim1=400, lim2=160)
+@shape('kettle', lim1=640, lim2=160)
 def kettle(w, h, d, L, pid=None):
-    r = d / 2 * .97; s = q3(L, 36, 14, 8); yb = h * .56; m = lathe(fil([(0, .1), (r * .86, 0, .4), (r, 1.5, 1.8), (r * .98, h * .2, 3), (r * .78, h * .44, 4), (r * .42, yb, 1.5), (r * .42, yb + .25)] if L < 2 else [(0, 0), (r * .9, 0), (r, h * .15), (r * .8, h * .42), (0, yb + .5)], q3(L, 4, 1, 0)), s, C1, crease=60)
+    r = d / 2 * .97; s = q3(L, 36, 22, 12); yb = h * .56; m = lathe(fil([(0, .1), (r * .86, 0, .4), (r, 1.5, 1.8), (r * .98, h * .2, 3), (r * .78, h * .44, 4), (r * .42, yb, 1.5), (r * .42, yb + .25)] if L < 2 else [(0, 0), (r * .9, 0), (r, h * .15), (r * .8, h * .42), (0, yb + .5)], q3(L, 4, 1, 0)), s, C1, crease=60)
     if L < 2: m += lathe(fil([(r * .43, yb + .2), (r * .45, yb + .3), (r * .43, yb + .6, .1), (r * .2, yb + 1.3, .4), (.5, yb + 1.4), (.45, yb + 1.8), (1., yb + 2.3, .2), (.9, yb + 3., .3), (0, yb + 3.1)], 2 if L == 0 else 1), s, C1, mats=lambda a, y, i: RUB if y > yb + 1.6 else C1, part=1, crease=50); m += lathe([(r * .86, 0), (r * .985, 1.35), (r * .995, 1.5)], s, METAL).mv(0, .02, 0) if False else M()
     x0 = -w / 2; m += sweep(spline([(-r * .72, h * .24, 0), (-r * .98, h * .34, 0), (x0 + 1.0, h * .47, 0)], q3(L, 6, 3, 1)), np.linspace(2.2, 1.15, q3(L, 7, 4, 2)), q3(L, 14, 6, 4), C1, crease=60)
     if L < 2: m += lathe(fil([(1.2, 0), (1.5, .1, .1), (1.5, 1.5, .3), (0, 1.8)], 1), q3(L, 12, 6, 4), RUB, part=1).rz(48).mv(x0 + 1.2, h * .455, 0)
@@ -128,21 +128,21 @@ def canopener(w, h, d, L, pid=None):
     for q in (1, -1): P = spline([(q * .4, 1.6, d * .22), (q * 1.0, 1.6, d * .05), (q * 2.1, 1.6, -d * .2), (q * 1.9, 1.6, -d / 2 + 1)], q3(L, 10, 4, 1)); k = np.linspace(0, 1, len(P)); m += sweep(P, (np.interp(k, [0, .3, .6, 1], [.45, .7, .95, .85]), np.interp(k, [0, .3, 1], [.4, .6, .75])), s, RUB, 'round' if L == 0 else 'flat', crease=60)
     m += plate([fil([(-1.5, -2, .6), (1.5, -2, .6), (1.3, 3.4, .8), (-1.1, 4, .8)], q3(L, 3, 1, 0), True)], .35, .08, METAL).rx(-90).ry(180).mv(0, 2, d * .24)
     if L < 2:
-        n = q3(L, 32, 10, 6); a = np.arange(n) / n * tau; r = 1.05 * (1 + .06 * np.where(np.arange(n) % 2, 1, -1)); m += plate([np.stack([r * np.cos(a), r * np.sin(a)], 1)], .3, .04, METAL, crease=25).rx(-90).mv(-.1, 2.55, d * .32); m += plate([ell(.95, .95, q3(L, 20, 8, 4))], .1, .03, CHROME).rx(-90).mv(.9, 1.3, d * .33)
+        n = q3(L, 32, 22, 12); a = np.arange(n) / n * tau; r = 1.05 * (1 + .06 * np.where(np.arange(n) % 2, 1, -1)); m += plate([np.stack([r * np.cos(a), r * np.sin(a)], 1)], .3, .04, METAL, crease=25).rx(-90).mv(-.1, 2.55, d * .32); m += plate([ell(.95, .95, q3(L, 20, 8, 4))], .1, .03, CHROME).rx(-90).mv(.9, 1.3, d * .33)
         m += rod((-.1, .7, d * .32), (-.1, 3.6, d * .32), .28, 8, METAL); m += solidbox(5.2, .7, 1.5, .3, (3, 1, 1), 2 if L == 0 else 1, RUB, f=lambda G: G * np.stack([1 + 0 * G[..., 0], 1 + 0 * G[..., 0], .65 + .5 * np.abs(G[..., 0]) / 2.6], -1)).mv(-.1, 3.7, d * .32) if False else solidbox(5.4, 1.4, .8, .35, (4, 1, 1), 2 if L == 0 else 1, RUB, f=lambda G: np.stack([G[..., 0], G[..., 1] * (.6 + .5 * (np.abs(G[..., 0]) / 2.7)), G[..., 2]], -1)).mv(-.1, 3.55, d * .32)
         if L == 0: 
             for z in (.13, .27): m += lathe([(.36, 0), (.33, .12), (0, .15)], 8, CHROME).mv(.4, 2.18, d * z)
     return m
 def bowl1(r, h, y, s, L, mat=METAL):
     p = [(0, y + .1), (r * .42, y, .3), (r * .7, y + h * .2, 3), (r * .93, y + h * .68, 4), (r * .975, y + h - .25), (r * 1.0, y + h - .1, .12), (r * .97, y + h + .02, .1), (r * .955, y + h - .3), (r * .91, y + h * .68, 4), (r * .68, y + h * .22, 3), (r * .4, y + .25), (0, y + .3)]; return lathe(fil(p, q3(L, 3, 1, 0)), s, mat, crease=60)
-@shape('bowl', lim2=160)
+@shape('bowl', lim1=900, lim2=160)
 def bowl(w, h, d, L, pid=None):
-    r = w / 2; m = bowl1(r, h * .8, 0, q3(L, 40, 16, 8), L)
-    if L < 2: m += bowl1(r * .84, h * .72, h * .16, q3(L, 32, 12, 8), 1 if L == 0 else 2); m += bowl1(r * .68, h * .62, h * .37, q3(L, 28, 10, 8), 1 if L == 0 else 2)
+    r = w / 2; m = bowl1(r, h * .8, 0, q3(L, 40, 22, 12), L)
+    if L < 2: m += bowl1(r * .84, h * .72, h * .16, q3(L, 32, 22, 12), 1 if L == 0 else 2); m += bowl1(r * .68, h * .62, h * .37, q3(L, 28, 18, 10), 1 if L == 0 else 2)
     m.liq = (.5, h * .7); return m
 @shape('strainer', lim1=360, lim2=160)
 def strainer(w, h, d, L, pid=None):
-    r = w / 2; z = d / 2 - r; s = q3(L, 28, 12, 7); hb = h * .86; m = M(); p = [(0, 0), (r * .35, .25), (r * .65, hb * .3), (r * .85, hb * .62), (r * .95, hb)] if L < 2 else [(0, 0), (r * .7, hb * .35), (r * .95, hb)]
+    r = w / 2; z = d / 2 - r; s = q3(L, 28, 18, 10); hb = h * .86; m = M(); p = [(0, 0), (r * .35, .25), (r * .65, hb * .3), (r * .85, hb * .62), (r * .95, hb)] if L < 2 else [(0, 0), (r * .7, hb * .35), (r * .95, hb)]
     p = spline([(*q, 0) for q in p], q3(L, 8, 4, 2))[:, :2]; a = lathe(p, s, LEAF, lay='mesh', crease=80, tile=9.); b = lathe(p[::-1] * V(.985, 1) + V(0, .05), s, LEAF, lay='mesh', crease=80, tile=9.); 
     if L == 0:  # wires standing out of the mesh
         for k in range(0): t = pi * k / 12; Q = np.array([(q[0] * sin(t), q[1] + .02, q[0] * cos(t)) for q in p[::-1]] + [(-q[0] * sin(t), q[1] + .02, -q[0] * cos(t)) for q in p[1:]]); m += sweep(Q, .06, 3, METAL, None)
@@ -152,12 +152,12 @@ def strainer(w, h, d, L, pid=None):
     return m.mv(0, 0, z)
 @shape('funnel')
 def funnel(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 36, 14, 7); m = lathe(fil([(.55, 0), (.75, 0), (1.05, h * .4, .8), (r * .95, h * .88, .5), (r * .97, h - .3), (r, h - .2, .08), (r, h, .05), (r * .93, h, .05), (r * .92, h * .89), (.85, h * .42), (.55, 0)] if L < 2 else [(.7, 0), (1, h * .4), (r, h), (r * .92, h), (.8, h * .42), (.6, 0)], 2 if L == 0 else 1), s, C1, crease=45)
-    if L < 2: m += plate([ell(1.5, 1.1, 12), ell(1., .65, 8)], .35, .1, C1).rx(-90).mv(r + .7 - .9, h - .15, 0) if False else M(); m += lathe(fil([(.5, h * .3), (.7, h * .3), (1., h * .62, .6), (r * .55, h * .94, .4), (r * .56, h * .99), (r * .51, h * .99), (r * .5, h * .95), (.75, h * .64)], 1), q3(L, 26, 10, 6), C1, crease=45)
+    r = w / 2; s = q3(L, 36, 22, 12); m = lathe(fil([(.55, 0), (.75, 0), (1.05, h * .4, .8), (r * .95, h * .88, .5), (r * .97, h - .3), (r, h - .2, .08), (r, h, .05), (r * .93, h, .05), (r * .92, h * .89), (.85, h * .42), (.55, 0)] if L < 2 else [(.7, 0), (1, h * .4), (r, h), (r * .92, h), (.8, h * .42), (.6, 0)], 2 if L == 0 else 1), s, C1, crease=45)
+    if L < 2: m += plate([ell(1.5, 1.1, 12), ell(1., .65, 8)], .35, .1, C1).rx(-90).mv(r + .7 - .9, h - .15, 0) if False else M(); m += lathe(fil([(.5, h * .3), (.7, h * .3), (1., h * .62, .6), (r * .55, h * .94, .4), (r * .56, h * .99), (r * .51, h * .99), (r * .5, h * .95), (.75, h * .64)], 1), q3(L, 26, 18, 10), C1, crease=45)
     return m
-@shape('pitcher')
+@shape('pitcher', lim1=560)
 def pitcher(w, h, d, L, pid=None):
-    n = q3(L, 32, 12, 6); bw = w * .72; ox = -w * .1; P = lambda k, e=2.8, q=1: sq(bw * k, d * .97 * k * q, n, e); u = P(1)[1]; yt = h * .86
+    n = q3(L, 32, 22, 12); bw = w * .72; ox = -w * .1; P = lambda k, e=2.8, q=1: sq(bw * k, d * .97 * k * q, n, e); u = P(1)[1]; yt = h * .86
     def ring(k, y, sp=0): p = P(k)[0].copy(); f = sstep(-.25 * bw, -.5 * bw, p[:, 0]); p[:, 0] -= f * sp * (1 - np.clip(np.abs(p[:, 1]) / (d * .3), 0, 1)) ; return np.stack([p[:, 0] + ox, np.full(len(p), y), p[:, 1]], 1)
     if L == 2: m = loft([(None, ring(.85, 0)), (None, ring(1, yt)), (None, ring(1.02, h * .93))], u, CLEAR, cap0=True, cap1=True, capmat=C3)
     else:
@@ -203,14 +203,14 @@ def cooler(w, h, d, L, pid=None):
     m += label('cooler').mv(0, hb * .5, bd * .485 + .35); return m
 @shape('thermos', 'wrap')
 def thermos(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 32, 12, 7); lab = (h * .16, h * .66)
+    r = w / 2; s = q3(L, 32, 22, 12); lab = (h * .16, h * .66)
     if L == 2: return lathe([(0, 0), (r, 0), (r, h * .8), (r * .95, h * .8), (r * .9, h), (0, h)], s, C3, label=lab)
     m = lathe(fil([(0, .3), (r * .8, .25), (r * .9, 0, .1), (r, .15, .15), (r, 2., .02), (r * .98, 2.1), (r * .985, h * .16), (r * .985, h * .66), (r * .98, h * .7), (r, h * .71, .03), (r, h * .74, .1), (r * .8, h * .77, .3), (r * .8, h * .79)], 2 if L == 0 else 1), s, METAL, mats=lambda a, y, i: C1 if 2.05 < y < h * .702 else METAL, label=lab, crease=40)
     m += lathe([(r * .7, h * .79), (r * .62, h * .5)], 20, METAL, part=2); m += lathe(fil([(r * .84, h * .76), (r * .97, h * .765, .05), (r * .97, h * .8, .05), (r * .94, h * .81), (r * .88, h - .5, .4), (r * .75, h, .3), (0, h)], 2 if L == 0 else 1), s, METAL, part=1, crease=40)
     m += plate([rr2(1.6, 2.4, .6)], .12, .04, C2).mv(0, 0, 0).set(part=1).mv(0, h * .9, r * .93) if False else M(); m.liq = (.4, h * .74); return m
 @shape('mug', lim2=160)
 def mug(w, h, d, L, pid=None):
-    r = d / 2; s = q3(L, 36, 14, 7); x = -w / 2 + r; m = lathe(fil([(0, .4), (r * .72, .35), (r * .78, 0, .1), (r * .84, .05, .15), (r * .97, h * .16, 1), (r, h * .5), (r * .985, h - .15, .1), (r * .95, h, .1), (r * .91, h - .15, .1), (r * .9, h * .2, .9), (r * .6, .7), (0, .65)] if L < 2 else [(0, 0), (r * .85, 0), (r, h * .2), (r, h), (r * .9, h), (r * .88, .8), (0, .7)], 2 if L == 0 else 1), s, C1, crease=60, mats=(lambda a, y, i: C2 if y < h * .13 and a > r * .8 and False else C1)).mv(x)
+    r = d / 2; s = q3(L, 36, 22, 12); x = -w / 2 + r; m = lathe(fil([(0, .4), (r * .72, .35), (r * .78, 0, .1), (r * .84, .05, .15), (r * .97, h * .16, 1), (r, h * .5), (r * .985, h - .15, .1), (r * .95, h, .1), (r * .91, h - .15, .1), (r * .9, h * .2, .9), (r * .6, .7), (0, .65)] if L < 2 else [(0, 0), (r * .85, 0), (r, h * .2), (r, h), (r * .9, h), (r * .88, .8), (0, .7)], 2 if L == 0 else 1), s, C1, crease=60, mats=(lambda a, y, i: C2 if y < h * .13 and a > r * .8 and False else C1)).mv(x)
     m += sweep(spline([(x + r * .93, h * .8, 0), (x + r * 1.25, h * .84, 0), (w / 2 - .55, h * .68, 0), (w / 2 - .6, h * .42, 0), (x + r * 1.18, h * .24, 0), (x + r * .92, h * .24, 0)], q3(L, 16, 6, 3)), (.46, .75), q3(L, 10, 6, 4), C1, crease=70, up=(0, 0, 1) if False else None); m.liq = (.7, h * .88); return m
 @shape('board')
 def board(w, h, d, L, pid=None):
@@ -231,16 +231,16 @@ def pillowbed(w, h, d, L, pid=None):
     from scipy.interpolate import griddata; t_ = label('pillow', nx=6, ny=4, k=.7).rx(-90); q_ = np.vstack([c['P'] for c in m.c]); q_ = q_[q_[:, 1] > h * .5]; p_ = t_.c[0]['P']; p_[:, 1] = griddata(q_[:, [0, 2]], q_[:, 1], p_[:, [0, 2]], 'linear', h) + .2; m += t_; return m
 def foldstack(w, h, d, n, L, mat=CLOTH, lay='cloth', seed=1, mat2=None, th=None):
     """folded cloth: rounded folds in front, loose layers at the sides"""
-    m = M(); g = rng(seed); t = h / n
+    m = M(); seed = seed + 13 * NOW.VAR; g = rng(seed); t = h / n; sl = [(g.normal() * .012 * w, g.normal() * .016 * d, g.normal() * 1.3) for _ in range(n)]
     for i in range(n):
         ww = w * (.99 - .012 * g.random()); y = i * t; k = q3(L, 5, 2, 1); a = np.linspace(-pi / 2, pi / 2, k + 1); z1 = d / 2 * (.985 + .015 * g.random()); nz = q3(L, 6, 2, 1); prof = [(-d / 2, y + t * .06)] + [(-d / 2 + d * j / nz, y + .02) for j in range(1, nz)] + [(z1 - t / 2 + t / 2 * cos(q), y + t / 2 + (t / 2 * 1.04) * sin(q)) for q in a] + [(d / 2 - d * j / nz, y + t * 1.0) for j in range(1, nz)] + [(-d / 2, y + t * .94)]
         nx = q3(L, 14, 4, 1); x = np.linspace(-ww / 2, ww / 2, nx + 1); G = []
-        for z, yy in prof: e = .16 * vnoise(np.stack([x / 5, np.full(nx + 1, yy / 2), np.full(nx + 1, z / 6)], 1), seed + i) * (L < 2); dr = .12 * t * np.abs(x / ww * 2) ** 8; G.append(np.stack([x, np.clip(yy + e * min(t, 2.) * .5 - dr * (yy - y > t * .5) + dr * (yy - y < t * .5) * .5, 0.0, 1e9), np.full(nx + 1, z) + .1 * vnoise(np.stack([x / 3, 0 * x + yy, 0 * x], 1), 9 + i) * (L < 2)], 1))
-        G = np.array(G); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G[:, 0], axis=0), axis=1))]; U = np.stack([np.repeat(x[None], len(G), 0), np.repeat(s[:, None], nx + 1, 1)], 2); mt = mat if mat2 is None or i % 2 == 0 else mat2; m += grid(M(), G[:, ::1], U, mt, lay=lay, crease=75).lin(np.diag([1, 1, 1]))
+        for z, yy in prof: e = (.2 * vnoise(np.stack([x / 5, np.full(nx + 1, yy / 2), np.full(nx + 1, z / 6)], 1), seed + i) + .16 * vnoise(np.stack([x / 2.2, np.full(nx + 1, yy), np.full(nx + 1, z / 9)], 1), seed + i + 40)) * (L < 2); dr = .12 * t * np.abs(x / ww * 2) ** 8; G.append(np.stack([x, np.clip(yy + e * min(t, 2.) * .5 - dr * (yy - y > t * .5) + dr * (yy - y < t * .5) * .5, 0.0, 1e9), np.full(nx + 1, z) + .1 * vnoise(np.stack([x / 3, 0 * x + yy, 0 * x], 1), 9 + i) * (L < 2)], 1))
+        G = np.array(G); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G[:, 0], axis=0), axis=1))]; U = np.stack([np.repeat(x[None], len(G), 0), np.repeat(s[:, None], nx + 1, 1)], 2); mt = mat if mat2 is None or i % 2 == 0 else mat2; sag = lambda P, k=i: P + np.stack([0 * P[:, 0] + (sl[k][0] if L < 2 else 0), -.07 * t * (k + 1) * np.clip(np.abs(P[:, 0]) / ww * 2 - .45, 0, 1) ** 2 * (1 + .6 * np.sin(k * 2.1 + seed + np.sign(P[:, 0]))) * (P[:, 1] > .3) * (L < 2), 0 * P[:, 0] + (sl[k][1] if L < 2 else 0)], 1); m += grid(M(), G, U, mt, lay=lay, crease=75).warp(sag).ry(sl[i][2] if L < 2 else 0)
         for s_ in (1, -1):  # open sides: a zigzag of inner folds
             E = G[:, -1 if s_ > 0 else 0]; h2 = len(E) // 2; A, B = E[:h2 + 1], E[::-1][:len(E) - h2]; q = min(len(A), len(B)); A, B = A[:q], B[:q]; rows = []; kk = 5 if L == 0 else 1
             for j in range(kk + 1): f = j / kk; rows.append(A * (1 - f) + B * f + V(-s_ * (.35 * (j % 2) if L == 0 and 0 < j < kk else 0), 0, 0))
-            R = np.array(rows); m += grid(M(), R if s_ < 0 else R[:, ::-1], np.stack([R[..., 2] if s_ < 0 else R[:, ::-1, 2], R[..., 1] * 1.], 2), mt, lay=lay, crease=35, ao=.75)
+            R = np.array(rows); m += grid(M(), R if s_ < 0 else R[:, ::-1], np.stack([R[..., 2] if s_ < 0 else R[:, ::-1, 2], R[..., 1] * 1.], 2), mt, lay=lay, crease=35, ao=.75).warp(sag).ry(sl[i][2] if L < 2 else 0)
     return m
 @shape('folded', per=['blanket', 'sheets', 'towel', 'hoodie', 'tshirt'])
 def folded(w, h, d, L, pid=None):
@@ -287,7 +287,7 @@ def rugroll(w, h, d, L, pid=None):
 # ---------- home ----------
 @shape('lamp', lim1=460, lim2=160)
 def lamp(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 36, 14, 8); m = lathe(np.vstack([fil([(0, 0), (r * .52, 0, .2), (r * .52, 1.2, .3), (r * .24, 2., .4)], 2), spline([(r * .16, 2.8, 0), (r * .2, h * .1, 0), (r * .4, h * .2, 0), (r * .44, h * .29, 0), (r * .3, h * .4, 0), (r * .13, h * .47, 0), (.9, h * .5, 0)], q3(L, 18, 7, 3))[:, :2], [(.9, h * .66), (0, h * .66)]]) if L < 2 else [(0, 0), (r * .5, 0), (r * .4, h * .3), (.9, h * .5), (0, h * .6)], s, C1, crease=50)
+    r = w / 2; s = q3(L, 36, 22, 12); m = lathe(np.vstack([fil([(0, 0), (r * .52, 0, .2), (r * .52, 1.2, .3), (r * .24, 2., .4)], 2), spline([(r * .16, 2.8, 0), (r * .2, h * .1, 0), (r * .4, h * .2, 0), (r * .44, h * .29, 0), (r * .3, h * .4, 0), (r * .13, h * .47, 0), (.9, h * .5, 0)], q3(L, 18, 7, 3))[:, :2], [(.9, h * .66), (0, h * .66)]]) if L < 2 else [(0, 0), (r * .5, 0), (r * .4, h * .3), (.9, h * .5), (0, h * .6)], s, C1, crease=50)
     y0, y1 = h * .53, h * .97; m += lathe([(r, y0), (r * .72, y1)], s, CLOTH3, lay='cloth', crease=60); m += lathe([(r * .71, y1), (r * .99, y0)], s, WHITE, crease=60)
     if L < 2:
         for y, R in ((y0, r), (y1, r * .72)): m += sweep(circ(R, s, y)[:-1], .22, q3(L, 5, 4, 3), CLOTH3, closed=True, lay='cloth')
@@ -296,7 +296,7 @@ def lamp(w, h, d, L, pid=None):
     m.lens = (0, h * .78, 0); return m
 @shape('fan', hero=1, lim1=560, lim2=160)
 def fan(w, h, d, L, pid=None):
-    r = w / 2; cy = h - r; m = M(); s = q3(L, 32, 14, 8); zc = d * .12; t = d * .26
+    r = w / 2; cy = h - r; m = M(); s = q3(L, 32, 22, 12); zc = d * .12; t = d * .26
     m += lathe(fil([(0, 0), (r * .72, 0, .2), (r * .74, 1, .5), (r * .4, 2.4, 1), (0, 2.6)], 2 if L == 0 else 1), s, C1, crease=50).sc(1, 1, d / w * 1.05); m += sweep([(0, 2, -1), (0, h * .2, -1.5), (0, cy - 3, -2.2)], (1.3, 1.9), q3(L, 10, 6, 4), C1)
     m += lathe(fil([(0, 0), (2.2, 0, .6), (4, 1.6, 1.2), (4.2, 6, 1.5), (3, 8), (0, 8.2)], 2 if L == 0 else 1), q3(L, 20, 8, 5), C1, crease=50).rx(90).mv(0, cy, -8.3)
     if L == 2: m += lathe([(0, -t / 2), (r, -t / 4), (r, t / 4), (0, t / 2)], s, METAL, crease=50).rx(90).mv(0, cy, zc); return m
@@ -429,7 +429,7 @@ def boardgame(w, h, d, L, pid=None):
     m = gbox(w, h, d * .8, .14, (1, 1, 1), q3(L, 2, 1, 0), skip=('back',)).mv(0, 0, d * .1); m += gbox(w - .35, h - .35, d * .97, .08, (1, 1, 1), 1, mats=dict.fromkeys(BX, C3), y=.17, skip=('front',)).mv(0, 0, -d * .015); m += tag(w * .9, h * .9, True).mv(0, h / 2, -d / 2 + .02).set(part=0); return m
 @shape('taperoll', 'none', per=['ducttape', 'packtape'])
 def taperoll(w, h, d, L, pid=None):
-    r = w / 2; ri = 3.8 if r > 5 else 3.6; s = q3(L, 48, 18, 8); mt = CARD if pid == 'packtape' and False else C1; p = fil([(ri + .3, 0), (r, 0, .08), (r, h, .08), (ri + .3, h)], 1) if L < 2 else [(ri, 0), (r, 0), (r, h), (ri, h)]
+    r = w / 2; ri = 3.8 if r > 5 else 3.6; s = q3(L, 48, 22, 12); mt = CARD if pid == 'packtape' and False else C1; p = fil([(ri + .3, 0), (r, 0, .08), (r, h, .08), (ri + .3, h)], 1) if L < 2 else [(ri, 0), (r, 0), (r, h), (ri, h)]
     if L == 0 and True: p = np.vstack([[(ri + .3, 0)], [(ri + .3 + (r - ri - .4) * k / 6, .03 * (k % 2)) for k in range(1, 6)], fil([(r - .2, 0), (r, 0, .06), (r, h, .06), (r - .2, h)], 1)[1:-1], [(ri + .3 + (r - ri - .4) * k / 6, h - .03 * (k % 2)) for k in range(5, 0, -1)], [(ri + .3, h)]])
     m = lathe(p, s, mt, crease=40); m += lathe([(ri + .3, h), (ri, h), (ri, 0), (ri + .3, 0)], s, CARD, crease=40)
     if L == 0: a = np.linspace(.3, .75, 6); G = np.array([np.stack([(r + .05 + max(0, 1) * np.linspace(.0, .35, 6)) * np.sin(a), np.full(6, y), (r + .05 + np.linspace(0, .35, 6)) * np.cos(a)], 1) for y in (.05, h - .05)]); m += leafquad(G, None, None, mt)
@@ -438,7 +438,7 @@ def taperoll(w, h, d, L, pid=None):
 # ---------- toys ----------
 @shape('brickbucket', 'wrap', lim0=2600)
 def brickbucket(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 36, 14, 8); b = r * .84; hb = h * .86; at = lambda t: lerp(b, r * .95, t); lab = (h * .1, h * .72)
+    r = w / 2; s = q3(L, 36, 22, 12); b = r * .84; hb = h * .86; at = lambda t: lerp(b, r * .95, t); lab = (h * .1, h * .72)
     if L == 2: return lathe([(0, 0), (b, 0), (at(.1), lab[0]), (at(.83), lab[1]), (r, hb), (r, h), (0, h)], s, C1, label=lab, mats=lambda a, y, i: C3 if y > hb else C1)
     m = lathe(fil([(0, .3), (b * .95, 0, .1), (b, .2, .2), (at(.115), lab[0]), (at(.83), lab[1]), (at(.95), hb - 1), (at(.95) + .3, hb - .9), (at(.96) + .3, hb), (at(1) - .5, hb)], 1), s, CLEAR if False else C1, label=lab, crease=45); m += lathe(fil([(r * .97, hb - .8), (r, hb - .7, .05), (r, h - .9, .3), (r * .92, h - .6, .1), (r * .86, h - 1.2, .1), (0, h - 1.1)], 2 if L == 0 else 1), s, C3, part=1, crease=40); g = rng(3)
     if L == 0:  # studs on the lid, bricks inside
@@ -446,32 +446,77 @@ def brickbucket(w, h, d, L, pid=None):
         m += lathe([(at(.95) - .3, hb - .4), (at(.6) - .3, h * .6), (0, h * .58)], 26, C1, part=2, crease=50)
         for i in range(24): bx = solidbox(3.2, 1.9, 1.6, .06, (1, 1, 1), 0, (C1, C2, C3, WHITE)[i % 4]); bx += cyl(.48, .35, 6, (C1, C2, C3, WHITE)[i % 4], y=1.9).mv(.8); bx += cyl(.48, .35, 6, (C1, C2, C3, WHITE)[i % 4], y=1.9).mv(-.8); m += bx.rx(g.random() * 360).rz(g.random() * 50).ry(g.random() * 360).mv(cos(i * 2.4) * sqrt((i + .5) / 24) * r * .74, h * .6 + g.random() * 2.2, sin(i * 2.4) * sqrt((i + .5) / 24) * r * .74).set(part=2)
     t = np.linspace(-1, 1, q3(L, 15, 7, 3)); m += sweep(np.stack([np.sin(t * pi / 2) * r * 1.0, hb - 1 - np.cos(t * pi / 2) * h * .26, np.cos(t * pi / 2) * r * .75 + 1], 1), (.18, .55), q3(L, 6, 4, 3), WHITE, up=None); return m
+def plush(f, lo, hi, L, tris, seams=(), mat=CLOTH, res=(.42, .55, .8)):
+    """soft toy from a distance function, fur skin, stitched seams where the planes x = 0 (or given) cut it"""
+    ff = lambda p: f(p) - .10 * vnoise(p / .8, 4) - .16 * vnoise(p / 2.4, 5); m = solid(ff, lo, hi, q3(L, *res), q3(L, *tris), mat, 'fur', uvf=lambda P: np.stack([P[:, 0] + P[:, 2] * .75, P[:, 1] - P[:, 2] * .75], 1))
+    if L == 0:
+        for c, r, a0, a1, ax in seams:  # points on the skin in a half plane, found by marching from outside
+            an = np.linspace(a0, a1, 22); D_ = np.stack([0 * an, np.sin(an), np.cos(an)], 1) if ax == 'x' else np.stack([np.sin(an), 0 * an, np.cos(an)], 1); t = np.full(len(an), r * 1.6); 
+            for _ in range(60): t -= np.clip(f(V(*c) + D_ * t[:, None]), -.3, 1.2) * .8
+            P = V(*c) + D_ * t[:, None]; m += sweep(P + D_ * .02, (.10, .16), 4, mat, None, up=(1, 0, 0) if ax == 'x' else (0, 1, 0), lay='rope', tile=3., ao=.42, nob=True)
+    return m
+def eye(r, x, y, z, m, mat=RUB):
+    for s in (1, -1): m += ball(r, 10, 7, mat).mv(s * x, y, z); m += ball(r * .26, 6, 4, WHITE).mv(s * x - r * .25, y + r * .42, z + r * .82)
 @shape('teddy', hero=1, lim2=160)
 def teddy(w, h, d, L, pid=None):
-    hy = h * .7; R = w * .25; m = M()
-    B = lambda p: np.min([smin(dell(p, (0, h * .3, -.6), (w * .27, h * .25, d * .3)), dell(p, (0, hy, 0), (w * .31, h * .215, d * .34)), 1.2)], 0)
+    hy = h * .7; m = M()
     def f(p):
-        D = B(p)
-        for s in (1, -1): D = smin(D, dell(p, (s * w * .255, h * .885, -1.), (w * .115, h * .095, d * .09)), .7); D = smin(D, dcap(p, (s * w * .22, h * .46, 0), (s * w * .41, h * .3, d * .16), w * .085, w * .1), .8); D = smin(D, dcap(p, (s * w * .17, h * .115, 0), (s * w * .27, h * .11, d * .33), w * .115, w * .125), .9)
-        D = smin(D, dell(p, (0, hy - h * .045, d * .29), (w * .15, h * .09, d * .15)), .8); return D - .1 * vnoise(p / .9, 4) - .12 * vnoise(p / 2.2, 5)
-    m += solid(f, (-w * .53, -.5, -d * .5), (w * .53, h * 1.02, d * .56), q3(L, .42, .6, .8), q3(L, 2200, 200, 130), CLOTH, 'fleece', uvf=lambda P: np.stack([P[:, 0] + P[:, 2] * .5, P[:, 1] + P[:, 2] * .3], 1))
+        D = np.minimum(smin(dell(p, (0, h * .3, -.6), (w * .27, h * .25, d * .3)), dell(p, (0, hy, 0), (w * .31, h * .215, d * .34)), 1.0), 99)
+        for s in (1, -1):
+            D = smin(D, smax(dell(p, (s * w * .255, h * .885, -1.), (w * .125, h * .1, d * .09)), -dell(p, (s * w * .265, h * .885, d * .07), (w * .085, h * .07, d * .06)), .5), .7); D = smin(D, dcap(p, (s * w * .22, h * .46, 0), (s * w * .41, h * .3, d * .16), w * .085, w * .1), .6); D = smin(D, dcap(p, (s * w * .17, h * .115, 0), (s * w * .27, h * .11, d * .33), w * .115, w * .125), .7)
+        return smin(D, dell(p, (0, hy - h * .045, d * .29), (w * .15, h * .09, d * .15)), .6)
+    m += plush(f, (-w * .55, -.5, -d * .5), (w * .55, h * 1.02, d * .56), L, (2100, 260, 130), [((0, hy, 0), d * .5, -.7, 3.4, 'x'), ((0, h * .3, -.6), d * .5, -1.2, 1.1, 'x')])
+    eye(.72, w * .12, hy + h * .035, d * .335, m) if L < 2 else None
     if L < 2:
-        for s in (1, -1): m += ball(.72, 10, 6, RUB).mv(s * w * .12, hy + h * .035, d * .335); m += ball((w * .085, w * .095, .5), 12, 6, CLOTH3, lay='fleece').mv(s * w * .28, h * .115, d * .455); m += ball((w * .07, h * .062, .5), 10, 6, CLOTH3, lay='fleece').rx(-8).mv(s * w * .255, h * .885, d * .035)
+        for s in (1, -1): m += ball((w * .085, w * .095, .5), 12, 6, CLOTH3, lay='fur').mv(s * w * .28, h * .115, d * .455); m += ball((w * .072, h * .06, .5), 10, 6, CLOTH3, lay='fur').rx(-8).mv(s * w * .262, h * .885, d * .02)
         m += ball((1.15, .8, .7), 12, 6, RUB).mv(0, hy - h * .005, d * .445)
-        if L == 0: m += sweep(spline([(0, hy - h * .03, d * .465), (0, hy - h * .065, d * .455), (-1.2, hy - h * .085, d * .43)], 5), .12, 4, RUB); m += sweep(spline([(0, hy - h * .065, d * .455), (1.2, hy - h * .085, d * .43)], 3), .12, 4, RUB)
+        if L == 0:
+            for s in (1, -1): m += sweep(spline([(0, hy - h * .03, d * .465), (0, hy - h * .06, d * .455), (s * 1.2, hy - h * .082, d * .43)], 5), .12, 4, RUB)
         bw = M()
-        for s in (1, -1): bw += ball((w * .1, h * .045, d * .05), 10, 6, CLOTH3 if False else C3, lay='cloth').rz(s * 14).mv(s * w * .1, h * .505, d * .28)
+        for s in (1, -1): bw += ball((w * .1, h * .045, d * .05), 10, 6, C3, lay='cloth').rz(s * 14).mv(s * w * .1, h * .505, d * .28)
         bw += ball((.9, .9, .9), 8, 5, C3).mv(0, h * .505, d * .32); m += bw; P = circ(w * .235, 18, h * .52)[:-1] * V(1, 1, .92 * d / w); m += sweep(P + V(0, 0, -.2), (.7, .4), 5, C3, closed=True, lay='cloth')
-        m += label('teddy', True, k=.8).ry(90).mv(-w * .44, h * .38, 0) if False else M()
     m += label('teddy', True, k=.7).rz(8).mv(w * .1, h * .36, d * .285); return m
+@shape('plushrabbit', hero=1, lim2=160, dims=(22, 38, 18))
+def plushrabbit(w, h, d, L, pid=None):
+    """sitting rabbit, one ear folded"""
+    hy = h * .54; m = M()
+    def f(p):
+        D = smin(dell(p, (0, h * .22, -.4), (w * .33, h * .2, d * .36)), dell(p, (0, hy, .3), (w * .31, h * .15, d * .34)), .9)
+        for s in (1, -1): D = smin(D, dcap(p, (s * w * .2, h * .33, d * .1), (s * w * .24, h * .16, d * .36), w * .07, w * .085), .5); D = smin(D, dell(p, (s * w * .29, h * .075, d * .2), (w * .15, h * .068, d * .32)), .6)
+        D = smin(D, dcap(p, (-w * .14, h * .66, 0), (-w * .2, h * .93, -.6), w * .09, w * .085), .5); D = smin(D, dcap(p, (w * .14, h * .66, 0), (w * .22, h * .86, 0), w * .09, w * .085), .5); D = smin(D, dcap(p, (w * .22, h * .86, 0), (w * .4, h * .76, d * .14), w * .085, w * .08), .4)
+        D = smin(D, dell(p, (0, h * .1, -d * .4), (w * .13, w * .13, d * .1)), .4); return smin(D, dell(p, (0, hy - h * .035, d * .3), (w * .16, h * .06, d * .13)), .6)
+    m += plush(f, (-w * .56, -.4, -d * .56), (w * .56, h * 1.03, d * .58), L, (2100, 260, 130), [((0, hy, .3), d * .5, -.6, 1.7, 'x'), ((0, h * .22, -.4), d * .5, -1.1, 1.0, 'x')], res=(.42, .55, .7))
+    if L < 2:
+        eye(.62, w * .17, hy + h * .025, d * .315, m); m += ball((.75, .5, .45), 10, 6, C3).mv(0, hy - h * .012, d * .425)
+        m += ball((w * .05, h * .1, .4), 8, 6, CLOTH3, lay='fur').rx(4).mv(-w * .175, h * .82, w * .06)
+        for s in (1, -1): m += ball((w * .1, h * .042, .5), 10, 5, CLOTH3, lay='fur').rx(-20).mv(s * w * .29, h * .085, d * .505)
+        m += sweep(circ(w * .24, 18, h * .4)[:-1] * V(1, 1, d / w) + V(0, 0, -.1), (.5, .35), 5, C3, closed=True, lay='cloth')
+    m += tag(3.5, 4.2, True).rz(-6).mv(-w * .12, h * .24, d * .35); return m
+@shape('plushdino', hero=1, lim2=160, dims=(20, 28, 36))
+def plushdino(w, h, d, L, pid=None):
+    """long-necked dinosaur on four stubby legs, looks to the front"""
+    m = M(); nk = spline([(0, h * .42, d * .1), (0, h * .56, d * .26), (0, h * .74, d * .33), (0, h * .86, d * .33)], 8); tl = spline([(0, h * .36, -d * .16), (0, h * .26, -d * .34), (0, h * .16, -d * .46)], 6)
+    def f(p):
+        D = dell(p, (0, h * .37, -d * .02), (w * .36, h * .23, d * .27))
+        for i in range(8): r = lerp(w * .23, w * .13, i / 7); D = smin(D, dcap(p, nk[i], nk[i + 1], r, r * .97), .8)
+        for i in range(6): D = smin(D, dcap(p, tl[i], tl[i + 1], lerp(w * .22, w * .05, i / 5), lerp(w * .2, w * .04, i / 5)), .8)
+        D = smin(D, dell(p, (0, h * .87, d * .37), (w * .19, h * .105, d * .12)), .7)
+        for s in (1, -1):
+            for z in (d * .13, -d * .16): D = smin(D, dcap(p, (s * w * .24, h * .25, z), (s * w * .3, h * .075, z * 1.1), w * .13, w * .14), .7)
+        return D
+    m += plush(f, (-w * .56, -.4, -d * .54), (w * .56, h * 1.03, d * .54), L, (2100, 260, 130), [((0, h * .87, d * .37), d * .2, -.9, 2.2, 'x'), ((0, h * .37, 0), h * .4, -2.6, -.6, 'x')], res=(.45, .6, .8))
+    for i in range(q3(L, 11, 7, 4)):  # felt plates down the back
+        t = i / q3(L, 10, 6, 3); P = np.vstack([nk[::-1] + V(0, .3, 0), [(0, h * .56, -d * .02)], tl + V(0, .4, 0)]); q = np.array([np.interp(t * (len(P) - 1), np.arange(len(P)), P[:, j]) for j in range(3)]); n = V(0, .72, -.7) if t < .45 else V(0, 1, -.1) if t < .7 else V(0, .85, -.4); r = (w * .15 if t < .45 else w * .2 if t < .7 else w * .13); s = h * (.055 + .075 * sin(pi * min(1, t * 1.25))); o = fil([(-s * .8, -s * .3), (s * .8, -s * .3), (0, s * 1.25, .4)], q3(L, 2, 0, 0), True); pl = plate([o], .7, .25 if L == 0 else 0, CLOTH3, crease=60).set(lay='fleece').ry(90); an = math.degrees(math.atan2(n[2], n[1])); m += pl.rx(an).mv(*(q + n * r))
+    if L < 2: eye(.6, w * .16, h * .9, d * .43, m); m += sweep(spline([(-w * .12, h * .835, d * .465), (0, h * .815, d * .49), (w * .12, h * .835, d * .465)], 6), .1, 4, RUB); 
+    m += tag(3.2, 4, True).ry(90).mv(w * .365, h * .4, -d * .05); return m
 @shape('ball')
 def ball_(w, h, d, L, pid=None):
-    a, b = q3(L, (36, 20), (12, 8), (12, 5)); m = ball((w / 2, h / 2, d / 2), a, b, C1, crease=80); c = m.c[0]; T = c['T']; mid = c['P'][T].mean(1); k = (T.min(1) % (a + 1)) // (a // 6); c['mat'][:] = np.where(np.abs(mid[:, 1]) > h * .465, WHITE, np.choose(k % 3, [C1, WHITE, C3])); c['mat'][(k == 4) & (np.abs(mid[:, 1]) <= h * .465)] = C2 if False else WHITE
+    a, b = q3(L, (36, 20), (20, 11), (11, 6)); m = ball((w / 2, h / 2, d / 2), a, b, C1, crease=80); c = m.c[0]; T = c['T']; mid = c['P'][T].mean(1); k = (T.min(1) % (a + 1)) // (a // 6); c['mat'][:] = np.where(np.abs(mid[:, 1]) > h * .465, WHITE, np.choose(k % 3, [C1, WHITE, C3])); c['mat'][(k == 4) & (np.abs(mid[:, 1]) <= h * .465)] = C2 if False else WHITE
     if L == 0: m += lathe([(0, 0), (.5, 0), (.45, .06), (.2, .07), (0, .0)], 10, WHITE).mv(0, h * .5 - .03, 0) if False else M()
     return m
 @shape('basketball')
 def basketball(w, h, d, L, pid=None):
-    a, b = q3(L, (40, 24), (14, 9), (8, 5)); r = w / 2; m = ball(r, a, b, C1, crease=80, lay=None); m.set(lay='grain', tile=3.)
+    a, b = q3(L, (40, 24), (20, 11), (11, 6)); r = w / 2; m = ball(r, a, b, C1, crease=80, lay=None); m.set(lay='grain', tile=3.)
     c = m.c[0]; c['uv'] = np.stack([(np.arctan2(c['P'][:, 0], c['P'][:, 2])) * r, np.arccos(np.clip(c['P'][:, 1] / r, -1, 1)) * r], 1); 
     n = c['uv'].shape[0]; u = np.arange(a + 1) / a; c['uv'][:, 0] = np.tile((u - .25) * tau * r, b + 1)
     if L < 2:
@@ -491,7 +536,7 @@ def blaster(w, h, d, L, pid=None):
     return m
 @shape('pool', lim2=160, lim1=460)
 def pool(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 40, 16, 8); tr = h / 6; m = M(); p = [(0, .3), (r - 2 * tr, .3)]
+    r = w / 2; s = q3(L, 40, 22, 12); tr = h / 6; m = M(); p = [(0, .3), (r - 2 * tr, .3)]
     for k in range(3): y = tr + k * 2 * tr; m += sweep(circ(r - tr, s, y)[:-1], tr * 1.02, q3(L, 10, 6, 4), (C1, WHITE, C1)[k], closed=True, crease=80)
     m += lathe([(0, .5), (r - tr, .5)][::-1] if False else [(r - tr, .6), (0, .6)], s, C3); m += lathe([(0, 0), (r - tr, 0)], s, C3)
     if L == 0: m += cyl(1.2, 1, 10, WHITE, .2, y=h - .3).mv(0, -.5, r - tr)
@@ -499,7 +544,7 @@ def pool(w, h, d, L, pid=None):
 @shape('scooter', hero=1, lim2=160)
 def scooter(w, h, d, L, pid=None):
     m = M(); s = q3(L, 12, 6, 4); wr = 5.; zf = d / 2 - wr; zb = -d / 2 + wr
-    for z in (zf, zb): m += lathe(fil([(1, -1.2), (wr * .72, -1.1, .1), (wr * .74, -1.4, .2), (wr, -.9, .7), (wr, .9, .7), (wr * .74, 1.4, .2), (wr * .72, 1.1, .1), (1, 1.2)], 2 if L == 0 else 0), q3(L, 28, 12, 7), C3, mats=lambda a, y, i: RUB if a > wr * .73 else C3, crease=50, part=3).rz(90).mv(0, wr, z); m += rod((-2, wr, z), (2, wr, z), .7, 8, METAL)
+    for z in (zf, zb): m += lathe(fil([(1, -1.2), (wr * .72, -1.1, .1), (wr * .74, -1.4, .2), (wr, -.9, .7), (wr, .9, .7), (wr * .74, 1.4, .2), (wr * .72, 1.1, .1), (1, 1.2)], 2 if L == 0 else 0), q3(L, 28, 18, 10), C3, mats=lambda a, y, i: RUB if a > wr * .73 else C3, crease=50, part=3).rz(90).mv(0, wr, z); m += rod((-2, wr, z), (2, wr, z), .7, 8, METAL)
     dl = zf - zb - 13; m += solidbox(11, 1.6, dl, .6, (1, 1, 1), q3(L, 2, 1, 0), C1, y=wr + .6).mv(0, 0, zb + 5 + dl / 2 - 2); m += solidbox(9, .2, dl - 6, 0, (1, 1, 1), 0, RUB, y=wr + 2.15).mv(0, 0, zb + 5 + dl / 2 - 2)
     z1 = zb + 3 + dl; tz = zf - 4.4; m += sweep([(0, wr + 1.5, z1 - 2), (0, wr + 3, z1 + 2), (0, wr + 9.5, tz - .6)], (1.3, 2), s, C1); top = (0, h - 4, tz - 6.5)
     m += rod((0, wr + 5, tz + 1), (0, wr + 13, tz - .3), 2., s, C1); m += rod((0, wr + 13, tz - .3), top, 1.45, s, METAL); m += rod((0, h * .55, lerp(tz - .3, tz - 6.5, .5)), top, 1.15, s, METAL)

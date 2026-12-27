@@ -39,7 +39,7 @@ def ladder(w, h, d, L, pid=None):
     return m
 @shape('extinguisher', 'wrap')
 def extinguisher(w, h, d, L, pid=None):
-    r = w * .46; s = q3(L, 32, 12, 7); yb = h * .74; m = lathe(fil([(0, .4), (r * .86, .3), (r * .92, 0, .2), (r * .97, .5, .3), (r, 1.4), (r, h * .16), (r, h * .56), (r, h * .6, 2), (r * .8, h * .7, 3), (2, yb, 1.5), (1.9, yb + .8), (0, yb + .8)] if L < 2 else [(0, 0), (r, 0), (r, h * .16), (r, h * .56), (r, h * .62), (2, yb), (0, yb)], q3(L, 4, 1, 0)), s, C1, label=(h * .16, h * .56), crease=50)
+    r = w * .46; s = q3(L, 32, 22, 12); yb = h * .74; m = lathe(fil([(0, .4), (r * .86, .3), (r * .92, 0, .2), (r * .97, .5, .3), (r, 1.4), (r, h * .16), (r, h * .56), (r, h * .6, 2), (r * .8, h * .7, 3), (2, yb, 1.5), (1.9, yb + .8), (0, yb + .8)] if L < 2 else [(0, 0), (r, 0), (r, h * .16), (r, h * .56), (r, h * .62), (2, yb), (0, yb)], q3(L, 4, 1, 0)), s, C1, label=(h * .16, h * .56), crease=50)
     m += lathe(fil([(2.1, yb + .4), (2.1, yb + 2.2, .2), (1.3, yb + 2.6, .2), (1.2, h * .88), (.8, h * .9), (.8, h - 1.4), (0, h - 1.4)], 1), q3(L, 14, 6, 4), METAL, crease=35); y = h * .87
     m += sweep(spline([(0, y, -1), (0, y + .2, 1.2), (0, y - .4, d * .52)], q3(L, 6, 3, 1)), (.3, 1.2), q3(L, 6, 4, 4), METAL, up=(0, 1, 0)); m += sweep(spline([(0, h - 2.6, -1.4), (0, h - .6, .6), (0, h - .5, d * .54)], q3(L, 7, 3, 1)), (.3, 1.25), q3(L, 6, 4, 4), RUB, up=(0, 1, 0)).set(part=3)
     if L < 2:
@@ -74,7 +74,7 @@ def inverter(w, h, d, L, pid=None):
 @shape('tire', hero=1)
 def tire(w, h, d, L, pid=None):
     r = w / 2 - .55; ri = r * .62; s = q3(L, 60, 20, 10); wd = h
-    p = fil([(ri, wd * .1), (ri + .8, wd * .04, .6), (r * .8, 0, 3), (r * .95, wd * .06, 2), (r * .985, wd * .16, .8), (r, wd * .24), (r, wd * .76), (r * .985, wd * .84, .8), (r * .95, wd * .94, 2), (r * .8, wd, 3), (ri + .8, wd * .96, .6), (ri, wd * .9)], q3(L, 2, 1, 0)); m = lathe(p, s, RUB, crease=50); m += lathe([(ri, wd * .9), (r * .8, wd * .8), (r * .88, wd * .5), (r * .8, wd * .2), (ri, wd * .1)], q3(L, 36, 14, 8), RUB, crease=70)
+    p = fil([(ri, wd * .1), (ri + .8, wd * .04, .6), (r * .8, 0, 3), (r * .95, wd * .06, 2), (r * .985, wd * .16, .8), (r, wd * .24), (r, wd * .76), (r * .985, wd * .84, .8), (r * .95, wd * .94, 2), (r * .8, wd, 3), (ri + .8, wd * .96, .6), (ri, wd * .9)], q3(L, 2, 1, 0)); m = lathe(p, s, RUB, crease=50); m += lathe([(ri, wd * .9), (r * .8, wd * .8), (r * .88, wd * .5), (r * .8, wd * .2), (ri, wd * .1)], q3(L, 36, 22, 12), RUB, crease=70)
     if L == 0:
         nb = 36
         for i in range(nb):
@@ -82,35 +82,47 @@ def tire(w, h, d, L, pid=None):
                 a0 = (i + sh) / nb * tau; a1 = a0 + tau / nb * .74; sk = .05 * (1 if j < 2 else -1); R = r + .55 if .2 < y0 < .7 else r + .25; P = [(a0, y0), (a1, y0), (a1 + sk, y1), (a0 + sk, y1)]; q = np.array([(R * sin(a), y * wd, R * cos(a)) for a, y in P]); b = np.array([((r - .25) * sin(a), y * wd, (r - .25) * cos(a)) for a, y in P]); m.add(np.vstack([q, b]), [[0, 1, 2], [0, 2, 3], [4, 5, 1], [4, 1, 0], [5, 6, 2], [5, 2, 1], [6, 7, 3], [6, 3, 2], [7, 4, 0], [7, 0, 3]], None, RUB, crease=20)
     if L < 2:
         x = np.linspace(-.35, .35, 7); G = np.array([np.stack([R * np.sin(x), np.full(7, wd + .12), R * np.cos(x)], 1) for R in (r * .84, r * .73)]); U = np.array([np.stack([np.linspace(.002, .498, 7), np.full(7, v)], 1) for v in (0., 1.)]); m += leafquad(G, U, None, LABEL, both=False)
-        for R in (.7, .87): m += lathe([(r * R + .3, wd * .985), (r * R, wd + .1), (r * R - .3, wd * .985)], q3(L, 48, 16, 8), RUB)
+        for R in (.7, .87): m += lathe([(r * R + .3, wd * .985), (r * R, wd + .1), (r * R - .3, wd * .985)], q3(L, 48, 22, 12), RUB)
     return m
 # ---------- light and camp ----------
-@shape('flashlight', lim0=2400)
+@shape('flashlight', lim0=3400)
 def flashlight(w, h, d, L, pid=None):
     r = w / 2; s = q3(L, 24, 10, 6); b = r * .72
     if L == 2: m = lathe([(0, -d / 2), (b, -d / 2), (b, d * .2), (r, d * .33), (r, d / 2), (0, d / 2)], s, C1, crease=40, mats=lambda a, z, i: LENS if z > d / 2 - .01 else C1)
     else:
-        m = lathe(fil([(0, -d / 2), (b * .8, -d / 2, .3), (b, -d / 2 + .8, .2), (b, -d / 2 + 2, .1), (b * .94, -d / 2 + 2.1), (b * .94, d * .16), (b, d * .17, .1), (b, d * .24, .5), (r, d * .33, .8), (r, d / 2 - .3, .2), (r * .9, d / 2), (r * .84, d / 2 - .2), (r * .82, d / 2 - .5)], 1), s, C1, crease=40)
+        m = lathe(fil([(0, -d / 2), (b * .8, -d / 2, .3), (b, -d / 2 + .8, .2), (b, -d / 2 + 2.3, .1), (b * .9, -d / 2 + 2.35)], 2), s, C1, crease=40, part=3); m += lathe([(b * .74, -d / 2 + 4.), (b * .74, -d / 2 + 1.2), (b * .86, -d / 2 + 1.2), (b * .9, -d / 2 + 1.5), (b * .86, -d / 2 + 1.7), (b * .9, -d / 2 + 2.), (b * .94, -d / 2 + 2.3)], s, METAL, crease=40); m += lathe([(0, -d / 2 + 1.25), (b * .62, -d / 2 + 1.25), (b * .72, -d / 2 + 1.4), (b * .72, -d / 2 + 4)], q3(L, 16, 10, 5), METAL, crease=40); m.pt['door'] = (0, r, -d / 2 + 1.1); m.pt['doorway'] = (0, r, -d / 2 - 3.5); m += lathe(fil([(b * .94, -d / 2 + 2.3), (b * .94, d * .16), (b, d * .17, .1), (b, d * .24, .5), (r, d * .33, .8), (r, d / 2 - .3, .2), (r * .9, d / 2), (r * .84, d / 2 - .2), (r * .82, d / 2 - .5)], 1), s, C1, crease=40)
         m += lathe([(r * .82, d / 2 - .4), (r * .3, d * .4), (0, d * .39)], s, CHROME, crease=70); m += lathe([(r * .84, d / 2 - .25), (0, d / 2 - .25)], s, LENS); n = q3(L, 14, 5, 0)
         for i in range(n): z = -d / 2 + 3 + i * (d * .5 / n); m += lathe([(b * .94, z), (b * 1.0, z + .12), (b * 1.0, z + d * .5 / n * .55), (b * .94, z + d * .5 / n * .65)], q3(L, 20, 8, 5), C1, crease=30)
         for i in range(8 if L == 0 else 0): m += solidbox(.5, 1.6, .22, .05, (1, 1, 1), 0, C1, y=d * .4 - .8).mv(0, 0, r - .06).ry(i * 45)
-    m = m.rx(90).mv(0, r, 0)
+    pt_ = m.pt; m = m.rx(90).mv(0, r, 0); m.pt = pt_
     if L < 2: m += solidbox(1.1, .6, 1.8, .3, (1, 1, 1), q3(L, 2, 1, 0), RUB).mv(0, r + b * .85, d * .1); m += tag(4, 1.2, False, 1, 3).rx(-90).warp(lambda P: P + np.stack([0 * P[:, 0], -P[:, 2] ** 2 / 3, 0 * P[:, 0]], 1)).ry(90).mv(0, r + b + .07, -d * .12)
     m.lens = (0, r, d / 2); return m
 @shape('headlamp')
 def headlamp(w, h, d, L, pid=None):
-    m = M(); n = q3(L, 40, 16, 8); a = np.arange(n) / n * tau; P = np.stack([np.sin(a) * w * .46, h * .4 + .15 * np.sin(3 * a), np.cos(a) * d * .43 - .4], 1); m += sweep(P, (1.25, .16), 4 if L else 6, C3, closed=True, up=(0, 1, 0), lay='cloth'); b = solidbox(4.8, 3.6, 2.2, .9, (1, 1, 1), q3(L, 3, 1, 0), C1); b += lathe(fil([(0, 0), (1.6, 0), (1.6, .7, .2), (1.35, .8), (1.3, .5), (0, .2)], 1), q3(L, 22, 10, 6), RUB, mats=lambda q, y, i: LENS if q < 1.32 else RUB, crease=35).rx(90).mv(0, 1.8, 1.0)
+    m = M(); n = q3(L, 40, 22, 12); a = np.arange(n) / n * tau; P = np.stack([np.sin(a) * w * .46, h * .4 + .15 * np.sin(3 * a), np.cos(a) * d * .43 - .4], 1); m += sweep(P, (1.25, .16), 4 if L else 6, C3, closed=True, up=(0, 1, 0), lay='cloth'); b = solidbox(4.8, 3.6, 2.2, .9, (1, 1, 1), q3(L, 3, 1, 0), C1); b += lathe(fil([(0, 0), (1.6, 0), (1.6, .7, .2), (1.35, .8), (1.3, .5), (0, .2)], 1), q3(L, 22, 10, 6), RUB, mats=lambda q, y, i: LENS if q < 1.32 else RUB, crease=35).rx(90).mv(0, 1.8, 1.0)
     b += solidbox(1.2, .4, .8, .15, (1, 1, 1), 1, RUB).mv(1., 3.5, 0); b += solidbox(5.4, 2.6, .5, .2, (1, 1, 1), 1, RUB, y=.4).mv(0, 0, -1.2); m += b.rx(8).mv(0, h * .4 - 1.7, d / 2 - 1.8)
     if L < 2: Q = spline([(0, h * .7, d * .4 - .8), (0, h - .3, d * .1), (0, h * .95, -d * .2), (0, h * .5, -d * .46)], q3(L, 12, 5, 2)); m += sweep(Q, (.14, 1.1), 4, C3, up=(0, 1, 0), lay='cloth'); m += solidbox(3.6, 2.4, 1.6, .5, (1, 1, 1), 1, RUB, y=h * .22).mv(0, 0, -d * .45)
     m.lens = (0, h * .45, d / 2); return m
-@shape('lantern', lim0=2400)
+def bay(m, r, h, L):
+    """battery bay in the back of the base: the round wall is cut open there, the door (part 3) closes it, three cells behind"""
+    ya, yb = h * .028, h * .172; n = q3(L, 7, 5, 3); a = np.linspace(-.62, .62, n + 1) + pi
+    for c in m.c:  # cut the shell
+        if (c['mat'] == C1).all() and c['P'][:, 1].max() < h * .31: P = c['P'][c['T']].mean(1); k = (np.abs((np.arctan2(P[:, 0], P[:, 2]) % tau) - pi) < .5) & (P[:, 1] > ya + .3) & (P[:, 1] < yb - .3) & (np.hypot(P[:, 0], P[:, 2]) > r * .8); c['T'] = c['T'][~k]; c['mat'] = c['mat'][~k]; c['part'] = c['part'][~k]
+    R = r * .55; G = np.array([np.stack([np.sin(a) * q, 0 * a + y, np.cos(a) * q], 1) for q, y in ((r * .97, ya), (R, ya), (R, yb), (r * .97, yb))]); m += grid(M(), G, None, RUB, crease=30); m += grid(M(), G[:, ::-1], None, RUB, crease=30)
+    for q in (0, -1): F = G[:, q]; m.add(F, [[0, 1, 2], [0, 2, 3]], None, RUB); m.add(F, [[0, 2, 1], [0, 3, 2]], None, RUB)
+    for i in (-1, 0, 1): b = (yb - ya) * .92; m += lathe([(0, 0), (1.05, 0), (1.05, b * .72), (1.05, b * .74), (1.05, b * .95), (.4, b * .95), (.4, b), (0, b)], q3(L, 12, 7, 4), RUB, mats=lambda q, y, j: METAL if y > b * .94 else C3 if y > b * .73 else RUB, crease=40).mv(sin(pi + i * .3) * r * .78, ya + .05, cos(pi + i * .3) * r * .78)
+    D_ = [np.stack([np.sin(a * 1.0) * (r + e), 0 * a + y, np.cos(a) * (r + e)], 1) for e, y in ((.02, ya - .15), (.22, ya), (.22, yb), (.0, yb + .15))]; m += grid(M(), np.array(D_), None, C1, crease=40, part=3, nob=True)
+    if L == 0:
+        for k in range(4): y = lerp(ya, yb, .3 + k * .12); m += grid(M(), np.array([np.stack([np.sin(np.linspace(-.16, .16, 4) + pi) * (r + e), np.full(4, yy), np.cos(np.linspace(-.16, .16, 4) + pi) * (r + e)], 1) for e, yy in ((.23, y), (.36, y + .12), (.23, y + .24))]), None, C1, part=3, nob=True)
+    m.pt['door'] = (0, (ya + yb) / 2, -r); m.pt['doorway'] = (0, h * .02, -r * 1.55)
+@shape('lantern', lim0=3000, lim1=900)
 def lantern(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 32, 12, 7); m = M(); y0, y1 = h * .3, h * .7
+    r = w / 2; s = q3(L, 32, 22, 12); m = M(); y0, y1 = h * .3, h * .7
     m += lathe(fil([(0, 0), (r * .95, 0, .3), (r, .6, .4), (r, h * .14, .6), (r * .84, h * .2, .6), (r * .84, y0, .1), (0, y0)], 2 if L == 0 else 1), s, C1, crease=45); m += lathe(fil([(r * .62, y0), (r * .7, y0 + .6, .5), (r * .7, y1 - .6, .5), (r * .62, y1)], 2 if L == 0 else 1), s, LENS, crease=60)
     m += lathe(fil([(0, y1), (r * .82, y1), (r * .86, y1 + .8, .3), (r * .8, h * .78, .8), (r * .5, h * .84, .8), (r * .3, h * .86), (0, h * .86)], 2 if L == 0 else 1), s, C1, crease=45)
     if L < 2:
         for i in range(4): a = i * pi / 2 + pi / 4; m += rod((r * .78 * sin(a), y0 - .3, r * .78 * cos(a)), (r * .78 * sin(a), y1 + .3, r * .78 * cos(a)), .35, q3(L, 6, 4, 3), C1)
-        m += lathe(fil([(0, 0), (1.5, 0, .1), (1.3, 1, .2), (0, 1.1)], 1), q3(L, 18, 8, 5), RUB, crease=30).rx(90).mv(0, h * .1, r - .15); m += bent(5.5, 2.6, r, 5, y=h * .095, off=.05).ry(50)
+        m += lathe(fil([(0, 0), (1.5, 0, .1), (1.3, 1, .2), (0, 1.1)], 1), q3(L, 18, 8, 5), RUB, crease=30).rx(90).mv(0, h * .1, r - .15); m += bent(5.5, 2.6, r, 5, y=h * .095, off=.05).ry(50); bay(m, r, h, L)
     t = np.linspace(-1, 1, q3(L, 17, 7, 4)); m += sweep(np.stack([np.sin(t * pi / 2) * r * .86, h * .76 + np.cos(t * pi / 2) * (h * .24 - .3), 0 * t], 1), .3 if L < 2 else .5, q3(L, 6, 4, 3), METAL); m.lens = (0, h * .5, 0); return m
 @shape('stove', hero=1)
 def stove(w, h, d, L, pid=None):
@@ -118,7 +130,7 @@ def stove(w, h, d, L, pid=None):
     m = M(); hb = h * .72; q = q3(L, 2, 1, 0); m += solidbox(w, hb, d, .7, (1, 1, 1), q, C1, skip=('top',)); yb = hb * .72; R, _ = rr(w - 1, d - 1, .6, 1, False)
     m += loft([(hb, rr(w, d, .7, 1, False)[0]), (hb, R), (yb, R * .98)], None, METAL, cap1=True, crease=30)
     for x in (-w * .24, w * .24):
-        s = q3(L, 26, 10, 6); m += lathe(fil([(6.2, yb), (5.6, yb + .7, .3), (4.4, yb + .25), (0, yb + .2)], 1), s, METAL, crease=60).mv(x); m += lathe(fil([(2.9, yb), (2.9, yb + 1.5, .1), (3.2, yb + 1.6, .1), (3.1, yb + 2.1, .2), (0, yb + 2.3)], 1), s, RUB, mats=lambda a, y, i: METAL if y < yb + 1.55 else RUB, crease=35).mv(x)
+        s = q3(L, 26, 18, 10); m += lathe(fil([(6.2, yb), (5.6, yb + .7, .3), (4.4, yb + .25), (0, yb + .2)], 1), s, METAL, crease=60).mv(x); m += lathe(fil([(2.9, yb), (2.9, yb + 1.5, .1), (3.2, yb + 1.6, .1), (3.1, yb + 2.1, .2), (0, yb + 2.3)], 1), s, RUB, mats=lambda a, y, i: METAL if y < yb + 1.55 else RUB, crease=35).mv(x)
         if L == 0:
             for i in range(18): m += plate([ell(.16, .22, 5)], .02, 0, RUB, back=False, ao=.3).mv(0, yb + .9, 2.93).ry(i * 20).mv(x)
         gy = h - .3; r = .27
@@ -130,14 +142,17 @@ def stove(w, h, d, L, pid=None):
                 for zz in (-.4, .4): m += rod((x + xx * w, hb - .6, zz * d), (x + xx * w, gy, zz * d), r, q3(L, 6, 3, 3), METAL)
         else: m += solidbox(w * .4, .5, d * .8, 0, (1, 1, 1), 0, METAL, y=gy).mv(x)
         m += lathe(fil([(0, 0), (1.7, 0, .1), (1.5, 1.3, .3), (0, 1.4)], 1), q3(L, 20, 8, 5), RUB, crease=30).rx(90).mv(x, hb * .5, d / 2 - .02); m += solidbox(.3, 1.6, .3, .1, (1, 1, 1), 0, WHITE).mv(x, hb * .5, d / 2 + 1.25)
-    if L < 2: m += rod((w / 2 - .4, hb * .5, -d * .2), (w / 2 + .6, hb * .5, -d * .2), 1.2, 12, METAL); m += solidbox(4, 1, 1.4, .3, (1, 1, 1), 1, METAL).mv(0, hb * .3, d / 2 + .4)
+    from meshes_produce import metal
+    if L < 2: m += metal(merge(rod((w / 2 - .6, hb * .55, -d * .16), (w / 2 + .5, hb * .55, -d * .16), 1.5, 6, METAL), rod((w / 2 + .4, hb * .55, -d * .16), (w / 2 + 1.9, hb * .55, -d * .16), .85, q3(L, 14, 9, 5), METAL)), 'brass'); m += rod((w / 2 + 1.88, hb * .55, -d * .16), (w / 2 + 1.92, hb * .55, -d * .16), .5, 10, RUB)
+    m.pt['gas'] = (w / 2 + 1.9, hb * .55, -d * .16)
+    if L < 2: m += solidbox(4, 1, 1.4, .3, (1, 1, 1), 1, METAL).mv(0, hb * .3, d / 2 + .4)
     m += tag(11, 2.6, False).mv(0, hb * .7, d / 2 + .03); m.flame = (-w * .24, yb + 2.2, 0); return m
 @shape('propane', 'wrap')
 def propane(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 36, 12, 7); lab = (h * .16, h * .66); y = h * .88
-    if L == 2: return lathe([(0, 0), (r * .9, 0), (r, h * .1), (r, h * .7), (1.4, h * .87), (1.2, h), (0, h)], s, C1, label=lab)
+    r = w / 2; s = q3(L, 36, 22, 12); lab = (h * .16, h * .66); y = h * .88
+    if L == 2: m = lathe([(0, 0), (r * .9, 0), (r, h * .1), (r, h * .7), (1.4, h * .87), (1.2, h), (0, h)], s, C1, label=lab); m.pt['valve'] = (0, h * .885, 0); return m
     m = lathe(fil([(0, .6), (r * .6, .5), (r * .72, 0, .2), (r * .82, .2, .3), (r * .98, h * .06, 1.2), (r, h * .12), (r, h * .7, 2), (r * .82, h * .82, 2.4), (1.7, h * .88, 1), (1.5, h * .885)], q3(L, 4, 1, 0)), s, C1, label=lab, crease=55)
-    m += lathe([(1.6, y), (1.45, y + .2), (1.25, y + .3), (1.4, y + .5), (1.25, y + .7), (1.4, y + .9), (1.25, y + 1.1), (1.4, y + 1.3), (1.25, h - .2), (.9, h), (.8, h - .8), (0, h - .8)], q3(L, 20, 8, 5), METAL, crease=40); m += lathe(fil([(1.55, y + .3), (1.6, y + .4), (1.55, h - .1, .1), (0, h)], 1), q3(L, 16, 8, 5), WHITE, part=1, crease=35); return m
+    m += lathe([(1.6, y), (1.45, y + .2), (1.25, y + .3), (1.4, y + .5), (1.25, y + .7), (1.4, y + .9), (1.25, y + 1.1), (1.4, y + 1.3), (1.25, h - .2), (.9, h), (.8, h - .8), (0, h - .8)], q3(L, 20, 8, 5), METAL, crease=40); m += lathe(fil([(1.55, y + .3), (1.6, y + .4), (1.55, h - .1, .1), (0, h)], 1), q3(L, 16, 8, 5), WHITE, part=1, crease=35); m.pt['valve'] = (0, h * .885, 0); return m
 @shape('firewood', hero=1)
 def firewood(w, h, d, L, pid=None):
     """split logs, two black straps, a paper label on top"""
@@ -162,7 +177,7 @@ def lighter(w, h, d, L, pid=None):
 @shape('grill', hero=1, lim2=160)
 def grill(w, h, d, L, pid=None):
     """kettle grill on three legs"""
-    m = M(); r = w / 2 - 2; s = q3(L, 36, 14, 8); yr = h * .7; bh = r * .62
+    m = M(); r = w / 2 - 2; s = q3(L, 36, 22, 12); yr = h * .7; bh = r * .62
     m += lathe([(2, yr - bh), (r * .5, yr - bh * .88), (r * .85, yr - bh * .5), (r * .985, yr - bh * .1), (r, yr - .4), (r * 1.015, yr), (r * .97, yr)] if L < 2 else [(0, yr - bh), (r * .7, yr - bh * .7), (r, yr), (r * .9, yr)], s, C1, crease=70); m += lathe([(r * .97, yr), (r * .93, yr - bh * .15), (r * .6, yr - bh * .78), (0, yr - bh * .92)], s, C1, crease=70)
     lid = lathe(spline([(r * 1.03, yr + .2, 0), (r * 1.02, yr + bh * .12, 0), (r * .86, yr + bh * .52, 0), (r * .5, yr + bh * .86, 0), (0, yr + bh * .97, 0)], q3(L, 10, 4, 2))[:, :2], s, C1, crease=80)
     if L < 2: lid += tube([(-5.5, yr + bh * .93, 2), (-5, yr + bh * 1.12, 2.4), (5, yr + bh * 1.12, 2.4), (5.5, yr + bh * .93, 2)], .45, L, METAL); lid += rod((-4.4, yr + bh * 1.13, 2.4), (4.4, yr + bh * 1.13, 2.4), 1.25, q3(L, 10, 6, 4), RUB); lid += tag(9, 4, False).rx(-28).mv(0, yr + bh * .36, r * .96)
@@ -176,7 +191,7 @@ def grill(w, h, d, L, pid=None):
     m.flame = (0, yr - bh * .6, 0); return m
 @shape('firepit')
 def firepit(w, h, d, L, pid=None):
-    m = M(); r = w / 2; s = q3(L, 44, 16, 8); yb = h * .28; m += lathe(fil([(0, yb), (r * .35, yb + .3, 4), (r * .75, h * .62, 6), (r * .9, h - 1.6), (r * .99, h - 1.4, .2), (r, h - .3, .3), (r * .97, h, .2), (r * .87, h - .2, .3), (r * .73, h * .66, 6), (r * .34, yb + 1.4, 4), (0, yb + 1.1)] if L < 2 else [(0, yb), (r * .7, h * .6), (r, h), (r * .9, h), (r * .6, h * .62), (0, yb + 1)], q3(L, 3, 1, 0)), s, C1, crease=50)
+    m = M(); r = w / 2; s = q3(L, 44, 22, 12); yb = h * .28; m += lathe(fil([(0, yb), (r * .35, yb + .3, 4), (r * .75, h * .62, 6), (r * .9, h - 1.6), (r * .99, h - 1.4, .2), (r, h - .3, .3), (r * .97, h, .2), (r * .87, h - .2, .3), (r * .73, h * .66, 6), (r * .34, yb + 1.4, 4), (0, yb + 1.1)] if L < 2 else [(0, yb), (r * .7, h * .6), (r, h), (r * .9, h), (r * .6, h * .62), (0, yb + 1)], q3(L, 3, 1, 0)), s, C1, crease=50)
     for i in range(3): m += sweep(spline([(0, h * .72, r * .8), (0, h * .4, r * .72), (0, 0.6, r * .84)], q3(L, 6, 2, 1)), (.5, 2.2), q3(L, 6, 4, 4), C1, up=(0, 0, 1)).ry(i * 120 + 30)
     n = q3(L, 9, 0, 0)
     for i in range(n): x = -r * .5 + r * i / (n - 1); z = sqrt(max(0, (r * .56) ** 2 - x * x)); m += rod((x, h * .6, -z * 1.18), (x, h * .6, z * 1.18), .4, 5, METAL)
@@ -192,7 +207,7 @@ def campchair(w, h, d, L, pid=None):
     if L < 2: m += lathe([(4, h * .57), (4.6, h * .69), (4.2, h * .69), (3.6, h * .58), (0, h * .575)], 14, CLOTH3, lay='cloth', crease=40).mv(X * 1.07 + 1, 0, Z * .55); m += tag(9, 5, False).rx(-8).mv(0, h * .84, -Z * .97 - .9)
     return m
 def along(v): a = math.atan2(v[1], v[2]); return a
-@shape('bike', hero=1, lim0=5000, lim1=700, lim2=260)
+@shape('bike', hero=1, lim0=6500, lim1=700, lim2=260)
 def bike(w, h, d, L, pid=None):
     """mountain bike, front wheel to +z"""
     m = M(); s = q3(L, 9, 5, 3); R = h * .345; zr, zf = -d / 2 + R, d / 2 - R; r = 1.6; bb = V(0, R * .92, zr + d * .255); st = V(0, h * .79, zr + d * .15); hb, ht = V(0, h * .665, zf - d * .15), V(0, h * .785, zf - d * .178); ax = V(0, R, zf); rx = V(0, R, zr)
@@ -244,7 +259,7 @@ def seedpacket(w, h, d, L, pid=None):
     return bag(w, h, d, L, (0, 1.), 4, wr=.02, seed=2, pinch=0, serr=False, n=q3(L, (6, 8), (2, 3), (1, 1)), fill=lambda t: np.clip(t * 4 + .2, 0, 1) ** .5 * np.clip((1 - t) * 2 + .15, 0, 1) ** .6)
 @shape('claypot')
 def claypot(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 40, 14, 8); b = r * .64; m = lathe(fil([(1, .4), (b * .9, .3), (b, 0, .4), (b + .3, .6), (r * .88, h * .76), (r * .97, h * .765, .3), (r, h * .8, .3), (r, h - .4, .6), (r * .94, h, .4), (r * .88, h - .6, .3), (r * .83, h * .74), (b * .9, 1.8, .6), (1, 1.4)] if L < 2 else [(0, 0), (b, 0), (r * .88, h * .76), (r, h * .78), (r, h), (r * .87, h), (b, 2), (0, 1.6)], 2 if L == 0 else 1), s, C1, lay='grain', tile=16., crease=50)
+    r = w / 2; s = q3(L, 40, 22, 12); b = r * .64; m = lathe(fil([(1, .4), (b * .9, .3), (b, 0, .4), (b + .3, .6), (r * .88, h * .76), (r * .97, h * .765, .3), (r, h * .8, .3), (r, h - .4, .6), (r * .94, h, .4), (r * .88, h - .6, .3), (r * .83, h * .74), (b * .9, 1.8, .6), (1, 1.4)] if L < 2 else [(0, 0), (b, 0), (r * .88, h * .76), (r, h * .78), (r, h), (r * .87, h), (b, 2), (0, 1.6)], 2 if L == 0 else 1), s, C1, lay='grain', tile=16., crease=50)
     if L == 0: m += lathe([(1, 1.4), (1, .4)], 8, C1, ao=.4)
     return m
 @shape('trough')
@@ -262,7 +277,7 @@ def trough(w, h, d, L, pid=None):
     return m
 @shape('wateringcan', lim2=160, lim1=420)
 def wateringcan(w, h, d, L, pid=None):
-    m = M(); r = w / 2; s = q3(L, 32, 12, 7); hb = h * .6; z0 = -d * .1; b = lathe(fil([(0, .5), (r * .9, .5), (r * .93, 0, .1), (r * .96, .3, .2), (r * .95, h * .12), (r * .97, h * .13, .2), (r * .95, h * .14), (r * .86, hb - .4), (r * .9, hb, .2), (r * .82, hb), (r * .8, hb - 1), (r * .86, 1.4), (0, 1.2)], 1), s, C1, crease=45); m += b.mv(0, 0, z0)
+    m = M(); r = w / 2; s = q3(L, 32, 22, 12); hb = h * .6; z0 = -d * .1; b = lathe(fil([(0, .5), (r * .9, .5), (r * .93, 0, .1), (r * .96, .3, .2), (r * .95, h * .12), (r * .97, h * .13, .2), (r * .95, h * .14), (r * .86, hb - .4), (r * .9, hb, .2), (r * .82, hb), (r * .8, hb - 1), (r * .86, 1.4), (0, 1.2)], 1), s, C1, crease=45); m += b.mv(0, 0, z0)
     a = np.linspace(-pi / 2, pi / 2, q3(L, 11, 5, 3)); G = np.array([np.stack([np.sin(a) * r * .87 * k, hb + e + 0 * a, z0 + np.cos(a) * r * .87 * k], 1) for k, e in ((1, -.1), (.9, h * .05), (.7, h * .08))]); m += leafquad(G, None, None, C1, crease=70)
     zt = d / 2; P = spline([(0, h * .14, z0 + r * .82), (0, h * .4, z0 + r * 1.35), (0, h * .74, zt - 6), (0, h * .8, zt - 3.4)], q3(L, 10, 4, 2)); m += sweep(P, np.linspace(1.9, 1.05, len(P)), q3(L, 12, 6, 4), C1); m += lathe(fil([(1, 0), (1.2, 1), (3.4, 3.2), (3.5, 3.6, .1), (3.2, 3.9, .3), (0, 4.1)], 1), q3(L, 24, 10, 6), C1, mats=lambda a_, y, i: METAL if y > 3.6 else C1, crease=45).rx(52).mv(0, h * .795, zt - 3.8)
     if L == 0:
@@ -290,7 +305,7 @@ def shovel(w, h, d, L, pid=None):
     return m
 @shape('solarlight')
 def solarlight(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 28, 12, 6); y0 = h * .62; m = lathe([(0, 0), (.55, h * .2), (.6, h * .22)], 6, RUB, crease=30); m += rod((0, h * .2, 0), (0, y0, 0), .62, q3(L, 10, 6, 4), METAL); m += lathe(fil([(0, y0), (r * .5, y0, .2), (r * .56, y0 + .8, .1), (r * .56, y0 + 1.1), (0, y0 + 1.1)], 1), s, C1, crease=40); m += lathe([(r * .54, y0 + 1), (r * .78, h * .87)], s, LENS, crease=60)
+    r = w / 2; s = q3(L, 28, 18, 10); y0 = h * .62; m = lathe([(0, 0), (.55, h * .2), (.6, h * .22)], 6, RUB, crease=30); m += rod((0, h * .2, 0), (0, y0, 0), .62, q3(L, 10, 6, 4), METAL); m += lathe(fil([(0, y0), (r * .5, y0, .2), (r * .56, y0 + .8, .1), (r * .56, y0 + 1.1), (0, y0 + 1.1)], 1), s, C1, crease=40); m += lathe([(r * .54, y0 + 1), (r * .78, h * .87)], s, LENS, crease=60)
     m += lathe(fil([(r * .7, h * .86), (r, h * .87, .1), (r, h * .9, .15), (r * .7, h - .3, .8), (0, h)], 2 if L == 0 else 1), s, C1, crease=40)
     if L < 2:
         m += solidbox(r * .78, .15, r * .78, .05, (1, 1, 1), 0, C3, y=h - .16)
@@ -327,12 +342,12 @@ def compostbin(w, h, d, L, pid=None):
     m += rod((-w / 2 + 1.6, h * .15, -d * .37), (w / 2 - 1.6, h * .15, -d * .37), 1.1, q3(L, 8, 5, 3), METAL); m += label('compostbin', k=.8).mv(0, cy - r * .12, d / 2 * .97 + 1.3); return m
 @shape('barrel', lim0=2600, lim1=620)
 def barrel(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 40, 16, 8); p = [(0, .6), (r * .78, 0, .6), (r * .84, 1.4, 1), (r * .95, h * .2, 6), (r * .93, h * .22, .5), (r, h * .24, .8), (r, h * .29, .8), (r * .945, h * .31, .5), (r * .99, h * .5, 20), (r * .945, h * .69, .5), (r, h * .71, .8), (r, h * .76, .8), (r * .93, h * .78, .5), (r * .88, h * .95, 3), (r * .93, h - 2, .8), (r * .93, h, .5), (r * .84, h, .4), (r * .82, h - 3), (r * .9, h * .7, 10), (r * .88, h * .2, 5), (r * .7, 2), (0, 1.8)]
+    r = w / 2; s = q3(L, 40, 22, 12); p = [(0, .6), (r * .78, 0, .6), (r * .84, 1.4, 1), (r * .95, h * .2, 6), (r * .93, h * .22, .5), (r, h * .24, .8), (r, h * .29, .8), (r * .945, h * .31, .5), (r * .99, h * .5, 20), (r * .945, h * .69, .5), (r, h * .71, .8), (r, h * .76, .8), (r * .93, h * .78, .5), (r * .88, h * .95, 3), (r * .93, h - 2, .8), (r * .93, h, .5), (r * .84, h, .4), (r * .82, h - 3), (r * .9, h * .7, 10), (r * .88, h * .2, 5), (r * .7, 2), (0, 1.8)]
     m = lathe(fil(p, 2 if L == 0 else 1), s, C1, crease=50) if L < 2 else lathe([(0, 0), (r * .84, 0), (r, h * .3), (r, h * .7), (r * .9, h), (r * .82, h), (r * .85, h * .5), (r * .7, 2), (0, 2)], s, C1)
     if L == 0: c = m.c[0]; q = np.arctan2(c['P'][:, 0], c['P'][:, 2]); k = 1 - .014 * (np.arange(len(q)) % 41 % 2); c['P'] = c['P'] * np.stack([k, 1 + 0 * k, k], 1)
     if L < 2:
         m += rod((0, h * .1, r * .84), (0, h * .1, r * .97), 1.7, 12, METAL); m += sweep(spline([(0, h * .1, r * .93), (0, h * .1, r * .985), (0, h * .07, r * .99)], 5), 1.1, 9, METAL).warp(lambda P: P * V(1, 1, 1)); m += solidbox(4.4, .8, 1, .25, (1, 1, 1), 1, C3).mv(0, h * .1 + 2., r * .93)
-        m += plate([ell(r * .84, r * .84, q3(L, 28, 12, 6))], .5, 0, RUB).rx(-90).mv(0, h - 3, 0).set(part=1)
+        m += plate([ell(r * .84, r * .84, q3(L, 28, 18, 10))], .5, 0, RUB).rx(-90).mv(0, h - 3, 0).set(part=1)
         if L == 0:
             m += plate([ell(r * .84, r * .84, 28)], .1, 0, LEAF, back=False, lay='mesh', part=1, tile=11.).rx(-90).mv(0, h - 2.4, 0)
     m += bent(22, 16, r * .985, 6, y=h * .5, off=.25); m.liq = (2, h * .93); return m
@@ -343,6 +358,7 @@ def aquarium(w, h, d, L, pid=None):
     o = rr2(w, d, .5, 1); i = rr2(w - 3.2, d - 3.2, .3, 1)
     for y in (0, h - f): m += plate([o, i], f, .25, C1, 1, crease=35).rx(-90).mv(0, y + f / 2, 0)
     m += solidbox(w - .8, .7, d - .8, 0, (1, 1, 1), 0, CLEAR, y=.6)
+    P = [rr2(w - 2.2, d - 2.2, .4, 1)] ; ys = np.linspace(1.4, h * .9, q3(L, 9, 4, 2)); o_ = np.vstack([P[0], P[0][:1]])[::-1]; G = np.array([np.stack([o_[:, 0], np.full(len(o_), y), o_[:, 1]], 1) for y in ys]); G = np.concatenate([G, np.repeat(V(0, ys[-1], 0)[None, None], len(o_), 1)]); m += grid(M(), G, None, LIQ, part=8, crease=30)
     for s in (1, -1): m += solidbox(w - .8, h - 1.4, g, 0, (1, 1, 1), 0, CLEAR, y=.8, skip=('left', 'right')).mv(0, 0, s * (d / 2 - .4 - g / 2)); m += solidbox(g, h - 1.4, d - .8 - 2 * g, 0, (1, 1, 1), 0, CLEAR, y=.8, skip=('front', 'back')).mv(s * (w / 2 - .4 - g / 2), 0, 0)
     for x in (1, -1):
         for z in (1, -1): m += solidbox(.7, h - 2 * f, .7, 0, (1, 1, 1), 0, RUB, y=f).mv(x * (w / 2 - 1.2), 0, z * (d / 2 - 1.2))
@@ -424,7 +440,7 @@ def seedling(w, h, d, L, pid=None):
     m = M(); r = w * .3; m += lathe(fil([(0, 0), (r * .72, 0, .1), (r, h * .42, .05), (r * .92, h * .43), (r * .85, h * .36)], 1), q3(L, 16, 8, 5), CARD, crease=45); m += lumps(r * .88, r * .88, h * .37, .12, .7, SOIL, L, 2, part=0); c = crop('tomato', 0, L); lo, hi = c.box(False); m += c.sc(h * .62 / (hi[1] - lo[1])).mv(0, h * .37, 0); return m
 @shape('rollone')
 def rollone(w, h, d, L, pid=None):
-    r = w / 2 - .3; ri = 2.1; s = q3(L, 40, 16, 8)
+    r = w / 2 - .3; ri = 2.1; s = q3(L, 40, 22, 12)
     if L == 2: return lathe([(ri, 0), (r, 0), (r, h), (ri, h), (ri, 0)], s, C1, lay='paper')
     m = lathe(fil([(ri + .15, .02), (r - .15, 0, .1), (r, .15, .1), (r, h - .15, .1), (r - .15, h, .1), (ri + .15, h - .02)], 1), s, C1, lay='paper', crease=50); m += lathe([(ri + .15, h - .02), (ri, h), (ri, 0), (ri + .15, .02)], s, CARD, crease=40)
     if L == 0:
@@ -432,4 +448,4 @@ def rollone(w, h, d, L, pid=None):
     a = np.linspace(.2, 1.2, q3(L, 8, 3, 2)); G = np.array([np.stack([(r + .04 + .5 * (a - .2) ** 2) * np.sin(a), np.full(len(a), y), (r + .04 + .5 * (a - .2) ** 2) * np.cos(a)], 1) for y in (.1, h - .1)]); m += leafquad(G, np.stack([np.repeat((a * r)[None], 2, 0), np.array([[0.] * len(a), [h] * len(a)])], 2), 'paper', C1); return m
 @shape('tealight')
 def tealight(w, h, d, L, pid=None):
-    r = w / 2; s = q3(L, 28, 12, 7); m = lathe(fil([(0, 0), (r * .92, 0, .05), (r * .95, .1), (r * .97, h * .82, .03), (r, h * .84, .03), (r * .97, h * .88), (r * .93, h * .8), (r * .92, h * .68)], 1), s, METAL, crease=35); m += lathe([(r * .93, h * .68), (r * .5, h * .66), (.3, h * .64), (0, h * .62)], s, C1, crease=80); m += sweep([(0, h * .6, 0), (0, h * .85, 0), (.06, h, .04)], .06, q3(L, 5, 3, 3), CARD); m.flame = (.06, h, .04); return m
+    r = w / 2; s = q3(L, 28, 18, 10); m = lathe(fil([(0, 0), (r * .92, 0, .05), (r * .95, .1), (r * .97, h * .82, .03), (r, h * .84, .03), (r * .97, h * .88), (r * .93, h * .8), (r * .92, h * .68)], 1), s, METAL, crease=35); m += lathe([(r * .93, h * .68), (r * .5, h * .66), (.3, h * .64), (0, h * .62)], s, C1, crease=80); m += sweep([(0, h * .6, 0), (0, h * .85, 0), (.06, h, .04)], .06, q3(L, 5, 3, 3), CARD); m.flame = (.06, h, .04); return m
