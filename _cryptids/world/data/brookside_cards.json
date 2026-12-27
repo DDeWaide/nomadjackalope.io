@@ -4384,20 +4384,22 @@
      78
     ],
     "sure": 0.9,
-    "tone": 1.3,
-    "form": 57
+    "tone": 1.0,
+    "form": 15,
+    "turn": 3.1
    },
    {
     "east": -54.5,
     "north": 71.5,
     "kind": "locust",
     "h": 16.5,
-    "r": 5.4,
+    "r": 5.6,
     "note": "the second one, light brown bark, leaning a little",
     "crown": null,
     "sure": 0.9,
-    "tone": 1.3,
-    "form": 57
+    "tone": 1.0,
+    "form": 15,
+    "turn": 0.0
    },
    {
     "east": -44,
@@ -4675,17 +4677,18 @@
    {
     "east": -57.3,
     "north": 2.4,
-    "kind": "maple",
+    "kind": "locust",
     "h": 12.5,
-    "r": 5.6,
+    "r": 5.5,
     "note": "old leaning maple, three trunks from one foot, light green, bare twigs at the top, alone on the lawn",
     "crown": [
      -56,
      6
     ],
     "sure": 0.95,
-    "tone": 1.3,
-    "form": 53
+    "tone": 1.05,
+    "form": 15,
+    "turn": 3.0
    },
    {
     "east": -58.8,
@@ -5216,16 +5219,17 @@
     "form": 56
    },
    {
-    "east": -11.6,
-    "north": -205.6,
-    "kind": "maple",
-    "h": 10.6,
+    "east": -10.85,
+    "north": -205.3,
+    "kind": "locust",
+    "h": 10.4,
     "r": 4.4,
-    "note": "light green round tree right behind the school, shows at its right",
+    "note": "light green open tree right behind the school, shows at its right",
     "crown": null,
     "sure": 0.85,
     "tone": 1.4,
-    "form": 1
+    "form": 15,
+    "turn": 1.6
    },
    {
     "east": -29.6,
