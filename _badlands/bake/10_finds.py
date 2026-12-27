@@ -17,10 +17,11 @@ def bskull():                                   # lies on its jaw, nose to -z
 def rskull():
     c = Clay(); c.egg((0, .110, .06), (.062, .060, .085), .03, 0, BONE); c.cone((0, .118, .00), (0, .058, -.165), .050, .022, .022, 0, BONE); c.both(lambda: c.cone((.018, .040, -.12), (.014, .030, -.205), .013, .008, .010, 0, BONE)); c.both(lambda: (c.egg((.062, .108, .002), (.020, .024, .026), .008, 0, BONE), c.cut((.063, .106, -.004), (.022, .020, .020), .005), c.cone((.050, .070, -.01), (.034, .046, -.09), .018, .013, .012, 0, BONE))); c.cut((0, .052, -.165), (.013, .018, .048), .006)
     for i in range(5): c.both(lambda i=i: c.egg((.027, .037, -.085 + i * .018), (.007, .012, .0080), .002, 0, (208, 198, 172)))
-    def curl():
-        n = 44; q = []
-        for k in range(n + 1): t = k / n; a = 2.05 - t * 5.9; r = .125 - .036 * t; q.append((.045 + .150 * t ** .9, .165 + r * np.sin(a) - .035, .100 - r * np.cos(a) + .01 * t, .047 * (1 - t) ** .70 + .005))
-        for k in range(n): c.cone(q[k][:3], q[k + 1][:3], q[k][3] * (1.10 if k % 2 else .93), q[k + 1][3] * (.93 if k % 2 else 1.08), .004, 0, (150, 128, 100) if k % 2 else (118, 98, 76), gloss=.12)
+    c.both(lambda: c.cone((.024, .135, .050), (.046, .196, .030), .034, .040, .012, 0, CORE))      # the cores the horns grow on
+    def curl():                                 # out of the brow, back over the crown, down behind it and forward again: the tip ends beside the cheek
+        n = 52; q = []
+        for k in range(n + 1): t = k / n; a = .66 + t * 5.40; r = .125 - .030 * t; q.append((.043 + .152 * t ** 1.1, .118 + r * np.sin(a), .110 - r * np.cos(a), .046 * (1 - t) ** .66 * min(1, .80 + 2.2 * t) + .005))
+        for k in range(n): c.cone(q[k][:3], q[k + 1][:3], q[k][3] * (1.09 if k % 2 else .90), q[k + 1][3] * (.90 if k % 2 else 1.09), .003, 0, (156, 134, 104) if k % 2 else (104, 84, 64), gloss=.12)
     c.both(curl); return c, .0042, (16000, 5000, 900)
 def spine():
     c = Clay(); r = np.random.default_rng(4); x = z = 0; yaw = .15

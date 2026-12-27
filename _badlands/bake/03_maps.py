@@ -123,7 +123,7 @@ world = dict(cell=C, w=Wn, h=Hn, base=BASE, step=STEP, far_cell=g['far_cell'], f
              heights=dict(start=round(hat(r['trail'][0]), 1), trail_top=round(hat(r['trail'][-1]), 1), mark=round(hat(r['mark']), 1)),
              plateau_km2=round(float(plateau.sum() * C * C / 1e6), 2), trail_box=tb, source=g['source'])
 (OUT / 'world.json').write_text(json.dumps(world, indent=1))
-np.savez_compressed(DATA / 'maps.npz', slope=slope.astype(np.float32), plateau=plateau, sd=sd.astype(np.float32), d_trail=d_trail.astype(np.float32), grass=grass.astype(np.float32), wash=wash.astype(np.float32), juniper=juniper.astype(np.float32))
+np.savez_compressed(DATA / 'maps.npz', slope=slope.astype(np.float32), plateau=plateau, sd=sd.astype(np.float32), d_trail=d_trail.astype(np.float32), grass=grass.astype(np.float32), wash=wash.astype(np.float32), size=size.astype(np.float32), juniper=juniper.astype(np.float32))
 sizes = {p.name: p.stat().st_size // 1024 for p in sorted(OUT.iterdir())}
 print('wrote', sizes, 'KB')
 print('plateau %.2f km2 above %.0f ft; grass %.0f%%, wash %.0f%%, juniper %.1f%% of the ground; ground too steep to climb %.1f%%' % (world['plateau_km2'], RIM_FT, grass.mean() * 100, (wash > .5).mean() * 100, juniper.mean() * 100, (slope > CLIMB).mean() * 100))

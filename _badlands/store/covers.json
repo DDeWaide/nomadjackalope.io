@@ -1,0 +1,6 @@
+{
+ "land": {"size": [2560, 1440], "day": 172, "t": 19.45, "cloud": 0.35, "place": 9, "yaw": -143, "pitch": 16, "fov": 60, "who": [{"d": 1.278, "s": 0.446, "yaw": 1.414, "o": {"sit": 1, "sitTo": 1, "rear": 0.0, "rearTo": 0.0, "nod": 0.05, "nodTo": 0.05, "turn": 0.95, "turnTo": 0.95}}]},
+ "port": {"size": [1008, 1440], "day": 172, "t": 19.45, "cloud": 0.35, "place": 9, "yaw": -157, "pitch": 13, "fov": 60, "who": [{"d": 1.348, "s": 0.124, "yaw": 1.659, "o": {"sit": 1, "sitTo": 1, "rear": 0.0, "rearTo": 0.0, "nod": 0.05, "nodTo": 0.05, "turn": 0.95, "turnTo": 0.95}}]},
+ "square": {"size": [1440, 1440], "day": 172, "t": 19.45, "cloud": 0.35, "place": 9, "yaw": -152, "pitch": 13, "fov": 58, "who": [{"d": 1.332, "s": 0.241, "yaw": 1.571, "o": {"sit": 1, "sitTo": 1, "rear": 0.0, "rearTo": 0.0, "nod": 0.05, "nodTo": 0.05, "turn": 0.95, "turnTo": 0.95}}]},
+ "hero": {"size": [3000, 900], "day": 172, "t": 19.45, "cloud": 0.35, "place": 9, "yaw": -129, "pitch": 14, "fov": 60, "who": [{"d": 1.132, "s": 0.742, "yaw": 1.17, "o": {"sit": 1, "sitTo": 1, "rear": 0.0, "rearTo": 0.0, "nod": 0.05, "nodTo": 0.05, "turn": 0.95, "turnTo": 0.95}}]}
+}
