@@ -13,7 +13,8 @@ BL.play = async (n, o = {}) => { if (!ear.ctx) { if (o.id) ear.want.push([n, o])
 /* a sound that goes on, from another place now */
 BL.from = (id, x, y, z) => { const h = ear.on[id]; if (h && h.at && !h.at.position) { h.at.x = x; h.at.y = y; h.at.z = z; } };
 BL.level = (id, v, t = .4) => { const h = ear.on[id]; if (!h) return; h.level = v; if (h.g) h.g.gain.setTargetAtTime(v, ear.ctx.currentTime, t); };
-BL.quiet = (group, t = 1.2) => { for (const h of [...Object.values(ear.on), ...(ear.loose || [])]) if (h.group === group) { h.end = true; if (h.g) { h.g.gain.setTargetAtTime(0, ear.ctx.currentTime, t / 3); try { h.s.stop(ear.ctx.currentTime + t * 1.6); } catch (e) { } } } };
+/* ends one sound, by its id, or all of a group. (Until December 27, 2026 only by the group: the campfire and the dust devil had none, and went on when they were long gone) */
+BL.quiet = (name, t = 1.2) => { for (const [id, h] of [...Object.entries(ear.on), ...(ear.loose || []).map(h => ['', h])]) if (h.group === name || id === name) { h.end = true; if (!h.g) delete ear.on[id]; else { h.g.gain.setTargetAtTime(0, ear.ctx.currentTime, t / 3); try { h.s.stop(ear.ctx.currentTime + t * 1.6); } catch (e) { } } } };
 /* the beds: wind, rain, crickets, birds, flies. Each is as loud as the hour and the weather make it */
 const bed = (id, n, v, rate = 1) => { if (v > .004 && !ear.on[id] && !ear.beds[id]) { ear.beds[id] = 1; BL.play(n, { id, loop: true, gain: 0, rate, from: Math.random() }).then(() => { delete ear.beds[id]; }); } BL.level(id, v, .7); };
 let heardAt = 0; const _f = new V3(), _up = new V3();

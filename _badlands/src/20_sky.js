@@ -18,6 +18,9 @@ function heaven(doy, hours, lat, lon, tz, lag, decK) {
   const el = Math.asin(clamp(s(la) * s(dec) + c(la) * c(dec) * c(ha), -1, 1)), az = Math.atan2(s(ha), c(ha) * s(la) - Math.tan(dec) * c(la)) + Math.PI;
   return { el: el / DEG, az: (az + 2 * Math.PI) % (2 * Math.PI) };
 }
+/* how many hours the sun has been down, less than nought before it: counted from the last evening until noon, from the coming one after that */
+const duskOf = doy => { if (duskOf.d !== doy) { let a = 12, b = 24; for (let i = 0; i < 16; i++) { const m = (a + b) / 2; if (heaven(doy, m, W.lat, W.lon, tzOf(doy), 0, 1).el > -.8) a = m; else b = m; } duskOf.d = doy; duskOf.h = a; } return duskOf.h; };
+BL.sinceDusk = () => sky.hours >= 12 ? sky.hours - duskOf(sky.doy) : sky.hours + 24 - duskOf((sky.doy + 363) % 365 + 1);
 const dirOf = (o, v) => v.set(Math.sin(o.az) * Math.cos(o.el * DEG), Math.sin(o.el * DEG), -Math.cos(o.az) * Math.cos(o.el * DEG));
 const sunDir = sky.sun = new V3(), moonDir = sky.moon = new V3(), tmpC = new V3();
 
