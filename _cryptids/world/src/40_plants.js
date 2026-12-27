@@ -78,9 +78,13 @@ vec3 local_(vec3 d){ float c = cos(iA.w), s = sin(iA.w); d = vec3(d.x*c - d.z*s,
 #ifdef FELL
 vec3 turned(vec3 v, vec4 q){ return v + 2.*cross(q.xyz, cross(q.xyz, v) + q.w*v); }
 float under(float s){ s = clamp(s, 0., 1.)*7.; return dot(iZ, max(1. - abs(vec4(0., 1., 2., 3.) - s), 0.)) + dot(iW, max(1. - abs(vec4(4., 5., 6., 7.) - s), 0.)); }
-vec3 stand(vec3 p){ vec3 v = world(p) + (iB.z < 0. ? iC.xyz : lean(p.y)); vec2 d = vec2(sin(iY.z), cos(iY.z)), e = vec2(d.y, -d.x); float u = max(v.y - iO.y, 0.)/iB.x; v.xz -= d*(iV.x*u*u*iB.x); v = turned(v - iO.xyz, iQ) + iO.xyz + iX.xyz;
-  if (iY.w > 0.) { /* what would be in the ground, or in a roof, lies pressed on it, and gives way to the sides */ float h = v.y - under(dot(v.xz - iO.xz, d)/(iB.x*1.2)), k = iY.w - h; if (k > 0.) { v.y += iY.w*exp(-k/iY.w) - h; v.xz += e*(dot(v.xz - iO.xz - iX.xz, e)*.24*min(k/iB.y, 1.)); } }
-  return v + iA.xyz; }
+/* where it would be if it were stiff, measured from its foot */
+vec3 free_(vec3 p){ vec3 v = world(p) + (iB.z < 0. ? iC.xyz : lean(p.y)); float u = max(v.y - iO.y, 0.)/iB.x; v.xz -= vec2(sin(iY.z), cos(iY.z))*(iV.x*u*u*iB.x); return turned(v - iO.xyz, iQ) + iO.xyz + iX.xyz; }
+/* boughs are made to carry themselves upright: the farther the plant leans over, the more those on both sides hang down, and those on top sink */
+float sag(vec3 v){ if (iB.z < 0.) return 0.; vec3 a = turned(vec3(0., 1., 0.), iQ); float l = 1. - abs(a.y); if (l < .001) return 0.; v -= iO.xyz + iX.xyz; vec3 r = v - a*dot(v, a); float q = dot(r.xz, vec2(a.z, -a.x)/max(length(a.xz), .001)); return l*l*(.34*q*q/iB.y + .17*max(r.y, 0.)); }
+/* what would be in the ground, or in a roof, lies pressed on it, and gives way to the sides: how far a place has to move */
+vec3 press(vec3 v){ if (iY.w <= 0.) return vec3(0.); vec2 d = vec2(sin(iY.z), cos(iY.z)), e = vec2(d.y, -d.x); float h = v.y - under(dot(v.xz - iO.xz, d)/(iB.x*1.2)), k = iY.w - h; if (k <= 0.) return vec3(0.); vec2 s = e*(dot(v.xz - iO.xz - iX.xz, e)*.24*min(k/iB.y, 1.)); return vec3(s.x, iY.w*exp(-k/iY.w) - h, s.y); }
+vec3 stand(vec3 p){ vec3 v = free_(p); v.y -= sag(v); return v + press(v) + iA.xyz; }
 vec3 aim(vec3 d){ return turned(world(d), iQ); }
 vec3 local(vec3 d){ return local_(turned(d, vec4(-iQ.xyz, iQ.w))); }
 vec3 eye_(){ return local_(turned(cameraPosition - iA.xyz - iX.xyz - iO.xyz, vec4(-iQ.xyz, iQ.w)) + iO.xyz); }
@@ -139,7 +143,13 @@ ${cast ? (fell ? '  p = mid + (p - mid)*iV.w;' : '') : `  float s = min(smoothst
   vec3 ev = eye_(); ev.x *= iC.w; ev = normalize(ev - mid); float cz = dot(Z, ev), sg = cz < 0. ? -1. : 1., c0 = abs(cz), T9 = NEAR_ && iB.x > 3. && iB.z < 4. ? .40 : TURN, c1 = T9 + (1. - T9)*c0, s0 = sqrt(max(1. - c0*c0, 0.)), s1 = sqrt(max(1. - c1*c1, 0.)), cd = c0*c1 + s0*s1, sd = s0*c1 - c0*s1; vec3 Zs = Z*sg, tw = (ev - Zs*c0)/max(s0, .02), Zn = Zs*cd + tw*sd, tn = tw*cd - Zs*sd; float eye9 = distance(stand(mid), cameraPosition); s *= smoothstep(.0, .13, c0)*smoothstep(.30, .85, eye9); if (uClear > 0.) s *= smoothstep(uClear, uClear*1.6, eye9); /* a camera that stands behind somebody wants to see him, not the leaves before it */ vec3 off = p - mid; off += Zs*0. + dot(off, Zs)*(Zn - Zs) + dot(off, tw)*(tn - tw); X += dot(X, Zs)*(Zn - Zs) + dot(X, tw)*(tn - tw); Y += dot(Y, Zs)*(Zn - Zs) + dot(Y, tw)*(tn - tw); Z = Zn*sg; float oz = dot(off, Z); vec3 op = off - Z*oz; float ol = length(op); vS.w = abs(dot(normalize(Z - op*(2.*oz/max(ol*ol, 1e-4))), ev)); p = mid + off*(s*BIG*wide);
   /* leaves flutter, each spray for itself */
   float t = uTime, ph = rnd*6.28 + dot(mid, vec3(.9, .4, .7)) + iB.z*9., am = (1. - float(q0.w >> 24)/255.*.7)*(.5 + .5*mid.y/iB.x); p += vec3(sin(t*2.1 + ph), sin(t*2.7 + ph*1.7)*.8, sin(t*1.8 + ph*2.3))*(.020*am) + (p - mid)*(.035*am*sin(t*4.3 + ph*3.1 + uv.x*3.));`}
-  p = sway(p, iB.x, iB.z); w = stand(p); ${cast ? '' : 'if (uStir > 0) w += stir(w, p.y/iB.x); '}vU = (uv*.994 + .003 + vec2(mod(e.x, ${J.cells[0]}.), floor(e.x/${J.cells[0]}.)))/vec2(${J.cells[0]}., ${J.cells[1]}.); gl_Position = projectionMatrix*viewMatrix*vec4(w, 1.);
+  p = sway(p, iB.x, iB.z);
+#ifdef FELL
+  /* a shoot keeps its shape: it hangs and is pressed down as a whole */ vec3 f9 = free_(mid); f9.y -= sag(f9); w = free_(p) - free_(mid) + f9 + press(f9) + iA.xyz;
+#else
+  w = stand(p);
+#endif
+  ${cast ? '' : 'if (uStir > 0) w += stir(w, p.y/iB.x); '}vU = (uv*.994 + .003 + vec2(mod(e.x, ${J.cells[0]}.), floor(e.x/${J.cells[0]}.)))/vec2(${J.cells[0]}., ${J.cells[1]}.); gl_Position = projectionMatrix*viewMatrix*vec4(w, 1.);
 ${cast ? '}' : `  vec3 sl = local(uSun), b = (l.yzw - 128.)/127.*TB; float thick = max(l.x/255.*TA + dot(b, sl), 0.), ao = e.z/255.; if (iB.x > 3. && iB.z < 5.) { /* a small crown lets more light through than a big one */ float k9 = body(iB.y); thick *= k9; ao = pow(ao, k9); } if (iB.z > .9995 && iB.z < 4.) { /* a locust is a veil: light gets everywhere */ thick *= .62; ao = ao*.72 + .17; } b.x *= iC.w;
 #ifdef FELL
   { /* it was worked out for a tree that stands how much sky each leaf sees: now another side of the crown is up */ vec3 ul = local(vec3(0., 1., 0.)); ul.x *= iC.w; ao = clamp(ao*exp(-.36*(dot(b, ul) - b.y)), 0., 1.); }

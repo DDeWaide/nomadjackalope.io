@@ -23,8 +23,10 @@ eval(js); for (let t = 0; t < T; t += .1) at(t, () => ear(ear.x, ear.y, ear.z, e
 class Q(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *k, **w): super().__init__(*k, directory=str(ROOT), **w)
     def log_message(s, *k): pass
+    def log_error(s, *k): print('the server:', s.path, *k[1:])
     def do_GET(s):
         if s.path == '/try.html': b = page.encode(); s.send_response(200); s.send_header('Content-Type', 'text/html'); s.send_header('Content-Length', str(len(b))); s.end_headers(); s.wfile.write(b)
+        elif s.path == '/favicon.ico': s.send_response(204); s.end_headers()
         else: super().do_GET()
 def run():
     from playwright.sync_api import sync_playwright

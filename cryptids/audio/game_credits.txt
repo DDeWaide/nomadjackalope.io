@@ -1,6 +1,6 @@
 Recordings used in the sounds of the game (Mothman and what he does to the street). Every one was given to the public domain by its maker. Nothing is synthesized.
 They were cut, filtered, tuned up or down, turned round and laid over each other by _cryptids/audio/game.py.
-371 recordings by 59 makers. After each: where it is heard.
+368 recordings by 58 makers. After each: where it is heard.
 
 Adam_N | CC0 1.0 | http://www.freesound.org/people/Adam_N/sounds/166125/
     Breathing_scared.wav   (dread)
@@ -27,11 +27,6 @@ AntumDeluge | CC0 1.0 | https://opengameart.org/content/thwack-sounds
     Thwack Sounds / thwack-09.wav   (iron)
 AntumDeluge | CC0 1.0 | https://opengameart.org/content/tree-creaking
     Tree Creaking / tree_creak.flac   (iron, ruin)
-Badre-Eddine | CC0 1.0 | https://opengameart.org/content/hurt-death-sound-effect-for-character
-    Hurt / Death sound effect for character / 3.mp3   (panic, voices)
-    Hurt / Death sound effect for character / 5.mp3   (panic, voices)
-    Hurt / Death sound effect for character / 7.mp3   (panic, voices)
-    Hurt / Death sound effect for character / 9.mp3   (panic, voices)
 bart | CC0 1.0 | https://opengameart.org/content/68-workshop-sounds
     68 Workshop Sounds / workshop - loud clatter.wav   (iron)
     68 Workshop Sounds / workshop - metal clatter.wav   (iron)
@@ -202,6 +197,10 @@ m1a2t3z4 | CC0 1.0 | http://www.freesound.org/people/m1a2t3z4/sounds/112213/
     Window breaking.MP3   (iron)
 mcroce | CC0 1.0 | http://www.freesound.org/people/mcroce/sounds/234335/
     Breath   (panic, voices)
+mieki256 | CC0 1.0 | https://opengameart.org/content/male-dead-voice
+    Male dead voice / enemy_dead_09.wav   (panic, voices)
+    Male dead voice / enemy_dead_11.wav   (panic, voices)
+    Male dead voice / enemy_dead_46.wav   (panic, voices)
 ngruber | CC0 1.0 | http://www.freesound.org/people/ngruber/sounds/204777/
     Breaking Glass    (iron)
     Breaking Glass    (iron)
@@ -222,9 +221,6 @@ Nocturnal_Vanguard | CC0 1.0 | https://opengameart.org/content/female-scream-1
     Female Scream 1 / female_scream_1.ogg   (panic, voices)
 Nocturnal_Vanguard | CC0 1.0 | https://opengameart.org/content/please-help-somebody
     Please help somebody! / please_help_somebody.ogg   (panic, voices)
-orsi | CC0 1.0 | https://opengameart.org/content/unleeched-sound-effects-pack
-    UnLeeched Sound Effects Pack / military-scream3.wav   (panic, voices)
-    UnLeeched Sound Effects Pack / scientist-scream2.wav   (panic, voices)
 OwlishMedia | CC0 1.0 | https://opengameart.org/content/202-more-sound-effects
     202 More Sound Effects / Cloth_02.wav   (wings)
     202 More Sound Effects / Cloth_03.wav   (air_dive, wings)
