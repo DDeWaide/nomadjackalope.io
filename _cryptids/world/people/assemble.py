@@ -68,7 +68,7 @@ def coarse(p, b, i):
     p.imp, p.f, p.pid = was, f, pid; return r
 CUR = None
 unit_ = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
-def hem(P):
+def unroll(P):
     """the lower edge of a shirt does not roll in: a point of it that lies higher than the cloth beside it is let down to just below that; what lies in the light again is no longer dark"""
     import scipy.sparse as sp, scipy.sparse.csgraph as cg
     for p in P:
@@ -85,6 +85,13 @@ def hem(P):
         near = moved | (np.asarray(A @ moved.astype(float)).ravel() > 0); r = A[q][:, q]; w = near[q]; y = X[q, 1]
         for _ in range(3): y = np.where(w, .5 * y + .5 * np.asarray(r @ y).ravel() / np.maximum(np.asarray(r.sum(1)).ravel(), 1), y)
         X[q, 1] = np.where(w, np.minimum(y, X[q, 1] + .004), X[q, 1]); ao = np.where(near, np.maximum(ao, np.median(ao[q])), ao); p.x = X[p.pid].astype(p.x.dtype); p.ao = ao[p.pid].astype(p.ao.dtype); p.rolled = int(moved.sum())
+def flaps(P):
+    """what has rolled in under the hem of a shirt is not drawn: seen from outside it would be small teeth"""
+    for p in P:
+        if p.cls != 1 or not isinstance(p.spec, dict) or p.spec.get('part') != 'top': continue
+        body = p.w[:, [ix[q + s] for q in ('upperarm_', 'lowerarm_', 'hand_', 'forearm_', 'shoulder_') for s in 'lr']].sum(1) < .3; lo = np.percentile(p.x[body, 1], .5); m = p.x[body & (p.x[:, 1] < lo + .05)]
+        for i in range(3):
+            f = p.lod[i]; q = p.x[f]; N = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); c = q.mean(1); r = c - [0, 0, m[:, 2].mean()]; r[:, 1] = 0; d = (N * unit_(r)).sum(1) / np.maximum(np.linalg.norm(N, axis=1), 1e-12); on = body[f].all(1); d = d * np.sign(np.median(d[(c[:, 1] < lo + .2) & on])); p.lod[i] = f[~((c[:, 1] < lo + .035) & on & (d < .12))]
 def far(P):
     """the form from 24 m on, once more: every part gets as many triangles as it needs to keep its surface, so that no sleeve, trouser leg, shoe or side of the hair goes missing (some 900 a person instead of 600)"""
     area = lambda p, f: np.linalg.norm(np.cross(p.x[f[:, 1]] - p.x[f[:, 0]], p.x[f[:, 2]] - p.x[f[:, 0]]), axis=1).sum()
@@ -129,7 +136,7 @@ def build(c):
                 elif w['cls'] == 3 or w.get('part') == 'bottom': u_ = np.unique(p.f); wx = p.w[u_].astype(np.float64); wx /= wx.sum(1, keepdims=True); body.append((dr.placed(S, p.x[u_], wx, R_, P_)[0], p.normals()[u_], wx))
     if len(P) > 1 and c['wear'][1].get('part') == 'bottom' and 'short' not in c['wear'][0]:   # trousers do not reach up under a loose shirt farther than one can see
         t_, b_ = P[0], P[1]; scene(t_.x[t_.f]); o_ = np.minimum(away(b_.x, b_.normals(), -.012, .08), away(b_.x, b_.normals(), -.03, .08) * 1.0); hem = np.percentile(t_.x[t_.w[:, [ix[q + s] for q in ('upperarm_', 'lowerarm_', 'hand_', 'forearm_', 'shoulder_') for s in 'lr']].sum(1) < .2, 1], .5); un = (o_ < .06) & (b_.x[:, 1] > hem + .095); b_.x -= b_.normals() * (.0045 * smooth(hem - .035, hem + .004, b_.x[:, 1]))[:, None]; b_.take(~un[b_.f].all(1))
-    if 'cap' in c: P.append(cap(S, name='cap', cls=1, k=.30, spec=dict(paint='cap', base=c['cap'][0], trim=c['cap'][1]), bud=(420, 150, 44), dir=None) if False else cap(S, cls=1, k=.30, spec=dict(paint='cap', base=c['cap'][0], trim=c['cap'][1], rough=.9), bud=(420, 150, 44), dir=None))
+    if 'cap' in c: P.append(cap(S, cls=1, k=.30, spec=dict(paint='cap', base=c['cap'][0], trim=c['cap'][1], rough=.9), bud=(680, 150, 44), dir=None))
     if 'cap' in c: v_ = P[-1].uv[:, 1]; P[-1].imp = 1. + 11 * ((v_ > .29) & (v_ < .48))   # where crown and brim meet no gap may open
     if 'hood' in c: P.append(hood(S, P[0], cls=1, k=.22, spec=dict(paint='sweat', base=c['hood'], heather=.6, rough=.95), bud=(420, 140, 40), dir=None))
     # hair
@@ -164,7 +171,7 @@ def build(c):
         import locks as lk; X_, N_, D_, _, T_, _ = lk.surface(S, p); L_ = lk.even(S, X_, N_, T_, e); g_, j_ = T_.query(p.x, k=8); q_ = 1 / (g_ + .001); n_ = p.normals(); p.flow = unit_((D_[j_] * q_[:, :, None]).sum(1)); p.nfix = unit_(unit_((L_[j_] * q_[:, :, None]).sum(1)) * .75 + n_ * np.where((n_ * L_[j_[:, 0]]).sum(1) < 0, -.25, .25)[:, None]); S.flow = (X_, D_)
     if c.get('glasses'): P.append(glasses(S, cls=3, k=.02, spec=dict(paint='wire', base=c['glasses']), bud=(330, 90, 0), dir=None))
     if 'locks' in h:   # the cards; under all hair the scalp has the color of the hair, drawn along the way it runs; the shape itself lies a little deeper than its cards
-        base = [p for p in P if p.cls == 4][0]; P.append((lk.curls if h.get('afro') or 'shell' in h else lk.locks)(S, base, **h['locks'])); scene(base.x[base.f]); u_ = away(sk.x, sk.normals(), -.002, .045); eyes_ = np.minimum(*[np.linalg.norm(sk.x - z, axis=1) for z in S.eye]); k_ = smooth(.036, .018, u_) * (sk.w[:, ix['head']] > .5) * np.maximum(smooth(-.020, -.045, sk.x[:, 2] - e[2]), smooth(.050, .062, sk.x[:, 1] - e[1])) * (eyes_ > .028); ex_ = sk.x - e; er_ = smooth(.060, .067, np.abs(ex_[:, 0])) * smooth(.052, .034, np.abs(ex_[:, 1] + .02)) * smooth(-.074, -.082, ex_[:, 2]); k_ = np.maximum(k_, .96 * smooth(-.040, -.054, ex_[:, 2]) * smooth(-.034, -.014, ex_[:, 1]) * smooth(.046, .054, np.abs(ex_[:, 0])) * (1 - er_) * (ex_[:, 2] > -.105) * (sk.w[:, ix['head']] > .5)) if h['locks'].get('temple') else k_; g_, j_ = cKDTree(sk.x).query(sk.x, k=24);   # short hair in front of the ear is only painted
+        base = [p for p in P if p.cls == 4][0]; P.append((lk.curls if h.get('afro') or 'shell' in h else lk.locks)(S, base, **h['locks'])); scene(base.x[base.f]); u_ = away(sk.x, sk.normals(), -.002, .045); eyes_ = np.minimum(*[np.linalg.norm(sk.x - z, axis=1) for z in S.eye]); k_ = smooth(.036, .018, u_) * (sk.w[:, ix['head']] > .5) * np.maximum(smooth(-.020, -.045, sk.x[:, 2] - e[2]), smooth(.050, .062, sk.x[:, 1] - e[1])) * (eyes_ > .028) * np.maximum(smooth(-.050, -.030, sk.x[:, 1] - e[1]), smooth(-.100, -.118, sk.x[:, 2] - e[2])); ex_ = sk.x - e; er_ = smooth(.060, .067, np.abs(ex_[:, 0])) * smooth(.052, .034, np.abs(ex_[:, 1] + .02)) * smooth(-.074, -.082, ex_[:, 2]); k_ = np.maximum(k_, .96 * smooth(-.040, -.054, ex_[:, 2]) * smooth(-.034, -.014, ex_[:, 1]) * smooth(.046, .054, np.abs(ex_[:, 0])) * (1 - er_) * (ex_[:, 2] > -.105) * (sk.w[:, ix['head']] > .5)) if h['locks'].get('temple') else k_; g_, j_ = cKDTree(sk.x).query(sk.x, k=24);   # short hair in front of the ear is only painted
         q_ = np.exp(-(g_ / .006) ** 2); S.scalp = np.clip((k_[j_] * q_).sum(1) / q_.sum(1) * 1.2, 0, 1) * (eyes_ > .024); on_ = (k_[j_] * q_).sum(1) / q_.sum(1) > .5; hd_ = sk.w[:, ix['head']] > .5; S.hairedge = np.where(on_, cKDTree(sk.x[~on_ & hd_]).query(sk.x)[0], -cKDTree(sk.x[on_]).query(sk.x)[0]) - .003; g_, j_ = cKDTree(S.flow[0]).query(sk.x, k=6); S.scalpway = unit_(S.flow[1][j_].sum(1)); g_, j_ = cKDTree(sk.x).query(sk.x, k=90); q_ = np.exp(-(g_ / .010) ** 2); in_ = smooth(.80, .985, (k_[j_] * q_).sum(1) / q_.sum(1)); low_ = np.zeros(int(sk.pid.max()) + 1); np.maximum.at(low_, sk.pid, in_); sk.x = sk.x - sk.normals() * (.0055 * low_[sk.pid])[:, None]
         bn = base.normals(); bn *= np.where(((base.x - [0, S.eye[0][1] + .02, S.eye[0][2] - .085]) * bn).sum(1) < 0, -1., 1.)[:, None]; bd = cKDTree(sk.x).query(base.x)[0]; base.x = base.x - bn * (np.minimum(h.get('sink', .0018), np.maximum(bd - .0025, 0)))[:, None]
     if hasattr(S, 'fade'): S.scalp = S.fade[sk.base] * (np.minimum(*[np.linalg.norm(sk.x - z, axis=1) for z in S.eye]) > .028)
@@ -212,7 +219,7 @@ def build(c):
             if i == 1 and p.name == 'locks' and n() > 0: r_ = p.first[p.first % 6 == 0]; u_, c_ = np.unique(r_, return_counts=True); drop = u_[np.cumsum(c_) - c_ < n()]; p.lod[1] = p.f[(p.first % 6 == 0) & ~np.isin(p.first, drop)]
         for _ in range(3):
             if n() > 0: P[0].lod[i] = coarse(P[0], len(P[0].lod[i]) - n() - 1, i)
-    hem(P); far(P); S.P = P; return S
+    unroll(P); far(P); flaps(P); S.P = P; return S
 def get(c, force=False):
     src = b''.join((pathlib.Path(__file__).parent / f).read_bytes() for f in ('mh.py', 'parts.py', 'assemble.py', 'locks.py', 'drape.py', 'tools.c')) + repr({k: v for k, v in c.items()}).encode(); f = pathlib.Path(os.environ.get('PEOPLE_CACHE', '/tmp/people/cache')) / f"{c['name']}-{hashlib.md5(src).hexdigest()[:10]}.pkl"; f.parent.mkdir(parents=True, exist_ok=True)
     if f.exists() and not force: return pickle.load(open(f, 'rb'))

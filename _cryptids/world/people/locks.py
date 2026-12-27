@@ -21,18 +21,19 @@ def even(S, X, N, T, e):
     g, j = T.query(X, k=200); m = (g < .024) & ((N[j] * N[:, None]).sum(2) > 0); n = unit((N[j] * m[:, :, None]).sum(1)); c = np.stack([np.zeros(len(X)), np.minimum(X[:, 1], e[1] + .02), np.full(len(X), e[2] - .085)], 1); return unit(n * .72 + unit(X - c) * .28)
 def locks(S, p, fam, seed=0, brow=.030, temple=False, top=9., root=.0, up=.0062):
     """fam: kind, how many, how long, how wide, how far the tip stands off, how far it reaches past the edge, rows of points; rim: share of the cards that start at the edge. brow: none hangs lower than this over the eyes; temple: none in front of the ear (short hair there is only painted); top: none above this height over the eyes (under a cap); up: how far a card may stand off at the crown"""
-    R = np.random.default_rng(seed + 7); X, N, D, near, T, e = surface(S, p, seed=seed); L_ = even(S, X, N, T, e); sk = S.skin; st = cKDTree(sk.x); sn = sk.normals(); h = .006
+    part = S.c['hair'].get('part'); tidy = S.c['hair'].get('back') or part; R = np.random.default_rng(seed + 7); X, N, D, near, T, e = surface(S, p, seed=seed); L_ = even(S, X, N, T, e); cnt_ = T.query_ball_point(X, .009, return_length=True); rare_ = cnt_ < .72 * np.median(cnt_); sk = S.skin; st = cKDTree(sk.x); sn = sk.normals(); h = .006
     def out(x, m=.0025):   # never into the skin
         g, j = st.query(x); k = ((x - sk.x[j]) * sn[j]).sum(); return x + sn[j] * (m - k) if g < .03 and k < m else x
     def way(x, n0, d0, L, over, back=False):
         P, Q, G, free, s = [x], [n0], [T.query(x)[1]], 0., 0.; d_ = d0
         while s < L:
             y = P[-1] + d_ * (-h if back else h); g, j = T.query(y)
+            if back and part and D[j] @ d_ < .30: break   # here the strands run the other way: the parting
             if g < .008: r_ = y - X[j]; r_ = r_ - N[j] * (r_ @ N[j]); y = X[j] + r_ * min(1., .004 / max(np.linalg.norm(r_), 1e-6)); m = N[j]; d_ = unit(d_ * .70 + D[j] * .30); d_ = unit(d_ - m * (d_ @ m))
             else:
                 if back: break
                 free += h
-                if free > over or P[-1][1] > e[1] + .045: break   # past the edge only where hair hangs, not at the crown and the forehead
+                if free > over or P[-1][1] > e[1] + .045 or tidy and (y[1] > e[1] - .030 and y[2] > e[2] - .095 or y[1] > e[1] - .125 and y[2] > e[2] - .060): break   # past the edge only where hair hangs, not at the crown, and not onto a bare forehead or temple
                 d_ = unit(d_ + np.array([0, -.16, 0])); m = Q[-1]; j = G[-1]; y = out(y)
             if y[1] > e[1] + top or temple and y[2] > e[2] - .080 and y[1] < e[1] + .036: break
             if y[2] > e[2] - .012 and abs(y[0]) < .062 and y[1] < e[1] + brow and not back: break   # not into the eyes
@@ -58,9 +59,16 @@ def locks(S, p, fam, seed=0, brow=.030, temple=False, top=9., root=.0, up=.0062)
         for _ in range(9): P[1:-1] = P[1:-1] * .5 + (P[:-2] + P[2:]) * .25; Q[1:-1] = unit(Q[1:-1] * .5 + (Q[:-2] + Q[2:]) * .25)
         s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
         if s[-1] < .016 or np.linalg.norm(P[-1] - P[0]) < .78 * s[-1]: continue   # too short, or it runs in a circle where the strands part ways
+        if part and rare_[G[0]] and abs(P[0][0]) > .036 and P[0][1] > e[1] - .05 and P[0][2] > e[2] - .095: continue   # parted hair falls past the temple, no strand of it begins there
         crown = P[-1][1] > e[1] + .030; u = np.linspace(0, 1, K); P = np.stack([np.interp(u * s[-1], s, P[:, i]) for i in range(3)], 1); Q = unit(np.stack([np.interp(u * s[-1], s, Q[:, i]) for i in range(3)], 1)); G = np.array(G)[np.minimum(np.round(u * (len(s) - 1)).astype(int), len(s) - 1)]; t_ = unit(np.gradient(P, axis=0)); sd = unit(np.cross(Q, t_)); v = int(R.choice(KIND[kind])); lay = R.random(); sg = R.choice([-1., 1.])
         if kind == 'fuzz': W = np.full(K, wd); A, Z = P - Q * .003, P + Q * (lf * (.55 + .75 * lay) * np.sin(np.pi * (.12 + .80 * u)))[:, None] + sd * (sg * wd * .35)   # a strip that stands on the hair like a fin: only at the outline one looks at it from the side
-        else: W = wd * (.82 + .18 * np.sin(np.pi * np.clip(u * 1.05 + .12, 0, 1))) * (1 - .22 * u ** 2); hi = .0006 + (.35 + 1.1 * lay) * (min(lf * 1.2 + .0014, up) if crown else lf) * (.35 + .65 * u ** 1.3) * smooth(0, .12, u); A, Z = P + (sg * sd) * W[:, None] / 2 - Q * (.0016 - .0010 * u)[:, None], P - (sg * sd) * W[:, None] / 2 + Q * hi[:, None]
+        else:
+            W = wd * (.82 + .18 * np.sin(np.pi * np.clip(u * 1.05 + .12, 0, 1))) * (1 - .22 * u ** 2); face = (P[:, 1] > e[1] - .135) & (P[:, 2] > e[2] - .105) & bool(tidy); half = []
+            for z_ in (sg, -sg):   # beside the face a card is only as wide as the hair under it: its side never lies on bare skin
+                ok, lim = np.ones(K, bool), np.full(K, .10)
+                for share in (.25, .5, .75, 1.): ok &= T.query(P + sd * (z_ * W / 2 * share)[:, None])[0] < (.0050 if kind == 'full' else .0085); lim[ok] = share
+                lim = np.where(face, lim, 1.); lim = np.minimum(lim, np.r_[lim[1:], lim[-1]] + .3); half.append(W / 2 * np.minimum(lim, np.r_[lim[0], lim[:-1]] + .3))
+            hi = .0006 + (.35 + 1.1 * lay) * (min(lf * 1.2 + .0014, up) if crown else lf) * (.35 + .65 * u ** 1.3) * smooth(0, .12, u); A, Z = P + (sg * sd) * half[0][:, None] - Q * (.0016 - .0010 * u)[:, None], P - (sg * sd) * half[1][:, None] + Q * (hi * np.minimum(1, .35 + half[1] / np.maximum(W / 2, 1e-6)))[:, None]
         x.append(np.stack([A, Z], 1).reshape(-1, 3)); fr.append(np.repeat(P + L_[G] * .007, 2, 0)); a0 = .012 + v * .25; uv.append(np.stack([np.tile([a0, a0 + .226], K), np.repeat(u, 2) * .97 + .015], 1)); k = np.arange(K - 1) * 2 + o; f.append(np.concatenate([np.stack([k, k + 1, k + 2], 1), np.stack([k + 1, k + 3, k + 2], 1)])); o += 2 * K
         wave = np.sin(P @ low.T + ph).mean(1)   # neighbors are nearly as light as each other
         w.append(p.w[near[np.repeat(G, 2)]]); nrm.append(np.repeat(L_[G], 2, 0)); tan.append(np.repeat(t_, 2, 0)); tone.append(np.clip(.5 + .22 * np.repeat(wave, 2) + .10 * (lay - .5) + R.normal(0, .045), .05, 1)); tip.append(np.repeat(u, 2)); first.append(np.full(2 * (K - 1), c if kind == 'full' else c * 3 + 1))
@@ -69,17 +77,23 @@ def locks(S, p, fam, seed=0, brow=.030, temple=False, top=9., root=.0, up=.0062)
 def curls(S, p, n=300, high=.010, wide=.030, seed=0, stand=.45):
     """tight curls: small round tufts of coils. Some lie on the shape, the others stand on it and look every which way: so the outline is a fuzz and not a line"""
     R = np.random.default_rng(seed + 31); X, N, D, near, T, e = surface(S, p, 12000, seed); L_ = even(S, X, N, T, e); short = getattr(p, 'edge', None) is not None; bare = np.nonzero(R.random(len(X)) < smooth(.25, .95, p.edge[near]))[0] if short else np.arange(len(X))   # on very short hair ever fewer toward its thin edge
-    got, gap = [], wide * .6; low = R.normal(size=(6, 3)) * 80; ph = R.random(6) * 6.28
-    sd_ = cKDTree(S.skin.x).query(X)[0]   # how near the skin: at the hairline the tufts are small and lie flat
+    sd_ = cKDTree(S.skin.x).query(X)[0]; near_ = (sd_ < .017) & (X[:, 2] > e[2] - .11) & (not short); flat_ = near_ & ((sd_ < .0062) | (R.random(len(X)) < smooth(.0100, .0062, sd_) * .8)); cnt_ = T.query_ball_point(X, .009, return_length=True); rare_ = cnt_ < .66 * np.median(cnt_); got, gap = [], wide * .6; low = R.normal(size=(6, 3)) * 80; ph = R.random(6) * 6.28
+    # sd_: how near the skin. At the hairline the tufts are small and lie flat, and there are many of them: no single one is seen as a bead
     while len(got) < n * .97 and gap > .003:
         got = []
         for i in R.permutation(bare):
             if len(got) >= n: break
+            if near_[i] or rare_[i]: continue   # rare: at the very rim of the shape, a tuft would lie on bare skin
             if not got or np.linalg.norm(X[got] - X[i], axis=1).min() > gap: got.append(i)
         gap *= .9
+    if near_.any():
+        few = []
+        for i in R.permutation(np.nonzero(near_ & ~flat_ & ~rare_)[0]):   # none where the shape lies flat on the skin: it would be a dot on the forehead
+            if len(few) < 210 and (not few or np.linalg.norm(X[few] - X[i], axis=1).min() > .0062): few.append(i)
+        got += few
     x, uv, f, nrm, tan, tone, tip, first, w = [], [], [], [], [], [], [], [], []
     for c, i in enumerate(got):
-        front = smooth(e[2] - .02, e[2] + .02, X[i][2]); rim_ = smooth(.016, .007, sd_[i]) * (not short); lay = R.random(); up = R.random() < stand * (1 - rim_); m = unit(N[i] + R.normal(size=3) * (.42 - .15 * front) * (1 - .75 * rim_)) if not up else unit(np.cross(N[i], R.normal(size=3))); s = unit(np.cross(m, R.normal(size=3))); t = np.cross(m, s); wd = wide * R.uniform(.72, 1.2) * (1 - .25 * front) * (1 - .35 * rim_); j = X[i] + N[i] * (high * lay - .002 if not up else high * .25 * lay - (.0024 + .0012 * R.random() if short else .001)); v = R.integers(4); a0 = .012 + v * .25; o = 4 * c
+        front = smooth(e[2] - .02, e[2] + .02, X[i][2]); rim_ = smooth(.016, .007, sd_[i]) * (not short); lay = R.random(); up = R.random() < stand * (1 - rim_); m = unit(N[i] + R.normal(size=3) * (.42 - .15 * front) * (1 - .75 * rim_)) if not up else unit(np.cross(N[i], R.normal(size=3))); s = unit(np.cross(m, R.normal(size=3))); t = np.cross(m, s); wd = wide * R.uniform(.72, 1.2) * (1 - .25 * front) * (1 - .35 * rim_) if not near_[i] else wide * R.uniform(.42, .62) * smooth(.004, .013, sd_[i] + .004); j = X[i] + N[i] * (high * lay - .002 if not up else high * .25 * lay - (.0024 + .0012 * R.random() if short else .001)); v = R.integers(4); a0 = .012 + v * .25; o = 4 * c
         x += [j - s * wd / 2 - t * wd / 2, j + s * wd / 2 - t * wd / 2, j - s * wd / 2 + t * wd / 2, j + s * wd / 2 + t * wd / 2]; uv += [[a0, .004], [a0 + .226, .004], [a0, .230], [a0 + .226, .230]]; f += [[o, o + 1, o + 2], [o + 1, o + 3, o + 2]]; nrm += [L_[i]] * 4; tan += [s] * 4; tone += [np.clip(.46 + .16 * np.sin(low @ X[i] + ph).mean() + .12 * (lay - .5) + R.normal(0, .04), .05, 1)] * 4; tip += [lay] * 4; first += [c, c]; w += [p.w[near[i]]] * 4
     x, f, nrm = np.array(x), np.array(f), np.array(nrm); g = np.cross(x[f[:, 1]] - x[f[:, 0]], x[f[:, 2]] - x[f[:, 0]]); b = (g * nrm[f[:, 0]]).sum(1) < 0; f[b] = f[b][:, ::-1]
     z = Part('locks', x, np.array(uv), np.arange(len(x)), f, np.array(w), cls=4, k=.30, spec=dict(paint='curl', seed=seed), bud=(len(f), 0, 0), dir=None); z.nfix, z.tfix, z.tone, z.tip, z.first, z.free = nrm, np.array(tan), np.array(tone), np.array(tip, float), np.array(first), np.repeat(X[got] + L_[got] * .007, 4, 0); return z

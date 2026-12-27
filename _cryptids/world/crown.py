@@ -34,6 +34,8 @@ def shoots(r, S, M, n, L, fr=(.50, 1.02)):
     lay = S.get('layer', .62); q9 = r.uniform(0, 6.283, len(C)); h = e[:, 1] + (S.get('slope', .30) + .35 * np.sin(q9[k] * 3)) * np.hypot(e[:, 0], e[:, 2]) + .25 * (e[:, 0] * np.sin(q9[k]) + e[:, 2] * np.cos(q9[k])) + k * .37; e[:, 1] += S.get('layers', .22) * lay / 6.283 * np.sin(h * 6.283 / lay)          # shoots gather in layers that fall off toward the outside, on every mass in another way
     ok = ((o * of[k]).sum(1) > -.55) & (o[:, 1] > -.70); e, k, o, f = e[ok], k[ok], o[ok], f[ok]; P = C[k] + e; b9 = unit((P - M['mid'](P[:, 1] * .0 + C[:, 1].mean())) * [1, 1.1, 1]); i = apart(P, n, r, None, None, .22); P, o, k, b9 = P[i], o[i], k[i], b9[i]
     g = unit(unit(P - M['root'][k]) * .75 + o * .35 + of[k] * .30 + UP * S.get('up', .10) + r.normal(0, .22, P.shape)); g[:, 1] -= S.get('droop', .18) * (1 - np.clip(o[:, 1], 0, 1)); g = unit(g); N = unit(UP * S.get('plate', .62) + b9 * .66 + o * .30 + r.normal(0, S.get('wild', .40), P.shape)); N = unit(N - g * (N * g).sum(1, keepdims=True)); l = L * r.uniform(.72, 1.22, len(P))
+    if len(P) > 60:          # no shoot hangs in the air by itself: with fewer shoots, farther off, it would be a loose leaf in the sky
+        from scipy.spatial import cKDTree; d = cKDTree(P).query(P, k=4)[0][:, 3]; j = d < 1.55 * np.median(d); P, g, N, l, k = P[j], g[j], N[j], l[j], k[j]
     return dict(b=P - g * l[:, None] * .52, g=g, N=N, L=l, k=k)
 
 

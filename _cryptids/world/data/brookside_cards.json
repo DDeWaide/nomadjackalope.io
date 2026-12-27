@@ -283,9 +283,9 @@
     "where": "cream panels between dark brown boards: whole upper floor of the front and between the brick pillars below",
     "color": "#E7D7C8"
    },
-   "paint": "#907F70",
+   "paint": "#867A71",
    "trim": "#4B4038",
-   "roof": "#98745F",
+   "roof": "#977868",
    "door": {
     "color": "#4A3A30",
     "kind": "panel",
@@ -368,7 +368,7 @@
     "doors": 1,
     "w": 4.7,
     "h": 2.1,
-    "color": "#CDBDB0",
+    "color": "#C4BEB9",
     "windows": false,
     "at": 0.832,
     "wall": "front",
@@ -517,7 +517,7 @@
     }
    ],
    "base": 0.12,
-   "trim2": "#957F70",
+   "trim2": "#6E5F54",
    "beam": "#46392F"
   },
   {
@@ -894,10 +894,9 @@
    "front": 90.5,
    "stories": 1.5,
    "wall": "lap",
-   "wall2": null,
-   "paint": "#98A3A7",
+   "paint": "#9EB0BD",
    "trim": "#F4F5F2",
-   "roof": "#706E6B",
+   "roof": "#736F64",
    "door": {
     "color": "#EEF0F0",
     "kind": "storm",
@@ -940,7 +939,7 @@
     "doors": 1,
     "w": 4.15,
     "h": 2.14,
-    "color": "#C4BAAD",
+    "color": "#BDBBB8",
     "windows": true,
     "note": "top row of 8 small lights with round tops; dark lamp bar above the door; louver vent with a round top in the gable, gable peak 5.75 m",
     "at": 0.257,
@@ -951,7 +950,7 @@
     "panes": 8,
     "lamps": 2,
     "bar": 1,
-    "trim": "#a9b6c2"
+    "trim": "#C6C7C4"
    },
    "porch": "recess under the front roof slope with white posts, about 0.9 m deep, the left 14.3 m, clipped hedge in front",
    "chimney": "middle of the front roof slope: tall boxed chase in the same blue siding, metal cap",
@@ -974,7 +973,6 @@
    "eave": 2.9,
    "eave2": 5.8,
    "ridge": 7.4,
-   "shutters": null,
    "wings": [
     {
      "x": [
@@ -1034,11 +1032,15 @@
      "w": 0.46,
      "h": 1.0,
      "arch": 1,
-     "color": "#8795a5",
+     "color": "#8b8e93",
      "note": "louver with a round top"
     }
    ],
-   "base": 0.08
+   "base": 0.08,
+   "sides": {
+    "front": "#9DA2A4"
+   },
+   "metal": "#4a4d50"
   },
   {
    "id": "1040733937",
@@ -1317,7 +1319,7 @@
    "front": 91.4,
    "stories": 1,
    "wall": "lap",
-   "paint": "#BFAD91",
+   "paint": "#BBAD98",
    "trim": "#453A36",
    "roof": "#6B5D52",
    "door": {
@@ -1581,7 +1583,6 @@
    "front": 268.4,
    "stories": 2,
    "wall": "lap",
-   "wall2": null,
    "paint": "#896036",
    "trim": "#2C4036",
    "roof": "#766F5C",
@@ -1669,7 +1670,8 @@
      "n": 28.75,
      "grid": false,
      "shutters": null,
-     "inside": "dark"
+     "inside": "dark",
+     "trim": "#3a2f2a"
     }
    ],
    "garage": {
@@ -1687,7 +1689,6 @@
     "trim": "#6b4630"
    },
    "porch": "deep porch under the long front roof along the right 7.6 m, 2 m deep, open at the right corner; square dark green posts with braces, railing with white and faded red bunting, hanging flower baskets, a windsock",
-   "chimney": null,
    "steps": 0,
    "extras": [
     "whole house of honey-orange stained cedar boards, about 25 cm wide, with dark green fascia, gutters and posts",
@@ -3336,7 +3337,8 @@
    "sure": 0.8,
    "note": "dark pole and board at the drive of 4545, seen nearly from its edge from the bend",
    "size": 0.82,
-   "faces": 182
+   "faces": 182,
+   "with": "near"
   },
   {
    "kind": "garden chairs",
@@ -3771,16 +3773,16 @@
   },
   {
    "kind": "culvert end",
-   "east": -41.45,
-   "north": 34.05,
+   "east": -41.34,
+   "north": 32.92,
    "sure": 0.85,
    "faces": 350,
    "note": "short dark pit with an old concrete beam beside the second drive of 4491"
   },
   {
    "kind": "stake",
-   "east": -42.3,
-   "north": 34.1,
+   "east": -41.95,
+   "north": 33.05,
    "sure": 0.85,
    "with": "dark",
    "note": "dark marker with a blue and an orange reflector beside the pit"
@@ -5557,6 +5559,17 @@
     "sure": 0.7,
     "tone": 0.5,
     "form": 29
+   },
+   {
+    "east": -104.8,
+    "north": 39.6,
+    "kind": "maple",
+    "h": 11,
+    "r": 4.4,
+    "note": "a guess: in A16 something shades the white end wall of 3771, and its crown stands just outside of the picture",
+    "crown": null,
+    "sure": 0.4,
+    "tone": 0.7
    }
   ]
  },

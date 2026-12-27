@@ -82,9 +82,25 @@ def arms(S):
         # one arm across the belly, its hand holds the other one at the elbow, which hangs
         o['hold'] = put(s, 1, np.array([-g * (abs(e[0]) - .080 * k), e[1] + .012, max(e[2] + .052, c + .034 * k)]), [-g * .92, .06, -.40], [-g * .30, 0, -.95], [g * .72, -.62, .10], (.0, .28, 0.), (.0, .10), push=(0, 0, 1))
         # a phone, read; a cup, held; a small gesture while talking
-        o['phone'] = put(s, 1, h + np.array([-g * .075, -.225, .225]) * k, [-g * .30, .44, .85], [-g * .10, .86, -.48], [g * .42, -.86, -.25], (.0, .36, 0.), (0, .06), push=(0, 0, 1)); o['cup'] = put(s, 1, h + np.array([-g * .030, -.262, .225]) * k, [-g * .52, .10, .84], [-g * .85, 0, -.52], [g * .40, -.88, -.25], (.0, .40, .0), (0, .04), push=(0, 0, 1)); o['say'] = put(s, 1, h + np.array([g * .010, -.275, .245]) * k, [-g * .30, .16, .94], [-g * .72, .66, .10], [g * .42, -.86, -.30], (.55, .0, .25), (.02, .04), push=(0, 0, 1))
+        o['phone'] = put(s, 1, h + np.array([-g * .070, -.245, .225]) * k, [-g * .90, .13, .42], [-g * .17, .77, -.61], [g * .42, -.86, -.25], (.0, HOLD, 0.), (0, .06), push=(0, 0, 1)); o['cup'] = put(s, 1, h + np.array([-g * .030, -.262, .225]) * k, [-g * .52, .10, .84], [-g * .85, 0, -.52], [g * .40, -.88, -.25], (.0, .40, .0), (0, .04), push=(0, 0, 1)); o['say'] = put(s, 1, h + np.array([g * .010, -.275, .245]) * k, [-g * .30, .16, .94], [-g * .72, .66, .10], [g * .42, -.86, -.30], (.55, .0, .25), (.02, .04), push=(0, 0, 1))
     ref = {}
     return out
+HOLD = .50   # how far the fingers close around a phone
+def grip(S, L=.074, B_=.0360, T_=.0042, ph=24):
+    """where a phone lies in the right hand of this person: over the hollow of the hand, its long side across the fingers, which reach around the far edge; the place where nothing of the hand cuts through it and it still lies on. Gives its middle and its three axes, seen along the fingers, toward the index finger and out of the palm"""
+    A = mv.fit(S.J, S.T); H = mv.hands(); HB = H['bones'][15:]; q4 = lambda k: np.array(H[k]).reshape(-1, 4)[15:]; h = ix['hand_r']; sk = S.skin; f0 = dr.unit(mv.RP['middle_01_r'] - mv.RP['hand_r']); s0 = mv.RP['index_01_r'] - mv.RP['pinky_01_r']; s0 = dr.unit(s0 - f0 * (s0 @ f0)); n = -np.cross(f0, s0)
+    u = np.unique(sk.f[(sk.w[sk.f][:, :, [h] + list(HB)].sum(2) > .6).all(1)]); w = sk.w[u]; W, D, P = {h: A[h]}, {h: np.array([0, 0, 0, 1.])}, {h: S.J[h]}; Q = q4('relax') * (1 - HOLD) + q4('fist') * HOLD; Q /= np.linalg.norm(Q, axis=1, keepdims=True)
+    for i, b in enumerate(HB): a = dr.PB[b]; D[b] = mv.mul(D[a], Q[i]); W[b] = mv.mul(D[b], A[b]); P[b] = P[a] + dr.mats(W[a]) @ (S.J[b] - S.J[a])
+    y = sum(w[:, b:b + 1] * (P[b] + (sk.x[u] - S.J[b]) @ dr.mats(W[b]).T) for b in W) / sum(w[:, b:b + 1] for b in W) - S.J[h]; y = np.stack([y @ f0, y @ s0, y @ n], 1); tips = w[:, [HB[i] for i in (2, 5, 8, 11)]].sum(1) > .6 * w.sum(1); k = S.height / 1.75; best = None; t = np.radians(ph); d1 = np.array([np.sin(t), np.cos(t), 0]); d2 = np.array([np.cos(t), -np.sin(t), 0])
+    for ta in (4, 10, 16):
+        e2 = d2 * np.cos(np.radians(ta)) + np.array([0, 0, np.sin(np.radians(ta))]); e3 = np.cross(d1, e2); e3 = e3 if e3[2] > 0 else -e3
+        for cf in np.arange(.060, .092, .004) * k:
+            for cs in (-.01, .005, .02):
+                r = y - [cf, cs, 0]; a, b, z = r @ d1, r @ e2, r @ e3; m = (np.abs(a) < L + .001) & (np.abs(b) < B_ + .001)
+                for cn in np.arange(.030, .060, .002):
+                    q = z - cn * e3[2]; cut = (m & (np.abs(q) < T_ + .0012)).sum(); low = m & (q < -T_); gap = -(q[low].max() + T_) if low.any() else .05; over = (tips & (q > T_) & (np.abs(b) < B_ + .016) & (np.abs(a) < L)).sum(); v = cut + max(gap - .002, 0) * 900 - min(over, 40) * .12 + abs(cf / k - .072) * 30
+                    if best is None or v < best[0]: best = (v, np.array([cf, cs, 0]) + np.array([0, 0, cn]), d1, e2, e3, cut)
+    print(f"      {S.c['name']}: phone at {np.round(best[1], 3)}, points of the hand inside: {best[5]}"); return best[1:5]
 def thing(S, kind):
     """a paper cup with a lid, or a phone: its shape at the right hand, in the pose in which the body is stored"""
     A = mv.fit(S.J, S.T); s = 'r'; f0 = dr.unit(mv.RP['middle_01_' + s] - mv.RP['hand_' + s]); s0 = mv.RP['index_01_' + s] - mv.RP['pinky_01_' + s]; s0 = dr.unit(s0 - f0 * (s0 @ f0)); n = -np.cross(f0, s0); k = S.height / 1.75; back = mv.inv(A[ix['hand_' + s]]); w = np.zeros(NBN, np.float32); w[ix['hand_' + s]] = 1; x, uv, f = [], [], []
@@ -96,7 +112,7 @@ def thing(S, kind):
             for i in range(m): p, q = j * (m + 1) + i, (j + 1) * (m + 1) + i; f += [[p, p + 1, q], [q, p + 1, q + 1]]
         f = [t for t in f if np.linalg.norm(np.cross(x[t[1]] - x[t[0]], x[t[2]] - x[t[0]])) > 1e-9]
     else:
-        c = f0 * .092 * k + n * .026 * k + s0 * .010; d1 = dr.unit(f0 * .95 + s0 * .30); d2 = dr.unit(np.cross(n, d1)); L, H, t = .074, .0360, .0042
+        L, H, t = .074, .0360, .0042; M_ = np.stack([f0, s0, n]); c, d1, d2, n = [v @ M_ for v in grip(S, L, H, t)]
         for sg, v0 in ((1, 0.), (-1, .5)):   # the glass, then the back
             for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)): x.append(c + d1 * L * a + d2 * H * b + n * t * sg); uv.append([.04 + (a + 1) * .23 + v0, .04 + (b + 1) * .46])
             o = len(x) - 4; f += [[o, o + 1, o + 2], [o, o + 2, o + 3]]

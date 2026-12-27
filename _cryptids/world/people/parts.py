@@ -140,9 +140,9 @@ def cap(S, hair=None, **k):
     for _ in range(8):   # nothing of the head may come through
         d = cKDTree(hd); q, ii = d.query(P.reshape(-1, 3)); n = P.reshape(-1, 3) - [0, y0 + .02, zc]; n /= np.linalg.norm(n, axis=1, keepdims=True); o = ((hd[ii] - P.reshape(-1, 3)) * n).sum(1); P += (n * np.clip(o + .0055, 0, .004)[:, None]).reshape(P.shape)
     P[0] = P[0].mean(0); P[:, -1] = P[:, 0]; ctr = np.array([0, 0, zc]); inn = P[-1] * [1, 1, 1] + (ctr * [1, 0, 1] + [0, 1, 0] * P[-1] - P[-1]) * .05; P = np.concatenate([P, inn[None], (inn + [0, .022, 0])[None]]); wh = np.zeros(NBN); wh[ix['head']] = 1; u = np.stack(np.meshgrid(np.linspace(0, 1, ni), np.concatenate([np.linspace(1, .42, nj), [.40, .36]])), 2); A = grid(P, 'cap', S, True, wh, u, **k)
-    f = P[nj - 1]; m = 17; n2 = 7; a0 = np.radians(61); R = np.zeros((2 * n2 - 1, m, 3)); ang = np.arctan2(f[:-1, 0], f[:-1, 2] - zc); o = np.argsort(ang)
+    f = P[nj - 1]; m = 25; n2 = 7; a0 = np.radians(61); R = np.zeros((2 * n2 - 1, m, 3)); ang = np.arctan2(f[:-1, 0], f[:-1, 2] - zc); o = np.argsort(ang)
     for i in range(m):
-        s = i / (m - 1) * 2 - 1; q = s * a0; base = np.array([np.interp(q, ang[o], f[:-1][o, z]) for z in range(3)]); L = .071 * max(1 - abs(s) ** 2.7, 0) ** .5 + .0015; out = np.array([np.sin(q) * .30, 0, 1.])
+        s = np.sin((i / (m - 1) * 2 - 1) * np.pi / 2); q = s * a0; base = np.array([np.interp(q, ang[o], f[:-1][o, z]) for z in range(3)]); L = .071 * max(1 - abs(s) ** 2.7, 0) ** .5 + .0015; out = np.array([np.sin(q) * .30, 0, 1.])
         for j in range(n2): t = j / (n2 - 1); z = L * t; w = base + out * (z - .004); w[1] = base[1] + .003 - .026 * s * s * t - .13 * z - 1.6 * z * z; R[j, i] = w; R[2 * n2 - 2 - j, i] = w - [0, .0034 * (1 if j < n2 - 1 else .5) * (1 if 0 < i < m - 1 else .2), 0]
     u = np.stack(np.meshgrid(np.linspace(.02, .98, m), np.concatenate([np.linspace(.34, .18, n2), np.linspace(.16, .0, n2 - 1)])), 2); C = grid(R[:, ::-1], 'brim', S, False, wh, u, **k); return merge(A, C)
 
