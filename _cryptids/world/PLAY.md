@@ -153,6 +153,7 @@ WD.ruins.toss(q, speed, spin, by)       a car or a thing off its place at once: 
 WD.ruins.rest(p, x, y, z)               the other page says where a piece came to rest: it slides there
 WD.ruins.spring(at)                     water shoots up there; WD.ruins.springs: where it does right now
 WD.ruins.rock(at, size, seed), .hurl(p, speed, spin, by)   a boulder like any other heavy thing, and off it goes
+WD.ruins.rocksReady()                   its four forms are made ahead, one in a picture: call it once when somebody who throws them is chosen
 WD.ruins.fire({ at, w, h, t, n, rise, smoke }), .burn(q)   a fire (ten at once, the oldest goes), a car begins to burn; .hot(q, d): its paint burns, d more (0..1)
 WD.ruins.brand(at, n, w, t)             a mark that glows and cools within t seconds, on a wall, a car, a post
 WD.ruins.flash(at, w, t, color)         a short light. .light(x, y, z, w, a, color, w2, a2): a halo and its shine on the ground for this one step. .mist(x, y, z, w, a, seed, big): a puff of spray for this one step
