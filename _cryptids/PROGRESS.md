@@ -1,5 +1,41 @@
 # Progress
 
+## December 26 and 27, 2026, evening and night: the street, eight looks from outside
+
+After the afternoon the street went through seven more rounds. In each one, pictures of the live page were laid beside the real photos and graded by an AI helper that had never seen the street before (0 to 10; 8 stands for the best-looking games made for the Quest itself). What cost most was built anew.
+
+| Look | Likeness | Looks | What was worst |
+| --- | --- | --- | --- |
+| 1 | 6 | 5 | leaves too large, closed crowns, colors, clouds, faces in the shade |
+| 2 | 6.5 | 6 | trees, lawn, shade too dark |
+| 3 | 6 | 5.5 | house fronts, trees, shade |
+| 4 | 7 | 6.5 | crowns like broccoli, light after sunset, people up close, the ground downtown |
+| 5 | 7.5 | 6.5 | crowns still lumps, people like shop dummies, lawn like a carpet |
+| 6 | 7 | 6 | trees from 30 m on and from the air, people up close, road |
+| 7 | 7.5 | 7 | closed crowns (partly a mistake: after a dense place the coarse trees stayed), people at arm's length, a smooth lawn |
+| 8 | 7.5 | 6.5 | the road's even surface, trees farther off, people close up, no boards to be seen on walls in the shade |
+
+Two such looks at much the same street can lie half a point apart, so it stands at 7.5 for likeness and between 6.5 and 7 for looks, not at the 8 that was asked for. What the last look named as broken has been mended since (see below); that version has not been graded.
+
+- **Trees** (`crown.py`, `leaves.py`, `grow.py`, `src/40_plants.js`): crowns built the way real ones are, from limbs that end in masses of leaves down to the single leaf, light on top and dark below. The middle distance no longer has a coarse form of its own: the fine near form thins out and what stays grows a little, so nothing jumps and nothing smears. The fine forms come back within a few pictures after a dense place and reach a third farther where few trees stand. Whoever flies sees whole trees. Measured against the photos, crowns are now as rough at every size as real ones (1.05 to 1.19 times; before, .70 to .85 in the middle sizes). The trees that stand in the photos have the shape, the size and the turn that comes closest.
+- **Lawn** (`41_grass.js`): dense small tufts at one's feet, single blades out to 15 m, rough strips at the road's edge, at posts and ditches.
+- **Road**: the cracks, patches and tar lines that the photos show, wheel tracks, crumbling edges, a grain as strong as in the photos.
+- **People** (`people/`): they stand with the weight on one leg, a hand on the hip, arms crossed, a cup, a phone (hands in pockets looked like stumps and are gone). Faces with an expression, softer hair, cloth with folds, seams and hems. As dark as the ground they stand on when the sun is low or gone.
+- **Houses and gardens**: windows set into the wall that mirror the sky, rooms with lamps and curtains behind the lit ones, shade under the eaves, boards one can see in the shade too, shrubs after the photos, the for-sale sign with a made-up name.
+- **Evening and dusk**: warm light that comes back from the ground, dark crowns after sunset, light from windows and lamps that fades with distance.
+- **Main streets**: bricked-up windows, painted old signs, eight people out, pools of warm light on the pavement in the evening, dark shops behind mirroring glass by day.
+- **Mended after the last look**: shadows of people far off that fell apart into dots, a torn strap and a hole in a dress in one pose, a black band under cropped hair, grass on asphalt, hard black dashes in concrete roads.
+
+### Checked, without a headset
+
+- `world/try_vr.py`: both eyes in an emulated Quest 3 and Quest 2, no faults; 103 draws and 905,000 triangles for both eyes, on the Quest 2 93 draws and 437,000. The leaves alone may cost 300,000 triangles an eye (95,000 on a Quest 2). When pictures come late, that goes down in two steps, to 190,000 and 120,000 (65,000 and 45,000); what a headset could not keep up with is remembered for that version of the page only.
+- 76 MB of pictures in the headset's memory, 23 MB on a Quest 2.
+- Live in Chrome on a PC: Brookside Drive and Main Street in Point Pleasant at three hours of the day, a corner in Atlanta, the simple form for the Quest 2: no faults.
+
+### Not known
+
+- Anything about a real headset: speed, how the sizes feel, whether something flickers while one moves. Nobody has listened to the sounds. Staying in VR on the way from the museum to the street has not been tried.
+
 ## December 26, 2026, afternoon: any zip code becomes a street
 
 - **`block?place=38.84338,-82.13880`** builds the street around any point in the United States in 7 to 15 seconds, in the browser, from public data alone (`world/src/12_place_*.js`): outlines from OpenStreetMap and the national list of buildings, ground, roofs and trees from the laser survey of the U.S. Geological Survey, what is paved and the color of the lawns from the government's photo from above. Nothing is prepared, nothing is stored.
