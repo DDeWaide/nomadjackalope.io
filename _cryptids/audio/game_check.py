@@ -1,4 +1,5 @@
-"""Measures the finished sounds of the game, as they are served.   nice -n 10 python3 -I _cryptids/audio/game_check.py [PICTURES_DIR] [NAME,NAME ...]
+"""Measures the finished sounds of the game, as they are served.   nice -n 10 python3 -I _cryptids/audio/game_check.py [bray | medusa | minotaur] [PICTURES_DIR] [NAME,NAME ...]
+With the name of a creature its own tape (kits.py), without one the tape of the game (game.py).
 First what street_check.py measures, on game.json: takes, seconds, loudness, peaks, beginnings, ends, hiss, takes that are alike, rounds over their seam.
 Then what a cut could leave behind: does a take begin and end at zero (the first and the last sample against its peak), is the tape silent between two takes, is there a step where a round closes, and do the last
 and the first 50 ms of a round fit (loudness, balance of the third octaves, against 200 places inside the same round that lie 50 ms apart).
@@ -6,9 +7,9 @@ Last what each sound is in life: LUFS where it is `near` meters away, how far it
 None of this is a pair of ears."""
 import json, pathlib, sys
 import numpy as np
-sys.dont_write_bytecode = True; HERE = pathlib.Path(__file__).resolve(); src = HERE.with_name('street_check.py').read_text().replace("'street.json'", "'game.json'").rsplit('main()', 1)[0]; M = {'__file__': str(HERE), '__name__': 'check'}; exec(compile(src, 'street_check.py', 'exec'), M); SR, OUT, tape, lufs = (M[k] for k in ('SR', 'OUT', 'tape', 'lufs')); dB = lambda v: 20 * np.log10(np.asarray(v) + 1e-9)
+sys.dont_write_bytecode = True; HERE = pathlib.Path(__file__).resolve(); KIT = 'game_' + sys.argv.pop(1) if len(sys.argv) > 1 and (HERE.parents[2] / 'cryptids' / 'audio' / ('game_' + sys.argv[1] + '.json')).exists() else 'game'; src = HERE.with_name('street_check.py').read_text().replace("'street.json'", repr(KIT + '.json')).rsplit('main()', 1)[0]; M = {'__file__': str(HERE), '__name__': 'check'}; exec(compile(src, 'street_check.py', 'exec'), M); SR, OUT, tape, lufs = (M[k] for k in ('SR', 'OUT', 'tape', 'lufs')); dB = lambda v: 20 * np.log10(np.asarray(v) + 1e-9)
 def main():
-    M['main'](); only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; J = json.loads((OUT / 'game.json').read_text()); y = tape(J['file']); first = []; last = []; gap = []; n = 0
+    M['main'](); only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; J = json.loads((OUT / (KIT + '.json')).read_text()); y = tape(J['file']); first = []; last = []; gap = []; n = 0
     for k, s in J['s'].items():
         for a, d, l in s['t']:
             i, m = int(round(a * SR)), int(round(d * SR)); x = y[i:i + m]; p = np.abs(x).max(); first.append((float(dB(np.abs(x[:4]).max() / p)), k)); last.append((float(dB(np.abs(x[-4:]).max() / p)), k)); gap.append((float(dB(np.abs(y[i + m + int(.012 * SR):i + m + int(.055 * SR)]).max())), k)); n += 1
@@ -21,5 +22,5 @@ def main():
     print('\nin life: LUFS at `near`, near (m), carries (m)'); E = []
     for k, s in J['s'].items(): E.append((np.mean([l for _, _, l in s['t']]) + float(dB(s['g'])), k, s['n'], s['f']))
     for k, r in J['beds'].items(): E.append((r['l'] + float(dB(r['g'])), k + ' (round)', r['n'], r['far']))
-    print('\n'.join('%6.1f  %-18s %4.1f m %5.0f m' % e for e in sorted(E, reverse=True))); print('size on the wire: %d KB' % (sum((OUT / f).stat().st_size for f in ['game.json', J['file']] + [r['f'] for r in J['beds'].values()]) // 1024))
+    print('\n'.join('%6.1f  %-18s %4.1f m %5.0f m' % e for e in sorted(E, reverse=True))); print('size on the wire: %d KB' % (sum((OUT / f).stat().st_size for f in [KIT + '.json', J['file']] + [r['f'] for r in J['beds'].values()]) // 1024))
 main()

@@ -1,5 +1,36 @@
 # Progress
 
+## December 27, 2026, morning: the creatures are in the street, and it breaks
+
+What stands now. How it all fits together is in `world/PLAY.md`.
+
+- **He is the creature** (`world/src/74_input.js`, `75_move.js`, `76_*.js`, `63_beast.js`): seen from inside with his own arms and wings, or from behind (B in the headset, V on a PC). All 24 bodies of the museum walk the street. Powers of their own have two so far. Mothman takes off, glides, dives through walls, holds people with his red stare and puts out every lamp. The Beast of Bray Road runs on four paws, climbs walls, pounces along an arc of dots, howls, and hunts at twice the pace. Whoever is seen by a neighbor who gets away grows, up to a giant.
+- **Houses** (`64_wreck_house.js`): a blow cuts a hole where it lands, through siding, sheathing, wool and studs, into rooms that are made at that moment, with furniture and, in some, somebody who hides. Roofs give way. Shops, halls and schools do not break yet.
+- **Cars, poles, wires, lamps, signs, fences, yards** (`65_wreck_things.js`), **trees** (`66_wreck_trees.js`), dust, splinters, glass, sparks, fire and a little blood (`62_bits.js`).
+- **Neighbors** (`67_fear.js`): they stare, film, run, freeze, hide indoors, are caught, carried and thrown, and can turn to stone. Made-up adults only; dogs always get away.
+- **Two on one street** (`78_rival.js`, the same small server as the museum): four letters, the same holes, wrecks and neighbors for both. Claws, dives, stares and the blackout meet the other one; three wins end a match.
+- **Any zip code on the street's own front page**: five digits, the scout looks for the best photographed blocks, and the page builds them. Both players go along.
+
+### It stopped dead in the headset, and why
+
+The first report from a real headset came at 7:48 (Quest 3): cars smashed into a garage, then nothing moved any more. Two causes, both found by letting the page play without pictures and stopping it when a step did not come back:
+
+1. The table in which a dent looks up its corners had 16,384 places. Claw marks kept adding corners to a car, the table filled up, and the search for a free place never ended.
+2. A wreck that struck a garage wall also struck its own doors, and those struck it again: up to 112 blows in one step, and in Chrome on a PC it went on for ever.
+
+Now every search has an end, a car is made finer only up to a limit, and blows that nobody struck count at most a few times a step. An error in one step no longer ends the pictures. Once a second the page writes down what goes on, in the browser only; if a visit stops on its own, the front page says so the next time.
+
+### Checked, without a headset
+
+- Cars into garages, over and over, with claws and grabs: 80,000 steps of the clock without a stop here (it used to stop after 3,051), 18,000 more on the live page in Chrome. Smashing the whole street without a plan: 47,000 steps.
+- Two players in two browsers through the live server; the same neighbors in the same states on both sides, walkers less than a meter apart.
+- Emulated Quest 3: 112 to 140 draws, 880,000 to 990,000 triangles for both eyes. Emulated Quest 2: 118 to 125 draws, 460,000 to 490,000. No faults.
+- Memory of the page while everything breaks: about 500 MB on a PC and flat; it used to climb from 640 to 930.
+
+### Not known
+
+- Speed and comfort in a real headset; two real headsets together; nobody has listened to the sounds.
+
 ## December 26 and 27, 2026, evening and night: the street, eight looks from outside
 
 After the afternoon the street went through seven more rounds. In each one, pictures of the live page were laid beside the real photos and graded by an AI helper that had never seen the street before (0 to 10; 8 stands for the best-looking games made for the Quest itself). What cost most was built anew.

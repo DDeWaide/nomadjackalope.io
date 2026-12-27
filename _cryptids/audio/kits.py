@@ -20,7 +20,7 @@ B = {}; KIT = {}; ORDER = []; LIFE = {}; KEEP = set(); ROUNDS = {}
 def of(kit):
     def f(g): ORDER.append((kit, g)); return g
     return f
-def put(kit, name, takes, life, keep=False): B[name] = takes; KIT[name] = kit; LIFE[name] = life; keep and KEEP.add(name)     # life: LUFS at `near` meters, near, how far it carries, how much the pitch may wander
+def put(kit, name, takes, life, keep=False): B[name] = takes; KIT[name] = kit; LIFE[name] = life; keep and KEEP.add(name)     # life: LUFS at `near` meters, near, how far it carries, how much the pitch may wander. In one's own ears it is as loud as at `near`: what a creature shouts itself is therefore given for a greater distance (-15 at 14 m is -9 at 7 m)
 def voice(k, about, dn=8, lo=180, hi=None, a=0, d=None): x = band(quiet(T_.load(k, a, d), dn), lo, hi); return x, follow(x, about)
 def wob(m, seed, deep=.008, rate=5.5, rough=.006):
     """a melody that a living throat sings: a slow tremble and some unrest"""
@@ -39,7 +39,7 @@ def howls():
     H = []
     for n, (m, a, b, w, other) in enumerate([(((0, 190), (.25, 330), (.46, 352), (.54, 425), (1.15, 418), (1.55, 360), (1.9, 280), (2.2, 215)), two, one, 'dog-snarl', None), (((0, 184), (.26, 320), (.48, 341), (.56, 412), (1.2, 405), (1.61, 349), (1.98, 272), (2.29, 209)), one, two, 'dog-growl', -10), (((0, 175), (.18, 300), (.7, 318), (.8, 400), (1.35, 395), (1.75, 330), (2.05, 255), (2.3, 195)), two, one, 'dog-grumble', None)]):
         m = wob(m, 7, .005, 5, .004); half = [(t, f / 2) for t, f in m]; H.append(fade(lay((0, sing(*a, m, .45), 0), (0, sing(*b, half, .5), -12), (0, sing(*a, half, .5), -15), (0, snarl(w), -13), *([(.04, sing(*b, [(t, f * 1.008) for t, f in m], .45), other)] if other else [])), .02, .4))
-    put('bray', 'howl', H, (-9, 7, 700, .02)); put('bray', 'howl_far', [fade(hall(band(x, *b), .9, -16, *h), .02, .5) for x, b, h in zip(H, ((150, 3600), (110, 2400), (150, 3600)), ((300, 3000), (180, 1800), (300, 3000)))], (-13, 20, 1000, .02))
+    put('bray', 'howl', H, (-15, 14, 700, .02)); put('bray', 'howl_far', [fade(hall(band(x, *b), .9, -16, *h), .02, .5) for x, b, h in zip(H, ((150, 3600), (110, 2400), (150, 3600)), ((300, 3000), (180, 1800), (300, 3000)))], (-13, 20, 1000, .02))
 @of('bray')
 def growls():
     """short growls and a snarl: two dogs (one of them angry, so near that one hears its throat), slowed to half or more, a bear far under them"""
@@ -58,7 +58,7 @@ def paws():
     pad = lambda n, r=.62, hi=900: K('impact/footstep_carpet_00%d' % (n % 5), r=r, lo=50, hi=hi, d=.3, o=.12); soft = lambda n, r=.7: K('impact/impactSoft_heavy_00%d' % (n % 5), r=r, lo=45, hi=420, d=.3, o=.14); q = np.random.default_rng(8); tick = [x for k in ('dice-two-roll-01', 'dice-two-roll-02', 'dice-two-roll-03') for x in hits('oga:' + FA + k, .05, 6, gap=.05, up=8, under=-18, r=.85, lo=900, o=.03)]
     def claws(hi=9000, n=4): return band(lay(*[(.004 + .011 * i + float(q.uniform(0, .006)), tick[int(q.integers(len(tick)))], -float(q.uniform(0, 7))) for i in range(n)]), 1200, hi)
     F = lambda *k, **a: [fade(x, .003, .12) for y in k for x in hits('esc:' + y, .3, 8, gap=.3, up=7, under=-16, dn=10, **a) if len(x) > .15 * SR]; grass = F('4-117630-A', '4-218304-B', lo=150, hi=6500, r=.8); grav = F('4-117627-A', '3-94344-A', lo=150, hi=8000, r=.85); stone = [O('fantozzis-footsteps-grasssand-stone/Fantozzi-Stone' + s, r=.75, lo=120, hi=5000, o=.12) for s in ('L1', 'R1', 'L2', 'R2', 'L3', 'R3')]; shin = [O('fantozzis-footsteps-grasssand-stone/Fantozzi-Sand' + s, r=.72, lo=260, hi=6500, o=.14) for s in ('L1', 'R1', 'L2', 'R2', 'L3', 'R3')]
-    P = lambda n, *more: fade(lay((0, pad(n), 0), (.002, soft(n + 2), -3), *more)[:int(.34 * SR)], .002, .12)
+    P = lambda n, *more: fade(lay((0, pad(n, .58 + .022 * n), 0), (.002, soft(n + 2, .78 - .025 * n), -3), *more)[:int(.34 * SR)], .002, .12)
     put('bray', 'paw_asphalt', [P(n, (0, stone[n], -16), (.0, claws(), -10)) for n in range(6)], (-28, 1.8, 60, .05)); put('bray', 'paw_grass', [P(n, (0, grass[n], -7), (.0, claws(3000, 2), -26)) for n in range(6)], (-31, 1.8, 45, .05))
     put('bray', 'paw_gravel', [P(n, (0, grav[n], -3), (.0, claws(7000, 3), -18)) for n in range(6)], (-28, 1.8, 60, .05)); put('bray', 'paw_shingle', [P(n, (0, shin[n], -9), (0, O(MW + 'wood_hit_0%d' % (8, 9, 4, 8, 9, 4)[n], lo=80, hi=520, d=.2, r=.7, o=.1), -6), (.0, claws(), -9)) for n in range(6)], (-27, 1.8, 70, .05))
 @of('bray')
@@ -95,7 +95,7 @@ def snakes():
         q = np.random.default_rng(sd); L = [(0., one(AIR, (1.1, 1., .9, 1.25)[n], .5), 0)]; t = .10
         for i in range(9): L.append((t, one((AIR, AIR, MIS, AIR, STE, AIR, MIS)[(i + n) % 7], float(q.choice([.7, .85, 1., 1.2, 1.45, 1.75])), float(q.choice([.14, .2, .3, .45, .6])), lo=float(q.choice([1100, 2200, 3500]))), -float(q.uniform(0, 8)))); t += float(q.uniform(.05, .17))
         H.append(fade(lay(*L, (.05, rat(.6 + 1.2 * n, .9), (-8, -13, -10, -16)[n]))[:int(1.45 * SR)], .012, .3))
-    put('medusa', 'hiss', H, (-22, 2, 60, .05))
+    put('medusa', 'hiss', H, (-19, 2.5, 100, .05))
     whip = lambda n, r=1.35: peak(S('bb:Organic Wooshes/Swish %d' % n, r=r, lo=700, i=.02, o=.06), .13); snap = lambda n: lay((0, O(WD + 'crack0%d.mp3' % (2, 5, 9, 6)[n % 4], r=1.6, lo=1300, hi=11000, d=.05, o=.03), 0), (.0, K('impact/impactPlank_medium_00%d' % (n % 5), r=1.7, lo=600, hi=5000, d=.05, o=.035), -7)); punch = lambda h: O(HT % h, r=1.05, lo=90, hi=1100, d=.22, o=.1)
     def strike(w, r1, r2, sn, sd): nonlocal q; q = np.random.default_rng(sd); return fade(lay((0, one(AIR, r1, .30, .10), 0), (.01, one(MIS, r2, .26, .09), -4), (.0, whip(w), -2), (.155, snap(sn), 1), (.16, one(AIR, 1.5, .2, .01), -9))[:int(.42 * SR)], .006, .1)
     def bite(h, sn, m, t, sd): nonlocal q; q = np.random.default_rng(sd); return fade(lay((0, snap(sn), 0), (.0, punch(h), -1), (.004, O('25-cc0-mud-sfx/mud_%02d' % m, r=1.15, lo=260, hi=5000, d=.25, o=.1), -9), (.002, toast[t], -3 if t else -30), (.03, one(AIR, 1.2, .3, .02), -12))[:int(.38 * SR)], .001, .12)
@@ -121,7 +121,7 @@ def stones():
     def front(L=2.7):
         n = int(L * SR); tm = np.arange(n) / SR; away = lambda x: dark(x[:n], ((0, 16000), (.35, 14000), (1.2, 9000), (L, 4500))) * np.interp(tm[:len(x)], (0, .08, .45, 1.3, L), (0, 1, .9, .5, .14)); rock = [ro(m, .8, 60) for m in (3, 4, 6, 7, 8)] + [O(BFH + 'rock_breaking_0%d' % m, r=.75, lo=60, hi=9000) for m in (1, 2, 3)] + [O(S2 + 'stones_0%d' % m, r=.8, lo=120) for m in (1, 2, 3)]
         return fade(lay((0, away(grit(L * .92, 70, 31, W, (-14, 0), (.7, 1.1))), 0), (0, away(grit(L * .9, 12, 7, rock, (-10, 0), (.85, 1.15))), 0), (0, low_crack(0, .6), 2), (0, boom(3, .7, 130, .9), 0), (.05, fade(cut('esc:5-156999-C', .4, 2.4, .85, 32, 220), .03, 1.2), -6), (.5, low_crack(1, .62), -4), (1.05, low_crack(2, .6), -9), (1.6, low_crack(0, .55), -14))[:n], .004, .7)
-    put('medusa', 'stone_wave', [front()], (-12, 5, 400, 0), True)
+    put('medusa', 'stone_wave', [front()], (-14, 6.5, 400, 0), True)
 
 def scales(ground):
     """what lies on the ground when a heavy snake goes over it: coarse cloth and a smooth hard thing that somebody strokes, slowed (the scales); and the ground itself: leaves, sand and grit, a pencil on paper"""
@@ -149,7 +149,7 @@ def blow_(n, r=1., o=.25):
 def bulls():
     """the bellow: a cow, slowed to three quarters, and another that roars more than it calls; a rush of air before it (with a third cow in it, a machine heard a didgeridoo). The snort: pigs, slowed to two thirds, and the air of a very large nose"""
     roar = lambda a, r=.75: cow('1-202111-A', a, 1.55, r); air = lambda n: blow_(n, 1., .3)
-    put('minotaur', 'bellow', [fade(lay(*x)[:int(2.25 * SR)], .02, .55) for x in (((0, cow('5-194899-B', .1, 1.75, .76), 0), (.03, roar(.45), -3), (0, air(1), -13)), ((0, cow('5-194899-C', .78, 1.7, .74), 0), (.02, roar(3., .7), -1), (.12, cow('1-81269-A', .05, 1.7, .74), -7), (0, air(3), -13)), ((0, cow('4-174860-B', .2, 1.6, .74), 0), (.03, roar(.45, .74), -3), (0, air(3), -13)))], (-10, 6, 600, .02))
+    put('minotaur', 'bellow', [fade(lay(*x)[:int(2.25 * SR)], .02, .55) for x in (((0, cow('5-194899-B', .1, 1.75, .76), 0), (.03, roar(.45), -3), (0, air(1), -13)), ((0, cow('5-194899-C', .78, 1.7, .74), 0), (.02, roar(3., .7), -1), (.12, cow('1-81269-A', .05, 1.7, .74), -7), (0, air(3), -13)), ((0, cow('4-174860-B', .2, 1.6, .74), 0), (.03, roar(.45, .74), -3), (0, air(3), -13)))], (-15, 11, 600, .02))
     pig = lambda k, a, d, r, o=.2: dark(cut('esc:' + k, a, d, r, 70, 5200, 6, .012, o), ((0, 5200), (.25, 3000), (.7, 1300))); chest = lambda a, r=.6: cow('1-202111-A', a, .45, r, 700, .03, .3)
     put('minotaur', 'snort', [fade(lay(*x)[:int(1.05 * SR)], .008, .3) for x in (((0, pig('1-260640-A', 1.5, .5, .62), 0), (.01, blow_(1), -7), (0, chest(.6), -14)), ((0, pig('1-260640-C', 1.2, .5, .62), 0), (.02, blow_(4), -5), (.55, blow_(2, 1.1), -9)), ((0, pig('1-260640-C', .6, .5, .64), 0), (.02, blow_(4, 1.12), -5), (0, chest(3.2), -15)), ((0, pig('2-158746-A', .6, .55, .68), 0), (.03, blow_(3, 1.15), -9), (0, blow_(1, 1.1), -10)), ((0, blow_(4, 1.1), -5), (.05, pig('2-158746-B', 1.8, .55, .66), 0), (.42, blow_(2), -8)))], (-20, 2, 90, .05))
 def hooves():
@@ -180,7 +180,7 @@ def mazes():
     env = lambda x, *p: x * np.interp(np.arange(len(x)) / SR, *zip(*p))
     up = fade(lay((0, env(grit(2.1, 85, 51, W, (-14, 0), (.66, 1.05), lambda u: u ** .8)[:int(2.4 * SR)], (0, .25), (.5, .8), (1.7, 1), (2.15, .3), (2.4, 0)), 0), (0, env(grit(2.0, 20, 52, big, (-8, 0), (.85, 1.1), lambda u: u ** .85)[:int(2.6 * SR)], (0, .4), (.6, 1), (2., 1), (2.6, 0)), 1), (0, thun('5-156999-C', .4, 2.2), -1), *[(t, door(a), -5) for t, a in ((.05, .1), (.7, .3), (1.25, .15))], *[(t, brk(k), -9) for t, k in ((.2, 0), (.85, 1), (1.4, 0))], (1.72, low_crack(1, .62), -2), (1.94, low_crack(2, .58), 1), (2.02, boom(3, .62, 130, 1.), 2), (2.1, big[0], -9), (2.32, big[4], -14))[:int(2.95 * SR)], .03, .7)
     dn = fade(lay((0, low_crack(2, .6), 0), (.0, boom(1, .7, 130, .8), 0), (.04, env(grit(1.6, 60, 61, W, (-14, 0), (.6, 1.), lambda u: u ** 1.15)[:int(1.9 * SR)], (0, 1), (.8, .8), (1.9, .12)), -1), (.03, env(grit(1.5, 14, 62, big, (-8, 0), (.75, 1.05))[:int(2. * SR)], (0, 1), (1., .8), (2., .1)), 0), (.05, thun('4-161519-A', 1.4, 1.7), -2), (.1, door(.2, .7), -5), (.8, door(.1, .62), -8), (1.45, boom(5, .6, 120, .9), 0), (1.45, O(HT % 26, r=.6, lo=40, hi=600, o=.25), -3))[:int(2.15 * SR)], .004, .6)
-    put('minotaur', 'maze_up', [up], (-11, 7, 500, 0), True); put('minotaur', 'maze_down', [dn], (-13, 7, 420, 0), True)
+    put('minotaur', 'maze_up', [up], (-12, 8, 500, 0), True); put('minotaur', 'maze_down', [dn], (-14, 8, 420, 0), True)
 def charge_():
     """the charge, a round: his hooves at full run, two and two, earth and stones that fly from under them, his breath on every fourth (pigs, slowed, and a very large nose). It closes in a circle: what reaches over the end lies on the beginning, so it has no seam"""
     H = hooves(); beat, N = .27, 26; n = int(round(N * beat * SR)); y = np.zeros(n); q = np.random.default_rng(9); u = lambda a, b: float(q.uniform(a, b)); c = lambda k, a=1., b=1.: speed(H[k][int(q.integers(len(H[k])))], u(a, b))
