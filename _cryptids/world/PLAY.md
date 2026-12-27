@@ -23,6 +23,7 @@ It must run on a Quest 3 (72 pictures a second) and in a simpler form on a Quest
 | `67_fear.js` | `WD.fear`: what the neighbors do, and what happens to them | people |
 | `75_move.js`, `76_powers.js`, `77_show.js`, `90_page.js`, `80_street.js`, `20_light.js` | the player: input, walking, flying, powers, light, page | coordinator |
 | `70_sound.js`, `../audio/` | sounds | sound |
+| `79_paper.js`, `87_sees.js` | the local paper; what houses hide is left out | coordinator |
 
 Work only in your own files. If a file of somebody else needs a change, say so in your report, or (when it is one line that only adds a hook) message the coordinator. **No git commands that change anything, no pushing: the coordinator commits.** `cryptids/block.js` and `block.html` are built by the coordinator; build your own copy with `try_play.py` (below), never into `cryptids/`.
 
@@ -75,6 +76,12 @@ A graphics chip needs up to a second to get ready for a kind of surface it has n
 WD.warm.push(() => [mesh, ...])      one mesh for every material (shader) that only appears later: with a triangle or two, its real material and the attributes and instancing it will have. They are taken out again afterwards
 ```
 To see what still comes late: `WD.R.info.programs.length` before and after your blow. `userData.cold = true` on a mesh keeps it out.
+
+### What houses hide (coordinator, `87_sees.js`)
+
+`q.hid` (a house of `WD.homes.list`, a thing of `WD.stuff.list`) and `p.hid` (a plant) are true while nobody at about the player's eye can see it past the walls: then it is not drawn, and nothing else changes: it still stands there, can be hit, throws its shadow. A house with a hole in it (`WD.wreck.by.get(q).seen`) hides nothing. A picture from another eye goes through `WD.sees.whole(f)`. `?sees=0` turns it off. The houses of a town are drawn in pieces out of one long list (`WD.gather` in `85_place.js`).
+
+To look at a street other than Brookside without the net: `places/12zz_town.js` and `places/12zz_city.js`, how is written at their top.
 
 ### Bits (`62_bits.js`)
 
@@ -142,6 +149,8 @@ WD.ruins.shove(at, dir, speed, r, by)   a current, a jet, a gust: what is loose 
 WD.ruins.hold(q, by)                    a thing or a piece in the hands of somebody without hands (a flood): { piece, weight, half, move(place, turn, dt), drop(speed, spin) }
 WD.ruins.tilt(q, { x, z, hx, hz, side, deep, d, by })   a car goes down into a gap beside it
 WD.ruins.readyStep(q)                   makes a car ready in slices of a millisecond, true while there is more to do: call it before you do something large to a car that nobody has come near
+WD.ruins.toss(q, speed, spin, by)       a car or a thing off its place at once: a kick, a gust, a tail. Gives back the piece
+WD.ruins.rest(p, x, y, z)               the other page says where a piece came to rest: it slides there
 WD.ruins.spring(at)                     water shoots up there; WD.ruins.springs: where it does right now
 WD.ruins.rock(at, size, seed), .hurl(p, speed, spin, by)   a boulder like any other heavy thing, and off it goes
 WD.ruins.fire({ at, w, h, t, n, rise, smoke }), .burn(q)   a fire (ten at once, the oldest goes), a car begins to burn; .hot(q, d): its paint burns, d more (0..1)

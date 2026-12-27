@@ -1,5 +1,27 @@
 # Progress
 
+## December 27, 2026, afternoon: more creatures, a look from outside, and cities
+
+- **More powers of their own** (`world/src/76_kit_*.js`): Poseidon (splits the road, bursts the hydrants, a flood that carries the cars away), the Siren (a song that draws people out of their houses, a note that breaks all glass, a sea of fog with reefs in it), Bigfoot (tears up cars, trees and boulders and throws them twice as far, stands unseen beside a tree, boulders out of the woods), Cerberus (three heads bite, a bark that lays fences flat, the dead climb out of the lawns), the Jersey Devil (burning hooves, a shriek, down one chimney and out of another; his fire is `76_fire.js`), the Loveland Frogman (a wand of lightning that jumps from metal to metal, a tongue, two friends out of the drains).
+- **A tape of sounds for every one of the 24** (`audio/kits*.py`), all recorded, all CC0; the credits page names them.
+- **A fresh outside grade at noon: 5.5** for the whole, from an art director's point of view and with a harder scale than before (street 6.5, trees 7, sky 7; rooms 4.5, torn walls 5, a wrecked car 4.5, neighbors up close 4). What was done about it the same afternoon:
+  - *Light*: the shade is twice as light and bluer, the sun less orange, dusk blue instead of brown (`sky.py`, `evening.json`, `dusk.json`). The middle of the picture went from 63 to about 90 of 255 in the evening, from 43 to 65 at dusk.
+  - *Neighbors* (`people/`, `60_people.js`, `67_fear.js`): cloth that is laid out by its own size, skirts that the legs do not go through, eyes with iris and highlight, fear in the face, a run with bent arms.
+  - *Torn walls* (`64_wreck_house.js`): every board breaks for itself, chipboard has strands, wool is a pad 9 cm thick, gypsum a white core, and crumbs lie everywhere. Rooms have a light of their own.
+  - *Trees and lawn* (`40_plants.js`, `41_grass.js`, `25_ground.js`): roots, leaves 1.6 times smaller without one card more, tufts out to 19 m, a ragged edge between lawn and road.
+- **What houses hide is not drawn** (`87_sees.js`). In a city most of what stands around somebody stands behind the first row of houses. The page asks from five places around the eye, a little with every picture, how high one has to look to see past the walls, and leaves out the houses, things and plants that stand lower. In a made-up city of 218 houses the pictures with and without it are the same point for point, with 400,000 instead of 690,000 triangles for one eye; in Manhattan (10011) 320,000 to 795,000 instead of 600,000 to 1,070,000. `world/places/` holds two made-up places for looking at any-place streets without the net.
+- **When pictures come late in the headset** the size of the picture gives way first (down to 60 percent), then fine things, and both come back after a calm while (`WD.ease` in `90_page.js`). The front page says after a visit how far it had to go.
+- **The near ground is drawn last** of what is near: a fifteenth of the whole picture on a PC's card.
+
+### Checked, without a headset
+
+- Every new creature: blind play for 90 seconds or more, once with low=1, without a stop or a fault; all powers in an emulated Quest 3 (117 to 209 draws, 0.9 to 1.13 million triangles for both eyes) and Quest 2; two players in two browsers for most of them; nothing that the chip meets for the first time while one plays.
+- On the live page in Chrome on a PC: Poseidon's flood in Muskego and in Manhattan, no step longer than 18 ms, no faults; Cerberus in Point Pleasant.
+
+### Not known
+
+- As this morning: speed and comfort in a real headset, two real headsets together, how the sounds sound.
+
 ## December 27, 2026, morning: the creatures are in the street, and it breaks
 
 What stands now. How it all fits together is in `world/PLAY.md`.
