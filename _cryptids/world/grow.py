@@ -314,6 +314,8 @@ def finish(p, tree=True, like=None):
     G *= 1. if tree else .48; k5 = 3 if own else 5; G = cv2.GaussianBlur(G.reshape(n[0], -1), (1, k5), 0).reshape(n); G = np.stack([cv2.GaussianBlur(G[i], (k5, k5), 0) for i in range(n[0])]).astype(np.float32); G = np.ascontiguousarray(G)
     def light(P, every=1):
         DIR_ = DIR[::every]; P = np.ascontiguousarray(P, np.float32); D = np.ascontiguousarray(DIR_, np.float32); o = np.zeros((len(P), len(D)), np.float32); lo_ = np.ascontiguousarray(lo, np.float32); LIB.through(F(P), len(P), F(D), len(D), F(G), *[int(x) for x in n], F(lo_), ctypes.c_float(s), ctypes.c_float(s * .8), F(o)); t = np.minimum(o, 4.5); A = np.concatenate([np.ones((len(D), 1)), DIR_], 1); q = np.linalg.lstsq(A, t.T, rcond=None)[0].T; w = np.clip(DIR_[:, 1] * .85 + .25, 0, 1) if tree else np.clip(DIR_[:, 1] * .7 + .42, 0, 1); return q, (np.exp(-o * .85) * w).sum(1) / w.sum()
+    if tree and not own and not like and len(p.leaf[0]) > 520:          # the first of them must stand well apart, because farther off only they are drawn
+        from crown import apart; X9 = np.array([l[0][-1] for l in p.leaf[0]]); i9 = apart(X9, len(X9), np.random.default_rng(5)); p.leaf[0] = [p.leaf[0][i] for i in i9]
     out = []; p.fit = []; p.light = light
     for lod in range(1 if like else 3):
         L = p.leaf[lod]; P = np.concatenate([l[0] for l in L]); q, ao = light(P)
