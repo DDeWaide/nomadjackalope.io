@@ -468,6 +468,121 @@ Zabuhailo | CC0 1.0 | http://www.freesound.org/people/Zabuhailo/sounds/146964/
 Zabuhailo | CC0 1.0 | http://www.freesound.org/people/Zabuhailo/sounds/146965/
     catHowling2.wav   (cry, stare)
 
+---------- Circe (game_circe.mp3, game_pigs.mp3) ----------
+83 recordings by 23 makers. After each: where it is heard. Cut by _cryptids/audio/kits2.py.
+
+bart | CC0 1.0 | https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans
+    33 metal clang sounds from cast iron pans / cast iron clangs - Marker #15.wav   (cups)
+    33 metal clang sounds from cast iron pans / cast iron clangs - Marker #16.wav   (cups)
+    33 metal clang sounds from cast iron pans / cast iron clangs - Marker #7.wav   (cups)
+Benjamin Burnes | CC0 1.0 | https://gumroad.com/ben_burnes
+    Micro Pack - Organic Wooshes / Thunk 1.wav   (spells)
+    Micro Pack - Organic Wooshes / Thunk 2.wav   (spells)
+    Micro Pack - Organic Wooshes / Twirl 1.wav   (cups)
+    Micro Pack - Organic Wooshes / Twirl 2.wav   (cups)
+bowlingballout | CC0 1.0 | http://www.freesound.org/people/bowlingballout/sounds/87412/
+    woman cough.wav   (spells)
+chrscrwfrd18 | CC0 1.0 | http://www.freesound.org/people/chrscrwfrd18/sounds/156999/
+    Lightening.wav   (pigs)
+edhutschek | CC0 1.0 | http://www.freesound.org/people/edhutschek/sounds/215634/
+    Pouring beer into a glass   (cups)
+EZduzziteh | CC0 1.0 | https://opengameart.org/content/horse-trotting
+    Horse Trotting / Trot.ogg   (pigs, pigs)
+Harris85 | CC0 1.0 | http://www.freesound.org/people/Harris85/sounds/208761/
+    Cough.wav   (spells)
+ideiasemvideo | CC0 1.0 | http://www.freesound.org/people/ideiasemvideo/sounds/132383/
+    Black_Pigs_Fighting_Alentejo_Portugal_2011.wav   (pigs, pigs, spells)
+Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds
+    Impact Sounds / impactPlank_medium_000.ogg   (pigs, pigs)
+    Impact Sounds / impactPlank_medium_001.ogg   (pigs, pigs)
+    Impact Sounds / impactPlank_medium_002.ogg   (pigs, pigs)
+    Impact Sounds / impactPlank_medium_003.ogg   (pigs, pigs)
+    Impact Sounds / impactPlank_medium_004.ogg   (pigs, pigs)
+    Impact Sounds / impactWood_heavy_000.ogg   (pigs, pigs)
+    Impact Sounds / impactWood_heavy_001.ogg   (hostess, pigs, pigs)
+    Impact Sounds / impactWood_heavy_002.ogg   (pigs, pigs)
+    Impact Sounds / impactWood_heavy_003.ogg   (pigs, pigs)
+    Impact Sounds / impactWood_heavy_004.ogg   (pigs, pigs)
+    Impact Sounds / impactWood_light_000.ogg   (spells)
+    Impact Sounds / impactWood_light_001.ogg   (spells)
+    Impact Sounds / impactWood_light_002.ogg   (spells)
+Kenney | CC0 1.0 | https://kenney.nl/assets/rpg-audio
+    RPG Audio / dropLeather.ogg   (spells)
+klangfabrik | CC0 1.0 | http://www.freesound.org/people/klangfabrik/sounds/117773/
+    roaring wind.aiff   (hostess, spells)
+OwlishMedia | CC0 1.0 | https://opengameart.org/content/202-more-sound-effects
+    202 More Sound Effects / Cloth_02.wav   (spells)
+    202 More Sound Effects / Cloth_03.wav   (spells)
+qubodup | CC0 1.0 | https://opengameart.org/content/20-rustles-dry-leaves
+    20 Rustles of dry leaves / rustle02.flac   (hostess)
+    20 Rustles of dry leaves / rustle06.flac   (hostess)
+    20 Rustles of dry leaves / rustle09.flac   (hostess)
+    20 Rustles of dry leaves / rustle13.flac   (hostess)
+    20 Rustles of dry leaves / rustle16.flac   (hostess)
+    20 Rustles of dry leaves / rustle18.flac   (hostess)
+qubodup | CC0 1.0 | https://opengameart.org/content/37-hitspunches
+    37 hits/punches / hit02.mp3.flac   (pigs, pigs)
+    37 hits/punches / hit07.mp3.flac   (cups, pigs, pigs)
+    37 hits/punches / hit08.mp3.flac   (pigs, pigs)
+    37 hits/punches / hit21.mp3.flac   (cups)
+    37 hits/punches / hit24.mp3.flac   (hostess)
+    37 hits/punches / hit26.mp3.flac   (pigs, pigs)
+    37 hits/punches / hit27.mp3.flac   (cups, pigs, pigs)
+    37 hits/punches / hit29.mp3.flac   (pigs, pigs)
+qubodup | CC0 1.0 | https://opengameart.org/content/5-break-crunch-impacts
+    5 break, crunch impacts / impactcrunch01.mp3.flac   (hostess)
+qubodup | CC0 1.0 | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL1.flac   (pigs, pigs)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL2.flac   (pigs, pigs)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL3.flac   (pigs, pigs)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR1.flac   (pigs, pigs)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR2.flac   (pigs, pigs)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR3.flac   (pigs, pigs)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL1.flac   (pigs, pigs)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL2.flac   (pigs, pigs)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL3.flac   (pigs, pigs)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR1.flac   (pigs, pigs)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR2.flac   (pigs, pigs)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR3.flac   (pigs, pigs)
+rubberduck | CC0 1.0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+    40 CC0 water / splash / slime SFX / splash_05.ogg   (cups)
+    40 CC0 water / splash / slime SFX / splash_09.ogg   (cups)
+    40 CC0 water / splash / slime SFX / splash_12.ogg   (cups)
+    40 CC0 water / splash / slime SFX / splash_13.ogg   (cups)
+Ryding | CC0 1.0 | http://www.freesound.org/people/Ryding/sounds/94344/
+    Fotsteg p\xe5 grus.wav   (pigs, pigs)
+sagetyrtle | CC0 1.0 | http://www.freesound.org/people/sagetyrtle/sounds/72695/
+    laugh5_woman.wav   (hostess)
+sagetyrtle | CC0 1.0 | http://www.freesound.org/people/sagetyrtle/sounds/73123/
+    0524laugh.wav   (hostess)
+soundmary | CC0 1.0 | http://www.freesound.org/people/soundmary/sounds/117627/
+    footsteps - gravel pavement.wav   (pigs, pigs)
+tgfcoder | CC0 1.0 | http://www.freesound.org/people/tgfcoder/sounds/146873/
+    Male sick cough   (spells)
+TheAcidRomance | CC0 1.0 | http://www.freesound.org/people/TheAcidRomance/sounds/260640/
+    Pig Squealing.mp3   (pigs, pigs, spells)
+    Pig Squealing.mp3   (pigs, pigs, spells)
+themightyglider | CC0 1.0 | https://opengameart.org/content/breaking-rock
+    Breaking Rock / rock_break_0.ogg   (hostess)
+timgormly | CC0 1.0 | http://www.freesound.org/people/timgormly/sounds/144031/
+    Soda Can Open.aif   (cups)
+TinyWorlds | CC0 1.0 | https://opengameart.org/content/boiling-water-loops
+    boiling water loops / cooking_without_cover_01_0.ogg   (cups)
+tompallant | CC0 1.0 | http://www.freesound.org/people/tompallant/sounds/257858/
+    Pig_Grunts_Snorts_Breathing_Hackney_City_Farm.wav   (pigs, pigs)
+Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
+    VS Chamber Orchestra: Community Edition / Percussion/Anvil_Hit1_v1_Sum.wav   (cups)
+    VS Chamber Orchestra: Community Edition / Percussion/Anvil_Hit1_v3_Sum.wav   (cups)
+    VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr1_Sum.wav   (hostess)
+    VS Chamber Orchestra: Community Edition / Percussion/BellTree_Stroke1_v1_Sum.wav   (spells)
+    VS Chamber Orchestra: Community Edition / Percussion/BellTree_Stroke2_v1_Sum.wav   (hostess, spells)
+    VS Chamber Orchestra: Community Edition / Percussion/BellTree_Stroke3_v1_Sum.wav   (spells)
+    VS Chamber Orchestra: Community Edition / Percussion/BellTree_Stroke4_v1_Sum.wav   (spells)
+    VS Chamber Orchestra: Community Edition / Percussion/Claves1_Hit_v1_rr1_Sum.wav   (spells)
+    VS Chamber Orchestra: Community Edition / Percussion/Claves1_Hit_v2_rr1_Sum.wav   (spells)
+    VS Chamber Orchestra: Community Edition / Percussion/Claves1_Hit_v3_rr1_Sum.wav   (spells)
+    VS Chamber Orchestra: Community Edition / Percussion/gongHit_mf.wav   (hostess)
+
 ---------- Medusa (game_medusa.mp3, game_glide_grass.mp3, game_glide_road.mp3) ----------
 60 recordings by 11 makers. After each: where it is heard. Cut by _cryptids/audio/kits.py.
 
@@ -1061,3 +1176,178 @@ themightyglider | CC0 1.0 | https://opengameart.org/content/moving-boulder
     Moving Boulder / boulder_drop_0.ogg   (seas, tails)
 Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
     VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr1_Sum.wav   (seas, tails)
+
+---------- The Van Meter Visitor (game_vanmeter.mp3, game_beam.mp3, game_stench_cloud.mp3, game_shaft.mp3) ----------
+125 recordings by 31 makers. After each: where it is heard. Cut by _cryptids/audio/kits2.py.
+
+0new4y | CC0 1.0 | https://opengameart.org/content/compressed-gas-leak-sfx
+    Compressed Gas Leak SFX / compressed_gas_leak_0.ogg   (lights, stench_cloud, stenches)
+anas76 | CC0 1.0 | http://freesound.org/people/anas76/sounds/222022/
+    misc_burp.flac (Sonic Pi)   (stenches)
+ani_music | CC0 1.0 | http://freesound.org/people/ani_music/sounds/198403/
+    ambi_glass_rub.flac (Sonic Pi)   (beam, lights)
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/bat-screeches
+    Bat Screeches / bat_02.flac   (visits)
+    Bat Screeches / bat_03.flac   (visits)
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/camel-groan
+    Camel Groan / camel_01.flac   (visits)
+    Camel Groan / camel_02.flac   (visits)
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/large-wings-flap
+    Large Wings Flap / wings_flap_large.flac   (leathers)
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/scrapes
+    Scrapes / scrape-1.wav   (shafts)
+    Scrapes / scrape-2.wav   (shafts)
+    Scrapes / scrape-3.wav   (shafts)
+    Scrapes / scrape-4.wav   (shafts)
+    Scrapes / scrape-5.wav   (shafts)
+    Scrapes / scrape-6.wav   (shafts)
+AntumDeluge | CC0 1.0 | https://opengameart.org/content/tree-creaking
+    Tree Creaking / tree_creak.flac   (shaft, shafts)
+Benjamin Burnes | CC0 1.0 | https://gumroad.com/ben_burnes
+    Micro Pack - Organic Wooshes / Thunk 1.wav   (leathers)
+    Micro Pack - Organic Wooshes / Thunk 2.wav   (leathers)
+Benjamin Burnes with NazdyNate | CC0 1.0 | https://gumroad.com/ben_burnes
+    Micro Pack - NazdyNate - Electromagnetic Sounds / NazdyNate -Cell Reception 1.wav   (beam)
+    Micro Pack - NazdyNate - Electromagnetic Sounds / NazdyNate -Computer Tower 3.wav   (beam, lights)
+BMacZero | CC0 1.0 | https://opengameart.org/content/electricity-sound-effects-0
+    Electricity Sound Effects / spark.wav   (lights)
+bowlingballout | CC0 1.0 | http://www.freesound.org/people/bowlingballout/sounds/87412/
+    woman cough.wav   (stenches)
+CaveboyTup | CC0 1.0 | https://opengameart.org/content/small-dino-raspy-calls
+    Small Dino Raspy Calls / small_dino_raspy_calls.mp3   (visits)
+CeoxBlackj | CC0 1.0 | https://opengameart.org/content/water-drops
+    Water Drops / water drops.mp3   (shaft)
+cogitollc | CC0 1.0 | https://opengameart.org/content/crunch-sounds-burnt-toast
+    Crunch sounds (burnt toast) / crunch_7.ogg   (shafts)
+EZduzziteh | CC0 1.0 | https://opengameart.org/content/horse-trotting
+    Horse Trotting / Trot.ogg   (leathers)
+Harris85 | CC0 1.0 | http://www.freesound.org/people/Harris85/sounds/208761/
+    Cough.wav   (stenches)
+jyoung20 | CC0 1.0 | http://www.freesound.org/people/jyoung20/sounds/125418/
+    Man Coughing.wav   (stenches)
+Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds
+    Impact Sounds / footstep_carpet_000.ogg   (leathers)
+    Impact Sounds / footstep_carpet_001.ogg   (leathers)
+    Impact Sounds / footstep_carpet_002.ogg   (leathers)
+    Impact Sounds / footstep_carpet_003.ogg   (leathers)
+    Impact Sounds / footstep_carpet_004.ogg   (leathers)
+    Impact Sounds / impactPlank_medium_000.ogg   (leathers, shafts)
+    Impact Sounds / impactPlank_medium_001.ogg   (leathers, shafts)
+    Impact Sounds / impactPlank_medium_002.ogg   (leathers, shafts)
+    Impact Sounds / impactPlank_medium_003.ogg   (leathers, shafts)
+    Impact Sounds / impactPlank_medium_004.ogg   (leathers, shafts)
+    Impact Sounds / impactWood_heavy_000.ogg   (leathers)
+    Impact Sounds / impactWood_heavy_001.ogg   (leathers)
+    Impact Sounds / impactWood_heavy_002.ogg   (leathers)
+    Impact Sounds / impactWood_heavy_003.ogg   (leathers)
+    Impact Sounds / impactWood_heavy_004.ogg   (leathers)
+Kenney | CC0 1.0 | https://kenney.nl/assets/rpg-audio
+    RPG Audio / dropLeather.ogg   (leathers)
+    RPG Audio / metalClick.ogg   (lights)
+    RPG Audio / metalLatch.ogg   (lights)
+kingsrow | CC0 1.0 | http://www.freesound.org/people/kingsrow/sounds/181563/
+    Fire Crackling 01.wav   (lights)
+klangfabrik | CC0 1.0 | http://www.freesound.org/people/klangfabrik/sounds/117773/
+    roaring wind.aiff   (leathers, shaft, shafts, visits)
+miklovan | CC0 1.0 | http://www.freesound.org/people/miklovan/sounds/198278/
+    Flies   (stench_cloud)
+nigelcoop | CC0 1.0 | http://www.freesound.org/people/nigelcoop/sounds/75162/
+    crow.wav   (visits)
+OwlishMedia | CC0 1.0 | https://opengameart.org/content/202-more-sound-effects
+    202 More Sound Effects / Cloth_02.wav   (leathers)
+    202 More Sound Effects / Cloth_03.wav   (leathers)
+Q.K. | CC0 1.0 | http://www.freesound.org/people/Q.K./sounds/56234/
+    Crows_02.wav   (visits)
+qubodup | CC0 1.0 | https://opengameart.org/content/20-rustles-dry-leaves
+    20 Rustles of dry leaves / rustle02.flac   (leathers)
+    20 Rustles of dry leaves / rustle06.flac   (leathers)
+    20 Rustles of dry leaves / rustle09.flac   (leathers)
+    20 Rustles of dry leaves / rustle13.flac   (leathers)
+    20 Rustles of dry leaves / rustle17.flac   (leathers)
+    20 Rustles of dry leaves / rustle19.flac   (leathers)
+qubodup | CC0 1.0 | https://opengameart.org/content/37-hitspunches
+    37 hits/punches / hit02.mp3.flac   (leathers)
+    37 hits/punches / hit07.mp3.flac   (leathers, shafts)
+    37 hits/punches / hit08.mp3.flac   (leathers)
+    37 hits/punches / hit14.mp3.flac   (shafts)
+    37 hits/punches / hit21.mp3.flac   (shafts)
+    37 hits/punches / hit24.mp3.flac   (shafts)
+    37 hits/punches / hit26.mp3.flac   (leathers)
+    37 hits/punches / hit27.mp3.flac   (leathers, shafts)
+    37 hits/punches / hit29.mp3.flac   (leathers)
+    37 hits/punches / hit31.mp3.flac   (shafts)
+qubodup | CC0 1.0 | https://opengameart.org/content/5-break-crunch-impacts
+    5 break, crunch impacts / impactcrunch01.mp3.flac   (shafts)
+    5 break, crunch impacts / impactcrunch02.mp3.flac   (shafts)
+    5 break, crunch impacts / impactcrunch03.mp3.flac   (shafts)
+qubodup | CC0 1.0 | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL1.flac   (leathers)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL2.flac   (leathers)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandL3.flac   (leathers)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR1.flac   (leathers)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR2.flac   (leathers)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-SandR3.flac   (leathers)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL1.flac   (leathers)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL2.flac   (leathers)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneL3.flac   (leathers)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR1.flac   (leathers)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR2.flac   (leathers)
+    Fantozzi's Footsteps (Grass/Sand & Stone) / Fantozzi-StoneR3.flac   (leathers)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    100 CC0 metal and wood SFX / wood_cracking_01.ogg   (shafts)
+    100 CC0 metal and wood SFX / wood_cracking_02.ogg   (shafts)
+    100 CC0 metal and wood SFX / wood_cracking_03.ogg   (shafts)
+    100 CC0 metal and wood SFX / wood_cracking_04.ogg   (shafts)
+    100 CC0 metal and wood SFX / wood_hit_04.ogg   (leathers)
+    100 CC0 metal and wood SFX / wood_hit_08.ogg   (leathers)
+    100 CC0 metal and wood SFX / wood_hit_09.ogg   (leathers)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx-2
+    100 CC0 SFX #2 / sfx100v2_stones_01.ogg   (shafts)
+rubberduck | CC0 1.0 | https://opengameart.org/content/25-cc0-mud-sfx
+    25 CC0 mud sfx / mud_05.ogg   (stenches)
+    25 CC0 mud sfx / mud_08.ogg   (stenches)
+    25 CC0 mud sfx / mud_18.ogg   (stenches)
+rubberduck | CC0 1.0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+    40 CC0 water / splash / slime SFX / bubble_01.ogg   (stench_cloud, stenches)
+    40 CC0 water / splash / slime SFX / bubble_02.ogg   (stench_cloud, stenches)
+    40 CC0 water / splash / slime SFX / bubble_03.ogg   (stench_cloud, stenches)
+    40 CC0 water / splash / slime SFX / slime_03.ogg   (stenches)
+    40 CC0 water / splash / slime SFX / slime_06.ogg   (stenches)
+    40 CC0 water / splash / slime SFX / slime_16.ogg   (stench_cloud, stenches)
+rubberduck | CC0 1.0 | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_breaking_01.ogg   (shafts)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_breaking_02.ogg   (shafts)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_03.ogg   (shafts)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_04.ogg   (shafts)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_06.ogg   (shafts)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_07.ogg   (shafts)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_falling_08.ogg   (shafts)
+rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx
+    80 CC0 RPG SFX / stones_02.ogg   (shafts)
+Ryding | CC0 1.0 | http://www.freesound.org/people/Ryding/sounds/94344/
+    Fotsteg p\xe5 grus.wav   (leathers)
+sagetyrtle | CC0 1.0 | http://www.freesound.org/people/sagetyrtle/sounds/63679/
+    1125coughing.wav   (stenches)
+soundmary | CC0 1.0 | http://www.freesound.org/people/soundmary/sounds/117627/
+    footsteps - gravel pavement.wav   (leathers)
+tgfcoder | CC0 1.0 | http://www.freesound.org/people/tgfcoder/sounds/146873/
+    Male sick cough   (stenches)
+themightyglider | CC0 1.0 | https://opengameart.org/content/breaking-rock
+    Breaking Rock / rock_break_0.ogg   (shafts)
+themightyglider | CC0 1.0 | https://opengameart.org/content/moving-boulder
+    Moving Boulder / boulder_drop_0.ogg   (shafts)
+TinyWorlds | CC0 1.0 | https://opengameart.org/content/boiling-water-loops
+    boiling water loops / cooking_without_cover_01_0.ogg   (beam)
+Vehicle | CC0 1.0 | https://opengameart.org/content/fantasy-accessory-sfx-library
+    Fantasy Accessory SFX Library / dice-two-roll-01.wav   (leathers, lights)
+    Fantasy Accessory SFX Library / dice-two-roll-02.wav   (leathers)
+    Fantasy Accessory SFX Library / dice-two-roll-03.wav   (leathers)
+Vehicle | CC0 1.0 | https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-01.wav   (leathers)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-02.wav   (leathers)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-06.wav   (leathers)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-09.wav   (leathers)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-10.wav   (leathers)
+    Fantasy Weapons and Apparel SFX Library / quiver-leather-squeeze-11.wav   (leathers)
+Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
+    VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr1_Sum.wav   (shafts)
