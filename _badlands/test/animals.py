@@ -31,6 +31,11 @@ HERD = r"""async () => { const L = BL.life, D = .05, out = {}; BL.setTime(10); B
   const run = (h, secs, tag) => { const o = out[tag] = out[tag] || { looks: 0, touching: 0, worst: 0, pairs: 0 }; let k = 0; for (let t = 0; t < secs; t += D) { BL.now += D; for (const f of BL.steps) f(D); if (++k % 5) continue; o.looks++; let hit = 0; for (let i = 0; i < h.m.length; i++) for (let j = i + 1; j < h.m.length; j++) { const a = h.m[i], b = h.m[j]; if (a.busy || b.busy) continue; const w = deep(a, b); if (w > .10) hit++; if (w > o.worst) o.worst = w; } if (hit) o.touching++; o.pairs = Math.max(o.pairs, hit); if (tag.includes('walks') && h.mode !== 'walk') break; } };
   for (const h of L.herds.filter(h => h.m.length > 3).slice(0, 9)) { BL.goTo(h.x + 26, h.z + 15, 0); const K = h.kind; run(h, 12, K + ' settles'); run(h, 70, K + ' grazes'); for (let i = 0; i < 40 && h.mode !== 'walk'; i++) { h.t = -1; for (const f of BL.steps) f(D); } BL.goTo(h.x + 26, h.z + 15, 0); run(h, 130, K + ' walks'); run(h, 40, K + ' grazes after a walk'); h.flee(); run(h, 32, K + ' runs away'); await new Promise(r => setTimeout(r, 0)); }
   return [Object.entries(out), BL.faults.slice(0, 3)]; }"""
+def far(P, A, B, C):
+    """from each of the points P to the nearest of the triangles A B C. From point to point would not do: on a plain body the triangles are wider than an ear"""
+    ab, ac, d = B - A, C - A, P[:, None] - A[None]; n = np.cross(ab, ac); l = np.linalg.norm(n, axis=1) + 1e-12; up = np.abs((d * n).sum(2)) / l; q = [np.cross(b - a, P[:, None] - a[None]) for a, b in ((A, B), (B, C), (C, A))]; best = np.where(np.all([(x * n).sum(2) >= 0 for x in q], 0), up, 9e9)
+    for a, b in ((A, B), (B, C), (C, A)): e = b - a; r = P[:, None] - a[None]; t = np.clip((r * e).sum(2) / ((e * e).sum(1) + 1e-12), 0, 1); best = np.minimum(best, np.linalg.norm(r - t[..., None] * e, axis=2))
+    return best.min(1)
 def whole():
     """what of an animal hangs in the air: its bone, how many points, how far from the rest"""
     d = pathlib.Path(__file__).resolve().parents[2] / 'badlands' / 'data'; J = json.loads((d / 'beasts.json').read_text()); B = (d / 'beasts.bin').read_bytes(); bad = []
@@ -45,8 +50,8 @@ def whole():
             for i in np.unique(lab):
                 S = u[lab == i]
                 if i == big or len(S) < 8: continue
-                gap = np.sqrt(((S[:, None] - u[lab != i][None]) ** 2).sum(2).min()); bone = J['bones'][np.bincount(a[np.isin(at, np.where(lab == i)[0]), 16]).argmax()]
-                if gap > .03 * q['high']: bad.append(f'{k}: {bone}, {len(S)} points, {gap * 100:.1f} cm off')
+                T = f[lab[f[:, 0]] != i]; gap = far(S, *(u[T[:, c]] for c in range(3))).min(); bone = J['bones'][np.bincount(a[np.isin(at, np.where(lab == i)[0]), 16]).argmax()]
+                if gap > .015 * q['high']: bad.append(f'{k}: {bone}, {len(S)} points, {gap * 100:.1f} cm off')
     return bad
 def main():
     q = sys.argv[1] if len(sys.argv) > 1 else 'q=solo'; s = serve(); fail = 0

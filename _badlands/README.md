@@ -49,8 +49,9 @@ Comments in `src/` are `/* */` only: a `//` in the middle of a long line silentl
 - **Light**: sun, moon, 8,400 stars and the Milky Way stand where they stand over that place at that hour of that day. The colour of the sky comes from the air itself. Three kinds of shadow: the land's, the clouds', and that of everything that stands or walks, in four sheets round you.
 - **The year**: four parts of it can be chosen on the front page, K goes on to the next, and with the right grip held (Shift on a keyboard) the clock turns days. Snow lies on what is level enough to hold it.
 - **Animals**: 27 bones each, one way of walking for all four-footed ones, hair grown on the chip in thin skins. What is far off stands still.
-- **What happens** is in `52_life` (herds, towns, coyotes, the lion), `53_birds`, `55_lights` (the encounter), `56_weather`, `57_places` (the camp, the rattlesnake, the gathering in the storm), `58_small` and `59_events` (the rut, a dust devil, the creek when it runs, the ferret, falling stars, northern lights, Christmas Eve, badger and coyote, stones on clay stems after rain). `61_secrets` holds what nobody points out: the foil hat, the ring of mushrooms, and the great hare, which `bake/10_hare.py` treads into the trail map. The bull who is taken along is in `55_lights`. `54_turkeys` is a flock in the junipers, `49_banks` holds the junipers that hang off undercut banks and the swallows' nests, `41_willows` the thickets along the creeks.
-- **The field book** (`65_log`): 60 things to come across. It is kept from visit to visit, marks what is new, and can be emptied on the front page. Its last page holds the credits.
+- **What happens** is in `52_life` (herds, towns, coyotes, the lion), `53_birds`, `55_lights` (the encounter), `56_weather` (a storm that comes up from the west, stands over you and leaves to the east), `57_places` (the camp, the coiled rattlesnake, the gathering in the storm), `57_snake` (one that crawls across your way), `58_small` and `59_events` (the rut, a dust devil, the creek when it runs, the ferret, falling stars, northern lights, Christmas Eve, badger and coyote, stones on clay stems after rain). `61_secrets` holds what nobody points out: the foil hat, the ring of mushrooms, and the great hare, which `bake/10_hare.py` treads into the trail map. The bull who is taken along is in `55_lights`. `54_turkeys` is a flock in the junipers, `49_banks` holds the junipers that hang off undercut banks and the swallows' nests, `41_willows` the thickets along the creeks.
+- **What lies about** (`46_finds`, sculpted in `bake/10_finds.py`): bones, shells, agates and relics, each where it belongs. No dinosaur has been found in the Badlands: that rock was the floor of a sea. So ammonites and three skeletons of a sea lizard lie at the bottom of everything, along the low creeks, the big mammals of later at the foot of the walls, and stone points and old hearths at the worn edge of the sod. The sea lizard comes with the bank of shale it lies on; `finds.bankAt` lets the player stand on it.
+- **The field book** (`65_log`): 66 things to come across. It is kept from visit to visit, marks what is new, and can be emptied on the front page. Its last page holds the credits.
 - **The way in** (`85_wait`): one may enter while the land is being laid out, and waits at a horizon at dusk while the studio's jackalope walks across it. `?app=1`, or a package from Meta's store, enters by itself. When the headset's menu is open the world stands still, it is quiet, and the buttons count for nothing (`BL.asleep`).
 - **Without the internet**: every file of the land is fetched by `BL.get`, which waits for a connection and says so (`BL.cut`). `badlands/sw.js` only steps in when the page itself cannot be fetched. It keeps no copy of anything: a new build reaches everybody at once, as before.
 
@@ -65,13 +66,13 @@ Comments in `src/` are `/* */` only: a `//` in the middle of a long line silentl
 
 ### Address line
 
-`?place=1..9` `?t=18.5` hour `?day=140` day of the year `?at=x,z,yaw` `?size=hare|person|giant` `?q=low|mid|high` `?rate=30` game seconds to the second `?fresh=1` forget where you were. `?app=1` go into the headset at once. `?sessions` only the numbers of the last visits, without the land.
+`?place=1..10` `?t=18.5` hour `?day=140` day of the year `?at=x,z,yaw` `?size=hare|person|giant` `?q=low|mid|high` `?rate=30` game seconds to the second `?fresh=1` forget where you were. `?app=1` go into the headset at once. `?sessions` only the numbers of the last visits, without the land.
 For tests: `?hold=1&shots=1` step by hand, `?fix=1` never shrink the picture, `?pair=0|1` one walk for both eyes, `?clip=0`, `?size=0|.8` the eyes' own picture, `?kick=0`, `?dome=` size of the cloud dome, `?ani=`, `?way=classic|layer`, `?scale=`, `?shed=0..3`, `?tier=sheet:1024,n:96` single numbers of the setting (the table in `90_main.js`).
 
 ### Keys
 
-WASD and mouse, Shift runs, C creeps, Space stands tall, `[` `]` turn the clock (with Shift the days), K next season, P stops the clock, 1 to 9 places, B next place, G size, L field book, T calls a storm, Q E turn, N numbers, R one recorded minute, M music.
-Headset: left stick moves, right stick turns you and the clock (with the right grip the days), right trigger runs, A stands tall, B next place, X stops the clock, Y size, left trigger the field book, left stick pressed the numbers, right stick pressed the music.
+WASD and mouse, Shift runs, C creeps, Space stands tall, `[` `]` turn the clock (with Shift the days), K next season, P stops the clock, 1 to 9 and 0 places, B next place, G size, L field book, T calls a storm, Q E turn, N numbers, R one recorded minute, M music.
+Headset: left stick moves, right stick turns you and the clock (with the right grip the days), right trigger runs, A stands tall, B next place, X stops the clock, Y size (with the left grip held: a storm), left trigger the field book, left stick pressed the numbers, right stick pressed the music.
 
 ## Tests
 
@@ -84,6 +85,8 @@ python3 _badlands/test/pace.py              # the rules that draw less
 python3 _badlands/test/near.py              # does a grasshopper or a butterfly fly into the player's eyes?
 python3 _badlands/test/heights.py           # does the far land have its heights, and are the smaller copies of that picture right?
 python3 _badlands/test/animals.py           # nobody travels lying down or stands in another, feet stand on the ground that is drawn, every animal is one piece
+python3 _badlands/test/storm.py             # does a storm get dark, and bright again when it has passed? Measured on the pictures
+python3 _badlands/test/finds.py             # does everything lie on its ground, can one see the sea lizard, does the snake find its way?
 python3 _badlands/test/nan.py               # sums without an answer, which a headset's own chip paints black
 python3 _badlands/test/work.py              # how long the page itself is busy with a picture: before and after every round of better looks
 python3 _badlands/test/weigh.py             # how many triangles a picture has, at 39 places, and what makes them. Before and after every round of better looks

@@ -19,12 +19,12 @@ The game goes in as a packaged web app that starts straight in VR. The package i
 | Says when the controllers are missing | done |
 | Says that it needs the internet when there is none (VRC.Quest.Functional.7) | done: `offline/`, `test/offline.py`. Without a connection the page says so instead of the browser's error page, and comes up by itself when the connection is back. If the connection goes while the land is being laid out, the page and the waiting place in the headset say so, and the loading goes on by itself. Once the land stands it needs no connection. Still to be seen in a real package: its very first start without internet, before the page was ever open |
 | Credits inside the app | done: last page of the field book |
-| Privacy page | written: `privacy/jackalope-in-the-badlands.md`. Public after the merge |
-| Web app manifest, icons 192 and 512 | done: `badlands/app.webmanifest`. Public after the merge |
+| Privacy page | done: https://nomadjackalope.io/privacy/jackalope-in-the-badlands, public since December 26, 2026 |
+| Web app manifest, icons 192 and 512 | done: `badlands/app.webmanifest`, public since December 26, 2026 |
 | `/.well-known/assetlinks.json` with the fingerprint of the signing key | open. Without it the app does not start. GitHub Pages leaves out folders that begin with a dot: `_config.yml` then needs `include: [".well-known"]` |
 | Signed package | open, see below |
 | Age rating (IARC questionnaire), age group | open, Damon, in the dashboard |
-| Pictures: icon 512 x 512, logo on nothing, covers 2560 x 1440, 1440 x 1440, 1008 x 1440 and 1080 x 360, hero 3000 x 900, five screenshots 2560 x 1440 without writing, a trailer of 30 seconds to 2 minutes (MP4, H.264 and AAC, 1080 to 2K) with a cover of its own | made, by the game itself, title in DM Serif Display (OFL), and with Damon. The five screenshots and the trailer are drawn on the headset's own setting: the peak at 2554, 779; the herd walking by at sunset; the gathering in the storm; the lights; northern lights over snow; in the trailer also first light on the table, a prairie dog and a calf. Only the icon is in this repository |
+| Pictures: icon 512 x 512, logo on nothing, covers 2560 x 1440, 1440 x 1440, 1008 x 1440 and 1080 x 360, hero 3000 x 900, five screenshots 2560 x 1440 without writing, a trailer of 30 seconds to 2 minutes (MP4, H.264 and AAC, 1080 to 2K) with a cover of its own | made, by the game itself, title in DM Serif Display (OFL), and with Damon. The five screenshots and the trailer are drawn on the headset's own setting: the peak at 2554, 779; the herd walking by at sunset; the gathering in the storm; the lights; northern lights over snow; in the trailer also first light on the table, a prairie dog, a calf, and the sea lizard with a rattlesnake before it. Only the icon is in this repository |
 | Name (40 letters), short description (500), long one (1,500), category, comfort, keywords and the rest of the form | written, in Damon's document "the store page". His to choose: name, price, support address |
 
 ## The pictures, made again
@@ -33,10 +33,10 @@ Everything the store shows is drawn by the game itself, without a graphics chip,
 
 ```
 npm pack @fontsource/dm-serif-display                                      # the title's letters; unpack it
-python3 _badlands/store/film.py look OUT/shots 2560x1440 storm 6.45        # a screenshot: a scene of the trailer at a second. scenes.js has them all. The five: peak 2.9, bison 6.3, storm 6.45, lights 3.6, north 6.2
+python3 _badlands/store/film.py look OUT/shots 2560x1440 storm 6.45        # a screenshot: a scene of the trailer at a second. scenes.js has them all. The five: peak 2.9, bison 6.3, storm 6.45, lights 3.6, north 6.2. A sixth to choose from: sea .7. Save them as RGB, the page gives them an empty alpha
 python3 _badlands/store/covers.py OUT/covers FONT.woff2 1 OUT/shots/storm_0.png 1190     # hero, four covers, logo, and the trailer's cover from that picture
 python3 _badlands/store/film.py first OUT/first 960x540 storm,peak         # always before filming: five pictures of each scene, as the film will have them
-python3 _badlands/store/film.py film OUT/film 1920x1080 storm,lights,north,dogs   # and dawn,bison,peak,calf beside it: 20 minutes on two cores
+python3 _badlands/store/film.py film OUT/film 1920x1080 storm,lights,north,dogs,sea   # and dawn,bison,peak,calf beside it: 25 minutes on two cores
 python3 _badlands/store/cut.py OUT/film OUT/covers                         # cuts on the half bars of the music, title, sounds: OUT/film/trailer.mp4
 ```
 
@@ -44,7 +44,7 @@ The sounds and the music are in the public domain, so the trailer may use them.
 
 ## The package
 
-1. **After the merge**, when the live page has manifest and icons: the tool fetches them from there. The test address must not be used, its name would be baked in.
+1. The live page has manifest and icons since December 26, 2026: the tool fetches them from there. The test address must not be used, its name would be baked in.
 2. Meta's own copy of Bubblewrap: `npm i -g @meta-quest/bubblewrap-cli` (Node 18 or newer), then `bubblewrap doctor` once in a real terminal. It fetches Java and the Android tools and asks to accept their licence.
 3. **The signing key is for good.** Every later version needs the same key and the same package name. Damon makes it and keeps it, with its password, in two places outside the repository. If it is lost, the game can never be updated, only replaced.
 4. `twa-manifest.json` by hand: `isMetaQuest: true`, `horizonOSAppMode: "immersive"`, `startUrl: "/badlands/?app=1"`, the number of the app from the dashboard as `applicationId`. Then `bubblewrap update` and `bubblewrap build`. The tool puts a permission for hand tracking into every Quest package. The game does not use hands: take that line out of `app/src/main/AndroidManifest.xml` between the two.
