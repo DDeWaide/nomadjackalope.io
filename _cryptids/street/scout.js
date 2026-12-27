@@ -59,19 +59,23 @@ export async function scout(job, net, say = () => { }) {
   if (rings && rings.length) { const R = rings.map(r => r.map(([lon, lat]) => P.xy(lat, lon))); let [x0, y0, x1, y1] = span(R); inside = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && hit(R, x, y); const cx = Math.max(x0, Math.min(x1, 0)), cy = Math.max(y0, Math.min(y1, 0)); x0 = Math.max(x0, cx - WIDE); x1 = Math.min(x1, cx + WIDE); y0 = Math.max(y0, cy - WIDE); y1 = Math.min(y1, cy + WIDE); const a = P.ll(x0, y0), b = P.ll(x1, y1); box = [a[0], a[1], b[0], b[1]]; }
   else { const O = (job.others || []).map(q => P.xy(q[0], q[1])).filter(q => Math.hypot(q[0] - M[0], q[1] - M[1]) > 200); inside = (x, y) => { const d = Math.hypot(x - M[0], y - M[1]); return d < WIDE && O.every(q => Math.hypot(x - q[0], y - q[1]) >= d); }; }
 
+  /* nobody photographed it, or only where no houses are: then at least the square in which most houses stand, around the largest place of the zip code. Its middle alone is often a field */
+  const crowd = async none => { const r = { zip: job.zip, none, did, roads: [] }; try { say('homes'); let c = [0, 0]; if (net.towns) { const size = { city: 9, town: 8, village: 5, suburb: 4, hamlet: 2 }; let top = -99; for (const t of await net.towns(box)) { const p = P.xy(t.lat, t.lon); if (!inside(...p)) continue; const v = (size[t.place] || 0) - Math.hypot(p[0] - M[0], p[1] - M[1]) / 1000 * .08; if (v > top) { top = v; c = p; r.town = t.name; } } if (top > -99) [r.lat, r.lon] = P.ll(...c); }
+    let C = []; for (const reach of [1300, 5000]) { C = (await net.centers(P.box(c[0], c[1], reach))).map(q => P.xy(q[0], q[1])).filter(q => inside(q[0], q[1])); if (C.length > 9) break; } let top = 0, at_ = null; const all = (x, y) => C.filter(q => Math.abs(q[0] - x) < SIZE / 2 && Math.abs(q[1] - y) < SIZE / 2); for (let i = 0; i < C.length; i += Math.max(1, Math.floor(C.length / 700))) { const n = all(...C[i]).length - Math.hypot(C[i][0] - c[0], C[i][1] - c[1]) / 400; if (n > top) { top = n; at_ = C[i]; } } if (at_) { const L = all(...at_), x = L.reduce((s, q) => s + q[0], 0) / L.length, y = L.reduce((s, q) => s + q[1], 0) / L.length; [r.lat, r.lon] = P.ll(x, y); r.houses = all(x, y).length; } } catch (e) { did.noCrowd = String(e && e.message || e).slice(0, 60); } return r; };
+
   /* 2. the photographed streets, from the coarse tiles */
   say('roads'); let z = 12, T = tiles(...box, z); if (T.length > 30) T = tiles(...box, z = 11); if (T.length > 30) { const n = 2 ** z, X = (at.lon + 180) / 360 * n, Y = (1 - Math.asinh(Math.tan(at.lat * Math.PI / 180)) / Math.PI) / 2 * n; T = T.sort((a, b) => Math.hypot(a[1] + .5 - X, a[2] + .5 - Y) - Math.hypot(b[1] + .5 - X, b[2] + .5 - Y)).slice(0, 30); }
   const CL = 20, seen = new Set(), key = (x, y) => (Math.floor(x / CL) + 5000) * 10007 + Math.floor(y / CL) + 5000, roads = []; let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9, km = 0;
   (await many(T, 6, async q => [q, await get(q)])).forEach(([[zz, X, Y], buf]) => { if (!buf) return; read(buf, 'sequence', (p, lines, E) => { if (p.captured_at && (now - p.captured_at) / YEAR > old) return; const ll = at_(zz, X, Y, E);
     for (const l of lines) { const w = []; for (let i = 0; i < l.length; i += 2) w.push(P.xy(...ll(l[i], l[i + 1]))); let fresh = 0; for (let i = 0; i < w.length; i++) { const a = w[i], b = w[i + 1] || a, L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > 2000) continue; for (let d = 0; d <= L; d += 10) { const u = L ? d / L : 0, x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u; if (Math.abs(x) > 2.4 * WIDE || Math.abs(y) > 2.4 * WIDE) continue; const k = key(x, y); if (seen.has(k) || !inside(x, y)) continue; seen.add(k); fresh++; bx0 = Math.min(bx0, x); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x); by1 = Math.max(by1, y); } } if (fresh) { km += fresh * CL / 1000; roads.push(w); } } }); });
-  if (!seen.size) return { zip: job.zip, none: 'photos', did };
+  if (!seen.size) return crowd('photos');
 
   /* 3. the houses, and which of them lie at such a street */
   say('houses'); const A = P.ll(bx0 - 60, by0 - 60), B = P.ll(bx1 + 60, by1 + 60), C = (await net.centers([A[0], A[1], B[0], B[1]])).map(q => P.xy(q[0], q[1])).filter(q => inside(q[0], q[1]));
   const near = C.map(([x, y]) => { for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (seen.has(key(x + i * CL, y + j * CL))) return 1; return 0; }), H = C.map(q => ({ p: [q] }));
   let S = []; for (const [min, share] of [[30, .7], [24, .5], [16, .35], [8, .2], [3, 0]]) { S = S.concat(spots(H, near, { size: SIZE, step: 25, min, share, top: 8 }).filter(s => S.every(t => Math.max(Math.abs(t.x - s.x), Math.abs(t.y - s.y)) >= SIZE))); if (S.length >= 5) break; }
   S = S.slice(0, 8); Object.assign(did, { km: Math.round(km), all: C.length, near: near.reduce((a, b) => a + b, 0), looked: S.length });
-  if (!S.length) return { zip: job.zip, none: 'houses', did, roads: [] };
+  if (!S.length) return crowd('houses');
 
   /* 4. every photo and every wall there */
   say('photos'); const RIM = 75, want = new Map(); for (const s of S) for (const t of tiles(...P.box(s.x, s.y, SIZE / 2 + RIM + 45), 14)) want.set(t.join(), t);
@@ -85,7 +89,7 @@ export async function scout(job, net, say = () => { }) {
   const L = look(W, F, { now, years: old, keep: 4, far: 50, half: 36 }), within = (w, s, r) => Math.abs(w.c[0] - s.x) <= r && Math.abs(w.c[1] - s.y) <= r; let Q = [];
   for (const s of S) { const idx = W.map((w, i) => i).filter(i => within(W[i], s, SIZE / 2 + RIM + 5)), hs = idx.map(i => W[i]), kn = idx.map(i => L[i]);
     for (const [min, share] of [[30, .5], [12, .3], [3, 0]]) { const r = spots(hs, kn, { size: SIZE, step: 10, min, share, top: 1, ok: (x, y) => Math.abs(x - s.x) <= RIM + 1 && Math.abs(y - s.y) <= RIM + 1 })[0]; if (r) { Q.push(r); break; } } }
-  Q.sort((a, b) => b.score - a.score); Object.assign(did, { photos: F.length, walls: W.length, geo: Q.map(c => c.known + '/' + c.houses) }); if (!Q.length) return { zip: job.zip, none: 'houses', did, roads: [] };
+  Q.sort((a, b) => b.score - a.score); Object.assign(did, { photos: F.length, walls: W.length, geo: Q.map(c => c.known + '/' + c.houses) }); if (!Q.length) return crowd('houses');
 
   /* 5. open the photos. Every photo's card says how it was turned and what lens it had: only the few that show a house best are opened, and each is read once for all houses in it. The best squares first, three at a time, until no other can have more */
   say('fronts'); const byId = new Map(F.map(f => [f.id, f])), CARD = new Map(), E = new Map(), GOT = new Map(), t5 = Date.now(), dist = (x, y) => { let m = 1e9, name = ''; for (const r of RD) for (let i = 1; i < r.p.length; i++) { const a = r.p[i - 1], b = r.p[i], dx = b[0] - a[0], dy = b[1] - a[1], q = dx * dx + dy * dy, t = q ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / q)) : 0, d = Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); if (d < m - (r.name ? 0 : 3)) { m = d; name = r.name; } } return [m, name]; };
@@ -111,7 +115,7 @@ export async function scout(job, net, say = () => { }) {
   /* a second and third look at the houses of the best square: from another place, so that no tree stands in front */
   if (top && top.s) for (let r = 0; r < 2; r++) { const more = new Set(), sure = new Set(top.got.filter(g => g.n > 1 || g.sure > .93 && r).map(g => g.i)); for (const i of top.mine) { if (sure.has(i)) continue; const v = show(i), a = v.find(a => !E.get(a.id).read && a.s > v[0].s * .35); if (a) more.add(a.id); } if (!more.size || spent > ROOM * 1.4) break; await open([...more].slice(0, r ? 40 : 90)); top = Object.assign(count(top.s), { s: top.s }); }
   if (!top) top = count(Q[0]);
-  Object.assign(did, { looked: spent, cards: CARD.size, look: Date.now() - t5, ms: Date.now() - t0 }); if (!top.known && !top.geo) return { zip: job.zip, none: 'houses', did, roads: [] };
+  Object.assign(did, { looked: spent, cards: CARD.size, look: Date.now() - t5, ms: Date.now() - t0 }); if (!top.known && !top.geo) return crowd('houses');
   const shots = top.got.map(g => E.get(g.id)), when = (shots.length ? shots : top.mine.filter(i => L[i]).map(i => byId.get(L[i].photo))).map(f => f.t).sort((a, b) => a - b), [lat, lon] = P.ll(top.x, top.y), r5 = v => Math.round(v * 1e5) / 1e5, hex = c => c ? c.map(v => v.toString(16).padStart(2, '0')).join('') : '';
   const names = {}; for (const v of shots) { const n = dist(v.e.x, v.e.y)[1]; if (n) names[n] = (names[n] || 0) + 1; } const street = Object.entries(names).sort((a, b) => b[1] - a[1]).slice(0, 2).map(a => a[0]);
   /* the photographed streets around it, for the map: only what can be seen on the table */
