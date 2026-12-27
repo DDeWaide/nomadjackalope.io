@@ -20,6 +20,24 @@ def balls(m, L, seg, ring):
             f = np.vstack(f); f = f if sx > 0 else f[:, ::-1]; one = lambda *v: np.tile(np.array(v, float), (len(n), 1)); W = np.zeros((len(n), m['w'].shape[1])); W[:, I['head']] = 1
             m['v'] = np.vstack([m['v'], n * r + [sx * x, y, z]]); m['n'] = np.vstack([m['n'], n]); m['f'] = np.vstack([m['f'], f + k]); m['w'] = np.vstack([m['w'], W]); m['c'] = np.vstack([m['c'], one(*(np.array([12, 9, 8]) / 255.) ** 2.2)]); m['flow'] = np.vstack([m['flow'], one(0, 0, 1)])
             for q, v in (('h', 0.), ('g', 1.), ('ao', .92)): m[q] = np.concatenate([m[q], np.full(len(n), v)])
+def bead(c, p, r, col, gloss=0., bone='head', turn=(0, 0, 0), both=True, till=2, small=False):
+    """a small thing with points of its own, laid on after the skin has been thinned out: an eye, a nose, the line of a mouth. r: half widths. till: the coarsest of the three sizes that still has it. small: a claw, not worth many points"""
+    c.beads = getattr(c, 'beads', []) + [(p, r, col, gloss, bone, turn, both, till, small)]
+def beads(m, L, lv):
+    for p, r, col, gloss, bone, turn, both, till, small in L:
+        if lv > till: continue
+        seg, ring = ((5, 4), (4, 3), (4, 3))[lv] if small else ((12, 7), (8, 5), (5, 3))[lv]
+        for sx in ((1, -1) if both else (1,)):
+            a = np.arange(seg) * 2 * np.pi / seg; b = np.arange(1, ring) * np.pi / ring; u = np.vstack([[[0, 1., 0]]] + [np.stack([np.sin(t) * np.cos(a), np.full(seg, np.cos(t)), np.sin(t) * np.sin(a)], 1) for t in b] + [[[0, -1., 0]]]); j = np.arange(seg); k = (j + 1) % seg; n = len(u) - 1
+            f = [np.stack([0 * j, 1 + k, 1 + j], 1)] + [np.vstack([np.stack([1 + q * seg + j, 1 + q * seg + k, 1 + (q + 1) * seg + j], 1), np.stack([1 + q * seg + k, 1 + (q + 1) * seg + k, 1 + (q + 1) * seg + j], 1)]) for q in range(ring - 2)] + [np.stack([0 * j + n, 1 + (ring - 2) * seg + j, 1 + (ring - 2) * seg + k], 1)]; f = np.vstack(f)
+            v = u * r; g = u / r; cx, sx_, cy, sy, cz, sz = *(w for t in turn for w in (np.cos(t), np.sin(t))),; M = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]]) @ np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]) @ np.array([[1, 0, 0], [0, cx, -sx_], [0, sx_, cx]]); v = v @ M.T; g = g @ M.T; g /= np.linalg.norm(g, axis=1, keepdims=True); v = v + p
+            if sx < 0: v[:, 0] *= -1; g[:, 0] *= -1; f = f[:, ::-1]
+            e = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+            if (e * g[f].mean(1)).sum() < 0: f = f[:, ::-1]
+            w = np.zeros((len(v), m['w'].shape[1])); b_ = bone if sx > 0 else bone.replace('L', 'R', 1) if bone[-1] in '1234' or bone == 'earL' else bone; w[:, I[b_]] = 1; one = lambda *q: np.tile(np.array(q, float), (len(v), 1)); base = len(m['v'])
+            for q, x in (('v', v), ('n', g), ('w', w), ('c', one(*(np.array(col) / 255.) ** 2.2)), ('flow', one(0, 0, 1))): m[q] = np.vstack([m[q], x])
+            for q, x in (('h', 0.), ('g', gloss), ('ao', .92)): m[q] = np.concatenate([m[q], np.full(len(v), x)])
+            m['f'] = np.vstack([m['f'], f + base])
 def leg(c, J, pre, r, col, hair, hoof, melt, foot, shin=None):
     """from the elbow or stifle down: r radii at joint 2, 3, 4"""
     a, b, d = J[pre + '2'], J[pre + '3'], J[pre + '4']; s = shin or col
@@ -46,15 +64,27 @@ def bison():
     c.cone(J['tail1'], J['tail2'], .040, .024, .05, I['tail1'], (84, 60, 44), hair=.012); c.cone(J['tail2'], J['tail3'], .022, .015, .015, I['tail2'], (60, 44, 34), hair=.015); c.cone(J['tail3'], (0, .68, 1.470), .022, .030, .015, I['tail3'], (30, 23, 20), hair=.07, flow=(0, -1, 0))     # its root lies inside the rump. Until December 26, 2026 it hung in the air a hand's breadth behind
     return c, J, .016, (9000, 2600, 560), dict(step=.34, high=1.24)
 
-def calf():
-    J = dict(root=(0, .70, .34), spine=(0, .73, .08), chest=(0, .71, -.20), neck=(0, .74, -.38), head=(0, .84, -.55), jaw=(0, .77, -.60), tail1=(0, .75, .50), tail2=(0, .60, .56), tail3=(0, .46, .57), FL1=(.100, .62, -.27), FL2=(.118, .50, -.19), FL3=(.110, .29, -.225), FL4=(.110, .095, -.23), HL1=(.095, .68, .36), HL2=(.128, .50, .28), HL3=(.112, .32, .46), HL4=(.112, .095, .40), earL=(.085, .885, -.535)); c = clay()
-    red, pale, dk = (170, 107, 62), (202, 152, 106), (142, 87, 51); bk = (0, -.4, 1)
-    c.egg((0, .655, -.08), (.150, .195, .29), .10, I['chest'], red, hair=.020, flow=bk); c.egg((0, .665, .18), (.145, .165, .26), .09, I['spine'], red, hair=.018, flow=bk); c.egg((0, .690, .35), (.140, .165, .185), .08, I['root'], red, hair=.018, flow=bk); c.egg((0, .775, -.18), (.085, .120, .20), .08, I['chest'], dk, hair=.024, flow=bk); c.egg((0, .525, .06), (.100, .055, .26), .05, I['spine'], pale, hair=.018, flow=bk); c.egg((0, .62, -.31), (.110, .150, .10), .06, I['chest'], red, hair=.024, flow=(0, -1, .3))
-    c.cone((0, .72, -.28), (0, .835, -.51), .118, .086, .07, I['neck'], red, hair=.026, flow=(0, -.7, .6)); c.egg((0, .850, -.585), (.088, .082, .092), .035, I['head'], red, hair=.022, flow=(0, .2, 1)); c.cone((0, .820, -.640), (0, .756, -.728), .071, .056, .03, I['head'], (176, 118, 72), hair=.007, flow=(0, .4, 1)); c.egg((0, .738, -.746), (.054, .038, .033), .018, I['head'], (60, 48, 44), hair=.001, gloss=.16); c.both(lambda: c.egg((.027, .744, -.776), (.0095, .0075, .005), .004, I['head'], (18, 14, 14), gloss=.10)); c.cone((0, .768, -.62), (0, .722, -.712), .052, .036, .022, I['jaw'], pale, hair=.008, flow=(0, -.4, 1))
-    c.both(lambda: (c.egg((.134, .892, -.522), (.070, .031, .017), .012, I['earL'], dk, turn=(0, .35, -.12), hair=.012, flow=(1, 0, .2)), c.egg((.050, .925, -.575), (.016, .016, .016), .010, I['head'], (84, 62, 48), gloss=.2))); ball(c, (.0765, .852, -.640), .0175, .005)
-    c.both(lambda: (c.egg((.085, .62, -.25), (.060, .150, .105), .05, I['FL1'], red, hair=.018, flow=(0, -1, .4)), c.cone((.100, .60, -.26), J['FL2'], .070, .047, .04, I['FL1'], red, hair=.016), leg(c, J, 'FL', (.043, .0285, .0215), red, (.010, .005), (44, 36, 32), .025, 'hoof', (196, 134, 84)), c.egg((.080, .62, .36), (.065, .150, .125), .055, I['HL1'], red, hair=.016, flow=(0, -1, .4)), c.cone((.100, .60, .35), J['HL2'], .092, .056, .045, I['HL1'], red, hair=.014), leg(c, J, 'HL', (.052, .0295, .0215), red, (.010, .005), (44, 36, 32), .028, 'hoof', (196, 134, 84))))
-    c.cone(J['tail1'], J['tail2'], .018, .012, .015, I['tail1'], red, hair=.010); c.cone(J['tail2'], (0, .42, .575), .012, .010, .008, I['tail2'], (120, 76, 48), hair=.026, flow=(0, -1, 0))
-    return c, J, .0080, (5600, 1700, 400), dict(step=.36, high=.72)
+def calf():                                     # a few weeks old: orange wool, the hump just beginning, the head carried low, a short broad face with a dark wet nose, dark curls between the ears, and legs with knees too big for them
+    J = dict(root=(0, .670, .300), spine=(0, .700, .060), chest=(0, .690, -.200), neck=(0, .710, -.360), head=(0, .765, -.505), jaw=(0, .690, -.565), tail1=(0, .705, .450), tail2=(0, .570, .512), tail3=(0, .430, .522), FL1=(.098, .600, -.260), FL2=(.114, .435, -.178), FL3=(.106, .250, -.216), FL4=(.106, .085, -.222), HL1=(.094, .650, .315), HL2=(.126, .465, .238), HL3=(.110, .300, .418), HL4=(.110, .085, .358), earL=(.080, .822, -.525)); c = clay()
+    red, hot, tan, grey, curl, skin = (176, 108, 60), (188, 112, 57), (186, 126, 80), (168, 124, 90), (66, 42, 31), (52, 41, 37); bk = (0, -.4, 1)
+    c.egg((0, .782, -.150), (.092, .128, .190), .10, I['chest'], hot, hair=.030, flow=(0, -.6, .8)); c.egg((0, .630, -.105), (.154, .205, .255), .10, I['chest'], red, hair=.023, flow=bk); c.egg((0, .625, .140), (.147, .170, .235), .09, I['spine'], red, hair=.019, flow=bk); c.egg((0, .648, .310), (.137, .152, .160), .08, I['root'], red, hair=.018, flow=bk); c.egg((0, .755, .075), (.070, .062, .240), .07, I['spine'], hot, hair=.022, flow=bk)
+    c.egg((0, .483, .030), (.098, .055, .230), .05, I['spine'], (190, 156, 122), hair=.018, flow=bk); c.egg((0, .580, -.300), (.110, .155, .090), .06, I['chest'], (164, 114, 78), hair=.028, flow=(0, -1, .3))
+    c.cone((0, .700, -.240), (0, .765, -.470), .158, .108, .08, I['neck'], red, hair=.030, flow=(0, -.7, .6)); c.egg((0, .612, -.372), (.078, .125, .088), .09, I['neck'], grey, hair=.036, flow=(0, -1, .3))
+    # the head: broad between the ears, tapering fast, and blunt at the end
+    P = lambda x, y, z: (x, .765 + y, -.505 + z)
+    c.egg(P(0, .028, -.045), (.093, .085, .092), .035, I['head'], red, hair=.016, flow=(0, .2, 1)); c.egg(P(0, .084, -.045), (.074, .046, .070), .028, I['head'], curl, hair=.036, flow=(0, .5, -.6)); c.egg(P(0, .048, -.104), (.060, .046, .034), .028, I['head'], (122, 76, 47), hair=.022, flow=(0, -.8, -.4))
+    c.cone(P(0, .004, -.104), P(0, -.056, -.186), .0745, .0530, .030, I['head'], tan, hair=.007, flow=(0, .5, .8)); c.both(lambda: c.egg(P(.046, -.038, -.088), (.034, .054, .060), .028, I['head'], (180, 118, 74), hair=.010, flow=(0, .3, 1)))
+    c.egg(P(0, -.078, -.206), (.0556, .0425, .0436), .018, I['head'], (104, 85, 74), hair=.0035, flow=(0, .5, .8)); c.cone(P(0, -.046, -.098), P(0, -.104, -.196), .058, .034, .024, I['jaw'], (170, 142, 116), hair=.009, flow=(0, -.4, 1))
+    c.both(lambda: c.egg(P(.0660, .0205, -.1150), (.0150, .0095, .0290), .008, I['head'], (166, 106, 65), turn=(.30, .30, 0), hair=.0060, flow=(0, .3, 1))); c.both(lambda: c.egg(P(.0615, -.0030, -.1220), (.0125, .0230, .0300), .007, I['head'], (84, 62, 50), turn=(.25, .30, 0), hair=.0030, flow=(0, .3, 1)))
+    bead(c, P(0, -.0705, -.2320), (.0400, .0265, .0215), (26, 21, 21), .30, both=False); bead(c, P(.0235, -.0670, -.2478), (.0100, .0070, .0058), (5, 4, 4), .02, turn=(0, -.45, .55), till=1); bead(c, P(0, -.1000, -.2060), (.0460, .0017, .0440), (40, 31, 29), .1, turn=(.12, 0, 0), both=False, till=1)
+    bead(c, P(.0640, -.0010, -.1220), (.0090, .0225, .0285), skin, .1, turn=(.25, .30, 0), till=1); bead(c, P(.0668, -.0012, -.1228), (.0190, .0182, .0202), (15, 11, 10), 1.)
+    # the ears: under the curls, out to the side and a little back, a pale fringe round a dark hollow
+    c.both(lambda: (c.cone(P(.074, .052, -.026), P(.100, .054, -.012), .022, .020, .014, I['earL'], red, hair=.012, flow=(1, 0, .3)), c.egg(P(.137, .050, .008), (.050, .036, .0140), .012, I['earL'], (164, 106, 66), turn=(0, -.42, -.10), hair=.014, flow=(1, 0, .3)), c.egg(P(.176, .046, .026), (.028, .020, .0100), .014, I['earL'], (150, 100, 66), turn=(0, -.42, -.10), hair=.014, flow=(1, 0, .3)), c.cut(P(.146, .050, -.004), (.050, .0245, .0110), .005, turn=(0, -.42, -.10))))
+    bead(c, P(.146, .050, .0045), (.0500, .0245, .0040), (52, 38, 33), 0., 'earL', turn=(0, -.42, -.10), till=1); c.dense = [((0, .745, -.630), .150, 1.7)]
+    c.both(lambda: (c.egg((.087, .605, -.225), (.062, .150, .110), .05, I['FL1'], red, hair=.022, flow=(0, -1, .4)), c.cone((.100, .580, -.250), J['FL2'], .074, .052, .04, I['FL1'], red, hair=.018), leg(c, J, 'FL', (.0490, .0310, .0240), tan, (.016, .0050), (44, 36, 32), .022, 'hoof', (178, 134, 98)), c.egg((.106, .251, -.222), (.0340, .0410, .0350), .016, I['FL3'], tan, hair=.007), c.egg((.106, .100, -.218), (.0275, .0300, .0285), .012, I['FL4'], (152, 116, 88), hair=.006)))
+    c.both(lambda: (c.egg((.080, .605, .315), (.068, .160, .130), .055, I['HL1'], red, hair=.018, flow=(0, -1, .4)), c.cone((.100, .585, .305), J['HL2'], .094, .063, .045, I['HL1'], red, hair=.016), leg(c, J, 'HL', (.0570, .0300, .0240), tan, (.014, .0050), (44, 36, 32), .026, 'hoof', (178, 134, 98)), c.egg((.110, .303, .424), (.0300, .0410, .0350), .016, I['HL3'], tan, hair=.007), c.egg((.110, .100, .358), (.0280, .0300, .0285), .012, I['HL4'], (152, 116, 88), hair=.006)))
+    c.cone((0, .715, .430), J['tail2'], .020, .0115, .016, I['tail1'], red, hair=.012); c.cone(J['tail2'], (0, .455, .524), .0110, .0085, .008, I['tail2'], (150, 96, 60), hair=.012); c.cone((0, .455, .524), (0, .385, .528), .0100, .0120, .008, I['tail3'], (80, 54, 40), hair=.030, flow=(0, -1, 0))
+    return c, J, .0075, (7600, 2200, 420), dict(step=.36, high=.72)
 
 def dog(coy=True):
     J = dict(root=(0, .515, .27), spine=(0, .53, .04), chest=(0, .515, -.17), neck=(0, .55, -.34), head=(0, .69, -.485), jaw=(0, .655, -.53), tail1=(0, .505, .40), tail2=(0, .375, .54), tail3=(0, .245, .61), FL1=(.072, .455, -.275), FL2=(.080, .325, -.195), FL3=(.074, .175, -.238), FL4=(.074, .040, -.232), HL1=(.066, .485, .285), HL2=(.082, .345, .195), HL3=(.074, .195, .390), HL4=(.074, .040, .345), earL=(.036, .742, -.485)); c = clay()
@@ -88,15 +118,37 @@ def porky():
     c.cone(J['tail1'], J['tail2'], .048, .040, .03, I['tail1'], qu, hair=.055); c.cone(J['tail2'], (0, .062, .41), .038, .018, .02, I['tail2'], mid, hair=.045)
     return c, J, .0040, (5200, 1500, 360), dict(step=.16, high=.19)
 
-def pdog():
-    J = dict(root=(0, .085, .075), spine=(0, .090, .02), chest=(0, .088, -.035), neck=(0, .094, -.082), head=(0, .108, -.115), jaw=(0, .098, -.122), tail1=(0, .078, .130), tail2=(0, .064, .165), tail3=(0, .056, .190), FL1=(.028, .068, -.060), FL2=(.033, .044, -.044), FL3=(.030, .024, -.058), FL4=(.030, .010, -.058), HL1=(.032, .072, .080), HL2=(.041, .044, .052), HL3=(.038, .020, .086), HL4=(.038, .010, .074), earL=(.021, .126, -.110)); c = clay()
-    buff, pale, dk = (190, 150, 106), (224, 200, 164), (150, 112, 78); bk = (0, -.2, 1)
-    c.egg((0, .078, .035), (.050, .052, .085), .03, I['spine'], buff, hair=.0085, flow=bk); c.egg((0, .078, -.035), (.040, .044, .055), .025, I['chest'], buff, hair=.0085, flow=bk); c.egg((0, .072, .085), (.046, .046, .046), .025, I['root'], buff, hair=.0085, flow=bk); c.egg((0, .050, .020), (.034, .024, .080), .02, I['spine'], pale, hair=.007, flow=bk)
-    c.cone((0, .084, -.055), (0, .104, -.105), .033, .027, .02, I['neck'], buff, hair=.008, flow=(0, -.4, 1)); c.egg((0, .110, -.122), (.0255, .0235, .030), .012, I['head'], buff, hair=.0055, flow=(0, .3, 1)); c.egg((0, .101, -.150), (.0150, .0135, .0155), .010, I['head'], pale, hair=.003, flow=(0, .3, 1)); c.egg((0, .1050, -.1655), (.0048, .0036, .003), .002, I['head'], (40, 30, 28), gloss=.5); c.cone((0, .094, -.125), (0, .0925, -.150), .0145, .0085, .006, I['jaw'], pale, hair=.004, flow=(0, 0, 1))
-    c.both(lambda: c.egg((.0215, .1255, -.110), (.0055, .0065, .0035), .003, I['earL'], dk, hair=.003, flow=(0, 1, 0))); eye(c, (.0180, .1165, -.1365), .0046, .0014)
-    c.both(lambda: (c.cone((.026, .070, -.055), J['FL2'], .016, .011, .010, I['FL1'], buff, hair=.006), leg(c, J, 'FL', (.0105, .0072, .0058), buff, (.004, .002), None, .006, 'paw', pale), c.cone((.028, .068, .078), J['HL2'], .027, .017, .014, I['HL1'], buff, hair=.007), leg(c, J, 'HL', (.0150, .0085, .0064), buff, (.005, .002), None, .007, 'paw', pale)))
-    c.cone(J['tail1'], J['tail2'], .0095, .0085, .008, I['tail1'], buff, hair=.009); c.cone(J['tail2'], (0, .052, .205), .0085, .0045, .005, I['tail2'], (52, 40, 34), hair=.010)
-    return c, J, .0020, (3600, 1100, 260), dict(step=.11, high=.085)
+PD = dict(back=(156, 128, 98), side=(182, 154, 120), belly=(242, 230, 206), bib=(250, 242, 224), crown=(146, 119, 91), cheek=(216, 198, 166), snout=(212, 194, 164), dk=(46, 36, 31), claw=(44, 36, 32))
+def pdog_head(c, o):
+    """broad and rounded, the line from nose to crown almost one curve, a large dark eye high up at the side, that one sees from the front as well; a short pale muzzle set off from the cheeks, and small round ears low on the head. o: where the middle of the skull is. The same head for both ways it is sculpted"""
+    P = lambda x, y, z: (x, o[1] + y, o[2] + z); f = (0, .25, 1); q = PD
+    c.egg(P(0, 0, 0), (.0318, .0300, .0360), .012, I['head'], q['side'], hair=.0050, flow=f); c.egg(P(0, .0160, .002), (.0225, .0160, .0300), .010, I['head'], q['crown'], hair=.0050, flow=f); c.cone(P(0, .0070, -.0190), P(0, -.0010, -.0420), .0195, .0118, .010, I['head'], (166, 138, 106), hair=.0032, flow=f)
+    c.both(lambda: c.egg(P(.0172, -.0130, -.0090), (.0172, .0185, .0225), .009, I['head'], q['cheek'], hair=.0048, flow=f)); c.egg(P(0, -.0085, -.0350), (.0160, .0150, .0215), .009, I['head'], q['snout'], hair=.0026, flow=f)
+    c.egg(P(0, -.0200, -.0250), (.0150, .0112, .0215), .008, I['jaw'], q['bib'], hair=.0034, flow=f); c.both(lambda: c.egg(P(.0072, -.0118, -.0490), (.0084, .0078, .0076), .004, I['head'], (240, 226, 200), hair=.0014, flow=f))
+    c.both(lambda: c.egg(P(.0212, .0100, -.0165), (.0088, .0100, .0110), .004, I['head'], (214, 192, 156), hair=.0018, flow=f))     # the pale skin the eye sits in
+    c.both(lambda: c.egg(P(.0308, .0070, .0150), (.0046, .0098, .0078), .0024, I['earL'], (150, 118, 86), hair=.0016, flow=(0, 1, .4))); bead(c, P(.0344, .0056, .0124), (.0016, .0050, .0040), (104, 78, 60), 0., 'earL', till=1, small=True)
+    bead(c, P(.0258, .0102, -.0186), (.0062, .0070, .0078), (12, 9, 8), 1., turn=(0, .25, 0))
+    bead(c, P(0, -.0028, -.0568), (.0064, .0048, .0040), (36, 27, 27), .5, both=False); bead(c, P(0, -.0102, -.0570), (.0012, .0048, .0016), (62, 42, 36), .1, both=False, till=1, small=True); bead(c, P(.0062, -.0160, -.0540), (.0064, .0013, .0036), (66, 46, 40), .1, turn=(0, .5, -.05), till=1, small=True)
+def pdog():                                     # on all fours: a stout little body with a round back, close to the ground. `pdogup` is the same animal sitting up
+    J = dict(root=(0, .078, .068), spine=(0, .090, .016), chest=(0, .082, -.034), neck=(0, .096, -.066), head=(0, .120, -.092), jaw=(0, .108, -.106), tail1=(0, .052, .114), tail2=(0, .040, .150), tail3=(0, .032, .180), FL1=(.030, .066, -.050), FL2=(.037, .042, -.034), FL3=(.031, .022, -.050), FL4=(.030, .009, -.052), HL1=(.034, .066, .066), HL2=(.049, .040, .030), HL3=(.045, .020, .068), HL4=(.044, .009, .052), earL=(.025, .136, -.080)); c = clay()
+    q = PD; bk = (0, -.2, 1)
+    c.egg((0, .072, .064), (.054, .057, .054), .03, I['root'], q['side'], hair=.0085, flow=bk); c.egg((0, .076, .020), (.054, .056, .064), .03, I['spine'], q['side'], hair=.0085, flow=bk); c.egg((0, .078, -.032), (.043, .046, .048), .025, I['chest'], q['side'], hair=.0085, flow=bk); c.egg((0, .106, .028), (.034, .029, .068), .02, I['spine'], q['back'], hair=.0085, flow=bk); c.egg((0, .036, .016), (.036, .020, .066), .02, I['spine'], q['belly'], hair=.0075, flow=bk)
+    c.cone((0, .084, -.042), (0, .116, -.086), .042, .0335, .02, I['neck'], q['side'], hair=.0075, flow=(0, -.4, 1)); c.egg((0, .066, -.066), (.026, .034, .020), .016, I['chest'], q['bib'], hair=.0075, flow=(0, -1, .3)); c.egg((0, .094, -.094), (.022, .020, .020), .014, I['neck'], q['bib'], hair=.0065, flow=(0, -1, .3)); pdog_head(c, (0, .127, -.103)); c.dense = [((0, .124, -.116), .040, 1.9)]; c.shade = .6
+    c.both(lambda: (c.cone((.029, .066, -.048), J['FL2'], .0185, .0125, .010, I['FL1'], q['side'], hair=.0060), leg(c, J, 'FL', (.0118, .0088, .0070), q['cheek'], (.0040, .0022), None, .006, 'paw', q['cheek']), c.egg((.038, .058, .058), (.025, .041, .043), .018, I['HL1'], q['side'], hair=.0080, flow=(0, -.8, .6)), c.cone((.038, .058, .060), J['HL2'], .031, .019, .014, I['HL1'], q['side'], hair=.0070), leg(c, J, 'HL', (.0158, .0098, .0074), q['cheek'], (.0050, .0022), None, .007, 'paw', q['cheek'])))
+    c.cone((0, .056, .104), J['tail2'], .0120, .0088, .008, I['tail1'], q['side'], hair=.0095); c.cone(J['tail2'], (0, .028, .194), .0088, .0050, .005, I['tail2'], q['dk'], hair=.0110)
+    return c, J, .0019, (5000, 1500, 280), dict(step=.11, high=.085)
+def pdogup():                                   # sitting up, as one mostly sees them: a pear with a face, the hands before its chest, its tail flat on the ground behind. The page takes this one as soon as it has reared up half way
+    J = dict(root=(0, .058, .070), spine=(0, .105, .062), chest=(0, .160, .054), neck=(0, .205, .046), head=(0, .246, .046), jaw=(0, .240, .032), tail1=(0, .020, .108), tail2=(0, .013, .146), tail3=(0, .011, .176), FL1=(.034, .188, .034), FL2=(.047, .142, .030), FL3=(.036, .126, -.014), FL4=(.031, .117, -.030), HL1=(.034, .064, .060), HL2=(.049, .042, .012), HL3=(.046, .018, .046), HL4=(.045, .008, .020), earL=(.025, .270, .063)); c = clay()
+    q = PD; dn = (0, -1, .15)
+    c.egg((0, .056, .066), (.048, .052, .046), .03, I['root'], q['side'], hair=.0085, flow=dn); c.egg((0, .104, .055), (.061, .064, .060), .03, I['spine'], q['side'], hair=.0085, flow=dn); c.egg((0, .166, .052), (.043, .056, .043), .035, I['chest'], q['side'], hair=.0085, flow=dn); c.egg((0, .128, .090), (.036, .080, .027), .025, I['spine'], q['back'], hair=.0085, flow=dn)
+    c.egg((0, .096, .014), (.042, .058, .022), .020, I['spine'], q['belly'], hair=.0080, flow=dn); c.egg((0, .165, .018), (.029, .044, .015), .018, I['chest'], q['bib'], hair=.0080, flow=dn); c.cone((0, .186, .052), (0, .238, .046), .0405, .0335, .025, I['neck'], q['side'], hair=.0075, flow=dn); c.egg((0, .218, .020), (.023, .026, .016), .016, I['neck'], q['bib'], hair=.0065, flow=dn); pdog_head(c, (0, .262, .038)); c.dense = [((0, .259, .025), .040, 1.9)]; c.shade = .6
+    c.both(lambda: (c.cone((.033, .186, .036), J['FL2'], .0185, .0128, .012, I['FL1'], q['side'], hair=.0065, flow=dn), c.cone(J['FL2'], J['FL3'], .0118, .0080, .007, I['FL2'], q['cheek'], hair=.0042), c.cone(J['FL3'], (.030, .110, -.032), .0076, .0070, .004, I['FL3'], q['cheek'], hair=.0022),
+        [c.cone((.030 + k * .0036, .108, -.034), (.030 + k * .0046, .098, -.0395), .0031, .0023, .0012, I['FL4'], q['cheek'], hair=.0012) for k in (-1.5, -.5, .5, 1.5)]))
+    for k in (-1.5, -.5, .5, 1.5): bead(c, (.030 + k * .0044, .0962, -.0396), (.0012, .0080, .0014), q['claw'], .4, 'FL4', turn=(-.35, 0, 0), till=1, small=True)
+    c.both(lambda: (c.egg((.040, .056, .042), (.027, .044, .042), .022, I['HL1'], q['side'], hair=.0080, flow=(0, -1, -.2)), c.cone(J['HL2'], J['HL3'], .0165, .0112, .014, I['HL2'], q['cheek'], hair=.0055), c.cone((.046, .0105, .046), (.045, .0088, .000), .0102, .0090, .006, I['HL4'], q['cheek'], hair=.0024), [c.egg((.045 + k * .0050, .0058, -.0090 + abs(k) * .0025), (.0032, .0052, .0068), .0014, I['HL4'], q['cheek'], hair=.0012) for k in (-1.5, -.5, .5, 1.5)]))
+    for k in (-1.5, -.5, .5, 1.5): bead(c, (.045 + k * .0052, .0048, -.0178 + abs(k) * .0025), (.0011, .0014, .0046), q['claw'], .4, 'HL4', turn=(.25, 0, 0), till=0, small=True)
+    c.cone((0, .024, .100), J['tail2'], .0130, .0092, .010, I['tail1'], q['side'], hair=.0095); c.cone(J['tail2'], (0, .010, .194), .0090, .0052, .005, I['tail2'], q['dk'], hair=.0110)
+    return c, J, .0019, (5000, 1500, 280), dict(step=.11, high=.085)
 
 def hare(antlers=True):
     J = dict(root=(0, .190, .110), spine=(0, .205, .02), chest=(0, .180, -.075), neck=(0, .200, -.135), head=(0, .245, -.178), jaw=(0, .228, -.190), tail1=(0, .165, .185), tail2=(0, .165, .205), tail3=(0, .165, .220), FL1=(.038, .150, -.105), FL2=(.042, .108, -.080), FL3=(.036, .055, -.105), FL4=(.036, .014, -.108), HL1=(.048, .185, .105), HL2=(.062, .110, .030), HL3=(.050, .040, .150), HL4=(.050, .014, .060), earL=(.018, .285, -.168)); c = clay()
@@ -175,17 +227,23 @@ def badger():                                   # low, wide and grey, a white li
     c.cone(J['tail1'], J['tail2'], .034, .030, .02, I['tail1'], grey, hair=.034); c.cone(J['tail2'], (0, .092, .385), .028, .012, .015, I['tail2'], (178, 160, 132), hair=.034)
     return c, J, .0040, (5600, 1700, 380), dict(step=.17, high=.165)
 
-KIND = dict(visitor=visitor, bison=bison, calf=calf, coyote=dog, lion=cat, porcupine=porky, pdog=pdog, hare=hare, ram=ram, prong=prong, ferret=ferret, badger=badger)
+KIND = dict(visitor=visitor, bison=bison, calf=calf, coyote=dog, lion=cat, porcupine=porky, pdog=pdog, hare=hare, ram=ram, prong=prong, ferret=ferret, badger=badger, pdogup=pdogup)
+def model(k):
+    """one animal at its three sizes"""
+    c, J, st, cnt, m = KIND[k](); hi = c.mesh(st, cnt, nb=27, floor=True, pad=st * 4, dense=getattr(c, 'dense', ()))
+    for i, x in enumerate(hi): balls(x, getattr(c, 'balls', []), *((9, 4), (7, 3), (5, 2))[i]); beads(x, getattr(c, 'beads', []), i); x['ao'] = x['ao'] ** getattr(c, 'shade', 1.)     # shade: below 1 the hollows are less dark, for what sits close to the ground in the open
+    return hi, J, m
 if __name__ == '__main__':
     want = sys.argv[1].split(',') if len(sys.argv) > 1 and '.' not in sys.argv[1] else list(KIND); blob = b''; meta = {}; pics = []; add = '--add' in sys.argv
     only = '--only' in sys.argv; old = (OUT / 'beasts.bin').read_bytes() if only else b''; was = json.loads((OUT / 'beasts.json').read_text())['kinds'] if only else {}
     if add: blob = (OUT / 'beasts.bin').read_bytes(); meta = json.loads((OUT / 'beasts.json').read_text())['kinds']; assert not set(want) & set(meta) and list(KIND) == list(meta) + want
     for k in (list(KIND) if only else want):
+        if only and k not in want and k not in was: continue     # one that is still to be added
         if only and k not in want:                  # copied as it was
             L = [dict(l) for l in was[k]['lod']]
             for l in L: n0, m0 = l['at'], l['idx']; size = m0 - n0 + l['m'] * 2; l['at'], l['idx'] = len(blob), len(blob) + m0 - n0; blob += old[n0:n0 + size]; blob += b'\0' * (-len(blob) % 4)
             meta[k] = dict(was[k], lod=L); continue
-        t = time.time(); c, J, st, cnt, m = KIND[k](); hi = c.mesh(st, cnt, nb=27, floor=True, pad=st * 4); [balls(x, getattr(c, 'balls', []), *q) for x, q in zip(hi, ((9, 4), (7, 3), (5, 2)))]; scale = float(max(np.abs(x['v']).max() for x in hi) * 1.001); L = []
+        t = time.time(); hi, J, m = model(k); scale = float(max(np.abs(x['v']).max() for x in hi) * 1.001); L = []
         for x in hi: vb, n, fb, q = pack(x, scale); L.append(dict(at=len(blob), n=n, idx=len(blob) + len(vb), m=q)); blob += vb + fb; blob += b'\0' * (-len(blob) % 4)
         meta[k] = dict(m, scale=scale, joints=[[round(float(v), 4) for v in j] for j in joints(J)], lod=L); pics.append(picture(hi[0], pad=1.05)); print(k, [x['n'] for x in L], 'points, %.0f s' % (time.time() - t), flush=True)
     if add or only or len(want) == len(KIND): (OUT / 'beasts.bin').write_bytes(blob); (OUT / 'beasts.json').write_text(json.dumps(dict(bones=B, parent=PAR, kinds=meta), separators=(',', ':'))); print('beasts.bin', len(blob) // 1024, 'KB')

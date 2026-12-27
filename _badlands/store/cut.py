@@ -4,7 +4,7 @@ All sounds and the music are in the public domain (../audio), so the trailer may
 import os, pathlib, subprocess, sys
 import numpy as np
 H = 60 / 84 * 2     # half a bar of the music: 84 beats to the minute, four to the bar
-CUT = [('dawn', .4, 4), ('peak', .15, 4), ('dogs', .1, 3), ('calf', 1.1, 3), ('bison', .5, 4), ('storm', .45, 5), ('north', .9, 4), ('lights', .3, 6), ('end', 0, 4)]     # scene, from which second of it, how many half bars
+CUT = [('dawn', .4, 4), ('peak', .15, 4), ('sea', .1, 3), ('dogs', .1, 3), ('calf', 1.1, 3), ('bison', .5, 4), ('storm', .45, 5), ('north', .9, 4), ('lights', .3, 6), ('end', 0, 4)]     # scene, from which second of it, how many half bars
 A = pathlib.Path(__file__).resolve().parents[2] / 'badlands' / 'audio'; SR = 48000; FPS = 30
 P = []; T = 0
 for n, a, k in CUT: P.append((n, a, k * H, T)); T += k * H
@@ -30,7 +30,8 @@ def sound(out):
     put(fades(snd('music')[int(.5 * SR):][:N], .02, 3.6), 0, .92)
     bed('birds', 'dawn', .30, a=1.2); bed('wind', 'dawn', .16, a=1.); one('thrush', 'dawn', 1.7, .32, -.4); bed('wind', 'peak', .34)
     for r, k in enumerate(np.arange(.1, 6, .155)): one('step%d' % (1 + int(rng.integers(4))), 'peak', k + rng.normal() * .012, .20 * (1 if r % 2 else .7), .12 * (-1) ** r, rng.uniform(.92, 1.1))
-    bed('wind', 'dogs', .18); one('chirp1', 'dogs', 1.2, .75, .15); one('chirp2', 'dogs', 2.0, .75, .15); one('bark', 'dogs', 3.0, .40, .3)
+    bed('wind', 'sea', .20); one('rattle', 'sea', .25, .55, -.25, gone=.35)
+    bed('wind', 'dogs', .18); one('chirp1', 'dogs', 1.2, .75, .15); one('chirp2', 'dogs', 2.0, .75, .15); one('bark', 'dogs', 3.2, .40, .3)
     bed('flies', 'calf', .10); bed('wind', 'calf', .16); one('snort', 'calf', 3.7, .42, .05, 1.35); one('grunt2', 'calf', 1.6, .22, -.8, .95)
     bed('wind', 'bison', .16); one('grunt1', 'bison', 1.1, .50, -.35); one('grunt3', 'bison', 2.9, .42, .3, .92); one('grunt2', 'bison', 4.4, .50, -.1, .97); one('herd', 'bison', .6, .22, .1)
     bed('rain', 'storm', .20, a=.8, b=1.); bed('gust', 'storm', .26, a=.6, b=1.); one('thunder1', 'storm', 3.85, .95, gone=1.3); one('thunder2', 'storm', 6.75, .95, .3, gone=1.8)

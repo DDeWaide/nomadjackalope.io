@@ -1,5 +1,21 @@
 # Progress
 
+## December 27, 2026, night: a storm that gets dark, new prairie dogs and calves, and what is older than the prairie
+
+Damon merged pull request #9 at 21:59 on December 26, 2026, and it went live. Then he wrote that the prairie dog in the trailer "looks derpy… and the calf bison right after too", that the storm "should get darker in the experience and then brighten as it passes", and that out there are "relics", "dinosaur fossils, and rattlesnakes too". **Nobody has seen this build in a headset yet.**
+
+- **The prairie dog and the calf are sculpted anew**, from photographs. A prairie dog on all fours and one that sits up are two bodies now (`pdog`, `pdogup`): bent upright out of the other, it had had no belly, no haunches and a neck like a bottle. Eyes, nose, mouth and claws are shapes of their own with points of their own, and its face can be read from the front, too, which is where it looks at you from. It looks about, barks with its whole body, and eats grass out of its hands. The calf has its hump, a low heavy head and a dark wet nose. In the trailer the prairie dog had also trembled: as near as the camera stood, the town gave the alarm with every picture and the film called it back.
+- **The storm** is a thing with a front and a back now, which comes up from the west and goes off to the east (`56_weather`, `lid` in `20_sky` and `22_clouds`). It had been dark before, and nobody could see it: the eye that opens in the dark took all of it back, and the pictures stayed between 113 and 135 of 255 from the first cloud to the last. Now 130 before it, 49 to 59 in the middle, then the sun comes in under its hind edge, gold on the land and a double rainbow before the black, and 118 to 131 when it has passed. At dusk and in snow it takes less. Lightning strikes only where the storm stands; before it comes there is a glow and a grumble in the west. In a headset the left grip with Y calls one, T on a keyboard.
+- **No dinosaur.** The Park Service says none has been found in the Badlands: the rock of their time was the floor of a sea there. So a **mosasaur**, seven metres of it, lies on the face of a low bank of black shale by the creek at the bottom of the land, with **ammonites** that kept their mother of pearl. It is the tenth place (B, or 0). Higher up, where they belong, the skull of a **brontothere** and that of a **saber-toothed nimravid**.
+- **Relics**: **stone points** and **old hearths** come to light where the edge of the sod wears back, as the Park Service describes it. People have camped there for twelve thousand years. They lie there and can be looked at, like everything else.
+- **Rattlesnakes**: 79 coiled ones instead of 30, some beside the green trail and in the prairie dog towns, heard from 5.4 m instead of 3, and from where they lie (every later one had rattled from the place of the first). And one that crawls across your way now and then on warm days, and rattles and hurries if you come near (`57_snake`).
+- **The field book** has 66 things.
+- **The trailer** has a new scene, the sea lizard with a snake before it, and the prairie dog, the calf, the herd and the storm were filmed again.
+
+Asked for, and not done without him: faint songs of the people who lived there. Recordings exist (Standing Rock, 1911), but those who look after them ask for the tribe's consent for anything beyond teaching. An imitation is out of the question. Open, and his to decide: ask them, or ask a Lakota or Dakota flute player for a minute of music.
+
+New tests: `storm.py` lives through a storm and measures the brightness of the pictures. `finds.py` asks whether every find lies on its ground, whether whoever arrives at the tenth place sees the sea lizard with nothing in between, and whether the crawling snake finds its way, rattles from where it is, and is gone afterwards.
+
 ## December 26, 2026, night: what Damon saw on the Quest alone
 
 He played this land on a Quest 3 without the PC for the first time, sent five pictures and the numbers, and wrote: odd parallel lines all over the desert, bison stuck inside each other, a skull that looked flashy up close, and far land that looked like a sea. All of it could be made to happen here and is put right. **Nobody has seen the mended build in a headset yet.**
