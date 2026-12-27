@@ -2,7 +2,7 @@
 Where a sum has no answer (a power or a root of something below nought, the direction of nothing, an arc of more than one) a PC's card mostly hides it, and a headset's own chip
 paints the point black: seen in the Christmas games on the first morning a Quest 3 ran them without a PC. Here every such point turns magenta, with the shader's number as its green,
 and this looks at many places, hours, seasons and events and counts them. BL.sums (src/15_press.js) gives such sums an answer on a headset; add sums=1 to the query to see it work.
-Exits non-zero if a point was found."""
+Exits non-zero if a point was found, or if a shader could not be built: on December 26, 2026 that one was the stars', and only the looks at night showed it."""
 import base64, io, pathlib, sys, collections
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); from look import serve
 from playwright.sync_api import sync_playwright
@@ -36,6 +36,6 @@ def main():
             print(f'{name}: {int(m.sum())} points' + (' by shader ' + ', '.join(f'{k}: {v}' for k, v in c.most_common(5)) if m.any() else ''))
             if out and m.any(): Image.fromarray(im.astype('uint8')).save(out / (name.replace(' ', '_').replace(',', '') + '.png'))
         for k, v in total.most_common(12): print(f'--- shader {k}: {v} points\n' + pg.evaluate('i => { const t = NAN.src[i] || "?"; const m = t.lastIndexOf("void main"); return t.slice(m, m + 700); }', k))
-        b.close()
-    s.shutdown(); print('PASS' if not total else 'FAIL'); sys.exit(1 if total else 0)
+        bad = pg.evaluate('[...BL.faults, ...(BL.dead ? ["dead: " + BL.dead] : [])]'); print('faults on the way:', bad or 'none'); b.close()
+    s.shutdown(); print('PASS' if not total and not bad else 'FAIL'); sys.exit(1 if total or bad else 0)
 if __name__ == '__main__': main()

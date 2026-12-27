@@ -10,7 +10,7 @@ The game goes in as a packaged web app that starts straight in VR. The package i
 
 | Asked | State |
 | --- | --- |
-| At least 60 pictures a second on the headset itself, over the whole game or 45 minutes. Meta's own list of common reasons for a refusal (September 2026) speaks of 72, so 72 is the aim | The Christmas build held 71 to 72 of 72 for 22 minutes. **The new land has to show it** |
+| At least 60 pictures a second on the headset itself, over the whole game or 45 minutes. Meta's own list of common reasons for a refusal (September 2026) speaks of 72, so 72 is the aim | The Christmas build held 71 to 72 of 72 for 22 minutes. The new land, on the evening of December 26, 2026 on Damon's Quest 3 alone: 67, 69, 69 and 68 in four recorded minutes, 61 to 72 over the minutes of the visit, 52 for a moment beside a skull. Over 60, not yet 72. The build after that asks less of the chip: **it has to show it** |
 | Something that turns with the head within 4 seconds, or a loading sign in VR | done: `src/85_wait.js`. In an emulated Quest the first picture came after a second |
 | Starts by itself, without a page to press on | done: `?app=1`, or `getDigitalGoodsService` in the browser, which only an installed app has. Can be seen only in a real package |
 | Menu open or headset off: pause, no input, no hands in the picture | done: `BL.asleep`. The game draws no hands |
