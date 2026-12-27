@@ -1,10 +1,10 @@
 """The store's covers, hero and logo: the game draws the picture, a browser sets the title on it.
-python3 _badlands/store/covers.py OUT FONT.woff2 [scale]     FONT: DM Serif Display (free under the OFL), from `npm pack @fontsource/dm-serif-display`, files/dm-serif-display-latin-400-normal.woff2
+python3 _badlands/store/covers.py OUT FONT.woff2 [scale] [PICTURE X]     PICTURE: a screenshot of 2560 x 1440, which gets the title too, X points from the left, as the trailer's cover; scale 0: only this one. FONT: DM Serif Display (free under the OFL), from `npm pack @fontsource/dm-serif-display`, files/dm-serif-display-latin-400-normal.woff2
 Meta asks: hero 3000 x 900, covers 2560 x 1440, 1440 x 1440, 1008 x 1440 and 1080 x 360, the exact title and nothing else on them, the logo on nothing. Where who sits and looks is in covers.json"""
 import base64, json, os, pathlib, sys
 HERE = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parent / 'test'))
 from look import serve; from playwright.sync_api import sync_playwright; from PIL import Image
-out = pathlib.Path(sys.argv[1]).resolve(); out.mkdir(parents=True, exist_ok=True); font = pathlib.Path(sys.argv[2]).resolve(); sc = float(sys.argv[3]) if len(sys.argv) > 3 else 1; S = json.loads((HERE / 'covers.json').read_text())
+out = pathlib.Path(sys.argv[1]).resolve(); out.mkdir(parents=True, exist_ok=True); font = pathlib.Path(sys.argv[2]).resolve(); sc = float(sys.argv[3]) if len(sys.argv) > 3 else 1; still = pathlib.Path(sys.argv[4]).resolve() if len(sys.argv) > 4 else None; sx = int(sys.argv[5]) if len(sys.argv) > 5 else 170; S = json.loads((HERE / 'covers.json').read_text()) if sc else {}
 JS = r"""async o => { const D = Math.PI / 180; BL.setSize('hare', true); BL.sky.doy = o.day; BL.setTime(o.t); BL.sky.cloud = o.cloud; const p = BL.world.places[o.place - 1]; BL.goTo(p.x, p.z, o.yaw); BL.flat.yaw = 0; BL.flat.pitch = o.pitch * D; BL.cam.fov = o.fov; BL.cam.updateProjectionMatrix(); BL.life.still = true; BL.tick(1 / 60);
  const y = BL.me.yaw, fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y); BL.beasts.all.length = 0; for (const h of o.who) { const b = new BL.Beast('hare', BL.me.x + fx * h.d + rx * h.s, BL.me.z + fz * h.d + rz * h.s, Object.assign({ yaw: y + h.yaw, seed: .37, ph: .2, tint: .4, t: 3 }, h.o)); b.y = BL.world.ground(b.x, b.z, 2); BL.beasts.all.push(b); }
  for (let i = 0; i < 2; i++) { BL.tick(1 / 60); await new Promise(r => setTimeout(r, 0)); } BL.settle(); BL.tick(1 / 60); return BL.faults; }"""
@@ -17,12 +17,14 @@ def page(w, h, img, x, y, s, al, bare=False):     # a soft dusk behind the words
 srv = serve()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio', '--disable-gpu-watchdog', '--disable-gpu-process-crash-limit', '--allow-file-access-from-files', '--force-color-profile=srgb'])
-    pg = b.new_page(viewport={'width': 800, 'height': 450}); pg.set_default_timeout(1800000); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/badlands/?hold=1&shots=1&fresh=1&fix=1&q=high'); pg.wait_for_function('window.BL && (BL.ready || BL.dead)')
+    pg = b.new_page(viewport={'width': 800, 'height': 450}); pg.set_default_timeout(1800000)
+    if sc: pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/badlands/?hold=1&shots=1&fresh=1&fix=1&q=high'); pg.wait_for_function('window.BL && (BL.ready || BL.dead)')
     for n, o in S.items(): pg.set_viewport_size({'width': round(o['size'][0] * sc), 'height': round(o['size'][1] * sc)}); pg.wait_for_timeout(300); r = pg.evaluate(JS, o); (out / f'_{n}.png').write_bytes(base64.b64decode(pg.evaluate("BL.renderer.domElement.toDataURL('image/png')").split(',')[1])); print(n, r, flush=True)
     pg.close()
     def shot(html, w, h, to, bare=False): f = out / '_.html'; f.write_text(html); q = b.new_page(viewport={'width': w, 'height': h}); q.goto('file://' + str(f)); q.evaluate('document.fonts.ready'); q.wait_for_timeout(300); q.screenshot(path=str(to), omit_background=bare); q.close(); f.unlink()
-    for n, (im, (w, h), part, x, y, s, al) in C.items():
+    for n, (im, (w, h), part, x, y, s, al) in C.items() if sc else ():
         I = Image.open(out / f'_{im}.png').convert('RGB'); W, H = I.size; I = I.crop(tuple(round(v * (W, H)[k % 2]) for k, v in enumerate(part))) if part else I; I = I if I.size == (w, h) else I.resize((w, h), Image.LANCZOS); t = out / '_part.png'; I.save(t); shot(page(w, h, 'file://' + str(t), x, y, s, al), w, h, out / f'{n}.png'); Image.open(out / f'{n}.png').convert('RGB').save(out / f'{n}.png'); t.unlink(); print(n)
+    if still: shot(page(2560, 1440, 'file://' + str(still), sx, 176, 272, 'left'), 2560, 1440, out / 'trailer-cover-2560x1440.png'); Image.open(out / 'trailer-cover-2560x1440.png').convert('RGB').save(out / 'trailer-cover-2560x1440.png')
     shot(page(2360, 900, '', 40, 60, 520, 'left', True), 2360, 900, out / '_l.png', True); L = Image.open(out / '_l.png').convert('RGBA'); q = L.getchannel('A').point(lambda v: 255 if v > 3 else 0).getbbox(); L.crop((max(q[0] - 12, 0), max(q[1] - 12, 0), min(q[2] + 12, 2360), min(q[3] + 12, 900))).save(out / 'logo-transparent.png'); (out / '_l.png').unlink(); b.close()
 for n in S: (out / f'_{n}.png').unlink()
 srv.shutdown()

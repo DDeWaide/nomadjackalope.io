@@ -14,6 +14,8 @@ He played this land on a Quest 3 without the PC for the first time, sent five pi
 
 The first numbers of this land from a headset, build 01bd839d, the eyes' picture 2688 x 1408 points for both: four recorded minutes with 67, 69, 69 and 68 of 72 pictures a second at 1.35 to 1.6 million triangles for both eyes and all shadows; the eyes' picture was at 100, 88, 88 and 56 %. Beside a skull 52, at 56 %. The noon build held 71. Meta asks for 60.
 
+**The store's pictures and the trailer were made again** the same night, on this build: they had shown the striped slopes, bison in one another, and on every cover a jackalope whose ear stood off its head. The herd now walks by in its files.
+
 New tests: `heights.py` reads the picture of heights and its copies back, on a headset, on one that gives nothing back, and on a PC; it fails on his build. `animals.py` also looks whether anybody stands in another and whether every animal is one piece. `nan.py` fails when a shader cannot be built: the stars' could not for an hour this evening, and only the looks at night showed it.
 
 ## December 26, 2026, evening: without the internet, nothing before the eyes, and the trailer

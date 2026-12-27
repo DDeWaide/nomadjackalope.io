@@ -24,7 +24,7 @@ The game goes in as a packaged web app that starts straight in VR. The package i
 | `/.well-known/assetlinks.json` with the fingerprint of the signing key | open. Without it the app does not start. GitHub Pages leaves out folders that begin with a dot: `_config.yml` then needs `include: [".well-known"]` |
 | Signed package | open, see below |
 | Age rating (IARC questionnaire), age group | open, Damon, in the dashboard |
-| Pictures: icon 512 x 512, logo on nothing, covers 2560 x 1440, 1440 x 1440, 1008 x 1440 and 1080 x 360, hero 3000 x 900, five screenshots 2560 x 1440 without writing, a trailer of 30 seconds to 2 minutes (MP4, H.264 and AAC, 1080 to 2K) with a cover of its own | made, by the game itself, title in DM Serif Display (OFL), and with Damon. The five screenshots and the trailer are drawn on the headset's own setting: the peak at 2554, 779; the herd at sunset; the gathering in the storm; the lights; northern lights over snow; in the trailer also first light on the table, a prairie dog and a calf. Only the icon is in this repository |
+| Pictures: icon 512 x 512, logo on nothing, covers 2560 x 1440, 1440 x 1440, 1008 x 1440 and 1080 x 360, hero 3000 x 900, five screenshots 2560 x 1440 without writing, a trailer of 30 seconds to 2 minutes (MP4, H.264 and AAC, 1080 to 2K) with a cover of its own | made, by the game itself, title in DM Serif Display (OFL), and with Damon. The five screenshots and the trailer are drawn on the headset's own setting: the peak at 2554, 779; the herd walking by at sunset; the gathering in the storm; the lights; northern lights over snow; in the trailer also first light on the table, a prairie dog and a calf. Only the icon is in this repository |
 | Name (40 letters), short description (500), long one (1,500), category, comfort, keywords and the rest of the form | written, in Damon's document "the store page". His to choose: name, price, support address |
 
 ## The pictures, made again
@@ -33,8 +33,8 @@ Everything the store shows is drawn by the game itself, without a graphics chip,
 
 ```
 npm pack @fontsource/dm-serif-display                                      # the title's letters; unpack it
-python3 _badlands/store/covers.py OUT/covers FONT.woff2                    # hero, four covers, logo
-python3 _badlands/store/film.py look OUT/shots 2560x1440 storm 6.45        # a screenshot: a scene of the trailer at a second. scenes.js has them all
+python3 _badlands/store/film.py look OUT/shots 2560x1440 storm 6.45        # a screenshot: a scene of the trailer at a second. scenes.js has them all. The five: peak 2.9, bison 6.3, storm 6.45, lights 3.6, north 6.2
+python3 _badlands/store/covers.py OUT/covers FONT.woff2 1 OUT/shots/storm_0.png 1190     # hero, four covers, logo, and the trailer's cover from that picture
 python3 _badlands/store/film.py first OUT/first 960x540 storm,peak         # always before filming: five pictures of each scene, as the film will have them
 python3 _badlands/store/film.py film OUT/film 1920x1080 storm,lights,north,dogs   # and dawn,bison,peak,calf beside it: 20 minutes on two cores
 python3 _badlands/store/cut.py OUT/film OUT/covers                         # cuts on the half bars of the music, title, sounds: OUT/film/trailer.mp4
