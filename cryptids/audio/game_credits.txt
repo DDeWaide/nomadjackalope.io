@@ -832,6 +832,136 @@ Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
     VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr1_Sum.wav   (stones)
     VS Chamber Orchestra: Community Edition / VSCO 1 Percussion/varWood/maraca_shake.wav   (snakes)
 
+---------- Poseidon (game_poseidon.mp3, game_flood.mp3, game_jet.mp3) ----------
+92 recordings by 25 makers. After each: where it is heard. Cut by _cryptids/audio/kits2.py.
+
+0new4y | CC0 1.0 | https://opengameart.org/content/compressed-gas-leak-sfx
+    Compressed Gas Leak SFX / compressed_gas_leak_0.ogg   (jet, pipes)
+alienistcog | CC0 1.0 | http://www.freesound.org/people/alienistcog/sounds/124564/
+    water-drip-rhythm.aif   (pipes)
+bart | CC0 1.0 | https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans
+    33 metal clang sounds from cast iron pans / cast iron clangs - Marker #13.wav   (pipes, tridents)
+    33 metal clang sounds from cast iron pans / cast iron clangs - Marker #16.wav   (tridents)
+    33 metal clang sounds from cast iron pans / cast iron clangs - Marker #19.wav   (pipes, tridents)
+    33 metal clang sounds from cast iron pans / cast iron clangs - Marker #7.wav   (pipes)
+blacklodgegames | CC0 1.0 | https://opengameart.org/content/27-metal-audio-samples-sfx
+    27 Metal Audio Samples (SFX) / dull_metal_collision_01_44k_32bit_stereo.wav   (flood, floods)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_03_44k_32bit_stereo.wav   (flood, floods)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_05_44k_32bit_stereo.wav   (flood, floods)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_09_44k_32bit_stereo.wav   (flood, floods)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_11_44k_32bit_stereo.wav   (pipes)
+    27 Metal Audio Samples (SFX) / dull_metal_collision_12_44k_32bit_stereo.wav   (pipes)
+CeoxBlackj | CC0 1.0 | https://opengameart.org/content/water-drops
+    Water Drops / water drops.mp3   (pipes)
+chrscrwfrd18 | CC0 1.0 | http://www.freesound.org/people/chrscrwfrd18/sounds/156999/
+    Lightening.wav   (flood, floods, tridents)
+cogitollc | CC0 1.0 | https://opengameart.org/content/crunch-sounds-burnt-toast
+    Crunch sounds (burnt toast) / crunch_7.ogg   (flood, floods, tridents)
+daveincamas | CC0 1.0 | http://www.freesound.org/people/daveincamas/sounds/161519/
+    20120720Thunder.wav   (flood, floods)
+Elfman-Rox | CC0 1.0 | http://www.freesound.org/people/Elfman-Rox/sounds/156907/
+    Water drop   (pipes)
+gluckose | CC0 1.0 | https://freesound.org/s/333987/
+    stream2.wav   (pipes)
+gynation | CC0 1.0 | http://www.freesound.org/people/gynation/sounds/82367/
+    Rain on Plastic Roof.WAV   (jet)
+Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds
+    Impact Sounds / footstep_carpet_000.ogg   (pipes)
+    Impact Sounds / footstep_carpet_001.ogg   (pipes)
+    Impact Sounds / footstep_carpet_002.ogg   (pipes)
+    Impact Sounds / footstep_carpet_003.ogg   (pipes)
+    Impact Sounds / footstep_carpet_004.ogg   (pipes)
+    Impact Sounds / impactMetal_heavy_000.ogg   (tridents)
+    Impact Sounds / impactMetal_heavy_002.ogg   (tridents)
+    Impact Sounds / impactMetal_heavy_003.ogg   (tridents)
+    Impact Sounds / impactMetal_heavy_004.ogg   (tridents)
+klangfabrik | CC0 1.0 | http://www.freesound.org/people/klangfabrik/sounds/117773/
+    roaring wind.aiff   (conches)
+LokiF | CC0 1.0 | https://opengameart.org/content/swamp-environment-audio
+    Swamp Environment Audio / swamp_sounds/bubbling_1.ogg   (floods)
+    Swamp Environment Audio / swamp_sounds/bubbling_2.ogg   (floods)
+    Swamp Environment Audio / swamp_sounds/bubbling_3.ogg   (floods)
+Ogrebane | CC0 1.0 | https://opengameart.org/content/rain-gutter-loop
+    Rain in the Gutter Loop / rain-gutter-loop_0.mp3   (jet, pipes)
+otherthings | CC0 1.0 | https://freesound.org/people/otherthings/sounds/65621/
+    Inhale_10115b.wav   (conches)
+qubodup | CC0 1.0 | https://opengameart.org/content/37-hitspunches
+    37 hits/punches / hit02.mp3.flac   (flood, floods)
+    37 hits/punches / hit07.mp3.flac   (flood, floods)
+    37 hits/punches / hit08.mp3.flac   (flood, floods)
+    37 hits/punches / hit24.mp3.flac   (floods, pipes, tridents)
+    37 hits/punches / hit26.mp3.flac   (flood, floods)
+    37 hits/punches / hit27.mp3.flac   (flood, floods)
+    37 hits/punches / hit31.mp3.flac   (floods, tridents)
+qubodup | CC0 1.0 | https://opengameart.org/content/5-break-crunch-impacts
+    5 break, crunch impacts / impactcrunch01.mp3.flac   (tridents)
+    5 break, crunch impacts / impactcrunch02.mp3.flac   (tridents)
+    5 break, crunch impacts / impactcrunch03.mp3.flac   (flood, floods, tridents)
+    5 break, crunch impacts / impactcrunch05.mp3.flac   (tridents)
+qubodup | CC0 1.0 | https://opengameart.org/content/6-short-water-splashes
+    6 Short water splashes / water_splash-02.flac   (floods)
+    6 Short water splashes / water_splash-03.flac   (floods)
+    6 Short water splashes / water_splash-04.flac   (floods)
+qubodup | CC0 1.0 | https://opengameart.org/content/beach-ocean-waves
+    Beach Ocean Waves / wave_01_cc0-18363__jasinski__alkaibeach.flac   (flood, floods)
+    Beach Ocean Waves / wave_02_cc0-18363__jasinski__alkaibeach.flac   (flood, floods)
+    Beach Ocean Waves / wave_03_cc0-18363__jasinski__alkaibeach.flac   (flood, floods)
+    Beach Ocean Waves / wave_04_cc0-18363__jasinski__alkaibeach.flac   (flood, floods)
+RandomMind | CC0 1.0 | https://opengameart.org/content/sea-and-river-wave-sounds
+    Sea and river wave sounds / VistulaShort_0.mp3   (flood, floods)
+reelworldstudio | CC0 1.0 | http://www.freesound.org/people/reelworldstudio/sounds/161127/
+    Heavy rain.wav   (flood, floods, jet, pipes)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    100 CC0 metal and wood SFX / metal_sheet_01.ogg   (jet)
+    100 CC0 metal and wood SFX / metal_sheet_02.ogg   (jet)
+    100 CC0 metal and wood SFX / metal_sheet_03.ogg   (jet)
+    100 CC0 metal and wood SFX / metal_sheet_04.ogg   (jet)
+    100 CC0 metal and wood SFX / metal_sheet_05.ogg   (jet)
+    100 CC0 metal and wood SFX / metal_sheet_06.ogg   (jet)
+    100 CC0 metal and wood SFX / wood_cracking_01.ogg   (flood, floods)
+    100 CC0 metal and wood SFX / wood_cracking_02.ogg   (flood, floods)
+    100 CC0 metal and wood SFX / wood_cracking_03.ogg   (flood, floods)
+    100 CC0 metal and wood SFX / wood_cracking_04.ogg   (flood, floods)
+    100 CC0 metal and wood SFX / wood_hit_04.ogg   (flood, floods)
+    100 CC0 metal and wood SFX / wood_hit_06.ogg   (flood, floods)
+    100 CC0 metal and wood SFX / wood_hit_09.ogg   (flood, floods)
+rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-sfx-2
+    100 CC0 SFX #2 / sfx100v2_stones_01.ogg   (flood, floods, tridents)
+rubberduck | CC0 1.0 | https://opengameart.org/content/25-cc0-mud-sfx
+    25 CC0 mud sfx / mud_05.ogg   (flood, floods)
+    25 CC0 mud sfx / mud_08.ogg   (flood, floods)
+    25 CC0 mud sfx / mud_18.ogg   (flood, floods)
+    25 CC0 mud sfx / mud_24.ogg   (flood, floods)
+rubberduck | CC0 1.0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+    40 CC0 water / splash / slime SFX / splash_02.ogg   (floods, pipes)
+    40 CC0 water / splash / slime SFX / splash_03.ogg   (pipes)
+    40 CC0 water / splash / slime SFX / splash_05.ogg   (floods, pipes)
+    40 CC0 water / splash / slime SFX / splash_11.ogg   (floods)
+    40 CC0 water / splash / slime SFX / splash_12.ogg   (pipes)
+    40 CC0 water / splash / slime SFX / splash_13.ogg   (floods, pipes)
+    40 CC0 water / splash / slime SFX / splash_14.ogg   (floods, pipes)
+rubberduck | CC0 1.0 | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_breaking_01.ogg   (flood, floods, tridents)
+    75 CC0 breaking / falling / hit sfx / bfh1_rock_breaking_02.ogg   (flood, floods, tridents)
+rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx
+    80 CC0 RPG SFX / stones_02.ogg   (flood, floods, tridents)
+Sam80 | CC0 1.0 | http://www.freesound.org/people/Sam80/sounds/140774/
+    Rain over a car   (jet)
+themightyglider | CC0 1.0 | https://opengameart.org/content/breaking-rock
+    Breaking Rock / rock_break_0.ogg   (tridents)
+themightyglider | CC0 1.0 | https://opengameart.org/content/moving-boulder
+    Moving Boulder / boulder_drop_0.ogg   (floods, tridents)
+TyberiusGames | CC0 1.0 | https://opengameart.org/content/waterflow-sound
+    Waterflow Sound / waterflow.mp3   (floods, pipes)
+Versilian Studios | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE
+    VS Chamber Orchestra: Community Edition / Brass/F Horn/sus/MOHorn_sus_A#1_v2_1.wav   (conches)
+    VS Chamber Orchestra: Community Edition / Brass/F Horn/sus/MOHorn_sus_G1_v2_1.wav   (conches)
+    VS Chamber Orchestra: Community Edition / Percussion/Anvil_Hit1_v1_Sum.wav   (tridents)
+    VS Chamber Orchestra: Community Edition / Percussion/Anvil_Hit1_v2_Sum.wav   (tridents)
+    VS Chamber Orchestra: Community Edition / Percussion/BDrumNewhit_v6_rr1_Sum.wav   (floods, tridents)
+WuxiaScrub | CC0 1.0 | https://opengameart.org/content/rain-long-thunder
+    Rain + Long Thunder / rain-thunder.ogg   (jet)
+
 ---------- The Beast of Bray Road (game_bray.mp3, game_hunt.mp3) ----------
 78 recordings by 21 makers. After each: where it is heard. Cut by _cryptids/audio/kits.py.
 
