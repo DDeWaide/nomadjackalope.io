@@ -69,7 +69,7 @@ def main():
                 pg.evaluate('([h, w, y]) => show(h, w, y)', [html, W, H]); pg.evaluate('() => Promise.all([...document.querySelectorAll("image")].map(e => { const i = new Image(); i.src = e.getAttribute("href"); return i.decode().catch(() => 0); }))')
                 a = np.asarray(Image.open(io.BytesIO(pg.screenshot(clip={'x': 0, 'y': 0, 'width': W, 'height': H}))).convert('RGB').resize((768, 768), Image.LANCZOS), np.float32); paper = s_['f'] == 'box' or q['shape'].split('_')[0] in ('can', 'canwide', 'canflat', 'jar', 'jarwide', 'canister', 'flourbag', 'sack', 'seedpacket', 'book', 'bookbig', 'notebook', 'jarclear', 'candlejar')
                 if paper: a = a + grain
-                Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(fn, quality=int(os.environ.get('HQ', 78)), method=4); open(fn[:-4] + 'key', 'w').write(key); nn += 1
+                Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(fn, quality=int(os.environ.get('HQ', 86)), method=4); open(fn[:-4] + 'key', 'w').write(key); nn += 1
             L_ = glob.glob(HI + '/*.webp'); print('hi', nn, 'drawn,', len(L_), 'files,', round(sum(map(os.path.getsize, L_)) / len(L_) / 1024, 1), 'KB each'); print('missing', pg.evaluate('() => [...(window.MISSING || [])]')); return
         ids = [i for i in lay['size'] if not only or i.split('~')[0] in only]
         for i in ids:
