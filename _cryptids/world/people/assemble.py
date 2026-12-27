@@ -25,6 +25,15 @@ def units(V, E, k=1.):
 def main(p, least):
     """the triangles of the pieces that hold at least this share of all; of two alike only the first (tight curls: one ball, without the single wires around it)"""
     q = p.pieces(p.pid)[p.f[:, 0]]; a = p.x[p.f]; A = np.bincount(q, np.linalg.norm(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]), axis=1)); return np.isin(q, [np.argmax(A)] if least >= .5 else np.nonzero(A > A.sum() * least)[0])
+def one_pid(p, v): o = np.zeros(int(p.pid.max()) + 1); np.maximum.at(o, p.pid, v); return o[p.pid]
+def rounder(p):
+    """every triangle becomes four, and the new points lie on a round shape instead of the flat one"""
+    f = p.f; n = p.normals(); E = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); u, inv = np.unique(E, axis=0, return_inverse=True); inv = inv.ravel(); m = len(f); o = len(p.x); a, b, c = inv[:m] + o, inv[m:2 * m] + o, inv[2 * m:] + o; A, C_ = p.x[u[:, 0]], p.x[u[:, 1]]; q = (A + C_) / 2; pa = q - n[u[:, 0]] * ((q - A) * n[u[:, 0]]).sum(1, keepdims=True); pb = q - n[u[:, 1]] * ((q - C_) * n[u[:, 1]]).sum(1, keepdims=True); q = q * .3 + (pa + pb) * .35; pe = np.sort(p.pid[u], 1); np_ = int(p.pid.max()) + 1; pid = np.unique(pe, axis=0, return_inverse=True)[1].ravel() + np_; p.d2 = np.concatenate([p.d2, (p.d2[u[:, 0]] + p.d2[u[:, 1]]) / 2])
+    for z in Part.KEYS: V = getattr(p, z); setattr(p, z, np.concatenate([p.pid, pid]) if z == 'pid' else np.concatenate([V, q if z == 'x' else (V[u[:, 0]] + V[u[:, 1]]) * .5]))
+    p.f = np.concatenate([np.stack([f[:, 0], a, c], 1), np.stack([a, f[:, 1], b], 1), np.stack([c, b, f[:, 2]], 1), np.stack([a, b, c], 1)]); return p
+def rimpoints(p):
+    """the points on the free edges of a garment"""
+    F = p.pid[p.f]; E = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); u, c = np.unique(E, axis=0, return_counts=True); X = np.zeros((p.pid.max() + 1, 3)); X[p.pid] = p.x; return X[np.unique(u[c == 1])]
 def both(E):
     """'eye-slit' means both eyes, 'eye-left-slit' only one"""
     o = {}
@@ -59,6 +68,34 @@ def coarse(p, b, i):
     p.imp, p.f, p.pid = was, f, pid; return r
 CUR = None
 unit_ = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
+def hem(P):
+    """the lower edge of a shirt does not roll in: a point of it that lies higher than the cloth beside it is let down to just below that; what lies in the light again is no longer dark"""
+    import scipy.sparse as sp, scipy.sparse.csgraph as cg
+    for p in P:
+        if p.cls != 1 or not isinstance(p.spec, dict) or p.spec.get('part') != 'top': continue
+        F = p.pid[p.f]; E = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); u, c = np.unique(E, axis=0, return_counts=True); u, c = u[u[:, 0] != u[:, 1]], c[u[:, 0] != u[:, 1]]; e = u[c == 1]; n = int(p.pid.max()) + 1; X = np.zeros((n, 3)); X[p.pid] = p.x; ao = np.zeros(n); ao[p.pid] = p.ao
+        k = cg.connected_components(sp.coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)), False)[1]; rings = [q for q in (np.unique(e[k[e[:, 0]] == g]) for g in np.unique(k[e[:, 0]])) if len(q) > 40 and abs(X[q, 0].mean()) < .06]
+        if not rings: continue
+        q = min(rings, key=lambda r: X[r, 1].mean()); on = np.zeros(n, bool); on[q] = True; moved = np.zeros(n, bool); A = sp.coo_matrix((np.ones(len(u)), (u[:, 0], u[:, 1])), (n, n)).tocsr(); A = A + A.T
+        for _ in range(3):
+            for i in q:
+                N = A.indices[A.indptr[i]:A.indptr[i + 1]]; N = N[~on[N]]
+                if len(N) and X[N, 1].min() < X[i, 1] + .003: j = N[np.argmin(X[N, 1])]; X[i] = X[j] - [0, .006, 0]; moved[i] = True
+        if moved.sum() < 20: continue   # only where a longer piece has rolled in
+        near = moved | (np.asarray(A @ moved.astype(float)).ravel() > 0); r = A[q][:, q]; w = near[q]; y = X[q, 1]
+        for _ in range(3): y = np.where(w, .5 * y + .5 * np.asarray(r @ y).ravel() / np.maximum(np.asarray(r.sum(1)).ravel(), 1), y)
+        X[q, 1] = np.where(w, np.minimum(y, X[q, 1] + .004), X[q, 1]); ao = np.where(near, np.maximum(ao, np.median(ao[q])), ao); p.x = X[p.pid].astype(p.x.dtype); p.ao = ao[p.pid].astype(p.ao.dtype); p.rolled = int(moved.sum())
+def far(P):
+    """the form from 24 m on, once more: every part gets as many triangles as it needs to keep its surface, so that no sleeve, trouser leg, shoe or side of the hair goes missing (some 900 a person instead of 600)"""
+    area = lambda p, f: np.linalg.norm(np.cross(p.x[f[:, 1]] - p.x[f[:, 0]], p.x[f[:, 2]] - p.x[f[:, 0]]), axis=1).sum()
+    for p in P:
+        if p.name in ('prop', 'locks') or not p.bud[2]: continue
+        if p.name == 'skin': p.lod[2] = coarse(p, 380, 2); continue
+        need, full, top = .84 if p.cls == 3 else .975 if p.cls == 1 else .93, area(p, p.lod[1]), len(p.lod[1])
+        for k in (1.2, 1.5, 1.9, 2.4, 3., 3.8):
+            r = coarse(p, int(p.bud[2] * k), 2) if p.cls != 4 else fewer(p, [int(p.bud[2] * k)])[0]
+            if area(p, r) >= need * full: break
+        p.lod[2] = r if len(r) < top and area(p, r) >= .8 * full else p.lod[1]
 def build(c):
     global CUR; S = CUR = shape(c); P = []; J = S.J; dele = set(); knee = (J[ix['calf_l'], 1] + J[ix['calf_r'], 1]) / 2
     for w in c['wear']:
@@ -109,8 +146,8 @@ def build(c):
     # the skin: what cloth covers goes
     a, b, F = join(None, mh.BODY[:, :, 0], mh.BT, mh.BODY[:, :, 1]); sk = Part('skin', S.X[a], mh.BT[b], np.unique(a, return_inverse=True)[1], F, twist(mh.BW[a], S.X[a], J), cls=0, k=.75, spec=dict(paint='skin'), bud=None, dir=None); sk.blink = (S.M(S.Vb) - S.X)[a]; sk.fear = (S.M(S.Vf) - S.X)[a]; sk.smile = (S.M(S.Vs) - S.X)[a]; sk.base = a
     if 'shell' in h:   # very short hair: a thin coat over the scalp
-        e = (S.eye[0] + S.eye[1]) / 2; hd = sk.w[:, ix['head']] > .9; ears = np.zeros(len(a), bool); q = sk.x - e; line = np.where(q[:, 2] > -.035, .062, np.where(q[:, 2] > -.075, .062 - (-.035 - q[:, 2]) * 1.0, .02 - .055 * smooth(-.085, -.16, q[:, 2]))); d = q[:, 1] - line; d[~hd] = -.1; keep = (d[F] > -.02).all(1); import copy; p = copy.deepcopy(sk); p.name = 'hair'; p.cls = 4; p.k = .30; p.spec = dict(h, paint='shell'); p.bud = h['bud']; d2 = d.copy(); p.take(keep); d2 = d2[np.unique(F[keep])]; n = p.normals(); d2 = np.minimum(d2, .05); p.x += n * (h['shell'] * smooth(.002, .040, d2) + .0006)[:, None]; p.edge = None; p.wet = smooth(.0, .034, d2); S.fade = np.zeros(len(mh.BV)); np.maximum.at(S.fade, a, smooth(-(.007 + .027 * smooth(-.03, -.07, q[:, 2])), .012, d) * hd); p.clip(d2 + .002); p.edge = p.wet.copy(); q_ = p.pieces(p.pid); n_ = np.bincount(q_[p.f[:, 0]]); k_ = n_[q_[p.f[:, 0]]] > 60; e_ = p.edge; u_ = np.unique(p.f[k_]); p.take(k_); p.edge = e_[u_]; p.wet[:] = 0; P.append(p)
-    occl = [p for p in P if p.cls in (1, 2, 3)]; scene(np.concatenate([p.x[p.f] for p in occl])); n = sk.normals(); out = away(sk.x, n, -.006, .09); out2 = away(sk.x, n, -.016, .09); tr = cKDTree(np.concatenate([p.x[np.unique(p.f)] for p in occl])); cd = tr.query(sk.x)[0]; d = np.zeros(len(sk.x), bool); d[np.isin(a, list(dele))] = True; hid = (d & ((out < .089) | (cd < .035))) | (out < .030) | (out2 < .034); foot = sk.w[:, [ix[q + s] for q in ('foot_', 'ball_') for s in 'lr']].sum(1) > .5; hid |= foot & (sk.x[:, 1] < .075); hid[sk.w[:, ix['head']] > .5] = False
+        e = (S.eye[0] + S.eye[1]) / 2; hd = sk.w[:, ix['head']] > .9; ears = np.zeros(len(a), bool); q = sk.x - e; line = np.where(q[:, 2] > -.035, .062, np.where(q[:, 2] > -.075, .062 - (-.035 - q[:, 2]) * 1.0, .02 - .055 * smooth(-.085, -.16, q[:, 2]))); d = q[:, 1] - line; d[~hd] = -.1; keep = (d[F] > -.02).all(1); import copy; p = copy.deepcopy(sk); p.name = 'hair'; p.cls = 4; p.k = .30; p.spec = dict(h, paint='shell'); p.bud = h['bud']; d2 = d.copy(); p.take(keep); d2 = d2[np.unique(F[keep])]; n = p.normals(); d2 = np.minimum(d2, .05); p.x += n * (h['shell'] * smooth(.002, .040, d2) + .0006)[:, None]; p.d2 = d2; rounder(p); d2 = p.d2; p.edge = None; p.wet = smooth(.0, .034, d2); S.fade = np.zeros(len(mh.BV)); np.maximum.at(S.fade, a, smooth(-(.007 + .027 * smooth(-.03, -.07, q[:, 2])), .012, d) * hd); p.wet = smooth(.0, .034, d2); p.clip(d2 + .002); p.edge = p.wet.copy(); q_ = p.pieces(p.pid); n_ = np.bincount(q_[p.f[:, 0]]); k_ = n_[q_[p.f[:, 0]]] > 60; e_ = p.edge; u_ = np.unique(p.f[k_]); p.take(k_); p.edge = e_[u_]; p.wet[:] = 0; P.append(p)
+    occl = [p for p in P if p.cls in (1, 2, 3)]; scene(np.concatenate([p.x[p.f] for p in occl])); n = sk.normals(); out = away(sk.x, n, -.006, .09); out2 = away(sk.x, n, -.016, .09); tr = cKDTree(np.concatenate([p.x[np.unique(p.f)] for p in occl])); cd = tr.query(sk.x)[0]; d = np.zeros(len(sk.x), bool); d[np.isin(a, list(dele))] = True; hid = (d & ((out < .089) | (cd < .035))) | (out < .030) | (out2 < .034); foot = sk.w[:, [ix[q + s] for q in ('foot_', 'ball_') for s in 'lr']].sum(1) > .5; hid |= foot & (sk.x[:, 1] < .075); hid[sk.w[:, ix['head']] > .5] = False; ar_ = sk.w[:, [ix[q + s] for q in ('lowerarm_', 'forearm_', 'upperarm_') for s in 'lr']].sum(1) > .5; rm_ = [rimpoints(p) for p in P if p.cls == 1]; rd_ = cKDTree(np.concatenate(rm_)).query(sk.x)[0]; hid[ar_ & (rd_ < .042)] = False; in_ = one_pid(sk, (smooth(.004, .016, rd_) * .0065 + smooth(.007, .024, rd_) * np.where(sk.w[:, [ix['upperarm_l'], ix['upperarm_r']]].sum(1) > .5, .011, .002)) * ar_ * (out < .06)); sk.x = sk.x - sk.normals() * in_[:, None]   # a bent elbow draws the lower arm out of its sleeve: some more skin stays under the cuff, drawn in a little so that it does not come through the sleeve
     if (c['wear'][0].get('hang') or {}).get('collar') and not c['wear'][0]['hang'].get('tuck'):   # between the tails of a shirt one sees what is worn below it
         lo_ = np.percentile(P[0].x[np.unique(P[0].f)][:, 1], 1); wb = P[1].x[np.unique(P[1].f)]; wb = wb[(np.abs(wb[:, 0]) < .05) & (wb[:, 2] > J[ix['spine_01'], 2] + .02)][:, 1].max(); S.below = (wb - .006, lo_ + .19, c['wear'][0].get('below', c['wear'][0]['base'])); hid[(np.abs(sk.x[:, 0]) < .085) & (sk.x[:, 1] > S.below[0]) & (sk.x[:, 1] < S.below[1]) & (sk.x[:, 2] > J[ix['spine_01'], 2] + .02)] = False
     for w in c['wear']:   # under a skirt the legs begin a little above the hem
@@ -123,12 +160,12 @@ def build(c):
     S.deep = None; sk.deep = deep.astype(float)
     ear = hd * smooth(.058, .068, np.abs(q[:, 0])) * smooth(.045, .02, np.abs(q[:, 1] - e[1] + .02)) * smooth(.02, .05, e[2] - q[:, 2]); sk.imp += 2.5 * ear; tip = q[(hd > .9)][np.argmax(q[hd > .9][:, 2])]; nose = smooth(.030, .008, np.linalg.norm(q - tip, axis=1)); sk.imp += 15 * nose; sk.thick = np.clip(.10 + .85 * ear + .45 * nose + .35 * hands, 0, 1) * (1 - deep); S.tip, S.mouth, S.earmask = tip, mouth, ear; bare = sk.x[:, 1] < knee; sk.bud = (3700 + int(min(1500, len(sk.f) * .045)) - 100 * ('shell' in h), 860, 290); P.insert(0, sk); S.skin = sk
     if 'cap' in c: top_ = q[:, 1] > e[1] + .050 - .016 * np.clip((e[2] - q[:, 2]) / .16, 0, 1) ** 1.5; keep = ~(top_[sk.f].all(1) & (hd[sk.f] > .9).all(1)); u0 = np.unique(sk.f[keep]); [setattr(sk, z, getattr(sk, z)[u0]) for z in ('base', 'deep', 'imp0', 'lock')]; sk.take(keep)
-    for p in [z for z in P if z.cls == 4 and 'g' in c['hair']]:   # which way the strands run on the shape of the hair, and the smooth way out by which light falls on it and on its cards
+    for p in [z for z in P if z.cls == 4 and ('g' in c['hair'] or 'locks' in c['hair'])]:   # which way the strands run on the shape of the hair, and the smooth way out by which light falls on it and on its cards
         import locks as lk; X_, N_, D_, _, T_, _ = lk.surface(S, p); L_ = lk.even(S, X_, N_, T_, e); g_, j_ = T_.query(p.x, k=8); q_ = 1 / (g_ + .001); n_ = p.normals(); p.flow = unit_((D_[j_] * q_[:, :, None]).sum(1)); p.nfix = unit_(unit_((L_[j_] * q_[:, :, None]).sum(1)) * .75 + n_ * np.where((n_ * L_[j_[:, 0]]).sum(1) < 0, -.25, .25)[:, None]); S.flow = (X_, D_)
     if c.get('glasses'): P.append(glasses(S, cls=3, k=.02, spec=dict(paint='wire', base=c['glasses']), bud=(330, 90, 0), dir=None))
     if 'locks' in h:   # the cards; under all hair the scalp has the color of the hair, drawn along the way it runs; the shape itself lies a little deeper than its cards
-        base = [p for p in P if p.cls == 4][0]; P.append((lk.curls if h.get('afro') else lk.locks)(S, base, **h['locks'])); scene(base.x[base.f]); u_ = away(sk.x, sk.normals(), -.002, .045); eyes_ = np.minimum(*[np.linalg.norm(sk.x - z, axis=1) for z in S.eye]); k_ = smooth(.036, .018, u_) * (sk.w[:, ix['head']] > .5) * np.maximum(smooth(-.020, -.045, sk.x[:, 2] - e[2]), smooth(.050, .062, sk.x[:, 1] - e[1])) * (eyes_ > .028); ex_ = sk.x - e; er_ = smooth(.060, .067, np.abs(ex_[:, 0])) * smooth(.052, .034, np.abs(ex_[:, 1] + .02)) * smooth(-.074, -.082, ex_[:, 2]); k_ = np.maximum(k_, .72 * smooth(-.040, -.056, ex_[:, 2]) * smooth(-.034, -.014, ex_[:, 1]) * smooth(.046, .054, np.abs(ex_[:, 0])) * (1 - er_) * (ex_[:, 2] > -.105) * (sk.w[:, ix['head']] > .5)) if h['locks'].get('temple') else k_; g_, j_ = cKDTree(sk.x).query(sk.x, k=24);   # short hair in front of the ear is only painted
-        q_ = np.exp(-(g_ / .006) ** 2); S.scalp = np.clip((k_[j_] * q_).sum(1) / q_.sum(1) * 1.2, 0, 1) * (eyes_ > .024); g_, j_ = cKDTree(S.flow[0]).query(sk.x, k=6); S.scalpway = unit_(S.flow[1][j_].sum(1)); g_, j_ = cKDTree(sk.x).query(sk.x, k=90); q_ = np.exp(-(g_ / .010) ** 2); in_ = smooth(.80, .985, (k_[j_] * q_).sum(1) / q_.sum(1)); low_ = np.zeros(int(sk.pid.max()) + 1); np.maximum.at(low_, sk.pid, in_); sk.x = sk.x - sk.normals() * (.0055 * low_[sk.pid])[:, None]
+        base = [p for p in P if p.cls == 4][0]; P.append((lk.curls if h.get('afro') or 'shell' in h else lk.locks)(S, base, **h['locks'])); scene(base.x[base.f]); u_ = away(sk.x, sk.normals(), -.002, .045); eyes_ = np.minimum(*[np.linalg.norm(sk.x - z, axis=1) for z in S.eye]); k_ = smooth(.036, .018, u_) * (sk.w[:, ix['head']] > .5) * np.maximum(smooth(-.020, -.045, sk.x[:, 2] - e[2]), smooth(.050, .062, sk.x[:, 1] - e[1])) * (eyes_ > .028); ex_ = sk.x - e; er_ = smooth(.060, .067, np.abs(ex_[:, 0])) * smooth(.052, .034, np.abs(ex_[:, 1] + .02)) * smooth(-.074, -.082, ex_[:, 2]); k_ = np.maximum(k_, .96 * smooth(-.040, -.054, ex_[:, 2]) * smooth(-.034, -.014, ex_[:, 1]) * smooth(.046, .054, np.abs(ex_[:, 0])) * (1 - er_) * (ex_[:, 2] > -.105) * (sk.w[:, ix['head']] > .5)) if h['locks'].get('temple') else k_; g_, j_ = cKDTree(sk.x).query(sk.x, k=24);   # short hair in front of the ear is only painted
+        q_ = np.exp(-(g_ / .006) ** 2); S.scalp = np.clip((k_[j_] * q_).sum(1) / q_.sum(1) * 1.2, 0, 1) * (eyes_ > .024); on_ = (k_[j_] * q_).sum(1) / q_.sum(1) > .5; hd_ = sk.w[:, ix['head']] > .5; S.hairedge = np.where(on_, cKDTree(sk.x[~on_ & hd_]).query(sk.x)[0], -cKDTree(sk.x[on_]).query(sk.x)[0]) - .003; g_, j_ = cKDTree(S.flow[0]).query(sk.x, k=6); S.scalpway = unit_(S.flow[1][j_].sum(1)); g_, j_ = cKDTree(sk.x).query(sk.x, k=90); q_ = np.exp(-(g_ / .010) ** 2); in_ = smooth(.80, .985, (k_[j_] * q_).sum(1) / q_.sum(1)); low_ = np.zeros(int(sk.pid.max()) + 1); np.maximum.at(low_, sk.pid, in_); sk.x = sk.x - sk.normals() * (.0055 * low_[sk.pid])[:, None]
         bn = base.normals(); bn *= np.where(((base.x - [0, S.eye[0][1] + .02, S.eye[0][2] - .085]) * bn).sum(1) < 0, -1., 1.)[:, None]; bd = cKDTree(sk.x).query(base.x)[0]; base.x = base.x - bn * (np.minimum(h.get('sink', .0018), np.maximum(bd - .0025, 0)))[:, None]
     if hasattr(S, 'fade'): S.scalp = S.fade[sk.base] * (np.minimum(*[np.linalg.norm(sk.x - z, axis=1) for z in S.eye]) > .028)
     # what swings: long hair and wide skirts lag behind the body
@@ -144,13 +181,15 @@ def build(c):
     f0_ = sk.f[(sk.w[sk.f][:, :, ix['head']] > .5).all(1) & (np.minimum(*[np.linalg.norm(sk.x[sk.f].mean(1) - z, axis=1) for z in S.eye]) < .03)]; scene(sk.x[f0_]); S.lids = []
     for E in S.eye:
         gx, gy = np.meshgrid(np.linspace(-.95, .95, 77), np.linspace(-.9, .9, 145)); zz = np.sqrt(np.maximum(1 - gx ** 2 - gy ** 2, 0)); ok_ = zz > .15; P_ = E + S.eyeR * 1.012 * np.stack([gx, gy, zz], 2)[ok_]; op = np.zeros(gx.shape, bool); op[ok_] = away(P_, np.tile([0, 0, 1.], (len(P_), 1)), .0002, .02) > .0199; import cv2; n_, lab = cv2.connectedComponents(op.astype(np.uint8), connectivity=4); mid_ = np.where(op, np.hypot(gx, gy + .15), 9.); op = lab == lab.ravel()[np.argmin(mid_)]; col = [(gx[0, i], gy[op[:, i], 0]) for i in range(77) if op[:, i].sum() > 2]; X_ = np.array([q[0] for q in col]); wt = np.array([np.ptp(q[1]) for q in col]); S.lids += [np.polyfit(X_, [q[1].max() for q in col], 2, w=wt).tolist(), np.polyfit(X_, [q[1].min() for q in col], 2, w=wt).tolist()]
+    if c.get('prop'): import poses; P.append(poses.thing(S, c['prop']))
     # occlusion for every point
     for p in P: p.n = p.normals() if not hasattr(p, 'nfix') else p.nfix
-    solid = [p for p in P if p.cls not in (4, 5, 6)]; hairp = [p for p in P if p.cls == 4 and p.name != 'locks']; scene(np.concatenate([p.x[p.f] for p in solid])); at_ = lambda p: p.free if p.name == 'locks' else p.x; bareao = [occ(at_(p), p.n) for p in P]; scene(np.concatenate([p.x[p.f] for p in solid + hairp])); full = [occ(at_(p), p.n) for p in P]
+    solid = [p for p in P if p.cls not in (4, 5, 6) and p.name != 'prop']; hairp = [p for p in P if p.cls == 4 and p.name != 'locks']; scene(np.concatenate([p.x[p.f] for p in solid])); at_ = lambda p: p.free if p.name == 'locks' else p.x; bareao = [occ(at_(p), p.n) for p in P]; scene(np.concatenate([p.x[p.f] for p in solid + hairp])); full = [occ(at_(p), p.n) for p in P]
     for p, a, b in zip(P, bareao, full): p.ao = .55 * a + .45 * b if p.cls != 4 else .25 + .75 * (.4 * a + .6 * b)
     for p in P:
         if p.name == 'skin': p.ao = np.maximum(p.ao, .70 * smooth(.0008, .0035, np.linalg.norm(p.blink, axis=1)))   # a lid is folded away while the eye is open: shut, it lies in the light
         if p.name == 'teeth': p.ao[:] = np.maximum(p.ao, .42)
+        if p.name == 'prop': p.ao[:] = 1.; p.lod = [p.f, fewer(p, [min(len(p.f), 44)])[0], p.f[:0]]; continue
         if p.name == 'locks': p.wet = np.clip(p.wet * (.88 + .12 * smooth(0, .35, p.tip)), 0, 1); p.ao = np.maximum(p.ao, .52); p.lod = [p.f, p.f[p.first % 6 == 0], p.f[:0]]; continue   # how light each lock is: its own tone, how deep it lies, darker at the root
         p.lod = fewer(p, [min(b, len(p.f)) for b in p.bud], p.name == 'skin')
         if p.name == 'skin':   # near by half of the skin's triangles belong to the head: a mouth and a nose need them, a shin does not
@@ -173,7 +212,7 @@ def build(c):
             if i == 1 and p.name == 'locks' and n() > 0: r_ = p.first[p.first % 6 == 0]; u_, c_ = np.unique(r_, return_counts=True); drop = u_[np.cumsum(c_) - c_ < n()]; p.lod[1] = p.f[(p.first % 6 == 0) & ~np.isin(p.first, drop)]
         for _ in range(3):
             if n() > 0: P[0].lod[i] = coarse(P[0], len(P[0].lod[i]) - n() - 1, i)
-    S.P = P; return S
+    hem(P); far(P); S.P = P; return S
 def get(c, force=False):
     src = b''.join((pathlib.Path(__file__).parent / f).read_bytes() for f in ('mh.py', 'parts.py', 'assemble.py', 'locks.py', 'drape.py', 'tools.c')) + repr({k: v for k, v in c.items()}).encode(); f = pathlib.Path(os.environ.get('PEOPLE_CACHE', '/tmp/people/cache')) / f"{c['name']}-{hashlib.md5(src).hexdigest()[:10]}.pkl"; f.parent.mkdir(parents=True, exist_ok=True)
     if f.exists() and not force: return pickle.load(open(f, 'rb'))

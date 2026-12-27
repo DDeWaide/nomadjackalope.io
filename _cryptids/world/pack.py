@@ -7,7 +7,7 @@ The packing itself is Arm's astcenc (Apache 2.0). It lives outside this reposito
 What a file holds: the levels one after the other, THE SMALLEST FIRST, so that a Quest 2 reads the front of the file and leaves the biggest level where it is. A level of an array holds its layers one after the other. Every level is squeezed for itself (deflate) if that makes it smaller."""
 import ctypes, fcntl, gzip, hashlib, json, os, pathlib, subprocess, sys, time, zlib
 import cv2, numpy as np
-HERE = pathlib.Path(__file__).resolve().parent; OUT = HERE.parents[1] / 'cryptids' / 'world'; ASTC = pathlib.Path(os.environ.get('ASTC', '/home/claude/work/astc')); TMP = pathlib.Path('/tmp/pack'); WAY = 3; CRISP = .15   # WAY: count up when the code below changes what comes out
+HERE = pathlib.Path(__file__).resolve().parent; OUT = HERE.parents[1] / 'cryptids' / 'world'; ASTC = pathlib.Path(os.environ.get('ASTC', '/home/claude/work/astc')); TMP = pathlib.Path('/tmp/pack'); WAY = 3; CRISP = .28   # WAY: count up when the code below changes what comes out
 
 # ---------- light and numbers ----------
 LUT = np.array([v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in np.arange(256) / 255.], np.float32)
@@ -106,8 +106,8 @@ JOBS = {
     'leafc': job(['leafc.jpg', 'leafa.png'], leaf, 4, light=1, squeeze=20, alpha=2, place='cells'),
     'leafmc': job(['leafmc.jpg', 'leafma.png'], leafm, 4, light=1, squeeze=20, alpha=2, place='cells', low=0),
     'leafn': job(['leafn.jpg', 'leafa.png'], leafn, 5, weight=(1, 1, 0, 1), see='xy'),
-    'plantfarc': job(['plantfarc.jpg', 'plantfara.png'], far, 5, light=1, squeeze=10, place='sheet'),
-    'plantfart': job(['plantfart.jpg', 'plantfard.jpg'], thick, 5, low=0),
+    'plantfarc': job(['plantfarc.jpg', 'plantfara.png'], far, 6, light=1, squeeze=10, place='sheet'),
+    'plantfart': job(['plantfart.jpg', 'plantfard.jpg'], thick, 6, low=1),
     'plantbark': job(['plantbark.jpg'], lambda: (color(c) for c in cells(pic('plantbark.jpg'), 4, 1)), 6, light=1, layers=4, see='rgb', squeeze=10),
     'plantbarkn': job(['plantbarkn.jpg'], lambda: (bumps(c) for c in cells(pic('plantbarkn.jpg'), 4, 1)), 5, layers=4, weight=(1, 1, 0, 1), see='xy'),
     'people_c': job(['people_c.webp', 'people.bin'], person, 6, light=1, squeeze=10),

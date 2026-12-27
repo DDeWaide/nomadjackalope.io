@@ -1,9 +1,10 @@
 """The file that ships. Packed with gzip; inside: 'PPL1', length of a JSON text, the text, then blocks of numbers, each starting at a multiple of 4.
 A person: one set of points for all three levels of detail (the points of level 2 come first, then those only level 1 needs, then the rest) and three lists of triangles."""
-import numpy as np, json, struct, gzip, pathlib
+import numpy as np, json, struct, gzip, pathlib, poses
 from parts import *
 GROUP = [('head', ['head', 'neck_01', 'eye_l', 'eye_r']), ('chest', ['spine_02', 'spine_03', 'clavicle_l', 'clavicle_r']), ('belly', ['pelvis', 'spine_01'])]
 for s in 'lr': GROUP += [('upperarm_' + s, ['upperarm_' + s, 'shoulder_' + s]), ('lowerarm_' + s, ['lowerarm_' + s, 'forearm_' + s]), ('hand_' + s, ['hand_' + s] + [f'{f}_0{i}_{s}' for f in ('index', 'middle', 'ring', 'pinky', 'thumb') for i in (1, 2, 3)]), ('thigh_' + s, ['thigh_' + s]), ('shin_' + s, ['calf_' + s]), ('foot_' + s, ['foot_' + s, 'ball_' + s])]
+GROUP += [('prop', [])]   # what the hand holds
 BOX = 1.28   # places are stored as -1..1 of this many meters around (0, 1.05, 0)
 def cachewise(F, n, size=20):
     """triangles in an order that lets the graphics chip use each point again (Tipsify)"""
@@ -69,7 +70,7 @@ def pack(SS, pics, SIDE=4096):
             k = np.nonzero(use < 3)[0]; at = np.full(len(p.x), -1); at[k] = np.arange(len(k)) + o; o += len(k)
             for i in (0, 1, 2): L[i].append(at[p.lod[i]])
             w = p.w[k]; j = np.argsort(-w, 1)[:, :4]; v = np.take_along_axis(w, j, 1); v /= v.sum(1, keepdims=True); q = np.floor(v * 255).astype(int); q[:, 0] += 255 - q.sum(1); gw = np.zeros((len(k), len(GROUP))); [np.add.at(gw, (np.arange(len(k)), gid[j[:, a]]), v[:, a]) for a in range(4)]
-            X['p'].append((p.x[k] - J['mid']) / BOX); X['n'].append(p.n[k]); X['t'].append(np.c_[p.tan[k], p.tw[k]]); X['u'].append(p.at[k] / SIDE); X['j'].append(j); X['w'].append(q); X['m'].append(np.c_[np.full(len(k), p.cls), gw.argmax(1), np.clip(p.wet[k] * 255, 0, 255), np.clip(p.thick[k] * 255, 0, 255)]); X['f'].append(p.fear[k]); X['b'].append(p.blink[k]); X['s'].append(p.smile[k]); lev.append(use[k])
+            X['p'].append((p.x[k] - J['mid']) / BOX); X['n'].append(p.n[k]); X['t'].append(np.c_[p.tan[k], p.tw[k]]); X['u'].append(p.at[k] / SIDE); X['j'].append(j); X['w'].append(q); X['m'].append(np.c_[np.full(len(k), p.cls), np.full(len(k), len(GROUP) - 1) if p.name == 'prop' else gw.argmax(1), np.clip(p.wet[k] * 255, 0, 255), np.clip(p.thick[k] * 255, 0, 255)]); X['f'].append(p.fear[k]); X['b'].append(p.blink[k]); X['s'].append(p.smile[k]); lev.append(use[k])
         X = {k: np.concatenate(v) for k, v in X.items()}; lev = np.concatenate(lev); F = [np.concatenate(l) for l in L]; ordr = np.argsort(-lev, kind='stable'); inv = np.empty(len(ordr), int); inv[ordr] = np.arange(len(ordr)); # what has holes (hair, lashes) comes last, so that near by it can be drawn on its own
         F = [inv[f] for f in F]; cl = X['m'][ordr][:, 0]; hole = [np.isin(cl[f[:, 0]], (4, 6)) for f in F]; F = [np.concatenate([cachewise(f[~h], len(ordr)), cachewise(f[h], len(ordr)) if h.any() else f[:0]]) for f, h in zip(F, hole)]
         # points in the order in which the triangles ask for them, inside their level
@@ -80,13 +81,13 @@ def pack(SS, pics, SIDE=4096):
         F = [seen[f] for f in F]; o2 = np.empty(len(ordr), int); o2[seen] = ordr; X = {k: v[o2] for k, v in X.items()}; n = len(o2); assert n < 65536; s8 = lambda a: np.clip(np.round(a * 127), -127, 127); mo = .03
         rec = dict(name=S.c['name'], sex=S.c['body']['sex'], years=S.c['body']['years'], n=n, height=round(float(S.height), 3), eye=round(float((S.eye[0][1] + S.eye[1][1]) / 2), 3), joints=[[round(float(v), 4) for v in q] for q in S.J], tails=[[round(float(v), 4) for v in q] for q in S.T], tris=[len(f) for f in F])
         rec['p'] = put(np.round(X['p'] * 32767), np.int16); sm = s8(X['s'] / .012); rec['n_'] = put(np.c_[s8(X['n']), sm[:, 0]], np.int8)   # the smile lies in the three fourth numbers that were empty: normal x, fright y, lids z
-        rec['t'] = put(s8(X['t']), np.int8); rec['u'] = put(np.clip(np.round(X['u'] * 65535), 0, 65535), np.uint16); rec['j'] = put(X['j'], np.uint8); rec['w'] = put(X['w'], np.uint8); rec['m'] = put(X['m'], np.uint8); rec['f'] = put(np.c_[s8(X['f'] / mo), sm[:, 1]], np.int8); rec['b'] = put(np.c_[s8(X['b'] / mo), sm[:, 2]], np.int8); rec['i'] = [put(f, np.uint16) for f in F]; rec['lids'] = S.c.get('lids', 1); rec['lid'] = [[round(float(v), 4) for v in q] for q in S.lids]; rec.update({k: S.c[k] for k in ('rest', 'look', 'warm') if k in S.c}); ey = [p for p in S.P if p.cls == 5][0]; rec['ball'] = round(float(np.minimum(*[np.linalg.norm(ey.x - z, axis=1) for z in S.eye]).max()), 5); rec['cut'] = int(3 * (~hole[0]).sum())
+        rec['t'] = put(s8(X['t']), np.int8); rec['u'] = put(np.clip(np.round(X['u'] * 65535), 0, 65535), np.uint16); rec['j'] = put(X['j'], np.uint8); rec['w'] = put(X['w'], np.uint8); rec['m'] = put(X['m'], np.uint8); rec['f'] = put(np.c_[s8(X['f'] / mo), sm[:, 1]], np.int8); rec['b'] = put(np.c_[s8(X['b'] / mo), sm[:, 2]], np.int8); rec['i'] = [put(f, np.uint16) for f in F]; rec['arm'] = poses.arms(S); rec.update({k: S.c[k] for k in ('idle', 'withit', 'prop', 'keeps') if k in S.c}); rec['lids'] = S.c.get('lids', 1); rec['lid'] = [[round(float(v), 4) for v in q] for q in S.lids]; rec.update({k: S.c[k] for k in ('rest', 'look', 'warm') if k in S.c}); ey = [p for p in S.P if p.cls == 5][0]; rec['ball'] = round(float(np.minimum(*[np.linalg.norm(ey.x - z, axis=1) for z in S.eye]).max()), 5); rec['cut'] = int(3 * (~hole[0]).sum())
         mv = [np.abs(np.linalg.norm(X['p'][f[:, [0, 1, 2]]] - X['p'][f[:, [1, 2, 0]]], axis=2)).max() * BOX for f in F]; rec['r'] = body_radii(S); rec['out'] = wide(S); J['people'].append(rec)
     m = pathlib.Path('/tmp/people/moves.pkl')
     if m.exists():
         import pickle; M = pickle.load(open(m, 'rb')); J['moves'] = {}
         for k, v in M['moves'].items(): q = dict(v); q['q'] = put(v['q'], np.int16); q['p'] = put(v['p'], np.int16); q['n'] = len(v['p']); J['moves'][k] = q
-        J.update(M['head']); from cast import CAST; at = {c['name']: a for c, a in zip(CAST, M['people'])}; [r.update(at[r['name']]) for r in J['people']]
+        J.update(M['head']); J['armref'] = poses.refs(); from cast import CAST; at = {c['name']: a for c, a in zip(CAST, M['people'])}; [r.update(at[r['name']]) for r in J['people']]
     h = json.dumps(J, separators=(',', ':')).encode(); h += b' ' * (-(len(h) + 8) % 4); return gzip.compress(b'PPL1' + struct.pack('<I', len(h)) + h + bytes(blob), 9, mtime=0)
 def wide(S):
     """by what angle the arms must hang farther out than on a slim body, so that they do not go through the belly"""

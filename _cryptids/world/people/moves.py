@@ -1,4 +1,4 @@
-"""Moves for the ten people. The motion comes from recordings of real people (CMU, read by record.py) and is turned here into moves for our bones: loops are closed, walks are turned along +z and their way taken out, fright and looking around are bent on top in code.
+"""Moves for the ten people. The motion comes from recordings of real people (CMU, read by record.py) and is turned here into moves for our bones: loops are closed, walks are turned along +z and their way taken out, fright and looking around are bent on top in code. Who stands, stands as upright() says: of the recording only the small living movements stay (the people in the recordings stand with bent knees and hold their arms away).
 Every bone keeps one turn a frame, as seen from its parent, for a body whose bones all lie as in a T-pose (rest-pose.glb of Mesh2Motion, CC0). What each person's own bones need to get there is worked out per person (the 'fit').
 python3 moves.py writes /tmp/people/moves.pkl; write.py puts it into people.bin."""
 import sys, pathlib, json, struct, pickle
@@ -184,6 +184,40 @@ def soles(W, P, J):
         for i, v in ((a, [0, -J[a, 1], -.050]), (a, [J[b, 0] - J[a, 0], -J[a, 1], J[b, 2] - J[a, 2]]), (b, [0, -J[b, 1], .075])): o.append(P[:, i] + rot(W[:, i], np.broadcast_to(np.array(v, float), P[:, i].shape)))
     return np.stack(o, 1)
 
+def mean(Q):
+    """the turn in the middle of many (frames x 4)"""
+    return nrm((Q * np.sign((Q * Q[:1]).sum(-1, keepdims=True) + 1e-12)).sum(0))
+def deg(*a):
+    """forward, to the left side, around: degrees"""
+    X, Y, Z = np.eye(3); return mul(axis(Y, np.radians(a[2])), mul(axis(X, np.radians(a[0])), axis(Z, -np.radians(a[1]))))
+def legs(D, root, feet, knee=.9985):
+    """both legs from the hips to the places where the feet stand. feet: for l and r the ankle (x, z) and by how many degrees the foot is turned out"""
+    P = srcjoints(D, root)
+    for s, (x, z, out) in zip('lr', feet):
+        a = np.radians(out) * (1 if s == 'l' else -1); H = P[:, ix['thigh_' + s]]; A = np.array([x, RP['foot_' + s][1], z]); l1, l2 = np.linalg.norm(RP['calf_' + s] - RP['thigh_' + s]), np.linalg.norm(RP['foot_' + s] - RP['calf_' + s]); d = A - H; r = np.linalg.norm(d, axis=1, keepdims=True); d = d / r; r = np.minimum(r, (l1 + l2) * .9995); k = np.array([np.sin(a * .8), 0, np.cos(a * .8)]); k = nrm(k - (d @ k)[:, None] * d); q = (l1 ** 2 - l2 ** 2 + r ** 2) / (2 * r); h = np.sqrt(np.maximum(l1 ** 2 - q ** 2, 0)); u = nrm(d * q + k * h); l = nrm(d * r - u * l1); n = np.cross(k, d)
+        for b, v in (('thigh_', u), ('calf_', l)): D[:, ix[b + s]] = np.array([mul(frm(v[f], n[f]), inv(frm(DS[b + s], np.array([1., 0, 0])))) for f in range(len(D))])
+        D[:, ix['foot_' + s]] = D[:, ix['ball_' + s]] = axis([0, 1, 0], a)
+    return D
+def upright(D, root, feet, live=.6, trunk=(1.5, -2.5, -2., .5, 1.5, 0.), roll=0., sway=(.007, .006), seed=1, knee=.9992):
+    """somebody who stands at ease: the trunk over the feet, the knees all but straight, the feet a little turned out, the arms hanging. Of the recording only the small movements stay (live: the share)"""
+    n = len(D); D = D.copy(); t = np.arange(n) / (n - 1) * 2 * np.pi; R = np.random.default_rng(seed); w = lambda a: sum(a / (k + 1) * np.sin(t * (k + 1) + R.random() * 6.28) for k in range(4)); arm = [ix[b + s] for s in 'lr' for b in ('clavicle_', 'shoulder_', 'upperarm_', 'lowerarm_', 'forearm_', 'hand_')]; c0 = D[:, ix['spine_03']].copy()
+    for b, f in zip(('pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head'), trunk):
+        q = D[:, ix[b]]; m = mean(q); one = np.array([0, 0, 0, 1.]); v = mul(q, inv(m)); v = v * np.sign(v[:, 3:] + 1e-12); D[:, ix[b]] = mul(slerp(np.broadcast_to(one, v.shape), v, live), deg(f, roll * (b == 'pelvis'), 0))
+    D[:, ix['eye_l']] = D[:, ix['eye_r']] = D[:, ix['head']]; root = np.stack([w(sway[0]), np.zeros(n), w(sway[1])], 1); fx = np.mean([f[0] for f in feet]); fz = np.mean([f[1] for f in feet]) - RP['foot_l'][2]; root = root + [fx, 0, fz]; P = srcjoints(D, root); low = 9
+    for s, (x, z, o) in zip('lr', feet): L = np.linalg.norm(RP['calf_' + s] - RP['thigh_' + s]) + np.linalg.norm(RP['foot_' + s] - RP['calf_' + s]); H = P[:, ix['thigh_' + s]]; low = np.minimum(low, RP['foot_' + s][1] + np.sqrt((L * knee) ** 2 - (H[:, 0] - x) ** 2 - (H[:, 2] - z) ** 2) - H[:, 1])
+    root[:, 1] += np.convolve(np.r_[low[-9:], low, low[:9]], np.ones(9) / 9, 'same')[9:-9]; legs(D, root, feet)
+    c = D[:, ix['spine_03']]   # the arms: hanging, elbows a little bent, the hands turned in; what each person really does with them is worked out in the page
+    for s, g in (('l', 1), ('r', -1)):
+        for b in ('clavicle_',): D[:, ix[b + s]] = mul(c, deg(0, g * -2., 0))
+        u, l = nrm(np.array([g * .15, -1., -.03])), nrm(np.array([g * .04, -1., .26])); q = mul(axis([0, 1, 0], 0), np.array([0, 0, 0, 1.])); ny = nrm(np.cross(u, l))
+        for b, v in (('upperarm_', u), ('lowerarm_', l)): D[:, ix[b + s]] = mul(frm(v, ny), inv(frm(DS[b + s], np.cross(DS['upperarm_' + s], [0, 0, 1.]))))
+        hold(D, s, nrm(np.array([g * -.02, -1., .20])), nrm(np.array([g * -.35, .15, .9])))
+        for i in under('hand_' + s)[1:]: D[:, i] = D[:, ix['hand_' + s]]
+        curl(D, s, 20); twist(D, s)
+    return D, root
+# where the feet stand: (sideways, ahead, turned out) for the left and the right one
+STEP = dict(a=((.092, -.052, 9), (-.112, -.002, 25)), b=((.112, -.002, 25), (-.092, -.052, 9)), c=((.140, -.050, 14), (-.140, -.044, 15)), d=((.100, -.075, 12), (-.125, .020, 21)), e=((.120, -.012, 20), (-.096, -.050, 10)))
+
 # ---------------------------------------------------------------- the moves
 M = {}
 def add(name, D, root, end, kind, ground='feet', **k): M[name] = dict(D=D, root=root, end=float(end), kind=kind, ground=ground, **k)
@@ -204,24 +238,13 @@ def make():
         """the head keeps only a share of what it does against the chest, and looks ahead on the whole"""
         c = D[:, ix['spine_03']].copy(); one = np.array([0, 0, 0, 1.]); n0, h0 = mul(inv(c), D[:, ix['neck_01']]), mul(inv(c), D[:, ix['head']]); n1 = slerp(np.broadcast_to(one, n0.shape), n0 * np.sign(n0[:, 3:] + 1e-9), k); h1 = slerp(np.broadcast_to(one, h0.shape), h0 * np.sign(h0[:, 3:] + 1e-9), k); D[:, ix['neck_01']] = mul(c, n1); D[:, ix['head']] = mul(c, h1); f = rot(D[:, ix['head']], Z).mean(0); y = np.degrees(np.arctan2(f[0], f[2])); bend(D, 'neck_01', Y, -y * .4); bend(D, 'head', Y, -y * .6); D[:, ix['eye_l']] = D[:, ix['eye_r']] = D[:, ix['head']]; return level(D, -2)
     for g in ('walk', 'walk2', 'walk3', 'walk4', 'jog', 'jog2', 'run'): level(M[g]['D'], -4)
-    D, r, e = still('113_21', .5, 11.3, 7, 10.5); add('stand', calm(D, .22), r, e, 'loop')
-    D3, r3 = mirror(M['stand']['D'], M['stand']['root']); add('stand3', np.concatenate([D3[90:], D3[1:91]]), np.concatenate([r3[90:], r3[1:91]]), M['stand']['end'], 'loop')
-    D, r, e = still('111_28', 2.55, 8.4, 4.7, 5.4, blend=8); calm(D, .5); S0 = M['stand']['D'][:1]
-    for s in 'lr':   # the one in the recording holds the hands at the hips; on another body they would float there, so the arms hang
-        for b in ('clavicle_', 'shoulder_', 'upperarm_', 'lowerarm_', 'forearm_', 'hand_'): u = ix['spine_03']; a, z = mul(inv(D[:, u]), D[:, ix[b + s]]), mul(inv(S0[:, u]), S0[:, ix[b + s]]); a = a * np.sign((a * z).sum(1, keepdims=True)); D[:, ix[b + s]] = mul(D[:, u], slerp(np.broadcast_to(z, a.shape), a, .10))
-        for i in under('hand_' + s)[1:]: D[:, i] = D[:, ix['hand_' + s]]
-        curl(D, s, 20); twist(D, s)
-    add('stand2', D, r, e, 'loop')
-    D, r, e = still('113_21', .5, 11.3, 7, 10.5); calm(D, .15); n = len(D); t = np.arange(n) / (n - 1); K = [0, .05, .20, .27, .33, .47, .55, .63, .78, .88, 1]; yw = np.interp(t, K, [0, 40, 46, 16, -34, -58, -52, -8, 14, 0, 0]); ease = lambda y: np.convolve(np.r_[np.repeat(y[:1], 9), y, np.repeat(y[-1:], 9)], np.hanning(21)[1:-1] / np.hanning(21).sum(), 'valid'); yw = ease(yw); up = ease(np.interp(t, K, [0, -3, 5, -6, 1, -9, 4, -3, -10, 0, 0]))
+    D, r, e = still('113_21', .5, 11.3, 7, 10.5); calm(D, .22); D3, r3 = mirror(D, r); D3 = np.concatenate([D3[90:], D3[1:91]]); add('stand', *upright(D, r, STEP['a']), e, 'loop'); add('stand3', *upright(D3, r3, STEP['b'], seed=2), e, 'loop')
+    D, r, e = still('111_28', 2.55, 8.4, 4.7, 5.4, blend=8); add('stand2', *upright(calm(D, .4), r, STEP['c'], live=.5, seed=3), e, 'loop')
+    D, r, e = still('113_21', .5, 11.3, 7, 10.5); D, r = upright(calm(D, .15), r, STEP['d'], seed=4); n = len(D); t = np.arange(n) / (n - 1); K = [0, .05, .20, .27, .33, .47, .55, .63, .78, .88, 1]; yw = np.interp(t, K, [0, 40, 46, 16, -34, -58, -52, -8, 14, 0, 0]); ease = lambda y: np.convolve(np.r_[np.repeat(y[:1], 9), y, np.repeat(y[-1:], 9)], np.hanning(21)[1:-1] / np.hanning(21).sum(), 'valid'); yw = ease(yw); up = ease(np.interp(t, K, [0, -3, 5, -6, 1, -9, 4, -3, -10, 0, 0]))
     for b, k in (('spine_02', .12), ('spine_03', .14), ('neck_01', .30), ('head', .44)): bend(D, b, Y, yw * k)
     bend(D, 'head', X, up); add('look', D, r, e, 'loop')
-    D, r, e = still('19_08', 1.5, 16.5, 9, 14); calm(D, .6); S0 = M['stand']['D'][:1]
-    for s in 'lr':   # the man in the recording waves his arms wide; most people do less
-        for b in ('clavicle_', 'shoulder_', 'upperarm_', 'lowerarm_', 'forearm_', 'hand_'): u = ix['spine_03']; a, z = mul(inv(D[:, u]), D[:, ix[b + s]]), mul(inv(S0[:, u]), S0[:, ix[b + s]]); a = a * np.sign((a * z).sum(1, keepdims=True)); D[:, ix[b + s] ] = mul(D[:, u], slerp(np.broadcast_to(z, a.shape), a, .29 if b != 'hand_' else .26))
-        for i in under('hand_' + s)[1:]: D[:, i] = D[:, ix['hand_' + s]]
-        curl(D, s, 20); twist(D, s)
-    add('talk', D, r, e, 'loop')
-    D, r, e = still('18_08', .5, 10., 6, 9); add('listen', calm(D, .7), r, e, 'loop')
+    D, r, e = still('19_08', 1.5, 16.5, 9, 14); add('talk', *upright(calm(D, .6), r, STEP['e'], live=.7, seed=5), e, 'loop')
+    D, r, e = still('18_08', .5, 10., 6, 9); add('listen', *upright(calm(D, .5), r, STEP['c'], live=.6, seed=6), e, 'loop')
     # fright: hands come up to the chest (recorded), the face goes up to the sky and the body leans away
     D, r, e = rc.turns('79_73', 1.2, 5.6, FPS); D, r = D[::1], r[::1]; n = len(D); t = np.arange(n) / FPS * 2.1; keep = t < 1.9; idx = np.minimum((np.arange(n)[keep]), n - 1); g = np.arange(0, 1.75, 1 / FPS) * 2.0 * FPS; g = np.concatenate([g, g[-1] + np.arange(1, 50) * .55]); g = g[g < n - 1]; a = np.floor(g).astype(int); D = slerp(D[a], D[a + 1], (g - a)[:, None, None]); r = r[a]; n = len(D); fw = rot(D[:4, ix['spine_02']], Z).mean(0); q = axis(Y, -np.arctan2(fw[0], fw[2])); D = mul(q, D); r = rot(q, r); r = r - [r[0, 0], 0, r[0, 2]]; calm(D, .25); t = np.arange(n) / FPS; on = np.clip(t / .42, 0, 1); on = on * on * (3 - 2 * on); tr = np.sin(t * 41) * .5 + np.sin(t * 57 + 1) * .5
     bend(D, 'spine_01', X, -4 * on); bend(D, 'spine_02', X, -6 * on); bend(D, 'spine_03', X, -7 * on + tr * .4 * on); bend(D, 'neck_01', X, -13 * on); bend(D, 'head', X, -17 * on + tr * .5 * on); bend(D, 'head', Y, np.sin(t * 1.25) * 6 * on); add('fright', D, r, (n - 1) / FPS, 'hold', fear=1., back=(int(n * .55), n))

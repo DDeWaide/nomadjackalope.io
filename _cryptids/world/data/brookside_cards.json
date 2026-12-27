@@ -1317,7 +1317,6 @@
    "front": 91.4,
    "stories": 1,
    "wall": "lap",
-   "wall2": null,
    "paint": "#BFAD91",
    "trim": "#453A36",
    "roof": "#6B5D52",
@@ -1328,7 +1327,30 @@
     "wall": "front",
     "note": "guess"
    },
-   "windows": [],
+   "windows": [
+    {
+     "wall": "front",
+     "at": 0.665,
+     "sill": 1.45,
+     "w": 1.7,
+     "h": 1.15,
+     "kind": "slider",
+     "note": "guess: no photo shows this wall, the long one north of the garage, a plain window",
+     "grid": false,
+     "shutters": null
+    },
+    {
+     "wall": "front",
+     "at": 0.865,
+     "sill": 1.5,
+     "w": 1.1,
+     "h": 1.1,
+     "kind": "double-hung",
+     "note": "guess, as the one beside it",
+     "grid": false,
+     "shutters": null
+    }
+   ],
    "garage": {
     "doors": 1,
     "w": 4.88,
@@ -1339,8 +1361,6 @@
     "windows": false,
     "note": "a red-brown surface 3.8 m wide or more stands at the end of the concrete drive, from north -48.3 to -44.5: most likely the garage door, perhaps brick"
    },
-   "porch": null,
-   "chimney": null,
    "steps": 0,
    "extras": [
     "dark brown barge boards and corner boards",
@@ -2836,13 +2856,13 @@
   },
   {
    "kind": "sign",
-   "east": -32.6,
-   "north": -149.6,
+   "east": -32.91,
+   "north": -151.49,
    "sure": 0.9,
    "faces": 340,
    "shape": "stop",
    "note": "stop sign at Janesville Road, alone on its post, on the grass between curb and ramp",
-   "with": "tall gray"
+   "with": "big slim gray leans"
   },
   {
    "kind": "sign",
@@ -2937,8 +2957,8 @@
   },
   {
    "kind": "mailbox",
-   "east": -51.3,
-   "north": -44.4,
+   "east": -51.06,
+   "north": -43.12,
    "sure": 0.9,
    "note": "gray, wooden post, green newspaper tube below"
   },
@@ -3189,58 +3209,67 @@
   {
    "kind": "weeds",
    "east": -52.6,
-   "north": -42.35,
+   "north": -42.75,
    "to": [
-    -54.4,
-    -42.2
+    -54.6,
+    -42.8
    ],
-   "n": 4,
-   "h": 0.36,
+   "n": 2,
+   "h": 0.32,
    "sure": 0.75,
-   "note": "bed of low plants along the north edge of the drive"
+   "note": "thin tall grass where the long bed at the drive begins"
   },
   {
    "kind": "weeds",
-   "east": -54.8,
-   "north": -41.9,
+   "east": -58.6,
+   "north": -41.35,
    "to": [
-    -60.5,
+    -61.6,
     -41.2
    ],
-   "n": 9,
-   "h": 0.6,
+   "n": 5,
+   "h": 0.78,
    "sure": 0.75,
-   "note": "bed of low plants along the north edge of the drive"
+   "note": "grass with pale tips that grows out of the long bed at the north edge of the drive",
+   "r": 0.5
   },
   {
    "kind": "shrub",
-   "east": -55.8,
-   "north": -41.5,
-   "h": 0.59,
-   "r": 0.6,
-   "tone": 0.6,
+   "east": -55.6,
+   "north": -42.65,
+   "tone": 0.5,
    "sure": 0.75,
-   "note": "bed of low plants along the north edge of the drive"
+   "note": "one long low bed of leafy plants grown together along the north edge of the drive, .45 m high at its road end, .7 m further in",
+   "as": "low bed",
+   "size": 0.87,
+   "to": [
+    -60.9,
+    -41.85
+   ],
+   "n": 8,
+   "up": 0.62
   },
   {
    "kind": "shrub",
-   "east": -57.6,
-   "north": -41.2,
-   "h": 0.65,
-   "r": 0.68,
-   "tone": 0.6,
+   "east": -62.0,
+   "north": -41.9,
+   "tone": 0.5,
    "sure": 0.75,
-   "note": "bed of low plants along the north edge of the drive"
+   "note": "the same bed",
+   "as": "low bed",
+   "size": 0.86,
+   "up": 0.6
   },
   {
    "kind": "shrub",
-   "east": -59.6,
-   "north": -41.0,
-   "h": 0.71,
-   "r": 0.75,
-   "tone": 0.6,
+   "east": -59.4,
+   "north": -41.7,
+   "tone": 0.44,
    "sure": 0.75,
-   "note": "bed of low plants along the north edge of the drive"
+   "note": "the same bed",
+   "as": "low bed",
+   "size": 0.86,
+   "up": 0.95
   },
   {
    "kind": "culvert end",
@@ -3570,24 +3599,21 @@
   },
   {
    "kind": "shrub",
-   "east": -36.6,
-   "north": 51.8,
+   "east": -39.1,
+   "north": 52.76,
    "sure": 0.8,
-   "note": "round, whitish green and pink leaves (a dappled willow), alone on the lawn beside the drive of 4545",
-   "h": 1.25,
-   "r": 0.6,
-   "as": "shrub",
-   "tone": 1.7
+   "note": "a dappled willow: open, pale leaves, cream and pink tips, 1.35 m high and 1.6 m wide, narrow at its foot, alone on the lawn beside the drive of 4545",
+   "as": "willow",
+   "tone": -8
   },
   {
    "kind": "shrub",
-   "east": -75.8,
-   "north": 85.3,
+   "east": -78.9,
+   "north": 83.7,
    "sure": 0.8,
-   "note": "round, clipped, 2 m wide, between the two blue spruces before 3735",
-   "h": 1.7,
-   "r": 1.15,
-   "as": "round"
+   "note": "round yellow-green evergreen, 2.2 m high and 2.5 m wide, left of the young blue spruce before 3735",
+   "as": "evergreen",
+   "tone": 1.7
   },
   {
    "kind": "shrub",
@@ -3690,58 +3716,58 @@
   },
   {
    "kind": "spreading juniper",
-   "east": -100.6,
-   "north": 54.4,
+   "east": -98.7,
+   "north": 54.6,
    "sure": 0.8,
-   "h": 1.2,
-   "r": 1.5,
-   "note": "dark low juniper beside the flagpole",
-   "tone": 0.62,
-   "dense": 1,
-   "lean": 0.1
+   "h": 1.35,
+   "r": 2.1,
+   "note": "low spreading dark juniper left of the flagpole, 3.7 m wide",
+   "tone": 0.5,
+   "as": "spread",
+   "size": 1.16
   },
   {
-   "kind": "spreading juniper",
+   "kind": "shrub",
    "east": -97.0,
    "north": 54.2,
    "sure": 0.8,
-   "h": 1.05,
-   "r": 1.5,
-   "tone": 0.62,
-   "dense": 1
+   "h": 0.45,
+   "r": 1.05,
+   "tone": 0.55,
+   "as": "low bed",
+   "size": 0.86,
+   "up": 0.8,
+   "note": "low plants at the foot of the juniper"
   },
   {
    "kind": "shrub",
-   "east": -105.2,
-   "north": 55.7,
+   "east": -105.6,
+   "north": 56.0,
    "sure": 0.8,
-   "h": 0.46,
-   "r": 0.22,
-   "as": "hedge",
-   "note": "broad leaves in the bed of the flagpole",
-   "tone": 1.8
+   "as": "hosta",
+   "note": "big-leaved plant in the bed of the flagpole",
+   "tone": 0.68,
+   "size": 1.15
   },
   {
    "kind": "shrub",
-   "east": -107.35,
-   "north": 56.85,
+   "east": -107.4,
+   "north": 56.9,
    "sure": 0.8,
-   "h": 0.38,
-   "r": 0.18,
-   "as": "hedge",
-   "note": "broad leaves in the bed of the flagpole",
-   "tone": 1.7
+   "as": "hosta",
+   "note": "big-leaved plant in the bed of the flagpole",
+   "tone": 0.64,
+   "size": 0.85
   },
   {
    "kind": "shrub",
-   "east": -108.1,
-   "north": 54.2,
+   "east": -108.15,
+   "north": 54.3,
    "sure": 0.8,
-   "h": 0.4,
-   "r": 0.24,
-   "as": "hedge",
-   "note": "broad leaves in the bed of the flagpole",
-   "tone": 1.4
+   "as": "hosta",
+   "note": "big-leaved plant in the bed of the flagpole",
+   "tone": 0.6,
+   "size": 0.9
   },
   {
    "kind": "culvert end",
@@ -3761,28 +3787,29 @@
   },
   {
    "kind": "weeds",
-   "east": -41.8,
-   "north": 34.9,
+   "east": -41.2,
+   "north": 35.3,
    "sure": 0.85,
    "to": [
-    -36.4,
-    36.4
+    -34.4,
+    36.9
    ],
-   "n": 12,
-   "h": 1.0,
-   "note": "tall leaves of day lilies on the bank between the two drives"
+   "n": 11,
+   "h": 1.5,
+   "note": "tall leaves of day lilies on the bank between the two drives",
+   "r": 0.62
   },
   {
    "kind": "weeds",
-   "east": -38.8,
-   "north": 35.6,
+   "east": -39.4,
+   "north": 37.2,
    "sure": 0.85,
    "to": [
     -34.6,
-    38.4
+    38.8
    ],
-   "n": 9,
-   "h": 0.9,
+   "n": 7,
+   "h": 1.0,
    "note": "tall flowers and leaves in the bed of stones under the wide tree"
   },
   {
@@ -3867,8 +3894,8 @@
    "east": -60.2,
    "north": -85.6,
    "sure": 0.8,
-   "h": 1.1,
-   "r": 1.7,
+   "h": 0.8,
+   "r": 2.35,
    "note": "dark spreading yew at the drive of 3736",
    "tone": 0.55
   },
@@ -3965,36 +3992,32 @@
   },
   {
    "kind": "shrub",
-   "east": -104.2,
-   "north": 53.95,
+   "east": -104.9,
+   "north": 54.45,
    "sure": 0.8,
-   "h": 1.1,
-   "r": 0.46,
-   "note": "red-brown barberry in the bed of the flagpole",
-   "as": "hedge",
-   "tone": -1.65
+   "note": "red-brown barberry in the bed of the flagpole, 1.3 m high, 1.45 m wide, twigs that fan out from the foot",
+   "as": "barberry",
+   "tone": -1.35
   },
   {
    "kind": "shrub",
-   "east": -106.75,
-   "north": 54.7,
+   "east": -107.1,
+   "north": 55.0,
    "sure": 0.6,
-   "h": 0.5,
-   "r": 0.28,
-   "note": "leafy plant in the bed of the flagpole",
-   "as": "hedge",
-   "tone": 1.3
+   "note": "tall leafy plant in the bed of the flagpole",
+   "as": "hosta",
+   "tone": 0.58,
+   "size": 1.2
   },
   {
    "kind": "shrub",
    "east": -107.7,
    "north": 55.6,
    "sure": 0.6,
-   "h": 0.26,
-   "r": 0.14,
    "note": "low dark plant in the bed of the flagpole",
-   "as": "hedge",
-   "tone": 0.6
+   "as": "hosta",
+   "tone": 0.55,
+   "size": 0.7
   },
   {
    "kind": "boulder",
@@ -4032,6 +4055,44 @@
    "up": -1.2,
    "h": 10.5,
    "note": "the nearer one, two crossarms"
+  },
+  {
+   "kind": "shrub",
+   "east": -28.4,
+   "north": 27.2,
+   "h": 2.1,
+   "r": 1.15,
+   "sure": 0.7,
+   "tone": 1.3,
+   "note": "tall light green bush before the big window of 4491, at the left border of A24"
+  },
+  {
+   "kind": "weeds",
+   "east": -39.6,
+   "north": 26.6,
+   "to": [
+    -37.6,
+    9
+   ],
+   "n": 16,
+   "h": 1.15,
+   "r": 0.75,
+   "sure": 0.85,
+   "note": "tall grass on the bank along the road before the south half of 4491"
+  },
+  {
+   "kind": "weeds",
+   "east": -56.8,
+   "north": -43.2,
+   "sure": 0.8,
+   "to": [
+    -61.6,
+    -42.5
+   ],
+   "n": 8,
+   "h": 0.5,
+   "r": 0.36,
+   "note": "thin grass behind the long low bed"
   }
  ],
  "wires": {
@@ -4444,8 +4505,8 @@
     "east": -37.0,
     "north": 36.1,
     "kind": "maple",
-    "h": 7.9,
-    "r": 4.1,
+    "h": 9.3,
+    "r": 4.9,
     "note": "low wide tree of several stems with flat layers of branches, like a hawthorn, right before 4491; a bed of stones and tall flowers at its foot",
     "crown": [
      -36,
@@ -4453,7 +4514,8 @@
     ],
     "sure": 0.8,
     "tone": 0.95,
-    "form": 53
+    "form": 1,
+    "turn": 0.0
    },
    {
     "east": -20,
@@ -4475,7 +4537,7 @@
     "north": 19.8,
     "kind": "ash",
     "h": 10.4,
-    "r": 3.0,
+    "r": 3.5,
     "note": "young walnut or hickory, upright, very big hanging leaves, black mailbox under it",
     "crown": [
      -36,
@@ -4484,7 +4546,8 @@
     "sure": 0.9,
     "tone": 0.64,
     "low": 1.0,
-    "form": 84
+    "form": 84,
+    "turn": 1.6
    },
    {
     "east": -35.2,

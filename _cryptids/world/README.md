@@ -17,12 +17,13 @@ The page is `../../cryptids/block.html`; test builds are served at https://crypt
 | --- | --- |
 | `src/05_build.js`, `20_light.js` | Corners and surfaces; the one light: sun with its shadow map, sky, haze, the material of everything solid |
 | `src/12_place_*.js` | From any latitude and longitude to a description of the place, worked out beside the page from public data |
-| `src/15_pack.js`, `pack.py` | Pictures as the headset's chip reads them (ASTC): 54 MB there instead of 370 |
+| `src/15_pack.js`, `pack.py` | Pictures as the headset's chip reads them (ASTC): 76 MB there instead of 570, 23 on a Quest 2 |
 | `src/25_ground.js` | Ground, ditches, roads with their lines, cracks and curbs, crossings with their crosswalks, the far trees |
 | `src/26_beyond.js`, `try_beyond.mjs` | The real land out to 1,100 m around the measured square, for those who fly, worked out in a worker; its test with the services replaced |
 | `src/30_house.js`, `31_house_school.js` | Houses from a line of measurements and a card |
 | `src/32_house_shop.js`, `33_house_hall.js` | Town buildings: shops, blocks of flats, halls, churches; `WD.houses.kindOf` chooses the kind |
-| `src/40_plants.js`, `grow.py`, `leaves.py`, `plant_bark.py` | Trees, bushes, grass. `leaves.py` draws branch ends leaf by leaf (near: `leafc`, middle: `leafmc`), `grow.py` lays them over boughs that fill a crown, with a trunk and limbs that reach for them, and takes the pictures of the far trees from the same crowns. A tree of the photographed block can name its shape and how it stands: `form` and `turn` in `data/brookside_cards.json`, the numbers in `grow.py` |
+| `src/40_plants.js`, `grow.py`, `crown.py`, `leaves.py`, `plant_bark.py` | Trees, bushes, tall grass. `crown.py` says how a crown is built: limbs that end in masses of leaves, smaller masses on those, shoots in loose layers with gaps between them, single leaves. `leaves.py` draws one shoot (near: `leafc`) and a part of a crown (from about 26 m on: `leafmc`) with these leaves; `grow.py` grows the trees, works out how much light gets to every shoot, and draws the pictures of the far trees (from about 44 m on) leaf by leaf, so that all three forms are the same tree. A tree of the photographed block can name its shape and how it stands: `form` and `turn` in `data/brookside_cards.json`, the numbers in `grow.py` |
+| `src/41_grass.js` | The lawn close to the eye: short blades that thin out toward 10 m, rough strips at edges, posts and ditches |
 | `src/50_things.js`, `51_*.js`, `things*.py` | Cars, poles, wires, lamps, signs, yard things (shapes in `things.bin`, small pictures in `things.png`) |
 | `src/60_people.js`, `people/` | Ten made-up adults who walk, talk, stare, run and fall |
 | `src/70_sound.js`, `../audio/street*.py` | Sounds of the street, cut from free recordings (`../../cryptids/audio/street_credits.txt`) |
