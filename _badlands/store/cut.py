@@ -1,18 +1,18 @@
-"""Cuts the scenes film.py made to the game's own music, puts the title on the first and a cover at the end, lays in the game's own sounds, and joins everything without coding it twice.
+"""Cuts the scenes film.py made to the piece for harp that was the game's music at first (../audio/harp.mp3), puts the title on the first and a cover at the end, lays in the game's own sounds, and joins everything without coding it twice.
 python3 _badlands/store/cut.py OUT COVERS     OUT: where film.py left its scenes (OUT/trailer.mp4 is written there). COVERS: where covers.py left cover-landscape-2560x1440.png and logo-transparent.png
 All sounds and the music are in the public domain (../audio), so the trailer may use them. Meta asks: 30 seconds to 2 minutes, MP4, H.264 and AAC, 1080p to 2K, the title only at the start and the end."""
 import os, pathlib, subprocess, sys
 import numpy as np
 H = 60 / 84 * 2     # half a bar of the music: 84 beats to the minute, four to the bar
 CUT = [('dawn', .4, 4), ('peak', .15, 4), ('sea', .1, 3), ('dogs', .1, 3), ('calf', 1.1, 3), ('bison', .5, 4), ('storm', .45, 5), ('north', .9, 4), ('lights', .3, 6), ('end', 0, 4)]     # scene, from which second of it, how many half bars
-A = pathlib.Path(__file__).resolve().parents[2] / 'badlands' / 'audio'; SR = 48000; FPS = 30
+A = pathlib.Path(__file__).resolve().parents[2] / 'badlands' / 'audio'; HARP = pathlib.Path(__file__).resolve().parents[1] / 'audio'; SR = 48000; FPS = 30
 P = []; T = 0
 for n, a, k in CUT: P.append((n, a, k * H, T)); T += k * H
 
 def sound(out):
     N = int(round(T * SR)); at = {n: (t, a, d) for n, a, d, t in P}; rng = np.random.default_rng(4); S = {}; mix = np.zeros((N, 2), np.float32); lin = lambda n: np.linspace(0, np.pi / 2, n)
     def snd(n):
-        if n not in S: S[n] = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(A / (n + '.mp3')), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True).stdout, np.float32).reshape(-1, 2).copy()
+        if n not in S: S[n] = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str((HARP if n == 'harp' else A) / (n + '.mp3')), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True).stdout, np.float32).reshape(-1, 2).copy()
         return S[n]
     def put(x, t, g=1., pan=0.):
         i = int(round(t * SR)); j = max(0, -i); i = max(0, i); m = min(len(x) - j, N - i)
@@ -27,7 +27,7 @@ def sound(out):
         if rate != 1: k = np.arange(0, len(x) - 1, rate); i = k.astype(int); f = (k - i)[:, None]; x = (x[i] * (1 - f) + x[i + 1] * f).astype(np.float32)
         if gone: x = x * np.clip(1 - (np.arange(len(x)) / SR + s - a - d) / gone, 0, 1)[:, None].astype(np.float32) ** 1.5
         put(x, t + s - a, g, pan)
-    put(fades(snd('music')[int(.5 * SR):][:N], .02, 3.6), 0, .92)
+    put(fades(snd('harp')[int(.5 * SR):][:N], .02, 3.6), 0, .92)
     bed('birds', 'dawn', .30, a=1.2); bed('wind', 'dawn', .16, a=1.); one('thrush', 'dawn', 1.7, .32, -.4); bed('wind', 'peak', .34)
     for r, k in enumerate(np.arange(.1, 6, .155)): one('step%d' % (1 + int(rng.integers(4))), 'peak', k + rng.normal() * .012, .20 * (1 if r % 2 else .7), .12 * (-1) ** r, rng.uniform(.92, 1.1))
     bed('wind', 'sea', .20); one('rattle', 'sea', .25, .55, -.25, gone=.35)

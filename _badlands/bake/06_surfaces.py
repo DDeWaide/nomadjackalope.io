@@ -1,5 +1,5 @@
 """The skin of the land, seen from a hare's height: ten surfaces that can be laid side by side without a seam, made from nothing but numbers.
-python3 _badlands/bake/06_surfaces.py [PREVIEW.jpg]      Writes badlands/data/skin.webp (colours) and relief.webp (heights), ten squares of 1024 one below the other:
+python3 _badlands/bake/06_surfaces.py [PREVIEW.jpg]      Writes badlands/data/skin-0 to skin-4.webp (colours) and relief-0 to relief-4.webp (heights), two squares of 1024 to a file, one below the other:
   0 crust   the crumbly popcorn clay of every bare slope      4 thatch  last year's grass lying on the soil
   1 mud     dried plates with deep cracks between             5 wall    a steep face: thin beds, rain runnels, cracks (up is up)
   2 gravel  the lag of small stones the rain leaves behind    6 slab    sandstone of the caps
@@ -14,7 +14,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent)); from stamp import capsul
 OUT = pathlib.Path(__file__).resolve().parents[2] / 'badlands' / 'data'; n = 1024; names = ['crust', 'mud', 'gravel', 'silt', 'thatch', 'wall', 'slab', 'duff', 'cobble', 'bank']
 def halves():
     """the same squares at half the size, for a headset alone: a quarter to fetch, a quarter of the memory while they are unpacked. Alone: python3 _badlands/bake/06_surfaces.py --halves"""
-    for f, q in (('skin', 90), ('relief', 94)): im = Image.open(OUT / f'{f}.webp'); im.reduce(2).save(OUT / f'{f}5.webp', quality=q, method=6); print(f + '5.webp', (OUT / f'{f}5.webp').stat().st_size // 1024, 'KB')
+    for f, q in (('skin', 90), ('relief', 94)): im = Image.fromarray(np.vstack([np.asarray(Image.open(OUT / f'{f}-{i}.webp').convert('RGB')) for i in range(5)])); im.reduce(2).save(OUT / f'{f}5.webp', quality=q, method=6); print(f + '5.webp', (OUT / f'{f}5.webp').stat().st_size // 1024, 'KB')
 if '--halves' in sys.argv: halves(); sys.exit()
 size = dict(crust=1.28, mud=2.0, gravel=1.6, silt=2.0, thatch=1.0, wall=3.2, slab=2.0, duff=1.0, cobble=2.0, bank=2.4); H, A = {}, {}
 def smooth(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -101,8 +101,8 @@ for k, q in dict(crust=70, mud=150, gravel=90, silt=120, thatch=80, slab=170, du
 for k in names:
     z = H[k].astype(np.float32); z -= np.median(z); lo, hi = np.percentile(z, (.1, 99.9)); mm = 1000 * size[k] / n; c = A[k].astype(np.float32).clip(0, 1); occ = np.clip(1 - (np.clip(blur(z, 3) - z, 0, 9) * .055 + np.clip(blur(z, 10) - z, 0, 16) * .03), .35, 1); c = c * occ[..., None]
     meta[k] = dict(size=size[k], deep=round(float(hi - lo) * mm / 1000, 4), mean=[round(float(v), 4) for v in (c ** 2.2).mean((0, 1))]); skin.append((c * 255).round().clip(0, 255).astype(np.uint8)); rel.append((np.clip((z - lo) / (hi - lo), 0, 1) * 255).round().astype(np.uint8)); print(k, meta[k])
-Image.fromarray(np.vstack(skin)).save(OUT / 'skin.webp', quality=88, method=5); Image.fromarray(np.vstack(rel), 'L').save(OUT / 'relief.webp', quality=93, method=5); (OUT / 'surfaces.json').write_text(json.dumps(dict(order=names, **meta)))
-print('skin', (OUT / 'skin.webp').stat().st_size // 1024, 'KB relief', (OUT / 'relief.webp').stat().st_size // 1024, 'KB, %.0f s' % (time.time() - t0))
+[Image.fromarray(np.vstack(skin[2 * i:2 * i + 2])).save(OUT / f'skin-{i}.webp', quality=88, method=5) for i in range(5)]; [Image.fromarray(np.vstack(rel[2 * i:2 * i + 2]), 'L').save(OUT / f'relief-{i}.webp', quality=93, method=5) for i in range(5)]; (OUT / 'surfaces.json').write_text(json.dumps(dict(order=names, **meta)))
+print('skin', sum((OUT / f'skin-{i}.webp').stat().st_size for i in range(5)) // 1024, 'KB relief', sum((OUT / f'relief-{i}.webp').stat().st_size for i in range(5)) // 1024, 'KB, %.0f s' % (time.time() - t0))
 if len(sys.argv) > 1:
     ps = []
     for k, c, z in zip(names, skin, rel):

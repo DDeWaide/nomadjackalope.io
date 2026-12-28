@@ -41,10 +41,10 @@ python3 _badlands/store/film.py look OUT/shots 2560x1440 storm 6.45        # a s
 python3 _badlands/store/covers.py OUT/covers FONT.woff2 1 OUT/shots/storm_0.png 1190     # hero, four covers, logo, and the trailer's cover from that picture
 python3 _badlands/store/film.py first OUT/first 960x540 storm,peak         # always before filming: five pictures of each scene, as the film will have them
 python3 _badlands/store/film.py film OUT/film 1920x1080 storm,lights,north,dogs,sea   # and dawn,bison,peak,calf beside it: 25 minutes on two cores
-python3 _badlands/store/cut.py OUT/film OUT/covers                         # cuts on the half bars of the music, title, sounds: OUT/film/trailer.mp4
+python3 _badlands/store/cut.py OUT/film OUT/covers                         # cuts on the half bars of the harp piece, title, sounds: OUT/film/trailer.mp4
 ```
 
-The sounds and the music are in the public domain, so the trailer may use them.
+The sounds and the harp piece it is cut to (`audio/harp.mp3`) are in the public domain, so the trailer may use them. The game's own music since December 27, 2026 is made with ElevenLabs: their terms allow it in an indie game (one that brings in less than $500,000, by a maker whose games bring in less than $1,000,000 a year), without naming them, but not in film or television. A trailer is neither the one nor the other, so it keeps the harp.
 
 ## The package
 

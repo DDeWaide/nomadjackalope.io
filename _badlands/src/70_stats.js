@@ -15,7 +15,9 @@ const chipRead = () => { const gl = BL.gl; while (chip.wait.length && gl.getQuer
    A desk machine that drives a headset over a link can miss frames though drawing is not late. So there nothing is taken away while the
    graphics chip says it has time to spare; a kind of less that twice running did not bring the misses down is given back; and when neither
    kind helps, the misses come from somewhere else and the full picture is left alone. */
-const VIEWS = [1, .88, .76, .66, .56];
+/* A headset alone begins at eight tenths of the size Meta recommends (1680 by 1760 for each eye of a Quest 3; that was the most it was ever given until December 27, 2026) and is given more, a step at a time, as long as
+   no picture is missed. That it does what it is asked was read off Damon's pictures: enlarging leaves traces, and they say 88 and 56 % where the page had asked for that */
+const VIEWS = SOLO ? [1, .93, .87, .8, .72, .64, .56, .48] : [1, .88, .76, .66, .56];
 BL.sharpen = pose => { const want = VIEWS[meter.view - 1] || 1; if (want === 1 && !meter.shrunk) return; meter.shrunk = want < 1; for (const v of pose.views) v.requestViewportScale && v.requestViewportScale(want); };
 /* one step less of a kind, and one step back */
 const lessOf = k => { if (k === 'view' && !meter.noView && meter.view < VIEWS.length) { meter.view++; return k; } if (k === 'shed' && !meter.noShed && meter.shed < 3) { BL.setShed(meter.shed + 1); return k; } return ''; };
@@ -33,7 +35,7 @@ BL.stats = (dt, xf) => {
   if (s) { if (meter.locked) return; if (meter.wait > 0) { meter.wait -= 2; return; }
     /* the chip's clock is trusted on a desk machine only: a headset's own chip draws in tiles, later than its clock is read */
     const budget = 1000 / meter.rate, desk = !BL.own, spare = desk && chip.ms > 0 && chip.ms < budget * .55, quick = spare && chip.ms < budget * .4 && meter.need <= 15;
-    if (q.miss > 8 && !spare) { meter.good = 0; if (++meter.bad < 2) return; meter.bad = 0; meter.wait = 4;
+    const fresh = SOLO && now - meter.upAt < 14000; if (q.miss > (fresh ? 4 : SOLO ? 6 : 8) && !spare) { meter.good = 0; if (++meter.bad < 2 && !fresh) return; meter.bad = 0; meter.wait = 4;
       /* misses right after something was given back: it is taken away again, and given back less readily next time */
       if (now - meter.upAt < 30000) { meter.upAt = -1e9; meter.need = Math.min(240, meter.need * 2); meter.avoid = meter.upKind; meter.kind = ''; if (meter.upKind === 'view') meter.view++; else BL.setShed(meter.shed + 1); return; }
       /* on a desk machine: did the last step help, by the misses or by the chip's clock? Two of a kind that did not are given back, and that kind is not tried again */
@@ -48,9 +50,9 @@ BL.stats = (dt, xf) => {
 /* what a visit in the headset was like, a line for every minute, kept in this browser only (bl:diary, the last four visits): pictures a second, missed, the
    page's and the card's time, how large the picture was, where and when, and how the beats fell (one, two, three or more to a picture) */
 const diary = { id: '', at: null, list: [], t: 0 };
-BL.diaryIn = (gap, js) => { const step = 1000 / meter.rate; let d = diary.at; if (!d) d = diary.at = { n: 0, ms: 0, miss: 0, worst: 0, js: 0, jsMax: 0, gpu: 0, k: 0, b: [0, 0, 0], t: performance.now() }; const b = Math.max(1, Math.round(gap / step)); d.n++; d.ms += gap; d.miss += b - 1; d.b[Math.min(b, 3) - 1]++; d.worst = Math.max(d.worst, gap); d.js += js; d.jsMax = Math.max(d.jsMax, js); d.gpu += chip.ms; d.k += sized.on ? sized.k : 1; if (performance.now() - d.t > 60000) BL.diary(); };
+BL.diaryIn = (gap, js) => { const step = 1000 / meter.rate; let d = diary.at; if (!d) d = diary.at = { n: 0, ms: 0, miss: 0, worst: 0, js: 0, jsMax: 0, gpu: 0, k: 0, b: [0, 0, 0], t: performance.now() }; const b = Math.max(1, Math.round(gap / step)); d.n++; d.ms += gap; d.miss += b - 1; d.b[Math.min(b, 3) - 1]++; d.worst = Math.max(d.worst, gap); d.js += js; d.jsMax = Math.max(d.jsMax, js); d.gpu += chip.ms; d.k += sized.on ? sized.k : VIEWS[meter.view - 1] || 1; if (performance.now() - d.t > 60000) BL.diary(); };
 BL.diary = end => { const d = diary.at; diary.at = null; if (!d || d.n < 200 || BL.q.get('fresh')) return; diary.id = diary.id || Date.now().toString(36); diary.list.push([`${(1000 * d.n / d.ms).toFixed(1)} of ${meter.rate}`, `missed ${(100 * d.miss / (d.n + d.miss)).toFixed(1)}`, `beats ${d.b.map(v => Math.round(100 * v / d.n)).join('/')}`, `worst ${d.worst.toFixed(0)}`, `page ${(d.js / d.n).toFixed(1)} to ${d.jsMax.toFixed(1)}`, `card ${(d.gpu / d.n).toFixed(1)}${chip.top ? ' to ' + chip.top.toFixed(1) : ''}`, `size ${(d.k / d.n).toFixed(2)}`, `${BL.drawn.calls} calls`, `at ${me.x.toFixed(0)},${me.z.toFixed(0)}`, me.size, BL.clock().replace(/ +/g, ' ')].join(', ')); chip.top = 0; if (diary.list.length > 45) diary.list.splice(1, 1);
-  try { const old = JSON.parse(localStorage.getItem('bl:diary') || '[]').filter(o => o.id !== diary.id); localStorage.setItem('bl:diary', JSON.stringify([{ id: diary.id, build: BL.stamp, when: new Date().toISOString().slice(0, 16), tier: BL.tier.id, way: BL.way, pair: duo.can, faults: BL.faults.slice(0, 5), list: diary.list }, ...old].slice(0, 4))); } catch (e) { } if (end) { diary.id = ''; diary.list = []; } };
+  try { const old = JSON.parse(localStorage.getItem('bl:diary') || '[]').filter(o => o.id !== diary.id); localStorage.setItem('bl:diary', JSON.stringify([{ id: diary.id, build: BL.stamp, when: new Date().toISOString().slice(0, 16), tier: BL.tier.id, way: BL.way + (BL.crisp ? ' ' + BL.crisp : ''), pair: duo.can, faults: BL.faults.slice(0, 5), list: diary.list }, ...old].slice(0, 4))); } catch (e) { } if (end) { diary.id = ''; diary.list = []; } };
 /* how much is left out is kept for the next visit on the same machine */
 BL.setShed = n => { meter.shed = n; BL.shed(n); try { if (!BL.q.get('fresh')) localStorage.setItem('bl:shed', JSON.stringify({ tier: BL.tier.id, n, build: BL.stamp })); } catch (e) { } if (n) BL.say('This machine is working hard: drawing fewer plants', 4); };
 BL.record = () => { meter.rec = { t: performance.now(), g: [], gpu: [], cpu: 0, calls: 0, tris: 0 }; BL.say('Recording one minute', 3); };

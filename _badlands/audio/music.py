@@ -1,10 +1,11 @@
-"""The background music: a slow piece for harp, low strings and a flute, played from recordings of real instruments.
+"""A slow piece for harp, low strings and a flute, played from recordings of real instruments: harp.mp3. It was the game's music until December 27, 2026, when Damon asked for something more peaceful
+(score.py makes what is there now). The trailer is still cut to it (../store/cut.py), and sounds.py plays the visitors' voices with the player in here.
   python3 _badlands/audio/music.py SAMPLES_DIR [OUT.mp3]
 SAMPLES_DIR holds part of the VS Chamber Orchestra: Community Edition (CC0, github.com/sgossner/VSCO-2-CE). To fetch only what is used:
   git clone --depth 1 --filter=blob:none --sparse https://github.com/sgossner/VSCO-2-CE.git SAMPLES_DIR && cd SAMPLES_DIR &&
   git sparse-checkout set --no-cone '/Strings/Harp/' '/Woodwinds/Flute/expvib/' '/Strings/Cello Section/susvib/' '/Strings/Viola Section/susvib/'
 Nothing here is synthesized: every note is one of those recordings, tuned to the note wanted, in a hall. The piece ends where it begins, so it can go round:
-the file starts half a second before the round and ends half a second after it, and music.json says how long the round is, so the page can
+the file starts half a second before the round and ends half a second after it, and harp.json says how long the round is, so a page can
 loop it without the small gap an mp3 otherwise leaves.
 Needs numpy, scipy and ffmpeg."""
 import glob, json, os, re, subprocess, sys, warnings
@@ -92,7 +93,7 @@ def piece(S):
     return R.mix()
 
 def main():
-    S = sys.argv[1]; out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), '..', '..', 'badlands', 'audio', 'music.mp3'); y = piece(S)
+    S = sys.argv[1]; out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), 'harp.mp3'); y = piece(S)
     if os.environ.get('SOLO'): print('%s alone: level %.1f dB, peak %.1f dB' % (os.environ['SOLO'], 20 * np.log10(np.sqrt((y ** 2).mean()) + 1e-12), 20 * np.log10(np.abs(y).max() + 1e-12))); return
     y *= gain(-20.5) / np.sqrt((y ** 2).mean()); peak = np.abs(y).max()               # background level: quiet, with headroom; nothing is clipped
     if peak > .93: y *= .93 / peak

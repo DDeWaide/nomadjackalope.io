@@ -51,9 +51,9 @@ air.look = (d, lights, out, n = 12) => { const r0 = air.Rg + air.eye, L = hitTop
 
 /* ---------- light, haze and the way every picture leaves the shader ---------- */
 GLSL.air = () => `
-uniform vec3 uSun, uSunCol, uCamP; uniform vec3 uAmb[4]; uniform float uExpo, uLogFC, uHaze, uFlash, uMist; uniform sampler2D tSkyV;
+uniform vec3 uSun, uSunCol, uCamP; uniform vec3 uAmb[4]; uniform float uExpo, uLogFC, uHaze, uFlash, uMist; uniform highp sampler2D tSkyV;
 vec2 skyUV(vec3 d){ return vec2(atan(d.x, -d.z) / 6.2831853 + .5, sqrt(clamp((asin(clamp(d.y, -1., 1.)) * 57.29578 + 5.) / 95., 0., 1.))); }
-vec3 skyAt(vec3 d){ return textureLod(tSkyV, skyUV(d), 0.).rgb; }
+vec3 skyAt(vec3 d){ return textureLod(tSkyV, skyUV(d), 0.).rgb * ${UNLOUD}; }
 /* what the shade is lit by: the whole sky, and the sunlit land throwing its own light back */
 vec3 ambOn(vec3 n){ return max(uAmb[0] + uAmb[1] * n.x + uAmb[2] * n.y + uAmb[3] * n.z, uAmb[0] * .18) + uFlash * vec3(.55, .62, .85) * (.6 + .4 * n.y); }
 vec3 film(vec3 c){ c = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * c; c = (c * (c + .0245786) - .000090537) / (c * (.983729 * c + .4329510) + .238081); return clamp(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * c, 0., 1.); }
@@ -89,7 +89,7 @@ void main(){ float az = (vUv.x - .5) * 6.2831853, el = radians(max(-4.9, vUv.y *
   for (int i = 0; i < 32; i++){ float q = pow(float(i + 1) / 32., 2.) * L, t = (p + q) * .5, dt = q - p; p = q; vec3 P = vec3(0., r0, 0.) + d * t; float l = length(P), h = l - Rg; vec3 u = P / l, D = vec3(exp(-h / 8.), exp(-h / 1.2), max(0., 1. - abs(h - 25.) / 15.)), sc = br * D.x + bm * D.y, ex = br * D.x + be * D.y + bo * D.z + 1e-9, s = vec3(0.);
     for (int k = 0; k < 2; k++){ vec3 g = k == 0 ? uSunD : uMoonD, I = k == 0 ? uSunI : uMoonI; float mu = dot(u, g), nu = dot(d, g); s += I * ((br * D.x * .0596831 * (1. + nu * nu) + bm * D.y * .0795775 * .3916 / pow(1.6084 - 1.56 * nu, 1.5)) * pic(tAirT, h, mu, vec2(${air.TW}., ${air.TH}.)) + sc * pic(tAirM, h, mu, vec2(${air.MW}., ${air.MH}.))); }
     vec3 a = exp(-ex * dt); S += s * (1. - a) / ex * V; V *= a; }
-  o = vec4(S + vec3(.00017, .00027, .00046) * uNight * (1.4 - .5 * d.y), 1.); }`);
+  o = vec4((S + vec3(.00017, .00027, .00046) * uNight * (1.4 - .5 * d.y)) * ${LOUD}., 1.); }`);
   await BL.initClouds(); await BL.initStars(scene);
   skyU = Object.assign({}, U, { tMilk: { value: sky.milk }, uDiscs: { value: new THREE.Vector4() } });
   skyMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20), new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth,
@@ -150,15 +150,16 @@ BL.skyStep = dt => {
   if (up > 0) { U.uSun.value.copy(sunDir); U.uSunCol.value.copy(sc); sky.lightEl = s.el; } else { U.uSun.value.copy(moonDir); U.uSunCol.value.set(moonL.c[0] * tm[0], moonL.c[1] * tm[1], moonL.c[2] * tm[2]).multiplyScalar(sstep(0, 5, m.el) * (1 - .97 * wide) / Math.PI); sky.lightEl = m.el; } sky.byMoon = up <= 0;
   /* the shade's light: a few of the directions are looked at anew each frame, all of them when time jumps */
   const all = dt <= 0 || sky.rush > 0, n = all ? ROUND.length : 2; for (let k = 0; k < n; k++) { const r = ROUND[roundAt = (roundAt + 1) % ROUND.length]; air.look(r.d, [sunL, moonL], r.c); }
-  { const A = U.uAmb.value, w = 2 * Math.PI / ROUND.length / Math.PI, cv = 1 - .35 * sky.cloud; for (const v of A) v.set(0, 0, 0); let sk = [0, 0, 0]; for (const r of ROUND) { const g = LUM(r.c), c = r.c.map((v, i) => mix(v, g * 1.02, .22 + .6 * r.m) * (1 + .25 * sky.cloud) * mix(1, low * SLATE[i], r.m)); for (let i = 0; i < 3; i++) { const q = 'xyz'[i]; A[0][q] += c[i] * w * .25; A[1][q] += c[i] * w * .5 * r.d.x; A[2][q] += c[i] * w * .5 * r.d.y; A[3][q] += c[i] * w * .5 * r.d.z; sk[i] += c[i] * w * r.d.y; } }
+  { const A = U.uAmb.value, w = 2 * Math.PI / ROUND.length / Math.PI, cv = 1 - .35 * sky.cloud; for (const v of A) v.set(0, 0, 0); let sk = [0, 0, 0]; const grey = .22 + .26 * sstep(6, 26, s.el); for (const r of ROUND) { const g = LUM(r.c), c = r.c.map((v, i) => mix(v, g * 1.02, Math.min(.82, grey + .6 * r.m)) * (1 + .25 * sky.cloud) * mix(1, low * SLATE[i], r.m)); for (let i = 0; i < 3; i++) { const q = 'xyz'[i]; A[0][q] += c[i] * w * .25; A[1][q] += c[i] * w * .5 * r.d.x; A[2][q] += c[i] * w * .5 * r.d.y; A[3][q] += c[i] * w * .5 * r.d.z; sk[i] += c[i] * w * r.d.y; } }
     const fl = [.00062 * night, .00080 * night, .00118 * night], L = U.uSunCol.value, sy = Math.max(U.uSun.value.y, 0), al = [.30, .255, .19].map((v, i) => mix(v, [.66, .69, .73][i], U.uSnow.value * .85)); for (let i = 0; i < 3; i++) { const q = 'xyz'[i]; const no = U.uAurora ? U.uAurora.value * [.00022, .00100, .00052][i] : 0; A[0][q] += fl[i] + no; A[2][q] += fl[i] * .5 + no * .6; A[3][q] -= no * .5; const g = al[i] * (L[q] * sy * .85 + sk[i]); A[0][q] += g * .5; A[2][q] -= g * .5; A[0][q] *= 1 + .30 * U.uSnow.value; A[0][q] += L[q] * (sy + .12) * .075 * U.uSnow.value * sky.lit; }
-    /* lit clouds and lit walls throw light into the shade as well, most of all while the sun is low */
-    { const f = 1 + (BL.fill === undefined ? .55 : BL.fill) * (.35 + .65 * sstep(36, 14, s.el)) * sstep(-7, 1, s.el) * (1 - .8 * gloom); for (const v of A) v.multiplyScalar(f); } sky.skyE = LUM(sk); }
+    /* lit clouds and lit walls throw light into the shade as well, most of all while the sun is low. It has the colour of the clay it comes from: until December 27, 2026 it was as blue as the sky,
+       and white clay in the shade of a slope looked like water that hangs on a hill */
+    { const f = (BL.fill === undefined ? .55 : BL.fill) * (.35 + .65 * sstep(36, 14, s.el)) * sstep(-7, 1, s.el) * (1 - .8 * gloom), w = al.map((v, i) => v * L['xyz'[i]]), g = LUM(w), t = sky.byMoon || g < 1e-6 ? 0 : .30 + .60 * sstep(4, 24, s.el), tint = w.map(v => mix(1, v / Math.max(g, 1e-6), t)); for (const v of A) { const b = LUM([v.x, v.y, v.z]) * f; v.x += b * tint[0]; v.y += b * tint[1]; v.z += b * tint[2]; } } sky.skyE = LUM(sk); }
   /* the eye opens as the light goes: wide at night, narrow at noon, and never quite all the way */
   /* and it follows what it sees: a bright sky before you makes the land dark, and in the shadow of a hill it opens again */
   if (dt <= 0 || BL.frameN % 9 === 0) sky.litTo = sunSeen() ? 1 : 0; sky.lit = dt <= 0 ? sky.litTo : sky.lit + (sky.litTo - sky.lit) * (1 - Math.exp(-dt * 1.1));
   { let hs = 0, hw = 0; const f = BL.view ? BL.view.f : null; for (const r of ROUND) { const c = f ? Math.max(0, r.d.x * f.x + r.d.y * f.y + r.d.z * f.z) : 1, w = .06 + c * c; hs += w * LUM(r.c) * mix(1, low, r.m); hw += w; } hs /= hw;
-    const L = U.uSunCol.value, y = .32 * (LUM([L.x, L.y, L.z]) * (1 - .97 * shade) * Math.max(U.uSun.value.y, .30) * mix(.20, 1, sky.lit) + sky.skyE * mix(.78, 1, sky.lit)) + .22 * hs * mix(.62, 1, sky.lit) + .00055, want = (1 - .36 * snowy * (1 - .55 * gloom)) * .40 / Math.pow(y, .86) * mix(1, .62, sstep(-3, -12, s.el)) * mix(1, mix(mix(.46, .13, sky.deep), .64, snowy), gloom * (1 - .62 * (1 - sstep(-7, 5, s.el)))) * (1 + .20 * sky.glow); sky.expo = dt <= 0 || !sky.expo ? want : sky.expo * Math.pow(want / sky.expo, 1 - Math.exp(-dt * (sky.rush > 0 ? 9 : mix(2.5, .55, sky.deck)))); U.uExpo.value = sky.expo; }
+    const L = U.uSunCol.value, y = .32 * (LUM([L.x, L.y, L.z]) * (1 - .97 * shade) * Math.max(U.uSun.value.y, .30) * mix(.20, 1, sky.lit) + sky.skyE * mix(.78, 1, sky.lit)) + .22 * hs * mix(.62, 1, sky.lit) + .00055, want = (1 - .36 * snowy * (1 - .55 * gloom)) * .40 / Math.pow(y, .86) * mix(1, .62, sstep(-3, -12, s.el)) * mix(1, mix(mix(.46, .115, sky.deep), .64, snowy), gloom * (1 - .62 * (1 - sstep(-7, 5, s.el)))) * (1 + .20 * sky.glow); sky.expo = dt <= 0 || !sky.expo ? want : sky.expo * Math.pow(want / sky.expo, 1 - Math.exp(-dt * (sky.rush > 0 ? 9 : mix(2.5, .55, sky.deck)))); U.uExpo.value = sky.expo; }
   if (skyU) { skyU.uDiscs.value.set(1 - .985 * shade, .16 * (.35 + .65 * lit) * (1 - .985 * shade) / Math.max(.02, U.uExpo.value * .022), .0022 * lit * (1 - shade) * sstep(-3, 6, m.el) * night, 0); }
   sky.flash = Math.max(0, sky.flash - dt * 5 * (sky.flash > .3 ? 1.6 : 1)); U.uFlash.value = sky.flash * sky.flash * .5 / Math.max(.05, U.uExpo.value);
   /* the turning of the stars: true sidereal time for this place */
