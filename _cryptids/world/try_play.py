@@ -3,6 +3,7 @@
 OUT.jpg: the pictures are written next to it as OUT-name.jpg. W H: 960 540 if left out. -q: what stands in the address of the page:
    as=mothman   sky=afternoon|evening|dusk   at=east,north,compass,height,tilt   place=lat,lon   low=1 (the form for a Quest 2)   skip=plants,people,things,houses (leaves them out: faster)   around=0 is always on (no land beyond)
 -g: counts what the graphics chip has to keep; gpu() in the script gives it back as a line.
+The page leaves its getting ready out here (?quick=1: a third less waiting); full=1 in -q does it as for a player.
 -n: no picture is ever drawn (only numbers: fast). -x A=B: takes the file B in place of the source A (or adds it, by its name).
 The script is JavaScript (await allowed) and may use:
    await go(seconds, each)          runs the clock in steps of 1/72 s without drawing; each(t) is called before every step
@@ -79,7 +80,7 @@ with sync_playwright() as p:
         s = m.text
         if 'GPU stall' in s or 'three.min.js' in s and 'deprecated' in s or 'r150' in s or 'GL Driver' in s: return
         print(('' if m.type == 'log' else m.type + ': ') + s[:3000], flush=True)
-    g.on('console', says); g.on('pageerror', lambda e: print('PAGE ERROR', str(e)[:1500])); g.goto(f'http://127.0.0.1:{srv.server_address[1]}/cryptids/play-try.html?around=0&{'scale=.6&' if vr else ''}{q}', wait_until='commit')
+    g.on('console', says); g.on('pageerror', lambda e: print('PAGE ERROR', str(e)[:1500])); g.goto(f'http://127.0.0.1:{srv.server_address[1]}/cryptids/play-try.html?around=0&{'' if 'salt=' in q or 'full=1' in q else 'quick=1&'}{'scale=.6&' if vr else ''}{q}', wait_until='commit')
     try:
         g.wait_for_function('window.WD && (WD.ready || /could not/.test((document.getElementById("note") || {}).textContent || ""))'); g.evaluate('WD.hold = true'); print(f'ready after {time.time() - t:.0f} s: ' + g.inner_text('#note'), g.evaluate('WD.faults')); g.evaluate("document.getElementById('front').style.display = 'none'"); g.evaluate(HELP); vr and (g.evaluate("document.getElementById('front').style.display = ''"), g.click('#vr'), g.wait_for_function('WD.xr'), g.evaluate(VR)); g.evaluate('(async () => {\n' + js + '\n})()'); f = g.evaluate('WD.faults')
         if f: print('FAULTS', f); bad = 1
