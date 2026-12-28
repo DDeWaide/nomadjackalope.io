@@ -135,7 +135,7 @@ void main(){ int id = gl_VertexID, card = id/NV, own9 = id - card*NV;
   if (rnd < iV.y) { gl_Position = vec4(0., 0., 2., 1.); return; } if (iX.w > .5) { /* broken inside the crown: a shoot goes with the limb it grows on */ float a9 = float(m.w >> 24)/255.*iB.x; if (a9 < iY.x || a9 > iY.y) { gl_Position = vec4(0., 0., 2., 1.); return; } }
 #endif
   uvec4 q0 = at(o), q1 = at(o + 2); vec3 e1 = (place(q0) - at_)*own, e2 = (place(q1) - at_)*own; vec2 um = vec2(float(m.y >> 16 & 255u), float(m.y >> 24))/255., u1 = vec2(float(q0.y >> 16 & 255u), float(q0.y >> 24))/255. - um, u2 = vec2(float(q1.y >> 16 & 255u), float(q1.y >> 24))/255. - um; float dt = u1.x*u2.y - u2.x*u1.y; dt = abs(dt) < 1e-5 ? 1e-5 : dt; vec3 X = normalize((e1*u2.y - e2*u1.y)/dt), Y = -normalize((e2*u1.x - e1*u2.x)/dt), Z = normalize(cross(X, Y));
-${cast ? (fell ? '  p = mid + (p - mid)*iV.w;' : '') : `  float s = min(smoothstep(0., .14, (d - uCut.x)/uCut.y - rnd*.86), 1. - smoothstep(0., .14, (d - uCut.z)/uCut.w - rnd*.86)), wide = 1.;
+${cast ? (fell ? '  p = mid + (p - mid)*iV.w;' : '  if (iB.x > 4. && iB.z < 5.) p = mid + (p - mid)*(rnd < .45 ? 0. : .84); /* a crown lets flecks of sun through: not every shoot throws a shadow */') : `  float s = min(smoothstep(0., .14, (d - uCut.x)/uCut.y - rnd*.86), 1. - smoothstep(0., .14, (d - uCut.z)/uCut.w - rnd*.86)), wide = 1.;
 #ifdef FELL
   /* it has only this one form: with the distance it gives up shoots as the standing tree does, and those that stay grow */
   s = 1.; if (iB.x > 3. && (iB.z < 4. || iB.z > 5. && iB.z < 15.)) { float go = clamp((d - uCut.z)/uCut.w, 0., 1.); bool pine = iB.z > 5.; if (pine || float(card) < iC.y*KEEP) wide = pine ? 1. : mix(1., GROWN, go); else s = 1. - smoothstep(0., .14, go - rnd*.86); } wide *= iV.w;
