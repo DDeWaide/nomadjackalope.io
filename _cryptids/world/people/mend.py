@@ -50,3 +50,7 @@ def tufts(S):
             if S.c['name'] in ('dress', 'hoodie', 'bigman'): p.lod[i] = f[~bad[inv]]; out += int(bad.sum())
     return out
 def mend(S, skirts=()): t = tufts(S); joints(S, skirts); return 0 if S.c['name'] == 'dress' else belly(S), t
+
+def teeth(p):
+    """where along the row of teeth a point lies, in teeth (a gap at every whole number, one of them in the middle), an eighth of it, as the place on a cloth (aC): the shader draws the gaps"""
+    x = p.x; a = np.arctan2(x[:, 0], x[:, 2] - (x[:, 2].max() - .030)); return np.c_[np.clip(a * .0275 / .0078, -9, 9) / 8, np.zeros(len(x))]
