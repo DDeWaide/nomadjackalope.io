@@ -4,9 +4,12 @@ BL.stamp = '%STAMP%'; BL.far = 40000; BL.stages = BL.stages || []; BL.drawn = { 
 BL.pickTier = () => {
   const ua = navigator.userAgent, quest = /Quest|OculusBrowser|Pico|Wolvic/i.test(ua), phone = /Android|iPhone|iPad/i.test(ua) && !quest, id = BL.q.get('q') || (quest ? 'solo' : phone ? 'low' : 'high');
   /* solo: a headset with no PC behind it. Its chip has about a twentieth of what a desk machine's has, for two eyes, 72 times a second */
-  const t = { solo: { fine: 4, sheet: 1024, n: 96, cell: .25, levels: 12, skin: 512, puff: 48, dome: 1024, hill: 2, cast: 512, blades: 18, grass: .1, trees: 12000, treesFew: 700, treeRange: 3000, scale: .8, fov: 1, ratio: 1 }, low: { fine: 2, sheet: 512, n: 64, cell: .125, levels: 12, skin: 512, puff: 48, dome: 512, hill: 4, cast: 1024, blades: 14, grass: .25, trees: 7000, treesFew: 400, treeRange: 1600, scale: 1, fov: 1, ratio: 1 },
+  const t = { solo: { fine: 4, sheet: 1024, n: 96, cell: .25, levels: 12, skin: 1024, puff: 48, dome: 1024, hill: 2, cast: 512, blades: 18, grass: .1, trees: 12000, treesFew: 700, treeRange: 3000, scale: 1, view: 4, fov: 1, ratio: 1 }, low: { fine: 2, sheet: 512, n: 64, cell: .125, levels: 12, skin: 512, puff: 48, dome: 512, hill: 4, cast: 1024, blades: 14, grass: .25, trees: 7000, treesFew: 400, treeRange: 1600, scale: 1, fov: 1, ratio: 1 },
     mid: { fine: 2, sheet: 1024, n: 96, cell: .125, levels: 12, skin: 1024, puff: 64, dome: 1024, hill: 2, cast: 1024, blades: 20, grass: .45, trees: 12000, treesFew: 900, treeRange: 3600, scale: 1, fov: .6, ratio: 1 },
-    high: { fine: 4, sheet: 2048, n: 256, cell: .0625, levels: 13, skin: 1024, puff: 96, dome: 2048, hill: 1, cast: 2048, blades: 48, grass: 1, trees: 12000, treesFew: 2400, treeRange: 7000, scale: 1, fov: 0, ratio: 1.5 } }[id] || {}; t.id = id; if (BL.q.get('scale')) t.scale = +BL.q.get('scale'); for (const kv of (BL.q.get('tier') || '').split(',').filter(Boolean)) { const [k, v] = kv.split(':'); if (k in t && k !== 'id') t[k] = +v; } return t;     /* ?tier=sheet:1024,n:96 tries out single numbers */
+    high: { fine: 4, sheet: 2048, n: 256, cell: .0625, levels: 13, skin: 1024, puff: 96, dome: 2048, hill: 1, cast: 2048, blades: 48, grass: 1, trees: 12000, treesFew: 2400, treeRange: 7000, scale: 1, fov: 0, ratio: 1.5 } }[id] || {}; t.id = id;
+  /* a headset whose last visit with this very build broke off while the land was being laid out is given less to carry */
+  { const s = note.stops[0]; if (id === 'solo' && s && s.loading && s.build === BL.stamp && Date.now() - s.when < 864e5) Object.assign(t, { skin: 512, scale: .8, view: 1, light: 1 }); }
+  if (BL.q.get('scale')) t.scale = +BL.q.get('scale'); for (const kv of (BL.q.get('tier') || '').split(',').filter(Boolean)) { const [k, v] = kv.split(':'); if (k in t && k !== 'id') t[k] = +v; } return t;     /* ?tier=sheet:1024,n:96 tries out single numbers */
 };
 BL.init = canvas => {
   BL.tier = BL.pickTier();
@@ -37,7 +40,10 @@ BL.enter = async () => {
   try { if (BL.way === 'classic') asClassic(s); await r.xr.setSession(s); } catch (e) { BL.xr = null; s.end().catch(() => { }); throw e; } finally { delete s.renderState; if (L0) window.XRWebGLLayer = L0; }
   /* the page's own picture is as large as both eyes now and nobody sees it: its memory goes back until the headset comes off */
   { const L = r.xr.getBaseLayer(), cv = r.domElement; if (L && (L.textureWidth || L.framebuffer)) cv.width = cv.height = 16; }
-  r.xr.setFoveation(BL.tier.fov); meter.view = 1; meter.wait = 6; meter.bad = meter.good = meter.noHelp = 0; meter.locked = meter.noView = meter.noShed = false; meter.kind = meter.upKind = meter.avoid = ''; meter.need = 15; meter.upAt = -1e9; meter.pace = 0; meter.n = meter.i = 0;
+  r.xr.setFoveation(BL.tier.fov);
+  /* the headset draws the page's picture once more, through its lenses, and is asked to keep the edges while it does (WebXR Layers: quality). ?crisp=0 leaves that away */
+  { const L = r.xr.getBaseLayer(); if (L && 'quality' in L && BL.q.get('crisp') !== '0') try { L.quality = 'graphics-optimized'; } catch (e) { } BL.crisp = L && L.quality || ''; }
+  meter.view = BL.tier.view || 1; meter.wait = 6; meter.bad = meter.good = meter.noHelp = 0; meter.locked = meter.noView = meter.noShed = false; meter.kind = meter.upKind = meter.avoid = ''; meter.need = SOLO ? 5 : 15; meter.upAt = -1e9; meter.pace = 0; meter.n = meter.i = 0;
   { const rs = r.xr.getReferenceSpace(); if (rs && rs.addEventListener) rs.addEventListener('reset', () => BL.unseat()); }
   if (s.updateTargetFrameRate && s.supportedFrameRates && [...s.supportedFrameRates].includes(72)) s.updateTargetFrameRate(+BL.q.get('hz') || 72).catch(() => { });
   me.yaw += flat.yaw; flat.yaw = 0; flat.pitch = 0;

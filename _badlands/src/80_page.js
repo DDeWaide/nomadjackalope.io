@@ -1,23 +1,11 @@
 /* ---------- The page before the headset, and a PC's own screen while it is on ---------- */
-{ const $$ = i => document.getElementById(i), cv = $$('c'), vr = $$('vr'), look = $$('look'), note = $$('note'), hud = $$('hud'), MUS = document.body.dataset; let can = null, going = false, bad = '', tuneOn = true, actx = null, vol = null, srcN = null, busy = false;
-  try { tuneOn = localStorage.getItem('bl:music') !== '0'; } catch (e) { }
+{ const $$ = i => document.getElementById(i), cv = $$('c'), vr = $$('vr'), look = $$('look'), note = $$('note'), hud = $$('hud'); let can = null, going = false, bad = '';
   const touch = 'ontouchstart' in window && !/Windows|Macintosh|X11/i.test(navigator.userAgent), lock = () => { vr.disabled = going || !BL.open || !!BL.xr; look.disabled = !BL.ready; };     /* one may go in as soon as there is something to show there: 85_wait.js */
-  /* the music starts with the first press of a button, as browsers ask, and M (or the right stick pressed) turns it off and on */
-  /* The piece is a round. The file holds half a second before it and after it, so the loop can be cut exactly and no gap is heard */
-  BL.tune = async () => { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    if (!actx) { actx = new AC(); vol = actx.createGain(); vol.gain.value = 0; vol.connect(actx.destination); } if (actx.state === 'suspended' && !BL.asleep()) actx.resume().catch(() => { }); BL.wakeEar && BL.wakeEar(actx);
-    if (!srcN && !busy && tuneOn && MUS.music && (BL.ready || !BL.own)) {     /* unpacked it is 80 MB: on a headset not on top of the loading */ busy = true; try { const buf = await actx.decodeAudioData(await (await fetch(MUS.music)).arrayBuffer()), s = actx.createBufferSource(), lead = +MUS.lead; s.buffer = buf; s.loop = true; s.loopStart = lead; s.loopEnd = lead + (+MUS.loop); s.connect(vol); s.start(0, lead); srcN = s; } catch (e) { console.warn('music', e); } busy = false; }
-    BL.tuneLevel(); };
-  /* it steps back while the visitors sing */
-  BL.tuneLevel = () => { if (vol) vol.gain.setTargetAtTime(tuneOn ? .85 * (1 - (BL.hushed || 0)) : 0, actx.currentTime, 1.2); }; setInterval(() => BL.tuneLevel(), 700);
-  BL.music = () => { tuneOn = !tuneOn; try { localStorage.setItem('bl:music', tuneOn ? '1' : '0'); } catch (e) { } if (MUS.music) { BL.tune(); BL.say(tuneOn ? 'Music on' : 'Music off', 2.5); } else BL.say('This build has no music yet', 3); };
   /* quietly: nobody pressed anything, so a headset that says no is no fault. Only a package may start by itself */
   const go = BL.goIn = async quietly => { if (going || BL.xr) return; bad = ''; going = true; lock(); if (quietly !== true) BL.tune(); try { await BL.enter(); } catch (e) { if (quietly === true) console.info('not by itself:', e && e.message || e); else { bad = 'The headset did not start: ' + (e && e.message || e); console.error(e); } } going = false; BL.pageStep(); };
   vr.onclick = () => go();
   /* installed from Meta's store, or opened as such a package would open it (?app=1) */
   BL.asApp = () => BL.hasHead && (BL.q.get('app') !== null || 'getDigitalGoodsService' in window); if (navigator.xr && navigator.xr.addEventListener) navigator.xr.addEventListener('sessiongranted', () => { if (BL.open) go(true); });
-  /* no sound while nobody is there: the headset's menu is open, or the page is put away */
-  BL.earSleep = on => { if (actx) (on ? actx.suspend() : actx.resume()).catch(() => { }); }; document.addEventListener('visibilitychange', () => { if (!BL.xr) BL.earSleep(document.hidden); });
   look.onclick = () => { document.body.classList.add('look'); cv.focus(); if (!touch && cv.requestPointerLock) cv.requestPointerLock(); BL.tune(); };
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !BL.xr && !touch) document.body.classList.remove('look'); });
   const ask = async () => { if (!navigator.xr) return false; const v = await navigator.xr.isSessionSupported('immersive-vr').catch(() => false); vr.hidden = !v; return v; };
