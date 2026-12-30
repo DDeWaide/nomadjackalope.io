@@ -3,7 +3,8 @@
 const meter = BL.meter = { on: false, ring: new Float32Array(240), i: 0, n: 0, cpu: 0, show: 0, rate: 72, rec: null, log: [], frames: 0, last: 0, win: [], slow: [], turning: false, mark: 0, wait: 6, bad: 0, good: 0, view: 1, flatR: 1, shed: 0, pace: 0, locked: false, kind: '', before: 0, chipWas: 0, noHelp: 0, noView: false, noShed: false, need: 15, upAt: -1e9, upKind: '', avoid: '' };
 try { meter.log = JSON.parse(localStorage.getItem('bl:log') || '[]'); } catch (e) { }
 const pct = (a, p) => a.length ? a[Math.min(a.length - 1, a.length * p | 0)] : 0;
-function meterSum(list) { const a = Float32Array.from(list).sort(), s = a.reduce((x, y) => x + y, 0), step = 1000 / meter.rate; let miss = 0; for (const v of a) miss += Math.max(0, Math.round(v / step) - 1); return { fps: a.length ? 1000 * a.length / s : 0, p95: pct(a, .95), worst: a.length ? a[a.length - 1] : 0, miss: a.length ? 100 * miss / (a.length + miss) : 0 }; }
+function meterSum(list) { const a = Float32Array.from(list).sort(), s = a.reduce((x, y) => x + y, 0), step = 1000 / meter.rate; let miss = 0; for (const v of a) miss += Math.max(0, Math.round(v / step) - 1); return { fps: a.length ? 1000 * a.length / s : 0, p95: pct(a, .95), worst: a.length ? a[a.length - 1] : 0, miss: a.length ? 100 * miss / (a.length + miss) : 0,
+  /* how many of the beats went by without a new picture. miss counts whole ones only: at 17 ms a picture it said nought while every fifth beat had nothing new (Damon, December 30, 2026: 59 of 72, "missed 8 %") */ short: a.length ? 100 * Math.max(0, 1 - a.length * step / a.reduce((x, y) => x + Math.min(y, step * 4), 0)) : 0 }; }
 /* the graphics chip's own clock, where the browser lets a page read it: every seventh frame is timed */
 const chip = BL.chip = { ext: undefined, q: null, wait: [], ms: 0, top: 0 };
 BL.chipOn = () => { const gl = BL.gl; if (chip.ext === undefined) chip.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2') || null; if (!chip.ext || BL.frameN % 7 || chip.wait.length > 3) return; chip.q = gl.createQuery(); gl.beginQuery(chip.ext.TIME_ELAPSED_EXT, chip.q); };
@@ -17,26 +18,28 @@ const chipRead = () => { const gl = BL.gl; while (chip.wait.length && gl.getQuer
    kind helps, the misses come from somewhere else and the full picture is left alone. */
 /* A headset alone: how large the picture is, step by step (1 is what Meta recommends, 1680 by 1760 for each eye of a Quest 3), and how much coarser its rim may be drawn, where one hardly looks (0 not at all, 1 the most there is).
    The rim goes first and the middle last. That the headset does what it is asked was read off Damon's pictures: enlarging leaves traces, and they say 88 and 56 % where the page had asked for that */
-const VIEWS = SOLO ? [1, .93, .87, .8, .74, .68, .62, .56, .5] : [1, .88, .76, .66, .56], RIMS = [.34, .34, .34, .67, .67, .67, 1, 1, 1]; if (SOLO) BL.sizes = VIEWS.map((v, i) => [v, RIMS[i]]);
+const VIEWS = SOLO ? [1, .93, .87, .8, .74, .68, .62, .56, .5] : [1, .88, .76, .66, .56], RIMS = [.34, .34, .34, .34, .67, .67, .67, 1, 1]; if (SOLO) BL.sizes = VIEWS.map((v, i) => [v, RIMS[i]]);
 BL.sharpen = pose => { if (PR && PR.size) { if (meter.fov !== PR.rim) { meter.fov = PR.rim; BL.renderer.xr.setFoveation(PR.rim); } for (const v of pose.views) v.requestViewportScale && v.requestViewportScale(PR.size); return; } const want = VIEWS[meter.view - 1] || 1; if (want === 1 && !meter.shrunk) return; meter.shrunk = want < 1; if (SOLO) { const f = RIMS[meter.view - 1]; if (meter.fov !== f) { meter.fov = f; BL.renderer.xr.setFoveation(f); } } for (const v of pose.views) v.requestViewportScale && v.requestViewportScale(want); };
 /* one step less of a kind, and one step back */
 /* What a headset alone gives up, and when. On December 30, 2026 Damon played twice. The first half hour was drawn at 48 % of its size, the least there was: a turned clock or a leap to another place missed a few pictures, the size
    went down a step, and it never came back, since one picture in sixteen was always late for a reason of its own. The rule made after that never let go of size at all: at 80 % every other picture was missed, for minutes. A headset
    shows a picture at a beat or at the next, so at 25 ms or at 15 half of them are missed all the same, and "the smaller one is as late as the first" was taken for proof that size does not matter; it got its size back. So now:
-   - half or a third missed (HEAVY) is a picture far too dear: two steps at once, after two seconds, and nothing is given back because it did not help yet. This holds while the clock turns, too, only later.
-   - one in ten missed for six seconds: one step. If at the smallest as many are missed as at first, and never was it heavy, its size is not what they are late for: it gets it back for a minute and a half, and plants are tried.
-   - when fewer than one in twenty-five is missed, up again. A step up that does not hold is taken back, and the next one waits twice as long, up to four minutes; one that holds halves the wait */
-const HEAVY = 30;
+   - every fifth beat without a new picture (HEAVY) is a picture far too dear: two steps at once, after two seconds, and nothing is given back because it did not help yet. This holds while the clock turns, too, only later.
+   - one in twenty for six seconds: one step. If two steps did not help, and never was it heavy, its size is not what they are late for: it gets it back, and plants are tried.
+   - when hardly any goes by empty, up again. A step up that does not hold is taken back, and the next one waits twice as long, up to four minutes; one that holds halves the wait */
+const HEAVY = 20;
 const soloPace = (miss, now, turning) => { const m = meter, fresh = now - m.upAt < 14000, heavy = miss > HEAVY; if (m.wait > 0) { m.wait -= 2; return; }
   if (turning && !heavy) { m.bad = 0; return; }
-  if (miss > (fresh ? 8 : 10)) { m.good = 0; if (++m.bad < (heavy ? turning ? 3 : 1 : fresh ? 2 : 3)) return; m.bad = 0; m.wait = 2;
+  if (miss > (fresh ? 4 : 5)) { m.good = 0; if (++m.bad < (heavy ? turning ? 3 : 1 : fresh ? 2 : 3)) return; m.bad = 0; m.wait = 2;
     if (now - m.upAt < 30000) { m.upAt = -1e9; m.need = Math.min(120, m.need * 2); if (m.upKind === 'view') { m.view++; return; } if (m.upKind === 'shed') { BL.setShed(m.shed + 1); return; } }
     if (heavy) { m.from = m.shedAt = 0; if (m.view < VIEWS.length) m.view = Math.min(VIEWS.length, m.view + 2); else if (m.shed < 3) BL.setShed(m.shed + 1); return; }
+    /* two steps that changed nothing: size is not what it waits for. It gets them back, and size is left alone for a minute and a half, then for twice as long */
+    if (m.from && m.view - m.from > 1 && miss > m.was * .85) { m.view = m.from; m.from = 0; m.viewOff = now + (m.offFor = Math.min(6e5, m.offFor * 2)); return; }
     if (now > m.viewOff && m.view < VIEWS.length) { if (!m.from) { m.from = m.view; m.was = miss; } m.view++; return; }
-    if (m.from) { const no = miss > m.was * .85; if (no) { m.view = m.from; m.viewOff = now + 90000; } m.from = 0; if (no) return; }
+    if (m.from) { const no = miss > m.was * .85; if (no) { m.view = m.from; m.viewOff = now + (m.offFor = Math.min(6e5, m.offFor * 2)); } m.from = 0; if (no) return; }
     if (now > m.shedOff && m.shed < 2) { if (!m.shedAt) { m.shedAt = 1 + m.shed; m.shedWas = miss; } BL.setShed(m.shed + 1); return; }
     if (m.shedAt) { if (miss > m.shedWas * .7) { BL.setShed(m.shedAt - 1); m.shedOff = now + 90000; } m.shedAt = 0; } return; }
-  m.bad = 0; if (miss < 4 && (m.view > 1 || m.shed > 0) && ++m.good >= m.need) { if (m.upAt > 0 && now - m.upAt > 30000) m.need = Math.max(5, m.need >> 1); m.good = 0; m.wait = 2; m.upAt = now; m.from = m.shedAt = 0; m.upKind = moreOf('shed') || moreOf('view'); } };
+  m.bad = 0; if (miss < 1.5 && (m.view > 1 || m.shed > 0) && ++m.good >= m.need) { if (m.upAt > 0 && now - m.upAt > 30000) m.need = Math.max(5, m.need >> 1); m.good = 0; m.wait = 2; m.upAt = now; m.from = m.shedAt = 0; m.upKind = moreOf('shed') || moreOf('view'); } };
 const lessOf = k => { if (k === 'view' && !meter.noView && meter.view < VIEWS.length) { meter.view++; return k; } if (k === 'shed' && !meter.noShed && meter.shed < 3) { BL.setShed(meter.shed + 1); return k; } return ''; };
 const moreOf = k => { if (k === 'view' && meter.view > 1) { meter.view--; return k; } if (k === 'shed' && meter.shed > 0) { BL.setShed(meter.shed - 1); return k; } return ''; };
 BL.stats = (dt, xf) => {
@@ -50,7 +53,7 @@ BL.stats = (dt, xf) => {
   if (s && !s.frameRate && !BL.beat.hz && meter.win.length > 40) { const g = Float32Array.from(meter.win).sort(), hz = 1000 / g[g.length >> 1], full = hz < 50 ? hz * 2 : hz; meter.pace = Math.max(meter.pace, [60, 72, 80, 90, 120].reduce((a, b) => Math.abs(b - full) < Math.abs(a - full) ? b : a)); meter.rate = meter.pace; }
   /* pictures the page itself was late with say nothing about drawing, unless they are the most: then it waits for the chip */ if (meter.slow.length > meter.win.length) meter.win.push(...meter.slow); meter.slow = [];
   const q = meterSum(meter.win); meter.win = []; meter.mark = now; if (BL.q.get('fix') || (s && sized.on)) return;     /* a PC with a headset: the picture's size does it, see 17_eyes.js */
-  const busy = meter.busy, turning = meter.turning; meter.busy = meter.turning = false; if (SOLO && s) { if (busy) meter.bad = 0; else soloPace(q.miss, now, turning); return; }
+  const busy = meter.busy, turning = meter.turning; meter.busy = meter.turning = false; if (SOLO && s) { if (busy) meter.bad = 0; else soloPace(q.short, now, turning); return; }
   if (s) { if (meter.locked) return; if (meter.wait > 0) { meter.wait -= 2; return; }
     /* the chip's clock is trusted on a desk machine only: a headset's own chip draws in tiles, later than its clock is read */
     const budget = 1000 / meter.rate, desk = !BL.own, spare = desk && chip.ms > 0 && chip.ms < budget * .55, quick = spare && chip.ms < budget * .4 && meter.need <= 15;
