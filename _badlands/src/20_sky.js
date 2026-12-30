@@ -50,17 +50,23 @@ air.look = (d, lights, out, n = 12) => { const r0 = air.Rg + air.eye, L = hitTop
     for (let c = 0; c < 3; c++) { const ex = air.br[c] * D[0] + air.be * D[1] + air.bo[c] * D[2] + 1e-9, a = Math.exp(-ex * dt); out[c] += S[c] * (1 - a) / ex * V[c]; V[c] *= a; } } return out; };
 
 /* ---------- light, haze and the way every picture leaves the shader ---------- */
-GLSL.air = () => `
+/* what a shader has to know of the light and the air; airy: that much alone, for the corners */
+GLSL.airy = () => `
 uniform vec3 uSun, uSunCol, uCamP; uniform vec3 uAmb[4]; uniform float uExpo, uLogFC, uHaze, uFlash, uMist; uniform highp sampler2D tSkyV;
 vec2 skyUV(vec3 d){ return vec2(atan(d.x, -d.z) / 6.2831853 + .5, sqrt(clamp((asin(clamp(d.y, -1., 1.)) * 57.29578 + 5.) / 95., 0., 1.))); }
 vec3 skyAt(vec3 d){ return textureLod(tSkyV, skyUV(d), 0.).rgb * ${UNLOUD}; }
 /* what the shade is lit by: the whole sky, and the sunlit land throwing its own light back */
 vec3 ambOn(vec3 n){ return max(uAmb[0] + uAmb[1] * n.x + uAmb[2] * n.y + uAmb[3] * n.z, uAmb[0] * .18) + uFlash * vec3(.55, .62, .85) * (.6 + .4 * n.y); }
+/* falling snow far off is no longer flakes but a pale air */
+vec3 mistC(){ return max(uAmb[0] + uAmb[2] * .5, vec3(0.)) * 1.05 + uSunCol * max(uSun.y, 0.) * .22; }`;
+GLSL.air = () => GLSL.airy() + (SOLO ? `
+/* numbers of colours need no more than half the length, and a headset's chip does two of those at once */
+mediump vec3 film(mediump vec3 c){ c = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * c; c = (c * (c + .0245786) - .000090537) / (c * (.983729 * c + .4329510) + .238081); return clamp(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * c, 0., 1.); }
+/* the film's foot is too dark for a headset, whose black is grey: what lies in the shade is raised a little before it is developed */
+mediump vec3 out8(vec3 k){ mediump vec3 c = k * uExpo; mediump float l = dot(c, vec3(.2126, .7152, .0722)); c *= 1. + 1.6 * exp(-l * 11.5); c = pow(film(c), vec3(.4545)); return c + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; }` : `
 vec3 film(vec3 c){ c = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * c; c = (c * (c + .0245786) - .000090537) / (c * (.983729 * c + .4329510) + .238081); return clamp(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * c, 0., 1.); }
 /* the film's foot is too dark for a headset, whose black is grey: what lies in the shade is raised a little before it is developed */
-vec3 out8(vec3 c){ c *= uExpo; float l = dot(c, vec3(.2126, .7152, .0722)); c *= 1. + 1.6 * exp(-l * 11.5); c = pow(film(c), vec3(.4545)); return c + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; }
-/* falling snow far off is no longer flakes but a pale air */
-vec3 mistC(){ return max(uAmb[0] + uAmb[2] * .5, vec3(0.)) * 1.05 + uSunCol * max(uSun.y, 0.) * .22; }
+vec3 out8(vec3 c){ c *= uExpo; float l = dot(c, vec3(.2126, .7152, .0722)); c *= 1. + 1.6 * exp(-l * 11.5); c = pow(film(c), vec3(.4545)); return c + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; }`) + `
 /* On a headset alone what is nearer than some forty metres is spared the air: it would change no point by a step of its colour (December 30, 2026).
    distance: the air takes some of the light and gives its own. Far land goes blue by day and gold toward a low sun */
 vec3 leave(vec3 col, vec3 P){ vec3 v = P - uCamP; float d = length(v);${SOLO ? ' if (d * uHaze < .001 && uMist <= .001) return out8(col);' : ''} vec3 T = exp(-d * uHaze * vec3(.75, 1., 1.45)); vec3 h = v / max(d, .001); h.y = max(h.y, 0.) * .5 + .012; if (uMist > .001){ float k = 1. - exp(-d * uMist * .0014); return out8(mix(col * T + skyAt(normalize(h)) * (1. - T), mistC(), k)); } return out8(col * T + skyAt(normalize(h)) * (1. - T)); }`;
