@@ -15,7 +15,7 @@ let netCut = 0; const netCuts = f => { netCut += f; if (window.VR) window.VR.cut
 /* ---------- The wrapper: lets an untouched flat game live inside the VR page ----------
    Each game's sources run inside one function (see build.py). The names they expect from a browser page are handed in
    as arguments from here: their own hidden page, their own storage keys, their own copy of THREE that shares one renderer. */
-const VR = window.VR = { stamp: '8057daf4', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
+const VR = window.VR = { stamp: '4acc8cb5', look: {}, tier: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, renderer: null, games: {}, q: new URLSearchParams(location.search) };
 const VR_GAMES = window.VR_GAMES = {};
 
 VR.env = (id, base, shell) => {
@@ -2787,11 +2787,13 @@ VR.aside = null;
 { const $$ = i => document.getElementById(i), vr = $$('vr'), ar = $$('ar'), look = $$('look'), note = $$('note'); let can = null, going = false, bad = '', begun = false; const S = VR.state.fp;
   const packed = () => S.ok || S.err, lock = () => { vr.disabled = ar.disabled = going || !packed(); };
   /* quietly: nobody pressed anything, so a headset that says no is no fault. Only a package may start by itself */
-  const go = async (a, quietly) => { bad = ''; going = true; lock(); try { await VR.enter(a); } catch (e) { if (quietly) console.info('not by itself:', e && e.message || e); else { bad = 'The headset did not start: ' + (e && e.message || e); console.error(e); } } going = false; VR.pageStep(); };
+  const go = async (a, quietly) => { bad = ''; going = true; lock(); const free = quietly && setTimeout(() => { going = false; VR.pageStep(); }, 8000);   /* a headset that never answers must not keep the button shut */
+    try { await VR.enter(a); } catch (e) { if (quietly) console.info('not by itself:', e && e.message || e); else { bad = 'The headset did not start: ' + (e && e.message || e); console.error(e); } } clearTimeout(free); going = false; VR.pageStep(); };
   vr.onclick = () => go(false); ar.onclick = () => go(true); look.onclick = () => { VR.looking = true; document.body.classList.add('look'); $$('c').focus(); if (S.ok) VR.unlock && VR.unlock(); };
   const ask = async () => { if (!navigator.xr) return false; const s = m => navigator.xr.isSessionSupported(m).catch(() => false), v = await s('immersive-vr'); vr.hidden = !v; ar.hidden = !(await s('immersive-ar')); return v; };
   /* Installed from Meta's store, or opened as such a package would open it (?app=1): it goes in without a finger, as soon as the parlour stands. What is still being packed says so on the title picture */
-  let granted = VR.q.get('app') !== null || 'getDigitalGoodsService' in window; if (navigator.xr && navigator.xr.addEventListener) navigator.xr.addEventListener('sessiongranted', () => { granted = true; });
+  let granted = VR.q.get('app') !== null;   /* not by the store's payment interface: the Quest's ordinary browser may have it too, and there only a press may start it */
+   if (navigator.xr && navigator.xr.addEventListener) navigator.xr.addEventListener('sessiongranted', () => { granted = true; });
   /* Straight into the game: once it is packed and somebody is there, the chest opens by itself. The very first time the plate with the two warnings asks how he wants to be there;
      after that his last answer holds, and the pause menu changes it. When he closes the chest himself, it stays closed until he opens it */
   const begin = () => { if (begun || !S.ok || VR.mode !== 'doors' || !(VR.xr ? VR.heads > 20 : VR.looking) || ui.menuOn) return; begun = true; let was = VR.q.get('view'); try { was = was || localStorage.getItem('vr:view:fp'); } catch (e) { } if (was) VR.choose('fp'); else VR.askView('fp'); };
