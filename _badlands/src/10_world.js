@@ -6,6 +6,9 @@ const lin = (r, g, b) => new THREE.Vector3(Math.pow(r / 255, 2.2), Math.pow(g / 
 const W = BL.world = {};
 /* a headset with no PC behind it draws with a chip that has about a twentieth of what a desk machine's has. For it there are fewer and plainer things, and plainer shaders */
 const SOLO = (BL.q.get('q') || (/Quest|OculusBrowser|Pico|Wolvic/i.test(navigator.userAgent) ? 'solo' : '')) === 'solo';
+/* ?speedtest: the headset measures what each part costs, see 86_probe.js. It keeps nothing of the visit */
+BL.probe = SOLO && BL.q.get('speedtest') !== null; if (BL.probe) for (const k of ['fresh', 'fix']) BL.q.set(k, '1');
+const PR = BL.PR = BL.probe ? { on: false, i: -1, t0: 0, seen: 0, gaps: [], page: 0, last: 0, rows: [], groups: null, wide: false, still: false, side: false, lay: false, turn: false, size: 0, rim: 0, shown: -1, was: 0, laid: 0, place: -1, done: false, limit: 150 } : null;
 BL.breath = () => new Promise(r => setTimeout(r, 0));          /* long preparations pause here, or a headset's browser says the page is not responding */
 
 /* a file the land needs. Where there is no internet it waits for it: the page and the waiting place say so (BL.cut), and the loading goes on by itself. A file the site does not have is an

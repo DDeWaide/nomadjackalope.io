@@ -81,16 +81,16 @@ BL.tick = (dt, xf = null, off = false) => {
   const r = BL.renderer; if (meter.resize) { meter.resize = false; BL.size(); }     /* before the frame is drawn: a canvas that changes its size is wiped */
   BL.t0 = performance.now(); BL.frameN++; BL.now += dt; r.info.reset(); let xh = null; const eyeRT = r.getRenderTarget();
   if (xf) { const pose = xf.getViewerPose(r.xr.getReferenceSpace()); if (pose) { BL.heads++; BL.sharpen(pose); _m.fromArray(pose.transform.matrix).decompose(hp, hq, _s); if (!BL.seated()) BL.recentre(hp, hq); xh = { p: hp, q: hq }; } }
-  if (off) { inp.mx = inp.mz = inp.time = 0; inp.run = inp.slow = inp.stand = inp.days = false; inp.hit = {}; } else { BL.input(); BL.commands(dt); } BL.playerStep(dt, xh); BL.skyStep(dt); U.uCamP.value.copy(eyeP);
-  BL.groundStep(eyeP); for (const f of BL.steps) f(dt); BL.signStep(dt);
+  if (off || PR) { inp.mx = inp.mz = inp.time = 0; inp.run = inp.slow = inp.stand = inp.days = false; inp.hit = {}; } else { BL.input(); BL.commands(dt); } BL.playerStep(dt, xh); const still = PR && PR.still; if (!still) BL.skyStep(dt); U.uCamP.value.copy(eyeP);
+  BL.groundStep(eyeP); if (!still) for (const f of BL.steps) f(dt); BL.signStep(dt);
   /* what the chip draws for itself comes before the eyes, never between them */
   const anew = BL.anew; BL.anew = false; BL.chipOn(); press.begin(); /* A headset alone gets a little of everything with every picture, always about as much. Work that comes in lumps makes the picture it falls on late, however quick the others are; and while the clock was turned all of it was
      done anew each time, as after a leap to another place (Damon, December 30, 2026: "Changing the time of day tanked the frames"). Now turning asks twice as much of the clouds and the hills' shadows, no more */
-  if (SOLO && !anew) { const rush = sky.rush > 0; if (BL.frameN % (rush ? 2 : 4) === 0) BL.skyPress(); BL.hillStep(false, rush ? .5 : .25); if (!rush || BL.frameN & 1) BL.sheetStep(eyeP, false); BL.cloudStep(dt, false); }
-  else { BL.skyPress(); BL.hillStep(anew || sky.rush > 0); BL.sheetStep(eyeP, anew); BL.cloudStep(dt, false); } press.end(eyeRT); BL.castStep(r, eyeP, eyeRT, anew); BL.kick();
+  if (PR && PR.side && !anew); else if (SOLO && !anew) { const rush = sky.rush > 0; if (BL.frameN % (rush ? 2 : 4) === 0) BL.skyPress(); BL.hillStep(false, rush ? .5 : .25); if (!rush || BL.frameN & 1) BL.sheetStep(eyeP, false); BL.cloudStep(dt, false); }
+  else { BL.skyPress(); BL.hillStep(anew || sky.rush > 0); BL.sheetStep(eyeP, anew); BL.cloudStep(dt, false); } press.end(eyeRT); if (!(PR && PR.side)) BL.castStep(r, eyeP, eyeRT, anew); BL.kick();
   BL.eyes(); if (r.xr.isPresenting) { const A = r.xr.getCamera(); r.xr.updateCamera(cam); r.xr.cameraAutoUpdate = false; try { BL.headDraw(A, eyeRT, () => r.render(BL.scene, cam)); } finally { r.xr.cameraAutoUpdate = true; } } else r.render(BL.scene, cam);
   BL.chipOff(); BL.drawn.calls = r.info.render.calls; BL.drawn.tris = r.info.render.triangles;
-  if (off) meter.last = 0; else BL.stats(dt, xf); inp.hit = {}; if (BL.now - keptAt > 5) { keptAt = BL.now; BL.keep(); } BL.jotStep();
+  if (off) meter.last = 0; else BL.stats(dt, xf); inp.hit = {}; if (BL.now - keptAt > 5) { keptAt = BL.now; BL.keep(); } BL.jotStep(); if (PR && !off) PR.tick();
 };
 
 /* ---------- start ---------- */

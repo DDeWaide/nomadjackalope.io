@@ -79,7 +79,7 @@ float snowOn(vec3 P, float up, float hold){ if (uSnow <= .001) return 0.; return
 let skyMesh, skyU, starPts, viewP;
 BL.initSky = async (scene) => {
   for (const k of ['uSun', 'uSunCol', 'uCamP', 'uSunD', 'uMoonD', 'uSunI', 'uMoonI']) uni(k, new V3()); uni('uAmb', [new V3(), new V3(), new V3(), new V3()]);
-  uni('uOrg', new V3()); uni('uSnow', 0); uni('uMist', 0); uni('uHaze', 2.3e-5); uni('uExpo', 1); uni('uLogFC', 1 / Math.log2(BL.far + 1)); uni('uT', 0); uni('uSeason', .8); uni('uFlash', 0); uni('uNight', 0); uni('uStar', new THREE.Matrix3());
+  uni('uOrg', new V3()); uni('uTry', new THREE.Vector4()); uni('uTrySky', 0); uni('uSnow', 0); uni('uMist', 0); uni('uHaze', 2.3e-5); uni('uExpo', 1); uni('uLogFC', 1 / Math.log2(BL.far + 1)); uni('uT', 0); uni('uSeason', .8); uni('uFlash', 0); uni('uNight', 0); uni('uStar', new THREE.Matrix3());
   for (const k in W.tex) uni(k, W.tex[k]);
   air.make(); await BL.breath(); const ft = (a, w, h) => dataTex(a, w, h, THREE.RGBAFormat, THREE.FloatType, true); uni('tAirT', ft(air.T, air.TW, air.TH)); uni('tAirM', ft(air.M, air.MW, air.MH));
   sky.view = press.texture({ w: 256, h: 160, f: 'RGBA16F', repeatX: true }); sky.viewTo = press.target([sky.view]); uni('tSkyV', sky.view.T);
@@ -95,8 +95,8 @@ void main(){ float az = (vUv.x - .5) * 6.2831853, el = radians(max(-4.9, vUv.y *
   skyU = Object.assign({}, U, { tMilk: { value: sky.milk }, uDiscs: { value: new THREE.Vector4() } });
   skyMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20), new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth,
     vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 c = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = c.xyww; }`,
-    fragmentShader: `precision highp float; varying vec3 vD; uniform vec3 uSunD, uMoonD, uSunI, uMoonI; uniform sampler2D tMilk; uniform mat3 uStar; uniform float uNight, uT, uBow, uAurora; uniform vec4 uDiscs;` + GLSL.noise + GLSL.air() + GLSL.clouds + GLSL.cloudy + `
-void main(){ vec3 d = normalize(vD); vec3 c = skyAt(vec3(d.x, max(d.y, .0), d.z)); float sd = dot(d, uSunD), up = smoothstep(-.02, .03, d.y);
+    fragmentShader: `precision highp float; varying vec3 vD; uniform vec3 uSunD, uMoonD, uSunI, uMoonI; uniform sampler2D tMilk; uniform mat3 uStar; uniform float uNight, uT, uBow, uAurora; uniform vec4 uDiscs;${BL.probe ? ' uniform float uTrySky;' : ''}` + GLSL.noise + GLSL.air() + GLSL.clouds + GLSL.cloudy + `
+void main(){ vec3 d = normalize(vD); vec3 c = skyAt(vec3(d.x, max(d.y, .0), d.z));${BL.probe ? ' if (uTrySky > .5){ gl_FragColor = vec4(out8(c), 1.); return; }' : ''} float sd = dot(d, uSunD), up = smoothstep(-.02, .03, d.y);
   if (uNight > .01){ vec3 q = d * uStar; vec2 g = vec2(atan(q.y, q.x) / 6.2831853 + .5, .5 - asin(clamp(q.z, -1., 1.)) / 3.14159265); vec3 m = textureLod(tMilk, g, 0.).rgb; c += m * m * vec3(.0058, .0060, .0068) * uNight * smoothstep(0., .25, d.y); }
   /* the discs, and the glow of dust round the sun */
   float a = acos(clamp(sd, -1., 1.)); vec3 sc = uSunI * uDiscs.x; c += sc * (.0016 * exp(-a * 9.) + .006 * exp(-a * 38.) + .02 * exp(-a * 160.)) * up; float r = a / .0050; if (r < 1.) c += sc * 34. * pow(1. - r * r * .8, .42) * smoothstep(1., .93, r) * up;
