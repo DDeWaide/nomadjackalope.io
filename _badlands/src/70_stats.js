@@ -17,9 +17,22 @@ const chipRead = () => { const gl = BL.gl; while (chip.wait.length && gl.getQuer
    kind helps, the misses come from somewhere else and the full picture is left alone. */
 /* A headset alone begins at eight tenths of the size Meta recommends (1680 by 1760 for each eye of a Quest 3; that was the most it was ever given until December 27, 2026) and is given more, a step at a time, as long as
    no picture is missed. That it does what it is asked was read off Damon's pictures: enlarging leaves traces, and they say 88 and 56 % where the page had asked for that */
-const VIEWS = SOLO ? [1, .93, .87, .8, .72, .64, .56, .48] : [1, .88, .76, .66, .56];
-BL.sharpen = pose => { const want = VIEWS[meter.view - 1] || 1; if (want === 1 && !meter.shrunk) return; meter.shrunk = want < 1; for (const v of pose.views) v.requestViewportScale && v.requestViewportScale(want); };
+const VIEWS = SOLO ? [1, .93, .87, .8, .75, .7] : [1, .88, .76, .66, .56];
+BL.sharpen = pose => { const want = VIEWS[meter.view - 1] || 1; if (want === 1 && !meter.shrunk) return; meter.shrunk = want < 1; if (SOLO) { const f = BL.tier.fov + (meter.view > 4 ? .33 : 0); if (meter.fov !== f) { meter.fov = f; BL.renderer.xr.setFoveation(f); } } for (const v of pose.views) v.requestViewportScale && v.requestViewportScale(want); };
 /* one step less of a kind, and one step back */
+/* What a headset alone gives up, and when. On December 30, 2026 Damon played for half an hour and most of it was drawn at 48 % of its size, the least there was: blocks as large as a pea at arm's length on everything, clouds
+   like stairs. No single place was to blame. A turned clock or a leap to another place missed a few pictures, the size went down a step, and to come back it wanted ten seconds with hardly a miss, which never came, since one
+   picture in sixteen was always late for a reason of its own (the widest square of shadows, see 40_plants.js). So: the least is now 70 %. Moments in which the page is busy with something else do not count. It goes down only
+   when a picture in ten is missed for six seconds running, and up again when fewer than one in twenty-five is. And if the smallest picture is as late as the first one was, its size is not what it is late for: then it gets
+   its size back and is left alone for a minute and a half, and plants are tried, by the same rule */
+const soloPace = (miss, now) => { const m = meter, fresh = now - m.upAt < 14000; if (m.wait > 0) { m.wait -= 2; return; }
+  if (miss > (fresh ? 8 : 10)) { m.good = 0; if (++m.bad < (fresh ? 2 : 3)) return; m.bad = 0; m.wait = 2;
+    if (now - m.upAt < 30000) { m.upAt = -1e9; m.need = Math.min(60, m.need * 2); if (m.upKind === 'view') m.view++; else BL.setShed(m.shed + 1); return; }
+    if (now > m.viewOff && m.view < VIEWS.length) { if (!m.from) { m.from = m.view; m.was = miss; } m.view++; return; }
+    if (m.from) { const no = miss > m.was * .7; if (no) { m.view = m.from; m.viewOff = now + 90000; } m.from = 0; if (no) return; }
+    if (now > m.shedOff && m.shed < 2) { if (!m.shedAt) { m.shedAt = 1 + m.shed; m.shedWas = miss; } BL.setShed(m.shed + 1); return; }
+    if (m.shedAt) { if (miss > m.shedWas * .7) { BL.setShed(m.shedAt - 1); m.shedOff = now + 90000; } m.shedAt = 0; } return; }
+  m.bad = 0; if (miss < 4 && (m.view > 1 || m.shed > 0) && ++m.good >= m.need) { m.good = 0; m.wait = 2; m.upAt = now; m.from = m.shedAt = 0; m.upKind = moreOf('shed') || moreOf('view'); } };
 const lessOf = k => { if (k === 'view' && !meter.noView && meter.view < VIEWS.length) { meter.view++; return k; } if (k === 'shed' && !meter.noShed && meter.shed < 3) { BL.setShed(meter.shed + 1); return k; } return ''; };
 const moreOf = k => { if (k === 'view' && meter.view > 1) { meter.view--; return k; } if (k === 'shed' && meter.shed > 0) { BL.setShed(meter.shed - 1); return k; } return ''; };
 BL.stats = (dt, xf) => {
@@ -27,15 +40,16 @@ BL.stats = (dt, xf) => {
   const s = BL.xr; meter.rate = s ? s.frameRate || BL.beat.hz || meter.pace || 72 : 60; if (s) { BL.diaryIn(gap, now - BL.t0); if (sized.on && !BL.q.get('fix')) BL.sizePace(gap, now, meter.cpu, chip.ms, meter.rate); } meter.ring[meter.i] = gap; meter.i = (meter.i + 1) % meter.ring.length; meter.n = Math.min(meter.n + 1, meter.ring.length); meter.frames++; const inf = BL.renderer.info.render;
   if (meter.rec) { const r = meter.rec; r.g.push(gap); r.cpu += now - BL.t0; r.calls = Math.max(r.calls, inf.calls); r.tris = Math.max(r.tris, inf.triangles); if (now - r.t > 60000) BL.recordEnd(); }
   /* the governor looks at two seconds at a time */
-  meter.win.push(gap); if (now - meter.mark < 2000) return;
+  if (SOLO && s && (sky.rush > 0 || me.veil > .02 || sheets.owed && sheets.owed.length)) meter.busy = true; if (!SOLO || !s || now - BL.t0 < 900 / meter.rate) meter.win.push(gap); if (now - meter.mark < 2000) return;
   /* a headset that does not say how fast it runs: its pace is read off its usual frame, and the quickest pace seen is kept.
      No headset runs under sixty a second, so a steady pace under fifty is a link that runs at half pace */
   if (s && !s.frameRate && !BL.beat.hz && meter.win.length > 40) { const g = Float32Array.from(meter.win).sort(), hz = 1000 / g[g.length >> 1], full = hz < 50 ? hz * 2 : hz; meter.pace = Math.max(meter.pace, [60, 72, 80, 90, 120].reduce((a, b) => Math.abs(b - full) < Math.abs(a - full) ? b : a)); meter.rate = meter.pace; }
   const q = meterSum(meter.win); meter.win = []; meter.mark = now; if (BL.q.get('fix') || (s && sized.on)) return;     /* a PC with a headset: the picture's size does it, see 17_eyes.js */
+  const busy = meter.busy; meter.busy = false; if (SOLO && s) { if (busy) meter.bad = 0; else soloPace(q.miss, now); return; }
   if (s) { if (meter.locked) return; if (meter.wait > 0) { meter.wait -= 2; return; }
     /* the chip's clock is trusted on a desk machine only: a headset's own chip draws in tiles, later than its clock is read */
     const budget = 1000 / meter.rate, desk = !BL.own, spare = desk && chip.ms > 0 && chip.ms < budget * .55, quick = spare && chip.ms < budget * .4 && meter.need <= 15;
-    const fresh = SOLO && now - meter.upAt < 14000; if (q.miss > (fresh ? 4 : SOLO ? 6 : 8) && !spare) { meter.good = 0; if (++meter.bad < 2 && !fresh) return; meter.bad = 0; meter.wait = 4;
+    if (q.miss > 8 && !spare) { meter.good = 0; if (++meter.bad < 2) return; meter.bad = 0; meter.wait = 4;
       /* misses right after something was given back: it is taken away again, and given back less readily next time */
       if (now - meter.upAt < 30000) { meter.upAt = -1e9; meter.need = Math.min(240, meter.need * 2); meter.avoid = meter.upKind; meter.kind = ''; if (meter.upKind === 'view') meter.view++; else BL.setShed(meter.shed + 1); return; }
       /* on a desk machine: did the last step help, by the misses or by the chip's clock? Two of a kind that did not are given back, and that kind is not tried again */
@@ -50,8 +64,8 @@ BL.stats = (dt, xf) => {
 /* what a visit in the headset was like, a line for every minute, kept in this browser only (bl:diary, the last four visits): pictures a second, missed, the
    page's and the card's time, how large the picture was, where and when, and how the beats fell (one, two, three or more to a picture) */
 const diary = { id: '', at: null, list: [], t: 0 };
-BL.diaryIn = (gap, js) => { const step = 1000 / meter.rate; let d = diary.at; if (!d) d = diary.at = { n: 0, ms: 0, miss: 0, worst: 0, js: 0, jsMax: 0, gpu: 0, k: 0, b: [0, 0, 0], t: performance.now() }; const b = Math.max(1, Math.round(gap / step)); d.n++; d.ms += gap; d.miss += b - 1; d.b[Math.min(b, 3) - 1]++; d.worst = Math.max(d.worst, gap); d.js += js; d.jsMax = Math.max(d.jsMax, js); d.gpu += chip.ms; d.k += sized.on ? sized.k : VIEWS[meter.view - 1] || 1; if (performance.now() - d.t > 60000) BL.diary(); };
-BL.diary = end => { const d = diary.at; diary.at = null; if (!d || d.n < 200 || BL.q.get('fresh')) return; diary.id = diary.id || Date.now().toString(36); diary.list.push([`${(1000 * d.n / d.ms).toFixed(1)} of ${meter.rate}`, `missed ${(100 * d.miss / (d.n + d.miss)).toFixed(1)}`, `beats ${d.b.map(v => Math.round(100 * v / d.n)).join('/')}`, `worst ${d.worst.toFixed(0)}`, `page ${(d.js / d.n).toFixed(1)} to ${d.jsMax.toFixed(1)}`, `card ${(d.gpu / d.n).toFixed(1)}${chip.top ? ' to ' + chip.top.toFixed(1) : ''}`, `size ${(d.k / d.n).toFixed(2)}`, `${BL.drawn.calls} calls`, `at ${me.x.toFixed(0)},${me.z.toFixed(0)}`, me.size, BL.clock().replace(/ +/g, ' ')].join(', ')); chip.top = 0; if (diary.list.length > 45) diary.list.splice(1, 1);
+BL.diaryIn = (gap, js) => { const step = 1000 / meter.rate; let d = diary.at; if (!d) d = diary.at = { n: 0, ms: 0, miss: 0, worst: 0, js: 0, jsMax: 0, gpu: 0, k: 0, b: [0, 0, 0], turn: 0, t: performance.now() }; const b = Math.max(1, Math.round(gap / step)); d.n++; d.ms += gap; d.miss += b - 1; d.b[Math.min(b, 3) - 1]++; d.worst = Math.max(d.worst, gap); d.js += js; d.jsMax = Math.max(d.jsMax, js); d.gpu += chip.ms; if (sky.rush > 0) d.turn += gap; d.k += sized.on ? sized.k : VIEWS[meter.view - 1] || 1; if (performance.now() - d.t > 60000) BL.diary(); };
+BL.diary = end => { const d = diary.at; diary.at = null; if (!d || d.n < 200 || BL.q.get('fresh')) return; diary.id = diary.id || Date.now().toString(36); diary.list.push([`${(1000 * d.n / d.ms).toFixed(1)} of ${meter.rate}`, `missed ${(100 * d.miss / (d.n + d.miss)).toFixed(1)}`, `beats ${d.b.map(v => Math.round(100 * v / d.n)).join('/')}`, `worst ${d.worst.toFixed(0)}`, `page ${(d.js / d.n).toFixed(1)} to ${d.jsMax.toFixed(1)}`, `card ${(d.gpu / d.n).toFixed(1)}${chip.top ? ' to ' + chip.top.toFixed(1) : ''}`, `size ${(d.k / d.n).toFixed(2)}`, `${BL.drawn.calls} calls`, `at ${me.x.toFixed(0)},${me.z.toFixed(0)}`, me.size, BL.clock().replace(/ +/g, ' ') + (d.turn > 900 ? `, the clock turned for ${Math.round(d.turn / 1000)} s` : '')].join(', ')); chip.top = 0; if (diary.list.length > 45) diary.list.splice(1, 1);
   try { const old = JSON.parse(localStorage.getItem('bl:diary') || '[]').filter(o => o.id !== diary.id); localStorage.setItem('bl:diary', JSON.stringify([{ id: diary.id, build: BL.stamp, when: new Date().toISOString().slice(0, 16), tier: BL.tier.id, way: BL.way + (BL.crisp ? ' ' + BL.crisp : ''), pair: duo.can, faults: BL.faults.slice(0, 5), list: diary.list }, ...old].slice(0, 4))); } catch (e) { } if (end) { diary.id = ''; diary.list = []; } };
 /* how much is left out is kept for the next visit on the same machine */
 BL.setShed = n => { meter.shed = n; BL.shed(n); try { if (!BL.q.get('fresh')) localStorage.setItem('bl:shed', JSON.stringify({ tier: BL.tier.id, n, build: BL.stamp })); } catch (e) { } if (n) BL.say('This machine is working hard: drawing fewer plants', 4); };

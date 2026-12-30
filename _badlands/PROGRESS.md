@@ -1,5 +1,20 @@
 # Progress
 
+## December 30, 2026: a sharp picture on the headset, and everything on the ground
+
+Damon played the live build (9ceb1226) on a Quest 3 alone and sent eleven pictures: "floating rocks, floating plants, dots in the sky (sun?) moon?", "It kind of looked like crap a lot of that run. I absolutely love this project but we need to make it beautiful", and "Changing the time of day tanked the frames per sec too". **Nobody has seen this build in a headset yet.**
+
+- **Why it looked so coarse**: most of the run was drawn at 48 % of its size. The rule that makes the picture smaller took every missed picture for a sign that it was too large, and to come back it wanted ten seconds with hardly a miss. But one picture in sixteen was always late: the widest square of shadows drew every pinnacle within 1,800 m, 73,600 triangles for a square of 420 m. It has a list of its own now, 7,800. The rule is new (README, *How sharp the picture is*): 70 % at the least, 80 to begin with, and size that does not help is given back.
+- **The hard line across the ground** was the headset drawing the edges of the view coarsely, at the full amount. A third of it is asked for now.
+- **Turning the clock** did everything anew with every picture, some ten times the usual work of the chip beside the picture itself. It does twice the usual now, and the clouds take on the evening's light at once.
+- **Floating stones and plants**: they stood on the true land, while the headset draws it in triangles that were 25 cm wide and cut across every crest. They stand on the triangles now, which are half as wide, every stem of a flower has its own height, and stones lean with the slope.
+- **The dots in the sky**: the white one was the sun, half a degree wide and with no glow at noon. It has one now, measured by eye against Damon's own photographs from the Badlands. The black one was the moon near new moon, whose dark side was darker than the sky; now one sees the sky there. Grains of dust near the eye, which came out as white dots round a high sun, show in low light only.
+- **Clouds** had steps for rims: a dot of their picture was three points wide in the headset. Their picture is half as fine again, and every point is weighed from sixteen dots.
+- **Grass and willows** broke into dashes where a stem was thinner than a point. **Cracks in the clay** that ran aslant had hems like a zip.
+- *My sessions* tells for how long the clock was turned in each minute, so that the next numbers can be read without guessing.
+
+Not checked, because it needs a headset: the pictures a second, and how the coarser edges look through the lenses. `test/pace.py` has eight cases for a headset alone.
+
 ## December 27, 2026, evening: a dark storm on the headset, level water, calmer music, and a sharper picture
 
 Damon merged pull request #12 at 11:38, and it went live. In the afternoon he wrote, with a picture from his Quest alone: "can you make the music more peaceful", "the water looks like it isn't flat in a lot of places, and the storm was very colorful not darker...", and "is there any way to make the visuals more crisp on the standalone headset?" **Nobody has seen this build in a headset yet.**

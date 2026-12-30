@@ -4,7 +4,7 @@ BL.stamp = '%STAMP%'; BL.far = 40000; BL.stages = BL.stages || []; BL.drawn = { 
 BL.pickTier = () => {
   const ua = navigator.userAgent, quest = /Quest|OculusBrowser|Pico|Wolvic/i.test(ua), phone = /Android|iPhone|iPad/i.test(ua) && !quest, id = BL.q.get('q') || (quest ? 'solo' : phone ? 'low' : 'high');
   /* solo: a headset with no PC behind it. Its chip has about a twentieth of what a desk machine's has, for two eyes, 72 times a second */
-  const t = { solo: { fine: 4, sheet: 1024, n: 96, cell: .25, levels: 12, skin: 1024, puff: 48, dome: 1024, hill: 2, cast: 512, blades: 18, grass: .1, trees: 12000, treesFew: 700, treeRange: 3000, scale: 1, view: 4, fov: 1, ratio: 1 }, low: { fine: 2, sheet: 512, n: 64, cell: .125, levels: 12, skin: 512, puff: 48, dome: 512, hill: 4, cast: 1024, blades: 14, grass: .25, trees: 7000, treesFew: 400, treeRange: 1600, scale: 1, fov: 1, ratio: 1 },
+  const t = { solo: { fine: 4, sheet: 1024, n: 96, cell: .125, levels: 13, skin: 1024, puff: 48, dome: 1536, hill: 2, cast: 512, blades: 18, grass: .1, trees: 12000, treesFew: 700, treeRange: 3000, scale: 1, view: 4, fov: .34, ratio: 1 }, low: { fine: 2, sheet: 512, n: 64, cell: .125, levels: 12, skin: 512, puff: 48, dome: 512, hill: 4, cast: 1024, blades: 14, grass: .25, trees: 7000, treesFew: 400, treeRange: 1600, scale: 1, fov: 1, ratio: 1 },
     mid: { fine: 2, sheet: 1024, n: 96, cell: .125, levels: 12, skin: 1024, puff: 64, dome: 1024, hill: 2, cast: 1024, blades: 20, grass: .45, trees: 12000, treesFew: 900, treeRange: 3600, scale: 1, fov: .6, ratio: 1 },
     high: { fine: 4, sheet: 2048, n: 256, cell: .0625, levels: 13, skin: 1024, puff: 96, dome: 2048, hill: 1, cast: 2048, blades: 48, grass: 1, trees: 12000, treesFew: 2400, treeRange: 7000, scale: 1, fov: 0, ratio: 1.5 } }[id] || {}; t.id = id;
   /* a headset whose last visit with this very build broke off while the land was being laid out is given less to carry */
@@ -43,7 +43,7 @@ BL.enter = async () => {
   r.xr.setFoveation(BL.tier.fov);
   /* the headset draws the page's picture once more, through its lenses, and is asked to keep the edges while it does (WebXR Layers: quality). ?crisp=0 leaves that away */
   { const L = r.xr.getBaseLayer(); if (L && 'quality' in L && BL.q.get('crisp') !== '0') try { L.quality = 'graphics-optimized'; } catch (e) { } BL.crisp = L && L.quality || ''; }
-  meter.view = BL.tier.view || 1; meter.wait = 6; meter.bad = meter.good = meter.noHelp = 0; meter.locked = meter.noView = meter.noShed = false; meter.kind = meter.upKind = meter.avoid = ''; meter.need = SOLO ? 5 : 15; meter.upAt = -1e9; meter.pace = 0; meter.n = meter.i = 0;
+  meter.view = BL.tier.view || 1; meter.wait = 6; meter.bad = meter.good = meter.noHelp = 0; meter.locked = meter.noView = meter.noShed = false; meter.kind = meter.upKind = meter.avoid = ''; meter.need = SOLO ? 5 : 15; meter.from = meter.shedAt = meter.viewOff = meter.shedOff = 0; meter.fov = BL.tier.fov; meter.busy = false; meter.upAt = -1e9; meter.pace = 0; meter.n = meter.i = 0;
   { const rs = r.xr.getReferenceSpace(); if (rs && rs.addEventListener) rs.addEventListener('reset', () => BL.unseat()); }
   if (s.updateTargetFrameRate && s.supportedFrameRates && [...s.supportedFrameRates].includes(72)) s.updateTargetFrameRate(+BL.q.get('hz') || 72).catch(() => { });
   me.yaw += flat.yaw; flat.yaw = 0; flat.pitch = 0;
@@ -84,7 +84,10 @@ BL.tick = (dt, xf = null, off = false) => {
   if (off) { inp.mx = inp.mz = inp.time = 0; inp.run = inp.slow = inp.stand = inp.days = false; inp.hit = {}; } else { BL.input(); BL.commands(dt); } BL.playerStep(dt, xh); BL.skyStep(dt); U.uCamP.value.copy(eyeP);
   BL.groundStep(eyeP); for (const f of BL.steps) f(dt); BL.signStep(dt);
   /* what the chip draws for itself comes before the eyes, never between them */
-  const anew = BL.anew; BL.anew = false; BL.chipOn(); press.begin(); const turn = SOLO && !anew && !sky.rush ? BL.frameN % 4 : -1; if (turn < 0 || turn === 2) { BL.skyPress(); BL.hillStep(anew || sky.rush > 0); } if (turn < 0 || turn === 1 || turn === 3) BL.sheetStep(eyeP, anew); if (turn <= 0) BL.cloudStep(turn < 0 ? dt : dt * 4, false); press.end(eyeRT); BL.castStep(r, eyeP, eyeRT, anew); BL.kick();
+  const anew = BL.anew; BL.anew = false; BL.chipOn(); press.begin(); /* A headset alone gets a little of everything with every picture, always about as much. Work that comes in lumps makes the picture it falls on late, however quick the others are; and while the clock was turned all of it was
+     done anew each time, as after a leap to another place (Damon, December 30, 2026: "Changing the time of day tanked the frames"). Now turning asks twice as much of the clouds and the hills' shadows, no more */
+  if (SOLO && !anew) { const rush = sky.rush > 0; if (BL.frameN % (rush ? 2 : 4) === 0) BL.skyPress(); BL.hillStep(false, rush ? .5 : .25); if (!rush || BL.frameN & 1) BL.sheetStep(eyeP, false); BL.cloudStep(dt, false); }
+  else { BL.skyPress(); BL.hillStep(anew || sky.rush > 0); BL.sheetStep(eyeP, anew); BL.cloudStep(dt, false); } press.end(eyeRT); BL.castStep(r, eyeP, eyeRT, anew); BL.kick();
   BL.eyes(); if (r.xr.isPresenting) { const A = r.xr.getCamera(); r.xr.updateCamera(cam); r.xr.cameraAutoUpdate = false; try { BL.headDraw(A, eyeRT, () => r.render(BL.scene, cam)); } finally { r.xr.cameraAutoUpdate = true; } } else r.render(BL.scene, cam);
   BL.chipOff(); BL.drawn.calls = r.info.render.calls; BL.drawn.tris = r.info.render.triangles;
   if (off) meter.last = 0; else BL.stats(dt, xf); inp.hit = {}; if (BL.now - keptAt > 5) { keptAt = BL.now; BL.keep(); } BL.jotStep();

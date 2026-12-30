@@ -36,10 +36,10 @@ BL.initShade = () => {
   const A = casts.px = T.cast * 2; GLSL.shade = GLSL.shade.replace(/CASTPX/g, A.toFixed(1)); const rt = casts.rt = new THREE.WebGLRenderTarget(A, A, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, format: THREE.RedFormat, type: THREE.UnsignedByteType, stencilBuffer: false }); const D = rt.depthTexture = new THREE.DepthTexture(A, A, THREE.UnsignedIntType); D.compareFunction = THREE.LessEqualCompare; D.minFilter = D.magFilter = THREE.LinearFilter;
   rt.scissorTest = true; uni('tCast', D); uni('uCastM', [0, 1, 2, 3].map(() => new THREE.Matrix4())); uni('uCastT', new THREE.Vector4()); uni('uCastOn', 0); uni('uCastV', new THREE.Matrix4()); uni('uCastK', 0); casts.on = T.cast > 0 && BL.q.get('mask') !== '0'; if (T.id === 'low') casts.R = [4, 16, 80, 400]; if (SOLO) casts.R = [4.5, 20, 90, 420];
 };
-/* the hills' shadow heights: each pass doubles how far toward the light it has looked. One pass a frame; the finished sheet is swapped in */
-BL.hillStep = all => { const s = U.uSun.value; do { if (hills.k === 0) { const h = Math.hypot(s.x, s.z) + 1e-5; hills.d = [s.x / h, s.z / h, Math.max(s.y, .003) / h]; } const d = hills.d, c = hills.c, k = hills.k;
-  if (k === 0) press.run(hills.a, hills.t[0].to, { uD: [d[0], d[1], d[2], c], uL: Math.log2(c / W.FC) }); else press.run(hills.b, hills.t[k & 1].to, { tS: hills.t[1 - (k & 1)].x, uD: [d[0], d[1], d[2], c * Math.pow(2, k - 1)] });
-  if (++hills.k > hills.K) { const f = (hills.K & 1), t = hills.t; [t[f], t[2]] = [t[2], t[f]]; U.tHill.value = t[2].x.T; hills.k = 0; if (all) return; } } while (all); };
+/* the hills' shadow heights: each pass doubles how far toward the light it has looked. One pass a frame; the finished sheet is swapped in. part: only so much of a pass at a time */
+hills.row = 0; BL.hillStep = (all, part = 1) => { const H = hills.t[0].to.h, W_ = hills.t[0].to.w, n = all || part >= 1 ? H : Math.ceil(H * part), sc = n < H ? [0, hills.row, W_, Math.min(n, H - hills.row)] : null; const s = U.uSun.value; do { if (all) hills.row = 0; if (hills.k === 0 && !hills.row) { const h = Math.hypot(s.x, s.z) + 1e-5; hills.d = [s.x / h, s.z / h, Math.max(s.y, .003) / h]; } const d = hills.d, c = hills.c, k = hills.k;
+  if (k === 0) press.run(hills.a, hills.t[0].to, { uD: [d[0], d[1], d[2], c], uL: Math.log2(c / W.FC) }, sc); else press.run(hills.b, hills.t[k & 1].to, { tS: hills.t[1 - (k & 1)].x, uD: [d[0], d[1], d[2], c * Math.pow(2, k - 1)] }, sc);
+  if (sc && (hills.row += n) < H) return; hills.row = 0; if (++hills.k > hills.K) { const f = (hills.K & 1), t = hills.t; [t[f], t[2]] = [t[2], t[f]]; U.tHill.value = t[2].x.T; hills.k = 0; if (all) return; } } while (all); };
 /* depth pictures from the light's side: four squares of one sheet, each wider than the last */
 const _r = new V3(), _u2 = new V3(), cq = [[0, 0], [1, 0], [0, 1], [1, 1]];
 BL.castStep = (r, cam, back, all) => {
