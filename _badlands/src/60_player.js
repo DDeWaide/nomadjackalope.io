@@ -1,7 +1,8 @@
 /* ---------- You, the jackalope: the head, the feet, and what the ground allows ---------- */
 const M4 = THREE.Matrix4, Q4 = THREE.Quaternion, UPY = new V3(0, 1, 0);
 /* eye: how high the eyes are carried. tall: on the hind legs. v: creeping, loping, running, in metres a second */
-const SIZES = { hare: { eye: .30, tall: .62, v: [1.6, 6, 12], name: 'A jackalope: eyes a foot above the ground' }, person: { eye: 1.7, tall: 1.7, v: [1.6, 5, 11], name: 'On two legs, as tall as a person' }, giant: { eye: 70, tall: 200, v: [45, 140, 340], name: 'High over the land' } };
+/* v: creeping, the usual pace and the run, metres a second. The hare's usual pace was 6 until December 30, 2026. At 3.5, just under eight miles an hour, the ground at its feet is always the finest there is (see stride in 30_ground.js) */
+const SIZES = { hare: { eye: .30, tall: .62, v: [1.6, 3.5, 12], name: 'A jackalope: eyes a foot above the ground' }, person: { eye: 1.7, tall: 1.7, v: [1.6, 5, 11], name: 'On two legs, as tall as a person' }, giant: { eye: 70, tall: 200, v: [45, 140, 340], name: 'High over the land' } };
 const me = BL.me = { x: 0, z: 0, y: 0, yaw: 0, size: 'hare', S: .19, vx: 0, vz: 0, speed: 0, blocked: 0, onTrail: false, steep: 0, place: 0, walked: 0, veil: 0, tunnel: 0, comfort: true, up: 0, white: 0 };
 const head = BL.head = { p: new V3(0, 1.6, 0), q: new Q4(), last: new V3(0, 1.6, 0), yaw: 0, H: 1.6, body: 0 };      /* the head in the player's own room, in metres, as the seat sees it */
 const seat = { o: new V3(), yaw: 0, ready: false }, xrToRig = new M4(), flat = BL.flat = { yaw: 0, pitch: -.04 };

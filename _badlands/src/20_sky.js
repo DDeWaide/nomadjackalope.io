@@ -61,8 +61,9 @@ vec3 film(vec3 c){ c = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .048
 vec3 out8(vec3 c){ c *= uExpo; float l = dot(c, vec3(.2126, .7152, .0722)); c *= 1. + 1.6 * exp(-l * 11.5); c = pow(film(c), vec3(.4545)); return c + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; }
 /* falling snow far off is no longer flakes but a pale air */
 vec3 mistC(){ return max(uAmb[0] + uAmb[2] * .5, vec3(0.)) * 1.05 + uSunCol * max(uSun.y, 0.) * .22; }
-/* distance: the air takes some of the light and gives its own. Far land goes blue by day and gold toward a low sun */
-vec3 leave(vec3 col, vec3 P){ vec3 v = P - uCamP; float d = length(v); vec3 T = exp(-d * uHaze * vec3(.75, 1., 1.45)); vec3 h = v / max(d, .001); h.y = max(h.y, 0.) * .5 + .012; if (uMist > .001){ float k = 1. - exp(-d * uMist * .0014); return out8(mix(col * T + skyAt(normalize(h)) * (1. - T), mistC(), k)); } return out8(col * T + skyAt(normalize(h)) * (1. - T)); }`;
+/* On a headset alone what is nearer than some forty metres is spared the air: it would change no point by a step of its colour (December 30, 2026).
+   distance: the air takes some of the light and gives its own. Far land goes blue by day and gold toward a low sun */
+vec3 leave(vec3 col, vec3 P){ vec3 v = P - uCamP; float d = length(v);${SOLO ? ' if (d * uHaze < .001 && uMist <= .001) return out8(col);' : ''} vec3 T = exp(-d * uHaze * vec3(.75, 1., 1.45)); vec3 h = v / max(d, .001); h.y = max(h.y, 0.) * .5 + .012; if (uMist > .001){ float k = 1. - exp(-d * uMist * .0014); return out8(mix(col * T + skyAt(normalize(h)) * (1. - T), mistC(), k)); } return out8(col * T + skyAt(normalize(h)) * (1. - T)); }`;
 /* Kilometres from the middle of the map a chip's numbers step by a quarter of a millimetre, and with your nose at a blade of grass that is a point of the
    picture and more: everything near would tremble as you move your head. So the eyes, and whatever is near, are reckoned from a middle that moves along
    with you, uOrg. toRel takes such numbers, toScreen those of the map. Depth goes in even steps of distance, from the nose to the horizon */

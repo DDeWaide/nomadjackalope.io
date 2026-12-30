@@ -18,26 +18,34 @@ CASES = [
     dict(name='desk, chip clock, pixels are late: fits from picture step 3', gap='m.view < 3 ? 27.8 : 13.9', chip='12 * V[m.view - 1] * V[m.view - 1]', secs=200, want=(3, 0, False), pace=72),
     dict(name='desk, chip clock, plants are late: fits from thinning 2', gap='m.shed < 2 ? 27.8 : 13.9', chip='m.shed < 2 ? 12 : 5', secs=75, want=(1, 2, False), pace=72),
 ]
-# a headset alone has a rule of its own (soloPace). Its picture begins at step 4, eighty percent, and is never smaller than step 6, seventy
+# A headset alone has a rule of its own (soloPace). Its picture begins at step 6, 68 %, and is never smaller than step 9, 50 %. late: what share of the pictures may be missed over the last minute at the most.
+# chip: how long its chip takes for a picture, from the size S, the rim's step R (1 the finest) and the thinning T (1 all the plants). It is shown at the next beat of 13.9 ms, so 15 ms miss as many as 27: that is what a real
+# headset does, and what the rule before December 30, 2026 was never tried with. It let half the pictures be missed at 80 %, for minutes. The three sums in the middle are what Damon's Quest 3 seems to need for three places
+def chip(fixed, dots, plants=0): return '((%s + %s * S * S * R + %s * T) * (.97 + .06 * ((i * 7919) %% 101) / 101) > 13.9 ? 27.8 : 13.9)' % (fixed, dots, plants)
 SOLO = [
-    dict(name='headset alone, no misses: grows to full size', gap='13.9', secs=120, want=(1, 0, False), pace=72),
-    dict(name='headset alone, one picture in sixteen late whatever is drawn: left as it is', gap='i % 16 ? 13.9 : 27.8', secs=300, want=(4, 0, False), pace=72, quiet=True),
-    dict(name='headset alone, the clock turned for a minute, half pace: left as it is', gap='27.8', rush=True, secs=60, want=(4, 0, False), pace=72, quiet=True),
-    dict(name='headset alone, pixels are late: fits from step 5', gap='m.view < 5 && i % 3 === 0 ? 27.8 : 13.9', secs=300, near=True, want=(5, 0, False), pace=72),
-    dict(name='headset alone, pixels are late above step 3: fits there', gap='m.view < 3 && i % 3 === 0 ? 27.8 : 13.9', secs=300, near=True, want=(3, 0, False), pace=72),
-    dict(name='headset alone, plants are late: fits from thinning 1', gap='m.shed < 1 && i % 3 === 0 ? 27.8 : 13.9', secs=60, want=(4, 1, False), pace=72),
-    dict(name='headset alone, nothing helps: everything is given back', gap='i % 3 ? 13.9 : 27.8', secs=66, want=(4, 0, False), pace=72),
-    dict(name='headset alone, the page itself is late: left as it is', gap='i % 4 ? 13.9 : 27.8', page='i % 4 ? 3 : 20', secs=120, want=(1, 0, False), pace=72),
+    dict(name='headset alone, no misses: grows to full size', gap='13.9', secs=200, want=(1, 0, False), pace=72),
+    dict(name='headset alone, one picture in sixteen late whatever is drawn: left as it is', gap='i % 16 ? 13.9 : 27.8', secs=300, want=(6, 0, False), pace=72, quiet=True),
+    dict(name='headset alone, a chip that is late in every picture above 62 %: backs off within ten seconds and stays', gap=chip(3, 30), secs=14, want=(7, 0, False), near=True, pace=72),
+    dict(name='the same after ten minutes: hardly a picture is missed', gap=chip(3, 30), secs=600, want=(7, 0, False), near=True, pace=72, late=8),
+    dict(name='headset alone, every other picture is late at all sizes but the least: goes there, gives nothing back', gap=chip(6, 44), secs=600, want=(9, 0, False), near=True, pace=72, late=8),
+    dict(name='headset alone, the least is still too much: plants are thinned as well, and stay so', gap=chip(5, 28, 6), secs=600, want=(9, 2, False), near=True, pace=72, late=8),
+    dict(name='headset alone, a chip with time to spare: finds 87 %', gap=chip(3, 16), secs=600, want=(3, 0, False), near=True, pace=72, late=8),
+    dict(name='headset alone, the clock turned for a minute, a few missed: left as it is', gap='i % 5 ? 13.9 : 27.8', rush=True, secs=60, want=(6, 0, False), pace=72, quiet=True),
+    dict(name='headset alone, the clock turned for a minute, half of them missed: backs off', gap='27.8', rush=True, secs=20, want=(8, 0, False), pace=72, near=True),
+    dict(name='headset alone, the page itself is late now and then: left alone, grows', gap='i % 4 ? 13.9 : 27.8', page='i % 4 ? 3 : 20', secs=200, want=(1, 0, False), pace=72),
+    dict(name='headset alone, the page waits for the chip in most pictures: that counts', gap='m.view < 8 ? 27.8 : 13.9', page='m.view < 8 ? 24 : 4', secs=60, want=(8, 0, False), pace=72, near=True),
+    dict(name='headset alone, plants are late, a third missed or less: fits from thinning 1, the size comes back', gap='m.shed < 1 && i % 4 === 0 ? 27.8 : 13.9', secs=50, want=(6, 1, False), pace=72, near=True),
+    dict(name='headset alone, a quarter late and nothing helps: everything is given back', gap='i % 4 ? 13.9 : 27.8', secs=78, want=(6, 0, False), pace=72),
 ]
 
 JS = """(c) => { const real = performance.now.bind(performance), t0 = real() + 1e7, m = BL.meter, own0 = BL.own, V = [1, .88, .76, .66, .56]; let t = t0, i = 0; performance.now = () => t;
-  const gap = new Function('i', 'm', 'V', 'return ' + c.gap), chip = new Function('m', 'V', 'return ' + (c.chip || '0')), log = [];
+  const late = [], gap = new Function('i', 'm', 'V', 'S', 'R', 'T', 'return ' + c.gap), chip = new Function('m', 'V', 'return ' + (c.chip || '0')), log = [];
   BL.xr = { inputSources: [], frameRate: c.rate }; BL.own = !!c.own;
   Object.assign(m, { view: 1, wait: 6, bad: 0, good: 0, noHelp: 0, locked: false, noView: false, noShed: false, kind: '', upKind: '', avoid: '', need: 15, upAt: -1e9, pace: 0, last: 0, win: [], mark: t, n: 0, i: 0 });
-  BL.setShed(c.shed || 0); if (c.solo) Object.assign(m, { view: 4, need: 5, from: 0, shedAt: 0, viewOff: 0, shedOff: 0, busy: false }); const page = new Function('i', 'return ' + (c.page || '1')); BL.sky.rush = c.rush ? 1 : 0; let was = m.view + '/' + m.shed;
-  try { for (; t - t0 < c.secs * 1000; i++) { BL.chip.ms = chip(m, V); t += gap(i, m, V); BL.t0 = t - page(i); BL.stats(.011, {});
+  BL.setShed(c.shed || 0); if (c.solo) Object.assign(m, { view: BL.tier.view, wait: 4, need: 5, from: 0, shedAt: 0, viewOff: 0, shedOff: 0, busy: false, turning: false, slow: [] }); const page = new Function('i', 'm', 'return ' + (c.page || '1')); BL.sky.rush = c.rush ? 1 : 0; let was = m.view + '/' + m.shed;
+  try { for (; t - t0 < c.secs * 1000; i++) { BL.chip.ms = chip(m, V); { const W = BL.sizes || [[1, 1]], w = W[m.view - 1] || W[0], g = gap(i, m, V, w[0], w[1] < .5 ? .9 : w[1] < .9 ? .78 : .64, [1, .8, .65, .5][m.shed]); t += g; late.push([t, g > 20 ? 1 : 0]); } BL.t0 = t - page(i, m); BL.stats(.011, {});
       const st = m.view + '/' + m.shed + (m.locked ? ' left alone' : ''); if (st !== was) { log.push(Math.round((t - t0) / 1000) + ' s ' + st); was = st; } }
-    return { view: m.view, shed: m.shed, locked: m.locked, pace: m.rate, log }; }
+    return { view: m.view, shed: m.shed, locked: m.locked, pace: m.rate, log, late: (l => 100 * l.reduce((a, b) => a + b[1], 0) / Math.max(1, l.length + l.reduce((a, b) => a + b[1], 0)))(late.filter(q => q[0] > t - 6e4 && true)) }; }
   finally { performance.now = real; BL.xr = null; BL.own = own0; BL.chip.ms = 0; m.locked = false; m.view = 1; BL.setShed(0); BL.sky.rush = 0; } }"""
 
 def main():
@@ -51,9 +59,9 @@ def main():
             pg = b.new_page(viewport={'width': 640, 'height': 360}); pg.goto(f'http://127.0.0.1:{s.server_address[1]}/badlands/?hold=1&fresh=1&q={tier}')
             pg.wait_for_function('window.BL && (BL.ready || BL.dead)', timeout=240000)
             for c in cases:
-                r = pg.evaluate(JS, dict({k: v for k, v in c.items() if k not in ('want', 'pace', 'quiet', 'near')}, **(dict(solo=True, own=True, rate=72) if tier == 'solo' else {}))); got = (r['view'], r['shed'], r['locked'])
-                ok = (got == c['want'] or c.get('near') and got[1:] == c['want'][1:] and abs(got[0] - c['want'][0]) < 2) and r['pace'] == c['pace'] and not (c.get('quiet') and r['log']); bad += not ok
-                print(('ok   ' if ok else 'FAIL ') + c['name']); print('       ends picture step %d, thinning %d%s, pace %d' % (r['view'], r['shed'], ', left alone' if r['locked'] else '', r['pace']) + ('' if ok else '   wanted %s pace %d' % (c['want'], c['pace'])))
+                r = pg.evaluate(JS, dict({k: v for k, v in c.items() if k not in ('want', 'pace', 'quiet', 'near', 'late')}, **(dict(solo=True, own=True, rate=72) if tier == 'solo' else {}))); got = (r['view'], r['shed'], r['locked'])
+                ok = (got == c['want'] or c.get('near') and got[2] == c['want'][2] and abs(got[0] - c['want'][0]) < 2 and (got[1] == c['want'][1] or c['want'][1] > 1 and abs(got[1] - c['want'][1]) < 2)) and r['pace'] == c['pace'] and not (c.get('quiet') and r['log']) and r['late'] <= c.get('late', 100); bad += not ok
+                print(('ok   ' if ok else 'FAIL ') + c['name']); print('       ends picture step %d, thinning %d%s, pace %d, %.1f %% missed at the end' % (r['view'], r['shed'], ', left alone' if r['locked'] else '', r['pace'], r['late']) + ('' if ok else '   wanted %s pace %d' % (c['want'], c['pace'])))
                 if r['log']: print('       ' + ', '.join(r['log']))
             pg.close()
         b.close()
