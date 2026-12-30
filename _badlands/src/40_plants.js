@@ -49,7 +49,7 @@ vec3 turned(vec3 v){ float a = aI.w * 6.2831853, c = cos(a), s = sin(a); return 
 vec3 pRel;     /* the same place, reckoned from the middle that goes with you */
 vec3 stood(float d){ vec3 q = turned(position) * aI.z; float g = sin(uT * 1.1 + aI.x * .11 + aI.y * .07) * .5 + .5, f = sin(uT * 5.3 + dot(position, vec3(31., 17., 23.)) + aI.x) * .35; q.xz += uGust.xy * (g + f * .4) * uGust.z * aW * position.y * aI.z * .085; q.y += f * uGust.z * aW * aI.z * .006; vec3 b = vec3(aI.x, standAt(aI.xy + turned(vec3(aF.x, 0., aF.y)).xz * aI.z, d) - uSink * aI.z, aI.y); pRel = (b - uOrg) + q; return b + q; }`;
 const leafVert = () => `uniform vec3 uCamP, uSun; uniform float uLogFC; varying vec3 vP, vN; varying vec4 vU; varying float vF, vS, vH;` + GLSL.noise + GLSL.where + GLSL.near() + GLSL.eye + plantIn() + GLSL.shade + `
-void main(){ float d = distance(aI.xy, uCamP.xz); if (gone(d)){ gl_Position = vec4(2., 2., 2., 1.); return; } vF = faded(d); vP = stood(d); vN = turned(normal); vU = aU; vH = aI.w; vS = hillLit(vP) * veilLit(vP)${SOLO ? BL.probe ? ' * (uTry.w > .5 ? 1. : castOne(vP + vN * uCastT.x))' : ' * castOne(vP + vN * uCastT.x)' : ''}; gl_Position = toRel(pRel); }`;
+void main(){ float d = distance(aI.xy, uCamP.xz); if (gone(d)){ gl_Position = vec4(2., 2., 2., 1.); return; } vF = faded(d); vP = stood(d); vN = turned(normal); vU = aU; vH = aI.w; vS = hillLit(vP) * veilLit(vP)${SOLO ? ' * castOne(vP + vN * uCastT.x)' : ''}; gl_Position = toRel(pRel); }`;
 /* leaves let some light through; with the sun behind them they glow */
 GLSL.leafy = GLSL.glow + `
 vec3 leafOn(vec3 alb, vec3 n, vec3 v, float lit, float open, float thin){ float a = dot(n, uSun), w = max(0., (a + .28) / 1.28), b = pow(max(dot(v, uSun), 0.), 5.) * .85 + max(-a, 0.) * .22; return alb * (uSunCol * lit * (w + b * thin * vec3(1.15, 1.2, .55)) + ambOn(n) * open + glowOn(vP, n) * (.6 + .4 * open)); }`;
@@ -131,7 +131,7 @@ async function farTrees(geos) {
   const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-.62, -.06, 0, .62, -.06, 0, -.62, 1.18, 0, .62, 1.18, 0], 3)); q.setIndex([0, 1, 2, 2, 1, 3]); return q;
 }
 /* From uFew on only some of the trees are drawn, each up to a distance of its own, where it melts away; those that are left are a little larger, so a wood stays a wood */
-const farIn = () => `attribute vec4 aI; uniform vec4 uCut; uniform float uKeep, uFew; varying vec2 vQ; varying float vF, vS, vH, vA; varying vec3 vP; uniform vec3 uCamP; uniform float uKinds;` + GLSL.drawn() + `
+const farIn = () => `attribute vec4 aI; uniform vec4 uCut; uniform float uKeep, uFew; varying vec2 vQ; varying float vF, vS, vH, vA; varying vec3 vP; uniform vec3 uCamP; uniform float uKinds;` + (SOLO ? SHORTWAY() : GLSL.drawn()) + `
 float fewer(float d){ return 1. - smoothstep(.88, 1., d / (uFew * pow(max(fract(aI.w * 23.9), .002), -.66667))); }
 vec3 billboard(vec2 to, float d){ float big = pow(min(1., uFew / max(d, 1.)), -.3); float a = atan(to.x, to.y), r = aI.w * 6.2831853, f = floor((a - r) / .78539816 + .5); vec2 g = normalize(to), s = vec2(g.y, -g.x); float k = floor(fract(aI.w * 13.7) * uKinds); vQ = vec2((position.x / 1.24 + .5 + mod(f, 8.)) / 8., ((position.y + .06) / 1.24 + k) / 8.); return vec3(aI.x, drawnAt(aI.xy) - .02 * aI.z, aI.y) + vec3(s.x * position.x, position.y, s.y * position.x) * aI.z * big; }`;
 const farVert = () => 'uniform float uLogFC;' + GLSL.noise + GLSL.where + GLSL.near() + GLSL.eye + farIn() + `uniform vec3 uSun;` + GLSL.shade + `
