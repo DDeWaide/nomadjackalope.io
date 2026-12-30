@@ -281,6 +281,10 @@ He measured the left column; what the right one gives in pictures a second is no
 - **Krampus's village, the same day:** 4,200 steps in first person became 3,260, and 3,770 in god mode 2,820. The needles of the great tree and the garlands go through twice (`kn/zz_light.js`, `VR.frontFirst`), and what stands behind them is not painted any more. On top of that, and not in these figures, because the count takes both sides of such a branch: no look for tracks where nobody trod and for blood where nobody bled, no torch beyond its reach, no glint finer than its point, no stars, moon and clouds behind a mountain (`VK_LEAN` in `30_kn.js`, rule `torches` in `46_thin.js`). How the village runs on the headset he has not said yet.
 - Corrected before anybody complained: from above the lean ground read its height out of the colours of leaves and moss with averages far too low, and half-fallen snow covered nearly everything. The numbers are fitted to the true heights now (`fp/zz_spare.js`), and the bare patches lie where they lay.
 
+## Fliegenpilz alone (Dec 30, 2026)
+
+A second build, `/fliegenpilz/vr/`, for the store (`solo/README.md`). `/vr/` came out byte for byte as before. Checked on a test machine: a whole visit on an emulated Quest 3 (96 checks) and with a PC (103), the things that stand (`stands.py`), three test players, and `test/solo.py`. Not checked: a real headset, so there is no number for its speed yet. The look of the game was not cut.
+
 ## Open
 
 - **How smoothly the games run on a headset alone.** Measured by him on Dec 26 before the lean painting: high 40s in the forest, mid 60s in the sleigh, of 72. The store wants at least 60 all the time. What the new build reaches, and how the village runs, only he can read off.

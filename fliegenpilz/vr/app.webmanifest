@@ -1,0 +1,36 @@
+{
+ "id": "/fliegenpilz/vr/",
+ "name": "Fliegenpilz: Woodsman to Santa",
+ "short_name": "Fliegenpilz",
+ "description": "December 1763. A woodsman alone in the snow chops wood, creeps up on reindeer and eats twelve fly agarics, until he is Santa Claus with a sleigh to fly. For a VR headset.",
+ "lang": "en-US",
+ "start_url": "/fliegenpilz/vr/?app=1",
+ "scope": "/fliegenpilz/vr/",
+ "display": "standalone",
+ "orientation": "landscape",
+ "background_color": "#0b0806",
+ "theme_color": "#0b0806",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "/fliegenpilz/vr/icon-192.png",
+   "type": "image/png",
+   "sizes": "192x192",
+   "purpose": "any"
+  },
+  {
+   "src": "/fliegenpilz/vr/icon-512.png",
+   "type": "image/png",
+   "sizes": "512x512",
+   "purpose": "any"
+  },
+  {
+   "src": "/fliegenpilz/vr/icon-512.png",
+   "type": "image/png",
+   "sizes": "512x512",
+   "purpose": "maskable"
+  }
+ ]
+}

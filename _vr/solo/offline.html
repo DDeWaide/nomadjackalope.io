@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>No internet: %SHORT%</title>
+<meta name="theme-color" content="#0b1020">
+<style>
+html,body{margin:0;height:100%;background:#0b1020;color:#f1e4c8;font-family:Georgia,"Iowan Old Style","Times New Roman",serif}
+#sky{position:fixed;inset:0;width:100%;height:100%;display:block}
+main{position:relative;box-sizing:border-box;max-width:64em;margin:0 auto;padding:max(7vh,22px) 24px 24px;text-align:center}
+h1{margin:0;font:700 clamp(30px,5.2vw,60px)/1.08 Georgia,serif;color:#f3cf86}
+h2{margin:clamp(12px,3.2vh,30px) 0 0;font:700 clamp(21px,2.7vw,32px)/1.2 Georgia,serif;color:#fff3dc}
+p{margin:10px auto 0;max-width:34em;font-size:clamp(17px,1.9vw,23px);line-height:1.45}
+button{margin-top:clamp(14px,3vh,26px);font:700 clamp(19px,2.2vw,26px)/1 Georgia,serif;color:#fff3dc;background:linear-gradient(180deg,#7c2114,#4f110a);border:2px solid #c99a48;border-radius:12px;padding:15px 30px 17px;cursor:pointer}
+button:hover{background:linear-gradient(180deg,#9b2c1b,#651409)}button:focus-visible{outline:3px solid #ffe3a6;outline-offset:3px}
+</style>
+</head>
+<body>
+<svg id="sky" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset=".6" stop-color="#1c2a4e"/><stop offset=".84" stop-color="#4a5f8c"/></linearGradient></defs>
+<path fill="url(#g)" d="M0 0H1600V1000H0z"/>
+<path fill="#1a2745" d="M0 860l40-90 36 80 44-130 48 130 38-84 40 88 52-150 52 150 40-92 44 96 40-120 46 122 46-80 40 78 56-140 52 142 46-96 42 90 48-124 50 126 40-84 44 86 54-146 50 148 44-90 42 88 46-122 46 124 42-78 40 76 44 130 44-96 48 104 46-148 50 148 42-84 44 90 46-126 46 124 44-88 40 84 48-138 50 144 44-90 40 86 48-120 48 126V1000H0z"/>
+<path fill="#e9eefb" d="M0 900Q220 850 520 884T1080 880T1600 892V1000H0z"/>
+<g transform="translate(800 792)"><path fill="#f3e6c6" d="M-26 6h52l8 112q-34 16-68 0z"/><path fill="#fff5e2" d="M-40 34q40 20 80 0l8 18q-48 20-96 0z"/><path fill="#c3170e" d="M-112 14q0-96 112-96t112 96q-112 26-224 0z"/><g fill="#fff5e2"><circle cx="-66" cy="-18" r="12"/><circle cx="-18" cy="-52" r="14"/><circle cx="34" cy="-30" r="12"/><circle cx="76" cy="-8" r="10"/><circle cx="-20" cy="-4" r="9"/><circle cx="50" cy="-60" r="8"/></g></g>
+<path fill="#f6f9ff" d="M0 944Q360 906 800 930T1600 936V1000H0z"/>
+</svg>
+<main>
+<h1>%NAME%</h1>
+<h2 id="what">No internet connection</h2>
+<p>This game needs the internet: its forest is fetched from there. Check the Wi-Fi. When the connection is back, the game starts by itself.</p>
+<button id="again">Try again</button>
+</main>
+<script>
+if (navigator.onLine) document.getElementById('what').textContent = 'The forest cannot be reached';
+const again = () => location.reload();
+document.getElementById('again').onclick = again; addEventListener('online', again);
+setInterval(() => fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(r => { if (r.ok) again(); }, () => { }), 5000);
+</script>
+</body>
+</html>

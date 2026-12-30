@@ -62,7 +62,7 @@ def main():
         b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required']); pg = b.new_context(viewport={'width': 320, 'height': 240}).new_page(); logs = []; pg.set_default_timeout(1500000)
         if os.environ.get('FAKE', '1') == '1': import re; pg.add_init_script(re.search(r'FAKE = r"""(.*?)"""', (ears.ROOT / '_vr/test/alone.py').read_text(encoding='utf-8'), re.S).group(1))
         pg.on('console', lambda m: logs.append(m.type + ': ' + m.text[:600]) if m.type in ('error', 'warning', 'log') and not any(w in m.text for w in ('GPU stall', 'deprecated with', '404', 'ReadPixels', 'Canvas2D')) else None); pg.on('pageerror', lambda e: logs.append('PAGEERROR ' + str(e)[:900]))
-        pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/vr/index.html?{os.environ.get("QUERY", "q=high&hold=1&room=0")}'); pg.wait_for_function('window.VR && VR.ready', timeout=60000); pg.evaluate('(() => { ' + ears.HELP + ' })()'); pg.add_script_tag(content='{ const nap = ms => new Promise(r => setTimeout(r, ms)); ' + MORE + ' }')
+        pg.goto(f'http://127.0.0.1:{srv.server_address[1]}{os.environ.get("PAGE", "/vr/")}index.html?{os.environ.get("QUERY", "q=high&hold=1&room=0")}'); pg.wait_for_function('window.VR && VR.ready', timeout=60000); pg.evaluate('(() => { ' + ears.HELP + ' })()'); pg.add_script_tag(content='{ const nap = ms => new Promise(r => setTimeout(r, ms)); ' + MORE + ' }')
         for n in want or pg.evaluate('Object.keys(SCENES)'):
             t0 = time.time()
             try: pg.evaluate(f'(async () => {{ await SCENES[{json.dumps(n)}]({json.dumps(n)}); }})()')

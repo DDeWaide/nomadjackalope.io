@@ -85,3 +85,5 @@ for f in files: subprocess.run(['node', '--check', str(OUT / f)], check=True)
 shell = SRC / '00_shell.html'
 if shell.exists(): (OUT / 'index.html').write_text(shell.read_text(encoding='utf-8').replace('%STAMP%', stamp), encoding='utf-8')
 print('built', ', '.join(f'{k} {len(v) // 1024} KB' for k, v in files.items()), '| stamp', stamp)
+# Fliegenpilz alone, for Meta's store, comes from the same sources: fliegenpilz/vr/ (_vr/solo/README.md)
+subprocess.run([sys.executable, str(SRC.parent / 'solo' / 'build.py')], check=True)

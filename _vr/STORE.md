@@ -35,11 +35,13 @@ A web game goes in as a packaged web app that starts straight into VR. The tool 
 | Reset of the forward direction | done: the headset's own reset, and *Set me straight* in the pause menu |
 | No dead ends, no lost progress | done. Fliegenpilz saves by itself. Krampusnacht keeps a night that is broken off (the hour, his strength, which children are in the sack) and asks: *Go on with the night* or *A new night* |
 | The page keeps answering while it loads | done as far as a test machine can tell, see "Opening the page" |
-| Web app manifest at the final address: name, icons 192 and 512, start address, scope | open |
+| Web app manifest at the final address: name, icons 192 and 512, start address, scope | made for Fliegenpilz alone: `/fliegenpilz/vr/app.webmanifest`. The name in it is a suggestion (`solo/app.json`) |
+| A page of its own without the other game | made: `/fliegenpilz/vr/`, see `solo/README.md` |
+| A message when there is no internet | made for Fliegenpilz alone, on the page and on the chest in the headset |
 | `/.well-known/assetlinks.json` with the fingerprint of the signing key | open; without it an immersive package does not start |
 | Signed package, own package name, version number that goes up | open; the key has to be kept safe, every later version needs the same one |
 | Final address | open: the live site, or a domain of its own. The test address is not meant for players |
-| Privacy page that says what is stored | open. The VR page keeps settings, the best result and speed records in the browser and sends nothing: no visitor counts, no score board |
+| Privacy page that says what is stored | written for Fliegenpilz: `privacy/fliegenpilz.md`, for Damon to read. The VR page keeps settings, the best result and speed records in the browser and sends nothing: no visitor counts, no score board |
 | Age rating (IARC), a questionnaire in the dashboard, free | open. Blood and gore, and mushrooms that change what one sees, have to be answered truthfully |
 | Meta's content rules | **the open question.** They exclude "excessively violent content", naming the glorification of gore and dismemberment, and anything about the abuse of children. Krampusnacht has flying limbs, and children go into a sack, although nobody hurts them. Expect to need a tame version (no severed parts, less blood) or to send in Fliegenpilz alone first |
 | Store pictures: logo on a transparent ground, cover art without extra text, screenshots, trailer up to 2 minutes. Little blood in them | open |
