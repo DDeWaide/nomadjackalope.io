@@ -1,5 +1,14 @@
 # Progress
 
+## December 31, 2026: a lower creek, feet in the water, a white sun, and a fence that stands
+
+Damon played the live build (06fb4730) on his Quest 3 alone. His minutes ran at 68 to 72 pictures a second, with 62 to 100 % of the picture's size, where it had been 40 to 51 the day before: that is solved. He sent four pictures: "What if you had less water in there? Sage creek is usually lower than that -and we should make a different noise when walking through it. The sun is black again, fences were floating". **Nobody has seen this build in a headset yet.**
+
+- **Less water.** Every creek filled its bed from bank to bank. There are two levels now (`bake/12_water.py`): the old one is how high a creek stands when it runs after a storm, and the one of an ordinary day lies at the bottom of the bed. A thread of water some four metres wide and a hand deep in the larger creeks, wider and deeper pools here and there, damp mud beside it; smaller creeks go under their own gravel for a stretch and come out again, and the smallest are dry but for a puddle. 26 hectares of water on the sheet instead of 57. After a storm the creek still rises to where it did.
+- **Feet in the creek** sound like feet in water: four single splashes, recorded by Adam_N and given to the public domain, lighter and higher for a hare and in shallow water, fuller for a person and where it is deep. The first is heard with the first foot. On ice and on land it is the old step. `test/wade.py` walks through creeks and compares every sound with the depth at that spot.
+- **The black sun** was no moon this time (the moon was nearly full on that day in July). Since December 30 the last step of a picture, the film, is reckoned in short numbers on a headset alone, which end at 65,504, and it squares what it is given. The heart of a low sun is thousands of times as bright as the land: endless divided by endless is no number, and the chip paints that black. It is held at a brightness that is white anyway before the numbers become short. `?flush=1` now makes these numbers short on any machine, and shows his picture with the old code; `test/bright.py` looks at sun and moon that way, through a day in winter and one in summer.
+- **The fence** by each old homestead was one piece of 54 metres at the height of the house. Every post has its own ground now, and the wires hang between their two posts. Nothing else that stands on a single spot is longer than four metres.
+
 ## December 30, 2026: a sharp picture on the headset, and everything on the ground
 
 Damon played the live build (9ceb1226) on a Quest 3 alone and sent eleven pictures: "floating rocks, floating plants, dots in the sky (sun?) moon?", "It kind of looked like crap a lot of that run. I absolutely love this project but we need to make it beautiful", and "Changing the time of day tanked the frames per sec too". **Nobody has seen this build in a headset yet.**
