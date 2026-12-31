@@ -5,7 +5,7 @@
 const vkAN = (h, m, l) => VR.tier.id === 'high' ? h : VR.tier.id === 'mid' ? m : l, vkAFlat = m => { m.userData.vr = { cut: false, grade: false, grow: false }; return m; };
 const vkAFd = { value: 0 }, vkAK = { value: 0 }, vkAMoonTex = { value: null }, vkASets = {};
 /* display colours, for things that are not graded with the rest: they add light, and light must not be curved twice */
-const VK_A_AUR = 'vec3 aur(float t){ t = .5 + .5 * sin(t * 6.2832); return mix(mix(vec3(.10, .95, .45), vec3(.12, .56, 1.), smoothstep(0., .5, t)), vec3(.92, .26, .86), smoothstep(.5, 1., t)); }\n';
+const VK_A_AUR = 'vec3 aur(float t){ t = .5 + .5 * sin(t * 6.2832); return mix(mix(vec3(.06, .90, .26), vec3(1., .68, .16), smoothstep(0., .5, t)), vec3(1., .08, .08), smoothstep(.5, 1., t)); }\n';
 const VK_A_HEAD = SMALL_GLSL + 'uniform sampler2D uNoise; uniform float uFd;\n' + VK_A_AUR;
 const vkAU = o => smallU({ uFd: vkAFd, ...o });
 
@@ -36,10 +36,11 @@ const VK_A_SKY = `vec2 uv = n.xz / (h + .28); float n1 = texture2D(uNoise, uv * 
           float ci = smoothstep(.50, .80, n1 * .45 + n2 * .55) * smoothstep(-.01, .16, n.y) * smoothstep(1., .55, n.y); vec3 cc = vec3(.022, .034, .080) + vec3(.62, .66, .82) * (pow(max(1. - md, 0.), 26.) * .55 + pow(max(1. - md, 0.), 5.) * .045) + vec3(.010, .034, .034) * kA * (.4 + n1); c = mix(c, cc, ci * .50 * night);
           c += vec3(.46, .52, .72) * gl * .30 * night * smoothstep(uMoonS * .985, uMoonS, md) + vec3(.30, .34, .46) * smoothstep(.030, 0., abs(sqrt(md) - sqrt(.0761 + uMoonS))) * .020 * night; c = mix(c, c * uNk, night);
         }
+        c *= mix(vec3(1.), vec3(.20, .34, .42), smoothstep(.3, .85, uTrip) * uGent * (1. - uFly)); /* a darker sky for the lights */
         if (uInk > .01) { /* the picture in the lid: stars and two sheets of light, painted */
           float st = texture2D(uNoise, uv * 1.7).r; c += step(.9955, st) * night * smoothstep(.03, .25, h) * (1.1 + .3 * sin(uTime * 2. + st * 900.)) * vec3(.9, .95, 1.1) * uInk;
           for (int i = 0; i < 2; i++) { float k = float(i), a = atan(n.x, n.z) + k * 2.1, wv = .11 * sin(a * 2.3 + uTime * .05 + k) + .05 * sin(a * 6.1 - uTime * .08), e0 = .13 + .10 * k + wv, x = a * (2.2 + k) + 1.1 * sin(a * 5. + uTime * .06 + k * 2.) * .3, v = (n.y - e0) / (.62 - .1 * k); vec4 q = texture2D(uNoise, vec2(x * .34 + k * .37, uTime * .006 + k * .3)); float ra = smoothstep(.26, .80, q.b), br = smoothstep(.34, .62, q.g);
-            float I = (1. - exp(-pow(max(v + .02 - .16 * (1. - ra), 0.) / mix(.20, .11, ra), 2.) * 1.6)) * exp(-max(v, 0.) * mix(6., 2.1, ra)) * smoothstep(1.2, .5, v) * (.2 + 1.2 * ra) * br * smoothstep(uMoonS * .9, uMoonS * 2. + .02, md); vec3 cu = mix(mix(vec3(.06, .82, .34), vec3(.07, .46, .78), smoothstep(.03, .28, v)), vec3(.46, .13, .86), smoothstep(.18, .62, v)); c += mix(cu, cu * .40 + aur(x * .11 + v * .35 + uTime * .013) * .80, .50 * uTrip * uGent) * I * kA * .85 * uInk; }
+            float I = (1. - exp(-pow(max(v + .02 - .16 * (1. - ra), 0.) / mix(.20, .11, ra), 2.) * 1.6)) * exp(-max(v, 0.) * mix(6., 2.1, ra)) * smoothstep(1.2, .5, v) * (.2 + 1.2 * ra) * br * smoothstep(uMoonS * .9, uMoonS * 2. + .02, md); vec3 cu = mix(mix(vec3(.05, .82, .26), vec3(.72, .62, .14), smoothstep(.06, .34, v)), vec3(.88, .07, .06), smoothstep(.20, .62, v)); c += mix(cu, cu * .40 + aur(x * .11 + v * .35 + uTime * .013) * .80, .50 * uTrip * uGent) * I * kA * .85 * uInk; }
         }
         if (md < uMoonS * 1.01) { float rr = dot(mp, mp); vec3 mc = textureLod(uMoonT, mp * .492 + .5, lod).rgb; mc = mc * mc * (1.16 - .42 * rr) * vec3(1.02, 1., .95); c = mix(c, mc, smoothstep(uMoonS, uMoonS * .985, md) * night); }
         c *= 1. + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) * .05;
@@ -84,7 +85,7 @@ let vkAClothM = null; function vkAClothMat() {
       void main(){ float s = vS.x, v = vS.y, br = texture2D(uNoise, vec2(s * .0036 + vS.z * .31, uTime * .0042 + vS.z)).g; vec4 q = texture2D(uNoise, vec2(s * .036 + uTime * .0014, uTime * .0075 + vS.z * .7)); float ra = smoothstep(.22, .74, q.b * .72 + q.g * .28);
         float fi = texture2D(uNoise, vec2(s * .128 - uTime * .0021, uTime * .010 + vS.z * .4)).b, r2 = ra * (.62 + .76 * smoothstep(.30, .72, fi)), hem = mix(.21, .015, min(r2, 1.)) + (vS.w - .5) * .16 + (fi - .5) * .07, u = max(v - hem, 0.) / mix(.26, .13, ra), low = 1. - exp(-u * u * 1.7);
         float I = low * exp(-max(v - hem, 0.) * mix(6.2, 1.9, ra * ra)) * smoothstep(1., .55, v) * (.13 + 1.15 * r2) * (.10 + smoothstep(.30, .58, br)) * vE.x * vE.y;
-        vec3 c = mix(vec3(.07, .92, .40), vec3(.06, .60, .82), smoothstep(.03, .26, v)); c = mix(c, vec3(.42, .16, .96), smoothstep(.16, .55, v)); c = mix(c, vec3(.92, .22, .62), smoothstep(.45, .95, v) * .65); c += vec3(.42, .72, .50) * exp(-u * 1.6) * ra * .22; c = mix(c, c * .40 + aur(s * .0036 + v * .35 + uTime * .013 + vS.z) * .80, .55 * uTrip * uGent);
+        /* green at the hem, gold, and red above: Christmas, and what the real ones do when they are strong */ vec3 c = mix(vec3(.05, .92, .28), vec3(.82, .70, .16), smoothstep(.05, .30, v)); c = mix(c, vec3(.95, .12, .08), smoothstep(.18, .55, v)); c = mix(c, vec3(.78, .03, .06), smoothstep(.45, .95, v) * .65); c += vec3(.50, .72, .40) * exp(-u * 1.6) * ra * .22; c = mix(c, c * .40 + aur(s * .0036 + v * .35 + uTime * .013 + vS.z) * .80, .55 * uTrip * uGent);
         gl_FragColor = vec4(c * (1. - exp(-I * 2.6)) * uK * (1. - uFd) * 1.12, 1.); }` })));
 }
 function vkACurtains() {

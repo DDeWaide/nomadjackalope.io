@@ -1,9 +1,10 @@
 """What a picture costs a headset's own chip, worked out without one: how many points every draw paints, times the steps its shader takes for each.
 usage: bill.py [-q 'q=mid'] [-n 24] [-p NAME] VIEW...
-VIEW: first god (the camp in autumn), trip tripg, winter winterg, fly flyg (Fliegenpilz), kn1 kng (Krampusnacht); an ending in g means god mode
+VIEW: first god (the camp in autumn), trip tripg, chop choptrip (at a trunk, the axe in it), winter winterg, fly flyg (Fliegenpilz), kn1 kng (Krampusnacht); an ending in g means god mode
   -q   what stands in the address, e.g. 'q=mid&spare=0&front=0' for the painting as it was before Dec 26
   -n   how many lines of each bill are shown
   -p   instead of the bill: the cost of every line of the shader whose draw is called so
+  -m   with -p: only a shader of at least so many steps, where several share a name
 One line of a bill: its share, steps x layers (all: hidden points too, seen: what passes in the order of drawing), "late" for a shader that throws points
 away and writes depth, which a chip has to paint even where they are hidden. The steps are an estimate from the text: a branch that a number of the whole
 picture closes (uTrip, uSnow ...) is left out, lamps and shadows count fully. Good for comparing one build with another, not for milliseconds.
@@ -16,6 +17,7 @@ VR.lab = Object.assign(f => f.replace(/void main\(\)\s*\{/, 'void vr_lab_(){') +
 const S = VR.q.get('look'), kn = /^kn/.test(S), id = kn ? 'kn' : 'fp', view = /god|tripg|winterg|flyg|kng/.test(S) ? 'god' : 'first', E = q => VR.cur.test.eval(q);
 await VR.pack(id); VR.busy = false; VR.choose(id); T(80, .05); VR.setPersp(view, true); T(30, .04);
 if (/^trip/.test(S)) { E('G.mush = 9; G.trip = G.tripT = .75; G.wood = 28; G.deer = 4; G.toys = 6; G.winter = .5; 0'); T(40, .05); }
+if (/^chop/.test(S)) { E('G.mush = ' + (/trip/.test(S) ? 9 : 2) + '; G.trip = G.tripT = ' + (/trip/.test(S) ? .75 : .1) + '; G.wood = 12; 0'); T(20, .05); E('(() => { const t = forest.trees.filter(t => !t.st && t.kind[0] === "s").sort((a, b) => Math.hypot(a.x - K.x, a.z - K.z) - Math.hypot(b.x - K.x, b.z - K.z))[0]; K.x = t.x + (t.r + .8); K.z = t.z; K.vx = K.vz = 0; K.rot = -Math.PI / 2; K.act = { k: "chop", t: 0, tree: t }; })()'); T(9, .04); }
 if (/^winter/.test(S)) { E('G.mush = 12; G.trip = G.tripT = 1; G.wood = 56; G.deer = 8; G.toys = 12; G.winter = 1; 0'); T(40, .05); }
 if (/^fly/.test(S)) { VR.cur.test.startFlight(); for (let i = 0; i < 400 && VR.cur.G.mode !== 'fly'; i++) T(2, .05); T(40, .05); }
 VR.sortKinds([VR.cur.scene()]); T(3, .03); flatLook.pitch = view === 'god' ? -.45 : -.12; T(2, .02);
@@ -92,7 +94,7 @@ def bill(view, a):
     for q in d['L']:
         if 'k' not in q: continue
         s = steps(q['k'], ', first' in q['nm'])
-        if a.p and a.p in q['nm']:
+        if a.p and a.p in q['nm'] and s[0] >= a.m:
             print(f"{view}, {q['nm']}: {s[0]:.0f} steps, {s[1]} lookups"); print('  ' + ', '.join(f'{n} {v[0]:.0f}/{v[1]}' for n, v in sorted(s[4].items(), key=lambda e: -e[1][0]) if v[0] > 6))
             for n in ('vr_main_', 'main'):
                 for l in (s[3].get(n) or [''])[0].split('\n'):
@@ -104,5 +106,5 @@ def bill(view, a):
     for c, n, T, P, s, nm, late in rows: q = g.setdefault((nm, s, late), [0, 0, 0, 0, 0]); q[0] += c; q[1] += n; q[2] += T; q[3] += P; q[4] += 1
     for (nm, s, late), (c, n, T, P, k) in sorted(g.items(), key=lambda e: -e[1][0])[:a.n]: print(f"{100 * c / tot:5.1f} %  {s:5.0f} steps x {n:5.2f} (all {T:5.2f}, seen {P:5.2f}) {'late' if late else '    '} {k:3d} draws  {nm}")
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument('-q', default='q=mid'); p.add_argument('-n', type=int, default=24); p.add_argument('-p', default=''); p.add_argument('views', nargs='+'); a = p.parse_args()
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument('-q', default='q=mid'); p.add_argument('-n', type=int, default=24); p.add_argument('-p', default=''); p.add_argument('-m', type=int, default=0); p.add_argument('views', nargs='+'); a = p.parse_args()
     for v in a.views: bill(v, a)
