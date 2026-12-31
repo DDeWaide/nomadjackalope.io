@@ -7,7 +7,7 @@ Nothing is drawn. Exits non-zero if one of them is wrong."""
 import json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); from look import serve
 from playwright.sync_api import sync_playwright
-QUIET = r"""() => { const nop = () => { }; BL.renderer.render = nop; for (const k of ['skyPress', 'hillStep', 'cloudStep', 'sheetStep', 'castStep', 'groundStep', 'stats', 'keep']) BL[k] = nop; window.D = .05; window.rest = () => new Promise(ok => setTimeout(ok, 0));
+QUIET = r"""() => { const nop = () => { }; BL.renderer.render = nop; /* nothing is drawn here, so there is nothing to take a picture of for the field book (src/66_album.js) */ BL.album.on = false; for (const k of ['skyPress', 'hillStep', 'cloudStep', 'sheetStep', 'castStep', 'groundStep', 'stats', 'keep']) BL[k] = nop; window.D = .05; window.rest = () => new Promise(ok => setTimeout(ok, 0));
   /* is this in view: its top, over the land between */
   window.TALL = { bison: 1.8, calf: 1, hare: .4, lion: .9, coyote: .56, badger: .3, turkey: .9 }; window.inView = (x, z, y, tall) => { const E = BL.eye, W = BL.world, dx = x - E.x, dz = z - E.z, d = Math.hypot(dx, dz), t = y + tall; if (d < 1) return true; if (tall / d < .0023) return false; let a = Math.atan2(-dx, -dz) - BL.me.yaw - BL.head.yaw; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); if (a > .87) return false; for (let i = 1; i < 60; i++) { const k = i / 60; if (W.ground(E.x + dx * k, E.z + dz * k, 1) > E.y + (t - E.y) * k + .03) return false; } return true; }; }"""
 CLIFF = r"""async () => { const W = BL.world, me = BL.me, L = W.cliff, o = {}, out = { tries: 0, up: [], unseen: 0, steps: 0 }; BL.setSize('hare', true);

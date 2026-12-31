@@ -133,6 +133,7 @@ python3 _badlands/test/long.py              # does it grow over thousands of pic
 node _badlands/test/size.mjs                # the rule that makes the eyes' picture smaller on a PC, only while that helps
 ```
 `test/cost.js` is pasted into the open page on a real PC and says what a picture costs there.
+Tests that step the game without drawing anything (`guests.py`, `soak.py`, `keep.py`, `weigh.py`) switch the field book's pictures off (`BL.album.on = false`): a picture of nothing comes back empty, and the album would say so as a fault. A test that draws must also give the browser a breath between two pictures now and then (every 200 at the least), or the chip never gets to say that a field book picture is done.
 The others need Playwright and Chrome, and draw in software. They show that the page runs and what it draws. They cannot show how it feels in a headset.
 
 ## Whose work is in it

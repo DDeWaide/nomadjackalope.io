@@ -6,7 +6,7 @@ import pathlib, sys
 from look import serve
 from playwright.sync_api import sync_playwright
 HERE = pathlib.Path(__file__).resolve().parents[2]
-JS = r"""async () => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'clear', 'generateMipmap']) BL.gl[k] = () => { };     /* counted, not drawn: that makes it a matter of seconds */
+JS = r"""async () => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'clear', 'generateMipmap']) BL.gl[k] = () => { }; /* nothing is drawn here, so there is nothing to take a picture of for the field book (src/66_album.js) */ BL.album.on = false;     /* counted, not drawn: that makes it a matter of seconds */
   const r = BL.renderer, RB = r.renderBufferDirect, out = [], P = BL.world.places.map(p => [p.name, p.x, p.z]); let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   while (P.length < 39) { const x = (rnd() - .5) * 2 * (BL.world.hx - 80), z = (rnd() - .5) * 2 * (BL.world.hz - 80); P.push([Math.round(x) + ', ' + Math.round(z), x, z]); }
   BL.sky.doy = 170; let sheet = -1, G = {}; const add = (k, n) => { const v = G[k] = G[k] || 0; G[k] = v + n; };
