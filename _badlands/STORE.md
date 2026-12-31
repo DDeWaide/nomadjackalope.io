@@ -19,7 +19,7 @@ A packaged web app cannot have a price in Meta's store. Another developer who ha
 | Starts by itself, without a page to press on | done: `?app=1`, or `getDigitalGoodsService` in the browser, which only an installed app has. Can be seen only in a real package |
 | Menu open or headset off: pause, no input, no hands in the picture | done: `BL.asleep`. The game draws no hands |
 | The headset's own reset of the forward direction | done |
-| No dead ends, nothing lost | done: place, hour, season, size and field book are kept |
+| No dead ends, nothing lost | done: place, hour, season, size and field book are kept, the book with its pictures (since December 31, 2026; they stay on the device, and the privacy page says so) |
 | Says when the controllers are missing | done |
 | Says that it needs the internet when there is none (VRC.Quest.Functional.7) | done: `offline/`, `test/offline.py`. Without a connection the page says so instead of the browser's error page, and comes up by itself when the connection is back. If the connection goes while the land is being laid out, the page and the waiting place in the headset say so, and the loading goes on by itself. Once the land stands it needs no connection. Still to be seen in a real package: its very first start without internet, before the page was ever open |
 | Credits inside the app | done: last page of the field book |
