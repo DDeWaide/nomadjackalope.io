@@ -34,6 +34,7 @@ void main(){ int k = int(vF.x + .5); vec3 v = cameraPosition - vW, n = normalize
   else if (k == 5) { float z = max(r*.6, .12); c = around(R, r < .03 ? .10 : max(r, .40))*p*ao*op + uSunC*(3.14159*s*glint(n, v, pow(z*z*z*z + e, .25)))*p + p*L*.18; c = mix(c, dust*(sun + L), d*.16); }
   else if (k == 2) c = p*(vF.y/255.*1.6*uLamp*smoothstep(1.6, 4., uLamp*uExp)*alive(vW)) + p*L*.5; /* by day the lamps are off, milky glass in the light of the sky */
   else { if (back) p = vec3(.02); p = mix(p, dust, d*.08); c = surface(p, n, v, .72, vF.y > .5 ? 0. : .035, ao, s); /* a = 1: a hollow, nothing shines in it */ }
+  if (k != 4 && k != 2 && (k != 3 || back)) c += skylight(vec3(0., 1., 0.))*((1. - ao)*(.027 + .045*max(dot(n, v), 0.))); /* deep in a cabin or under a hood it still gets some light from its walls */
   o = vec4(film(haze(c, vW)), al); }` }));
 /* one thing alone. Other kinds than cars: WD.things.make[kind](level, seed, color) in the files 51_things_*.js; besides the Build they may leave b.faces (signs), b.lamps, b.nets (chain link), b.flags, b.foot = [half width, half depth, strength, round] for the shade on the ground */
 WD.things.build = (kind, level = 0, seed = 0, color, opt = '') => { const T = WD.things; if (T.cars[kind]) return T.car(kind, level); if (!T.make[kind]) throw new Error('no such thing: ' + kind); const b = T.make[kind](level, seed | 0, color, opt); if (!b.parts) b.parts = { all: [0, b.ni] }; return b; };

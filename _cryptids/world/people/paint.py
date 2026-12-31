@@ -418,6 +418,21 @@ def relief(T, k):
     """small bumps out of light and dark"""
     g = cv2.GaussianBlur(lum(T), (0, 0), .8); g = g - cv2.GaussianBlur(g, (0, 0), 9); x = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3) * k; y = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3) * k; n = np.stack([-x, y, np.ones_like(x)], 2); return n / np.linalg.norm(n, axis=2, keepdims=True) * .5 + .5
 
+def even(col, SS, keep=.42, px=5.):
+    """arms, legs and hands come from photographs with little room in the picture: their freckles and red spots became blotches. Below the neck the skin keeps its large changes and less than half of the small ones"""
+    n = col.shape[0]; on = np.zeros((n, n), bool); k = n / W
+    for S in SS:
+        for p in S.P:
+            if p.cls == 0: f = p.f[(p.w[p.f][:, :, ix['head']] < .4).all(1)]; on |= raster.fill((p.at * k).astype(np.float64), np.zeros(len(p.at)), f.astype(np.int64), n, n, 1.)[0] >= 0
+    m = on.astype(np.float32); C = col[..., :3].astype(np.float32); w = cv2.GaussianBlur(m, (0, 0), px); B_ = cv2.GaussianBlur(C * m[..., None], (0, 0), px) / np.maximum(w, 1e-4)[..., None]; o = col.copy(); o[..., :3][on] = np.clip(B_[on] + (C[on] - B_[on]) * keep + .5, 0, 255).astype(np.uint8); return o, float(on.mean())
+def still(nor, SS):
+    """the relief says where the fine shape looks elsewhere than the coarse one. On narrow things (a strap, a rim, a hem, the sides of the fingers) the two have little in common: there it held patches that look every which way, and a strap became a ribbon of black and white. Such patches, wider than a wrinkle, are laid flat; a wrinkle that is too steep is made less so. Faces and hair stay as they are"""
+    n = nor.shape[0]; on = np.zeros((n, n), np.uint8); k = n / W
+    for S in SS:
+        for p in S.P:
+            if p.cls not in (0, 1, 2, 3): continue
+            f = p.f if p.cls else p.f[(p.w[p.f][:, :, ix['head']] < .5).all(1)]; on = np.maximum(on, (raster.fill((p.at * k).astype(np.float64), np.zeros(len(p.at)), f.astype(np.int64), n, n, 1.5)[0] >= 0).astype(np.uint8))
+    e = nor[..., :2].astype(np.float32) / 255 * 2 - 1.003; m = np.hypot(e[..., 0], e[..., 1]); wide = cv2.morphologyEx((m > .56).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); wide = cv2.dilate(wide, np.ones((5, 5), np.uint8)).astype(np.float32); wide = cv2.GaussianBlur(wide, (0, 0), 1.3); less = np.where(m > .50, (.50 + (m - .50) * .45) / np.maximum(m, 1e-6), 1.); less = less * (1 - .90 * np.clip(wide * 1.15, 0, 1)); less = np.where(on > 0, less, 1.); e = e * less[..., None]; o = nor.copy(); ch = less < .999; o[..., :2][ch] = np.clip((e[ch] + 1.003) / 2 * 255 + .5, 0, 255).astype(np.uint8); return o, float(ch.mean())
 def run(only=None):
     t0 = time.time(); SS = [assemble.get(c) for c in CAST]; P = [p for S in SS for p in S.P]; layout(P); col = np.zeros((W * W, 4), np.uint8); nor = np.zeros((H2 * H2, 3), np.uint8); nor[:] = (128, 128, 255); got = np.zeros(W * W, bool); g2 = np.zeros(H2 * H2, bool)
     for S in SS:
@@ -481,7 +496,7 @@ def run(only=None):
             nor[i] = np.stack([np.full(len(i), 128), np.full(len(i), 128), np.clip(ao * 255, 0, 255)], 1).astype(np.uint8); nor[ij, 0] = np.clip(q[:, 0] * 127.5 + 128, 0, 255); nor[ij, 1] = np.clip(q[:, 1] * 127.5 + 128, 0, 255); g2[i] = True
             if p.cls == 4: nor[i, 0] = np.clip(sv * 255, 0, 255); nor[i, 1] = 128
         print(f"painted {c['name']:12s} {time.time() - t0:6.1f} s", flush=True)
-    return SS, spread(col.reshape(W, W, 4), got.reshape(W, W)), spread(nor.reshape(H2, H2, 3), g2.reshape(H2, H2))
+    nor = still(nor.reshape(H2, H2, 3), SS)[0]; col = even(col.reshape(W, W, 4), SS)[0]; return SS, spread(col, got.reshape(W, W)), spread(nor, g2.reshape(H2, H2))
 def occ_eye(S, p, X, N):
     sk = S.skin; la = [q for q in S.P if q.cls == 6][0]; scene(np.concatenate([sk.x[sk.f], la.x[la.f]])); a = occ(X, N, .03, .0004, 48); return np.clip(.10 + a * 1.05, 0, 1)
 def spread(im, ok):

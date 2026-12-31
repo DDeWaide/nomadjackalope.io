@@ -53,7 +53,7 @@ def skirted(S):
         sk.x = x; gone = leg & (h > top); sk.lod = [f[~gone[f].all(1)] for f in sk.lod]
 def pack(SS, pics, SIDE=4096):
     import mend
-    for S in SS: skirted(S); print('  ', S.c['name'], 'belly %d triangles, loose tufts taken away %d' % mend.mend(S, SKIRT), flush=True)
+    for S in SS: n = mend.hands(S); skirted(S); print('  ', S.c['name'], 'hands %d triangles,' % n, 'belly %d triangles, loose tufts taken away %d' % mend.mend(S, SKIRT), flush=True)
     blob = bytearray(); J = dict(pics=pics, bones=B, parents=[], groups=[g[0] for g in GROUP], box=BOX, mid=[0, 1.05, 0], people=[])
     import mh
     par = {b: (mh.RIG[b]['parent'] if mh.RIG[b]['parent'] in mh.BONES else None) for b in mh.BONES}

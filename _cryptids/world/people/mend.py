@@ -1,7 +1,9 @@
 """Small things put right after everything is fitted, just before the file is written (write.py, pack). Only places, bones and triangles change, never where something lies in the picture.
    joints: a knee and a hip bend at one place, not over a hand's breadth, or a leg that is bent far looks like a hose
    belly: under a shirt that rides up, on somebody who lies or is held, there is skin and no hole: a band of it from the hips to the ribs, a little under the body's own surface
-   tufts: a tuft of hair that stands alone beside the hairline is a black dot on the skin: it goes"""
+   tufts: a tuft of hair that stands alone beside the hairline is a black dot on the skin: it goes
+   seat: tight curls grow out of the hair below them, none hangs in the air over it
+   hands: near by a hand has some 690 triangles, so that every finger is round and has its knuckles; all else stays as it was"""
 import numpy as np
 from parts import *
 from scipy.spatial import cKDTree
@@ -36,6 +38,7 @@ def belly(S, na=28, ny=6):
     f2 = np.array(f2); g = np.cross(P[f2[:, 1]] - P[f2[:, 0]], P[f2[:, 2]] - P[f2[:, 0]]); f2 = f2 if (g * n[f2[:, 0]]).sum() > 0 else f2[:, ::-1]
     p = type('Band', (), {})(); p.name = 'belly'; p.cls = 0; p.x = P; p.n = n; p.tan = np.c_[n[:, 2], np.zeros(N), -n[:, 0]]; p.tw = np.ones(N); p.at = np.tile(at, (N, 1)); p.w = w.astype(np.float32); p.spec = {}; p.pid = np.arange(N); p.f = f; p.rects = []
     for q in ('wet', 'thick', 'fear', 'blink', 'smile'): setattr(p, q, np.zeros((N,) + getattr(sk, q).shape[1:], np.float32))
+    p.thick[:] = .25   # skin without any light behind it is drawn as the inside of a mouth: a dark red gap at the waist
     p.lod = [f, f2, f[:0]]; S.P.append(p); return len(f)
 def tufts(S):
     out = 0
@@ -49,7 +52,21 @@ def tufts(S):
             import scipy.sparse as sp, scipy.sparse.csgraph as cg; n = len(p.x); c = cg.connected_components(sp.coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), (n, n)), False)[1]; L = c[f[:, 0]]; ids, inv = np.unique(L, return_inverse=True); mid = np.stack([np.bincount(inv, p.x[f].mean(1)[:, k]) / np.bincount(inv) for k in range(3)], 1); d, j = tr.query(mid); hair = S.scalp[j] if S.scalp.ndim == 1 else S.scalp[j].max(1); near = cKDTree(mid).query(mid, k=min(5, len(mid)))[0][:, -1]; med = np.median(near); bad = (near > 1.55 * med) & (hair < .45)
             if S.c['name'] in ('dress', 'hoodie', 'bigman'): p.lod[i] = f[~bad[inv]]; out += int(bad.sum())
     return out
-def mend(S, skirts=()): t = tufts(S); joints(S, skirts); return 0 if S.c['name'] == 'dress' else belly(S), t
+def hands(S, most=1380, more=20.):
+    """both hands together get so many triangles at the nearest level. Every point of that level outside of the hands stays, and none comes in"""
+    sk = S.skin; hv = sk.w[:, [i for i, b in enumerate(B) if any(q in b for q in ('hand', 'index', 'middle', 'ring', 'pinky', 'thumb'))]].sum(1) > .5; old = sk.lod[0]; had = int(hv[old].all(1).sum())
+    if had >= most: return had
+    lock = np.zeros(len(sk.x), np.int8); u = np.unique(old); lock[u[~hv[u]]] = 1; was, imp = getattr(sk, 'lock', None), sk.imp; sk.lock = lock; sk.imp = imp * np.where(hv, more, 1.); sk.lod[0] = fewer(sk, [len(old) + most - had], True)[0]; sk.imp = imp; sk.lock = was; return int(hv[sk.lod[0]].all(1).sum())
+def seat(S, deep=.18, grow=.0045):
+    """tight curls (afro): the shape below them comes out a little, less toward the hairline, and each tuft sits in it: its middle no higher over the shape than a share of its own width. So one never looks through between them"""
+    if not S.c['hair'].get('afro') or S.c['hair'].get('sink') is None: return 0, 0
+    h = [p for p in S.P if p.name == 'hair']; l = [p for p in S.P if p.name == 'locks' and p.spec.get('paint') == 'curl']
+    if not h or not l: return 0, 0
+    h, l = h[0], l[0]; d = cKDTree(S.skin.x).query(h.x)[0]; h.x = h.x + h.n * (grow * smooth_(.006, .015, d))[:, None]; f = h.lod[0]; a, b, c = h.x[f[:, 0]], h.x[f[:, 1]], h.x[f[:, 2]]; g = np.cross(b - a, c - a); ar = np.linalg.norm(g, axis=1); R = np.random.default_rng(7); t = R.choice(len(f), 60000, p=ar / ar.sum()); u = R.random((60000, 2)); m = u.sum(1) > 1; u[m] = 1 - u[m]; X = a[t] + (b - a)[t] * u[:, :1] + (c - a)[t] * u[:, 1:]; N = (g / np.maximum(ar, 1e-12)[:, None])[t]
+    q = l.x.reshape(-1, 4, 3); C = q.mean(1); w = np.linalg.norm(q[:, 1] - q[:, 0], axis=1); j = cKDTree(X).query(C)[1]; up = ((C - X[j]) * N[j]).sum(1); to = np.clip(up, -.10 * w, deep * w); q = q + (N[j] * (to - up)[:, None])[:, None]; l.x = q.reshape(-1, 3); d, k = cKDTree(S.skin.x).query(q.mean(1)); sc = S.scalp[k] if S.scalp.ndim == 1 else S.scalp[k].max(1); bad = (d < .012) & (sc < .65)   # a tuft at the hairline whose larger half lies on bare skin is a dark dot there: it goes
+    for i in (0, 1): f = l.lod[i]; l.lod[i] = f[~bad[f[:, 0] // 4]] if len(f) else f
+    return int((up > deep * w).sum()), int(bad.sum())
+def mend(S, skirts=()): t = tufts(S); seat(S); joints(S, skirts); return 0 if S.c['name'] == 'dress' else belly(S), t
 
 def teeth(p):
     """where along the row of teeth a point lies, in teeth (a gap at every whole number, one of them in the middle), an eighth of it, as the place on a cloth (aC): the shader draws the gaps"""
