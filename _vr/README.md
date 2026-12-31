@@ -10,6 +10,7 @@ One WebXR page, `/vr/`, for a headset linked to a PC or for the headset's own br
 - `build.py`: `python3 _vr/build.py` writes `vr/index.html`, `vr/host.js`, `vr/fp.js`, `vr/kn.js`. Run it after any change here or in a flat game's `src/`
 - `src/kn/trim*.js`: the village's finery from close up, on a PC: glass, bead chains, bulbs, wax, garlands, wreaths, bows, paper stars, stockings (see `VIEWS.md`). `?trim=0` leaves the flat game's own
 - `src/kn/wee_*.js`: the children: faces (`wee_face`), clothes and colours (`wee_wear`), hair and hats (`wee_hats`), the plainer ones for a headset alone (`wee_plain`), where they hide and how they peep (`wee_hide`, `wee_play`), the sack, their voices, the windows. Which child wears what stands at the top of `wee_wear.js`
+- `src/81_visits.js`: *My sessions*, the numbers of the last visits on one screen (`?sessions`)
 - `src/kn/zz_home*.js`, `src/53_aside.js`: the end of a won night in Krampusnacht, the long walk home, and the plate that hangs beside a picture (see `VIEWS.md`)
 - `room/`, `krampus/`: Blender and Node scripts that made `vr/room/` and `vr/kn/`. The two title pictures in `vr/cards/` are photographs of the miniatures themselves
 - `test/look.py OUT.png "js"`: the page without a headset, stepped by hand. `test/hands.js` in front of a `look.py` script: both controllers' hands without a headset

@@ -4,7 +4,7 @@
    the foot up, and stay flames. (Nearly all of their own orange goes then: mixed with the trip's blue and green it made them grey.) The light of the fire on the snow is turned down to what an eye can stand: it glows, it is not paper. */
 {
   const rich = () => !!(VR.tier && VR.tier.id === 'high'); let f = null;
-  const HEAD = 'uniform float uTrip, uGent; vec3 fiPal(float t) { return .5 + .5 * cos(6.2832 * (t + vec3(0., .33, .67))); }',
+  const HEAD = 'uniform float uTrip, uGent; vec3 fiPal(float t) { float x = cos(6.2832 * t); return mix(vec3(1., .55, .10), x > 0. ? vec3(1., .02, .025) : vec3(.015, .50, .07), smoothstep(.08, .62, abs(x))); }',
     HEAT = 'float tr_ = uTrip * uTrip * uGent; if (tr_ > .01) { float m_ = max(c.r, max(c.g, c.b)); vec3 r_ = fiPal(uTime * .07 + y * .75 + .05); r_ = r_ / max(r_.r, max(r_.g, r_.b)); c = mix(c, mix(r_, vec3(1., .96, .86), smoothstep(.75, 1.05, m_) * .55) * m_, tr_ * .95); }';
   /* the candles on trees and in lanterns: the same drop as in the other game (kn/zz_wick.js), smaller when he is close, coloured by the trip and never white paper */
   const DROP = `vec2 p = vec2(vU.x * 2. - 1., vU.y); float t = uTime + vS.x * 31., le = (sin(t * 2.1) + .5 * sin(t * 5.3) + .4 * sin(t * 1.3 + vS.x * 9.)) * .07, S = 0., Y = 0.; vec2 q = vec2(p.x * .4, p.y - .06) / .86;

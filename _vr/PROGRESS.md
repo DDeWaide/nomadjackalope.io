@@ -285,6 +285,34 @@ He measured the left column; what the right one gives in pictures a second is no
 
 A second build, `/fliegenpilz/vr/`, for the store (`solo/README.md`). `/vr/` came out byte for byte as before. Checked on a test machine: a whole visit on an emulated Quest 3 (96 checks) and with a PC (103), the things that stand (`stands.py`), three test players, and `test/solo.py`. Not checked: a real headset, so there is no number for its speed yet. The look of the game was not cut.
 
+## Christmas colours, a lighter trip, My sessions (Dec 31, 2026)
+
+Damon played `/fliegenpilz/vr/` on the headset alone in the morning: it "dipped into the 50s multiple times", in the forest, when the colours came up and while he chopped. No picture of the numbers. And the colours of the trip were "all like pastel based with like light pinks and blues. They should be Christmas based", with "starburst Christmas light glow", here and on the website. He said that changes go to both places.
+
+**Colours**, in the flat game's own sources, so that all three pages have them (the first change to `_fliegenpilz/` since the port, on his word):
+
+- `pal()` runs red, gold, green, gold instead of round the rainbow; `hue()` dips a thing into gold light and then into red or green. Half red on white is pink, so what takes colour takes much of it and the rest stays white. The same in `glowPal`, `pal3`, the kaleidoscope on the parlour's walls, the fire, the northern lights and what they throw on the snow.
+- The trip gets darker and its light turns from moonlight to candlelight (`CANDLE` in `mood()`): on blue snow red was magenta. The sky goes dark as well.
+- `burst()`: the stars among the flakes and one candle in eleven on the trees throw a starburst with eight rays. All candles at once burned the trees white.
+- The haze of the flight is blue, gold and green, never red: over blue that was pink, and so were the reindeer.
+
+**Paint.** `bill.py` agrees with what he felt: the trip cost half as much again as a calm morning. Now (steps for each point, headset alone):
+
+| | Before | Now |
+| --- | --- | --- |
+| Calm forest, first person | 1,497 | 1,475 |
+| Colours at three quarters | 2,265 | 1,809 |
+| The same, at a trunk with the axe in it | 2,243 | 1,684 |
+| Full winter, full colours | 2,404 | 2,001 |
+
+The wave of the colours is reckoned at the corners of a shape (`46_thin.js`), gold, red and green are laid on once instead of twice, the frost's pattern has four folds instead of six (loops are not in the figures) and ends at 21 m, and the fur at his wrists, nine skins over a third of the picture, goes through `12_front.js`.
+
+**What makes the picture smaller when it is late** did not see 59 of 72: it counted whole missed beats only, as the Badlands' did until Dec 30. It counts all of them now, and answers in two to four seconds. A headset alone starts at Meta's own size (it began 8 in 100 larger and could grow to 20).
+
+**My sessions** (`81_visits.js`): after a visit on a test address the numbers open by themselves, for one photograph: every scene with its lowest two seconds, the forest in three parts by how far the colours are up, and the slowest moments with what he was doing.
+
+Checked: whole visits on an emulated Quest 3 (96, and 133 in Krampusnacht) and with a PC (108), `solo.py`, `stands.py`, `spare.py` (every rule finds its place), `nan.js`, the test player. **Not checked: a real headset.**
+
 ## Open
 
 - **How smoothly the games run on a headset alone.** Measured by him on Dec 26 before the lean painting: high 40s in the forest, mid 60s in the sleigh, of 72. The store wants at least 60 all the time. What the new build reaches, and how the village runs, only he can read off.

@@ -286,12 +286,15 @@ const U = {
 };
 const GLSL = `
 uniform float uTime, uTrip, uGent, uSnow, uXmas, uFur, uFly, uLFOn, uTx; uniform vec2 uBend, uHazeR; uniform vec3 uFocus, uHaze, uRim, uWarm, uSunD, uSunC; uniform vec4 uSeen, uLFr, uRect, uPulse; uniform sampler2D uNoise, uLF;
-vec3 pal(float t){ return .5 + .5 * cos(6.2832 * (t + vec3(0., .33, .67))); }
-vec3 hue(vec3 c, float a){ const vec3 k = vec3(.57735); return c * cos(a) + cross(k, c) * sin(a) + k * dot(k, c) * (1. - cos(a)); }
+/* The colours of the trip are those of Christmas: red, gold, green, gold and round again. Red and green never meet, there is always gold between them, or they would make brown.
+   hue() dips a thing into gold light and then into red or green, by how far a is above or below nought. Half red on white would be pink, so what takes colour takes much of it */
+vec3 pal(float t){ float x = cos(6.2832 * t); return mix(vec3(1., .55, .10), x > 0. ? vec3(1., .02, .025) : vec3(.015, .50, .07), smoothstep(.08, .62, abs(x))); }
+vec3 hue(vec3 c, float a){ float q = abs(a); return mix(c, dot(c, vec3(.3, .59, .11)) * mix(vec3(1.65, .82, .16), a > 0. ? vec3(2., .12, .05) : vec3(.14, 1.12, .24), smoothstep(.16, .40, q)), smoothstep(.14, .56, q) * .74); }
 vec4 bend(vec4 m){ float d = m.z * m.z; m.y -= d * uBend.x; m.x += d * uBend.y; return m; }
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 `;
-const SMALL_GLSL = `uniform float uTime, uTrip, uGent, uXmas; uniform vec2 uBend; vec3 pal(float t){ return .5 + .5 * cos(6.2832 * (t + vec3(0., .33, .67))); } vec4 bend(vec4 m){ float d = m.z * m.z; m.y -= d * uBend.x; m.x += d * uBend.y; return m; }\n`;
+/* burst(): a starburst as Christmas lights throw them, p from -1 to 1: four long rays, four short ones between them, a hot heart and a soft glow */
+const SMALL_GLSL = `uniform float uTime, uTrip, uGent, uXmas; uniform vec2 uBend; float burst(vec2 p){ float f = max(1. - length(p), 0.); vec2 q = vec2(p.x + p.y, p.x - p.y) * .7071; f *= f; return f * (.30 + .035 / (abs(p.x) + .022) * step(abs(p.x), .3) + .035 / (abs(p.y) + .022) * step(abs(p.y), .3) + f * (.022 / (abs(q.x) + .022) + .022 / (abs(q.y) + .022))) + f * f * f * .9; } vec3 pal(float t){ float x = cos(6.2832 * t); return mix(vec3(1., .55, .10), x > 0. ? vec3(1., .02, .025) : vec3(.015, .50, .07), smoothstep(.08, .62, abs(x))); } vec4 bend(vec4 m){ float d = m.z * m.z; m.y -= d * uBend.x; m.x += d * uBend.y; return m; }\n`;
 const smallU = o => ({ uTime: U.uTime, uTrip: U.uTrip, uGent: U.uGent, uXmas: U.uXmas, uBend: U.uBend, uNoise: U.uNoise, ...o });
 
 /* Turns a plain material into a painted one: snow, candlelight, haze, rim light, the trip, and see-through trees.
@@ -342,9 +345,9 @@ ${o.trans ? `{ vec3 vd2_ = normalize(vWP - cameraPosition); float b_ = pow(clamp
   float rim_ = pow(1. - abs(dot(n_, vd_)), 3.); outgoingLight += mix(uRim, rb_ * 1.5, uTrip * uTrip * .8 * uGent) * rim_ * ${(o.rim === undefined ? .3 : o.rim).toFixed(2)} * (1. + uTrip * uGent) * (.3 + diffuseColor.rgb);
   ${o.fGlow || ''}
   float l_ = dot(outgoingLight, vec3(.3, .59, .11)); outgoingLight = max(mix(vec3(l_), outgoingLight, 1. + uTrip * ${(o.sat === undefined ? .38 : o.sat).toFixed(2)}), 0.);
-  float ht_ = uTrip * uTrip * uGent; outgoingLight = max(hue(outgoingLight, sin(ph_ * 6.2832) * ht_ * ${(o.hue === undefined ? .7 : o.hue).toFixed(2)}), 0.); outgoingLight = mix(outgoingLight, l_ * 1.5 * rb_ + rb_ * .03, ht_ * ${(o.tint === undefined ? .22 : o.tint).toFixed(2)});
+  float ht_ = uTrip * uTrip * uGent; outgoingLight = max(hue(outgoingLight, cos(ph_ * 6.2832) * ht_ * ${(o.hue === undefined ? .7 : o.hue).toFixed(2)}), 0.); outgoingLight = mix(outgoingLight, l_ * 1.5 * rb_ + rb_ * .03, ht_ * ${(o.tint === undefined ? .22 : o.tint).toFixed(2)});
   float pr_ = length(vWP.xz - uPulse.xy) - uPulse.z; float pk_ = exp(-pr_ * pr_ * .55) * uPulse.w; outgoingLight = mix(outgoingLight, (l_ * 1.6 + .12) * pal(d_ * .12 + uTime * .2) * 1.7, pk_ * ${(o.wave === undefined ? .75 : o.wave).toFixed(2)});
-  float hz_ = smoothstep(uHazeR.x, uHazeR.y, d_) ; vec3 hc_ = mix(uHaze, uHaze * .7 + pal(ph_ * .5 + .1) * .16, ht_); { float s_ = pow(clamp(dot(-vd_, uSunD) * .5 + .5, 0., 1.), 5.); hc_ += uSunC * s_ * .16; hz_ *= 1. - .35 * smoothstep(1., 9., vWP.y); } outgoingLight = mix(outgoingLight, hc_, hz_ * .92); }
+  float hz_ = smoothstep(uHazeR.x, uHazeR.y, d_) ; vec3 hc_ = mix(uHaze, uHaze * .40 + rb_ * .12, ht_); { float s_ = pow(clamp(dot(-vd_, uSunD) * .5 + .5, 0., 1.), 5.); hc_ += uSunC * s_ * .16; hz_ *= 1. - .35 * smoothstep(1., 9., vWP.y); } outgoingLight = mix(outgoingLight, hc_, hz_ * .92); }
 #include <opaque_fragment>
 gl_FragColor.a = clamp(cov_ + (ign(gl_FragCoord.xy) - .5) * .24 * step(.001, cov_) * step(cov_, .999), 0., 1.);`);
   };
@@ -380,7 +383,7 @@ float frost(vec2 p){ float v = 0., k = 1.; for (int i = 0; i < 6; i++) { p = abs
   // from the middle of the trip on, frost draws glowing patterns over the ground
   fGlow: `{ float w_ = smoothstep(.42, .95, uTrip) * uGent * (1. - .9 * uFly); if (w_ > .001) { vec2 q_ = mod(vWP.xz * FROSTSCALE + 1.7, 3.4) - 1.7; float t_ = uTime * .05; q_ = mat2(cos(t_), sin(t_), -sin(t_), cos(t_)) * q_; float f_ = frost(q_ * 1.25); float cr_ = .55 + .45 * sin(length(vWP.xz - uFocus.xz) * .35 - uTime * .7); outgoingLight = mix(outgoingLight, outgoingLight * .72, w_ * .6) + pal(f_ * .22 + ph_ + .1) * f_ * w_ * (.12 + .34 * cr_); } }`
 };
-const groundOpts = (lift, scale) => ({ rim: .12, tint: .16, fHead: GROUND.fHead + ' float vK2_ = 0.;', vWorld: GROUND.vWorld.replace('GROUNDLIFT', lift), fColor: GROUND.fColor, fNormal: GROUND.fNormal, fGlow: GROUND.fGlow.replace('FROSTSCALE', scale) });
+const groundOpts = (lift, scale) => ({ rim: .12, tint: .16, hue: .5, fHead: GROUND.fHead + ' float vK2_ = 0.;', vWorld: GROUND.vWorld.replace('GROUNDLIFT', lift), fColor: GROUND.fColor, fNormal: GROUND.fNormal, fGlow: GROUND.fGlow.replace('FROSTSCALE', scale) });
 
 const M = {};
 function makeMaterials() {
@@ -413,7 +416,7 @@ function makeMaterials() {
   // fly agaric: wet scarlet cap, everything on it by vertex colour. It glows a little from the first bite on.
   M.agaric = pho({ specular: 0x9a8a80, shininess: 150 }, { rim: .5, hue: .12, tint: 0, fGlow: 'outgoingLight += diffuseColor.rgb * (.1 + uTrip * .55 + .12 * sin(uTime * 1.6 + vWP.x * 3.));' });
   M.agaricS = pho({ specular: 0xffe0d0, shininess: 95 }, { rim: .5, hue: .12, tint: 0, vHead: 'attribute float aT;', vBody: '{ float g_ = smoothstep(aT, aT + .07, uTrip); transformed *= g_; }', fGlow: 'outgoingLight += diffuseColor.rgb * (.06 + uTrip * .5);' });
-  M.deer = lam({ map: TX.pelt, bumpMap: TX.pelt, bumpScale: 1.6 }, { rim: .55, hue: .1, tint: .04, snow: .1, fGlow: 'outgoingLight += diffuseColor.rgb * uFly * .4;' });
+  M.deer = lam({ map: TX.pelt, bumpMap: TX.pelt, bumpScale: 1.6 }, { rim: .22, hue: .1, tint: .01, snow: .1, fGlow: 'outgoingLight += diffuseColor.rgb * uFly * vec3(.40, .34, .24);' });
   M.antler = lam({ bumpMap: TX.noise, bumpScale: 2 }, { rim: .6, tint: .05, fGlow: 'outgoingLight += pal(uTime * .12 + vWP.y * .35 + vWP.x * .1) * smoothstep(.5, 1., uTrip) * mix(1.1, .75, uFly) * (.5 + .5 * uGent);' });
   M.sleigh = pho({ specular: 0x884433, shininess: 40, color: 0x8a5a34 }, { rim: .7, hue: .08, tint: .02, fGlow: 'outgoingLight += diffuseColor.rgb * (.05 + uFly * .32);' });
   M.gold = pho({ specular: 0xffffff, shininess: 80 }, { rim: 1.2, hue: .15, tint: .05, fGlow: 'outgoingLight += diffuseColor.rgb * .16;' });
@@ -740,7 +743,7 @@ class Flames {
     L.forEach((f, i) => this.set(i, f)); this.base = L.length; this.n = n; g.instanceCount = L.length; this.g = g;
     const m = this.mesh = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: smallU(),
       vertexShader: SMALL_GLSL + 'attribute vec4 aP; attribute vec3 aS; varying vec2 vU; varying vec3 vS; void main(){ vU = uv; vS = aS; float on = smoothstep(aS.z, aS.z + .06, uXmas); vec4 c = viewMatrix * modelMatrix * vec4(aP.xyz, 1.); vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); vec3 rt = normalize(cross(up, vec3(0., 0., 1.))); vec2 q = vec2(uv.x - .5, uv.y - (aS.y > .5 ? .5 : .06)); if (aS.y > .5) { rt = vec3(1., 0., 0.); up = vec3(0., 1., 0.); q *= 3.6; } c.xyz += (rt * q.x * .8 + up * q.y) * aP.w * on; c.z += .12; gl_Position = projectionMatrix * bend(c); if (on < .01) gl_Position = vec4(2., 2., 2., 1.); }',
-      fragmentShader: SMALL_GLSL + `uniform sampler2D uNoise; varying vec2 vU; varying vec3 vS; void main(){ vec3 rb = pal(vS.x * 3. + uTime * .13); float tr = uTrip * uTrip * uGent; if (vS.y > .5) { float d = length(vU - .5) * 2.; float a = pow(max(1. - d, 0.), 2.6); gl_FragColor = vec4(mix(vec3(1., .56, .2), rb, tr * .5) * a * .5, 1.); return; }
+      fragmentShader: SMALL_GLSL + `uniform sampler2D uNoise; varying vec2 vU; varying vec3 vS; void main(){ vec3 rb = pal(vS.x * 3. + uTime * .13); float tr = uTrip * uTrip * uGent; if (vS.y > .5) { float d = length(vU - .5) * 2.; float a = mix(pow(max(1. - d, 0.), 2.6), burst(vU * 2. - 1.), tr * .8); gl_FragColor = vec4(mix(vec3(1., .56, .2), rb, tr * .5) * a * .5, 1.); return; }
         vec2 p = vec2(vU.x * 2. - 1., vU.y); float t = uTime + vS.x * 31.; float n = texture2D(uNoise, vec2(p.x * .13 + vS.x, p.y * .2 - t * .3)).g, n2 = texture2D(uNoise, vec2(p.x * .3 - vS.x, p.y * .42 - t * .55)).b;
         p.x += (n - .5) * p.y * 1.5; float w = .56 * sqrt(clamp(p.y / .16, 0., 1.)) * pow(max(1. - p.y, 0.), .8) + .001; float d = abs(p.x) / w + (n2 - .5) * 1.5 * p.y; float b = 1. - smoothstep(.25, 1., d); if (b < .01) discard;
         float core = 1. - smoothstep(0., .62, d + p.y * .7); vec3 c = mix(vec3(1.5, .2, .02), vec3(2.6, 1.05, .16), b); c = mix(c, vec3(3.4, 2.6, 1.2), core); c = mix(c, rb * 2.6, tr * .6 * (1. - core * .5)); gl_FragColor = vec4(c * b * 1.1, 1.); }` })); m.frustumCulled = false; m.renderOrder = 6; sc.add(m);
@@ -755,11 +758,12 @@ function addFlakes(sc, n, box, o = {}) {
     vertexShader: SMALL_GLSL + `attribute vec3 aS; uniform float uPx, uMode, uSnow; uniform vec3 uC, uB, uWind; varying float vA, vR, vH; void main(){
       vec3 v = uMode > .5 ? vec3(.7 + aS.x * .4, -(.5 + aS.y * .5), .2) : vec3(uWind.x + aS.x * .5, uWind.y * (.7 + aS.y * .6) * (1. - uTrip * .45 * uGent), uWind.z);
       vec3 q = position * uB + v * uTime; float w = uMode > .5 ? 1.1 : .35 + uTrip * .8; q.x += sin(uTime * (.7 + aS.x) + aS.y * 30.) * w; q.z += cos(uTime * (.6 + aS.y) + aS.x * 30.) * w * .85; q = mod(q - uC, uB) - uB * .5 + uC;
-      vec4 c = bend(viewMatrix * vec4(q, 1.)); gl_Position = projectionMatrix * c; float st = uTrip * uTrip * uGent * (uMode < -.5 ? .12 : 1.); float sz = uMode > .5 ? mix(.07, .13, aS.x) : mix(.05, .13, aS.x * aS.x) * (1. + st * 1.5 * step(.72, aS.z)); gl_PointSize = max(sz * uPx * projectionMatrix[1][1] / -c.z, 1.5);
+      vec4 c = bend(viewMatrix * vec4(q, 1.)); gl_Position = projectionMatrix * c; float st = uTrip * uTrip * uGent * (uMode < -.5 ? .12 : 1.); float sz = uMode > .5 ? mix(.07, .13, aS.x) : mix(.05, .13, aS.x * aS.x) * (1. + st * 5. * step(.72, aS.z)); gl_PointSize = clamp(sz * uPx * projectionMatrix[1][1] / -c.z, 1.5, 110.);
       float on = uMode > .5 ? step(aS.z, .8 - uSnow * 2.) : smoothstep(aS.z * .8 + .02, aS.z * .8 + .16, uSnow * 1.05); vA = on * mix(.6, 1., aS.y); vR = aS.x * 6.28 + uTime * (aS.y - .5) * (uMode > .5 ? 5. : 1.6); vH = aS.z * 3. + uTime * .08; if (on < .01) gl_Position = vec4(2., 2., 2., 1.); }`,
     fragmentShader: SMALL_GLSL + `uniform float uMode; varying float vA, vR, vH; void main(){ vec2 p = gl_PointCoord * 2. - 1.; float c = cos(vR), s = sin(vR); p = mat2(c, s, -s, c) * p;
       if (uMode > .5) { float d = length(vec2(p.x * .8, p.y * (2.4 + sin(vR * 3.) * 1.1) + p.x * p.x * .5)); if (d > .72) discard; gl_FragColor = vec4(mix(vec3(.42, .17, .03), vec3(.6, .36, .06), fract(vH * 7.)), vA); return; }
-      float st = uTrip * uTrip * uGent * (uMode < -.5 ? .12 : 1.); float d = length(p); float disc = smoothstep(1., .25, d); float a = atan(p.y, p.x); float r = .34 + .3 * pow(abs(cos(a * 2.5)), 5.); float star = smoothstep(r + .1, r - .08, d) + .35 * smoothstep(.95, .0, d); float k = clamp(st * 1.4, 0., 1.); gl_FragColor = vec4(mix(vec3(.84, .91, 1.05), pal(vH) * 1.25 + .12, k), mix(disc, star, k) * vA); }` }));
+      float st = uTrip * uTrip * uGent * (uMode < -.5 ? .12 : 1.); float d = length(p); float disc = smoothstep(1., .25, d); float k = clamp(st * 1.4, 0., 1.); if (k < .01) { gl_FragColor = vec4(.84, .91, 1.05, disc * vA); return; }
+      float b = burst(p), w = smoothstep(.8, 2., b); gl_FragColor = vec4(mix(vec3(.84, .91, 1.05), mix(pal(vH) * 1.5, vec3(1.5, 1.3, .95), w), k), mix(disc, min(b, 1.), k) * vA); }` }));
   m.frustumCulled = false; m.renderOrder = 8; sc.add(m); return m;
 }
 
@@ -805,7 +809,7 @@ const Bits = {
   },
   draw() { const c = [0, 0, 0, 0, 0]; for (const d of this.d) { if (!d.on) continue; const m = this.all[d.kind]; _q.setFromEuler(_e.set(d.kind === 4 ? 0 : d.t * 7 + d.r, d.r, d.t * (d.kind === 4 ? 2 : 6))); _s.setScalar(d.s * Math.min(1, d.t * 2.4)); m.setMatrixAt(c[d.kind], _m.compose(d.p, _q, _s)); m.setColorAt(c[d.kind]++, d.c); } this.all.forEach((m, i) => { m.count = c[i]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }); }
 };
-const glowPal = (k = 2.4) => { const t = Math.random(); return new T.Color(k * (.5 + .5 * Math.cos(TAU * t)), k * (.5 + .5 * Math.cos(TAU * (t + .33))), k * (.5 + .5 * Math.cos(TAU * (t + .67)))); };
+const glowPal = (k = 2.4) => { const c = mpick([[1, .03, .03], [1, .03, .03], [.03, .75, .12], [.03, .75, .12], [1, .55, .10], [1, .86, .62]]); return new T.Color(k * c[0], k * c[1], k * c[2]); };   // red, green, gold, candle white
 const gold = () => new T.Color(3.4, MR(1.6, 2.4), MR(.3, .8));
 
 /* Ropes: lead lines, the lasso, reins. All in one strip mesh rewritten each frame. */
@@ -821,7 +825,7 @@ const Post = {
   init() {
     const o = { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false }, rt = (x = {}) => new T.WebGLRenderTarget(4, 4, { ...o, ...x });
     this.main = rt({ depthBuffer: true, samples: 4, depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType) }); this.ao = [rt({ type: T.UnsignedByteType }), rt({ type: T.UnsignedByteType })]; this.aoOn = true; this.lv = [0, 1, 2, 3, 4].map(() => rt()); this.up = [0, 1, 2, 3].map(() => rt()); this.b1 = rt(); this.b2 = rt(); this.tr = [rt(), rt()]; this.ldr = new T.WebGLRenderTarget(4, 4, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false });
-    const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', mk = (u, f) => new T.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: 'varying vec2 vUv;\n' + f, depthTest: false, depthWrite: false }), HUE = 'vec3 hue(vec3 c, float a){ const vec3 k = vec3(.57735); return c * cos(a) + cross(k, c) * sin(a) + k * dot(k, c) * (1. - cos(a)); }\n';
+    const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', mk = (u, f) => new T.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: 'varying vec2 vUv;\n' + f, depthTest: false, depthWrite: false }), HUE = 'vec3 hue(vec3 c, float a){ float q = abs(a); return mix(c, dot(c, vec3(.3, .59, .11)) * mix(vec3(1.65, .82, .16), a > 0. ? vec3(2., .12, .05) : vec3(.14, 1.12, .24), smoothstep(.16, .40, q)), smoothstep(.14, .56, q) * .74); }\n';
     this.down = mk({ t: { value: null }, px: { value: new T.Vector2() } }, 'uniform sampler2D t; uniform vec2 px; void main(){ vec3 c = texture2D(t, vUv).rgb * 4.; c += texture2D(t, vUv + px * vec2(1., 1.)).rgb + texture2D(t, vUv + px * vec2(-1., 1.)).rgb + texture2D(t, vUv + px * vec2(1., -1.)).rgb + texture2D(t, vUv - px).rgb; gl_FragColor = vec4(min(c / 8., vec3(14.)), 1.); }');
     this.upm = mk({ t: { value: null }, a: { value: null }, px: { value: new T.Vector2() } }, 'uniform sampler2D t, a; uniform vec2 px; void main(){ vec3 c = vec3(0.); for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) c += texture2D(t, vUv + px * vec2(x, y)).rgb * (x == 0 ? 2. : 1.) * (y == 0 ? 2. : 1.); gl_FragColor = vec4(c / 16. + texture2D(a, vUv).rgb, 1.); }');
     this.blur = mk({ t: { value: null }, dir: { value: new T.Vector2() }, foc: { value: new T.Vector3(.5, .16, 1) } }, 'uniform sampler2D t; uniform vec2 dir; uniform vec3 foc; void main(){ float k = 1.; vec3 c = vec3(0.); float w = 0.; for (int i = -6; i <= 6; i++) { float f = float(i), g = exp(-f * f / 14.); c += min(texture2D(t, vUv + dir * f * k).rgb, vec3(7.)) * g; w += g; } gl_FragColor = vec4(c / w, 1.); }');
@@ -1003,11 +1007,12 @@ const Sky = {
   make() {
     this.u = { uTime: U.uTime, uTrip: U.uTrip, uGent: U.uGent, uFly: U.uFly, uSnow: U.uSnow, uNoise: U.uNoise, uFwd: { value: V(0, 0, 1) }, uMoon: { value: V(-.4, .35, -.85).normalize() }, uMoonS: { value: .0014 } };
     this.mat = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: this.u, vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
-      fragmentShader: `varying vec3 d; uniform float uTime, uTrip, uGent, uFly, uSnow, uMoonS; uniform vec3 uFwd, uMoon; uniform sampler2D uNoise; vec3 pal(float t){ return .5 + .5 * cos(6.2832 * (t + vec3(0., .33, .67))); }
+      fragmentShader: `varying vec3 d; uniform float uTime, uTrip, uGent, uFly, uSnow, uMoonS; uniform vec3 uFwd, uMoon; uniform sampler2D uNoise; vec3 pal(float t){ float x = cos(6.2832 * t); return mix(vec3(1., .55, .10), x > 0. ? vec3(1., .02, .025) : vec3(.015, .50, .07), smoothstep(.08, .62, abs(x))); }
       void main(){ vec3 n = normalize(d); float h = max(n.y, 0.), hh = smoothstep(-.05, .6, n.y);
         vec3 au = mix(vec3(1.05, .62, .26), vec3(.42, .5, .52), smoothstep(0., .5, h)), ni = mix(vec3(.045, .085, .23), vec3(.006, .012, .05), hh); vec3 c = mix(au, ni, smoothstep(.15, .85, uSnow)); float night = smoothstep(.6, 1., uSnow);
         vec2 uv = n.xz / (h + .28); float cl = texture2D(uNoise, uv * .12 + uTime * .0012).g * .6 + texture2D(uNoise, uv * .31).b * .4; c += mix(vec3(.3, .2, .1), vec3(.06, .09, .17), night) * smoothstep(.45, .75, cl) * smoothstep(-.02, .1, n.y);
         float st = texture2D(uNoise, uv * 1.7).r; c += step(.9962, st) * night * smoothstep(.03, .25, h) * (1.2 + .5 * sin(uTime * 2. + st * 900.)) * mix(vec3(1.), pal(st * 60.) * 1.6, uTrip * uGent);
+        c *= mix(vec3(1.), vec3(.20, .34, .42), smoothstep(.3, .85, uTrip) * uGent);   // a darker sky for the lights
         // aurora in long folded curtains
         float fold = texture2D(uNoise, vec2(atan(n.x, n.z) * .55, uTime * .006)).g * 1.4 + atan(n.x, n.z) * .8; float ray = texture2D(uNoise, vec2(fold * 1.3, uTime * .012)).b * .65 + texture2D(uNoise, vec2(fold * 5., .3 + uTime * .02)).b * .35; float cu = smoothstep(.36, .8, ray) * smoothstep(.03, .2, n.y) * smoothstep(1.05, .25, n.y); float kA = smoothstep(.3, 1., uTrip) * night; c += mix(vec3(.08, .85, .42), pal(fold * .45 + n.y * 1.3 + uTime * .05), .3 + .6 * uTrip * uGent) * cu * kA * .8;
         // in flight the whole sky draws together into a tunnel of light ahead of him
@@ -1494,12 +1499,14 @@ function stepMan(dt) {
 const col = h => new T.Color(h), MOOD = [
   { at: 0, sun: col(0xffbe78), si: 7.4, sky: col(0x9db6d2), gr: col(0x6b5636), hi: 1.5, haze: col(0xb39464), rim: col(0x8a7038), ex: 1.12, tint: V(1.02, 1, .97) },
   { at: .3, sun: col(0xffdcb4), si: 4.9, sky: col(0xa9c0dc), gr: col(0x6f6a62), hi: 1.45, haze: col(0x9aa0a6), rim: col(0x8a8a80), ex: 1.06, tint: V(1.01, 1, 1) },
-  { at: .62, sun: col(0xffbe9a), si: 2.6, sky: col(0x7f9ae0), gr: col(0x4c5490), hi: 1.05, haze: col(0x4a5890), rim: col(0x6f7cc0), ex: 1.04, tint: V(1, .99, 1.03) },
+  { at: .62, sun: col(0xffc27a), si: 2.6, sky: col(0x86a4cc), gr: col(0x54604f), hi: 1.05, haze: col(0x3d4f66), rim: col(0x9a7c48), ex: 1.04, tint: V(1.02, 1, .98) },
   { at: 1, sun: col(0x8fb0ff), si: 1.25, sky: col(0x3a5cc8), gr: col(0x223274), hi: .62, haze: col(0x0f1f48), rim: col(0x4a6ec0), ex: 1.14, tint: V(.97, 1, 1.06) }
 ];
+/* in the trip it gets darker and the light turns to candlelight: so the lamps glow, and red on the snow is red. On blue moonlight it was pink */
+const CANDLE = col(0xffd9a0);
 function mood() {
   const w = clamp(G.winter); let i = 0; while (i < MOOD.length - 2 && w > MOOD[i + 1].at) i++; const a = MOOD[i], b = MOOD[i + 1], t = sstep(0, 1, (w - a.at) / (b.at - a.at)), c = (k, o) => o.copy(a[k]).lerp(b[k], t);
-  c('sun', sun.color); sun.intensity = mix(a.si, b.si, t); c('sky', hemi.color); c('gr', hemi.groundColor); hemi.intensity = mix(a.hi, b.hi, t); c('haze', U.uHaze.value); c('rim', U.uRim.value); Post.fin.uniforms.uExp.value = mix(a.ex, b.ex, t); Post.fin.uniforms.uTint.value.copy(a.tint).lerp(b.tint, t);
+  c('sun', sun.color); sun.intensity = mix(a.si, b.si, t); c('sky', hemi.color); c('gr', hemi.groundColor); hemi.intensity = mix(a.hi, b.hi, t); { const k = G.trip * G.trip * U.uGent.value, d = 1 - .42 * k; sun.intensity *= d; hemi.intensity *= d; sun.color.lerp(CANDLE, .7 * k); hemi.color.lerp(CANDLE, .55 * k); hemi.groundColor.lerp(CANDLE, .3 * k); } c('haze', U.uHaze.value); c('rim', U.uRim.value); U.uRim.value.lerp(CANDLE, .5 * G.trip); Post.fin.uniforms.uExp.value = mix(a.ex, b.ex, t); Post.fin.uniforms.uTint.value.copy(a.tint).lerp(b.tint, t);
   U.uSnow.value = w; U.uXmas.value = clamp(w * .62 + G.trip * .5); U.uLFOn.value = sstep(.3, .75, U.uXmas.value) * (.45 + .55 * w); fireL.intensity = (20 - w * 8) * (.93 + .07 * Math.sin(U.uTime.value * 9) * Math.sin(U.uTime.value * 5.3)); manL.intensity = 4 + w * 1.5;
 }
 const winterOf = () => Math.min(1, Math.min(G.wood, WOOD_ALL) / WOOD_ALL * .3 + Math.min(G.deer, TUNE.deerNeeded) / TUNE.deerNeeded * .25 + Math.min(G.toys, TUNE.giftNeed) / TUNE.giftNeed * .2 + Math.min(G.mush, TUNE.mushNeed) / TUNE.mushNeed * .25);
@@ -1752,12 +1759,12 @@ function draw(real) {
   const forestOn = scene === forest.scene; if (forestOn) { hero.visible = G.mode === 'title' || G.mode === 'boot'; drawLogs(); if (markM) { const u = markM.userData; u.t = Math.max(0, u.t - real * 2.2); markM.visible = u.t > 0; markM.material.opacity = u.t; markM.scale.setScalar(1.6 - u.t * .6); } } else renderer.shadowMap.needsUpdate = false; moveCamera(real); DEER.sync(); Ropes.begin();
   if (G.mode === 'play') { K.lead.forEach((d, i) => { const a = i ? V(0, .15, .5).applyMatrix4(K.lead[i - 1].n.body.matrixWorld) : man.n.handR.getWorldPosition(V()); Ropes.add(a, V(0, .2, .6).applyMatrix4(d.n.body.matrixWorld), .22); }); if (K.act && K.act.k === 'rope' && K.act.u > 0) { const a = man.n.handR.getWorldPosition(V()), d = K.act.d; Ropes.add(a, a.clone().lerp(V(d.x, d.y + 1.5, d.z), K.act.u), -.25 * (1 - K.act.u), .032); } } else if (G.mode !== 'title' && G.team && G.team.length && !(G.mode === 'launch' && Lq.t < 1.5)) reins(); Ropes.end(); Bits.draw();
   if (forestOn) { const f = G.mode === 'title' ? _v.set(1, 0, 5) : _v.set(Math.round(cam.t.x), 0, Math.round(cam.t.z) - 1); if (G.mode === 'launch') f.set(STOCKS.x, 0, Math.round(sleigh.root.position.z) - 4); sun.target.position.copy(f); const w = G.winter; if (G.mode === 'title') sun.position.set(f.x - 26, 21, f.z + 13); else sun.position.set(f.x - 24, mix(23, 33, w), f.z - mix(13, 9, w)); U.uSunD.value.copy(sun.position).sub(f).normalize(); U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity * .3); shafts.material.uniforms.uC.value.set(cam.t.x, 0, cam.t.z); shafts.material.uniforms.uK.value = G.mode === 'title' ? .1 : mix(.085, .10, w); manL.position.set(K.x + .4, K.y + 2.2, K.z + 1.2); const c = G.mode === 'launch' ? sleigh.root.position : G.mode === 'title' ? _v.set(0, 6, 4) : _v.set(cam.t.x, 8, cam.t.z); flakes.material.uniforms.uC.value.copy(c); leaves.material.uniforms.uC.value.set(c.x, 6, c.z); aurora.position.set(cam.t.x, 0, cam.t.z - 3); mist.material.uniforms.uFlat.value = G.mode === 'title' ? 0 : 1; Stamps.flush(); }
-  else { const o = sleigh.root.position; flakesF.material.uniforms.uC.value.copy(o); vLamp.position.copy(sleigh.root.localToWorld(V(0, 2.2, .6))); const h = pal3(U.uTime.value * .02 + .55); U.uHaze.value.setRGB(.05 + h[0] * .13, .06 + h[1] * .09, .16 + h[2] * .2); U.uRim.value.setRGB(.35, .45, .8); Post.fin.uniforms.uExp.value = 1.12; Post.fin.uniforms.uTint.value.set(1, 1, 1.03); }
+  else { const o = sleigh.root.position; flakesF.material.uniforms.uC.value.copy(o); vLamp.position.copy(sleigh.root.localToWorld(V(0, 2.2, .6))); const h = pal3(U.uTime.value * .02 + .55); const w = h[1]; U.uHaze.value.setRGB(.05 + w * .06, .085 + w * .10, .165 + h[2] * .2);   /* night blue that turns a little to gold and to fir green, never to red: with the blue that would be pink */ U.uRim.value.setRGB(.35, .45, .8); Post.fin.uniforms.uExp.value = 1.12; Post.fin.uniforms.uTint.value.set(1, 1, 1.03); }
   // the kaleidoscope: only at the rim in the forest, closed right over at take-off, open but restless in flight
   const g = U.uGent.value, kw = G.mode === 'play' ? sstep(.72, 1, G.trip) * .3 : G.mode === 'launch' ? Math.max(.3, sstep(5.6, 7.9, Lq.t) * 1.0) : G.mode === 'fly' ? Math.max((1 - sstep(0, 2.6, F.t)), 0.40 + Math.min(1, F.boost) * .2 + .12 * Math.sin(U.uTime.value * .23)) : G.mode === 'title' ? 0 : .3; const ku = Post.fin.uniforms.uK; ku.value = G.mode === 'launch' || (G.mode === 'fly' && F.t < 2.6) ? kw * mix(.5, 1, g) : damp(ku.value, kw * (g < .5 ? 0 : g), 2, real); Post.fin.uniforms.uFade.value = G.mode === 'launch' ? sstep(7.2, 8, Lq.t) * .92 : G.mode === 'fly' ? .92 * (1 - sstep(0, 1.1, F.t)) : 0;
   if (hud.live !== 0) drawHud(real); Post.render(scene, camera, Math.max(real, .001));
 }
-const pal3 = t => [0, .33, .67].map(q => .5 + .5 * Math.cos(TAU * (t + q)));
+const pal3 = t => { const x = Math.cos(TAU * t), k = sstep(.08, .62, Math.abs(x)), e = x > 0 ? [1, .02, .025] : [.015, .5, .07]; return [1, .55, .1].map((v, i) => mix(v, e[i], k)); };   // pal() of the shaders
 async function boot() {
   Snd.preload();
   if (!PHONE) document.body.classList.add('mouse');

@@ -3,11 +3,12 @@ const Sky = {
   make() {
     this.u = { uTime: U.uTime, uTrip: U.uTrip, uGent: U.uGent, uFly: U.uFly, uSnow: U.uSnow, uNoise: U.uNoise, uFwd: { value: V(0, 0, 1) }, uMoon: { value: V(-.4, .35, -.85).normalize() }, uMoonS: { value: .0014 } };
     this.mat = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: this.u, vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
-      fragmentShader: `varying vec3 d; uniform float uTime, uTrip, uGent, uFly, uSnow, uMoonS; uniform vec3 uFwd, uMoon; uniform sampler2D uNoise; vec3 pal(float t){ return .5 + .5 * cos(6.2832 * (t + vec3(0., .33, .67))); }
+      fragmentShader: `varying vec3 d; uniform float uTime, uTrip, uGent, uFly, uSnow, uMoonS; uniform vec3 uFwd, uMoon; uniform sampler2D uNoise; vec3 pal(float t){ float x = cos(6.2832 * t); return mix(vec3(1., .55, .10), x > 0. ? vec3(1., .02, .025) : vec3(.015, .50, .07), smoothstep(.08, .62, abs(x))); }
       void main(){ vec3 n = normalize(d); float h = max(n.y, 0.), hh = smoothstep(-.05, .6, n.y);
         vec3 au = mix(vec3(1.05, .62, .26), vec3(.42, .5, .52), smoothstep(0., .5, h)), ni = mix(vec3(.045, .085, .23), vec3(.006, .012, .05), hh); vec3 c = mix(au, ni, smoothstep(.15, .85, uSnow)); float night = smoothstep(.6, 1., uSnow);
         vec2 uv = n.xz / (h + .28); float cl = texture2D(uNoise, uv * .12 + uTime * .0012).g * .6 + texture2D(uNoise, uv * .31).b * .4; c += mix(vec3(.3, .2, .1), vec3(.06, .09, .17), night) * smoothstep(.45, .75, cl) * smoothstep(-.02, .1, n.y);
         float st = texture2D(uNoise, uv * 1.7).r; c += step(.9962, st) * night * smoothstep(.03, .25, h) * (1.2 + .5 * sin(uTime * 2. + st * 900.)) * mix(vec3(1.), pal(st * 60.) * 1.6, uTrip * uGent);
+        c *= mix(vec3(1.), vec3(.20, .34, .42), smoothstep(.3, .85, uTrip) * uGent);   // a darker sky for the lights
         // aurora in long folded curtains
         float fold = texture2D(uNoise, vec2(atan(n.x, n.z) * .55, uTime * .006)).g * 1.4 + atan(n.x, n.z) * .8; float ray = texture2D(uNoise, vec2(fold * 1.3, uTime * .012)).b * .65 + texture2D(uNoise, vec2(fold * 5., .3 + uTime * .02)).b * .35; float cu = smoothstep(.36, .8, ray) * smoothstep(.03, .2, n.y) * smoothstep(1.05, .25, n.y); float kA = smoothstep(.3, 1., uTrip) * night; c += mix(vec3(.08, .85, .42), pal(fold * .45 + n.y * 1.3 + uTime * .05), .3 + .6 * uTrip * uGent) * cu * kA * .8;
         // in flight the whole sky draws together into a tunnel of light ahead of him

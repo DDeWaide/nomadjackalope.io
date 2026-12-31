@@ -266,12 +266,14 @@ function stepMan(dt) {
 const col = h => new T.Color(h), MOOD = [
   { at: 0, sun: col(0xffbe78), si: 7.4, sky: col(0x9db6d2), gr: col(0x6b5636), hi: 1.5, haze: col(0xb39464), rim: col(0x8a7038), ex: 1.12, tint: V(1.02, 1, .97) },
   { at: .3, sun: col(0xffdcb4), si: 4.9, sky: col(0xa9c0dc), gr: col(0x6f6a62), hi: 1.45, haze: col(0x9aa0a6), rim: col(0x8a8a80), ex: 1.06, tint: V(1.01, 1, 1) },
-  { at: .62, sun: col(0xffbe9a), si: 2.6, sky: col(0x7f9ae0), gr: col(0x4c5490), hi: 1.05, haze: col(0x4a5890), rim: col(0x6f7cc0), ex: 1.04, tint: V(1, .99, 1.03) },
+  { at: .62, sun: col(0xffc27a), si: 2.6, sky: col(0x86a4cc), gr: col(0x54604f), hi: 1.05, haze: col(0x3d4f66), rim: col(0x9a7c48), ex: 1.04, tint: V(1.02, 1, .98) },
   { at: 1, sun: col(0x8fb0ff), si: 1.25, sky: col(0x3a5cc8), gr: col(0x223274), hi: .62, haze: col(0x0f1f48), rim: col(0x4a6ec0), ex: 1.14, tint: V(.97, 1, 1.06) }
 ];
+/* in the trip it gets darker and the light turns to candlelight: so the lamps glow, and red on the snow is red. On blue moonlight it was pink */
+const CANDLE = col(0xffd9a0);
 function mood() {
   const w = clamp(G.winter); let i = 0; while (i < MOOD.length - 2 && w > MOOD[i + 1].at) i++; const a = MOOD[i], b = MOOD[i + 1], t = sstep(0, 1, (w - a.at) / (b.at - a.at)), c = (k, o) => o.copy(a[k]).lerp(b[k], t);
-  c('sun', sun.color); sun.intensity = mix(a.si, b.si, t); c('sky', hemi.color); c('gr', hemi.groundColor); hemi.intensity = mix(a.hi, b.hi, t); c('haze', U.uHaze.value); c('rim', U.uRim.value); Post.fin.uniforms.uExp.value = mix(a.ex, b.ex, t); Post.fin.uniforms.uTint.value.copy(a.tint).lerp(b.tint, t);
+  c('sun', sun.color); sun.intensity = mix(a.si, b.si, t); c('sky', hemi.color); c('gr', hemi.groundColor); hemi.intensity = mix(a.hi, b.hi, t); { const k = G.trip * G.trip * U.uGent.value, d = 1 - .42 * k; sun.intensity *= d; hemi.intensity *= d; sun.color.lerp(CANDLE, .7 * k); hemi.color.lerp(CANDLE, .55 * k); hemi.groundColor.lerp(CANDLE, .3 * k); } c('haze', U.uHaze.value); c('rim', U.uRim.value); U.uRim.value.lerp(CANDLE, .5 * G.trip); Post.fin.uniforms.uExp.value = mix(a.ex, b.ex, t); Post.fin.uniforms.uTint.value.copy(a.tint).lerp(b.tint, t);
   U.uSnow.value = w; U.uXmas.value = clamp(w * .62 + G.trip * .5); U.uLFOn.value = sstep(.3, .75, U.uXmas.value) * (.45 + .55 * w); fireL.intensity = (20 - w * 8) * (.93 + .07 * Math.sin(U.uTime.value * 9) * Math.sin(U.uTime.value * 5.3)); manL.intensity = 4 + w * 1.5;
 }
 const winterOf = () => Math.min(1, Math.min(G.wood, WOOD_ALL) / WOOD_ALL * .3 + Math.min(G.deer, TUNE.deerNeeded) / TUNE.deerNeeded * .25 + Math.min(G.toys, TUNE.giftNeed) / TUNE.giftNeed * .2 + Math.min(G.mush, TUNE.mushNeed) / TUNE.mushNeed * .25);
