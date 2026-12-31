@@ -1,6 +1,6 @@
 # Privacy Policy for Jackalope in the Badlands
 
-**Last Updated: December 26, 2026**
+**Last Updated: December 31, 2026**
 
 ## Overview
 
@@ -14,11 +14,12 @@ The Game keeps a few things in the storage of your headset or browser, so that y
 
 - Where you were last, the hour and the season, how far you have walked, and which size you chose
 - Your field book: what you have found, and at which hour of the game's day
+- A small picture for each thing in the field book: the Game's own view of its land at the moment you found the thing. It is drawn by the Game. It is not a photograph, and it never shows you, your room or anything your headset's cameras see
 - Your settings for music and for the blinders while running
 - How much detail your device can draw smoothly
 - How smoothly the last few visits ran (pictures per second), and the step at which a visit broke off, if one did
 
-None of this is sent to us or to anyone else. To delete it, uninstall the app, or clear the site data for nomadjackalope.io in your browser. The field book can also be emptied on the Game's front page.
+None of this is sent to us or to anyone else. To delete it, uninstall the app, or clear the site data for nomadjackalope.io in your browser. The field book can also be emptied on the Game's front page, which removes its pictures as well. The front page lets you look at these pictures and save one to your own downloads; a picture leaves your device only if you send it somewhere yourself.
 
 ## Headset and Controllers
 

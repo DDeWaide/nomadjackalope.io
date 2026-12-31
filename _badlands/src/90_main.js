@@ -84,12 +84,12 @@ BL.tick = (dt, xf = null, off = false) => {
   if (off || PR) { inp.mx = inp.mz = inp.time = 0; inp.run = inp.slow = inp.stand = inp.days = false; inp.hit = {}; } else { BL.input(); BL.commands(dt); } BL.playerStep(dt, xh); const still = PR && PR.still; if (!still) BL.skyStep(dt); U.uCamP.value.copy(eyeP);
   BL.groundStep(eyeP); if (!still) for (const f of BL.steps) f(dt); BL.signStep(dt);
   /* what the chip draws for itself comes before the eyes, never between them */
-  const anew = BL.anew; BL.anew = false; BL.chipOn(); press.begin(); /* A headset alone gets a little of everything with every picture, always about as much. Work that comes in lumps makes the picture it falls on late, however quick the others are; and while the clock was turned all of it was
+  const anew = BL.anew, shot = album.due(off); BL.anew = false; if (!shot) BL.chipOn();     /* a picture for the field book is drawn with this one (66_album.js): then the chip's clock would tell of that, not of the land */ press.begin(); /* A headset alone gets a little of everything with every picture, always about as much. Work that comes in lumps makes the picture it falls on late, however quick the others are; and while the clock was turned all of it was
      done anew each time, as after a leap to another place (Damon, December 30, 2026: "Changing the time of day tanked the frames"). Now turning asks twice as much of the clouds and the hills' shadows, no more */
   if (PR && PR.side && !anew); else if (SOLO && !anew) { const rush = sky.rush > 0; if (BL.frameN % (rush ? 2 : 4) === 0) BL.skyPress(); BL.hillStep(false, rush ? .5 : .25); if (!rush || BL.frameN & 1) BL.sheetStep(eyeP, false); BL.cloudStep(dt, false); }
-  else { BL.skyPress(); BL.hillStep(anew || sky.rush > 0); BL.sheetStep(eyeP, anew); BL.cloudStep(dt, false); } BL.feetStep(); press.end(eyeRT); if (!(PR && PR.side)) BL.castStep(r, eyeP, eyeRT, anew); BL.kick();
+  else { BL.skyPress(); BL.hillStep(anew || sky.rush > 0); BL.sheetStep(eyeP, anew); BL.cloudStep(dt, false); } BL.feetStep(); press.end(eyeRT); if (!(PR && PR.side)) BL.castStep(r, eyeP, eyeRT, anew); if (shot) album.shoot(r, eyeRT, shot); BL.kick();
   BL.eyes(); if (r.xr.isPresenting) { const A = r.xr.getCamera(); r.xr.updateCamera(cam); r.xr.cameraAutoUpdate = false; try { BL.headDraw(A, eyeRT, () => r.render(BL.scene, cam)); } finally { r.xr.cameraAutoUpdate = true; } } else r.render(BL.scene, cam);
-  BL.chipOff(); BL.drawn.calls = r.info.render.calls; BL.drawn.tris = r.info.render.triangles;
+  BL.chipOff(); BL.drawn.calls = r.info.render.calls; BL.drawn.tris = r.info.render.triangles; album.step();
   if (off) meter.last = 0; else BL.stats(dt, xf); inp.hit = {}; if (BL.now - keptAt > 5) { keptAt = BL.now; BL.keep(); } BL.jotStep(); if (PR && !off) PR.tick();
 };
 
