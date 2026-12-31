@@ -93,7 +93,7 @@ No words, no singer, and nothing that imitates the music of the people of that l
 ### Address line
 
 `?place=1..12` `?t=18.5` hour `?day=140` day of the year `?at=x,z,yaw` `?size=hare|person|giant` `?q=low|mid|high` `?rate=30` game seconds to the second `?fresh=1` forget where you were. `?app=1` go into the headset at once. `?sessions` only the numbers of the last visits, without the land.
-For tests: `?hold=1&shots=1` step by hand, `?fix=1` never shrink the picture, `?pair=0|1` one walk for both eyes, `?clip=0`, `?size=0|.8` the eyes' own picture, `?kick=0`, `?dome=` size of the cloud dome, `?ani=`, `?way=classic|layer`, `?scale=`, `?crisp=0` without the headset's own sharpening, `?flush=1` faint light is lost and the brightest overflows as on a Quest, `?novisit=1` keeps the lights away, `?shed=0..3`, `?tier=sheet:1024,n:96` single numbers of the setting (the table in `90_main.js`).
+For tests: `?hold=1&shots=1` step by hand, `?fix=1` never shrink the picture, `?pair=0|1` one walk for both eyes, `?clip=0`, `?size=0|.8` the eyes' own picture, `?kick=0`, `?dome=` size of the cloud dome, `?ani=`, `?way=classic|layer`, `?scale=`, `?crisp=0` without the headset's own sharpening, `?flush=1` faint light is lost and the brightest overflows as on a Quest (in the chip's own pictures, in the film, and in the haze the ground's corners hand on), `?novisit=1` keeps the lights away, `?shed=0..3`, `?tier=sheet:1024,n:96` single numbers of the setting (the table in `90_main.js`).
 
 ### Keys
 

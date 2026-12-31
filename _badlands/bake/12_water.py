@@ -7,7 +7,9 @@ you had less water in there? Sage creek is usually lower than that", Damon): a t
 puddles, their sand still damp. Writes into badlands/data:
   water.png    on the 8 m grid: red and green one 16-bit number, how high the water stands beside a creek, 5 mm steps above the base, 0 where there is none; blue how much it rises when the creek runs, 4 mm steps (up to the level of old, and half a metre over it in the larger ones)
   fine-0 to fine-7.webp, fine4.webp   the land once more: the beds of the larger creeks are kept open, and where the water would run out over low ground beside them, that ground is raised a hand's breadth above it
-12_patches.py leaves the land it made in _badlands/data/worn.npy, and this always begins with that, so it can be run again and again"""
+12_patches.py leaves the land it made in _badlands/data/worn.npy, and this always begins with that, so it can be run again and again. That holds for the 4 m land of a telephone too: it is the 2 m land, four spots to one,
+written whole each time. Until December 31, 2026 only the spots a run had moved were written into the file as it lay there, so whatever an earlier run with other numbers had dug stayed dug: three runs that day left
+2,460 spots off by up to ten metres, pits and flooded trenches beside the larger pools, on telephones only (test/water.py, 4)"""
 import json, pathlib, sys, time
 import numpy as np, cv2, numba as nb
 from PIL import Image
@@ -91,7 +93,7 @@ for lo, hi in ((5.6, 6.0), (6.0, 6.3), (6.3, 6.8), (6.8, 9)): m = (LA >= lo) & (
 q = lambda a: a.reshape(nz8, F, nx8, F).mean((1, 3)); v = q(w) > .99; v &= q(d) < 44; lv = np.where(v, np.clip(np.round(q(L) / STEP), 1, 65535), 0).astype(np.uint16); ri = np.where(v, np.clip(np.round((q(old - L) + .50 * smooth(q(far), 5.8, 6.6) * (1 - smooth(q(d), 6, 28))) / RISE), 0, 255), 0).astype(np.uint8)
 Image.fromarray(np.dstack([(lv >> 8).astype(np.uint8), (lv & 255).astype(np.uint8), ri])).save(OUT / 'water.png', optimize=False); m2 = 0
 for i in range(8): p = OUT / f'fine-{i}.webp'; Image.fromarray(e2[i * nz // 8:(i + 1) * nz // 8], 'L').convert('RGB').save(p, lossless=True, quality=100, method=6); m2 += p.stat().st_size
-e4 = np.asarray(Image.open(OUT / 'fine4.webp').convert('L')).copy(); m4 = (moved | bare).reshape(nz // 2, 2, nx // 2, 2).any((1, 3)); e4[m4] = code(said(e2).reshape(nz // 2, 2, nx // 2, 2).mean((1, 3)))[m4]; Image.fromarray(e4, 'L').convert('RGB').save(OUT / 'fine4.webp', lossless=True, quality=100, method=5)
+e4 = code(said(e2).reshape(nz // 2, 2, nx // 2, 2).mean((1, 3))); Image.fromarray(e4, 'L').convert('RGB').save(OUT / 'fine4.webp', lossless=True, quality=100, method=5)
 print('water.png %d KB, fine land %d KB; %.0f s' % ((OUT / 'water.png').stat().st_size // 1024, m2 // 1024, time.time() - t0))
 if len(sys.argv) > 1:
     gy, gx = np.gradient(G3, C); lit = np.clip(.75 + .8 * gx + .7 * gy, .2, 1.3)[..., None]; col = np.array([205, 192, 170.]) * lit; col[wet] = np.array([70, 115, 190.]) * (1.1 - .7 * np.clip((L - G3)[wet] / .5, 0, 1))[:, None]
