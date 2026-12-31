@@ -1,5 +1,24 @@
 # Progress
 
+## December 27, 2026, evening, joined and tested on December 31: all 24 creatures have their powers
+
+- **New with powers of their own** since the afternoon: Talos, Circe, the Flatwoods Monster, the Cyclops, Arachne, the Van Meter Visitor, the Chimera, the Hodag, the Chupacabra, the Lizard Man, the Fresno Nightcrawler, the Hydra, the Harpy, the Mongolian Death Worm.
+- **What Damon's freeze was followed by**: nothing may be met by the chip for the first time in the middle of a picture. `try_first.py` lists whatever still is; `?salt=N` (a number never used before) makes every program new, as on a first visit. On his PC the longest picture of a first visit is 11 to 22 ms for the creatures tried (Minotaur, Worm, Harpy, Hydra). 82 attacks on cars in front of garages in a row: 35 wrecks, longest picture 26 ms, no fault.
+- **Two players**: the guest used to see his friend twice (a second body stood still in the street), because two messages told the same name while the body was still loading. Repaired in `78_rival.js`. What the other one brings along (his skin, a swamp, reeds) is got ready while he walks up, a few things with each picture (`WD.again` in `90_page.js`). One press of a button can no longer end a duel: at most .3 of a life at one go and .12 a second after that. `test/foe.js` (for `world/try_hang.py`) counts which power reaches the other player from 2, 5 and 10 m; `test/duel_first.py` lists what each chip meets for the first time after the other one came (slow without a graphics card).
+- **Light**: the evening sun stands higher than in its picture (21 degrees), crowns let flecks through, dusk has some green; every room has one light that counts and a lamp of its own; fire lights what is near (`WD.blaze`); cars, wrecks and the bus darken the ground they stand on (`uHeavy`); lamps on wooden poles at dusk.
+- **Bodies**: new skins for Chupacabra and Hodag, new heads and necks for the Hydra, Talos glows in three steps, better wolf, Medusa, Mothman. Neighbors with calmer cloth, better hands, skirts that hang. Lawn with standing blades within 15 m.
+- **A fresh outside grade at 17:48 on December 27, before most of this: 6.2** of 10 for the whole (rooms 4.7, fire 4.8, neighbors 5.2, wolf 5.5 pulled it down; sky 7.5, torn walls 7.2). Nobody from outside has graded it since.
+
+### Checked, without a headset
+
+Pretend Quest 3: 150 to 160 draws and 940,000 to 990,000 triangles for both eyes (Worm, Hydra, Harpy, Flatwoods Monster); pretend Quest 2: 150 draws, 450,000 to 490,000. Played blind on the joined version for 45 s each: Worm, Hydra, Harpy, Flatwoods Monster, wolf, and cars into garages; no stop, no fault.
+
+### Not known, not done
+
+- How fast it is in a real Quest 3 or Quest 2, and two real headsets together. Nobody has listened to the sounds.
+- The museum (`/cryptids/`) still shows the older bodies; the street has much better ones.
+- The Harpy's arms look thin from inside. The Worm's acid was not seen to hurt the other player in `test/foe.js`.
+
 ## December 27, 2026, afternoon: more creatures, a look from outside, and cities
 
 - **More powers of their own** (`world/src/76_kit_*.js`): Poseidon (splits the road, bursts the hydrants, a flood that carries the cars away), the Siren (a song that draws people out of their houses, a note that breaks all glass, a sea of fog with reefs in it), Bigfoot (tears up cars, trees and boulders and throws them twice as far, stands unseen beside a tree, boulders out of the woods), Cerberus (three heads bite, a bark that lays fences flat, the dead climb out of the lawns), the Jersey Devil (burning hooves, a shriek, down one chimney and out of another; his fire is `76_fire.js`), the Loveland Frogman (a wand of lightning that jumps from metal to metal, a tongue, two friends out of the drains).
