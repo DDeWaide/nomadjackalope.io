@@ -12,6 +12,7 @@ Test builds: every push to the branch `cryptids` is served at https://cryptids-n
 | --- | --- |
 | `bake/clay.py`, `forms.py`, `beasts.py`, `props.py` | The creatures and what belongs to them: soft bodies as clay, faces, claws and feathers by hand. `bake_beasts.py [NAMES]` turns them into `../cryptids/data/NAME.bin` and `beasts.json` |
 | `bake/near.js` | The bodies that the street builds out of those (`world/src/63_beast.js`: new faces, hands, hides, hair), written down ready to draw for the museum: `../cryptids/data/n_NAME.bin` and `near.json`. Run it with node after any change to a body in `63_beast.js` |
+| `bake/medusa_face.py` | Medusa's head on the street and in the museum: a made-up woman's face out of CC0 shapes, written into the line `const GORGON` of `world/src/63_beast.js` |
 | `bake/skins.py`, `murals.py` | The surfaces (fur, scales, stone ...) and the painted walls of the 24 alcoves |
 | `bake/geo.py`, `room.py`, `light.c`, `light.py` | The hall and its alcoves, and the light in them, traced once and kept in two pictures. `light0` holds the lamps of the hall, `light1` the lamps of the alcoves, so that an alcove can go dark |
 | `bake/corners.py` | Closes the small holes at the corners of stones and bales. Run it once after the light was traced again |
