@@ -1,5 +1,18 @@
 # Progress
 
+## January 1, 2027: the museum shows the street's bodies
+
+- **All 24 creatures in the museum are the ones of the street now**: muscles, hides, faces, scales, hair in locks, the moth's wings, the bat wings, Medusa's fourteen snakes and her coil, Talos with fire in his chest. So are the hands you wear and what you see in the tall mirror. The acts are the old ones, bone for bone.
+- **How**: `bake/near.js` lets the street's code build each body once and writes it down (5.8 MB for all); the page draws it with the street's own shaders, which `build.py` takes out of `63_beast.js`, and gives their words for sun, sky and lamps the meaning they have in an alcove (`src/31_near.js`). Hair gets thinner with the distance.
+- **Shadows**: the lamp of the alcove you stand before throws the creature's shadow on itself, the floor, the walls (`src/08_cast.js`), one map for the nearest alcove.
+- **Nothing late**: every shader and every net goes into the chip before the doors open (`CZ.warm`); walking past all 24, taking each hand and looking into the mirror made no new program.
+- **Small things**: 2721 holes at the corners of stones, beams and bales are closed (`bake/corners.py`), the dark joint down the middle of the painted skies is gone, the worm's seam lies behind, the goats are the street's.
+
+### Checked, without a headset
+
+Pretend Quest 3 before an alcove: 45 to 54 draws, 150,000 to 220,000 triangles for both eyes, shadow map included; from the middle of the hall at worst 190 draws and 750,000 (it was 166 and 705,000 with the old bodies). Pretend Quest 2: the same draws, 145,000 to 196,000, at worst 732,000. Two visitors in one room on one machine, all 24 greeted, taken and seen in the mirror: no fault.
+
+
 ## December 27, 2026, evening, joined and tested on December 31: all 24 creatures have their powers
 
 - **New with powers of their own** since the afternoon: Talos, Circe, the Flatwoods Monster, the Cyclops, Arachne, the Van Meter Visitor, the Chimera, the Hodag, the Chupacabra, the Lizard Man, the Fresno Nightcrawler, the Hydra, the Harpy, the Mongolian Death Worm.
@@ -16,7 +29,7 @@ Pretend Quest 3: 150 to 160 draws and 940,000 to 990,000 triangles for both eyes
 ### Not known, not done
 
 - How fast it is in a real Quest 3 or Quest 2, and two real headsets together. Nobody has listened to the sounds.
-- The museum (`/cryptids/`) still shows the older bodies; the street has much better ones.
+- The museum (`/cryptids/`) still showed the older bodies then (changed on January 1, 2027).
 - The Harpy's arms look thin from inside. The Worm's acid was not seen to hurt the other player in `test/foe.js`.
 
 ## December 27, 2026, afternoon: more creatures, a look from outside, and cities

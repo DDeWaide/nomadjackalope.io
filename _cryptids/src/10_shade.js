@@ -15,7 +15,7 @@ void main(){ vec3 p = position * uS; int m = int(aM + .5); vP = p; vN = aN; vC =
 vW = p - 2. * (dot(p, uMirror.xyz) - uMirror.w) * uMirror.xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); vec3 r = vW - uEye; float b = dot(r, uMirror.xyz); vec4 g = projectionMatrix * viewMatrix * vec4(uEye + r * ((uMirror.w - dot(uEye, uMirror.xyz)) / (abs(b) < 1e-5 ? -1e-5 : b)), 1.); gl_Position.z = g.z / g.w * gl_Position.w - .02 * (gl_Position.w - gl_Position.z); return;
 #endif
 gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
-const WALL_F = `${FRAG} in vec3 vP, vN, vC; in vec2 vT, vL, vE; flat in float vM; flat in float vB; uniform sampler2D t0, t1, tMural; uniform vec3 uH, uK, uKP, uDP, uDC, uD2P, uD2C; uniform vec4 uB[4];
+const WALL_F = `${FRAG}${SHADE_F} in vec3 vP, vN, vC; in vec2 vT, vL, vE; flat in float vM; flat in float vB; uniform sampler2D t0, t1, tMural; uniform vec3 uH, uK, uKP, uDP, uDC, uD2P, uD2C; uniform vec4 uB[4];
 #ifdef MIRROR
 uniform vec4 uMirror; uniform vec3 uMP, uMX; uniform vec2 uMS; in vec3 vW;
 #endif
@@ -35,6 +35,7 @@ vec3 s = texture(tSkin, vec3(vT, vM)).rgb; vec3 al = vC * s.b * 2.; vec3 M = lea
 #endif
 vec3 a0 = texture(t0, vL).rgb, a1 = texture(t1, vL).rgb; vec3 l0 = a0 * a0 * 3.2 * uH, l1 = a1 * a1 * 6. * uK; vec3 K = normalize(uKP - vP); float re = clamp(1. + .95 * dot(M - N, K), .3, 1.8); float sh = 1.;
 if (N.y > .4) for (int i = 0; i < 4; i++) { vec2 w = (vP.xz - uB[i].xy) * uB[i].z; sh *= 1. - uB[i].w * exp(-dot(w, w) * 1.7); }
+if (uSh > .004) { float c_ = mix(.22, 1., shaded(vP, N, .0060, .02)); l1 *= mix(1., c_, smoothstep(0., .15, dot(N, K))); }
 vec3 L = l0 * clamp(1. + .6 * (M.y - N.y), .5, 1.4) * (.45 + .55 * sh) + l1 * re * sh; vec3 d = uDP - vP; float q2 = dot(d, d); L += uDC * max(dot(M, d) * inversesqrt(q2) * .85 + .15, 0.) / (q2 + .05); d = uD2P - vP; q2 = dot(d, d); L += uD2C * max(dot(M, d) * inversesqrt(q2) * .85 + .15, 0.) / (q2 + .05);
 vec3 c = al * L; 
 #ifdef LITE
@@ -55,11 +56,17 @@ const BEAST_V = `precision highp float; precision highp int; precision highp sam
 #ifdef MIRROR
 uniform vec4 uMirror; uniform vec3 uEye; out vec3 vW;
 #endif
+#ifdef CAST
+uniform mat4 uSP;
+#endif
 mat4 bone(uint b){ int x = int(b) * 3, y = int(uRow); return transpose(mat4(texelFetch(tBone, ivec2(x, y), 0), texelFetch(tBone, ivec2(x + 1, y), 0), texelFetch(tBone, ivec2(x + 2, y), 0), vec4(0., 0., 0., 1.))); }
 void main(){ vec3 p = position * uS; float w = aX.y / 255. * uSway, h = aX.z / 255. * 6.283; p += w * vec3(sin(uT * 1.9 + h + p.y * 5.) + uWind * .6, .45 * sin(uT * 1.37 + h * 1.7), cos(uT * 1.63 + h * 1.3 + p.y * 4.));
 mat4 B = bone(aB.x) * aW.x; if (aW.y > .003) B += bone(aB.y) * aW.y; if (aW.z > .003) B += bone(aB.z) * aW.z; if (aW.w > .003) B += bone(aB.w) * aW.w; vec4 q = uM * vec4((B * vec4(p, 1.)).xyz, 1.); vP = q.xyz; vN = mat3(uM) * (mat3(B) * aN); int m = int(aX.x + .5); vM = aX.x; vB = BU[m]; vT = aU / 4096. * SC[m]; vC = pow(aC, vec3(2.2)); vA = vec4(aA, aG, aL, p.y);
 #ifdef MIRROR
 vW = q.xyz - 2. * (dot(q.xyz, uMirror.xyz) - uMirror.w) * uMirror.xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); vec3 r = vW - uEye; float b = dot(r, uMirror.xyz); vec4 g = projectionMatrix * viewMatrix * vec4(uEye + r * ((uMirror.w - dot(uEye, uMirror.xyz)) / (abs(b) < 1e-5 ? -1e-5 : b)), 1.); gl_Position.z = g.z / g.w * gl_Position.w - .02 * (gl_Position.w - gl_Position.z); return;
+#endif
+#ifdef CAST
+gl_Position = uSP * q; return;
 #endif
 gl_Position = projectionMatrix * viewMatrix * q; }`;
 const BEAST_F = `${FRAG} in vec3 vP, vN, vC; in vec2 vT; in vec4 vA; flat in float vM; flat in float vB; uniform vec3 uAm[6]; uniform vec3 uKP, uKC, uKD, uDP, uDC, uTint, uRim; uniform vec2 uKN; uniform float uGlow, uStone, uFade, uT; uniform vec4 uClip;

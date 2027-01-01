@@ -11,10 +11,12 @@ Test builds: every push to the branch `cryptids` is served at https://cryptids-n
 | Path | What it is |
 | --- | --- |
 | `bake/clay.py`, `forms.py`, `beasts.py`, `props.py` | The creatures and what belongs to them: soft bodies as clay, faces, claws and feathers by hand. `bake_beasts.py [NAMES]` turns them into `../cryptids/data/NAME.bin` and `beasts.json` |
+| `bake/near.js` | The bodies that the street builds out of those (`world/src/63_beast.js`: new faces, hands, hides, hair), written down ready to draw for the museum: `../cryptids/data/n_NAME.bin` and `near.json`. Run it with node after any change to a body in `63_beast.js` |
 | `bake/skins.py`, `murals.py` | The surfaces (fur, scales, stone ...) and the painted walls of the 24 alcoves |
 | `bake/geo.py`, `room.py`, `light.c`, `light.py` | The hall and its alcoves, and the light in them, traced once and kept in two pictures. `light0` holds the lamps of the hall, `light1` the lamps of the alcoves, so that an alcove can go dark |
+| `bake/corners.py` | Closes the small holes at the corners of stones and bales. Run it once after the light was traced again |
 | `audio/bank.py`, `audio/museum.py` | All sounds and the music, cut from recordings that were given to the public domain. `../cryptids/audio/credits.txt` says who recorded what |
-| `src/` | The page, joined in the order of the file names by `build.py`. The first lines of each file say what it is for |
+| `src/` | The page, joined in the order of the file names by `build.py`. The first lines of each file say what it is for. `31_near.js` draws the bodies with the street's own shaders (`/*TAKE file names*/` stands where build.py puts them in) in the light of the hall, `08_cast.js` throws the shadow of the creature you stand before |
 | `server/` | One small Cloudflare Worker, `cryptids-rooms`: the rooms (one Durable Object each; `/room/BCDF` in the museum, `/street/BCDF` on a street) and the counter of the photo library. On the internet since December 26, 2026, at https://cryptids-rooms.ddewaide.workers.dev. It holds the Mapillary key as a secret, `MAPILLARY_TOKEN`: set it in the Worker's settings, never here |
 | `street/finder.js`, `scout.js`, `scout_net.js` | The scout: which 300 m of a zip code have the most houses with a street photo of their front? `build.py` joins the three into `../cryptids/scout.js`, which runs beside the page |
 | `street/eye.js` | What the scout sees in a photo: house or tree, and what color |
@@ -28,6 +30,7 @@ Test builds: every push to the branch `cryptids` is served at https://cryptids-n
 ```
 python3 _cryptids/build.py                              # always: writes cryptids/index.html and cryptids/game.js
 cd _cryptids/bake && python3 bake_beasts.py mothman     # one creature, or all of them without a name
+node _cryptids/bake/near.js mothman                     # the same creature as the street wears it, for the museum; all of them without a name
 gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC light.c -o /tmp/light.so -lm && python3 light.py    # after any change in room.py: about eight minutes on two cores
 python3 _cryptids/audio/bank.py VSCO_DIR ESC_DIR        # sounds; the first lines of the file say where the recordings come from
 ```

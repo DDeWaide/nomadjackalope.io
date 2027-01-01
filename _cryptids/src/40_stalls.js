@@ -19,7 +19,7 @@ class Stall {
     if (this.gone) { this.kl = .22; this.act.empty && this.act.empty(this, dt); this.me.vis = false; } else { this.me.vis = true; if (this.greet) CZ.greetStep(this, dt); else this.act.step(this, dt, this.t); }
     let k = this.kl; if (this.bl > 0) { const a = this.bl; this.bl -= dt; if (this.blF && this.bl < .13) { const f = this.blF; this.blF = null; f(); } k *= a > .13 ? .0 : random() < .5 ? .1 : .8; }
     this.L.uK.value.copy(this.kc).multiplyScalar(k); for (; this.blobs < 4;) this.L.uB.value[this.blobs++].w = 0;
-    for (const b of this.bodies) { b.place(this.W); b.mesh.visible = b.vis && (this.seen || this.d < 3); if (!b.mesh.visible) continue; if (!b.done) b.rig.solve(); b.done = false; b.rig.write(); CZ.keyOf(b, this.k); CZ.ambient(b, this.k, b.p.y + (b.hy || 1.2) * b.k); } }
+    for (const b of this.bodies) { b.place(this.W); b.mesh.visible = b.vis && (this.seen || this.d < 3); if (!b.mesh.visible) continue; if (!b.done) b.rig.solve(); b.done = false; b.rig.write(); NEAR.far(b, this.d); CZ.keyOf(b, this.k); CZ.ambient(b, this.k, b.p.y + (b.hy || 1.2) * b.k); } }
 }
 CZ.stallAt = (x, z) => { let a = atan2(x, -z) / (PI / 12); const k = a < 0 ? min(11, floor(-a)) : 12 + min(11, floor(a)); return STALLS[k]; };
 CZ.goSee = (n, d = 0) => { const S = typeof n === 'number' ? STALLS[n] : STALLS.find(s => s.name === n); if (!S) return; S.room(0, 0, d || 2.9, _a); you.x = _a.x; you.z = _a.z; you.yaw = atan2(_a.x - S.c.x, _a.z - S.c.z); flat.yaw = 0; };

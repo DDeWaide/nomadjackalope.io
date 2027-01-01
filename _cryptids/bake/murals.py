@@ -33,7 +33,7 @@ class Pic:
         a = np.frombuffer(s.su.get_data(), np.uint8).reshape(W, W, 4)[:, :, :3].astype(np.float32); r = np.random.default_rng(seed); f = lambda k: cv2.resize(cv2.GaussianBlur(r.standard_normal((k, k)).astype(np.float32), (0, 0), 1.), (W, W), interpolation=cv2.INTER_CUBIC); gx, gy = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(W, dtype=np.float32))
         # the hand of a painter: edges that wander, strokes, the ground showing through
         a = cv2.remap(a, gx + f(80) * 3.2 + f(26) * 3, gy + f(80) * 3.2 + f(26) * 3, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT); st = cv2.blur(r.standard_normal((W, W)).astype(np.float32), (25, 2)) * 5.5 + f(60) * .12; a = a * (1 + .085 * st[:, :, None]) + st[:, :, None] * 2.5
-        if base == 'ply': g = np.sin((gx / W * 9 + f(9) * .9 + np.sin(gy / W * 2.2)) * 6.28) * .5 + cv2.blur(r.standard_normal((W, W)).astype(np.float32), (1, 61)) * 3.4; a = a * (1 + .035 * g[:, :, None]); a[:, W // 2 - 1:W // 2 + 1] *= .55
+        if base == 'ply': g = np.sin((gx / W * 9 + f(9) * .9 + np.sin(gy / W * 2.2)) * 6.28) * .5 + cv2.blur(r.standard_normal((W, W)).astype(np.float32), (1, 61)) * 3.4; a = a * (1 + .035 * g[:, :, None])
         else: a = a * (1 + .05 * f(120)[:, :, None]); cr = cv2.GaussianBlur((np.abs(f(12)) < .006).astype(np.float32), (0, 0), .8); a = a * (1 - .24 * cr[:, :, None])
         return cv2.resize(np.clip(a, 0, 255), (K, K), interpolation=cv2.INTER_AREA).astype(np.uint8)
 P = []
