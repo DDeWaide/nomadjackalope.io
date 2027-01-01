@@ -114,7 +114,7 @@ if (OLD) for (const n of EPS) {
       steps += count;
       ok(!bad, name + ': ' + count + ' steps of the ride alike' + (bad ? ', then: ' + bad : ''));
     } else {
-      const f = { feed: '__botFeed', stamp: '__botStamp', signal: '__botSignal' }[mode], res = [], dir = __dirname;
+      const f = { feed: '__botFeed', stamp: '__botStamp', signal: '__botSignal', poly: '__botPoly' }[mode], res = [], dir = __dirname;
       [OLD, NEW].forEach((d) => { const w = bots(d, dir), l = []; for (let h = 0; h < 3; h++) for (const how of ['clean', 'sloppy']) l.push(w[f]({ stage: i, hero: h, seed: 11 + h, live: false, mode: how })); res.push(l); });
       ok(JSON.stringify(res[0]) === JSON.stringify(res[1]), name + ': six bot runs end alike' + (JSON.stringify(res[0]) === JSON.stringify(res[1]) ? ' ' + JSON.stringify(res[0].map((r) => r.score)) : ', ' + where(res[0], res[1], '')));
     }

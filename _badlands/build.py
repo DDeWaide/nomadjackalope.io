@@ -10,6 +10,8 @@ code = "/* built by _badlands/build.py from _badlands/src. Do not edit */\n(() =
 data = b''.join(p.read_bytes() for d in ('data', 'audio') if (OUT / d).is_dir() for p in sorted((OUT / d).iterdir()) if p.is_file())
 stamp = hashlib.sha1(code.encode() + data).hexdigest()[:8]; code = code.replace('%STAMP%', stamp)
 (OUT / 'game.js').write_text(code, encoding='utf-8'); subprocess.run(['node', '--check', str(OUT / 'game.js')], check=True)
-music = 'audio/music.mp3?v=' + stamp if (OUT / 'audio' / 'music.mp3').exists() else ''; mj = json.loads((OUT / 'audio' / 'music.json').read_text()) if music else {'lead': 0, 'loop': 0}
-(OUT / 'index.html').write_text((SRC / '00_shell.html').read_text(encoding='utf-8').replace('%STAMP%', stamp).replace('%MUSIC%', music).replace('%LEAD%', str(mj['lead'])).replace('%LOOP%', str(mj['loop'])), encoding='utf-8')
-print(f'built game.js {len(code) // 1024} KB, data {len(data) // 1024} KB, music {"yes" if music else "none"} | stamp {stamp}')
+score = json.loads((OUT / 'audio' / 'score.json').read_text()); assert all((OUT / 'audio' / m['file']).is_file() for m in score)
+(OUT / 'index.html').write_text((SRC / '00_shell.html').read_text(encoding='utf-8').replace('%STAMP%', stamp), encoding='utf-8')
+# the worker that says "this needs the internet" when there is none (_badlands/offline). It holds that page itself
+page = re.sub(r'\n\s*', '\n', (ROOT / '_badlands' / 'offline' / 'page.html').read_text(encoding='utf-8')); (OUT / 'sw.js').write_text((ROOT / '_badlands' / 'offline' / 'sw.js').read_text(encoding='utf-8').replace('%PAGE%', json.dumps(page, ensure_ascii=False)), encoding='utf-8'); subprocess.run(['node', '--check', str(OUT / 'sw.js')], check=True)
+print(f'built game.js {len(code) // 1024} KB, data {len(data) // 1024} KB, {len(score)} pieces of music | stamp {stamp}')

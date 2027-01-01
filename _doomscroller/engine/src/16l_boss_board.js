@@ -3,10 +3,14 @@
 // inside the common play scene through BOSS_LOOKS.board; the fight is in
 // 08j_board_sim.js, the hall in 04_theme_gatehall.js. Every row is a small canvas
 // of its own, and only flaps that are turning are painted again.
+// It has a second job in episode 10, in 04_theme_records.js: the shredders of
+// 08k_shred_sim.js are drawn here, and with finale 'newyear' fireworks take the
+// place of Saturday morning.
 // ---------------------------------------------------------------------------
 // What stands on it. The pack may bring its own words as boss.says. A long row has 30 flaps, the short ones beside the clock have 10.
 const BRD_SAYS = { dests: ['ELSEWHERE', 'THE MOON', 'IOWA', 'NOWHERE', '1960', 'YESTERDAY', 'BASEMENT', 'HOME', 'DOOMSDAY'], gate: '13', late: 'DELAYED', board: 'BOARDING', run: 'RUNNING',
-  mid: 'LOCAL TIME', right: 'NO REFUNDS', step: 'STAND HERE', off: 'GOODBYE', phase: ['PLEASE DO NOT|LOOK AT|THE CLOCK.', 'THERE IS NO|LATER FLIGHT.'], today: 'FRI 13 NOV', then: 'SAT 14 NOV', end: ['SATURDAY 14 NOV', 'ON TIME'] };
+  mid: 'LOCAL TIME', right: 'NO REFUNDS', step: 'STAND HERE', off: 'GOODBYE', phase: ['PLEASE DO NOT|LOOK AT|THE CLOCK.', 'THERE IS NO|LATER FLIGHT.'], today: 'FRI 13 NOV', then: 'SAT 14 NOV', end: ['SATURDAY 14 NOV', 'ON TIME'],
+  head: 'DEPARTURES', icon: 'plane', finale: 'dawn', saved: '' };          // head and icon: the strip on top. finale: dawn or newyear. saved: what a hit writes behind the first row before it leaves
 const BRD_INK = ['#ffb347', '#f3ead2', '#ff4456', '#ffe07a', '#8dff9e', '#6f5a38'];          // amber, bone, red, gold, green, dim
 const BRD_FW = 12, BRD_FH = 19, BRD_PX = 13, BRD_PY = 20;         // a pair of flaps, and from one pair to the next
 const BRD_X0 = 45, BRD_Y0 = 44, BRD_N = 30, BRD_SY = 149;         // the rows: left edge, first row, how many flaps; the two short rows beside the clock
@@ -104,6 +108,15 @@ function brdEnd(s, n) { return ' '.repeat(Math.max(0, n - s.length)) + s; }
 
 // ---- what the board says ------------------------------------------------------------------
 function brdSays(sc, k) { const q = sc && sc.bossDef && sc.bossDef.says; return (q && q[k]) || BRD_SAYS[k]; }
+function brdNewYear(sc) { return brdSays(sc, 'finale') === 'newyear'; }
+function brdSaved(sc) { return brdSays(sc, 'saved') || (brdNewYear(sc) ? 'SAVED' : ''); }
+// The line at the top is out of danger: its last word turns green.
+function brdSave(sc, K) {
+  if (!brdSaved(sc) || K.page.indexOf('table') !== 0) return;
+  const w = (brdSaved(sc) + '         ').slice(0, 9);
+  for (let i = 0; i < 9; i++) brdTo(K.rows[0], 21 + i, w[i] === ' ' ? 32 : w.charCodeAt(i) + 128 * 4, i * 0.012, 1);
+  K.save = 0.62; descSfx(['stamp', 'lockA'], { vol: 0.5 });
+}
 function brdTime(k) { return k < 9 ? '11:' + (51 + k) : '12:0' + (k - 9); }          // k = minutes since 11:51
 const brdInk = (i) => (i < 5 || i === 18 || i === 19 ? 1 : (i > 20 ? 2 : 0));
 function brdTable(sc, K, hits, at, turns, late) {                 // what still departs before midnight. Everything is late, the end of the world too
@@ -190,7 +203,7 @@ function brdClock(g, ox, oy, K, b, t) {
 // ---- its state of mind, once a frame -----------------------------------------------------------
 function brdView(sc) {
   if (sc.K) return sc.K;
-  const K = sc.K = { rows: [], low: [], page: 'off', dig: ['1', '1', '5', '1'].map((c) => ({ a: c, b: c, t: 9 })), fly: 0, clack: 0, k: 0, rat: [], hole: 0, jam: 0, hit: 0, red: 0, dim: 0, warm: 0, spark: 0, still: [], words: [], count: 0, date: 0, head: null, headDate: -1, quiet: false, tick: 0 };
+  const K = sc.K = { rows: [], low: [], page: 'off', dig: ['1', '1', '5', '1'].map((c) => ({ a: c, b: c, t: 9 })), fly: 0, clack: 0, k: 0, rat: [], hole: 0, jam: 0, hit: 0, red: 0, dim: 0, warm: 0, spark: 0, still: [], words: [], count: 0, date: 0, head: null, headDate: -1, quiet: false, tick: 0, save: 0, belt: 0 };
   for (let r = 0; r < 5; r++) K.rows.push(brdRow(BRD_X0, BRD_Y0 + r * BRD_PY, BRD_N));
   for (let i = 0; i < 2; i++) K.low.push(brdRow(BRD_X0 + i * 20 * BRD_PX, BRD_SY, 10));
   if (hasSheet(heroArt())) { Assets.flat(heroArt(), BRD_HO.sil); rimSheet(heroArt(), BRD_EDGE, 0); }          // his shadow is cut out now, under the fade, so nothing stutters later
@@ -204,6 +217,7 @@ function brdUpdate(sc, dt) {
   else if (b.state === 'names') page = 'names';
   else if (b.state === 'calm' && b.t < 2.7) page = 'calm';
   else if (down) page = b.t < BRD_END.wave ? K.page : 'end';
+  if ((K.save -= dt) > 0 && page.indexOf('table') === 0) page = K.page;          // the line that was saved stands a moment longer
   if (page !== K.page) { const was = K.page; brdPage(sc, K, b, page); if (page.indexOf('table') === 0 && b.state !== 'dizzy' && (was === 'off' || was === 'names' || was === 'calm')) brdCalm(sc, K); }
   brdSetClock(K, down && b.t > BRD_END.next ? brdTime(hits + 1) : brdTime(hits));
   for (let i = 0; i < 4; i++) K.dig[i].t += dt;
@@ -230,6 +244,7 @@ function brdUpdate(sc, dt) {
     K.date = t > E.wave + 1.2 ? 1 : 0;
     A.pose = !st.p.ground && t < 1.2 ? '' : 'idle'; A.poseT = t < E.second ? 0 : G.t;          // nobody cheers. Nobody even breathes
     brdStill(K, t, dt);
+    if (K.boom !== undefined) shrBooms(K, t - E.light);
   }
 }
 // At midnight everything stops: what the last blow knocked loose hangs in the air until the board moves again.
@@ -257,10 +272,12 @@ function brdOn(sc, e) {
     case 'shut': descSfx(['flap', 'type'], { vol: 0.9 }); return true;
     case 'bosshit':
       sfx('bosshit'); descSfx(['flap', 'type'], { vol: 1, rate: 0.7 }); hitStop(0.12); sc.slowmo(0.5, 0.18); kick(7, 0.32); flash('#ffffff', 0.3, 0.1); Post.glitch(0.35, 0.14);
-      K.hit = 0.45; fx('spark', 240, 176, { n: 16, pow: 1.4 }); fx('shard', 280, 176, { n: 8, col: ['#f3ead2', '#26242b', '#ffe07a'] }); fx('ring', 240, 172, { r: 84 }); sc.due = 0.5; return true;
+      K.hit = 0.45;
+      brdSave(sc, K);
+      fx('spark', 240, 176, { n: 16, pow: 1.4 }); fx('shard', 280, 176, { n: 8, col: ['#f3ead2', '#26242b', '#ffe07a'] }); fx('ring', 240, 172, { r: 84 }); sc.due = 0.5; return true;
     case 'bossdown':                                              // midnight
       sfx('bosshit'); descSfx(['slam', 'quake'], { vol: 0.8 }); hitStop(0.3); sc.slowmo(0.3, 0.5); kick(9, 0.5); flash('#ffffff', 0.7, 0.25); Post.glitch(0.7, 0.3); stopSong(true);
-      fx('ring', 240, 172, { r: 130 }); fx('spark', 240, 176, { n: 18, pow: 1.5 }); K.hit = 0.3; sc.cap = sc.next = sc.msg = null; sc.due = 0.42; brdCalm(sc, K);
+      fx('ring', 240, 172, { r: 130 }); fx('spark', 240, 176, { n: 18, pow: 1.5 }); K.hit = 0.3; sc.cap = sc.next = sc.msg = null; sc.due = 0.42; brdCalm(sc, K); brdSave(sc, K);
       for (let i = 0; i < 14; i++) { const h = hash01(i * 3 + 1), h2 = hash01(i * 3 + 2), a = -Math.PI * (0.05 + 0.9 * i / 13); K.still.push({ x: 240 + Math.cos(a) * 30, y: 188 + Math.sin(a) * 8, vx: Math.cos(a) * (190 + h * 270), vy: Math.sin(a) * (70 + h2 * 160), a: h * 6, n: 48 + (i % 10) }); }
       return true;
     case 'bonk': sfx('bump'); squash(sc.A, 1.2, 0.8, 0.16); fx('gold', x, y, { n: 7 }); return true;
@@ -291,14 +308,23 @@ function brdOn(sc, e) {
     case 'turn': descSfx(['flap_all', 'roll'], { vol: 0.55, rate: 1.5, pan: pan }); descSfx(['whoosh'], { vol: 0.35, rate: 0.8, pan: pan }); return true;
     case 'shake': brdLine(K.low[q ? 1 : 0], brdMid(brdSays(sc, 'off'), 10), 2, 0, 0.02, 1); descSfx(['metal_creak'], { vol: 0.7, rate: 1.3, pan: pan }); return true;
     case 'snap': descSfx(['slam', 'quake'], { vol: 1 }); kick(7, 0.28); fx('dust', x - 40, 172, { n: 5, col: ['#8a8478', '#5f5a52'] }); fx('dust', x + 40, 172, { n: 5, col: ['#8a8478', '#5f5a52'] }); return true;
+    case 'shredwarn': {
+      brdLine(K.low[q > 0 ? 1 : 0], q > 0 ? brdEnd('SHREDDER', 10) : 'SHREDDER', 2, 0, 0.02, 1); brdLine(K.low[q > 0 ? 0 : 1], q > 0 ? '<<THIS WAY' : 'THIS WAY>>', 4, 0, 0.02, 1); descSfx(['alarm'], { vol: 0.45, rate: 1.25, pan: q * 0.6 }); descSfx(['lift_start', 'servo'], { vol: 0.7, rate: 1.1, pan: q * 0.6 }); return true;
+    }
+    case 'shredon': descSfx(['piston', 'slam'], { vol: 0.6, pan: q * 0.6 }); sc.shout('OTHER WAY.', RED, 0.9); kick(3, 0.3); return true;
+    case 'bale': descSfx(['roll', 'whoosh'], { vol: 0.8, pan: pan }); return true;
+    case 'eaten': descSfx(['shred', 'tear'], { vol: 0.9, pan: pan }); fx('paper', x < 240 ? 30 : 450, 236, { n: 16, pow: 1.5, col: REC_STRIP }); kick(3, 0.2); return true;
+    case 'chew': descSfx(['shred', 'crumble'], { vol: 1, rate: 1.3, pan: q * 0.6 }); fx('spark', x, y, { n: 9, pow: 1.1 }); fx('paper', x, y, { n: 8, pow: 1.2, col: REC_STRIP }); kick(5, 0.25); return true;
+    case 'shredoff': descSfx(['lift_stop', 'power_down'], { vol: 0.6, pan: q * 0.6 }); return true;
     case 'planes': descSfx(['ding'], { vol: 0.7, rate: 1.2 }); return true;
     case 'board': descSfx(['paper', 'page'], { pan: pan }); fx('paper', x, y, { n: 4, pow: 0.7 }); return true;
     case 'names': descSfx(['power_down'], { vol: 0.6 }); descSfx(['crowd']); Post.glitch(0.5, 0.3); return true;
     case 'shade': descSfx(['crowd'], { hold: 1.5, vol: 1.2 }); descSfx(['whoosh', 'bossjump'], { vol: 0.5, rate: 0.8, pan: pan }); kick(1.5, 0.12); return true;
-    case 'stop': if (typeof ambience === 'function') ambience(null); brdBig(); brdSky(); return true;          // nothing moves: the moment to paint Saturday
+    case 'stop': if (typeof ambience === 'function') ambience(null); brdBig(); if (!brdNewYear(sc)) brdSky(); return true;          // nothing moves: the moment to paint Saturday
     case 'flapall': descSfx(['flap_all'], { vol: 1.2, rate: 0.82 }); return true;
     case 'ontime': descSfx(['chime', 'ding'], { vol: 0.8 }); kick(1.5, 0.12); return true;
-    case 'light': if (typeof ambience === 'function') ambience('morning'); Post.set({ bloom: 0.2, vignette: 0.3, sat: 1.08, tint: [1.05, 1, 0.95] }); return true;
+    case 'light': if (brdNewYear(sc)) { K.boom = 0; Post.set({ bloom: 0.42, vignette: 0.34, sat: 1.12 }); return true; }
+      if (typeof ambience === 'function') ambience('morning'); Post.set({ bloom: 0.2, vignette: 0.3, sat: 1.08, tint: [1.05, 1, 0.95] }); return true;
     case 'next': descSfx(['flap', 'type'], { vol: 0.9 }); return true;
     case 'score': if (b.state !== 'down') Pops.pop(x, y, q, '#fffaf0'); return true;          // white, or it would be one more word on the board. No points for midnight
     default: return false;
@@ -307,10 +333,11 @@ function brdOn(sc, e) {
 
 // ---- the picture ---------------------------------------------------------------------------------
 const BRD_PLANE = ['.........###', '........####', '##.....####.', '.####.####..', '..#######...', '....#####...', '...######...', '#.###.###...', '####..###...', '.###...##...', '..##....#...'];
+const BRD_EYE = ['............', '....####....', '..########..', '.###....###.', '##..####..##', '##..#..#..##', '##..####..##', '.###....###.', '..########..', '....####....', '............'];
 function brdHead(sc, K) {                                         // the strip along the top: what this is, and what day it is
   const c = K.head = makeCanvas(390, 17), g = c.getContext('2d');
-  txt(g, 'DEPARTURES', 19, 4, 'ui', '#f3ead2');
-  BRD_PLANE.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') R(g, 2 + i, 3 + j, 1, 1, '#ffb347'); });
+  txt(g, brdSays(sc, 'head'), 19, 4, 'ui', '#f3ead2');
+  (brdSays(sc, 'icon') === 'eye' ? BRD_EYE : BRD_PLANE).forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') R(g, 2 + i, 3 + j, 1, 1, '#ffb347'); });
   txt(g, brdSays(sc, K.date ? 'then' : 'today'), 388, 4, 'ui', K.date ? '#f3ead2' : '#ffb347', { align: 'r', sp: 1 });
   K.headDate = K.date;
 }
@@ -318,7 +345,7 @@ function brdBack(g, ox, oy, t) {
   const sc = G.scene, b = sc && sc.st && sc.st.boss;
   if (!b) return;
   const K = brdView(sc), loose = b.state === 'rain' && b.t < b.wind;
-  if (K.warm > 0) brdDawn(g, ox, oy, K, b, t);
+  if (K.warm > 0 && !brdNewYear(sc)) brdDawn(g, ox, oy, K, b, t);
   if (K.dim > 0.02) { g.globalAlpha = 0.62 * K.dim; R(g, 0, 0, W, H, '#04030a'); g.globalAlpha = 1; }
   R(g, 40 + ox, 22 + oy, 400, 150, '#08070a');
   R(g, 43 + ox, 42 + oy, 394, 1, '#2b2833'); R(g, 43 + ox, 145 + oy, 394, 2, '#24212b'); R(g, 43 + ox, 145 + oy, 394, 1, '#3a3643');
@@ -386,6 +413,7 @@ function brdDraw(g, st, def, B, cam, t, sc) {
     if (b.on) g.drawImage(footShade(30), Math.round(st.p.x * S - cam) - 15, y);
   }
   if (b.state === 'names' && b.t < BRD_RUN && b.t > 0.25) brdShade(g, b.sd > 0 ? 466 : 14, -b.sd, false, t, 0);          // the first of them is already there
+  if (def.moves) shrBelt(g, b, cam, t);
   for (let i = 0; i < K.still.length; i++) {
     const q = K.still[i], x = Math.round(q.x - cam), w = 7 + (i * 5) % 7;
     if (q.y < 256) brdBit(g, x, Math.round(q.y), q.a, q.n + 128, 1);
@@ -433,7 +461,8 @@ function brdLight(st, cam, sc) {
   if (b.lo > 0) Light.point(BRD_LEDGE[b.li] * S, 190, 110, '#e6ffe9', 0.5 * b.lo);
   if (b.state === 'rain' && b.t < b.wind) for (let i = 0; i < b.z.length; i++) Light.point(b.z[i] * S, 232, 90, '#ff6a4a', 0.5 * b.t / b.wind);
   for (let i = 0; i < st.shots.length; i++) { const s = st.shots[i]; if (s.type === 'flap') Light.point(s.x * S, s.y * S - 6, 40, '#ffd0c0', 0.6); }
-  if (K.warm > 0) { Light.point(150, 200, 420, '#ffb070', 0.8 * K.warm); Light.point(st.p.x * S, 226, 150, '#ffc890', 0.3 * K.warm); }
+  if (K.warm > 0 && brdNewYear(sc)) shrShowLight(st, b, K);
+  else if (K.warm > 0) { Light.point(150, 200, 420, '#ffb070', 0.8 * K.warm); Light.point(st.p.x * S, 226, 150, '#ffc890', 0.3 * K.warm); }
 }
 // ---- what shines by itself: the clock when it jams, warnings on the floor, words, the edges of his shadows ----
 const BRD_PLATES = {};
@@ -495,7 +524,8 @@ function brdGlow(g, st, cam, sc) {
       g.drawImage(c, clamp(Math.round(x - c.width / 2), wait ? 4 : -400, wait ? W - 4 - c.width : 800), Math.round(s.y * S) - 24 + j); glow(g, x, s.y * S - 12, 44, K.red > 0.4 ? '#ff5a4a' : '#ffb347', 0.2);
     }
   }
-  if (K.warm > 0) brdMorning(g, K, t);
+  if (b.state === 'shred') shrWarn(g, st, b, t, blink);
+  if (K.warm > 0) { if (brdNewYear(sc)) shrConfetti(g, st, b, K); else brdMorning(g, K, t); }
 }
 // The light comes through the panes, lies down on the floor and reaches his slippers.
 function brdMorning(g, K, t) {
@@ -508,8 +538,71 @@ function brdMorning(g, K, t) {
   g.globalAlpha = 1;
 }
 
-(function () {                                                    // the board is part of the wall: it is painted with the hall, before the light falls
-  const T = THEMES.gatehall, was = T.back;
+// ---- the shredders (08k_shred_sim.js) ----------------------------------------------------------------
+// The floor is a belt with paper on it. It lies still most of the time; b.bo says how far it has come.
+function shrBelt(g, b, cam, t) {
+  const o = (b.bo || 0) * S, v = b.belt || 0;
+  for (let x = mod(o, 24) - 24 - cam; x < W + 24; x += 24) { const q = Math.round(x); R(g, q, 257, 3, 5, '#5f7a74'); R(g, q + 3, 257, 1, 5, '#080d0e'); R(g, q + 12, 259, 5, 1, '#33453f'); }
+  for (let i = 0; i < 15; i++) {                                  // the rollers under it
+    const x = 8 + i * 33 - cam, a = o / 6 + i;
+    ventDisc(g, x, 269, 6, '#0b1112'); ventDisc(g, x, 269, 5, '#41534f'); ventDisc(g, x, 269, 2, '#0b1112'); R(g, Math.round(x + Math.cos(a) * 3.4) - 1, Math.round(269 + Math.sin(a) * 3.4) - 1, 2, 2, '#9db3ac'); R(g, Math.round(x - Math.cos(a) * 3.4) - 1, Math.round(269 - Math.sin(a) * 3.4) - 1, 2, 2, '#22302e');
+  }
+  for (let i = 0; i < 64; i++) {                                  // what lies on it: strips, a corner of a page now and then
+    const h = hash01(i + 3000), h2 = hash01(i + 3100), x = Math.round(mod(h * 560 + o, 560) - 40 - cam), w = 3 + Math.floor(h2 * 7), up = v ? Math.round(Math.abs(Math.sin(t * 13 + i)) * 2 * h2) : 0, y = 255 - (i % 3) - up;
+    if (i % 9 === 0) { R(g, x, y - 2, 11, 3, '#0b1112'); R(g, x, y - 3, 10, 3, '#c9c6b0'); R(g, x + 1, y - 2, 6, 1, '#7a8478'); } else { R(g, x, y, w, 1, REC_STRIP[i % 4]); if (h2 > 0.6) R(g, x + w - 1, y - 1, 1, 1, REC_STRIP[i % 4]); }
+  }
+}
+// The lamp turns, and arrows run along the belt the way it goes. Where the teeth reach, the floor is marked like every other bad place.
+function shrWarn(g, st, b, t, blink) {
+  const sd = b.sd, x = sd > 0 ? W : 0, w = SHR_TEETH * S, k = clamp(b.t / 0.3, 0, 1), on = b.t > b.wind;
+  glow(g, x, 236, 96, '#ff3a34', (on ? 0.5 : 0.35) * k);
+  g.globalAlpha = blink ? 1 : 0.5; for (let q = 2; q < w * k; q += 9) R(g, sd > 0 ? W - q - 6 : q, 256, 6, 2, '#ff6a5a'); R(g, sd > 0 ? W - w : w - 2, 245, 2, 13, '#ff6a5a'); g.globalAlpha = 1;
+  const o = REDUCED ? 0 : mod((on ? b.bo * S : t * 60 * sd), 60);
+  for (let i = -1; i < 9; i++) {
+    const cx = i * 60 + o + 10, near = sd > 0 ? cx / W : 1 - cx / W;
+    if (cx < 4 || cx > W - 4) continue;
+    g.globalAlpha = k * (0.35 + 0.65 * near) * (on || blink ? 1 : 0.5);
+    for (let q = 0; q < 2; q++) for (let j = 0; j < 5; j++) R(g, Math.round(cx - (q * 8 + (j < 3 ? j : 4 - j) * 2) * sd), 266 + j * 2, 3, 2, q ? '#8dff9e' : '#3f9a5a');          // they point the way out, not the way in
+  }
+  g.globalAlpha = 1;
+  st.shots.forEach((s) => { if (s.type === 'bale') glow(g, s.x * S, 242, 34, '#ffe9b0', 0.16); });
+}
+SHOT_LOOKS.bale = (g, s, x, y, t) => {
+  g.globalAlpha = 0.7; g.drawImage(footShade(36), Math.round(x) - 18, 255); g.globalAlpha = 1;
+  drawPart(g, 'arena_records_parts', 'bale', Math.round(x), 241 - (REDUCED ? 0 : Math.round(Math.abs(Math.sin(s.life * 9)) * 2)), { rot: s.x * S / 15 });
+  for (let i = 0; i < 3; i++) { const h = hash01(i + Math.floor(t * 20) * 7); R(g, Math.round(x - Math.sign(s.vx) * (14 + h * 22)), Math.round(254 - h * 14), 3 + (i & 1) * 2, 1, REC_STRIP[i]); }
+};
+
+// ---- midnight in the records hall ---------------------------------------------------------------------
+function shrBooms(K, go) {                                        // muffled by the ground: a thump for the near ones, a crackle for the rest
+  while (K.boom < REC_SHOW.length && go >= REC_SHOW[K.boom][0]) { const q = REC_SHOW[K.boom], pan = clamp((q[1] - 240) / 260, -0.8, 0.8); descSfx(['thunder', 'thump'], { vol: 0.16 + 0.1 * hash01(K.boom), rate: 1.5 + hash01(K.boom + 9) * 0.7, pan: pan }); if (K.boom % 2) descSfx(['static', 'spray'], { vol: 0.1, rate: 1.6, pan: pan }); K.boom++; }
+}
+function shrShowLight(st, b, K) {
+  const L = recShow(b.t - BRD_END.light);
+  for (let i = 0; i < L.length; i += 2) { const q = L[i], a = Math.max(0, 1 - L[i + 1] / 1.5); Light.point(q[1], 214, 260, REC_FIRE[q[3]], 0.8 * a); Light.point(q[1] < 240 ? 150 : 330, 250, 220, REC_FIRE[q[3]], 0.6 * a); } Light.point(st.p.x * S, 226, 130, '#ffe8c8', 0.35 * K.warm);
+}
+// The strips came from the ceiling all night. Now they are confetti. Coloured light lies on the floor under the windows.
+function shrConfetti(g, st, b, K) {
+  const go = b.t - BRD_END.light, L = recShow(go);
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < L.length; i += 2) {
+    const q = L[i], a = Math.max(0, 1 - L[i + 1] / 1.4) * 0.26, x0 = q[1] < 240 ? 48 : 310;
+    g.fillStyle = REC_FIRE[q[3]];
+    for (let k = 0; k < 4; k++) { const x = x0 + k * 32, s = (x + 14 - 240) * 0.09; g.globalAlpha = a; g.beginPath(); g.moveTo(x, 240); g.lineTo(x + 26, 240); g.lineTo(x + 28 + s, 256); g.lineTo(x - 2 + s, 256); g.closePath(); g.fill(); }
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  const n = 170;
+  for (let i = 0; i < n; i++) {
+    const h = hash01(i + 4000), h2 = hash01(i + 4200), t0 = h * 3.2, a = go - t0;
+    if (a < 0) continue;
+    const v = 46 + 34 * h2, y0 = -8, floor = 251 + (i % 5), y = Math.min(floor, y0 + v * a), rest = y >= floor, u = rest ? (floor - y0) / v : a, x = Math.round(h2 * 500 - 10 + Math.sin(u * (1.6 + h) + i) * 13), f = rest ? 1 : Math.abs(Math.sin(u * (4 + h2 * 4) + i));
+    const col = i % 3 ? REC_STRIP[i % 4] : REC_FIRE[i % 5], w = i % 4 === 0 ? 8 : 5;
+    R(g, x, Math.round(y), Math.max(1, Math.round(w * (rest ? 1 : 0.3 + 0.7 * f))), rest || f > 0.6 ? 1 : 3, col);
+  }
+}
+
+['gatehall', 'records'].forEach((n) => {                          // the board is part of the wall: it is painted with the hall, before the light falls
+  const T = THEMES[n], was = T.back;
   T.back = function (g, cam, t) { if (was) was.call(T, g, cam, t); brdBack(g, -cam, shakeY(), t); };
-})();
-Object.assign(BOSS_LOOKS.board, { draw: brdDraw, down: brdDraw, light: brdLight, glow: brdGlow, on: brdOn, update: brdUpdate, assets: ['arena_gatehall_near'] });
+});
+Object.assign(BOSS_LOOKS.board, { draw: brdDraw, down: brdDraw, light: brdLight, glow: brdGlow, on: brdOn, update: brdUpdate, assets: [] });

@@ -12,7 +12,7 @@ VR.u.vrEyeL = { value: new THREE.Vector4(1, 0, 0, 0) };      /* for each eye: ho
 VR.u.vrEyeR = { value: new THREE.Vector4(1, 0, 0, 0) }; VR.u.vrHalf = { value: new THREE.Vector2() }; VR.u.vrOff = { value: new THREE.Vector3() };   /* from between the eyes to the right one, in the world */
 VR.pairs = false;
 VR.startPairs = gl => {
-  if (VR.own || VR.q.get('pair') === '0' || (VR.tier.id !== 'high' && !VR.q.get('pair'))) return; VR.pairs = true;
+  if (VR.q.get('pair') === '0' || ((VR.own || VR.tier.id !== 'high') && !VR.q.get('pair'))) return; VR.pairs = true;
   /* Windows gives a value that is flat over a triangle to its first corner, OpenGL to its last. Chrome bridges that with a step in between which loses the
      clip planes: whatever had a flat value (the chest, the table, the candles, his gloves) hung over into the other eye. So the first corner it is */
   { const X = gl.getExtension('WEBGL_provoking_vertex'); VR.firstCorner = !!X; if (X) X.provokingVertexWEBGL(X.FIRST_VERTEX_CONVENTION_WEBGL); }

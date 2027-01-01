@@ -7,7 +7,7 @@ import json, pathlib, sys
 import numpy as np, cv2
 from PIL import Image, ImageOps
 DATA = pathlib.Path(__file__).resolve().parents[1] / 'data'
-g = json.loads((DATA / 'grid.json').read_text()); h = np.load(DATA / 'height.npy'); CELL = g['cell']
+g = json.loads((DATA / 'grid.json').read_text()); h = np.load(DATA / 'measured.npy'); CELL = g['cell']
 ph = np.asarray(ImageOps.exif_transpose(Image.open(sys.argv[1])).convert('RGB')).astype(np.float32)
 mk = np.asarray(Image.open(sys.argv[2]).convert('RGB')).astype(np.int32)
 

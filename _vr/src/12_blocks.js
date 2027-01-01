@@ -29,7 +29,7 @@ const blk = VR.blk = { on: false, pass: 0, fed: -1, lit: -1, cam: null, sets: {}
   };
 
   VR.startBlocks = r => {
-    if (VR.own || VR.tier.id !== 'high' || VR.q.get('blocks') === '0') return; const gl = VR.gl, C = THREE.ShaderChunk; let ok = true;
+    if (((VR.own || VR.tier.id !== 'high') && !VR.q.get('blocks')) || VR.q.get('blocks') === '0') return; const gl = VR.gl, C = THREE.ShaderChunk; let ok = true;
     const put = (k, a, b) => { if (!C[k].includes(a)) { ok = false; console.warn('VR: shader part changed:', k); return; } C[k] = C[k].replace(a, `\n#ifdef VR_BLOCKS\n\t${b}\n#else\n\t${a}\n#endif\n`); };
     put('lights_pars_begin', 'uniform DirectionalLight directionalLights[ NUM_DIR_LIGHTS ];', 'layout(std140) uniform VrDir { DirectionalLight directionalLights[ NUM_DIR_LIGHTS ]; };');
     put('lights_pars_begin', 'uniform PointLight pointLights[ NUM_POINT_LIGHTS ];', 'layout(std140) uniform VrPoint { PointLight pointLights[ NUM_POINT_LIGHTS ]; };');

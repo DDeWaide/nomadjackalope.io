@@ -3,7 +3,8 @@
 // move, catch what is true, flag what is false with B before it bites. Three
 // scrolls, then the one post the story is about. stepFeed is a pure function of
 // its state (world units), so the test bots can replay it; everything after it
-// is only for show. Two looks: 'market' (glossy listings) and 'wire' (telex).
+// is only for show. Three looks: 'market' (glossy listings), 'wire' (telex) and
+// 'log' (green-bar printouts from a records cellar).
 // ---------------------------------------------------------------------------
 const FEED_W = 64, FEED_H = 20, FEED_Y = 132, FEED_REACH = 12;       // world units: a card, the catching line, his reach
 const FEED_OY = -12, FEED_FLOOR = 300;                               // px: the glass floor lies 20 px above the bottom edge
@@ -74,7 +75,14 @@ function feedSpawn(st, def, kind, label) {                            // the new
   st.items.push(it);
   return it;
 }
-function pickLabel(st, list) { return list[Math.floor(feedRng(st) * list.length) % list.length]; }
+// A label at random. With `deal: true` in the pack they come in the order they stand there, so that nobody sees one six times and another never.
+function pickLabel(st, list, cfg) {
+  const r = Math.floor(feedRng(st) * list.length) % list.length;
+  if (!cfg.deal) return list[r];
+  const k = list === cfg.junk ? 'dealJ' : 'dealS', n = st[k] || 0;
+  st[k] = n + 1;
+  return list[n % list.length];
+}
 
 function stepFeed(def, st, inp, dt) {
   const cfg = def.feed, p = st.p;
@@ -110,7 +118,7 @@ function stepFeed(def, st, inp, dt) {
         st.spawnT = w.every * (0.8 + feedRng(st) * 0.4);
         const r = feedRng(st);
         const it = r < 0.05 && p.hp < p.maxHp ? feedSpawn(st, def, 'cocoa', 'COCOA') : (r < 0.08 && st.wave > 0 ? feedSpawn(st, def, 'yarn', 'YARN')
-          : (r < 0.52 ? feedSpawn(st, def, 'scam', pickLabel(st, cfg.scams)) : feedSpawn(st, def, 'junk', pickLabel(st, cfg.junk))));
+          : (r < 0.52 ? feedSpawn(st, def, 'scam', pickLabel(st, cfg.scams, cfg)) : feedSpawn(st, def, 'junk', pickLabel(st, cfg.junk, cfg))));
         if (!it) st.spawnT = 0.2;
       }
     } else if (st.waveT >= w.dur && !st.items.some((it) => it.kind === 'fact')) {
@@ -129,7 +137,7 @@ function stepFeed(def, st, inp, dt) {
       if (it) { st.prizeOut = true; emitF(st, 'prizeIn', it.x + it.w / 2, 0); }
     }
     st.spawnT -= dt;
-    if (st.spawnT <= 0) { st.spawnT = 1.5 + feedRng(st) * 0.6; if (!feedSpawn(st, def, 'scam', pickLabel(st, cfg.scams))) st.spawnT = 0.2; }
+    if (st.spawnT <= 0) { st.spawnT = 1.5 + feedRng(st) * 0.6; if (!feedSpawn(st, def, 'scam', pickLabel(st, cfg.scams, cfg))) st.spawnT = 0.2; }
   }
 
   // cards fall; he meets them at the bottom
@@ -143,7 +151,7 @@ function stepFeed(def, st, inp, dt) {
       if (it.kind === 'scam') {
         if (p.inv > 0) { keep.push(it); continue; }
         p.hp--; p.inv = 1.2; st.hits++; st.combo = 0; emitF(st, 'hurt', cx, it.y, it);
-      } else if (it.kind === 'junk') { st.score = Math.max(0, st.score - 20); st.combo = 0; emitF(st, 'junk', cx, it.y, it); }
+      } else if (it.kind === 'junk') { if (cfg.popReal) st.score += 20; else { st.score = Math.max(0, st.score - 20); st.combo = 0; } emitF(st, 'junk', cx, it.y, it); }          // popReal: here the grey ones are true as well
       else if (it.kind === 'fact') { st.got[it.fact] = true; st.score += 300; st.combo++; emitF(st, 'fact', cx, it.y, it.fact, it); }
       else if (it.kind === 'cocoa') { p.hp = Math.min(p.maxHp, p.hp + 2); emitF(st, 'cocoa', cx, it.y); }
       else if (it.kind === 'yarn') { p.frenzy = 6; emitF(st, 'frenzy', cx, it.y); }
@@ -278,6 +286,10 @@ const FEED_ICONS = {
     ['fish', /FISH|MUTANT|COW|EYES|FROG/], ['barrel', /BARREL|GOO|SLUDGE|WASTE|WATER/], ['hatch', /TUNNEL|HATCH|DOOR|BUNKER|VAULT|\bBASE/], ['cat', /\bCAT|KITTEN|\bDOG|\bPET/], ['soup', /SOUP|RECIPE|LUNCH|CHILI|STEW|CASSEROLE|\bPIE/],
     ['ball', /SPORT|SOCCER|GOAL|SCORE|HOCKEY|\bCUP|MATCH|LEAGUE/], ['cold', /WEATHER|COLD|FROST|\bTEMP/], ['traffic', /TRAFFIC|ROAD|DETOUR/], ['socks', /SOCK|SWEATER|SALE|MITTEN/], ['quiz', /QUIZ|POLL|SURVEY|\bLIST/],
     ['news', /CROSSWORD|HOROSCOPE|SUDOKU|COMIC|PUZZLE|OBIT/], ['dice', /LOTTO|LOTTERY|DICE|BINGO|ODDS|CASINO|WINNER/], ['cactus', /CACTUS|GARDEN|TOMATO|FLOWER|PLANT/], ['umbrella', /RAIN|UMBRELLA|DRIZZLE/]] },
+  log: { sheet: 'thumbs_ep10', fact: 'stamp', scam: ['eye', 'bulb', 'hat'], junk: ['pile', 'folder', 'keys'], words: [
+    ['soup', /SOUP/], ['robe', /ROBE/], ['hat', /\bHAT|TIN\b/], ['eye', /KNOWS|SEES|STARES/], ['moon', /QUIET|NIGHT|SLEEP/], ['slipper', /SLIPPER|SOCK/], ['dish', /DISH|SIGNAL/], ['clock', /UP AT|\bLATE|CLOCK/], ['foil', /FOIL/], ['abacus', /COUNT/],
+    ['radio', /\bHUM|RADIO|NOISE/], ['heart', /MISS|LOVE|CARE/], ['bulb', /GENIUS|SMART|IDEA/], ['keys', /ASDF|TYPO|QWERTY/], ['ask', /IDK|WHY|\?/], ['lock', /NUNYA|NONE|PRIVATE/], ['duck', /LOL|HAHA/], ['lens', /NOSEY|LOOK/],
+    ['binocs', /SNOOP|FISHING/], ['mug', /WORK|SHIFT/], ['cat', /CURIOUS/], ['gavel', /BECAUSE|SAID SO/], ['pile', /OTHER|INFO/], ['folder', /\b\d\d+\b/], ['zero', /\b0\b/], ['one', /\b1\b/], ['plate', /PLATE|\bCAR\b/]] },
 };
 function feedIcon(skin, kind, label) {
   const F = FEED_ICONS[skin];
@@ -292,6 +304,7 @@ function feedIcon(skin, kind, label) {
 const FEED_INKS = {
   market: { junk: ['#d6e0f3', '#a9bbdd', '#7f97c6', '#3a5590', '#7086b4', '#3d5488'], scam: ['#f6dbe8', '#e3a5c5', '#ff2f8a', '#c4125c', '#8a1a6a', '#3c0c3c'], fact: ['#fbf0c8', '#eec766', '#ffd35a', '#1f6a3c', '#f0b23a', '#8a4f12'] },
   wire: { junk: ['#c9bca0', '#a5977a', '#7d6f58', '#6d5a4a', '#8d7f68', '#5c5042'], scam: ['#e3d5b4', '#c9b388', '#ff2f6a', '#b3142e', '#a88a72', '#4a1420'], fact: ['#f8edcb', '#e6cf95', '#ffd35a', '#1f6b43', '#dcb35a', '#6a4a1a'] },
+  log: { junk: ['#c3cbb8', '#a3bb9f', '#83997f', '#3b4a41', '#a9baa4', '#8ba088'], scam: ['#fbeef0', '#f7b9cd', '#ff2f6a', '#c40f45', '#c2688a', '#4a1028'], fact: ['#fdf3cd', '#f0d27c', '#ffd35a', '#1f6b43', '#e6b84a', '#7a541a'] },
 };
 const FEED_CARD_W = 134, FEED_CARD_H = 46;                            // px; the card overhangs its hitbox by 3
 function feedThumb(g, skin, part, x, y, w, h, kind) {
@@ -304,6 +317,7 @@ function feedThumb(g, skin, part, x, y, w, h, kind) {
   }
   drawPart(g, FEED_ICONS[skin].sheet, part, x + (w >> 1), y + (h >> 1));
   if (skin === 'wire' && part !== 'grin') feedHalftone(g, x, y, w, h);
+  if (skin === 'log' && kind === 'junk') feedPrint(g, x, y, w, h);
   R(g, x, y, w, 1, 'rgba(255,255,255,.4)'); R(g, x, y + h - 1, w, 1, 'rgba(0,0,0,.45)');
 }
 function mixHex(a, b, k) { const p = hexRgb(a), q = hexRgb(b); return '#' + [0, 1, 2].map((i) => ('0' + Math.round(lerp(p[i], q[i], k)).toString(16)).slice(-2)).join(''); }
@@ -320,6 +334,17 @@ function feedHalftone(g, x, y, w, h) {
   }
   g.putImageData(im, x, y);
 }
+// What a line printer makes of a picture: one ribbon, four strengths. Only what is really in the log is printed; the fakes and the facts are in colour.
+function feedPrint(g, x, y, w, h) {
+  let im;
+  try { im = g.getImageData(x, y, w, h); } catch (err) { return; }
+  const d = im.data, inks = [[38, 52, 45], [86, 108, 94], [134, 156, 134], [190, 203, 180]];
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const k = (j * w + i) * 4, v = clamp((d[k] * 0.3 + d[k + 1] * 0.56 + d[k + 2] * 0.14) / 255 * 1.16, 0, 1) * 3, b = Math.floor(v), c = inks[clamp(b + ((v - b) * 16 > LDITHER[(i & 3) + ((j & 3) << 2)] ? 1 : 0), 0, 3)];
+    d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2];
+  }
+  g.putImageData(im, x, y);
+}
 function feedPlate(g, w, h, I) {                                      // the glossy listing: clipped corners, three tones, a lit top edge
   R(g, 2, 0, w - 4, h, I[2]); R(g, 1, 1, w - 2, h - 2, I[2]); R(g, 0, 2, w, h - 4, I[2]);
   R(g, 2, 1, w - 4, h - 2, I[0]); R(g, 1, 2, w - 2, h - 4, I[0]);
@@ -332,16 +357,32 @@ function feedStrip(g, w, h, I, seed) {                                // the tel
   }
   for (let x = 10; x < w - 8; x += 7) R(g, x, 3, 2, 2, I[1]);
 }
+const FEED_TRACTOR = 8;                                               // px: the strip with the sprocket holes, on either side
+function feedFold(g, w, h, I) {                                       // the log: green-bar paper, punched along both sides, torn off at the folds
+  const m = FEED_TRACTOR, white = mixHex(I[0], '#ffffff', 0.55), band = Math.round(h / 5);
+  R(g, 0, 0, w, h, I[0]);
+  for (let y = band; y < h; y += band * 2) { R(g, m + 1, y, w - m * 2 - 2, Math.min(band, h - y), I[1]); R(g, m + 1, y, w - m * 2 - 2, 1, mixHex(I[1], I[2], 0.35)); }
+  R(g, 0, 1, w, 1, white); R(g, 0, h - 3, w, 3, mixHex(I[0], I[2], 0.45)); R(g, m + 1, h - 3, w - m * 2 - 2, 3, mixHex(I[1], I[2], 0.5));
+  R(g, 0, 0, 1, h, white); R(g, w - 1, 0, 1, h, mixHex(I[0], I[2], 0.6));
+  for (let y = 1; y < h; y += 3) { R(g, m, y, 1, 2, I[2]); R(g, w - m - 1, y, 1, 2, I[2]); }                             // where the strips tear off
+  for (let y = 5; y < h - 5; y += 8) for (let k = 0; k < 2; k++) { const x = k ? w - 6 : 2; g.clearRect(x, y, 4, 4); R(g, x, y, 1, 1, I[0]); R(g, x + 3, y, 1, 1, I[0]); R(g, x, y + 3, 1, 1, I[0]); R(g, x + 3, y + 3, 1, 1, I[0]); R(g, x + 1, y + 4, 2, 1, white); }
+  for (let x = 1; x < w; x += 4) { g.clearRect(x, 0, 2, 1); g.clearRect(x, h - 1, 2, 1); }                               // the teeth of the fold
+}
 function feedCardArt(sc, kind, label) {                               // a finished card, kept: {c, hot, x} where hot is the unmasked version
   const key = kind + label;
   if (sc.cards[key]) return sc.cards[key];
-  const skin = sc.skin, I = FEED_INKS[skin][kind], w = FEED_CARD_W, h = FEED_CARD_H, part = feedIcon(skin, kind, label), l = label.split('|');
+  const skin = sc.skin, log = skin === 'log', I = FEED_INKS[skin][kind], w = FEED_CARD_W, h = FEED_CARD_H, part = feedIcon(skin, kind, label), l = label.split('|');
   const paint = (hot) => {
-    const c = makeCanvas(w, h), g = c.getContext('2d'), tx = 53;
-    if (skin === 'wire') feedStrip(g, w, h, I, label.length * 13 + l[0].charCodeAt(0)); else feedPlate(g, w, h, I);
+    const c = makeCanvas(w, h), g = c.getContext('2d'), tx = log ? 51 : 53;
+    if (skin === 'wire') feedStrip(g, w, h, I, label.length * 13 + l[0].charCodeAt(0)); else if (log) feedFold(g, w, h, I); else feedPlate(g, w, h, I);
     const ty = skin === 'wire' ? 7 : 4;
-    feedThumb(g, skin, hot ? 'grin' : part, 5, ty, 44, h - ty - 4, kind);
-    if (skin === 'wire') {
+    if (log) feedThumb(g, skin, hot ? 'grin' : part, 10, 4, 38, h - 9, kind); else feedThumb(g, skin, hot ? 'grin' : part, 5, ty, 44, h - ty - 4, kind);
+    if (log) {                                                         // a form: what the field is called, and below it what somebody typed
+      const field = /^(REASON|CASE NO\.)$/.test(l[0]), ink = kind === 'junk' ? '#2f3d35' : (kind === 'fact' ? '#1c1a10' : I[3]);
+      if (field) txt(g, l[0], tx, 7, 'ui', kind === 'junk' ? '#5d6f61' : mixHex(I[3], I[0], 0.25)); else for (let k = 0; k < 2; k++) txt(g, l[0], tx + k, 8, 'mono', ink);
+      const v = l[1] || '', air = txtW(v, 'mono', 1) <= 71 ? { sp: 1 } : NO_OPTS;       // struck twice, so the letters need air between them where there is room
+      for (let k = 0; k < 2; k++) txt(g, v, tx + k, 25, 'mono', kind === 'fact' ? I[3] : ink, air);
+    } else if (skin === 'wire') {
       R(g, tx, 8, 72, 1, I[2]);
       const ink = kind === 'junk' ? '#4a3f34' : '#1c1218';
       for (let k = 0; k < 2; k++) { txt(g, l[0], tx + k, 12, 'mono', ink); txt(g, l[1] || '', tx + k, 27, 'mono', I[3]); }        // struck twice, like a tired telex
@@ -352,7 +393,7 @@ function feedCardArt(sc, kind, label) {                               // a finis
       if (tx + pw < w - 24) { R(g, tx + pw + 5, py + 4, Math.min(30, w - tx - pw - 12), 2, I[2]); R(g, tx + pw + 5, py + 10, Math.min(18, w - tx - pw - 16), 2, mixHex(I[2], I[0], 0.4)); }
       if (kind === 'junk') for (let k = 0; k < 3; k++) R(g, w - 14 + k * 4, 6, 2, 2, I[2]);
     }
-    if (kind === 'scam') { const bx = 2, by = ty - 3; R(g, bx, by, 10, 12, I[3]); R(g, bx - 1, by + 1, 12, 10, I[3]); R(g, bx + 4, by + 2, 2, 5, '#ffffff'); R(g, bx + 4, by + 8, 2, 2, '#ffffff'); }      // the badge sits on the picture, clear of the words
+    if (kind === 'scam') { const bx = log ? 8 : 2, by = ty - 3; R(g, bx, by, 10, 12, I[3]); R(g, bx - 1, by + 1, 12, 10, I[3]); R(g, bx + 4, by + 2, 2, 5, '#ffffff'); R(g, bx + 4, by + 8, 2, 2, '#ffffff'); }      // the badge sits on the picture, clear of the words
     return c;
   };
   const tone = (c, col) => { const o = makeCanvas(w, h), g = o.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, w, h); return o; };
@@ -363,6 +404,13 @@ function feedCardArt(sc, kind, label) {                               // a finis
 function feedPrizeArt(sc) {
   if (sc.prizeC) return sc.prizeC;
   const w = 216, h = 64, c = makeCanvas(w, h), g = c.getContext('2d'), skin = sc.skin, I = FEED_INKS[skin].fact, l = sc.cfg.prize;
+  if (skin === 'log') {                                              // his plate, and a number that is not in yet
+    feedFold(g, w, h, I);
+    R(g, 11, 5, 94, h - 11, '#0a1712'); R(g, 11, 5, 94, 2, '#1f4a38'); maAdd(g, 0.5, () => { g.drawImage(lightSprite(48, '#ffcf8a'), 10, 0, 96, 64); });
+    drawPart(g, FEED_ICONS.log.sheet, 'plate_foil', 58, 32);
+    txt(g, l[0], 110, 8, 'body', '#1c1a10'); txt(g, (l[1] || '').replace(/\d+/, '?'), 110, 29, 'ui', '#1f6b43');
+    return (sc.prizeC = c);
+  }
   if (skin === 'wire') feedStrip(g, w, h, I, 77); else feedPlate(g, w, h, I);
   R(g, 5, 7, 98, h - 13, '#120f24'); R(g, 5, 7, 98, 2, '#2f2a55');
   maAdd(g, 0.5, () => { g.drawImage(lightSprite(48, skin === 'wire' ? '#b9a88a' : '#5f9bff'), 6, 0, 96, 64); });
@@ -411,7 +459,8 @@ FeedScene.prototype.onEvent = function (e) {
     case 'flagged': sfx('hit', { pan: pan }); if (st.combo > 2) sfx('combo', { rate: 0.94 + Math.min(8, st.combo) * 0.05, vol: 0.7 }); hitStop(0.035); kick(3, 0.14);
       this.ghost(e[3], 'flag'); this.pops.pop(x, y + 2, '+' + e[4], GOLD); this.hintT = Math.min(this.hintT, 2.5); break;
     case 'falseflag': sfx('bump'); this.ghost(e[3], 'drop', st.p.face); this.pops.pop(x, y + 4, cfg.popFalse || 'THAT WAS A COUCH. -40', '#c9d6f5'); break;
-    case 'junk': sfx('bump', { pan: pan }); kick(2, 0.1); this.ghost(e[3], 'drop', st.p.face); fx('dust', x, y + 40, { n: 6 }); this.pops.pop(x, y, '-20', '#c9d6f5'); break;
+    case 'junk': if (cfg.popReal) { descSfx(['paper', 'page'], { pan: pan }); this.ghost(e[3], 'drop', st.p.face); this.pops.pop(x, y, cfg.popReal, '#cfe6c4'); break; }
+      sfx('bump', { pan: pan }); kick(2, 0.1); this.ghost(e[3], 'drop', st.p.face); fx('dust', x, y + 40, { n: 6 }); this.pops.pop(x, y, '-20', '#c9d6f5'); break;
     case 'fact': sfx('clue'); sfx('heart', { vol: 0.6 }); flash(GOLD, 0.4, 0.2); kick(3, 0.18); this.openT = 0.0001; this.openF = { fact: e[3], x: x, y: y, a: feedCardArt(this, 'fact', e[4].label) }; this.pose = { a: 'win', t: 0, l: 0.6 };
       fx('gold', x, y + 20, { n: 22 }); fx('ring', x, y + 20, { r: 70, col: GOLD }); this.pops.pop(st.p.x * S, FEED_FLOOR - 66, '+300', GOLD); break;
     case 'cocoa': sfx('cocoa'); fx('smoke', x, y, { n: 5, col: ['#fff4e2', '#d9c0a0'] }); fx('star', x, y + 10, { n: 8, col: ['#fff4e2', AMBER] }); this.pops.pop(x, y, '+2', GREEN); break;
@@ -474,10 +523,20 @@ FeedScene.prototype.update = function (dt) {
   if (this.heat > 0.7 && !REDUCED && ((G.t * 12) | 0) !== this.emN) { this.emN = (G.t * 12) | 0; fx('ember', hash01(this.emN) * W, FEED_FLOOR, { n: 1 }); }
   if (st.done) {
     this.endT += dt; this.reveal += dt;
-    if (!this.jingled) { this.jingled = true; stopSong(); playSong('clear'); }
-    if (this.endT > 1.9) maClearStep(this, dt);
+    const late = this.skin === 'log' ? FEED_ZERO + 1.9 : 0;             // the log answers in its own time, and nobody plays a fanfare for it
+    if (late) this.stepZero(dt);
+    if (!this.jingled) { this.jingled = true; stopSong(); if (!late) playSong('clear'); }
+    if (this.endT > (late || 1.9)) { if (late && !this.cleared) playSong('clear'); maClearStep(this, dt); }
     if (this.endT > 8 || (G.press.a && this.cleared > 1.2)) maFinish(this);
   }
+};
+// The log's own ending. His plate is found: light, gold, his arms are up. Then everything goes quiet, and the printer types the number.
+const FEED_ZERO = 1.35;                                              // seconds after the catch: the first letter
+FeedScene.prototype.stepZero = function (dt) {
+  const t = this.reveal, was = t - dt, n = (this.cfg.prize[1] || '').length, at = (q) => was < q && t >= q;
+  if (at(0.75)) { sfx('drop', { rate: 0.55, vol: 0.7 }); Post.set({ bloom: 0.14, vignette: 0.8, sat: 0.6 }); this.pose = { a: 'idle', t: 0, l: 99 }; if (typeof ambience === 'function') ambience(null); }
+  for (let k = 0; k < n; k++) if (at(FEED_ZERO + k * 0.055)) sfx('type', { vol: 0.8, rate: k ? 1 : 0.8 });
+  if (at(FEED_ZERO + n * 0.055 + 0.06)) { sfx('stamp', { vol: 0.5, rate: 0.7 }); kick(2, 0.12); }
 };
 FeedScene.prototype.stepGhosts = function (dt) {
   const L = this.ghosts;
@@ -497,6 +556,7 @@ FeedScene.prototype.stepGhosts = function (dt) {
 // ---- the picture -------------------------------------------------------------------
 // Older posts, long since scrolled past: small, dim, and falling at three depths behind the game.
 FeedScene.prototype.makeMinis = function () {
+  if (this.skin === 'log') { this.makeFolds(); return; }
   const wire = this.skin === 'wire', sheet = FEED_ICONS[this.skin].sheet, words = FEED_ICONS[this.skin].words;
   const size = wire ? [[8, 24], [15, 44], [28, 76]] : [[11, 14], [20, 26], [36, 47]], body = wire ? ['#7a3a30', '#96695a', '#8a7262'] : ['#38608d', '#3f5c8a', '#33415f'], ink = wire ? ['#481a18', '#4a2a24', '#30201c'] : ['#28486f', '#20365c', '#131b31'];
   this.minis = size.map((q, d) => [0, 1, 2, 3, 4, 5].map((k) => {
@@ -519,32 +579,52 @@ FeedScene.prototype.makeMinis = function () {
     return c;
   }));
 };
+// The log's: pieces of fan-fold paper. Every page leans the other way, so the light changes at each fold.
+FeedScene.prototype.makeFolds = function () {
+  const size = [[9, 27, 9], [17, 48, 12], [30, 84, 21]], paper = ['#6d8a72', '#8ba58b', '#7f957f'], bar = ['#33604a', '#417a58', '#3a6a4e'], ink = ['#1d3a2e', '#22402f', '#1b3024'];
+  this.minis = size.map((q, d) => [0, 1, 2, 3, 4, 5].map((k) => {
+    const w = q[0], h = q[1] - (k % 3) * q[2] * (d ? 1 : 0) / 1, c = makeCanvas(w, q[1]), g = c.getContext('2d'), lean = Math.max(1, Math.round(w * 0.13)), b = d === 0 ? 2 : (d === 1 ? 3 : 4);
+    for (let y = 0; y < h; y++) {
+      const page = Math.floor(y / q[2]) + k, f = (y % q[2]) / q[2], up = page % 2, x = Math.round((up ? 1 - f : f) * lean), pw = w - lean, dark = up ? 0.42 : 0.04, green = Math.floor(y / b) % 2;
+      R(g, x, y, pw, 1, mixHex(green ? bar[d] : paper[d], ink[d], dark + f * 0.14));
+      if (d && !green && y % b === 1 && hash01(k * 31 + y) > 0.2) R(g, x + 3, y, Math.round((pw - 7) * (0.35 + hash01(k * 9 + y) * 0.6)), 1, mixHex(ink[d], paper[d], 0.2 + dark * 0.3));
+      if (d) { R(g, x, y, 1, 1, mixHex(paper[d], ink[d], dark * 0.6)); if (y % 3 === 1) { R(g, x + 1, y, 1, 1, '#07100c'); R(g, x + pw - 2, y, 1, 1, '#07100c'); } }
+      if (y % q[2] === 0 && y) R(g, x, y, pw, 1, mixHex(paper[d], ink[d], 0.7));
+    }
+    return c;
+  }));
+};
 FeedScene.prototype.drawDeep = function (g) {
-  const wire = this.skin === 'wire', bg = 'feed_' + this.skin, im = Assets.img(bg), t = this.scroll, m = Assets.meta(bg), leds = (m && m.leds) || [];
-  if (!im) { R(g, 0, 0, W, H, wire ? '#1a0a0a' : '#0b1a30'); return; }
+  const wire = this.skin === 'wire', log = this.skin === 'log', bg = 'feed_' + this.skin, im = Assets.img(bg), t = this.scroll, m = Assets.meta(bg), leds = (m && m.leds) || [];
+  if (!im) { R(g, 0, 0, W, H, log ? '#06120e' : (wire ? '#1a0a0a' : '#0b1a30')); return; }
   g.drawImage(im, 0, 0);
-  for (let i = 0; i < leds.length; i++) if (!REDUCED && hash01(i * 7 + Math.floor(G.t * (1.4 + hash01(i) * 3) + i) * 13) > 0.7) R(g, leds[i][0], leds[i][1], leds[i][2], leds[i][3], wire ? '#4a2418' : '#12243d');
+  for (let i = 0; i < leds.length; i++) if (!REDUCED && hash01(i * 7 + Math.floor(G.t * (1.4 + hash01(i) * 3) + i) * 13) > 0.7) R(g, leds[i][0], leds[i][1], leds[i][2], leds[i][3], log ? '#0f3524' : (wire ? '#4a2418' : '#12243d'));
   if (!this.minis) this.makeMinis();
   for (let d = 0; d < 3; d++) {
-    const n = [13, 9, 6][d], v = [9, 19, 38][d], span = H + 90;
-    g.globalAlpha = [0.6, 0.8, 0.94][d];
+    const n = (log ? [8, 6, 5] : [13, 9, 6])[d], v = [9, 19, 38][d], span = H + 90;
+    g.globalAlpha = (log ? [0.45, 0.6, 0.88] : [0.6, 0.8, 0.94])[d];
     for (let i = 0; i < n; i++) {
       const h = hash01(i * 7 + d * 131), h2 = hash01(i * 13 + d * 57 + 3), y = mod(h2 * span + t * v * (0.85 + h * 0.3), span) - 70, turn = Math.floor((h2 * span + t * v * (0.85 + h * 0.3)) / span);
       const r = hash01(i + turn * 17 + d * 5), x = d === 0 ? 172 + r * 128 : (d === 1 ? 118 + r * 236 : (i % 2 ? 6 + r * 74 : 400 + r * 52));
-      g.drawImage(this.minis[d][(i + turn) % 6], Math.round(x + Math.sin(t * 0.8 + i * 2) * (wire ? 7 : 2) * (d + 1) * 0.5), Math.round(y));
+      g.drawImage(this.minis[d][(i + turn) % 6], Math.round(x + Math.sin(t * 0.8 + i * 2) * (wire ? 7 : (log ? 5 : 2)) * (d + 1) * 0.5), Math.round(y));
     }
   }
   g.globalAlpha = 1;
   const y = Math.round(mod(t * 74, H + 240) - 110);                      // the scan light, sliding down the walls in soft steps
   for (let k = 0; k < 9; k++) { const q = y + k * 9, a = Math.sin((k + 0.5) / 9 * Math.PI); if (q > -9 && q < H) maAdd(g, a * a * 0.85, () => g.drawImage(im, 0, Math.max(0, q), W, Math.min(9, H - q), 0, Math.max(0, q), W, Math.min(9, H - q))); }
   const c = wire ? '#ff5a4a' : '#9fd0ff', br = REDUCED ? 0 : Math.sin(G.t * 1.7) * 0.04;
-  maAdd(g, 0.2 + br, () => g.drawImage(maBeam(70, 290, c), 204, 0)); maAdd(g, 0.1 - br, () => g.drawImage(maBeam(230, 250, c), 118, 0));
-  if (this.heat > 0.02) maAdd(g, this.heat * 0.42, () => g.drawImage(maBeam(W + 160, 230, wire ? '#c43a10' : '#ff3a5a', true), -80, H - 230));
+  if (log) {                                                          // the one lamp down here, and it is tired
+    const k = REDUCED || hash01(Math.floor(G.t * 12)) > (mod(G.t, 13) < 0.9 ? 0.5 : 0.015) ? 1 : 0.35;
+    maAdd(g, (0.3 + br) * k, () => g.drawImage(maBeam(150, 210, '#ffb45a'), 165, 78)); glow(g, W / 2, 74, 34, '#ffc27a', 0.5 * k); glow(g, W / 2, 76, 90, '#ff9a3c', 0.2 * k);
+    if (k < 1) { g.globalAlpha = 0.6; R(g, 236, 71, 9, 7, '#6a4a24'); g.globalAlpha = 1; }
+  } else { maAdd(g, 0.2 + br, () => g.drawImage(maBeam(70, 290, c), 204, 0)); maAdd(g, 0.1 - br, () => g.drawImage(maBeam(230, 250, c), 118, 0)); }
+  if (this.heat > 0.02) maAdd(g, this.heat * 0.42, () => g.drawImage(maBeam(W + 160, 230, log ? '#c8641a' : (wire ? '#c43a10' : '#ff3a5a'), true), -80, H - 230));
   if (this.dark > 0.01) dim(g, this.dark, '#03030a');
 };
+function feedLine(skin) { return skin === 'wire' ? '#ff6a55' : (skin === 'log' ? '#6dffa8' : CYAN); }         // the colour of the glass
 FeedScene.prototype.drawFloor = function (g) {
-  const wire = this.skin === 'wire', c = wire ? '#ff6a55' : CYAN, p = this.st.p, x = p.x * S;
-  g.globalAlpha = 0.8; R(g, -12, FEED_FLOOR, W + 24, 34, wire ? '#0d0406' : '#030914'); g.globalAlpha = 1;
+  const c = feedLine(this.skin), p = this.st.p, x = p.x * S;
+  g.globalAlpha = 0.8; R(g, -12, FEED_FLOOR, W + 24, 34, { wire: '#0d0406', log: '#030d09' }[this.skin] || '#030914'); g.globalAlpha = 1;
   g.save(); g.beginPath(); g.rect(-12, FEED_FLOOR + 1, W + 24, 30); g.clip();
   this.hero(g, x, FEED_FLOOR + 2, { sy: -1, a: 0.3 });
   g.restore();
@@ -560,7 +640,7 @@ FeedScene.prototype.hero = function (g, x, y, o) {
   if (!drawSpr(g, 'hero_' + G.hero.id, a, t, x, y, q)) R(g, x - 10, y - 46, 20, 46, '#4a6fb5');
 };
 FeedScene.prototype.drawHim = function (g) {
-  const p = this.st.p, x = Math.round(p.x * S), c = this.skin === 'wire' ? '#ff8a6a' : CYAN, y = FEED_FLOOR, r = FEED_REACH * S;
+  const p = this.st.p, x = Math.round(p.x * S), c = this.skin === 'wire' ? '#ff8a6a' : feedLine(this.skin), y = FEED_FLOOR, r = FEED_REACH * S;
   maAdd(g, 0.26 + (REDUCED ? 0 : 0.05 * Math.sin(G.t * 5)), () => g.drawImage(maBeam(r * 2 + 8, 74, c, true), x - r - 4, y - 74));
   R(g, x - r, y - 1, r * 2, 2, c); R(g, x - r, y - 7, 2, 7, c); R(g, x + r - 2, y - 7, 2, 7, c);            // how far he can reach
   if (p.frenzy > 0) for (let k = 2; k > 0; k--) this.hero(g, x - p.face * k * 9 * (p.moving ? 1 : 0.4), y, { sil: RED, a: 0.3 / k });
@@ -615,7 +695,7 @@ FeedScene.prototype.drawPrize = function (g, it, cx, raw) {
   g.drawImage(c, x, y);
   const sh = mod(it.t * 170, w + 160) - 40;                            // a shine runs over it
   if (sh > 0 && sh < w - 14) { g.globalAlpha = 0.35; R(g, x + sh, y + 2, 9, h - 4, '#ffffff'); R(g, x + sh + 12, y + 2, 3, h - 4, '#ffffff'); g.globalAlpha = 1; }
-  if (maBlink(4)) txt(g, this.cfg.prizeNote || 'DELETING...', x + 109, y + 46, 'ui', this.skin === 'wire' ? '#8a1a26' : '#8a1a6a');
+  if (maBlink(4)) txt(g, this.cfg.prizeNote || 'DELETING...', x + (this.skin === 'log' ? 110 : 109), y + (this.skin === 'log' ? 44 : 46), 'ui', this.skin === 'wire' ? '#8a1a26' : (this.skin === 'log' ? '#7a541a' : '#8a1a6a'));
   R(g, x + 6, y + h + 2, w - 12, 4, '#1a1026'); R(g, x + 6, y + h + 2, Math.round((w - 12) * (1 - k)), 4, k > 0.6 ? RED : GOLD);      // how long it will still be there
   if (maBlink(12)) fx('gold', x + hash01(G.t * 60 | 0) * w, y + h, { n: 1, pow: 0.5 });
 };
@@ -635,11 +715,33 @@ FeedScene.prototype.drawBanner = function (g) {                        // the se
   const b = this.banner, cfg = this.cfg, k = b.t < 0.25 ? ease(b.t / 0.25) : (b.t > 1.75 ? 1 - ease((b.t - 1.75) / 0.25) : 1), y = Math.round(lerp(-70, 112, k)), wire = this.skin === 'wire', w = 316, x = (W - w) / 2;
   const s = (cfg.search || '').slice(0, b.typed), cur = maBlink(5) ? '_' : '', head = (cfg.waveWord || 'SCROLL') + ' ' + (b.n + 1) + ' OF ' + cfg.waves.length;
   g.globalAlpha = 0.5 * k; R(g, 0, y - 14, W, 92, '#03040c'); g.globalAlpha = 1;
-  if (wire) { panel(g, x, y, w, 32, 'paper'); for (let q = x + 8; q < x + w - 6; q += 9) R(g, q, y + 4, 2, 2, '#b3a37c'); R(g, x + 6, y + 9, 3, 17, RED); txt(g, '/// ' + s + cur, x + 18, y + 11, 'mono', '#8a1622', { sp: 1 }); }
+  if (this.skin === 'log') {                                          // the head of a new page
+    if (!this.headC) { this.headC = makeCanvas(w, 34); feedFold(this.headC.getContext('2d'), w, 34, FEED_INKS.log.junk.map((q, i) => (i < 2 ? mixHex(q, '#ffffff', 0.35) : q))); }
+    g.globalAlpha = 0.45; R(g, x + 4, y + 5, w - 2, 32, '#000000'); g.globalAlpha = 1; g.drawImage(this.headC, x, y);
+    for (let q = 0; q < 2; q++) txt(g, '> ' + s + cur, x + 18 + q, y + 12, 'mono', '#17402c', { sp: 1 });
+  } else if (wire) { panel(g, x, y, w, 32, 'paper'); for (let q = x + 8; q < x + w - 6; q += 9) R(g, q, y + 4, 2, 2, '#b3a37c'); R(g, x + 6, y + 9, 3, 17, RED); txt(g, '/// ' + s + cur, x + 18, y + 11, 'mono', '#8a1622', { sp: 1 }); }
   else { panel(g, x, y, w, 32, 'paper'); R(g, x + 2, y + 2, w - 4, 28, '#f2f6ff'); g.strokeStyle = '#46639f'; g.lineWidth = 2; g.beginPath(); g.arc(x + 17, y + 14, 6, 0, 6.3); g.stroke(); line(g, x + 21, y + 19, x + 25, y + 23, '#46639f'); line(g, x + 22, y + 19, x + 26, y + 23, '#46639f'); txt(g, s + cur, x + 36, y + 9, 'body', '#14122b'); }
-  txt(g, head, W / 2, y + 44, 'head', wire ? '#ffd9b8' : '#ffffff', { align: 'c', shadow: '#000000' });
+  txt(g, head, W / 2, y + 44, 'head', wire ? '#ffd9b8' : (this.skin === 'log' ? '#c9ffdc' : '#ffffff'), { align: 'c', shadow: '#000000' });
+};
+FeedScene.prototype.drawZero = function (g) {                          // the same moment in the log, where there is nothing to cheer about
+  const t = this.reveal, l = this.cfg.prize, k = clamp(t / 0.28, 0, 1), s = k < 1 ? 0.25 + k * 0.9 : 1 + 0.12 * Math.max(0, 1 - (t - 0.28) * 6), hope = 1 - clamp((t - 0.7) / 0.35, 0, 1), cy = 116;
+  dim(g, Math.min(0.72 + (1 - hope) * 0.14, t * 3), '#030a08');
+  if (hope > 0) {
+    g.save(); g.translate(W / 2, cy); g.fillStyle = GOLD; g.globalCompositeOperation = 'lighter';
+    for (let a = 0; a < 12; a++) { const r = a * 0.5236 + (REDUCED ? 0 : t * 0.35); g.globalAlpha = (a % 2 ? 0.1 : 0.17) * hope; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(r) * 340, Math.sin(r) * 340); g.lineTo(Math.cos(r + 0.2) * 340, Math.sin(r + 0.2) * 340); g.fill(); }
+    g.restore();
+    glow(g, W / 2, cy, 170, '#ffe0a0', 0.5 * hope);
+  }
+  if (hope < 1) glow(g, W / 2, cy, 150, '#5fae8c', 0.22 * (1 - hope));
+  drawPart(g, 'thumbs_ep10', 'plate_big', W / 2, cy + Math.round(Math.sin(G.t * 2) * 3 * hope), s === 1 ? null : { sx: s, sy: s });
+  if (hope < 1) { g.globalAlpha = 0.3 * (1 - hope); R(g, 0, 40, W, 158, '#04100c'); g.globalAlpha = 1; }
+  if (t > 0.3) txt(g, l[0], W / 2, 206, 'big', hope > 0.5 ? '#ffffff' : '#dfeadf', { align: 'c', outline: '#04100c' });
+  const n = Math.floor((t - FEED_ZERO) / 0.055) + 1, w = txtW(l[1] || '', 'big'), x = Math.round((W - w) / 2);
+  if (t > 0.95 && t < FEED_ZERO + 1.2 && n <= (l[1] || '').length && maBlink(5)) R(g, x + (n > 0 ? txtW((l[1] || '').slice(0, n), 'big') + 2 : 0), 242, 14, 20, '#6dffa8');          // the cursor waits
+  if (n > 0) txt(g, l[1] || '', x, 240, 'big', '#6dffa8', { outline: '#04100c', n: n });
 };
 FeedScene.prototype.drawReveal = function (g) {                        // caught: it fills the screen
+  if (this.skin === 'log') { this.drawZero(g); return; }
   const t = this.reveal, wire = this.skin === 'wire', k = clamp(t / 0.28, 0, 1), s = k < 1 ? 0.25 + k * 0.9 : 1 + 0.12 * Math.max(0, 1 - (t - 0.28) * 6), l = this.cfg.prize, cy = 128;
   dim(g, Math.min(0.72, t * 3), '#05040c');
   g.save(); g.translate(W / 2, cy); g.fillStyle = GOLD; g.globalCompositeOperation = 'lighter';
@@ -656,8 +758,9 @@ FeedScene.prototype.draw = function (ctx) {
   this.drawDeep(ctx);
   ctx.save(); ctx.translate(shakeX(), shakeY());
   this.drawFloor(ctx); this.drawHim(ctx);
-  Light.begin(wire ? '#c9a79c' : '#a9b9e6');
-  Light.point(W / 2, 0, 260, wire ? '#ff8a6a' : '#cfe6ff', 0.6); Light.point(x, FEED_FLOOR - 26, 110, '#ffffff', 0.85);
+  const log = this.skin === 'log';
+  Light.begin(log ? '#a5bdac' : (wire ? '#c9a79c' : '#a9b9e6'));
+  if (log) Light.point(W / 2, 74, 250, '#ffd9a0', 0.6); else Light.point(W / 2, 0, 260, wire ? '#ff8a6a' : '#cfe6ff', 0.6); Light.point(x, FEED_FLOOR - 26, 110, '#ffffff', 0.85);
   st.items.forEach((it) => { if (it.kind === 'fact' || it.kind === 'prize') Light.point(it.x * S + it.w, feedPx(it.y) + 24, 150, '#ffd98a', 0.8); else if (it.kind === 'scam' && it.y > 80) Light.point(it.x * S + it.w, feedPx(it.y) + 24, 90, '#ff5aa0', 0.5); });
   maLightEnd(ctx);
   if (!st.done) { ctx.globalAlpha = this.hintT > 0 ? 1 : 0.5; prompts(ctx, [['<>', 'CATCH FACTS'], ['B', 'FLAG FAKES']], W / 2, FEED_FLOOR + 3, 'c'); ctx.globalAlpha = 1; }      // the controls live in the glass, where no card ever covers them
@@ -689,12 +792,17 @@ FeedScene.prototype.draw = function (ctx) {
 // The bar along the top: glass for the market, the toothed tear bar of a telex for the wire. Cards slide out from under it,
 // so the counters never lie on one. Once the prize is caught it draws back.
 FeedScene.prototype.drawBar = function (g) {
-  const wire = this.skin === 'wire', h = FEED_TOP, up = this.st.done ? Math.round(ease(this.reveal * 2.4) * (h + 14)) : 0, c = wire ? '#ff6a55' : CYAN;
+  const wire = this.skin === 'wire', log = this.skin === 'log', h = FEED_TOP, up = this.st.done ? Math.round(ease(this.reveal * 2.4) * (h + 14)) : 0, c = feedLine(this.skin);
   if (up > h + 12) return;
   g.save(); g.translate(0, -up);
-  for (let k = 0; k < 9; k++) { g.globalAlpha = 0.55 * (1 - k / 9); R(g, 0, h + (wire ? 3 : 0) + k, W, 1, '#020206'); }
-  g.globalAlpha = 1; R(g, 0, 0, W, h, wire ? '#170b0b' : '#060b17'); R(g, 0, h - 9, W, 9, wire ? '#21100f' : '#0a1428');
-  if (wire) {
+  for (let k = 0; k < 9; k++) { g.globalAlpha = 0.55 * (1 - k / 9); R(g, 0, h + (wire || log ? 3 : 0) + k, W, 1, '#020206'); }
+  g.globalAlpha = 1; R(g, 0, 0, W, h, log ? '#08120f' : (wire ? '#170b0b' : '#060b17')); R(g, 0, h - 9, W, 9, log ? '#12201b' : (wire ? '#21100f' : '#0a1428'));
+  if (log) {                                                          // the mouth of a printer: a steel bar with teeth, and the pins that pull the paper
+    R(g, 0, h - 9, W, 1, '#2f4a40'); R(g, 0, h - 3, W, 3, '#5f7d70'); R(g, 0, h - 3, W, 1, '#b5d4c4');
+    for (let x = 0; x < W; x += 4) { R(g, x, h, 3, 1, '#5f7d70'); R(g, x + 1, h + 1, 1, 1, '#3d564b'); }
+    const go = Math.floor(this.scroll * 9) % 8;
+    for (let x = go - 8; x < W; x += 8) { R(g, x, h - 7, 3, 3, '#4f6a5e'); R(g, x, h - 7, 2, 1, '#a9c9b8'); R(g, x + 1, h - 4, 3, 1, '#07100c'); }
+  } else if (wire) {
     R(g, 0, h - 9, W, 1, '#3d211d'); R(g, 0, h - 2, W, 2, '#7a5a4e'); R(g, 0, h - 2, W, 1, '#c9a48e');
     for (let x = 0; x < W; x += 6) { R(g, x, h, 5, 1, '#7a5a4e'); R(g, x + 1, h + 1, 3, 1, '#5a3f38'); R(g, x + 2, h + 2, 1, 1, '#3d2925'); }
     for (let x = 12; x < W; x += 57) { R(g, x, h - 7, 3, 3, '#5a3a34'); R(g, x, h - 7, 2, 1, '#96695a'); }
@@ -702,7 +810,7 @@ FeedScene.prototype.drawBar = function (g) {
     g.globalAlpha = 0.14; for (let k = -9; k <= 9; k++) line(g, W / 2 + k * 40, h - 1, W / 2 + k * 27, h - 9, c);
     g.globalAlpha = 0.2; R(g, 0, h - 4, W, 2, c); g.globalAlpha = 0.95; R(g, 0, h - 2, W, 2, c); g.globalAlpha = 0.7; R(g, 0, h - 2, W, 1, '#ffffff');
   }
-  g.globalAlpha = 1; glow(g, W / 2, h + 1 - up, 84, wire ? '#ff5a4a' : '#9fd0ff', 0.34);
+  g.globalAlpha = 1; glow(g, W / 2, h + 1 - up, 84, log ? '#7dffb0' : (wire ? '#ff5a4a' : '#9fd0ff'), log ? 0.16 : 0.34);
   g.restore();
 };
 FeedScene.prototype.drawOpen = function (g) {                          // a caught fact: up, twice the size, and open in gold

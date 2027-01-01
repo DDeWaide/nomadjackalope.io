@@ -5,10 +5,16 @@ import numpy as np
 from numba import njit, prange
 from skimage.measure import marching_cubes
 import pyfqmr
-# one shape: type (0 cone, 1 egg, 2 egg cut away, 3 cone cut away), a or middle, b or half widths, r0 r1 (or three turns), melt, bone, colour, hair, gloss, flow
+# one shape: type (0 cone, 1 egg, 2 egg cut away, 3 cone cut away, 4 a bank of earth), a or middle, b or half widths, r0 r1 (or three turns), melt, bone, colour, hair, gloss, flow
 NF = 24
 @njit(fastmath=True, inline='always')
+def hill(s, x, z):
+    """how high a bank of earth is there: b = how far it reaches to -x, to +x and along z, r0 = how high; its foot is hollow, its back round, and it wanders a little. 46_finds.js has the same line for the feet of the player"""
+    dz = z - s[3]; dx = x - s[1] - .25 * np.sin(dz * .8 + 1.); u = min(1., abs(dx) / (s[4] if dx < 0 else s[5])); e = min(1., max(0., abs(dz) / (s[6] * .5) - 1.)); return s[2] + s[7] * (1. + .12 * np.sin(dz * 1.3 + .5) + .06 * np.sin(dz * 2.9)) * (.5 + .5 * np.cos(3.14159265 * u)) * (.5 + .5 * np.cos(3.14159265 * e))
+@njit(fastmath=True, inline='always')
 def one(s, x, y, z):
+    if s[0] == 4:
+        f = hill(s, x, z); gx = (hill(s, x + .02, z) - hill(s, x - .02, z)) * 25.; gz = (hill(s, x, z + .02) - hill(s, x, z - .02)) * 25.; d = (y - f) / np.sqrt(1. + gx * gx + gz * gz); return max(d, s[2] - .12 - y, s[1] - s[4] - .25 - x, x - s[1] - s[5] - .25, abs(z - s[3]) - s[6])
     if s[0] == 0 or s[0] == 3:
         bx = s[4] - s[1]; by = s[5] - s[2]; bz = s[6] - s[3]; px = x - s[1]; py = y - s[2]; pz = z - s[3]; l2 = bx * bx + by * by + bz * bz + 1e-12; rr = s[7] - s[8]; a2 = l2 - rr * rr; il2 = 1. / l2; yy = px * bx + py * by + pz * bz; zz = yy - l2
         qx = px * l2 - bx * yy; qy = py * l2 - by * yy; qz = pz * l2 - bz * yy; x2 = qx * qx + qy * qy + qz * qz; y2 = yy * yy * l2; z2 = zz * zz * l2; k = np.sign(rr) * rr * rr * x2
@@ -24,7 +30,7 @@ def dist(S, x, y, z, floor):
     d = 1e9
     for i in range(S.shape[0]):
         s = S[i]; e = one(s, x, y, z); k = s[10]
-        if s[0] < 2:
+        if s[0] < 2 or s[0] == 4:
             h = min(1., max(0., .5 + .5 * (d - e) / k)); d = d * (1 - h) + e * h - k * h * (1 - h)
         else:
             h = min(1., max(0., .5 - .5 * (d + e) / k)); d = d * (1 - h) - e * h + k * h * (1 - h)
@@ -37,6 +43,24 @@ def grid(S, o, st, nx, ny, nz, floor):
             for k in range(nz): D[i, j, k] = dist(S, o[0] + i * st, o[1] + j * st, o[2] + k * st, floor)
     return D
 @njit(parallel=True, fastmath=True)
+def grid_near(S, lo, hi, o, st, nx, ny, nz, floor):
+    """the same for something made of many hundred shapes: block by block, each with only the shapes that reach into it"""
+    D = np.full((nx, ny, nz), 1e3, np.float32); m = 12
+    for bi in prange((nx + m - 1) // m):
+        near = np.empty(S.shape[0], np.int64)
+        for bj in range((ny + m - 1) // m):
+            for bk in range((nz + m - 1) // m):
+                i0 = bi * m; j0 = bj * m; k0 = bk * m; n = 0
+                for q in range(S.shape[0]):
+                    if hi[q, 0] < o[0] + i0 * st or lo[q, 0] > o[0] + (i0 + m) * st or hi[q, 1] < o[1] + j0 * st or lo[q, 1] > o[1] + (j0 + m) * st or hi[q, 2] < o[2] + k0 * st or lo[q, 2] > o[2] + (k0 + m) * st: continue
+                    near[n] = q; n += 1
+                if n == 0: continue
+                T = S[near[:n]]
+                for i in range(i0, min(nx, i0 + m)):
+                    for j in range(j0, min(ny, j0 + m)):
+                        for k in range(k0, min(nz, k0 + m)): D[i, j, k] = min(1e3, dist(T, o[0] + i * st, o[1] + j * st, o[2] + k * st, floor))
+    return D
+@njit(parallel=True, fastmath=True)
 def skin(S, P, nb, floor, reach):
     n = P.shape[0]; N = np.empty((n, 3)); Wt = np.zeros((n, nb)); C = np.zeros((n, 3)); H = np.zeros(n); G = np.zeros(n); F = np.zeros((n, 3)); A = np.empty(n); e = reach * .004
     for v in prange(n):
@@ -46,7 +70,7 @@ def skin(S, P, nb, floor, reach):
         P[v, 0] = x; P[v, 1] = y; P[v, 2] = z; N[v, 0] = gx; N[v, 1] = gy; N[v, 2] = gz; sw = 0.; sc = 0.
         for i in range(S.shape[0]):
             s = S[i]
-            if s[0] >= 2: continue
+            if s[0] == 2 or s[0] == 3: continue
             d = max(0., one(s, x, y, z)); w = np.exp(-d / (.32 * s[10] + .012 * reach)); c = np.exp(-d / (.16 * s[10] + .0022 * reach)); Wt[v, int(s[11])] += w; sw += w; sc += c
             for k in range(3): C[v, k] += c * s[12 + k]; F[v, k] += c * s[17 + k]
             H[v] += c * s[15]; G[v] += c * s[16]
@@ -66,6 +90,8 @@ class Clay:
         f = np.array(flow, float); f /= np.linalg.norm(f) + 1e-9; s.S.append([t, *a, *b, *(list(r) + [0, 0, 0])[:3], melt, bone, *[(c / 255) ** 2.2 for c in col], hair, gloss, *f, 0, 0, 0, 0])
     def cone(s, a, b, r0, r1, melt, bone, col, **k): s.add(0, a, b, (r0, r1), melt, bone, col, **k)
     def egg(s, c, r, melt, bone, col, turn=(0, 0, 0), **k): s.add(1, c, r, turn, melt, bone, col, **k)
+    def bank(s, c, reach, high, melt, col, **k): s.add(4, c, reach, (high,), melt, 0, col, **k)
+    def groove(s, a, b, r0, r1, melt): s.add(3, a, b, (r0, r1), melt, 0, (0, 0, 0))
     def cut(s, c, r, melt, turn=(0, 0, 0)): s.add(2, c, r, turn, melt, 0, (0, 0, 0))
     def both(s, f):
         n = len(s.S); f(); new = [list(q) for q in s.S[n:]]
@@ -74,11 +100,22 @@ class Clay:
             if q[0] in (0, 3): q[4] = -q[4]
             else: q[8] = -q[8]; q[9] = -q[9]
             s.S.append(q)
-    def mesh(s, step, counts, nb=1, floor=False, pad=.06):
+    def mesh(s, step, counts, nb=1, floor=False, pad=.06, dense=(), many=False):
+        """dense: (middle, radius, how much) of places that get more of the points than their size would give them, a face for one. They are blown up while the points are thinned out, and let down again.
+        many: it consists of so many shapes, or is so flat, that only what is near is looked at"""
         S = np.array(s.S, np.float64); add = S[S[:, 0] < 2]; ext = np.where((add[:, 0] == 0)[:, None], np.maximum(add[:, 7], add[:, 8])[:, None], add[:, 4:7].max(1)[:, None]); lo = np.minimum(add[:, 1:4] - ext, np.where((add[:, 0] == 0)[:, None], add[:, 4:7] - ext, add[:, 1:4] - ext)).min(0) - pad; hi = np.maximum(add[:, 1:4] + ext, np.where((add[:, 0] == 0)[:, None], add[:, 4:7] + ext, add[:, 1:4] + ext)).max(0) + pad
-        reach = float((hi - lo).max()); n = np.ceil((hi - lo) / step).astype(int) + 1; D = grid(S, lo, step, *n, floor); v, f, _, _ = marching_cubes(D, 0., spacing=(step,) * 3); v = v + lo; out = []
+        if many:
+            a = S[:, 1:4]; b = np.where(np.isin(S[:, 0], (0, 3))[:, None], S[:, 4:7], S[:, 1:4]); still = (np.abs(S[:, 7:10]).sum(1) == 0) & np.isin(S[:, 0], (1, 2)); e = np.where(np.isin(S[:, 0], (0, 3))[:, None], np.maximum(S[:, 7], S[:, 8])[:, None], np.where(still[:, None], S[:, 4:7], S[:, 4:7].max(1)[:, None])); L0, H0 = np.minimum(a, b) - e, np.maximum(a, b) + e; w = S[:, 0] == 4; L0[w] = S[w, 1:4] - np.stack([S[w, 4] + .25, np.full(w.sum(), .12), S[w, 6]], 1); H0[w] = S[w, 1:4] + np.stack([S[w, 5] + .25, S[w, 7] * 1.18, S[w, 6]], 1); u = (S[:, 0] < 2) | w; lo = L0[u].min(0) - pad; hi = H0[u].max(0) + pad; g = S[:, 10:11] + 3 * step
+        reach = float((hi - lo).max()); n = np.ceil((hi - lo) / step).astype(int) + 1; D = grid_near(S, L0 - g, H0 + g, lo, step, *n, floor) if many else grid(S, lo, step, *n, floor); v, f, _, _ = marching_cubes(D, 0., spacing=(step,) * 3); v = v + lo; out = []
+        bank = S[:, 0] == 4
+        if bank.any():                          # nobody sees a bank from below, and its flat underside and rim are what the thinning out gets stuck in
+            f = f[(v[f][:, :, 1] > S[bank, 2].min() + .02).all(1)]; u = np.unique(f); m = np.full(len(v), -1); m[u] = np.arange(len(u)); v = v[u]; f = m[f]
         for c in counts:
-            q = pyfqmr.Simplify(); q.setMesh(v, f); q.simplify_mesh(target_count=c, aggressiveness=4, preserve_border=False, verbose=False); a, b, _ = q.getMesh(); a = np.ascontiguousarray(a, np.float64); b = np.asarray(b); N, W, C, H, G, F, A = skin(S, a, nb, floor, reach); g = np.cross(a[b[:, 1]] - a[b[:, 0]], a[b[:, 2]] - a[b[:, 0]]); keep = np.linalg.norm(g, axis=1) > 1e-12; b = b[keep]; g = g[keep]
+            big = v
+            for m, r, k in dense: d = big - m; l = np.linalg.norm(d, axis=1, keepdims=True) + 1e-12; big = m + d / l * np.where(l < r, l * k, l + r * (k - 1))
+            q = pyfqmr.Simplify(); q.setMesh(big, f); q.simplify_mesh(target_count=c, aggressiveness=7 if bank.any() else 4, preserve_border=False, verbose=False); a, b, _ = q.getMesh(); a = np.array(a, np.float64)
+            for m, r, k in reversed(dense): d = a - m; l = np.linalg.norm(d, axis=1, keepdims=True) + 1e-12; a = m + d / l * np.where(l < r * k, l / k, l - r * (k - 1))
+            a = np.ascontiguousarray(a, np.float64); b = np.asarray(b); N, W, C, H, G, F, A = skin(S, a, nb, floor, min(reach, 1.3) if many else reach); g = np.cross(a[b[:, 1]] - a[b[:, 0]], a[b[:, 2]] - a[b[:, 0]]); keep = np.linalg.norm(g, axis=1) > 1e-12; b = b[keep]; g = g[keep]
             if (g * N[b].mean(1)).sum() < 0: b = b[:, ::-1]
             out.append(dict(v=a, f=b, n=N, w=W, c=C, h=H, g=G, flow=F, ao=A))
         return out

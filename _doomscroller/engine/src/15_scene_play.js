@@ -497,7 +497,7 @@ PlayScene.prototype.lampGlow = function (g, cam, t) {
 PlayScene.prototype.floorDanger = function () {
   const low = this.V && this.V.low, lv = this.lv;
   if (!low || this.isBoss) return false;
-  const a = Math.max(0, Math.floor(this.st.p.x / TILE) - 2), b = Math.min(lv.w - 3, a + 15);
+  const a = Math.max(0, Math.floor(this.st.p.x / TILE) - 2), b = Math.min(lv.w - 3, a + (this.def.look || 15));          // look: how many columns ahead a caption must keep clear
   let pit = false;
   for (let x = a; x <= b; x++) { if (low[x] === 2) return true; if (low[x]) pit = true; }
   return pit && !lv.pickups.some((k, i) => !this.st.taken[i] && k.x > a * TILE && k.x < b * TILE && k.y < 3 * TILE);          // unless something worth seeing hangs up there

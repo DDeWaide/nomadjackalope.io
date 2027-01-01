@@ -15,7 +15,8 @@ const CAM_TIP = 14.5, CAM_FOC = CAM_TIP - 2 / CAM_TAN, CAM_END = CAM_TIP + CAM.l
 const CAM_BODY = [4, 10, 16];                              // three points of him, units above the floor: two in the light count as seen
 const CAM_LEDGE = 5;                                       // how thick a ledge is, for the light
 // Per chunk, from left to right: where in its turn each camera begins (0 = staring left, 0.5 = staring right), 'x' = taped shut long ago.
-const CAM_CAST = { cam_hall: ['x', 0], cam_gap: [0], cam_pair: [0, 0.5], cam_stairs: [0.25], cam_cage: [0.5], cam_run: [0, 0.6, 0.2, 0.8] };
+const CAM_CAST = { cam_hall: ['x', 0], cam_gap: [0], cam_pair: [0, 0.5], cam_stairs: [0.25], cam_cage: [0.5], cam_run: [0, 0.6, 0.2, 0.8],
+  road_first: [0.25], road_truck: [0, 0.5], road_stop: [0.25], road_twins: [0.5, 0], road_bridge: [0, 0.35], road_rush: [0, 0.6, 0.2, 0.8] };
 
 CHUNK_MARKS.K = (lv, px, py) => { (lv.cams = lv.cams || []).push({ x: px + 8, y: py + 5, ph: 0, old: false }); };
 
@@ -417,7 +418,7 @@ RULES.cams.view = {
       const c = lv.cams[i], x = Math.round(c.x * S - cam), y = c.y * S, b = q.bl[i];
       if (!onScreen(x, 60)) continue;
       const a = camShown(V, i, c, st, t), sx = Math.sin(a), sy = Math.cos(a), peel = b > 0 && b <= CAM.peel ? 1 - b / CAM.peel : 0;
-      camMount(g, lv, c, x, y);
+      if (scene.V.T.camPost) scene.V.T.camPost(g, lv, c, x, y, t); else camMount(g, lv, c, x, y);          // under the open sky a place brings its own poles
       drawCam(g, x, y, a, c.old || b > CAM.peel);
       if (hasSheet(CAM_ART)) drawPart(g, CAM_ART, 'mount', x, y);
       const ex = x + sx * 30, ey = y + sy * 30;

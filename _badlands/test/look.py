@@ -6,10 +6,10 @@ import base64, functools, http.server, pathlib, sys, threading, time
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
-def serve():
+def serve(root=ROOT):
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
-    h = functools.partial(Quiet, directory=str(ROOT))
+    h = functools.partial(Quiet, directory=str(root))
     s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), h); threading.Thread(target=s.serve_forever, daemon=True).start(); return s
 
 def main():

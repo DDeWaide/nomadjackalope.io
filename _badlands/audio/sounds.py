@@ -1,7 +1,7 @@
 """Every sound but the music: the place itself, and the visitors.   python3 _badlands/audio/sounds.py VSCO_DIR ESC_DIR
 Nothing is synthesized. The place is made of field recordings, each given to the public domain (CC0) by the person who made it; the visitors sing with the same
 recorded harp, strings and flute as the music (see music.py for VSCO_DIR). ESC_DIR is a clone of github.com/karolpiczak/ESC-50: of its clips only those are used
-that its LICENSE file marks CC0. Writes badlands/audio/*.mp3 and sounds.json, which also says who recorded what."""
+that its LICENSE file marks CC0.   python3 _badlands/audio/sounds.py --water ESC_DIR   makes only the feet in the creek and leaves all others as they are. Writes badlands/audio/*.mp3 and sounds.json, which also says who recorded what."""
 import json, os, pathlib, subprocess, sys
 import numpy as np
 from scipy.io import wavfile
@@ -69,7 +69,7 @@ def visitors(V):
     T.put(deep(harp, 'E1', 9, fade_out=3), 9.3, 3, 0, .6); T.put(deep(cello, 'D2', 9, start=.0, fade_in=.02, fade_out=3), 9.3, 0, 0, .7); T.put(harp.play('D2'), 9.3, 0, 0, .7); out('go', T.mix(7, 4000), -19, kbps=112)
     T = Tape(4); T.put(flute.play('A5', start=.4, secs=2.2, fade_in=.7, fade_out=1.2), .1, -6, 0, .7); x, b = swell(harp, 'A5', 2.4, back=.8); T.put(x, .1, 0, 0, .8); out('orb', T.mix(3.5, 6000), -23, kbps=64, mono=True)
 
-def place(E):
+def tools(E):
     lic = (pathlib.Path(E) / 'LICENSE').read_text(); import re
     def clip(n):
         m = re.search(r'\[' + n + r'\.ogg\]:\s+clip derived from (.*?) \((http\S+?)\) by (.*?) \[CC0\]', lic); assert m, n + ' is not marked CC0'; f = next((pathlib.Path(E) / 'audio').glob(n + '-*.wav')); sr, x = wavfile.read(f); assert sr == SR; return x.astype(np.float64) / 32768, f'{m.group(1)} by {m.group(3)} (freesound.org, CC0)'
@@ -80,6 +80,9 @@ def place(E):
     def wide(y, d=.013): k = int(d * SR); a = np.roll(y, k) * .5 + y * .7; b = np.roll(y, -int(k * 1.7)) * .5 + y * .7; return np.stack([a, b], 1)          # one microphone made two, a little apart
     def fade(y, a=.01, b=.2): n, m = int(a * SR), int(b * SR); k = np.ones(len(y)); k[:n] = np.linspace(0, 1, n); k[-m:] *= np.linspace(1, 0, m); return y * (k if y.ndim == 1 else k[:, None])
     cut = lambda y, a, b: y[int(a * SR):int(b * SR)]; slow = lambda y, r: np.interp(np.arange(int(len(y) / r)) * r, np.arange(len(y)), y)
+    return clip, join, wide, fade, cut, slow
+def place(E):
+    clip, join, wide, fade, cut, slow = tools(E)
     y, w = join(['3-117504-A', '3-117504-B']); out('wind', wide(band(y, 60)), -22, loop=1.6, who=w); y, w = join(['5-179496-A', '5-179496-B']); out('gust', wide(band(y, 90)), -22, loop=1.6, who=w)
     y, w = clip('3-129678-A'); out('crickets', wide(band(y, 1800)), -26, loop=1.2, who=w); y, w = clip('5-198278-A'); out('flies', band(y, 120), -26, loop=1., who=w, mono=True, kbps=56)
     y, w = join(['4-187769-A', '4-187769-B']); out('birds', wide(band(y, 700)), -27, loop=1.2, who=w); y, w = clip('2-122616-A'); out('thrush', fade(band(y, 1100)), -24, who=w, mono=True, kbps=64)
@@ -108,5 +111,13 @@ def place(E):
     y, w = clip('4-218304-A'); e = np.convolve(np.abs(y), np.ones(900) / 900, 'same'); p, _ = signal.find_peaks(e, distance=int(.22 * SR), height=np.percentile(e, 70)); p = [q for q in p if .12 * SR < q < len(y) - .2 * SR][:4]
     for i, q in enumerate(p): out(f'step{i + 1}', fade(band(y[q - int(.06 * SR):q + int(.14 * SR)], 180), .01, .08), -27, who=w, mono=True, kbps=56)
 
+def water(E):
+    """a foot set down in the creek: four single splashes of a hand in water, each from its first drop until it is still"""
+    clip, _, _, fade, _, _ = tools(E)
+    for i, n in enumerate(('3-164592-A', '3-164593-A', '3-164594-A', '3-164595-A')):
+        y, w = clip(n); y = band(y, 110); e = np.sqrt(np.convolve(y ** 2, np.ones(441) / 441, 'same')); m = int(e[:int(1.5 * SR)].argmax()); a = m - int(np.argmax(e[m::-1] < .06 * e[m])); a = max(0, a - int(.004 * SR)); b = a + int(np.flatnonzero(e[a:a + int(.8 * SR)] > .012 * e[m])[-1])
+        out(f'wade{i + 1}', fade(y[a:b], .004, .12), -23, who=w, mono=True, kbps=64); print(f'wade{i + 1}: {(m - a) / SR * 1000:.0f} ms to its loudest, {(b - a) / SR:.2f} s, {w}')
+
 if __name__ == '__main__':
-    OUT.mkdir(exist_ok=True); visitors(sys.argv[1]); place(sys.argv[2]); (OUT / 'sounds.json').write_text(json.dumps(LIST, indent=0)); print(len(LIST), 'sounds,', sum(f.stat().st_size for f in OUT.glob('*.mp3')) // 1024, 'KB with the music')
+    if sys.argv[1] == '--water': LIST.update(json.loads((OUT / 'sounds.json').read_text())); water(sys.argv[2]); (OUT / 'sounds.json').write_text(json.dumps(LIST, indent=0)); sys.exit()
+    OUT.mkdir(exist_ok=True); visitors(sys.argv[1]); place(sys.argv[2]); water(sys.argv[2]); (OUT / 'sounds.json').write_text(json.dumps(LIST, indent=0)); print(len(LIST), 'sounds,', sum(f.stat().st_size for f in OUT.glob('*.mp3')) // 1024, 'KB with the music')

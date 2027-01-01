@@ -1,11 +1,11 @@
-"""Wears the measured ground down on a 2 m grid.   python3 _badlands/bake/05_erode.py [PREVIEW.jpg]
-The elevation data knows the land every 10 m, so its walls are smooth. Here water runs over it: it cuts gullies where it gathers, the slopes
-beside them fall back to knife ridges, and hard beds stand out as ledges. What the data knows (the land over some 25 m) is put back after every
-round, so the hills stay where they are. Writes into badlands/data:
-  fine.webp    what the weather changed, on a 2 m grid: grey = 128 + 14 * sign * sqrt(metres)
-  fine4.webp   the same on a 4 m grid, for a headset's own chip
+"""The land as the page gets it, on a 2 m grid.   python3 _badlands/bake/05_erode.py [n=ROUNDS] [PREVIEW.jpg]
+Since December 27, 2026 the land comes from a laser scan and has its true flutes and gullies. All that is done to it here is a little weather (n rounds): water runs over it and sharpens the
+cuts, the slopes beside them fall back to knife ridges, and hard beds stand out as ledges. The land over some 6 m is put back after every round, so every ridge stays where it is in truth.
+Writes land.npy (metres, 2 m grid: the land as the page has it) into _badlands/data, and into badlands/data:
+  fine-0 to fine-7.webp   what the weather changed, on a 2 m grid: grey = 128 + 14 * sign * sqrt(metres). In eight strips, from north to south: a headset unpacks them one by one
+  fine4.webp   the same on a 4 m grid, for a telephone
   beds.png     the beds of rock from bottom to top, one pixel to a quarter metre: colour in the first row, hardness in the second
-  open.webp    on a 4 m grid, how much of the sky a spot can see; flow.webp how much water runs through it"""
+  open.webp    on a 4 m grid, how much of the sky a spot can see"""
 import ctypes, json, pathlib, subprocess, sys, tempfile, time
 import numpy as np, cv2
 from PIL import Image
@@ -49,36 +49,33 @@ while i < BEDN:
 hard = np.convolve(hard, [.25, .5, .25], 'same'); fine = rng.normal(0, 1, BEDN); col *= (1 + .035 * fine)[:, None]; col = cv2.GaussianBlur(col.astype(np.float32), (1, 0), .55) if False else np.stack([np.convolve(col[:, k], [.2, .6, .2], 'same') for k in range(3)], 1); col[0] = col[1]; col[-1] = col[-2]
 Image.fromarray(np.stack([np.clip(col, 0, 255), np.repeat(np.clip(hard * 255, 0, 255)[:, None], 3, 1)]).astype(np.uint8)).save(OUT / 'beds.png')
 
-# ---- where the weather may work: on slopes, not on sod, not on the marked trail, not where the map ends
-dem = up(h8); X = ((np.arange(nx) + .5) * C - nx * C / 2).astype(np.float32); Z = ((np.arange(nz) + .5) * C - nz * C / 2).astype(np.float32); XX, ZZ = np.meshgrid(X, Z)
+# ---- where the weather may work: on slopes, not on sod, not on a trail, not where the map ends
+base8 = up(h8); dem = (np.load(DATA / 'relief.npy') - BASE).astype(np.float32); veg = np.load(DATA / 'water.npz')['veg'].astype(np.float32) / 255; X = ((np.arange(nx) + .5) * C - nx * C / 2).astype(np.float32); Z = ((np.arange(nz) + .5) * C - nz * C / 2).astype(np.float32); XX, ZZ = np.meshgrid(X, Z)
 big = lambda a, s=0: cv2.resize(a.astype(np.float32), (nx, nz), interpolation=cv2.INTER_LINEAR)
-gy, gx = np.gradient(cv2.GaussianBlur(dem, (0, 0), 2.5), C); sl = np.hypot(gx, gy).astype(np.float32); sod = smooth(big(mp['grass']), .40, .56)
-r = smooth(sl, .14, .42) * (1 - sod) * (1 - .8 * smooth(big(mp['wash']), .25, .6)) * smooth(big(np.minimum(mp['d_trail'], 200)), 5, 22)
-r *= smooth(np.minimum(nx * C / 2 - np.abs(XX), nz * C / 2 - np.abs(ZZ)), 40, 260); r = cv2.GaussianBlur(r, (0, 0), 1.2); r[r < .02] = 0; r = r.astype(np.float32)
+gy, gx = np.gradient(cv2.GaussianBlur(dem, (0, 0), 1.6), C); sl = np.hypot(gx, gy).astype(np.float32)
+r = smooth(sl, .16, .46) * (1 - smooth(cv2.GaussianBlur(veg, (0, 0), 1.), .35, .6)) * (1 - .8 * smooth(big(mp['wash']), .25, .6)) * smooth(big(np.minimum(mp['d_trail'], 200)), 3, 9)
+r *= smooth(np.minimum(nx * C / 2 - np.abs(XX), nz * C / 2 - np.abs(ZZ)), 40, 260); r = cv2.GaussianBlur(r, (0, 0), .9); r *= 1 - .85 * np.load(DATA / 'relief.npz')['wall'].astype(np.float32) / 255; r[r < .02] = 0; r = r.astype(np.float32)          # a wall keeps the shape it was given
 warp = ((vnoise(XX * np.float32(.012), ZZ * np.float32(.012)) - .5) * 9).astype(np.float32)
-z = dem + r * ((vnoise(XX * .055, ZZ * .055) - .5) * 2.2 + (vnoise(XX * .13 + 7, ZZ * .13) - .5) * 1.1 + (vnoise(XX * .31, ZZ * .31 + 3) - .5) * .5).astype(np.float32); z = z.astype(np.float32)
+z = dem + r * ((vnoise(XX * .13 + 7, ZZ * .13) - .5) * .7 + (vnoise(XX * .31, ZZ * .31 + 3) - .5) * .5).astype(np.float32); z = z.astype(np.float32)
 so = pathlib.Path(tempfile.mkdtemp()) / 'e.so'; subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', '-o', str(so), str(pathlib.Path(__file__).with_name('05_erode.c')), '-lm'], check=True)
 L = ctypes.CDLL(str(so)); P = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_float)); hf = hard.astype(np.float32); area = np.ones_like(z); f = ctypes.c_float
-N = int(next((a[2:] for a in sys.argv[1:] if a.startswith('n=')), 26)); t0 = time.time()
+N = int(next((a[2:] for a in sys.argv[1:] if a.startswith('n=')), 3)); t0 = time.time()
 for it in range(N):
     n = L.step(P(z), P(r), P(sl), P(warp), P(hf), BEDN, f(BED0), f(BEDD), nx, nz, f(C), f(.12), f(.46), f(.74), f(2.6), 1234567 + 7919 * it, P(area))
-    z += cv2.GaussianBlur(dem - z, (0, 0), 8.0) * r
-    if it % 5 == 0: print('round', it, 'cells', n, '%.0f s' % (time.time() - t0), flush=True)
-z = z + (cv2.GaussianBlur(z, (0, 0), .7) - z) * .35
-d = np.clip((z - dem), -80, 80) * smooth(r, 0, .06); print('changed: mean |d| %.2f m where worn, min %.1f max %.1f' % (np.abs(d[r > 0]).mean(), d.min(), d.max()))
-np.savez(DATA / 'fine.npz', d=d.astype(np.float16), r=r.astype(np.float16), area=np.log2(area).astype(np.float16))
-enc = lambda d: np.clip(np.round(128 + 14 * np.sign(d) * np.sqrt(np.abs(d))), 0, 255).astype(np.uint8)
-e2 = enc(d); Image.fromarray(e2, 'L').convert('RGB').save(OUT / 'fine.webp', lossless=True, quality=100, method=4)
-d4 = d.reshape(nz // 2, 2, nx // 2, 2).mean((1, 3)); Image.fromarray(enc(d4), 'L').convert('RGB').save(OUT / 'fine4.webp', lossless=True, quality=100, method=4)
+    z += cv2.GaussianBlur(dem - z, (0, 0), 1.7) * r
+    if it % 4 == 0: print('round', it, 'cells', n, '%.0f s' % (time.time() - t0), flush=True)
+z = z + (cv2.GaussianBlur(z, (0, 0), .7) - z) * .30; e = (z - dem) * smooth(r, 0, .06); print('worn: mean %.2f m where worn, from %.1f to %.1f' % (np.abs(e[r > 0]).mean(), e.min(), e.max())); z = dem + e
+d = np.clip(z - base8, -80, 80); np.save(DATA / 'land.npy', (z + BASE).astype(np.float32)); np.savez(DATA / 'fine.npz', d=d.astype(np.float16), r=r.astype(np.float16), area=np.log2(area).astype(np.float16)); print('the fine grid carries %.2f m on average, at most %.1f' % (np.abs(d).mean(), np.abs(d).max()))
+# (the page's own files of it, fine-0 to fine-7.webp and fine4.webp, are written by 12_patches.py, which still takes the edges of the sod out of it)
 # ---- how open each spot is to the sky, and the water that runs there
 q = z.reshape(nz // 2, 2, nx // 2, 2).mean((1, 3)); op = np.zeros_like(q)
 for a in range(12):
     ca, sa = np.cos(a * np.pi / 6), np.sin(a * np.pi / 6); hz = np.full(q.shape, 0., np.float32)
     for dd in (1, 2, 3, 5, 8, 13, 21, 34): M = np.float32([[1, 0, ca * dd], [0, 1, sa * dd]]); s = cv2.warpAffine(q, M, (q.shape[1], q.shape[0]), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE); hz = np.maximum(hz, (s - q) / (dd * 4.0))
     op += 1 - hz / np.sqrt(1 + hz * hz)
-op /= 12; la = np.log2(area.reshape(nz // 2, 2, nx // 2, 2).max((1, 3))); fl = smooth(la, 3, 13) * smooth(r.reshape(nz // 2, 2, nx // 2, 2).mean((1, 3)), 0, .2)
-Image.fromarray((np.clip(op, 0, 1) * 255).astype(np.uint8), 'L').save(OUT / 'open.webp', quality=88, method=4); Image.fromarray((np.clip(fl, 0, 1) * 255).astype(np.uint8), 'L').save(OUT / 'flow.webp', quality=80, method=4)
-for p in ('fine.webp', 'fine4.webp', 'open.webp', 'flow.webp', 'beds.png'): print(p, (OUT / p).stat().st_size // 1024, 'KB')
+op /= 12
+Image.fromarray((np.clip(op, 0, 1) * 255).astype(np.uint8), 'L').save(OUT / 'open.webp', quality=88, method=4)
+for p in ('open.webp', 'beds.png'): print(p, (OUT / p).stat().st_size // 1024, 'KB')
 def shade(cx, cz, w, hh, path):
     i0, j0 = int((cx + nx * C / 2) / C - w / 2), int((cz + nz * C / 2) / C - hh / 2); s = z[j0:j0 + hh, i0:i0 + w]; o = dem[j0:j0 + hh, i0:i0 + w]; out = []
     for a, k in ((o, 0), (s, 1)):
