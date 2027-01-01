@@ -1,5 +1,24 @@
 # Progress
 
+## January 1, 2027, later that morning: neighbors, Talos, Medusa
+
+Damon said yes to mending the three things that pulled the grade down most, with three helpers at the same time.
+
+- **Neighbors**: a frightened face has two whole brows, lids that lie on the eyeball, upper teeth, a tongue, a soft dark inside (`world/people/mend.py`). The form that is drawn from about 7 m on keeps its points on the face, straps, collars and hems; before, it had some 200 triangles for a face, and its straps were ragged. Every shoe has a foot or a sock in it. Pale skin is calmer, no red eyes. `people.bin` 2.14 to 2.24 MB.
+- **Talos**: a new body of cast plates (helmet with a crest, breastplate, shoulder pieces, bracers, greaves, skirt) in dark bronze that mirrors sky and ground, with worn edges, green in the recesses and rivets. The glow sits in the seams, in the grate of his chest, in eyes and mouth; a seam is open here and nearly shut there, so it does not look like a lamp. Same bones, same moves.
+- **Medusa**: a new head (`bake/medusa_face.py`, CC0 shapes). In the museum her light stood 13 cm before her face; now it comes from one side and the green falls on walls and statues. Her snakes have two thick jaws, a dark throat, fangs and a tongue; two or three mouths are open at a time, all of them when she strikes.
+- **Burnt ground under fires turned white at dusk** (`65_wreck_things.js`: a fixed bit of light was multiplied by the dusk's exposure). Black now.
+
+### Checked, without a headset
+
+Museum: all 24 greeted, taken, seen in the mirror, no fault. Street in a pretend Quest 3 as Talos and Medusa: 135 to 139 draws, 980,000 to 1,005,000 triangles for both eyes; pretend Quest 2: 124 to 128 draws, 410,000 to 432,000. `try_first.py` for both: nothing met for the first time while playing. Siren, Circe and Mothman in the museum are the same to the dot.
+
+### Not known, not done
+
+- Nobody from outside has graded it again; no headset has run it.
+- Medusa: bodies of the snakes kink where they bend hard, one grazes her brow from the side. Talos: smooth fingers from inside, paler in the mirror than in his alcove. Neighbors: in the middle form some lids are uneven; hands as before; a dark fold in the yellow skirt.
+- For close pictures with a camera of its own (`cam` in `try_play.py`) the people must be stepped with the camera's place, or the form for 7 m and more is seen from near. The graded picture 03 showed that one.
+
 ## January 1, 2027: the museum shows the street's bodies
 
 - **All 24 creatures in the museum are the ones of the street now**: muscles, hides, faces, scales, hair in locks, the moth's wings, the bat wings, Medusa's fourteen snakes and her coil, Talos with fire in his chest. So are the hands you wear and what you see in the tall mirror. The acts are the old ones, bone for bone.
@@ -12,6 +31,22 @@
 
 Pretend Quest 3 before an alcove: 45 to 54 draws, 150,000 to 220,000 triangles for both eyes, shadow map included; from the middle of the hall at worst 190 draws and 750,000 (it was 166 and 705,000 with the old bodies). Pretend Quest 2: the same draws, 145,000 to 196,000, at worst 732,000. Two visitors in one room on one machine, all 24 greeted, taken and seen in the mirror: no fault.
 
+
+### Live on nomadjackalope.io since January 1, 2027, 7:40 in the morning
+
+Damon asked for it while he sat in his Quest ("just put the game onto my site alongside the other VR games"). Pull request #17, merge commit da5f344. The front page has it under "In a headset" and in the list below the walk. Tried on the live address in Chrome on his PC: museum, hands, zip code 53105, the street in Burlington as the Minotaur, a room opened. Both pages still say `noindex`. Later changes go on the branch and into a new pull request.
+
+### A fresh outside grade the same morning: the street 7.4 (6.2 on December 27), the museum 6.1, both together 6.9
+
+Street in the evening 8.3, trees and lawn 8.2, sky 8.2, Mothman 8.0, wolf 7.8, dusk 7.8, torn walls 7.7, cars 7.1, houses 7.1, Medusa 6.4, the alcoves and the hall 6.3, fire and glow 5.8, rooms 5.7, other creatures 5.4 (Frogman 6.6, Hydra 5.8, Minotaur 5.4, Chimera 5.2, Talos 4.2), neighbors 4.7. What pulls it down most, worst first:
+
+1. The face of a frightened neighbor: one brow a blob, a mouth without teeth, ragged straps, a hole at the shoe.
+2. Talos looks like orange camouflage, not like hot bronze: dark bronze, and the glow only in seams, chest and eyes.
+3. Medusa in the museum: her own yellow-green light burns her face flat; the snakes' mouths are flat disks.
+4. Rooms: bare walls, lamps that light nothing convincingly, hard bedding.
+5. The Minotaur's round shoulders, smooth chest and bent hands; the Chimera's goat can hardly be seen; the lava cracks are flat zigzags.
+
+Not to be touched: the evening light on road, grass and trees; Mothman.
 
 ## December 27, 2026, evening, joined and tested on December 31: all 24 creatures have their powers
 
