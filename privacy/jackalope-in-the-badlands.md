@@ -1,6 +1,6 @@
 # Privacy Policy for Jackalope in the Badlands
 
-**Last Updated: December 31, 2026**
+**Last Updated: January 1, 2027**
 
 ## Overview
 
@@ -15,7 +15,7 @@ The Game keeps a few things in the storage of your headset or browser, so that y
 - Where you were last, the hour and the season, how far you have walked, and which size you chose
 - Your field book: what you have found, and at which hour of the game's day
 - A small picture for each thing in the field book: the Game's own view of its land at the moment you found the thing. It is drawn by the Game. It is not a photograph, and it never shows you, your room or anything your headset's cameras see
-- Your settings for music and for the blinders while running
+- Your settings for music and for the dark halo while moving
 - How much detail your device can draw smoothly
 - How smoothly the last few visits ran (pictures per second), and the step at which a visit broke off, if one did
 

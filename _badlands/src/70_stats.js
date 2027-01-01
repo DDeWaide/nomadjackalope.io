@@ -1,5 +1,5 @@
 /* ---------- What the machine really does: the numbers, one recorded minute, and the small sign that speaks ----------
-   Left stick pressed (N on a keyboard): the numbers. Left trigger there (R): record one minute. The last recordings stand on the front page. */
+   Left stick pressed (N on a keyboard), or the menu: the numbers. R, or the menu: record one minute. The last recordings stand on the front page. */
 const meter = BL.meter = { on: false, ring: new Float32Array(240), i: 0, n: 0, cpu: 0, show: 0, rate: 72, rec: null, log: [], frames: 0, last: 0, win: [], slow: [], turning: false, mark: 0, wait: 6, bad: 0, good: 0, view: 1, flatR: 1, shed: 0, pace: 0, locked: false, kind: '', before: 0, chipWas: 0, noHelp: 0, noView: false, noShed: false, need: 15, upAt: -1e9, upKind: '', avoid: '' };
 try { meter.log = JSON.parse(localStorage.getItem('bl:log') || '[]'); } catch (e) { }
 const pct = (a, p) => a.length ? a[Math.min(a.length - 1, a.length * p | 0)] : 0;
@@ -86,7 +86,7 @@ BL.recordEnd = () => { const r = meter.rec, q = meterSum(r.g); meter.rec = null;
 BL.numbers = () => { const inf = { calls: BL.drawn.calls, triangles: BL.drawn.tris }, q = meterSum(Array.from(meter.ring.subarray(0, meter.n))), rec = meter.rec, last = meter.log[0];
   return [`${q.fps.toFixed(0)} of ${meter.rate} frames a second`, `Missed ${q.miss.toFixed(1)} %, slowest ${q.worst.toFixed(1)} ms`, `Processor ${meter.cpu.toFixed(1)} ms, graphics chip ${chip.ms ? chip.ms.toFixed(1) + ' ms' : 'not told'}`, `${inf.calls} draw calls, ${Math.round(inf.triangles / 1000)} k triangles`,
     `Quality ${BL.tier.id}` + (meter.shed ? `, plants thinned ${meter.shed} of 3` : '') + (BL.xr ? `, picture ${Math.round((sized.on ? sized.k : VIEWS[meter.view - 1] || 1) * 100)} %, ${BL.way} way${duo.can ? ', one walk' : ''}` : `, picture ${Math.round(meter.flatR * 100)} %`), `${BL.clock()}, sun ${sky.sunEl.toFixed(0)}\u00b0, ${Math.round((me.y + W.base) * 3.28084)} ft` + (me.onTrail ? ', on the trail' : ''),
-    rec ? `Recording: ${Math.max(0, 60 - (performance.now() - rec.t) / 1000 | 0)}` : last ? `Last minute: ${last.fps} a second, ${last.missed} % missed` : BL.xr ? 'Left trigger: record one minute' : 'R: record one minute', 'build ' + BL.stamp]; };
+    rec ? `Recording: ${Math.max(0, 60 - (performance.now() - rec.t) / 1000 | 0)}` : last ? `Last minute: ${last.fps} a second, ${last.missed} % missed` : BL.xr ? 'To record a minute: left trigger, the menu' : 'R: record one minute', 'build ' + BL.stamp]; };
 
 /* ---------- the sign: one line that fades, or the numbers. In a headset it hangs before the chest; on a screen it is part of the page ---------- */
 const sign = { text: '', until: -1, drawn: '', at: 0, a: 0, cv: document.createElement('canvas') }; sign.cv.width = 1024; sign.cv.height = 512; sign.g = sign.cv.getContext('2d');
@@ -95,14 +95,14 @@ sign.mesh = new THREE.Mesh(new THREE.PlaneGeometry(.84, .42), new THREE.MeshBasi
 BL.say = (text, secs = 2.5) => { if (PR && secs < 1e5) return;     /* a speed test keeps the sign to itself */ sign.text = text; sign.until = BL.now + secs; };
 /* a long line is folded, so its letters stay large enough to read in a headset */
 const fold = (t, n = 40) => { const out = []; let l = ''; for (const w of t.split(' ')) { if (l && (l + ' ' + w).length > n) { out.push(l); l = w; } else l = l ? l + ' ' + w : w; } if (l) out.push(l); return out; };
-function signDraw(lines, list) { const g = sign.g, Wd = 1024, Hd = 512, many = !!list, fs = many ? 38 : 50, lh = fs * 1.42, bh = lines.length * lh + 44; g.clearRect(0, 0, Wd, Hd); g.font = `${fs}px Georgia, "Times New Roman", serif`; g.textBaseline = 'middle';
+function signDraw(lines, list) { const g = sign.g, Wd = 1024, Hd = 512, many = !!list, fs = many ? Math.min(38, (Hd - 48) / lines.length / 1.42) : 50, lh = fs * 1.42, bh = lines.length * lh + 44; g.clearRect(0, 0, Wd, Hd); g.font = `${fs}px Georgia, "Times New Roman", serif`; g.textBaseline = 'middle';
   let bw = 0; for (const l of lines) bw = Math.max(bw, g.measureText(l).width); bw = Math.min(Wd - 16, bw + 72); const x0 = (Wd - bw) / 2, y0 = (Hd - bh) / 2;
   g.fillStyle = 'rgba(24,19,14,.82)'; g.beginPath(); g.roundRect ? g.roundRect(x0, y0, bw, bh, 26) : g.rect(x0, y0, bw, bh); g.fill(); g.strokeStyle = 'rgba(214,190,140,.55)'; g.lineWidth = 3; g.stroke();
   lines.forEach((l, i) => { g.fillStyle = i === 0 || !many ? '#f6ead0' : '#dccba6'; g.textAlign = many ? 'left' : 'center'; g.fillText(l, many ? x0 + 36 : Wd / 2, y0 + 22 + lh * (i + .5), bw - 60); }); sign.tex.needsUpdate = true; }
 BL.signStep = dt => {
-  const on = meter.on || BL.now < sign.until, key = !on ? '' : meter.on ? 'n' + Math.floor(BL.now * 2) : sign.text; sign.a += ((on ? 1 : 0) - sign.a) * (dt > 0 ? 1 - Math.exp(-dt * 8) : 1);
-  const lines = !on ? null : meter.on ? BL.numbers() : fold(sign.text);
-  if (BL.xr) { const m = sign.mesh, S = me.S; m.visible = sign.a > .02; m.material.opacity = sign.a; if (m.visible) { if (lines && key !== sign.drawn && BL.now - sign.at > .1) { signDraw(lines, meter.on); sign.drawn = key; sign.at = BL.now; }
+  const on = meter.on || BL.now < sign.until, said = BL.now < sign.until, key = !on ? '' : meter.on ? 'n' + Math.floor(BL.now * 2) + (said ? sign.text : '') : sign.text; sign.a += ((on ? 1 : 0) - sign.a) * (dt > 0 ? 1 - Math.exp(-dt * 8) : 1);
+  const lines = !on ? null : meter.on ? [...(said ? fold(sign.text, 48) : []), ...BL.numbers()] : fold(sign.text);     /* what is said stands over the numbers. Until January 1, 2027 they covered it, and whoever watched them was never told of anything */
+  if (BL.xr) { const m = sign.mesh, S = me.S; m.visible = sign.a > .02 && !menu.open; m.material.opacity = sign.a; if (m.visible) { if (lines && key !== sign.drawn && BL.now - sign.at > .1) { signDraw(lines, meter.on); sign.drawn = key; sign.at = BL.now; }
       const yw = head.body, c = Math.cos(yw), s = Math.sin(yw), x = meter.on ? .46 : 0, y = meter.on ? -.16 : -.2, z = meter.on ? -1.05 : -1.25; m.position.set((head.p.x + x * c + z * s) * S, (head.p.y + y) * S, (head.p.z - x * s + z * c) * S); m.rotation.set(-.12, yw, 0, 'YXZ'); m.scale.setScalar(S); } }
   else { sign.mesh.visible = false; if (BL.hud && key !== sign.shown) { sign.shown = key; BL.hud(lines); } }
 };

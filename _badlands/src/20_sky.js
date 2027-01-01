@@ -89,7 +89,7 @@ float snowOn(vec3 P, float up, float hold){ if (uSnow <= .001) return 0.; return
 let skyMesh, skyU, starPts, viewP;
 BL.initSky = async (scene) => {
   for (const k of ['uSun', 'uSunCol', 'uCamP', 'uSunD', 'uMoonD', 'uSunI', 'uMoonI']) uni(k, new V3()); uni('uAmb', [new V3(), new V3(), new V3(), new V3()]);
-  uni('uOrg', new V3()); uni('uSnow', 0); uni('uMist', 0); uni('uHaze', 2.3e-5); uni('uExpo', 1); uni('uLogFC', 1 / Math.log2(BL.far + 1)); uni('uT', 0); uni('uSeason', .8); uni('uFlash', 0); uni('uNight', 0); uni('uStar', new THREE.Matrix3());
+  uni('uOrg', new V3()); uni('uSnow', 0); uni('uMist', 0); uni('uHaze', 2.3e-5); uni('uExpo', 1); uni('uLogFC', 1 / Math.log2(BL.far + 1)); uni('uT', 0); uni('uSeason', .8); uni('uSpring', 0); uni('uTurf', .3); uni('uFlow', 0); uni('uFlash', 0); uni('uNight', 0); uni('uStar', new THREE.Matrix3());
   for (const k in W.tex) uni(k, W.tex[k]);
   air.make(); await BL.breath(); const ft = (a, w, h) => dataTex(a, w, h, THREE.RGBAFormat, THREE.FloatType, true); uni('tAirT', ft(air.T, air.TW, air.TH)); uni('tAirM', ft(air.M, air.MW, air.MH));
   sky.view = press.texture({ w: 256, h: 160, f: 'RGBA16F', repeatX: true }); sky.viewTo = press.target([sky.view]); uni('tSkyV', sky.view.T);

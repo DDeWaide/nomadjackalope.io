@@ -68,8 +68,8 @@ const aim = a => { const f = _lf.set(0, 0, -1).applyQuaternion(head.q).applyAxis
 const target = () => { if (!album.rt) { const r = BL.renderer, rt = album.rt = new THREE.WebGLRenderTarget(album.W, album.H, { samples: 4, depthBuffer: true, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: r.outputColorSpace }), p = r.properties.get(rt); rt.isXRRenderTarget = true; p.__ignoreDepthValues = true; p.__useRenderToTexture = false; } return album.rt; };
 
 /* ---- the picture is taken. back: what was being drawn to, and is again afterwards */
-album.shoot = (r, back, a) => { const gl = BL.gl, xr = r.xr.enabled, ac = r.autoClear, vis = [shell.visible, sign.mesh.visible, book.mesh.visible], st = starPts && starPts.material.uniforms.uPx, mo = visit.motes && visit.motes.material.uniforms.uPx, was = [st && st.value, mo && mo.value];
-  try { const rt = target(), w = rt.width, h = rt.height, fov = aim(a); shell.visible = sign.mesh.visible = book.mesh.visible = false;
+album.shoot = (r, back, a) => { const gl = BL.gl, xr = r.xr.enabled, ac = r.autoClear, vis = [shell.visible, sign.mesh.visible, book.mesh.visible, menu.mesh.visible], st = starPts && starPts.material.uniforms.uPx, mo = visit.motes && visit.motes.material.uniforms.uPx, was = [st && st.value, mo && mo.value];
+  try { const rt = target(), w = rt.width, h = rt.height, fov = aim(a); shell.visible = sign.mesh.visible = book.mesh.visible = menu.mesh.visible = false;
     /* stars and the motes of the lights are points of so many dots: here they are sized for this picture */
     if (st) st.value = 1; if (mo) mo.value = h / (2 * Math.tan(fov / 2));
     r.xr.enabled = false; r.autoClear = true; r.setRenderTarget(rt); r.render(BL.scene, lens);
@@ -77,7 +77,7 @@ album.shoot = (r, back, a) => { const gl = BL.gl, xr = r.xr.enabled, ac = r.auto
     if (album.sync) { const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); album.raw = { a, px, w, h }; }
     else { const pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, w * h * 4, gl.STREAM_READ); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); album.pend = { a, pbo, sync: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), w, h, n: 0 }; }
   } catch (e) { album.fail(a, e, true); }
-  finally { shell.visible = vis[0]; sign.mesh.visible = vis[1]; book.mesh.visible = vis[2]; if (st) st.value = was[0]; if (mo) mo.value = was[1]; r.xr.enabled = xr; r.autoClear = ac; r.resetState(); r.setRenderTarget(back); }
+  finally { shell.visible = vis[0]; sign.mesh.visible = vis[1]; book.mesh.visible = vis[2]; menu.mesh.visible = vis[3]; if (st) st.value = was[0]; if (mo) mo.value = was[1]; r.xr.enabled = xr; r.autoClear = ac; r.resetState(); r.setRenderTarget(back); }
   album.next = BL.now + .35; album.used = BL.now; meter.busy = true; };     /* busy: a picture that comes late because of this says nothing about how hard the land is to draw */
 /* after the eyes have theirs: has the chip got as far as the picture? Then it is fetched, and with the next picture it is developed */
 album.step = () => { if (!album.on) return; const gl = BL.gl, p = album.pend;
