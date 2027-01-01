@@ -1,5 +1,24 @@
 # Progress
 
+## January 1, 2027, later that morning: neighbors, Talos, Medusa
+
+Damon said yes to mending the three things that pulled the grade down most, with three helpers at the same time.
+
+- **Neighbors**: a frightened face has two whole brows, lids that lie on the eyeball, upper teeth, a tongue, a soft dark inside (`world/people/mend.py`). The form that is drawn from about 7 m on keeps its points on the face, straps, collars and hems; before, it had some 200 triangles for a face, and its straps were ragged. Every shoe has a foot or a sock in it. Pale skin is calmer, no red eyes. `people.bin` 2.14 to 2.24 MB.
+- **Talos**: a new body of cast plates (helmet with a crest, breastplate, shoulder pieces, bracers, greaves, skirt) in dark bronze that mirrors sky and ground, with worn edges, green in the recesses and rivets. The glow sits in the seams, in the grate of his chest, in eyes and mouth; a seam is open here and nearly shut there, so it does not look like a lamp. Same bones, same moves.
+- **Medusa**: a new head (`bake/medusa_face.py`, CC0 shapes). In the museum her light stood 13 cm before her face; now it comes from one side and the green falls on walls and statues. Her snakes have two thick jaws, a dark throat, fangs and a tongue; two or three mouths are open at a time, all of them when she strikes.
+- **Burnt ground under fires turned white at dusk** (`65_wreck_things.js`: a fixed bit of light was multiplied by the dusk's exposure). Black now.
+
+### Checked, without a headset
+
+Museum: all 24 greeted, taken, seen in the mirror, no fault. Street in a pretend Quest 3 as Talos and Medusa: 135 to 139 draws, 980,000 to 1,005,000 triangles for both eyes; pretend Quest 2: 124 to 128 draws, 410,000 to 432,000. `try_first.py` for both: nothing met for the first time while playing. Siren, Circe and Mothman in the museum are the same to the dot.
+
+### Not known, not done
+
+- Nobody from outside has graded it again; no headset has run it.
+- Medusa: bodies of the snakes kink where they bend hard, one grazes her brow from the side. Talos: smooth fingers from inside, paler in the mirror than in his alcove. Neighbors: in the middle form some lids are uneven; hands as before; a dark fold in the yellow skirt.
+- For close pictures with a camera of its own (`cam` in `try_play.py`) the people must be stepped with the camera's place, or the form for 7 m and more is seen from near. The graded picture 03 showed that one.
+
 ## January 1, 2027: the museum shows the street's bodies
 
 - **All 24 creatures in the museum are the ones of the street now**: muscles, hides, faces, scales, hair in locks, the moth's wings, the bat wings, Medusa's fourteen snakes and her coil, Talos with fire in his chest. So are the hands you wear and what you see in the tall mirror. The acts are the old ones, bone for bone.
