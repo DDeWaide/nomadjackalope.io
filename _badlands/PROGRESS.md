@@ -1,5 +1,17 @@
 # Progress
 
+## January 1, 2027, later: a tour of everything, a marker for what looks wrong, and three finds that nobody could find
+
+"Can you randomize a 45 minute run and I'll start and watch it in the quest? Something to cover everything including all the events and discoveries? And seasons?" And then: "Can you add in a right trigger function for the demo so that as I watch it if something looks off, I can mark it." (Damon)
+
+- **The tour** (`src/68_tour.js`, `?tour=1`). Some 70 scenes in 45:00: every event and all 72 finds, through spring, summer, a few days of fall, and winter, twice round. Which scene comes when, where on the land it is set, at what hour and who of the herd stands in front is thrown anew every time. It is also the store's 45-minute test: each scene's pictures a second, its slowest second, its missed pictures and its load are kept (`bl:tour`) and stand under *My sessions*, the slowest first.
+- **The marker.** The right trigger notes the scene, the second, the place, the gaze, what is in view and how the last two seconds ran, and takes a picture the way the field book does. The marks of the last runs lie in this browser (IndexedDB `bl-marks`).
+- **Played without being drawn**, in 40 different orders: 45:00 each time, and 72 of 72 found in each of the last 36 runs (the first ones showed what had to be mended). A picture of every scene of one order was looked at, and of the scenes that were changed after that. In an emulated headset the start, the mark with its picture, the sticks, the menu, taking the headset off and going on, and the page were tried. **Nobody has seen it in a headset yet**, and no frame rate is known.
+- **What the tour found in the game itself:**
+  - *Brought back* could not be found by anyone. The old bull who is taken along with the lights had asked for a wide meadow more than 75 m from their place, and since December 27 the top of the table is the real one, which is smaller. He was nowhere. He lives up there again, and where the rim is near he is set down a little to one side.
+  - *Another jackalope* could lead one to the foot of the cliff above Deer Haven and wait at the top, where nobody can follow. Its ways no longer go up over that cliff.
+  - *Lion tracks* were there and could not be seen: dark prints among dark pebbles, since the ground got its gravel. Each stands in a patch of fine dust now.
+
 ## January 1, 2027: a menu, three seasons, still ice, a softer splash, a cheaper dust devil
 
 Damon played the live build (5218e9f7) on his Quest: "The water noise sucks, and you should make it less gloopy ... in the winter, it still shows the water movement on the frozen ice ... I'm not sure I see the difference between the 3 seasons ... having like a spring, a summer, and a winter would work ... The frame rate looked good, except for during the dust devil. It dropped down into the upper 40s ... I could not access the field guide, so no idea where that is. I think there should be an in-game menu too to switch the season and anything else. And like the halo when you're moving, you should be able to turn that off or on in there."

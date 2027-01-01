@@ -16,12 +16,12 @@ const album = BL.album = { on: BL.q.get('album') !== '0' && !PR, sync: BL.q.get(
 const SIZE = { bison: 3.2, calf: 1.3, bull: 6, wallow: 3.5, coyote: 1.3, lion: 2.2, porcupine: .8, pdog: .5, alarm: 3, ram: 1.8, deer: 2, prong: 1.7, kin: .7, dance: 7, eagle: 2.2, vulture: 2, lark: .3, bluebird: .25, owl: .3, turkey: 1.2, magpie: .6, rattler: .9, butterfly: .12, ferret: .6, badger: 1,
   sleigh: 14, sign: .5, stem: .2, returned: 2.5, hat: .5, ring: 3.5, hare: 170, devil: 14, nests: 3, hanger: 6, hoodoo: 4, house: 8, lights: 40 };
 /* where the picture is what the head looks at, it takes in 60 degrees from top to bottom; of the sky and of the lights more */
-const WIDE = { lights: 76, stars: 70, aurora: 72, meteor: 70, storm: 68, bolt: 68, bow: 68, first: 66, sunup: 66, edge: 68, table: 66 };
+const WIDE = { lights: 76, stars: 70, aurora: 72, meteor: 70, storm: 68, bolt: 68, bow: 68, first: 66, sunup: 66, edge: 68, table: 66, mark: 74 };
 
 /* ---- the shelf: where the pictures lie. What was taken on this visit is held in memory as well, so a slow or missing disk loses nothing while the page is open */
 const shelf = { db: null, mem: new Map() };
 const shelfDo = (mode, f) => new Promise(ok => { if (!shelf.db) return ok(undefined); try { const t = shelf.db.transaction('p', mode), r = f(t.objectStore('p')); if (mode === 'readonly') { r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); } else { t.oncomplete = () => ok(true); t.onerror = t.onabort = () => ok(false); } } catch (e) { ok(undefined); } });
-album.openShelf = async () => { if (!album.on || BL.q.get('fresh') || !window.indexedDB) return; try {
+album.openShelf = async () => { if (!album.on || BL.apart || !window.indexedDB) return; try {
   const db = await asked(Object.assign(indexedDB.open('bl-album', 1), { onupgradeneeded() { this.result.createObjectStore('p'); } })); if (!db) return; shelf.db = db;
   /* a picture whose entry is gone (the book was emptied elsewhere) goes too */
   for (const k of await shelfDo('readonly', s => s.getAllKeys()) || []) { if (book.got[k]) album.has[k] = 1; else shelfDo('readwrite', s => s.delete(k)); } for (const [k, v] of shelf.mem) shelfDo('readwrite', s => s.put(v, k)); album.rev++; BL.pageStep && BL.pageStep();
@@ -96,7 +96,7 @@ const develop = q => { const { px, w, h, a } = q, row = w * 4; if (dark.width !=
   const packed = b => { if (!b) { album.fail(a, 'the picture could not be packed'); return; } b.arrayBuffer().then(data => album.keep(a, { t: Date.now(), w, h, type: b.type, data })).catch(e => album.fail(a, e)); };
   if (dark.convertToBlob) dark.convertToBlob({ type: 'image/jpeg', quality: .86 }).then(packed, e => album.fail(a, e)); else dark.toBlob(packed, 'image/jpeg', .86); };
 /* kept: in memory, on the disk, and the book knows. One taken ahead of its entry waits for it */
-album.keep = (a, rec) => { delete album.doing[a.id]; album.bad = 0; album.n++; if (!book.got[a.id]) { if (a.early) album.early[a.id] = rec; return; } album.shelve(a.id, rec); if (a.old) book.last = a.id; if (a.old === true && BL.ready) { BL.say(BOOK[a.id][1] + '  \u00b7  a picture for your field book', 3); } };
+album.keep = (a, rec) => { delete album.doing[a.id]; album.bad = 0; album.n++; if (a.mark) { tour.picture(a.mark, rec); return; } if (!book.got[a.id]) { if (a.early) album.early[a.id] = rec; return; } album.shelve(a.id, rec); if (a.old) book.last = a.id; if (a.old === true && BL.ready) { BL.say(BOOK[a.id][1] + '  \u00b7  a picture for your field book', 3); } };
 album.shelve = (id, rec) => { shelf.mem.set(id, rec); shelfDo('readwrite', s => s.put(rec, id)); album.has[id] = 1; delete album.early[id]; album.last = id; album.rev++; BL.pageStep && BL.pageStep(); };
 /* its entry has come */
 album.adopt = id => { const rec = album.early[id]; if (rec) album.shelve(id, rec); return !!rec; };

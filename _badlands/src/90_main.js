@@ -66,7 +66,7 @@ BL.commands = dt => { const h = inp.hit;
   if (h.music && BL.music) BL.music(); if (h.comfort) { me.comfort = !me.comfort; try { localStorage.setItem('bl:comfort', me.comfort ? '1' : '0'); } catch (e) { } BL.say(me.comfort ? 'Halo while moving: on' : 'Halo while moving: off', 3); }
 };
 /* where you were is kept, so the next visit goes on from there */
-BL.keep = () => { if (BL.q.get('fresh')) return; try { localStorage.setItem('bl:at', JSON.stringify({ v: 2, x: +me.x.toFixed(1), z: +me.z.toFixed(1), yaw: +((me.yaw + head.yaw) / DEG).toFixed(1), hours: +sky.hours.toFixed(3), doy: sky.doy, paused: sky.paused, size: me.size, walked: Math.round(me.walked), build: BL.stamp, when: new Date().toISOString().slice(0, 16), in: BL.xr ? 1 : 0 })); } catch (e) { } };
+BL.keep = () => { if (BL.apart) return; try { localStorage.setItem('bl:at', JSON.stringify({ v: 2, x: +me.x.toFixed(1), z: +me.z.toFixed(1), yaw: +((me.yaw + head.yaw) / DEG).toFixed(1), hours: +sky.hours.toFixed(3), doy: sky.doy, paused: sky.paused, size: me.size, walked: Math.round(me.walked), build: BL.stamp, when: new Date().toISOString().slice(0, 16), in: BL.xr ? 1 : 0 })); } catch (e) { } };
 
 /* ---------- the loop ---------- */
 let lastT = 0, keptAt = 0; const hp = new V3(), hq = new Q4();
@@ -81,7 +81,7 @@ BL.tick = (dt, xf = null, off = false) => {
   const r = BL.renderer; if (meter.resize) { meter.resize = false; BL.size(); }     /* before the frame is drawn: a canvas that changes its size is wiped */
   BL.t0 = performance.now(); BL.frameN++; BL.now += dt; r.info.reset(); let xh = null; const eyeRT = r.getRenderTarget();
   if (xf) { const pose = xf.getViewerPose(r.xr.getReferenceSpace()); if (pose) { BL.heads++; BL.sharpen(pose); _m.fromArray(pose.transform.matrix).decompose(hp, hq, _s); if (!BL.seated()) BL.recentre(hp, hq); xh = { p: hp, q: hq }; } }
-  if (off || PR) { inp.mx = inp.mz = inp.time = 0; inp.run = inp.slow = inp.stand = inp.days = false; inp.hit = {}; } else { BL.input(); BL.menuTake(xf); BL.commands(dt); } BL.playerStep(dt, xh); const still = PR && PR.still; if (!still) BL.skyStep(dt); U.uCamP.value.copy(eyeP);
+  if (off || PR) { inp.mx = inp.mz = inp.time = 0; inp.run = inp.slow = inp.stand = inp.days = false; inp.hit = {}; } else { BL.input(); BL.menuTake(xf); tour.take(); BL.commands(dt); tour.step(dt); } BL.playerStep(dt, xh); const still = PR && PR.still; if (!still) BL.skyStep(dt); U.uCamP.value.copy(eyeP);
   BL.groundStep(eyeP); if (!still) for (const f of BL.steps) f(dt); BL.signStep(dt);
   /* what the chip draws for itself comes before the eyes, never between them */
   const anew = BL.anew, shot = album.due(off); BL.anew = false; if (!shot) BL.chipOn();     /* a picture for the field book is drawn with this one (66_album.js): then the chip's clock would tell of that, not of the land */ press.begin(); /* A headset alone gets a little of everything with every picture, always about as much. Work that comes in lumps makes the picture it falls on late, however quick the others are; and while the clock was turned all of it was
@@ -106,8 +106,8 @@ BL.tick = (dt, xf = null, off = false) => {
     say('Reading the map'); await BL.loadWorld(say); BL.glsl(); const scene = BL.scene = new THREE.Scene(); scene.add(rig); await say('Lighting the sky'); await BL.breath(); await BL.initSky(scene); BL.initShade();
     say('Raising the ground'); await BL.initGround(scene, say); for (const [t, f] of BL.stages) { await say(t); await BL.breath(); await f(scene); }
     /* where and when: the address line, or where you last were, or the foot of the green trail on a May evening */
-    const q = BL.q; let at = null; try { at = JSON.parse(localStorage.getItem('bl:at') || 'null'); if (at && at.v !== 2) { at = null; localStorage.removeItem('bl:size'); } } catch (e) { } if (q.get('fresh') || q.get('place') || q.get('at')) at = null;
-    try { const s = q.get('size') || (at && at.size) || (q.get('fresh') ? 'hare' : localStorage.getItem('bl:size')); if (s) BL.setSize(s, true); } catch (e) { } me.S = SIZES[me.size].eye / head.H;
+    const q = BL.q; let at = null; try { at = JSON.parse(localStorage.getItem('bl:at') || 'null'); if (at && at.v !== 2) { at = null; localStorage.removeItem('bl:size'); } } catch (e) { } if (BL.apart || q.get('place') || q.get('at')) at = null;
+    try { const s = q.get('size') || (at && at.size) || (BL.apart ? 'hare' : localStorage.getItem('bl:size')); if (s) BL.setSize(s, true); } catch (e) { } me.S = SIZES[me.size].eye / head.H;
     if (q.get('t')) sky.hours = +q.get('t'); else if (at) { sky.hours = at.hours; sky.doy = at.doy; sky.paused = !!at.paused; } if (q.get('day')) sky.doy = +q.get('day'); if (q.get('rate')) sky.rate = +q.get('rate'); if (q.get('cloud')) sky.cloud = +q.get('cloud');
     if (q.get('at')) { const a = q.get('at').split(',').map(Number); BL.goTo(a[0], a[1], a[2] || 0); } else if (at) { BL.goTo(at.x, at.z, at.yaw); me.walked = at.walked || 0; } else { const i = (+q.get('place') || 1) - 1, p = W.places[i] || W.places[0]; me.place = i; BL.goTo(p.x, p.z, p.yaw); }
     if (q.get('yaw')) me.yaw = +q.get('yaw') * DEG; if (q.get('pitch')) flat.pitch = +q.get('pitch') * DEG;

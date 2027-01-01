@@ -20,7 +20,7 @@ const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.Shad
   fragmentShader: 'precision highp float; varying vec3 vD; uniform float uV, uB, uW; void main(){ float c = -normalize(vD).z, e = 1. - smoothstep(.50, .80, c); gl_FragColor = vec4(vec3(1., .96, .88) * step(.001, uW), max(uW, max(uV, e * uB))); }' }));
 shell.renderOrder = 2000; shell.frustumCulled = false; shell.visible = false; rig.add(shell);
 
-BL.setSize = (id, now) => { if (!SIZES[id]) return; me.size = id; if (now) me.S = SIZES[id].eye / head.H; try { if (!BL.q.get('fresh')) localStorage.setItem('bl:size', id); } catch (e) { } };
+BL.setSize = (id, now) => { if (!SIZES[id]) return; me.size = id; if (now) me.S = SIZES[id].eye / head.H; try { if (!BL.apart) localStorage.setItem('bl:size', id); } catch (e) { } };
 /* stand somewhere at once. yaw in degrees, 0 looks north, 90 west */
 BL.goTo = (x, z, yawDeg) => { me.x = clamp(x, -W.hx + EDGE, W.hx - EDGE); me.z = clamp(z, -W.hz + EDGE, W.hz - EDGE); me.vx = me.vz = 0; me.y = W.ground(me.x, me.z, 1); if (yawDeg !== undefined) { me.yaw = yawDeg * DEG - head.yaw; } BL.jumped = BL.anew = true; };
 BL.goPlace = i => { const P = W.places, n = P.length; me.place = ((i % n) + n) % n; const p = P[me.place]; me.veil = 1; BL.goTo(p.x, p.z, p.yaw); BL.say(p.name, 3.5); };
@@ -67,7 +67,7 @@ BL.playerStep = (dt, xrHead) => {
   /* walking goes where the head looks */
   const yt = me.yaw + head.yaw, fx = -Math.sin(yt), fz = -Math.cos(yt), rx = Math.cos(yt), rz = -Math.sin(yt), mag = Math.min(1, Math.hypot(inp.mx, inp.mz));
   const v = mag < .01 ? 0 : inp.run ? sz.v[2] : inp.slow || mag < .6 ? mix(0, sz.v[0], Math.min(1, mag / .6)) : mix(sz.v[0], sz.v[1], (mag - .6) / .4);
-  const k = dt > 0 ? 1 - Math.exp(-dt * 9) : 1, tx = mag < .01 ? 0 : (rx * inp.mx + fx * -inp.mz) / mag * v, tz = mag < .01 ? 0 : (rz * inp.mx + fz * -inp.mz) / mag * v; me.vx += (tx - me.vx) * k; me.vz += (tz - me.vz) * k;
+  const k = dt > 0 ? 1 - Math.exp(-dt * 9) : 1, led = mag < .01 && tour.lead, tx = led ? led.x : mag < .01 ? 0 : (rx * inp.mx + fx * -inp.mz) / mag * v, tz = led ? led.z : mag < .01 ? 0 : (rz * inp.mx + fz * -inp.mz) / mag * v; me.vx += (tx - me.vx) * k; me.vz += (tz - me.vz) * k;
   solidStep(dt); const dx = me.vx * dt, dz = me.vz * dt, dist = Math.hypot(dx, dz); me.blocked -= dt;
   if (dist > 1e-5) { const n = me.size === 'giant' ? 1 : Math.max(1, Math.ceil(dist / .25)); for (let i = 0; i < n; i++) if (!tryStep(dx / n, dz / n)) { me.vx *= .2; me.vz *= .2; break; } }
   me.speed = Math.hypot(me.vx, me.vz);
@@ -93,7 +93,7 @@ BL.eyes = () => { const S = me.S, r = BL.renderer;
 
 /* ---------- keys, mouse, fingers, and the two controllers ---------- */
 const keys = {}, was = [{}, {}]; let dragging = false, touchN = 0, tLast = null;
-const KEYHIT = { KeyQ: 'turnL', KeyE: 'turnR', KeyP: 'pause', KeyG: 'size', KeyN: 'nums', KeyR: 'rec', KeyM: 'music', KeyB: 'next', KeyV: 'comfort', KeyH: 'help', KeyL: 'book', KeyT: 'storm', KeyK: 'season', KeyO: 'menu', Enter: 'press' };
+const KEYHIT = { KeyQ: 'turnL', KeyE: 'turnR', KeyP: 'pause', KeyG: 'size', KeyN: 'nums', KeyR: 'rec', KeyM: 'music', KeyB: 'next', KeyV: 'comfort', KeyH: 'help', KeyL: 'book', KeyT: 'storm', KeyK: 'season', KeyO: 'menu', KeyX: 'mark', Enter: 'press' };
 addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; keys[e.code] = true; if (KEYHIT[e.code]) inp.hit[KEYHIT[e.code]] = true; if (BL.book && BL.book.open && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) { inp.hit[e.code === 'ArrowRight' ? 'pageR' : 'pageL'] = true; keys[e.code] = false; } if (/^Digit\d$/.test(e.code)) inp.hit.place = +e.code.slice(5) || 10; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 BL.bindLook = cv => {
@@ -113,7 +113,7 @@ BL.input = () => {
     const ax = gp.axes.length > 3 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0] || 0, gp.axes[1] || 0], b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), hit = i => { const d = b(i), h = d && !w[i]; w[i] = d; return h; };
     if (!right) { inp.mx = dead(ax[0]); inp.mz = dead(ax[1]); if (BL.book && BL.book.open) { if (Math.abs(ax[0]) > .6) { const t = performance.now(); if (!w.leaf || t > w.leafAt) { inp.hit[ax[0] > 0 ? 'pageR' : 'pageL'] = true; w.leafAt = t + (w.leaf ? 260 : 550); w.leaf = true; } } else if (Math.abs(ax[0]) < .3) w.leaf = false;     /* held, it goes on turning: the book has up to twenty pages */ inp.mx = inp.mz = 0; } if (hit(3)) inp.hit.nums = true; if (hit(4)) inp.hit.pause = true; if (hit(5)) inp.hit[b(1) ? 'storm' : 'size'] = true; if (hit(0)) inp.hit.menu = true; if (b(1)) inp.slow = true; }
     else { const x = ax[0], y = ax[1]; if (Math.abs(x) > .65 && Math.abs(x) > Math.abs(y)) { if (!w.turned) { inp.hit[x < 0 ? 'turnL' : 'turnR'] = true; w.turned = true; BL.buzz(.2, 14); } } else if (Math.abs(x) < .3) w.turned = false;
-      inp.time = Math.abs(y) > .35 && Math.abs(y) > Math.abs(x) ? -dead(y) : 0; if (b(1)) inp.days = true; if (hit(0)) inp.hit.press = true; if (hit(4)) inp.hit.press = true; if (b(0)) inp.run = true; if (b(4)) inp.stand = true; if (hit(5)) inp.hit.next = true; if (hit(3)) inp.hit.music = true; }
+      inp.time = Math.abs(y) > .35 && Math.abs(y) > Math.abs(x) ? -dead(y) : 0; if (b(1)) inp.days = true; if (hit(0)) inp.hit.press = inp.hit.mark = true; if (hit(4)) inp.hit.press = true; if (b(0)) inp.run = true; if (b(4)) inp.stand = true; if (hit(5)) inp.hit.next = true; if (hit(3)) inp.hit.music = true; }
   }
   /* bare hands, or the controllers lie on the table: it is said, now and then */
   const now = performance.now(); if (held || now - bareAt > 1000) bare = now; else if (now - bare > 4000) { bare = now + 9000; BL.say('Pick up the controllers: this walk goes by their sticks', 5); } bareAt = now;

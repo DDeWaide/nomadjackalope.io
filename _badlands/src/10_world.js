@@ -1,5 +1,7 @@
 /* ---------- The world's data, and the one height function that the picture and the feet share ---------- */
 const BL = window.BL = { q: new URLSearchParams(location.search), ready: false, hold: false, now: 0, frameN: 0, faults: [], stages: [], steps: [], shed: () => { } };
+/* ?fresh=1 (tests) and ?tour=1 (68_tour.js): this visit has a book, a place and an hour of its own, in memory only, and what the player has kept stays as it is */
+BL.apart = !!(BL.q.get('fresh') || BL.q.get('tour'));
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const fr = Math.fround, fract = x => x - Math.floor(x), DEG = Math.PI / 180;
 const lin = (r, g, b) => new THREE.Vector3(Math.pow(r / 255, 2.2), Math.pow(g / 255, 2.2), Math.pow(b / 255, 2.2));   /* a colour picked by eye, as the light sees it */
