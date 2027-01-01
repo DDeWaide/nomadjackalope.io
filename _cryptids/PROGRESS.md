@@ -13,6 +13,22 @@
 Pretend Quest 3 before an alcove: 45 to 54 draws, 150,000 to 220,000 triangles for both eyes, shadow map included; from the middle of the hall at worst 190 draws and 750,000 (it was 166 and 705,000 with the old bodies). Pretend Quest 2: the same draws, 145,000 to 196,000, at worst 732,000. Two visitors in one room on one machine, all 24 greeted, taken and seen in the mirror: no fault.
 
 
+### Live on nomadjackalope.io since January 1, 2027, 7:40 in the morning
+
+Damon asked for it while he sat in his Quest ("just put the game onto my site alongside the other VR games"). Pull request #17, merge commit da5f344. The front page has it under "In a headset" and in the list below the walk. Tried on the live address in Chrome on his PC: museum, hands, zip code 53105, the street in Burlington as the Minotaur, a room opened. Both pages still say `noindex`. Later changes go on the branch and into a new pull request.
+
+### A fresh outside grade the same morning: the street 7.4 (6.2 on December 27), the museum 6.1, both together 6.9
+
+Street in the evening 8.3, trees and lawn 8.2, sky 8.2, Mothman 8.0, wolf 7.8, dusk 7.8, torn walls 7.7, cars 7.1, houses 7.1, Medusa 6.4, the alcoves and the hall 6.3, fire and glow 5.8, rooms 5.7, other creatures 5.4 (Frogman 6.6, Hydra 5.8, Minotaur 5.4, Chimera 5.2, Talos 4.2), neighbors 4.7. What pulls it down most, worst first:
+
+1. The face of a frightened neighbor: one brow a blob, a mouth without teeth, ragged straps, a hole at the shoe.
+2. Talos looks like orange camouflage, not like hot bronze: dark bronze, and the glow only in seams, chest and eyes.
+3. Medusa in the museum: her own yellow-green light burns her face flat; the snakes' mouths are flat disks.
+4. Rooms: bare walls, lamps that light nothing convincingly, hard bedding.
+5. The Minotaur's round shoulders, smooth chest and bent hands; the Chimera's goat can hardly be seen; the lava cracks are flat zigzags.
+
+Not to be touched: the evening light on road, grass and trees; Mothman.
+
 ## December 27, 2026, evening, joined and tested on December 31: all 24 creatures have their powers
 
 - **New with powers of their own** since the afternoon: Talos, Circe, the Flatwoods Monster, the Cyclops, Arachne, the Van Meter Visitor, the Chimera, the Hodag, the Chupacabra, the Lizard Man, the Fresno Nightcrawler, the Hydra, the Harpy, the Mongolian Death Worm.
