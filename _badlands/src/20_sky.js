@@ -130,7 +130,7 @@ BL.initStars = async scene => {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aC', new THREE.BufferAttribute(C, 4));
   starPts = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: Object.assign({}, U, { uPx: { value: 1 } }), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthFunc: THREE.LessEqualDepth,
     vertexShader: `attribute vec4 aC; uniform mat3 uStar; uniform float uT, uNight, uPx, uExpo; varying vec3 vC;` + GLSL.clouds + `
-void main(){ vec3 d = uStar * position; float m = aC.w, b = pow(10., -.4 * (m - 1.2)), h = max(d.y, 0.); float tw = 1. + (.10 + .5 * exp(-h * 5.)) * sin(uT * (5. + 4. * fract(m * 77.)) + m * 900.); b *= tw * exp(-.22 / (h + .06)) * uNight; vec4 cl = cloudAt(d); b *= cl.a * step(.0, d.y);
+void main(){ vec3 d = uStar * position; float m = aC.w, b = pow(10., -.4 * (m - 1.2)), h = max(d.y, 0.); float tw = 1. + (.10 + .5 * exp(-h * 5.)) * sin(uT * (5. + 4. * fract(m * 77.)) + m * 900.); b *= tw * exp(-.22 / (h + .06)) * uNight; b *= (uHeaps > .5 ? cloudAt(d).a : 1.) * step(.0, d.y);
   float s = 1.25 + 1.5 * clamp(pow(b, .45), 0., 2.2); gl_PointSize = s * uPx * 2.; vC = aC.rgb * min(b, 14.) / (s * s) * uExpo * .0125; vec4 c = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(d, 1.); gl_Position = b < .0004 ? vec4(2., 2., 2., 1.) : c.xyww; }`,
     fragmentShader: `precision highp float; varying vec3 vC; void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) discard; gl_FragColor = vec4(pow(vC * exp(-r * 4.5) * 3., vec3(.4545)), 1.); }` }));
   starPts.frustumCulled = false; starPts.renderOrder = 910; scene.add(starPts); BL.starPts = starPts;
