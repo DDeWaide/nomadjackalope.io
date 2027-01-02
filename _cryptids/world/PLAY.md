@@ -65,6 +65,8 @@ const got = WD.hit({ at: V3, dir: V3 (length 1, where the force goes), power, r,
 ```
 It asks every hitter: `WD.hitters.push({ name, hit(h) { ...; return 0..1 } })`. The number says how much of the striker's speed you take away (glass .1, a door .3, a wall .7, a car .6, a thick trunk .9); 0: you were not touched. A hitter makes its own noise, dust and pieces, and tells the neighbors (`WD.fear.noise`).
 
+A blow of one's own body (`claw`, `ram`) that meets nothing goes on down to what stands below it, when the creature has grown (`WD.powers.sink(at, r, no)`, `76_powers.js`); then `h.sunk` is true and `h.at` is the place it found. `WD.stats` (`79_stats.js`) counts.
+
 **power**: 1 = one blow of the claw of a creature of 2.4 m: breaks a window or a door, tears a hole of half a meter into the outer wall, dents a car, kills a person, bends a mailbox. 3 = Mothman's dive at 35 m/s: a hole of 1.3 to 1.6 m through wall or roof, throws a car three meters, snaps a pole or a trunk of 25 cm. 10 = a creature of ten meters: a third of a house. **r**: how far it reaches around `at`, in meters; the caller sets it.
 A blow comes often (two claws, five times a second). A hitter answers in under 2 ms; what takes longer is cut into slices over the next pictures (`WD.steps`), or done ahead while the creature comes near.
 
