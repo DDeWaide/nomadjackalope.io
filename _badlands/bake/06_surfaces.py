@@ -4,7 +4,7 @@ python3 _badlands/bake/06_surfaces.py [PREVIEW.jpg]      Writes badlands/data/sk
   1 mud     dried plates with deep cracks between             5 wall    a steep face: thin beds, rain runnels, cracks (up is up)
   2 gravel  the lag of small stones the rain leaves behind    6 slab    sandstone of the caps
   3 silt    the pale floor of a dry wash                      7 duff    what lies under a juniper
-  8 cobble  a bed of cobbles, as it comes out of a cut bank   9 bank    the clay of such a bank: ribs, crumbs, holes of old roots (up is up)
+  8 cobble  a bed of cobbles, as it comes out of a cut bank   9 bank    the clay of such a bank: level beds, hard and soft, crumbs, holes of old roots (up is up)
 The colours of the stones, how many there are of each and how big they are were read off Damon's pictures of December 26, 2026. No picture is in here.
 surfaces.json holds how wide a square is in metres and how deep its relief is."""
 import json, pathlib, sys, time
@@ -92,10 +92,16 @@ r = np.random.default_rng(9); z, c = popcorn(r, 1500, 9000, (150, 131, 108)); z 
 big = SORTS + [(174, 136, 92), (190, 154, 108), (216, 202, 174), (146, 106, 70)] * 3
 for cnt, lo, hi, dent, what in ((9000, 1.5, 4.2, 9, big), (5200, 3.4, 8, 14, big), (500, 8, 26, 40, SLATE), (1700, 7, 14, 26, big), (380, 13, 27, 48, big), (60, 26, 58, 90, big)): sl = what is SLATE; ID = crumbs(r, z, c, cnt, lo, hi, what, .10, .26 if sl else .20, None, .30, 1.6 if sl else .5, dent, .32 if sl else .52); grained(r, c, ID, .11)
 H['cobble'], A['cobble'] = z, c
-# ---- bank: clay that has stood in the rain: ribs down the face, crumbs, a few pebbles in lines, holes where roots were. Rows run down the face
-r = np.random.default_rng(10); z0, c0 = popcorn(r, 3400, 15000, (170, 150, 125)); z0 = blur(z0, 1.6); c0 = np.dstack([blur(c0[..., q], 1.5) for q in range(3)]); rib = np.clip(1 - np.abs(tall(30, 210)) * 1.6, -1, 1); rib2 = np.clip(1 - np.abs(tall(13, 70)) * 1.5, -1, 1); deep = np.clip(1 - np.abs(tall(120, 760)) * 1.7, -1, 1); g1, g2, g3 = blur(smooth(rib, .3, 1.), 3.4), blur(smooth(rib2, .4, 1.), 1.7), blur(smooth(deep, .45, 1.), 5)
-z = 1.0 * z0 - 9.5 * g1 - 5.0 * g2 - 14 * g3 + 5 * noise(n, 130, r, 4) + 2.4 * noise(n, 24, r, 3); c = c0 * (1 + .05 * noise(n, 180, r, 3) - .12 * g1 - .06 * g2 - .16 * g3)[..., None]; hole = smooth(noise(n, 16, r, 2), 1.02, 1.3); z -= 9 * hole; c *= (1 - .5 * hole)[..., None]; z = z.astype(np.float64)
-ln = np.exp(-(((np.mgrid[0:n, 0:n][0] + 9 * noise(n, 220, r, 3) - np.array([190, 520, 800])[:, None, None]) / 11.) ** 2)).max(0); crumbs(r, z, c, 2600, 1.6, 6.5, SORTS, .12, .2, .03 + .5 * ln, .1, .5); H['bank'], A['bank'] = z, c
+# ---- bank: clay that the creek laid down and cut again: level beds, some hard and smooth, some soft and crumbled, split into blocks by the drought, shallow ribs from the rain, pebbles in lines, holes where roots were. Rows run down the face.
+# Until January 2, 2027 it was nothing but ribs, and a bank close by looked as if its picture had run down it
+r = np.random.default_rng(10); z0, c0 = popcorn(r, 3400, 15000, (170, 150, 125)); z0 = blur(z0, 1.1); c0 = np.dstack([blur(c0[..., q], .9) for q in range(3)]); rib = np.clip(1 - np.abs(tall(34, 120)) * 1.6, -1, 1); deep = np.clip(1 - np.abs(tall(110, 420)) * 1.7, -1, 1); g1, g3 = blur(smooth(rib, .3, 1.), 3.4), blur(smooth(deep, .45, 1.), 5)
+bed = np.zeros(n); y = 0
+while y < n: t = int(r.choice([9, 16, 28, 52, 90], p=[.22, .26, .25, .17, .10])); bed[y:y + t] = r.uniform(-1, 1); y += t
+yw = (np.arange(n)[:, None] + noise(n, 240, r, 4) * 9 + noise(n, 36, r, 3) * 2.4) % n; bd = np.convolve(np.r_[bed[-8:], bed, bed[:8]], np.ones(5) / 5, 'same')[8:-8]; B = bd[yw.astype(int)]; hard = smooth(B, -.5, .5)
+d, i, _ = cells(n, 330, r, warp(r, 90, 13) + warp(r, 18, 3.6)); rnd = r.random(330)[i]; some = smooth(noise(n, 210, r, 3), -.45, .35) * (.35 + .65 * hard); crack = (1 - smooth(d, .5, 2.6)) * some
+z = (1.5 - .95 * hard) * z0 + 4.6 * blur(B, 1.6) - 3.6 * g1 - 6 * g3 - 7.5 * crack + 3.0 * (rnd - .5) * some + 5 * noise(n, 130, r, 4) + 2.4 * noise(n, 24, r, 3); c = (c0 * (1 - .5 * hard)[..., None] + c0.mean((0, 1)) * (.5 * hard)[..., None]) * (1 + .05 * noise(n, 180, r, 3) + .055 * B + .05 * (rnd - .5) * some - .05 * g1 - .06 * g3)[..., None]; c *= (1 - .36 * crack)[..., None]
+hole = smooth(noise(n, 16, r, 2), 1.02, 1.3); z -= 9 * hole; c *= (1 - .5 * hole)[..., None]; z = z.astype(np.float64)
+ln = np.exp(-(((np.mgrid[0:n, 0:n][0] + 9 * noise(n, 220, r, 3) - np.array([190, 520, 800])[:, None, None]) / 13.) ** 2)).max(0) * smooth(noise(n, 260, r, 2), -.5, .4); crumbs(r, z, c, 5200, 1.6, 9., SORTS, .12, .2, .015 + .85 * ln, .1, .5, 12, .5); H['bank'], A['bank'] = z, c
 meta, skin, rel = {}, [], []
 for k, q in dict(crust=70, mud=150, gravel=90, silt=120, thatch=80, slab=170, duff=80, cobble=130, bank=130).items(): A[k] = even(A[k], q); H[k] = even(H[k], q, .8)
 for k in names:
