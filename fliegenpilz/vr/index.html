@@ -61,7 +61,7 @@ body.in #page,body.look #page{opacity:0;pointer-events:none}body.in #page>*,body
 <script>/* one of the three files below did not arrive: say so, and load the page again when the connection is back */
 window.lost = () => { if (window.lostOnce) return; window.lostOnce = 1; document.getElementById('note').textContent = 'This game needs the internet. Check the Wi-Fi. When the connection is back, the page loads again by itself.'; const again = () => fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(r => { if (r.ok) location.reload(); }, () => { }); addEventListener('online', again); setInterval(again, 5000); };</script>
 <script src="/fliegenpilz/three.min.js" onerror="lost()"></script>
-<script src="host.js?v=2e90a577" onerror="lost()"></script>
-<script src="game.js?v=2e90a577" async onerror="lost()"></script>
+<script src="host.js?v=e5f8a940" onerror="lost()"></script>
+<script src="game.js?v=e5f8a940" async onerror="lost()"></script>
 </body>
 </html>

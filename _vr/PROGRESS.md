@@ -313,6 +313,18 @@ The wave of the colours is reckoned at the corners of a shape (`46_thin.js`), go
 
 Checked: whole visits on an emulated Quest 3 (96, and 133 in Krampusnacht) and with a PC (108), `solo.py`, `stands.py`, `spare.py` (every rule finds its place), `nan.js`, the test player. **Not checked: a real headset.**
 
+## Both eyes at once on a headset alone (Jan 2, 2027)
+
+Damon's numbers of the build of December 31 (2e90a577), all in god mode: forest 63, 63 and, with the colours fully up, 59.6 a second with two seconds at 49; sleigh 64. The picture was already at the smallest step for the whole visit, 75 % of Meta's size. So points were no longer the brake. The rate went with the page's own time: 5 ms gave 72, 6.1 gave 69.5, 7.6 gave 64, 9.2 gave 60. In every picture two hundred draws, each thing once for each eye, and 145 changes of shader.
+
+- **`12_views.js`: multiview.** One draw goes into both layers of a picture with two layers, which the headset takes as it is. The shaders of the PC's way (`12_pair.js`) are used, `VR_COPY` is the eye. Draws, as counted in an emulated Quest 3: forest in god mode 186 to 93, full colours 215 to 117, sleigh 192 to 98, Krampus's village 133 to 67. The soft edges are made in the chip's tiles and the depth is never written to memory.
+- **If it cannot:** a small picture decides at the start. If the chip complains in the headset, the page remembers it (`vr:single`), begins again and goes the old way. `?mv=0` turns it off.
+- **The chip's clock** (`chipOn`) is off with it, two layers do not allow it.
+- **Left over from the pastels:** the sleigh's two bands of glitter are gold and green, its hoops green and red until they turn gold, the sparks of its wake in the trip's colours.
+- **My sessions** tells the size of the picture after the headset came off as well, and which way the eyes were drawn. What was kept of how small the picture had to be is forgotten once.
+
+Checked: `views.py` (new: every scene both ways, one above the other; the eyes differ by less than one step of 255 where nothing moves, no complaint from the chip, off and on again), both games. A whole visit with the slow real chip: no error of the chip; 6 of 82 steps ran out of time there, 16 of 72 with the old way. `visit_fp.js` and `solo.py` as before. **Not checked: a real headset, and above all the soft edges, which the test chip cannot make this way.**
+
 ## Open
 
 - **How smoothly the games run on a headset alone.** Measured by him on Dec 26 before the lean painting: high 40s in the forest, mid 60s in the sleigh, of 72. The store wants at least 60 all the time. What the new build reaches, and how the village runs, only he can read off.
