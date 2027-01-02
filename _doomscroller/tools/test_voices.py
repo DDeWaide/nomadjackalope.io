@@ -25,9 +25,9 @@ t = t.replace(b, 'say: say, needAudio: needAudio, auBank: auBank, VOICE: VOICE, 
 page_name = f'voice_scenes_{sys.argv[2].replace(",", "_")}.html'
 (root / page_name).write_text(t, encoding='utf-8')
 srv = serve(str(root)); port = srv.server_address[1]
-WRAP = """() => { const D = window.__ds, G = D.G, T0 = D.tick; window.__sayLog = []; window.__clock = 0;
-  D.tick = (dt) => { const n = window.__sayLog.length; T0(dt); window.__clock += dt;
-    for (let k = n; k < window.__sayLog.length; k++) { const e = window.__sayLog[k], s = G.scene; e.at = +window.__clock.toFixed(2); e.scene = G.sceneName;
+WRAP = """() => { const D = window.__ds, G = D.G, T0 = D.tick; window.__sayLog = []; window.__clock = 0; let n = 0;      // n: what has been looked at; a level may speak while it opens, before its first step
+  D.tick = (dt) => { T0(dt); window.__clock += dt;
+    for (; n < window.__sayLog.length; n++) { const k = n; const e = window.__sayLog[k], s = G.scene; e.at = +window.__clock.toFixed(2); e.scene = G.sceneName;
       if (s.cap) { e.text = s.cap.text; e.capT = +s.cap.t.toFixed(3); e.life = +s.cap.life.toFixed(2); e.cps = +s.cap.typer.cps.toFixed(0); }
       else if (e.scene === 'ending') { const l = s.lines[s.i]; e.text = l && l.text; e.capT = +s.lt.toFixed(3); e.life = +s.hold.toFixed(2); }
       else if (e.scene === 'coldopen') { e.pt = +s.pt.toFixed(3); e.shown = s.mode === 'beat' ? +s.cards[s.beat].shown.toFixed(2) : null; e.text = s.mode === 'beat' ? s.cold[s.beat].note : D.EPISODE.snap; e.words = s.words ? s.words.map((w) => +w.at.toFixed(2)) : null; }

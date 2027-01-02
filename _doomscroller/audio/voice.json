@@ -2014,5 +2014,244 @@
     "e78_b"
    ]
   }
+ },
+ "ep9": {
+  "f": "vo_ep9.mp3",
+  "mark": 0.1,
+  "lines": {
+   "cold0": [
+    0.32,
+    1.252,
+    1
+   ],
+   "cold1": [
+    1.722,
+    2.9,
+    1
+   ],
+   "cold2": [
+    4.772,
+    0.844,
+    1
+   ],
+   "cold3": [
+    5.766,
+    1.396,
+    1
+   ],
+   "snap": [
+    7.312,
+    1.95,
+    1,
+    [
+     0.06,
+     0.31,
+     0.99,
+     1.35
+    ]
+   ],
+   "crawl0": [
+    9.412,
+    10.154,
+    1
+   ],
+   "crawl1": [
+    19.716,
+    4.688,
+    1
+   ],
+   "crawl2": [
+    24.5539,
+    5.88,
+    1
+   ],
+   "l0t0": [
+    30.5839,
+    2.96,
+    1
+   ],
+   "l0t1": [
+    33.6939,
+    3.312,
+    1
+   ],
+   "l0t2": [
+    37.1559,
+    3.066,
+    1
+   ],
+   "l0t3": [
+    40.3719,
+    3.354,
+    1
+   ],
+   "l0t4": [
+    43.8759,
+    2.85,
+    1
+   ],
+   "l0t5": [
+    46.8759,
+    3.326,
+    1
+   ],
+   "l0t6": [
+    50.3519,
+    2.924,
+    1
+   ],
+   "l0t7": [
+    53.4259,
+    3.082,
+    1
+   ],
+   "l1t0": [
+    56.6579,
+    3.486,
+    1
+   ],
+   "l1t1": [
+    60.2939,
+    2.92,
+    1
+   ],
+   "bosst": [
+    63.3639,
+    2.122,
+    1
+   ],
+   "end0": [
+    65.6359,
+    2.632,
+    1
+   ],
+   "end1": [
+    68.4179,
+    2.842,
+    1
+   ],
+   "end2": [
+    71.4099,
+    2.202,
+    1
+   ],
+   "end3": [
+    73.7619,
+    0.698,
+    1
+   ],
+   "end4": [
+    74.6098,
+    3.09,
+    1
+   ],
+   "end5": [
+    77.8498,
+    1.244,
+    1
+   ]
+  },
+  "said": {
+   "cold0": [
+    "I KEPT THE DAY FREE.",
+    "e9_a"
+   ],
+   "cold1": [
+    "1960. NOBODY EVER CANCELED IT.",
+    "e9_a"
+   ],
+   "cold2": [
+    "AS ANNOUNCED.",
+    "e9_a"
+   ],
+   "cold3": [
+    "THE MACHINES HUNG UP.",
+    "e9_a"
+   ],
+   "snap": [
+    "RIGHT DAY. WRONG CROWD.",
+    "e9_a"
+   ],
+   "crawl0": [
+    "It is a period of perfect timing. In 1960 a science journal set a date for infinite people: Friday the 13th of November, 2026.",
+    "e9_crawl"
+   ],
+   "crawl1": [
+    "Friday comes. At 3:54 p.m. US departures stop.",
+    "e9_crawl"
+   ],
+   "crawl2": [
+    "One man in a bathrobe has canceled the dentist and packed a toothbrush. He does not like to be late....",
+    "e9_crawl"
+   ],
+   "l0t0": [
+    "INFINITE PEOPLE EXPECTED. SO FAR, ME.",
+    "e9_b"
+   ],
+   "l0t1": [
+    "NOBODY IN LINE. I JUMPED IT ANYWAY. SOMEBODY SAW.",
+    "e9_b"
+   ],
+   "l0t2": [
+    "I KNEW I WAS BEING FOLLOWED. IT IS ME.",
+    "e9_a"
+   ],
+   "l0t3": [
+    "I DOUBLE EVERY TEN SECONDS. PEOPLE TAKE NINE MONTHS.",
+    "e9_b"
+   ],
+   "l0t4": [
+    "NOW THERE IS A LINE. ALL ME. I WAS FIRST.",
+    "e9_b"
+   ],
+   "l0t5": [
+    "IF I STOP, I CATCH UP WITH MYSELF. SO I SCROLL.",
+    "e9_a"
+   ],
+   "l0t6": [
+    "EVERY GATE SAYS 13. THEY STOPPED PRETENDING.",
+    "e9_b"
+   ],
+   "l0t7": [
+    "THEY COUNTED THE WRONG POPULATION. IT WAS THE MACHINES.",
+    "e9_b"
+   ],
+   "l1t0": [
+    "GOOD EVENING, PLANES. THIS IS NOBODY IN PARTICULAR.",
+    "e9_b"
+   ],
+   "l1t1": [
+    "I LEFT THE MICROPHONE ON. I MENTIONED INFINITY.",
+    "e9_b"
+   ],
+   "bosst": [
+    "THE CLOCK JAMS. I HELP IT ALONG.",
+    "e9_a"
+   ],
+   "end0": [
+    "SATURDAY. THAT IS NOT WHAT I BOOKED.",
+    "e9_a"
+   ],
+   "end1": [
+    "I NEVER WANTED THE END. I WANTED A SCHEDULE.",
+    "e9_a"
+   ],
+   "end2": [
+    "SATURDAY IS BINS, HONEY.",
+    "e9_mom"
+   ],
+   "end3": [
+    "...WHAT TIME?",
+    "e9_a"
+   ],
+   "end4": [
+    "SEVEN SHARP. MONDAY IS THE DENTIST.",
+    "e9_mom"
+   ],
+   "end5": [
+    "I WILL BE EARLY.",
+    "e9_a"
+   ]
+  }
  }
 }

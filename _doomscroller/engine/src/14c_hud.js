@@ -148,11 +148,11 @@ function drawBossBar(g, b) {
 
 // ---- his captions ----------------------------------------------------------------------
 // new Caption(text, face, voiceId): types itself out over the ground, speaks if the voice is there.
-// update(dt) is false once it is over; early(): he has finished, so the next one may take its place.
+// update(dt) is false once it is over; early(): he has finished, typing and speaking, so the next one may take its place.
 function Caption(text, face, voiceId) {
   if (!(this instanceof Caption)) return new Caption(text, face, voiceId);
   this.text = String(text); this.face = face || 'neutral'; this.t = 0; this.bye = 0;
-  const d = voiceId ? (say(voiceId) || 0) : 0;           // seconds of speech, 0 when silent
+  const d = this.said = voiceId ? (say(voiceId) || 0) : 0;           // seconds of speech, 0 when silent
   const l = typeof uiSay === 'function' ? uiSay(this.text, 'body', 398) : [];               // breaks at a full stop where it can
   this.typer = new Typer(l.length && l.length < 3 ? l.join('\n') : this.text, 'body', 398, d ? clamp(this.text.length / Math.max(0.5, d * 0.85), 24, 60) : 50, d ? '' : 'type');
   this.life = Math.max(this.text.length / this.typer.cps + 1.5 + this.text.length * 0.03, d + 0.7);
@@ -163,7 +163,7 @@ Caption.prototype.update = function (dt) {
   if (this.t > this.life) this.bye += dt;
   return this.bye < 0.16;
 };
-Caption.prototype.early = function () { return this.typer.done() && this.t > this.life * 0.6; };
+Caption.prototype.early = function () { return this.typer.done() && this.t > Math.max(this.life * 0.6, this.said); };
 // top: he speaks from under the numbers instead, because the danger is on the floor.
 // thin 0..1: how far the panel gives way to what lies under it (a pit, a pool), so the ground can still be read
 Caption.prototype.draw = function (g, thin) {
