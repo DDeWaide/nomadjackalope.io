@@ -262,7 +262,7 @@ function stepWorld(lv, st, inp, bossDef) {
   }
   for (let i = st.cp + 1; i < lv.checkpoints.length; i++) {
     const c = lv.checkpoints[i];
-    if (Math.abs(c.x - p.x) < 12 && Math.abs(c.y - p.y) < 26) {
+    if (Math.abs(c.x - p.x) < 12 && Math.abs(c.y - p.y) < (lv.saveUp || 26)) {
       st.cp = i; p.hp = p.maxHp; emit(st, 'checkpoint', c.x, c.y, i);
     }
   }

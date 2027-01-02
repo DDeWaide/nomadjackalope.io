@@ -1,7 +1,7 @@
-"""Every sound but the music: the place itself, and the visitors.   python3 _badlands/audio/sounds.py VSCO_DIR ESC_DIR
-Nothing is synthesized. The place is made of field recordings, each given to the public domain (CC0) by the person who made it; the visitors sing with the same
+"""Every sound but the music: the place itself, and the visitors.   python3 _badlands/audio/sounds.py VSCO_DIR ESC_DIR CREEK_DIR
+The place is made of field recordings, each given to the public domain (CC0) by the person who made it; the visitors sing with the same
 recorded harp, strings and flute as the music (see music.py for VSCO_DIR). ESC_DIR is a clone of github.com/karolpiczak/ESC-50: of its clips only those are used
-that its LICENSE file marks CC0. Writes badlands/audio/*.mp3 and sounds.json, which also says who recorded what."""
+that its LICENSE file marks CC0.   python3 _badlands/audio/sounds.py --water CREEK_DIR   makes only the feet in the creek and leaves all others as they are (they alone are made, with ElevenLabs, see water()). Writes badlands/audio/*.mp3 and sounds.json, which also says who recorded what."""
 import json, os, pathlib, subprocess, sys
 import numpy as np
 from scipy.io import wavfile
@@ -69,7 +69,7 @@ def visitors(V):
     T.put(deep(harp, 'E1', 9, fade_out=3), 9.3, 3, 0, .6); T.put(deep(cello, 'D2', 9, start=.0, fade_in=.02, fade_out=3), 9.3, 0, 0, .7); T.put(harp.play('D2'), 9.3, 0, 0, .7); out('go', T.mix(7, 4000), -19, kbps=112)
     T = Tape(4); T.put(flute.play('A5', start=.4, secs=2.2, fade_in=.7, fade_out=1.2), .1, -6, 0, .7); x, b = swell(harp, 'A5', 2.4, back=.8); T.put(x, .1, 0, 0, .8); out('orb', T.mix(3.5, 6000), -23, kbps=64, mono=True)
 
-def place(E):
+def tools(E):
     lic = (pathlib.Path(E) / 'LICENSE').read_text(); import re
     def clip(n):
         m = re.search(r'\[' + n + r'\.ogg\]:\s+clip derived from (.*?) \((http\S+?)\) by (.*?) \[CC0\]', lic); assert m, n + ' is not marked CC0'; f = next((pathlib.Path(E) / 'audio').glob(n + '-*.wav')); sr, x = wavfile.read(f); assert sr == SR; return x.astype(np.float64) / 32768, f'{m.group(1)} by {m.group(3)} (freesound.org, CC0)'
@@ -80,6 +80,9 @@ def place(E):
     def wide(y, d=.013): k = int(d * SR); a = np.roll(y, k) * .5 + y * .7; b = np.roll(y, -int(k * 1.7)) * .5 + y * .7; return np.stack([a, b], 1)          # one microphone made two, a little apart
     def fade(y, a=.01, b=.2): n, m = int(a * SR), int(b * SR); k = np.ones(len(y)); k[:n] = np.linspace(0, 1, n); k[-m:] *= np.linspace(1, 0, m); return y * (k if y.ndim == 1 else k[:, None])
     cut = lambda y, a, b: y[int(a * SR):int(b * SR)]; slow = lambda y, r: np.interp(np.arange(int(len(y) / r)) * r, np.arange(len(y)), y)
+    return clip, join, wide, fade, cut, slow
+def place(E):
+    clip, join, wide, fade, cut, slow = tools(E)
     y, w = join(['3-117504-A', '3-117504-B']); out('wind', wide(band(y, 60)), -22, loop=1.6, who=w); y, w = join(['5-179496-A', '5-179496-B']); out('gust', wide(band(y, 90)), -22, loop=1.6, who=w)
     y, w = clip('3-129678-A'); out('crickets', wide(band(y, 1800)), -26, loop=1.2, who=w); y, w = clip('5-198278-A'); out('flies', band(y, 120), -26, loop=1., who=w, mono=True, kbps=56)
     y, w = join(['4-187769-A', '4-187769-B']); out('birds', wide(band(y, 700)), -27, loop=1.2, who=w); y, w = clip('2-122616-A'); out('thrush', fade(band(y, 1100)), -24, who=w, mono=True, kbps=64)
@@ -108,5 +111,23 @@ def place(E):
     y, w = clip('4-218304-A'); e = np.convolve(np.abs(y), np.ones(900) / 900, 'same'); p, _ = signal.find_peaks(e, distance=int(.22 * SR), height=np.percentile(e, 70)); p = [q for q in p if .12 * SR < q < len(y) - .2 * SR][:4]
     for i, q in enumerate(p): out(f'step{i + 1}', fade(band(y[q - int(.06 * SR):q + int(.14 * SR)], 180), .01, .08), -27, who=w, mono=True, kbps=56)
 
+def water(C):
+    """feet in the creek, made with ElevenLabs (eleven_text_to_sound_v3) in Damon's own account on January 1, 2027. CREEK_DIR holds three takes, which are not in this repository: walk-1.mp3 and walk-2.mp3, two of slow steps in shallow water
+    (flow seL4nGigtByA4zWEZRVd), and rush.mp3, the first of two of a run, for the rush of the water in it (flow qGWfbooeF8YQraGEkNec). Single steps are cut out of the takes. What made the four hand splashes of
+    December 31 sound "gloopy" (Damon) was measured first: up to nine tenths of their strength lay under 600 Hz and rang there on one note, as a bubble does. So the steps chosen are those that ring least, all below 420 Hz is taken away,
+    the first slap is rounded off, and under each lies a breath of the rushing water, little for a walk (wade1 to wade6), more for a run (dash1 to dash6)"""
+    who = 'made with ElevenLabs'; D = pathlib.Path(C)
+    def take(n): r = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', str(D / (n + '.mp3')), '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True); return np.frombuffer(r.stdout, np.float32).astype(float)
+    def only(x, lo, hi, n=4): return signal.sosfilt(signal.butter(n, [lo / (SR / 2), hi / (SR / 2)], 'band', output='sos'), x)
+    walk = {k: only(take(f'walk-{k}'), 420, 15000) for k in (1, 2)}; rush = only(take('rush'), 700, 7000, 2)[int(2.2 * SR):int(7.2 * SR)]; rush /= np.sqrt((rush ** 2).mean()); r = np.random.default_rng(7)
+    def step(k, at, run):
+        y = walk[k]; e = np.sqrt(np.convolve(y ** 2, np.ones(441) / 441, 'same')); q = int((at - .05) * SR) + int(e[int((at - .05) * SR):int((at + .05) * SR)].argmax()); a = max(0, q - int(.05 * SR)); z = y[a:q + int(.42 * SR)].copy(); v = np.sqrt(np.convolve(z ** 2, np.ones(660) / 660, 'same')) + 1e-5
+        z *= (v / v.max()) ** -.38; z /= np.sqrt((z ** 2).mean()); t = np.arange(len(z)) / SR; n = int(.012 * SR); z[:n] *= np.linspace(0, 1, n) ** 2; z *= np.exp(-np.maximum(0, t - .06) / .13)     # louder parts held back a little, and still sooner than it was
+        i = int(r.integers(0, len(rush) - len(z))); t0, up, down = (.045, .030, .10) if run else (.05, .035, .07); w = rush[i:i + len(z)] * np.where(t < t0, np.exp(-((t - t0) / up) ** 2), np.exp(-(t - t0) / down)); z = z + w * (1.5 if run else .75)
+        b, c = signal.butter(1, (6500 if run else 7500) / (SR / 2)); z = signal.lfilter(b, c, z); z[:n] *= np.linspace(0, 1, n) ** 2; m = int(.10 * SR); z[-m:] *= np.linspace(1, 0, m) ** 2; return np.concatenate([np.zeros(int(.006 * SR)), z, np.zeros(int(.004 * SR))])
+    for i, (k, at) in enumerate(((1, 1.47), (1, 1.94), (1, 5.11), (2, .37), (2, 1.42), (2, 6.25))): out(f'wade{i + 1}', step(k, at, False), -26, who=who, mono=True, kbps=64)
+    for i, (k, at) in enumerate(((1, 4.05), (1, 3.58), (2, 3.84), (2, 5.65), (1, 7.26), (2, 10.39))): out(f'dash{i + 1}', step(k, at, True), -25, who=who, mono=True, kbps=64)
+
 if __name__ == '__main__':
-    OUT.mkdir(exist_ok=True); visitors(sys.argv[1]); place(sys.argv[2]); (OUT / 'sounds.json').write_text(json.dumps(LIST, indent=0)); print(len(LIST), 'sounds,', sum(f.stat().st_size for f in OUT.glob('*.mp3')) // 1024, 'KB with the music')
+    if sys.argv[1] == '--water': LIST.update(json.loads((OUT / 'sounds.json').read_text())); water(sys.argv[2]); (OUT / 'sounds.json').write_text(json.dumps(LIST, indent=0)); sys.exit()
+    OUT.mkdir(exist_ok=True); visitors(sys.argv[1]); place(sys.argv[2]); water(sys.argv[3]); (OUT / 'sounds.json').write_text(json.dumps(LIST, indent=0)); print(len(LIST), 'sounds,', sum(f.stat().st_size for f in OUT.glob('*.mp3')) // 1024, 'KB with the music')

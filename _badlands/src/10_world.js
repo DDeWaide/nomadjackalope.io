@@ -6,6 +6,9 @@ const lin = (r, g, b) => new THREE.Vector3(Math.pow(r / 255, 2.2), Math.pow(g / 
 const W = BL.world = {};
 /* a headset with no PC behind it draws with a chip that has about a twentieth of what a desk machine's has. For it there are fewer and plainer things, and plainer shaders */
 const SOLO = (BL.q.get('q') || (/Quest|OculusBrowser|Pico|Wolvic/i.test(navigator.userAgent) ? 'solo' : '')) === 'solo';
+/* ?speedtest: the headset measures what each part costs, see 86_probe.js. It keeps nothing of the visit */
+BL.probe = SOLO && BL.q.get('speedtest') !== null; if (BL.probe) for (const k of ['fresh', 'fix']) BL.q.set(k, '1');
+const PR = BL.PR = BL.probe ? { on: false, i: -1, t0: 0, gaps: [], page: 0, last: 0, rows: [], groups: null, still: false, side: false, lay: false, turn: false, size: 0, rim: 0, laid: 0, place: -1, done: false, limit: 150, ground: 0 } : null; if (PR) { let s = 7; Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }     /* the same animals in the same places every time */
 BL.breath = () => new Promise(r => setTimeout(r, 0));          /* long preparations pause here, or a headset's browser says the page is not responding */
 
 /* a file the land needs. Where there is no internet it waits for it: the page and the waiting place say so (BL.cut), and the loading goes on by itself. A file the site does not have is an
@@ -65,8 +68,8 @@ BL.loadWorld = async (say) => {
   if (slim) { W.fi = fi; const q = await fineUp(W.H, W.w, W.h, 2, null), gw = W.gw; await slowly(W.lh, 32, (j0, j1) => { for (let j = j0; j < j1; j++) for (let i = 0; i < W.lw; i++) { const k = 2 * j * gw + 2 * i; q[j * W.lw + i] += (WORN[fi[k]] + WORN[fi[k + 1]] + WORN[fi[k + gw]] + WORN[fi[k + gw + 1]]) * .25; } }); W.L = await leanOf(q); }
   else { W.G = await fineUp(W.H, W.w, W.h, F, fi); await BL.breath(); const G = W.G, gw = W.gw, q = F === 2 ? G.slice() : new Float32Array(W.lw * W.lh); if (F === 4) await slowly(W.lh, 32, (j0, j1) => { for (let j = j0; j < j1; j++) for (let i = 0; i < W.lw; i++) { const k = 2 * j * gw + 2 * i; q[j * W.lw + i] = (G[k] + G[k + 1] + G[k + gw] + G[k + gw + 1]) * .25; } }); W.L = await leanOf(q); }
   await BL.breath();
-  await say('Reading what grows there'); const [co, ma, op, fl, tp, be, so, ba] = await Promise.all(['cover.png', 'marks.png', 'open.webp', 'stony.webp', 'trail.png', 'beds.png', F === 4 && !slim ? 'sod.webp' : 'sod4.webp', 'bank.webp'].map(f => pixels(D + f + V)));
-  W.cov = bytes(co); W.mk = bytes(ma); W.tr = await grey(tp); const og = new Uint8Array(op.width * op.height * 2); await slowly(op.width * op.height, 65536, (i, e) => { for (; i < e; i++) { og[i * 2] = op.data[i * 4]; og[i * 2 + 1] = fl.data[i * 4]; } }); W.og = og; W.sod = await grey(so); W.sw = so.width; W.sh = so.height;
+  await say('Reading what grows there'); const [co, ma, op, fl, tp, be, so, ba, wa] = await Promise.all(['cover.png', 'marks.png', 'open.webp', 'stony.webp', 'trail.png', 'beds.png', F === 4 && !slim ? 'sod.webp' : 'sod4.webp', 'bank.webp', 'water.png'].map(f => pixels(D + f + V)));
+  W.cov = bytes(co); W.mk = bytes(ma); W.wa = bytes(wa); W.tr = await grey(tp); const og = new Uint8Array(op.width * op.height * 2); await slowly(op.width * op.height, 65536, (i, e) => { for (; i < e; i++) { og[i * 2] = op.data[i * 4]; og[i * 2 + 1] = fl.data[i * 4]; } }); W.og = og; W.sod = await grey(so); W.sw = so.width; W.sh = so.height;
   { const n = W.w * W.h, b = ba.data; for (let i = 0; i < n; i++) { W.mk[i * 4 + 1] = b[i * 4]; W.cov[i * 4 + 3] = b[(n + i) * 4]; } }     /* how high the sod stands, and where a creek has cut its bank steep: they travel in two sheets that had room */
   /* the beds: colour, and from their hardness the small steps a slope takes where a hard one comes out */
   { const n = BEDN, c = new Uint8Array(n * 4), hd = new Float32Array(n), run = (a, r) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0, k = 0; for (let j = Math.max(0, i - r); j <= Math.min(n - 1, i + r); j++) { s += a[j]; k++; } o[i] = s / k; } return o; }; for (let i = 0; i < n; i++) { hd[i] = be.data[(n + i) * 4] / 255; c[i * 4] = be.data[i * 4]; c[i * 4 + 1] = be.data[i * 4 + 1]; c[i * 4 + 2] = be.data[i * 4 + 2]; c[i * 4 + 3] = be.data[(n + i) * 4]; }
@@ -74,7 +77,7 @@ BL.loadWorld = async (say) => {
     W.tex = { tBeds: dataTex(c, n, 1, THREE.RGBAFormat, THREE.UnsignedByteType, true, true), tSteps: dataTex(s, n, 1, THREE.RedFormat, THREE.FloatType) }; }
   BL.layTowns(); await BL.breath();
   Object.assign(W.tex, slim ? { tHc: dataTex(W.H, W.w, W.h, THREE.RedFormat, THREE.FloatType), tFi: dataTex(W.fi, W.gw, W.gh, THREE.RedFormat, THREE.UnsignedByteType) } : { tG: dataTex(W.G, W.gw, W.gh, THREE.RedFormat, THREE.FloatType, true) }, { tF: dataTex(W.F, W.far_w, W.far_h, THREE.RedFormat, THREE.FloatType, true), tLean: dataTex(W.L, W.lw, W.lh, THREE.RGFormat, THREE.UnsignedByteType, true), tOpen: dataTex(og, op.width, op.height, THREE.RGFormat, THREE.UnsignedByteType, true), tSod: dataTex(W.sod, W.sw, W.sh, THREE.RedFormat, THREE.UnsignedByteType, true),
-    tCover: dataTex(W.cov, W.w, W.h, THREE.RGBAFormat, THREE.UnsignedByteType, true, true), tMarks: dataTex(W.mk, W.w, W.h, THREE.RGBAFormat, THREE.UnsignedByteType, true, true), tTrail: dataTex(W.tr, tp.width, tp.height, THREE.RedFormat, THREE.UnsignedByteType, true, true) });
+    tCover: dataTex(W.cov, W.w, W.h, THREE.RGBAFormat, THREE.UnsignedByteType, true, true), tMarks: dataTex(W.mk, W.w, W.h, THREE.RGBAFormat, THREE.UnsignedByteType, true, true), tTrail: dataTex(W.tr, tp.width, tp.height, THREE.RedFormat, THREE.UnsignedByteType, true, true), tWater: dataTex(W.wa, W.w, W.h, THREE.RGBAFormat, THREE.UnsignedByteType) });
   await BL.breath();
 };
 
@@ -123,6 +126,11 @@ const _spot = {};
 /* prairie dog towns: a mound to most squares of 7.5 m, each a low ring of dug earth with a hole in the middle. o.mound: 1 on the dug earth, falling to 0 round it */
 const MC = 7.5; W.moundAt = (i, j) => { const h = hash12(i + 131, j + 57), a = hash12(i + 71, j + 13), b = hash12(i + 17, j + 91); return h > .74 ? null : { x: (i + .2 + .6 * a) * MC, z: (j + .2 + .6 * b) * MC, R: .75 + .65 * fract(h * 7.3), H: .15 + .24 * fract(h * 13.7) }; };
 W.townAt = (x, z) => 1 - bil4(W.mk, W.w, W.h, (x + W.hx) / W.cell - .5, (z + W.hz) / W.cell - .5, 3);
+/* how high the water of the nearest creek stands at a spot, 0 where there is none (bake/12_water.py), and in W.tide how much higher it stands when the creek runs. It is level, but for the little that a creek falls:
+   what lies lower than it is under water, and there the ground one sees and walks on is the water itself. o.pool says how deep: .5 at the shore, 1 from a hand's length down, 0 from a hand's length above it */
+W.tide = 0; W.waterAt = (x, z) => { const u = (x + W.hx) / W.cell - .5, v = (z + W.hz) / W.cell - .5, i = Math.floor(u), j = Math.floor(v); W.tide = 0; if (i < 0 || j < 0 || i >= W.w - 1 || j >= W.h - 1) return 0; const A = W.wa, k = (j * W.w + i) * 4, m = k + W.w * 4, a = A[k] * 256 + A[k + 1], b = A[k + 4] * 256 + A[k + 5], c = A[m] * 256 + A[m + 1], d = A[m + 4] * 256 + A[m + 5]; if (!a || !b || !c || !d) return 0; const f = u - i, g = v - j; W.tide = mix(mix(A[k + 2], A[k + 6], f), mix(A[m + 2], A[m + 6], f), g) * .004; return mix(mix(a, b, f), mix(c, d, f), g) * .005; };
+/* how high the running creek stands at a spot; far below everything where it does not reach */
+W.flood = (x, z) => { const f = U.uFlood ? U.uFlood.value : 0, w = f < .02 ? 0 : W.waterAt(x, z); return w > 0 && W.tide > .02 ? w + W.tide * f : -1e9; };
 /* tx, if given: as on a sheet of ground whose dots are that wide, without what is finer (see land() below) */
 W.spot = (x, z, lod = 2, o = _spot, tx = 0) => {
   const e = clamp(Math.min(W.hx - Math.abs(x), W.hz - Math.abs(z)) / 256), hf = e >= 1 ? 0 : bil(W.F, W.far_w, W.far_h, (x + W.fx) / W.far_cell - .5, (z + W.fx) / W.far_cell - .5);
@@ -130,13 +138,14 @@ W.spot = (x, z, lod = 2, o = _spot, tx = 0) => {
   o.grass = bil4(W.cov, W.w, W.h, fx, fz, 0); o.wash = bil4(W.cov, W.w, W.h, fx, fz, 1); o.jun = bil4(W.cov, W.w, W.h, fx, fz, 2);
   o.sd = (bil4(W.mk, W.w, W.h, fx, fz, 0) * 255 - 128) / 4; o.trail = W.trailAt(x, z); o.size = bil4(W.mk, W.w, W.h, fx, fz, 2);
   const nz = W.wob(x, z), cut = bil4(W.cov, W.w, W.h, fx, fz, 3), hw = Math.max(mix(.16, .045, cut), tx * .11), tb = clamp((.46 + hw - o.wash - (nz - .5) * .16) / (2 * hw)), bed = 1 - tb * tb * (3 - 2 * tb), gap = 1 - sstep(10, 30, o.trail), wd = 1.5 + 28 * gap, H = bil4(W.mk, W.w, W.h, fx, fz, 1) * 3.984, s = W.sodAt(x, z), Wd = Math.max(.25 + .9 * H, 1.5 * tx), t = clamp(s / Wd + .5), cb = sstep(.38, .50, vnoise(x * .019 + 31, z * .019 + 31));
-  o.bed = bed; o.gap = gap; o.nz = nz; o.cut = cut; o.tb = tb; o.H = H; o.s = s; o.t = t; o.wd = Wd; o.band = cb * sstep(.34, .60, H); o.bandB = cb * cut * sstep(.12, .34, o.size); o.sod = sstep(.86, 1, t); o.pool = sstep(.80, .92, o.wash) * sstep(.45, .65, o.size);
+  o.bed = bed; o.gap = gap; o.nz = nz; o.cut = cut; o.tb = tb; o.H = H; o.s = s; o.t = t; o.wd = Wd; o.band = cb * sstep(.34, .60, H); o.bandB = cb * cut * sstep(.12, .34, o.size); o.sod = sstep(.86, 1, t); o.pool = 0;
   o.town = 1 - bil4(W.mk, W.w, W.h, fx, fz, 3); o.mound = 0; o.dug = 0; if (o.town > .02) { const m = W.moundAt(Math.floor(x / MC), Math.floor(z / MC)), t = sstep(.25, .5, o.town); if (m) { const r = Math.hypot(x - m.x, z - m.z); o.mound = t * sstep(m.R * 1.35, m.R * .6, r); o.dug = t * (m.H * sstep(m.R, m.R * .16, r) - (m.H + .42) * sstep(.13, .075, r)); } }
-  o.h = o.dug + o.h0 + e * (-(.35 + 2 * o.size) * (1 - bankUp(tb, o.bandB)) - .3 * o.pool + W.lift * sstep(-wd, wd, o.sd) + H * bankUp(t, o.band)); o.rough = 0;
+  o.h = o.dug + o.h0 + e * (-(.35 + 2 * o.size) * (1 - bankUp(tb, o.bandB)) + W.lift * sstep(-wd, wd, o.sd) + H * bankUp(t, o.band)); o.rough = 0;
   if (lod > 0 && e > 0 && tx < 1.8) { const lx = (x + W.hx) / 4 - .5, lz = (z + W.hz) / 4 - .5, nx = bilN(W.L, W.lw, W.lh, lx, lz, 2, 0) * 2.00787 - 1.00787, nn = bilN(W.L, W.lw, W.lh, lx, lz, 2, 1) * 2.00787 - 1.00787, ny = Math.sqrt(Math.max(1 - nx * nx - nn * nn, .04)); let gx = -nx / ny, gz = -nn / ny; const sl = Math.hypot(gx, gz);
     const rough = sstep(.30, .62, sl) * (1 - o.sod) * (1 - bed) * sstep(4, 14, o.trail) * e; o.rough = rough;
     if (rough > .002) { let a = stepAt(o.h0 + W.bend(x, z)); for (let k = 0; k < (lod > 1 ? 3 : 2); k++) { const fade = tx ? sstep(2, 4.5, RL[k] / tx) : 1; if (fade <= 0) break; const l = Math.hypot(gx, gz) + 1e-6, dx = -gz / l, dz = gx / l, r = rill(x, z, dx, dz, RL[k], 7 + k * 13); a += fade * RA[k] * (r.h - .64); gx += dx * r.s * RA[k]; gz += dz * r.s * RA[k]; } o.h += rough * a; } }
-  if (lod > 1) o.h += ((vnoise(x * 2.3, z * 2.3) - .5) * .09 * (tx ? sstep(2, 4, .43 / tx) : 1) + (vnoise(x * 7.1, z * 7.1) - .5) * .035 * (tx ? sstep(2, 4, .14 / tx) : 1)) * (1 - .6 * o.sod * e) * (1 - o.pool);
+  if (lod > 1) o.h += ((vnoise(x * 2.3, z * 2.3) - .5) * .09 * (tx ? sstep(2, 4, .43 / tx) : 1) + (vnoise(x * 7.1, z * 7.1) - .5) * .035 * (tx ? sstep(2, 4, .14 / tx) : 1)) * (1 - .6 * o.sod * e);
+  const wl = W.waterAt(x, z) - (1 - e) * 12; if (wl > 0) { o.pool = clamp(.5 + (wl - o.h) * 3); if (wl > o.h) o.h = wl; }
   return o;
 };
 W.ground = (x, z, lod = 2) => W.spot(x, z, lod).h;
@@ -158,8 +167,14 @@ float bendAt(vec2 p){ return (vnoise(p * .012) - .5) * 9.; }
 /* where the grass stands tall and gold, and how green the rest is. n1 and n2: the two slow noises the ground has at hand anyway */
 float tallAt(vec2 p){ return smoothstep(.50, .68, vnoise(p * .045 + 60.)); }
 float greenIn(vec2 p, float n1, float n2){ return clamp(n1 * 1.30 - .20 + (n2 - .5) * .55, 0., 1.) * (1. - .62 * tallAt(p)); }`;
+  /* x: how high the water of the nearest creek stands at p, nothing where there is none; y: how much higher when the creek runs. As W.waterAt; toward the edge of the map it sinks into its bed */
+  GLSL.water = `
+uniform highp sampler2D tWater;
+vec2 waterAt(vec2 p){ vec2 f = (p + HALF) / ${f(W.cell)} - .5, i = floor(f); ivec2 q = ivec2(i); if (q.x < 0 || q.y < 0 || q.x >= ${W.w - 1} || q.y >= ${W.h - 1}) return vec2(0.); f -= i;
+  vec3 a = floor(texelFetch(tWater, q, 0).rgb * 255. + .5), b = floor(texelFetch(tWater, q + ivec2(1, 0), 0).rgb * 255. + .5), c = floor(texelFetch(tWater, q + ivec2(0, 1), 0).rgb * 255. + .5), d = floor(texelFetch(tWater, q + 1, 0).rgb * 255. + .5); vec4 h = vec4(a.r, b.r, c.r, d.r) * 256. + vec4(a.g, b.g, c.g, d.g); if (min(min(h.x, h.y), min(h.z, h.w)) < .5) return vec2(0.);
+  return vec2(mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y) * .005 - (1. - edgeIn(p)) * 12., mix(mix(a.b, b.b, f.x), mix(c.b, d.b, f.x), f.y) * .004); }`;
   /* W.spot in full, for drawing the sheets of ground. tx is how wide one dot of the sheet is: what is finer than that is left out */
-  GLSL.land = GLSL.noise + GLSL.where + `
+  GLSL.land = GLSL.noise + GLSL.where + GLSL.water + `
 ${W.slim ? 'uniform highp sampler2D tHc; uniform highp sampler2D tFi;' : 'uniform highp sampler2D tG;'} uniform highp sampler2D tF; uniform highp sampler2D tSteps; uniform sampler2D tCover; uniform sampler2D tMarks; uniform sampler2D tLean; uniform sampler2D tTrail; uniform sampler2D tSod;
 float trailD(vec2 p){ vec2 u;${W.trail_boxes.map(B => ` u = p - vec2(${f(B.x0)}, ${f(B.z0)}); if (u.x >= 0. && u.y >= 0. && u.x <= ${f(B.w)} && u.y <= ${f(B.h)}) return textureLod(tTrail, vec2(u.x, clamp(u.y, .5, ${f(B.h - .5)}) + ${f(B.v)}) / vec2(${f(W.trail_sheet[0])}, ${f(W.trail_sheet[1])}), 0.).r * 31.875;`).join('')} return 63.75; }
 float bilF(vec2 f){ vec2 mx = vec2(${f(W.far_w - 1)}, ${f(W.far_h - 1)}), i = floor(f), u = f - i; ivec2 a = ivec2(clamp(i, vec2(0.), mx)), b = ivec2(clamp(i + 1., vec2(0.), mx));
@@ -180,10 +195,10 @@ float sodAt(vec2 p, vec2 uv){ return (textureLod(tSod, uv, 0.).r * 255. - 128.) 
 Land land(vec2 p, float tx){ Land o; o.e = edgeIn(p); float hf = o.e >= 1. ? 0. : bilF((p + ${f(W.fx)}) / ${f(W.far_cell)} - .5); o.h0 = o.e <= 0. ? hf : mix(hf, wornAt(p, tx), o.e);
   vec2 uv = muv(p); vec4 cov = textureLod(tCover, uv, 0.); vec4 mk = textureLod(tMarks, uv, 0.); o.grass = cov.r; o.wash = cov.g; o.jun = cov.b; o.sd = (mk.r * 255. - 128.) * .25; o.size = mk.b; o.trail = trailD(p);
   o.nz = vnoise(p * .043) * .65 + vnoise(p * .117 + vec2(9., 0.)) * .35; o.cut = cov.a; float hw = max(mix(.16, .045, o.cut), tx * .11); o.tb = clamp((.46 + hw - o.wash - (o.nz - .5) * .16) / (2. * hw), 0., 1.); o.bed = 1. - o.tb * o.tb * (3. - 2. * o.tb); o.gap = 1. - smoothstep(10., 30., o.trail); float wd = 1.5 + 28. * o.gap;
-  o.H = mk.g * 3.984; o.s = sodAt(p, uv); o.wd = max(.25 + .9 * o.H, 1.5 * tx); o.t = clamp(o.s / o.wd + .5, 0., 1.); float cb = smoothstep(.38, .50, vnoise(p * .019 + 31.)); o.band = cb * smoothstep(.34, .60, o.H); o.bandB = cb * o.cut * smoothstep(.12, .34, o.size); o.sod = smoothstep(.86, 1., o.t); o.pool = smoothstep(.80, .92, o.wash) * smoothstep(.45, .65, o.size);
+  o.H = mk.g * 3.984; o.s = sodAt(p, uv); o.wd = max(.25 + .9 * o.H, 1.5 * tx); o.t = clamp(o.s / o.wd + .5, 0., 1.); float cb = smoothstep(.38, .50, vnoise(p * .019 + 31.)); o.band = cb * smoothstep(.34, .60, o.H); o.bandB = cb * o.cut * smoothstep(.12, .34, o.size); o.sod = smoothstep(.86, 1., o.t); o.pool = 0.;
   o.town = 1. - mk.a; o.mound = 0.; float dug = 0.; if (o.town > .02){ vec2 i = floor(p / 7.5); float m = hash12(i + vec2(131., 57.)); if (m <= .74){ float r = distance(p, (i + .2 + .6 * vec2(hash12(i + vec2(71., 13.)), hash12(i + vec2(17., 91.)))) * 7.5), R = .75 + .65 * fract(m * 7.3), H = .15 + .24 * fract(m * 13.7), t = smoothstep(.25, .5, o.town); o.mound = t * smoothstep(R * 1.35, R * .6, r); dug = t * (H * smoothstep(R, R * .16, r) - (H + .42) * smoothstep(.13, .075, r) * smoothstep(.12, .05, tx)); } }
-  o.h = dug + o.h0 + o.e * (-(.35 + 2. * o.size) * (1. - bankUp(o.tb, o.bandB)) - .3 * o.pool + ${f(W.lift)} * smoothstep(-wd, wd, o.sd) + o.H * bankUp(o.t, o.band));
+  o.h = dug + o.h0 + o.e * (-(.35 + 2. * o.size) * (1. - bankUp(o.tb, o.bandB)) + ${f(W.lift)} * smoothstep(-wd, wd, o.sd) + o.H * bankUp(o.t, o.band));
   vec2 n = textureLod(tLean, uv, 0.).rg * 2.00787 - 1.00787, gr = -n / sqrt(max(1. - dot(n, n), .04)); o.rough = smoothstep(.30, .62, length(gr)) * (1. - o.sod) * (1. - o.bed) * smoothstep(4., 14., o.trail) * o.e;
   if (o.rough > .002 && tx < 1.8){ float a = stepAt(o.h0 + bendAt(p)); float L[3] = float[3](${RL.map(g)}), A[3] = float[3](${RA.map(g)}); for (int k = 0; k < 3; k++){ float fade = smoothstep(2., 4.5, L[k] / tx); if (fade <= 0.) break; vec2 d = vec2(-gr.y, gr.x) / (length(gr) + 1e-6), r = rill(p, d, L[k], 7. + float(k) * 13.); a += fade * A[k] * (r.x - .64); gr += d * r.y * A[k]; } o.h += o.rough * a; }
-  o.h += ((vnoise(p * 2.3) - .5) * .09 * smoothstep(2., 4., .43 / tx) + (vnoise(p * 7.1) - .5) * .035 * smoothstep(2., 4., .14 / tx)) * (1. - .6 * o.sod * o.e) * (1. - o.pool); return o; }`;
+  o.h += ((vnoise(p * 2.3) - .5) * .09 * smoothstep(2., 4., .43 / tx) + (vnoise(p * 7.1) - .5) * .035 * smoothstep(2., 4., .14 / tx)) * (1. - .6 * o.sod * o.e); float wl = waterAt(p).x; if (wl > 0.){ o.pool = clamp(.5 + (wl - o.h) * 3., 0., 1.); o.h = max(o.h, wl); } return o; }`;
 };

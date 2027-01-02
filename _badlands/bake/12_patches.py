@@ -52,7 +52,7 @@ def up(a):              # the same cubic sums as fineUp() on the page
             w = (((-.5 * u + 1) * u - .5) * u, (1.5 * u - 2.5) * u * u + 1, ((-1.5 * u + 2) * u + .5) * u, (.5 * u - .5) * u * u); out[..., s::F] = sum(np.float32(w[k]) * g(o + k - 1) for k in range(4))
         return out
     return ax(ax(a).swapaxes(-1, -2)).swapaxes(-1, -2)
-base = up(np.round(h8 / .05).astype(np.float32) * np.float32(.05)); d = np.clip(land - base, -80, 80); d[np.abs(d) < .012] = 0; code = lambda d: np.clip(np.round(128 + 14 * np.sign(d) * np.sqrt(np.abs(d))), 0, 255).astype(np.uint8); e2 = code(d); m2 = 0
+base = up(np.round(h8 / .05).astype(np.float32) * np.float32(.05)); d = np.clip(land - base, -80, 80); d[np.abs(d) < .012] = 0; code = lambda d: np.clip(np.round(128 + 14 * np.sign(d) * np.sqrt(np.abs(d))), 0, 255).astype(np.uint8); e2 = code(d); np.save(DATA / 'worn.npy', e2); m2 = 0          # 12_water.py goes on from here
 for i in range(8): p = OUT / f'fine-{i}.webp'; Image.fromarray(e2[i * nz // 8:(i + 1) * nz // 8], 'L').convert('RGB').save(p, lossless=True, quality=100, method=6); m2 += p.stat().st_size
 Image.fromarray(code(d.reshape(nz // 2, 2, nx // 2, 2).mean((1, 3))), 'L').convert('RGB').save(OUT / 'fine4.webp', lossless=True, quality=100, method=5); print('fine land %d KB, for a telephone %d KB, %.0f s' % (m2 // 1024, (OUT / 'fine4.webp').stat().st_size // 1024, time.time() - t0), flush=True)
 # ---- stones: washed together below the banks and along the runnels, strewn over the flats in fields, and coming through the grass on rises

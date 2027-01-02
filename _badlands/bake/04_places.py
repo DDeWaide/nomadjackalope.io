@@ -23,9 +23,8 @@ add('The foot of the green trail', t0[0], t0[1], yaw(*(tr[3] - t0)))
 # 2 under the wall: gentle grass down in the basin with the most steep ground a few hundred metres off
 steep = (slope > 30).astype(np.float32); ringk = cv2.GaussianBlur(steep, (0, 0), 30) - .6 * cv2.GaussianBlur(steep, (0, 0), 6); low = cv2.erode(h.astype(np.float32), np.ones((61, 61)))
 x, z = best(ringk, (slope < 5) & (grass > .6) & near(-2760, -100, 0, 1500) & (h < 880) & (h - low < 30)); j, k = cell(x, z); gy, gx = np.gradient(cv2.GaussianBlur(steep, (0, 0), 25)); add('Under the wall', x, z, yaw(gx[j, k], gy[j, k]))
-# 3 the creek: the biggest wash near the trail's foot, from its bank
-big = (size > .55) & (wash > .9); d = ndi.distance_transform_edt(~big) * C
-x, z = best(-np.hypot(XX - t0[0], ZZ - t0[1]), (d > 9) & (d < 14) & (slope < 8)); j, k = cell(x, z); dj, dk = np.gradient(d); add('The creek', x, z, yaw(-dk[j, k] + .6 * dj[j, k], -dj[j, k] - .6 * dk[j, k]))
+# 3 the creek, picked by hand: a hare's look over the water, round a tongue of cobbles, with the wall behind (since December 27, 2026 the water lies in its bed, and from the old spot on the bank above it one saw none)
+add('The creek', -2620, -971, 150)
 # 4 the juniper draw: the thickest stand within reach, from its lower edge
 jb = cv2.GaussianBlur(jun.astype(np.float32), (0, 0), 5); x, z = best(jb, near(t0[0], t0[1], 200, 2600) & (slope < 16)); j, k = cell(x, z); gy, gx = np.gradient(cv2.GaussianBlur(h.astype(np.float32), (0, 0), 6)); add('The juniper draw', x, z, yaw(gx[j, k], gy[j, k]))
 # 5 the steep of the trail, looking on up

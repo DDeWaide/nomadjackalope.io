@@ -533,6 +533,7 @@ function buildLevel(stage) {
     rules: (stage.rules || []).map((n) => RULES[n]).filter(Boolean), toss: stage.toss || null,
     phys: Object.assign({}, PHYS, stage.phys || {}), clueArt: stage.clueArt || null, exitArt: stage.exitArt || null,
   };
+  if (stage.save === 'any') lv.saveUp = 999;                       // how high above a board he may pass it and still be saved (26 if nobody says so)
   ids.forEach((id, ci) => {
     const c = rowsOf(id), ox = starts[ci];
     for (let y = 0; y < LEVEL_H; y++) {

@@ -209,6 +209,7 @@ window.__checkBoss = function (stage) {
   if (d.BOSS_LOOKS && !d.BOSS_LOOKS[b.look]) bad.push('nobody knows the look ' + b.look + ': it would come in the coat');
   T.forEach((t) => { if (t.split(' ').length > 4) bad.push('more than four words fly at once: ' + t); });
   if (['freezer', 'screens', 'board'].indexOf(b.look) >= 0 && (b.facts || []).length !== 3) bad.push('this boss shows three facts, the pack gives ' + (b.facts || []).length);
+  if (b.look === 'screens' && b.moves && (b.moves.length !== 3 || b.moves.some((m) => !m.length || m.indexOf('eye') < 0 || m.some((k) => ['bubbles', 'eye', 'germs', 'shock', 'copy'].indexOf(k) < 0)))) bad.push('moves: three lists of bubbles, eye, germs, shock, copy, each with an eye');
   if (b.look === 'board' && b.says) {                                       // a row of the board has 30 flaps, the short ones beside the clock have 10
     const q = b.says, on = (k, n) => { if (q[k] !== undefined && String(q[k]).length > n) bad.push('the board cuts off ' + k + ' after ' + n + ' letters: ' + q[k]); };
     [['gate', 2], ['late', 8], ['board', 8], ['run', 8], ['mid', 10], ['right', 10], ['step', 10], ['off', 10], ['today', 10], ['then', 10]].forEach((k) => on(k[0], k[1]));

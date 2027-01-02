@@ -4,9 +4,12 @@ BL.stamp = '%STAMP%'; BL.far = 40000; BL.stages = BL.stages || []; BL.drawn = { 
 BL.pickTier = () => {
   const ua = navigator.userAgent, quest = /Quest|OculusBrowser|Pico|Wolvic/i.test(ua), phone = /Android|iPhone|iPad/i.test(ua) && !quest, id = BL.q.get('q') || (quest ? 'solo' : phone ? 'low' : 'high');
   /* solo: a headset with no PC behind it. Its chip has about a twentieth of what a desk machine's has, for two eyes, 72 times a second */
-  const t = { solo: { fine: 4, sheet: 1024, n: 96, cell: .25, levels: 12, skin: 512, puff: 48, dome: 1024, hill: 2, cast: 512, blades: 18, grass: .1, trees: 12000, treesFew: 700, treeRange: 3000, scale: .8, fov: 1, ratio: 1 }, low: { fine: 2, sheet: 512, n: 64, cell: .125, levels: 12, skin: 512, puff: 48, dome: 512, hill: 4, cast: 1024, blades: 14, grass: .25, trees: 7000, treesFew: 400, treeRange: 1600, scale: 1, fov: 1, ratio: 1 },
+  const t = { solo: { fine: 4, sheet: 1024, n: 96, cell: .125, levels: 13, skin: 1024, puff: 48, dome: 1536, hill: 2, cast: 512, blades: 18, grass: .1, trees: 12000, treesFew: 700, treeRange: 3000, scale: 1, view: 4, fov: .34, ratio: 1 }, low: { fine: 2, sheet: 512, n: 64, cell: .125, levels: 12, skin: 512, puff: 48, dome: 512, hill: 4, cast: 1024, blades: 14, grass: .25, trees: 7000, treesFew: 400, treeRange: 1600, scale: 1, fov: 1, ratio: 1 },
     mid: { fine: 2, sheet: 1024, n: 96, cell: .125, levels: 12, skin: 1024, puff: 64, dome: 1024, hill: 2, cast: 1024, blades: 20, grass: .45, trees: 12000, treesFew: 900, treeRange: 3600, scale: 1, fov: .6, ratio: 1 },
-    high: { fine: 4, sheet: 2048, n: 256, cell: .0625, levels: 13, skin: 1024, puff: 96, dome: 2048, hill: 1, cast: 2048, blades: 48, grass: 1, trees: 12000, treesFew: 2400, treeRange: 7000, scale: 1, fov: 0, ratio: 1.5 } }[id] || {}; t.id = id; if (BL.q.get('scale')) t.scale = +BL.q.get('scale'); for (const kv of (BL.q.get('tier') || '').split(',').filter(Boolean)) { const [k, v] = kv.split(':'); if (k in t && k !== 'id') t[k] = +v; } return t;     /* ?tier=sheet:1024,n:96 tries out single numbers */
+    high: { fine: 4, sheet: 2048, n: 256, cell: .0625, levels: 13, skin: 1024, puff: 96, dome: 2048, hill: 1, cast: 2048, blades: 48, grass: 1, trees: 12000, treesFew: 2400, treeRange: 7000, scale: 1, fov: 0, ratio: 1.5 } }[id] || {}; t.id = id;
+  /* a headset whose last visit with this very build broke off while the land was being laid out is given less to carry */
+  { const s = note.stops[0]; if (id === 'solo' && s && s.loading && s.build === BL.stamp && Date.now() - s.when < 864e5) Object.assign(t, { skin: 512, scale: .8, view: 1, light: 1 }); }
+  if (BL.q.get('scale')) t.scale = +BL.q.get('scale'); for (const kv of (BL.q.get('tier') || '').split(',').filter(Boolean)) { const [k, v] = kv.split(':'); if (k in t && k !== 'id') t[k] = +v; } return t;     /* ?tier=sheet:1024,n:96 tries out single numbers */
 };
 BL.init = canvas => {
   BL.tier = BL.pickTier();
@@ -37,7 +40,10 @@ BL.enter = async () => {
   try { if (BL.way === 'classic') asClassic(s); await r.xr.setSession(s); } catch (e) { BL.xr = null; s.end().catch(() => { }); throw e; } finally { delete s.renderState; if (L0) window.XRWebGLLayer = L0; }
   /* the page's own picture is as large as both eyes now and nobody sees it: its memory goes back until the headset comes off */
   { const L = r.xr.getBaseLayer(), cv = r.domElement; if (L && (L.textureWidth || L.framebuffer)) cv.width = cv.height = 16; }
-  r.xr.setFoveation(BL.tier.fov); meter.view = 1; meter.wait = 6; meter.bad = meter.good = meter.noHelp = 0; meter.locked = meter.noView = meter.noShed = false; meter.kind = meter.upKind = meter.avoid = ''; meter.need = 15; meter.upAt = -1e9; meter.pace = 0; meter.n = meter.i = 0;
+  r.xr.setFoveation(BL.tier.fov);
+  /* the headset draws the page's picture once more, through its lenses, and is asked to keep the edges while it does (WebXR Layers: quality). ?crisp=0 leaves that away */
+  { const L = r.xr.getBaseLayer(); if (L && 'quality' in L && BL.q.get('crisp') !== '0') try { L.quality = 'graphics-optimized'; } catch (e) { } BL.crisp = L && L.quality || ''; }
+  meter.view = BL.tier.view || 1; meter.wait = SOLO ? 4 : 6; meter.slow = []; meter.turning = false; meter.bad = meter.good = meter.noHelp = 0; meter.locked = meter.noView = meter.noShed = false; meter.kind = meter.upKind = meter.avoid = ''; meter.need = SOLO ? 5 : 15; meter.from = meter.shedAt = meter.viewOff = meter.shedOff = 0; meter.offFor = 45000; meter.fov = BL.tier.fov; meter.busy = false; meter.upAt = -1e9; meter.pace = 0; meter.n = meter.i = 0;
   { const rs = r.xr.getReferenceSpace(); if (rs && rs.addEventListener) rs.addEventListener('reset', () => BL.unseat()); }
   if (s.updateTargetFrameRate && s.supportedFrameRates && [...s.supportedFrameRates].includes(72)) s.updateTargetFrameRate(+BL.q.get('hz') || 72).catch(() => { });
   me.yaw += flat.yaw; flat.yaw = 0; flat.pitch = 0;
@@ -57,7 +63,7 @@ BL.commands = dt => { const h = inp.hit;
   if (h.size) { const ids = Object.keys(SIZES); BL.setSize(ids[(ids.indexOf(me.size) + 1) % ids.length]); BL.say(SIZES[me.size].name, 3.5); }
   if (h.place) BL.goPlace(h.place - 1); if (h.next && me.veil < .55) BL.goPlace(me.place + 1);     /* pressed in a hurry it is one place, not five: each is a whole land laid out anew */
   if (h.nums) meter.on = !meter.on; if (h.rec && meter.on && !meter.rec) BL.record();
-  if (h.music && BL.music) BL.music(); if (h.comfort) { me.comfort = !me.comfort; try { localStorage.setItem('bl:comfort', me.comfort ? '1' : '0'); } catch (e) { } BL.say(me.comfort ? 'Blinders while running: on' : 'Blinders while running: off', 3); }
+  if (h.music && BL.music) BL.music(); if (h.comfort) { me.comfort = !me.comfort; try { localStorage.setItem('bl:comfort', me.comfort ? '1' : '0'); } catch (e) { } BL.say(me.comfort ? 'Halo while moving: on' : 'Halo while moving: off', 3); }
 };
 /* where you were is kept, so the next visit goes on from there */
 BL.keep = () => { if (BL.q.get('fresh')) return; try { localStorage.setItem('bl:at', JSON.stringify({ v: 2, x: +me.x.toFixed(1), z: +me.z.toFixed(1), yaw: +((me.yaw + head.yaw) / DEG).toFixed(1), hours: +sky.hours.toFixed(3), doy: sky.doy, paused: sky.paused, size: me.size, walked: Math.round(me.walked), build: BL.stamp, when: new Date().toISOString().slice(0, 16), in: BL.xr ? 1 : 0 })); } catch (e) { } };
@@ -75,13 +81,16 @@ BL.tick = (dt, xf = null, off = false) => {
   const r = BL.renderer; if (meter.resize) { meter.resize = false; BL.size(); }     /* before the frame is drawn: a canvas that changes its size is wiped */
   BL.t0 = performance.now(); BL.frameN++; BL.now += dt; r.info.reset(); let xh = null; const eyeRT = r.getRenderTarget();
   if (xf) { const pose = xf.getViewerPose(r.xr.getReferenceSpace()); if (pose) { BL.heads++; BL.sharpen(pose); _m.fromArray(pose.transform.matrix).decompose(hp, hq, _s); if (!BL.seated()) BL.recentre(hp, hq); xh = { p: hp, q: hq }; } }
-  if (off) { inp.mx = inp.mz = inp.time = 0; inp.run = inp.slow = inp.stand = inp.days = false; inp.hit = {}; } else { BL.input(); BL.commands(dt); } BL.playerStep(dt, xh); BL.skyStep(dt); U.uCamP.value.copy(eyeP);
-  BL.groundStep(eyeP); for (const f of BL.steps) f(dt); BL.signStep(dt);
+  if (off || PR) { inp.mx = inp.mz = inp.time = 0; inp.run = inp.slow = inp.stand = inp.days = false; inp.hit = {}; } else { BL.input(); BL.menuTake(xf); BL.commands(dt); } BL.playerStep(dt, xh); const still = PR && PR.still; if (!still) BL.skyStep(dt); U.uCamP.value.copy(eyeP);
+  BL.groundStep(eyeP); if (!still) for (const f of BL.steps) f(dt); BL.signStep(dt);
   /* what the chip draws for itself comes before the eyes, never between them */
-  const anew = BL.anew; BL.anew = false; BL.chipOn(); press.begin(); const turn = SOLO && !anew && !sky.rush ? BL.frameN % 4 : -1; if (turn < 0 || turn === 2) { BL.skyPress(); BL.hillStep(anew || sky.rush > 0); } if (turn < 0 || turn === 1 || turn === 3) BL.sheetStep(eyeP, anew); if (turn <= 0) BL.cloudStep(turn < 0 ? dt : dt * 4, false); press.end(eyeRT); BL.castStep(r, eyeP, eyeRT, anew); BL.kick();
+  const anew = BL.anew, shot = album.due(off); BL.anew = false; if (!shot) BL.chipOn();     /* a picture for the field book is drawn with this one (66_album.js): then the chip's clock would tell of that, not of the land */ press.begin(); /* A headset alone gets a little of everything with every picture, always about as much. Work that comes in lumps makes the picture it falls on late, however quick the others are; and while the clock was turned all of it was
+     done anew each time, as after a leap to another place (Damon, December 30, 2026: "Changing the time of day tanked the frames"). Now turning asks twice as much of the clouds and the hills' shadows, no more */
+  if (PR && PR.side && !anew); else if (SOLO && !anew) { const rush = sky.rush > 0; if (BL.frameN % (rush ? 2 : 4) === 0) BL.skyPress(); BL.hillStep(false, rush ? .5 : .25); if (!rush || BL.frameN & 1) BL.sheetStep(eyeP, false); BL.cloudStep(dt, false); }
+  else { BL.skyPress(); BL.hillStep(anew || sky.rush > 0); BL.sheetStep(eyeP, anew); BL.cloudStep(dt, false); } BL.feetStep(); press.end(eyeRT); if (!(PR && PR.side)) BL.castStep(r, eyeP, eyeRT, anew); if (shot) album.shoot(r, eyeRT, shot); BL.kick();
   BL.eyes(); if (r.xr.isPresenting) { const A = r.xr.getCamera(); r.xr.updateCamera(cam); r.xr.cameraAutoUpdate = false; try { BL.headDraw(A, eyeRT, () => r.render(BL.scene, cam)); } finally { r.xr.cameraAutoUpdate = true; } } else r.render(BL.scene, cam);
-  BL.chipOff(); BL.drawn.calls = r.info.render.calls; BL.drawn.tris = r.info.render.triangles;
-  if (off) meter.last = 0; else BL.stats(dt, xf); inp.hit = {}; if (BL.now - keptAt > 5) { keptAt = BL.now; BL.keep(); } BL.jotStep();
+  BL.chipOff(); BL.drawn.calls = r.info.render.calls; BL.drawn.tris = r.info.render.triangles; album.step();
+  if (off) meter.last = 0; else BL.stats(dt, xf); inp.hit = {}; if (BL.now - keptAt > 5) { keptAt = BL.now; BL.keep(); } BL.jotStep(); if (PR && !off) PR.tick();
 };
 
 /* ---------- start ---------- */
@@ -109,11 +118,14 @@ BL.tick = (dt, xf = null, off = false) => {
   BL.loading = ''; BL.ready = true; if (BL.q.get('hold')) BL.hold = true; if (BL.xr) { me.veil = 1.1; BL.anew = true; BL.tune(); } BL.pageStep && BL.pageStep();
 })();
 /* Every shader is given to the chip's driver now, a few at a time, and waited for beside the page. Before, they were all asked for at once with the first picture, and the page stood still until the last was done */
-async function mixed() { const r = BL.renderer, met = new Set(); let t = performance.now(); for (const sc of [BL.scene, casts.scene]) { const L = []; sc.traverse(o => { if (o.material && !met.has(o.material)) { met.add(o.material); L.push(o); } }); for (const o of L) { try { r.compile(o, cam, sc); } catch (e) { BL.fault('warm-up', e); } if (performance.now() - t > 14) { await BL.breath(); t = performance.now(); } } }
+/* On a headset alone every shader of the eyes and of the light's pictures looks its noise up among the written-down dice (GLSL.dice) in place of reckoning it: as far as 512 squares from the middle the very same numbers, farther out others just like them.
+   One look where there were some sixty steps, and grass asks for noise six times at every corner */
+const written = () => { if (!SOLO) return; const old = GLSL.noise.slice(GLSL.noise.indexOf('float vnoise(')), met = new Set(); for (const sc of [BL.scene, casts.scene]) sc.traverse(o => { for (const m of o.mats || [o.material]) { if (!m || !m.isShaderMaterial || met.has(m)) continue; met.add(m); for (const k of ['vertexShader', 'fragmentShader']) { const t = m[k]; if (!t.includes(old)) continue; m[k] = t.replace(old, 'uniform highp sampler2D tDice; float vnoise(vec2 p){ vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return textureLod(tDice, (i + f + .5) / 1024., 0.).r; }').replace(/(uniform highp sampler2D tDice;[^]*?)uniform highp sampler2D tDice;/, '$1'); m.needsUpdate = true; } m.uniforms.tDice = U.tDice; } }); };
+async function mixed() { written(); if (PR) await PR.twins(); const r = BL.renderer, met = new Set(); let t = performance.now(); for (const sc of [BL.scene, casts.scene]) { const L = []; sc.traverse(o => { if (o.material && !met.has(o.material)) { met.add(o.material); L.push(o); } }); for (const o of L) { try { r.compile(o, cam, sc); } catch (e) { BL.fault('warm-up', e); } if (performance.now() - t > 14) { await BL.breath(); t = performance.now(); } } }
   const t0 = performance.now(); for (const m of met) { const p = r.properties.get(m).currentProgram; while (p && p.isReady && !p.isReady() && performance.now() - t0 < 45000) await new Promise(ok => setTimeout(ok, 12)); } }
 addEventListener('pagehide', () => { if (BL.ready) BL.keep(); });
 /* everything round you made ready at once: at the start, and whenever a test asks */
-const rounds = () => [...BL.steps.map(f => () => f(0, true)), ...[() => BL.skyPress(), () => BL.hillStep(true), () => BL.cloudStep(0, true), () => BL.sheetStep(eyeP, true)].map(f => () => { press.begin(); f(); press.end(null); }), () => BL.castStep(BL.renderer, eyeP, null, true)];
+const rounds = () => [...BL.steps.map(f => () => f(0, true)), ...[() => BL.skyPress(), () => BL.hillStep(true), () => BL.cloudStep(0, true), () => BL.sheetStep(eyeP, true), () => BL.feetStep()].map(f => () => { press.begin(); f(); press.end(null); }), () => BL.castStep(BL.renderer, eyeP, null, true)];
 BL.settle = () => { for (const f of rounds()) f(); BL.anew = false; };
 /* the same with a breath here and there, while the page is still loading */
 BL.settleSoft = async () => { let t = performance.now(); for (const f of rounds()) { f(); if (performance.now() - t > 14) { await BL.breath(); t = performance.now(); } } BL.anew = false; };

@@ -40,7 +40,7 @@ The order of the `section class="stop"` blocks in `src/index.html` is the order 
 - New renders: `pip install bpy` (5.3), make `art/blender/out/`, run a script there, for example `python3 s_meter.py` or `python3 props.py desert`. `pack.py` picks up what it finds in `out/`. Each piece is rendered twice: `_K` in daylight terms, which the page tints by the hour, and `_L` with only its own lamps, which the page adds on top.
 - `python3 _home/art/fliegenpilz/fp.py` photographs the woodsman, the reindeer, the sleigh and the mushrooms again if the game's figures change (needs Chrome and `playwright`; three minutes without a graphics card).
 - `python3 _home/art/badlands/bl.py` photographs the bison with the headset out of the Badlands game (five minutes without a graphics card). `badlands/ground.py` reads a piece of the real ground out of it, and `badlands/walls.py` draws the walls on the horizon, the clay stems and the agate from that.
-- `art/small.py` makes the app icons, the village and the drive-in pictures. `art/pictures.py` makes the share picture `og.png`, the band on the privacy pages and the icons.
+- `art/small.py` makes the app icons, the village and the drive-in pictures. The icon of Cryptids by Zip Code (`../home/apps/cryptids.webp`) is a picture of Mothman out of its museum. `art/pictures.py` makes the share picture `og.png`, the band on the privacy pages and the icons.
 - The typeface is `word/font.py` (the letters, as text) and `word/mkfont.py`.
 
 ## Good to know

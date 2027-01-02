@@ -2,6 +2,9 @@
    Sheets of ground, the hills' shadows, the sky's colours and the clouds are all made this way. Plain WebGL, so it can draw into
    layers and slices; Three.js is told to forget what it knew when the press is done ---------- */
 const press = BL.press = { on: false };
+/* The sky's light is kept in half precision, and by night it is so faint that a headset's chip has nought instead (see ?flush=1 below). So it is written down this many times stronger than it is, and
+   whoever reads it takes that back, in full precision */
+const LOUD = 1024, UNLOUD = (1 / LOUD).toFixed(12);
 /* Sums without an answer. A power or a root of something below nought, the direction of nothing, an arc of more than one: a PC's card mostly gives some number and nobody notices.
    A headset's own chip says "not a number" and paints the point black, whatever lies behind it. Seen on the first morning a Quest 3 ran the Christmas games without a PC: black
    discs over the chimneys, half a sky gone. It takes no more than one minus one coming out a hair below nought. So on such a chip every shader gets these with an answer.
@@ -11,7 +14,9 @@ BL.sums = t => { if (!/^\s*#version 300 es/.test(t) || !/\b(pow|sqrt|acos|asin|n
 BL.safeSums = gl => { const q = BL.q.get('sums'); if (q === '0' || !(BL.own || q)) return; const src = gl.shaderSource.bind(gl); gl.shaderSource = (s, t) => src(s, BL.sums(t)); };
 press.init = () => { const gl = BL.gl; gl.getExtension('EXT_color_buffer_float'); gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); press.an = gl.getExtension('EXT_texture_filter_anisotropic'); press.vao = gl.createVertexArray(); };
 press.head = '#version 300 es\nprecision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler3D;\nin vec2 vUv;\n';
-press.program = (frag) => { const gl = BL.gl, mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('press: ' + gl.getShaderInfoLog(o) + '\n' + s.split('\n').slice(0, 4).join('\n')); return o; };
+/* What a headset's chip does with a number that is all but nothing: a picture kept in half precision holds nothing below 1 / 16384 there and has nought instead, where a PC still counts in small steps.
+   ?flush=1 does so on any machine. (Damon's picture of December 27, 2026, a storm by night: each colour of the cloud fell to nought by itself, so the sky was grey, navy, purple and black in patches) */
+press.program = (frag) => { if (BL.q.get('flush') === '1' && frag.includes('out vec4 o;')) frag = frag.replace('void main()', 'void blMain()') + '\nvoid main(){ blMain(); o *= step(vec4(6.1035e-5), abs(o)); }'; const gl = BL.gl, mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('press: ' + gl.getShaderInfoLog(o) + '\n' + s.split('\n').slice(0, 4).join('\n')); return o; };
   const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, '#version 300 es\nout vec2 vUv; void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); vUv = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }')); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, press.head + frag)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('press: ' + gl.getProgramInfoLog(p));
   const u = []; let unit = 0; gl.useProgram(p); for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(p, i), n = a.name.replace(/\[0\]$/, ''), l = gl.getUniformLocation(p, a.name), tex = a.type === gl.SAMPLER_2D || a.type === gl.SAMPLER_3D || a.type === gl.SAMPLER_2D_ARRAY; if (tex) gl.uniform1i(l, unit); u.push({ n, l, t: a.type, size: a.size, unit: tex ? unit++ : -1, k: a.type === gl.SAMPLER_3D ? gl.TEXTURE_3D : a.type === gl.SAMPLER_2D_ARRAY ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D }); }
   return { p, u }; };

@@ -14,12 +14,12 @@ A packaged web app cannot have a price in Meta's store. Another developer who ha
 
 | Asked | State |
 | --- | --- |
-| At least 60 pictures a second on the headset itself, over the whole game or 45 minutes. Meta's own list of common reasons for a refusal (September 2026) speaks of 72, so 72 is the aim | The Christmas build held 71 to 72 of 72 for 22 minutes. The new land, on the evening of December 26, 2026 on Damon's Quest 3 alone: 67, 69, 69 and 68 in four recorded minutes, 61 to 72 over the minutes of the visit, 52 for a moment beside a skull. Over 60, not yet 72. The build after that asks less of the chip: **it has to show it** |
+| At least 60 pictures a second on the headset itself, over the whole game or 45 minutes. Meta's own list of common reasons for a refusal (September 2026) speaks of 72, so 72 is the aim | The Christmas build held 71 to 72 of 72 for 22 minutes. The new land, on the evening of December 26, 2026 on Damon's Quest 3 alone: 67, 69, 69 and 68 in four recorded minutes, 61 to 72 over the minutes of the visit, 52 for a moment beside a skull. Over 60, not yet 72. December 30, 2026, build 9ceb1226: 70 and 71 on a quiet slope, 60 to 69 over recorded minutes, 39 to 55 while the clock was turned or a storm was called, at 48 % of the picture's size. The build after that has the causes taken out (PROGRESS.md) and a picture of at least 70 %. **December 31, 2026, build 06fb4730, Damon's Quest 3 alone: 13 minutes at 67.9 to 71.9 of 72**, picture 75 to 100 %, on a fair evening. Meta's page (read again that day): at least 60 rendered, 72 recommended, tested for the length of the content or 45 minutes, looking for "extended periods below 60". **Still to be shown since December 30: a storm, the lights, snow, night, and turning the clock**, which use the ground's full shader |
 | Something that turns with the head within 4 seconds, or a loading sign in VR | done: `src/85_wait.js`. In an emulated Quest the first picture came after a second |
 | Starts by itself, without a page to press on | done: `?app=1`, or `getDigitalGoodsService` in the browser, which only an installed app has. Can be seen only in a real package |
 | Menu open or headset off: pause, no input, no hands in the picture | done: `BL.asleep`. The game draws no hands |
 | The headset's own reset of the forward direction | done |
-| No dead ends, nothing lost | done: place, hour, season, size and field book are kept |
+| No dead ends, nothing lost | done: place, hour, season, size and field book are kept, the book with its pictures (since December 31, 2026; they stay on the device, and the privacy page says so) |
 | Says when the controllers are missing | done |
 | Says that it needs the internet when there is none (VRC.Quest.Functional.7) | done: `offline/`, `test/offline.py`. Without a connection the page says so instead of the browser's error page, and comes up by itself when the connection is back. If the connection goes while the land is being laid out, the page and the waiting place in the headset say so, and the loading goes on by itself. Once the land stands it needs no connection. Still to be seen in a real package: its very first start without internet, before the page was ever open |
 | Credits inside the app | done: last page of the field book |
@@ -41,10 +41,10 @@ python3 _badlands/store/film.py look OUT/shots 2560x1440 storm 6.45        # a s
 python3 _badlands/store/covers.py OUT/covers FONT.woff2 1 OUT/shots/storm_0.png 1190     # hero, four covers, logo, and the trailer's cover from that picture
 python3 _badlands/store/film.py first OUT/first 960x540 storm,peak         # always before filming: five pictures of each scene, as the film will have them
 python3 _badlands/store/film.py film OUT/film 1920x1080 storm,lights,north,dogs,sea   # and dawn,bison,peak,calf beside it: 25 minutes on two cores
-python3 _badlands/store/cut.py OUT/film OUT/covers                         # cuts on the half bars of the music, title, sounds: OUT/film/trailer.mp4
+python3 _badlands/store/cut.py OUT/film OUT/covers                         # cuts on the half bars of the harp piece, title, sounds: OUT/film/trailer.mp4
 ```
 
-The sounds and the music are in the public domain, so the trailer may use them.
+The sounds and the harp piece it is cut to (`audio/harp.mp3`) are in the public domain, so the trailer may use them. The game's own music since December 27, 2026 is made with ElevenLabs: their terms allow it in an indie game (one that brings in less than $500,000, by a maker whose games bring in less than $1,000,000 a year), without naming them, but not in film or television. A trailer is neither the one nor the other, so it keeps the harp.
 
 ## The package
 
