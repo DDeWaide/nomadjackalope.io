@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // EPISODE 010: THE AUDIT TRAIL (news of Dec 10-24, 2026).
-// Real: on Jan 1, 2027 Flock deletes the logs of police searches made before
-// 2025, and what USA Today found officers typing into Flock's searches. The entries on
+// Real: Flock is to delete the logs of old police searches (planned for Jan 1, 2027,
+// moved on Dec 29 to Feb 1; the story plays on Dec 26 and keeps its countdown), and what USA Today found officers typing into Flock's searches. The entries on
 // the harmless cards of level 2 and on the board of level 3 were really typed, letter by
 // letter as reported (nobody says when, so nothing dates them); the ones about a man in a
 // bathrobe are his.
@@ -17,7 +17,7 @@ const EP010 = {
   iso: '2026-12-26',
   date: 'DEC 26, 2026',
   title: 'THE AUDIT TRAIL',
-  board: 'Old police search logs to go on Jan 1',
+  board: 'Old police search logs to be deleted',
   link: { name: '404 Media', url: 'https://www.404media.co/flock-to-delete-records-that-show-what-cops-use-flock-for/' },
   sources: [
     { name: 'Flock Safety', url: 'https://www.flocksafety.com/blog/updating-lpr-and-video-audit-log-retention' },
@@ -31,13 +31,13 @@ const EP010 = {
   ],
 
   facts: [
-    { text: 'On Dec 16, 2026, Flock said it will delete police search logs from before 2025. The day: Jan 1, 2027.', src: [0, 1] },
+    { text: 'On Dec 16, 2026, Flock said it would delete old police search logs on Jan 1, 2027. On Dec 29 it moved that to Feb 1.', src: [0, 1] },
     { text: 'Each log shows the date, the time and the stated reason of a plate search.', src: [1] },
     { text: 'The network has more than 130,000 plate readers and records 20 billion scans a month, the Washington Post reports.', src: [4] },
     { text: 'Houston police gave "0" as the case number more than 79,000 times. Their policy requires none, USA Today found.', src: [2, 5] },
     { text: 'Reasons officers typed include "asdf," "idk," "nunya" and "because I said so."', src: [2] },
     { text: 'Reporters checked 23 police timecards against the logs. All 23 showed searches outside scheduled hours.', src: [3] },
-    { text: 'Flock used to keep the logs indefinitely. From Jan 1 they are deleted after two years.', src: [0, 1] },
+    { text: 'So far Flock keeps the logs indefinitely. From Feb 1, 2027 they are to be deleted after two years.', src: [0, 1] },
     { text: 'Flock says state laws differ: Virginia wants such logs deleted after two years, Utah wants some kept at least five.', src: [0] },
     { text: 'Flock says old logs "can play an important role" in finding misuse, and that police can download them.', src: [0, 1] },
   ],
@@ -138,7 +138,7 @@ const EP010 = {
 
   reality: {
     real: [
-      'On Jan 1, 2027 Flock is to delete police search logs from before 2025.',
+      'Flock is to delete police search logs from before February 2025.',
       'Officers typed "0," "asdf" and "because I said so" in Flock searches.',
       'Logs can expose misuse. Atlanta police dismissed five officers after an audit.',
       'Police departments can download their old logs before they go.',
@@ -148,11 +148,11 @@ const EP010 = {
       'The beams that hurt, the shredders, the board, the countdown.',
       'That his zero was erased. It was only a zero.',
     ],
-    open: 'How many police departments will save their old logs before Jan 1.',
+    open: 'How many police departments will save their old logs before Feb 1.',
   },
 
   notes: {
-    text: 'As of December 26, 2026: on January 1 Flock is to delete the logs of police plate searches made before 2025, and keep newer ones for two years. It says state laws differ, and that police can download their logs. Such logs have exposed misuse; advocates in Los Angeles and Atlanta want them saved. USA Today found "0," "asdf" and "because I said so" typed in Flock searches, years not given. Every silly entry in level 2 is one it reported. Everything about a man in a bathrobe is invented.',
+    text: 'As of January 2, 2027: on February 1 Flock is to delete the logs of police plate searches made before February 2025, and keep newer ones for two years. The first plan was January 1. It says state laws differ, and that police can download their logs. Advocates in Los Angeles and Atlanta want them saved. USA Today found "0," "asdf" and "because I said so" typed in Flock searches, years not given. Every silly entry in level 2 is one it reported. Everything about a man in a bathrobe is invented.',
   },
 
   ranks: [

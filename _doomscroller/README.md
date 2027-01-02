@@ -88,13 +88,13 @@ Everything is in D minor around one motif, D F E A, a question that only resolve
 
 - **Music** to choose from: wall, coldopen, crawl, ep1, ep2, feed, moon, desk, closed, signal, servers, compound, descent, muzak, gate, poly, silent (Silent Night, in minor), boss, ending, reality. A new track costs about 13 ElevenLabs credits a second, or nothing if it is written in `music.py` from the instruments in `band.py`, as wall, signal, reality, muzak, gate, poly and silent are (`build_audio.py music --only NAME`; it rewrites the order of the voice lines in `10_songs.js`, which changes nothing).
 - **Room tone** (`amb`): basement, wind, lab, field, moon, servers, jungle, shaft, morning, market, gate.
-- **Voices** are what a new episode needs. `python3 audio/voice.py sheet NNN` prints the prompts to record and what they cost (model `eleven_v4`, about 550 to 700 credits an episode): him is "Brad - Phone Memos", Mom "Carol", the voice ids are in `CAST`. Then, in this order:
+- **Voices** are what a new episode needs. `python3 audio/voice.py sheet NNN` prints the prompts to record and what they cost (model `eleven_v4`, one credit a letter since January 2027, so about 1,200 to 1,400 credits an episode; in December it was half of that. Run the first call with `estimate_only` before you promise a price): him is "Brad - Phone Memos", Mom "Carol", the voice ids are in `CAST`. Then, in this order:
   1. Make each call once, in the flow named above, one take each. Never repeat a call that seems lost: it is charged again. Look at the flow instead.
   2. `python3 audio/take.py STATUS_FILE NAME...` saves the takes with their word times (STATUS_FILE is the saved answer of `creative_get_flow_run_status`).
   3. `python3 audio/voice.py cut NNN` finds the lines by their words, finishes them to -18 LUFS and writes `audio/out/vo_epN.mp3`. `voice.py check` lists lines whose words changed after they were recorded.
   4. `python3 audio/build_audio.py voices manifest` puts the times into the game. Build, then `python3 tools/test_voices.py /tmp/ds NNN` must end with `PROBLEMS 0`: every line is spoken, none late, none cut off.
 
-  The recordings themselves stay outside the repo. An episode without a voice file plays fine: his lines are then only typed. As of Jan 2, 2027 those are episodes 010 (29 lines, 689 credits; its numbers and its quiet line are already in `voice.py`) and 011. A line that hangs on one word is worth a take of its own (`STRESS` in `voice.py`).
+  The recordings themselves stay outside the repo. An episode without a voice file plays fine: his lines are then only typed. As of Jan 2, 2027 that is only episode 010 (29 lines; Mom's two are recorded, his 27 cost about 1,300 credits; the words are ready in `voice.py`). A line that hangs on one word is worth a take of its own (`STRESS` in `voice.py`).
 
 ### 5. Build and test
 

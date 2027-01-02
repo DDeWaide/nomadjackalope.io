@@ -41,9 +41,9 @@ CAST = {                                                     # ElevenLabs voice 
 # Directions that worked. "whisper", "hushed", "mutter" and "tired" lose the voice altogether, "alarmed" makes him shout.
 DIRECT = {"dry": "[raspy, deadpan]", "crawl": "[raspy movie trailer voice]", "soft": "[raspy, soft]", "MOM": "[warm, sleepy, gently calling]", "DOOR": "[warmly] [slowly]", "MARMOT": "[flat]"}
 SOFT = ["never have to", "long enough. it changes", "outlive my name", "obituaries said six", "never for us", "the guards do",
-        "you hear it stop", "people pick the nice one", "so i scroll", "nobody looked for me"]      # the true and quiet one of each episode
+        "you hear it stop", "people pick the nice one", "so i scroll", "nobody looked for me", "ever said that to me"]      # the true and quiet one of each episode
 HUSH = ["leave the music on", "wet floor", "all they ever asked", "every exit is", "nice tape", "do i knock", "good night, you two",
-        "being followed", "this is nobody", "mentioned infinity"]                # these may come out as a whisper
+        "being followed", "this is nobody", "mentioned infinity", "watch each other", "the log is in here", "in that tube", "almost waved", "last tube is empty", "still warm"]                # these may come out as a whisper
 MOST, LONG = 20, 700                                         # lines and letters in one call
 
 # ---- what is said ------------------------------------------------------------
@@ -69,13 +69,13 @@ NUMBERS = [(r"\$2,000", "two thousand dollars"), (r"95%", "ninety-five percent")
            (r"\b1997\b", "nineteen ninety-seven"), (r"3:07", "three oh seven"), (r"\b3 a\.m\.", "three a.m."), (r"\b31\b", "thirty-one"), (r"\b32\b", "thirty-two"), (r"\b80\b", "eighty"),
            (r"\b700\b", "seven hundred"), (r"\b122\b", "one hundred twenty-two"), (r"\b50\b", "fifty"), (r"\b4\.2\b", "four point two"), (r"\b1960\b", "nineteen sixty"),
            (r"\b2026\b", "twenty twenty-six"), (r"\b13th\b", "thirteenth"), (r"\b13\b", "thirteen"), (r"\b3:54 p\.m\.", "three fifty-four p.m.,"), (r"\b3:54\b", "three fifty-four"),
-           (r"\b79,000\b", "seventy-nine thousand"), (r"\b20 billion\b", "twenty billion"), (r"\bJanuary 1\b", "January first"), (r"\b2009\b", "two thousand nine"),
+           (r"\b79,000\b", "seventy-nine thousand"), (r"\b20 billion\b", "twenty billion"), (r"\bJanuary 1\b", "January first"), (r"\bjanuary 4\b", "January fourth"), (r"\bchristmas\b", "Christmas"), (r"\b2009\b", "two thousand nine"),
            (r"\bsince may\b", "since May"), (r"\bnew year's\b", "New Year's")]
 NAMES = "NASA Mom Tuesday I AI Iowa Russian England Siberia"
 # The word he leans on, where a plain reading would lean on another one. In the middle of a sentence capitals alone did not move the
 # stress, a pause before the word did: "..." here goes into the prompt only.
 STRESS = ["MY job", "there IS a reason", "to WHO?", "the OTHER three", "on the IN.", "is no THEY", "become THEY", "Who CHECKED",
-          "kept this... FROM me", "kept it... FOR you", "lied FOR me. Or TO me", "have to type... MAN"]
+          "kept this... FROM me", "kept it... FOR you", "lied FOR me. Or TO me", "have to type... MAN", "it WAS an insider"]
 
 
 def spoken(text):
@@ -452,9 +452,9 @@ def sheet(eps):
         soft = [x for l in mood.get("soft", {}).values() for x in l] if m == "dry" else []
         for p, q in calls(lines, soft) if lines or soft else []:
             text = "\n\n".join(DIRECT[d] + " " + "\n\n".join(t for _, t in l) for d, l in ((m, p), ("soft", q)) if l)
-            total += len(text) / 2
-            print(f"---- {m}: {len(p) + len(q)} lines, {len(text)} letters, {len(text) / 2:.1f} credits\n{text}\n")
-    print(f"{total:.1f} credits in all")
+            total += len(text)                                   # a credit a letter since Jan 2027; it was half of that in December
+            print(f"---- {m}: {len(p) + len(q)} lines, {len(text)} letters, {len(text)} credits\n{text}\n")
+    print(f"{total} credits in all")
 
 
 def check():

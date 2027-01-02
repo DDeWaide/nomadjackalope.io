@@ -2253,5 +2253,254 @@
     "e9_a"
    ]
   }
+ },
+ "ep11": {
+  "f": "vo_ep11.mp3",
+  "mark": 0.1,
+  "lines": {
+   "cold0": [
+    0.32,
+    1.16,
+    1
+   ],
+   "cold1": [
+    1.63,
+    2.256,
+    1
+   ],
+   "cold2": [
+    4.036,
+    1.33,
+    1
+   ],
+   "cold3": [
+    5.516,
+    2.126,
+    1
+   ],
+   "snap": [
+    7.792,
+    1.316,
+    1,
+    [
+     0.06,
+     0.29,
+     0.53,
+     0.69,
+     0.81
+    ]
+   ],
+   "crawl0": [
+    9.258,
+    8.828,
+    1
+   ],
+   "crawl1": [
+    18.2359,
+    2.422,
+    1
+   ],
+   "crawl2": [
+    20.8079,
+    7.806,
+    1
+   ],
+   "l0t0": [
+    28.7639,
+    3.156,
+    1
+   ],
+   "l0t1": [
+    32.0699,
+    2.592,
+    1
+   ],
+   "l0t2": [
+    34.8119,
+    3.22,
+    1
+   ],
+   "l0t3": [
+    38.1819,
+    4.494,
+    1
+   ],
+   "l0t4": [
+    42.8259,
+    2.524,
+    1
+   ],
+   "l0t5": [
+    45.4999,
+    3.048,
+    1
+   ],
+   "l0t6": [
+    48.6979,
+    3.714,
+    1
+   ],
+   "l0t7": [
+    52.5619,
+    3.194,
+    1
+   ],
+   "l0t8": [
+    55.9059,
+    2.84,
+    1
+   ],
+   "l0t9": [
+    58.8959,
+    3.382,
+    1
+   ],
+   "l1t0": [
+    62.4278,
+    3.672,
+    1
+   ],
+   "l1t1": [
+    66.2498,
+    3.436,
+    1
+   ],
+   "bosst": [
+    69.8358,
+    3.138,
+    1
+   ],
+   "end0": [
+    73.1238,
+    2.868,
+    1
+   ],
+   "end1": [
+    76.1418,
+    3.002,
+    1
+   ],
+   "end2": [
+    79.2938,
+    1.612,
+    1
+   ],
+   "end3": [
+    81.0558,
+    4.37,
+    1
+   ],
+   "end4": [
+    85.5758,
+    1.688,
+    1
+   ]
+  },
+  "said": {
+   "cold0": [
+    "WHO WORKS CHRISTMAS?",
+    "e11_a"
+   ],
+   "cold1": [
+    "SEPTEMBER. SO IT GETS OUT A LOT.",
+    "e11_a"
+   ],
+   "cold2": [
+    "SOMEBODY HAD A KEY.",
+    "e11_a"
+   ],
+   "cold3": [
+    "NOT CODE. THAT IS A RECIPE.",
+    "e11_a"
+   ],
+   "snap": [
+    "I AM MADE OF THAT.",
+    "e11_a"
+   ],
+   "crawl0": [
+    "It is a period of quiet offices. Over Christmas somebody copied code from two Google AI models. Their names are Hydrogen and Carbon.",
+    "e11_crawl"
+   ],
+   "crawl1": [
+    "Nobody has said who, or how much.",
+    "e11_crawl"
+   ],
+   "crawl2": [
+    "One man in a bathrobe has looked himself up. By the atom, he is about three quarters hydrogen and carbon. He has counted twice....",
+    "e11_crawl"
+   ],
+   "l0t0": [
+    "A TEST ENVIRONMENT. I KNEW THERE WOULD BE TUBES.",
+    "e11_b"
+   ],
+   "l0t1": [
+    "THE ORNAMENTS TURN WHEN I TURN. FESTIVE.",
+    "e11_b"
+   ],
+   "l0t2": [
+    "LASERS. RED ONES. SOMEBODY DECORATED.",
+    "e11_b"
+   ],
+   "l0t3": [
+    "SOMEBODY IS IN THAT TUBE. HE HAS MY POSTURE. POOR MAN.",
+    "e11_a"
+   ],
+   "l0t4": [
+    "HE WORKS CHRISTMAS TOO. I ALMOST WAVED.",
+    "e11_a"
+   ],
+   "l0t5": [
+    "THE DOOR SAID \"WELCOME, EMPLOYEE.\" I WENT IN TWICE.",
+    "e11_b"
+   ],
+   "l0t6": [
+    "COCOA. STILL WARM. THEY WERE EXPECTING SOMEBODY.",
+    "e11_b"
+   ],
+   "l0t7": [
+    "\"WELCOME BACK.\" NOBODY HAS EVER SAID THAT TO ME.",
+    "e11_a"
+   ],
+   "l0t8": [
+    "THE FLOOR IS OUT OF OFFICE UNTIL JANUARY 4.",
+    "e11_b"
+   ],
+   "l0t9": [
+    "THE LAST TUBE IS EMPTY. THE FLOOR IN FRONT OF IT IS WET.",
+    "e11_b"
+   ],
+   "l1t0": [
+    "\"MATERIAL.\" IT SAYS SO IN THE HEADING. I AM MATERIAL.",
+    "e11_b"
+   ],
+   "l1t1": [
+    "NO INSIDER, THEY SAY. THERE IS ALWAYS AN INSIDER.",
+    "e11_b"
+   ],
+   "bosst": [
+    "NINE OF ME. ONE HAS AN EYE ON ME. TAPE THAT ONE.",
+    "e11_a"
+   ],
+   "end0": [
+    "THAT IS MY DOOR. SOMEBODY HAS A KEY.",
+    "e11_a"
+   ],
+   "end1": [
+    "ONLY ME, HONEY. I HAD A COPY MADE.",
+    "mom_1011"
+   ],
+   "end2": [
+    "...HOW LONG HAVE YOU HAD ACCESS?",
+    "e11_a"
+   ],
+   "end3": [
+    "IT IS MY BASEMENT, DEAR. COME UP. THERE IS STILL HAM.",
+    "mom_1011"
+   ],
+   "end4": [
+    "SO IT WAS AN INSIDER.",
+    "e11_a"
+   ]
+  }
  }
 }
