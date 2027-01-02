@@ -100,14 +100,14 @@ void main(){ float az = (vUv.x - .5) * 6.2831853, el = radians(max(-4.9, vUv.y *
   for (int i = 0; i < 32; i++){ float q = pow(float(i + 1) / 32., 2.) * L, t = (p + q) * .5, dt = q - p; p = q; vec3 P = vec3(0., r0, 0.) + d * t; float l = length(P), h = l - Rg; vec3 u = P / l, D = vec3(exp(-h / 8.), exp(-h / 1.2), max(0., 1. - abs(h - 25.) / 15.)), sc = br * D.x + bm * D.y, ex = br * D.x + be * D.y + bo * D.z + 1e-9, s = vec3(0.);
     for (int k = 0; k < 2; k++){ vec3 g = k == 0 ? uSunD : uMoonD, I = k == 0 ? uSunI : uMoonI; float mu = dot(u, g), nu = dot(d, g); s += I * ((br * D.x * .0596831 * (1. + nu * nu) + bm * D.y * .0795775 * .3916 / pow(1.6084 - 1.56 * nu, 1.5)) * pic(tAirT, h, mu, vec2(${air.TW}., ${air.TH}.)) + sc * pic(tAirM, h, mu, vec2(${air.MW}., ${air.MH}.))); }
     vec3 a = exp(-ex * dt); S += s * (1. - a) / ex * V; V *= a; }
-  o = vec4((S + vec3(.00017, .00027, .00046) * uNight * (1.4 - .5 * d.y)) * ${LOUD}., 1.); }`);
+  o = vec4((S + vec3(.000080, .000122, .000205) * uNight * (1.75 - .95 * sqrt(d.y))) * ${LOUD}., 1.); }`);
   await BL.initClouds(); await BL.initStars(scene);
   skyU = Object.assign({}, U, { tMilk: { value: sky.milk }, uDiscs: { value: new THREE.Vector4() } });
   skyMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20), new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth,
     vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 c = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = c.xyww; }`,
     fragmentShader: `precision highp float; varying vec3 vD; uniform vec3 uSunD, uMoonD, uSunI, uMoonI; uniform sampler2D tMilk; uniform mat3 uStar; uniform float uNight, uT, uBow, uAurora; uniform vec4 uDiscs;` + GLSL.noise + GLSL.air() + GLSL.clouds + GLSL.cloudy + `
 void main(){ vec3 d = normalize(vD); vec3 c = skyAt(vec3(d.x, max(d.y, .0), d.z)); float sd = dot(d, uSunD), up = smoothstep(-.02, .03, d.y);
-  if (uNight > .01){ vec3 q = d * uStar; vec2 g = vec2(atan(q.y, q.x) / 6.2831853 + .5, .5 - asin(clamp(q.z, -1., 1.)) / 3.14159265); vec3 m = textureLod(tMilk, g, 0.).rgb; c += m * m * vec3(.0058, .0060, .0068) * uNight * smoothstep(0., .25, d.y); }
+  if (uNight > .01){ /* the Milky Way, looked up in its own coordinates: along it from its middle, and off its plane */ vec3 q = mat3(-.0548756, .4941094, -.8676661, -.8734371, -.4448296, -.1980764, -.4838350, .7469822, .4559838) * (d * uStar); float off = asin(clamp(q.z, -1., 1.)) / 1.1170107; if (abs(off) < .5){ vec3 m = textureLod(tMilk, vec2(atan(q.y, q.x) / 6.2831853, .5 - off), 0.).rgb; c += m * m * vec3(.0100, .0104, .0116) * uNight * exp(-.16 / (max(d.y, 0.) + .05)); } }
   /* the discs, and the glow of dust round the sun */
   float a = acos(clamp(sd, -1., 1.)); vec3 sc = uSunI * uDiscs.x; if (sd > .4) c += sc * (.0016 * exp(-a * 9.) + .006 * exp(-a * 38.) + .02 * exp(-a * 160.)) * up; float r = a / .0050; if (r < 1.) c += sc * 34. * pow(1. - r * r * .8, .42) * smoothstep(1., .93, r) * up;
   /* What a sun does to an eye, and to a camera: a white heart far wider than the disc, and round it a glow in the colour of its light. Without it the sun over noon was a dot half a degree wide that one could have
