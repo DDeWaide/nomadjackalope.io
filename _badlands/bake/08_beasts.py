@@ -264,7 +264,14 @@ def visitor():                                  # the ones who come down: tall, 
         m = [(.030, 2.205, -.040), (.062, 2.330, -.020), (.125, 2.450, -.005), (.185, 2.590, -.035), (.205, 2.740, -.095), (.190, 2.870, -.170)]; r = [.0130, .0115, .0100, .0085, .0060, .0018]
         for a, b, p, q in zip(m[:-1], m[1:], r[:-1], r[1:]): c.cone(a, b, p, q, .004, I['head'], L, gloss=.9)
         for a, b, p in (((.050, 2.285, -.028), (.060, 2.400, -.150), .0080), (m[2], (.235, 2.540, .055), .0078), (m[3], (.140, 2.745, .030), .0070), ((.120, 2.440, -.006), (.110, 2.560, -.130), .0068), (m[4], (.290, 2.820, -.060), .0055)): h = tuple((np.array(a) + b) / 2 + np.array([.010, .006, .0])); c.cone(a, h, p, p * .7, .003, I['head'], L, gloss=.9); c.cone(h, b, p * .7, .0016, .002, I['head'], L, gloss=.9)
-    c.both(horn); return c, J, .0095, (14000, 4000, 900), dict(step=.4, high=1.1)
+    c.both(horn)
+    # its hands hang beside its hips while it is modelled, and so the hips had a share in the hands' bones, one in twenty: when the arms went up, points were drawn out of its hips. Below the shoulders a point belongs to the trunk or to an arm, never to both
+    def apart(m):
+        W = m['w']; arm = [I[s + n] for s in ('FL', 'FR') for n in '1234']; trunk = [I[n] for n in ('root', 'spine', 'tail1', 'tail2', 'tail3')]; low = m['v'][:, 1] < 1.50; mine = W[:, arm].sum(1) > W[:, trunk].sum(1) + W[:, I['chest']]
+        W[np.ix_(low & ~mine, arm)] = 0; W[np.ix_(low & mine, trunk + [I['chest']])] = 0
+        for a, b in (('FL', 'FR'), ('FR', 'FL')): side = (m['v'][:, 0] > 0) if a == 'FL' else (m['v'][:, 0] < 0); W[np.ix_(side, [I[b + n] for n in '1234'])] = 0
+        W /= W.sum(1, keepdims=True)
+    c.part = apart; return c, J, .0095, (14000, 4000, 900), dict(step=.4, high=1.1)
 
 def ferret():                                   # the black-footed ferret: a long thing in a mask. It lives in the towns at night, and nowhere else on earth but in such towns
     J = dict(root=(0, .098, .150), spine=(0, .110, .040), chest=(0, .098, -.080), neck=(0, .104, -.150), head=(0, .124, -.200), jaw=(0, .112, -.207), tail1=(0, .094, .205), tail2=(0, .074, .265), tail3=(0, .060, .315), FL1=(.024, .080, -.100), FL2=(.029, .053, -.086), FL3=(.026, .028, -.100), FL4=(.026, .010, -.100), HL1=(.027, .088, .150), HL2=(.035, .056, .122), HL3=(.031, .026, .162), HL4=(.031, .010, .150), earL=(.0200, .1410, -.190)); c = clay()
@@ -321,6 +328,7 @@ KIND = dict(visitor=visitor, bison=bison, calf=calf, coyote=dog, lion=cat, porcu
 def model(k):
     """one animal at its three sizes"""
     c, J, st, cnt, m = KIND[k](); hi = c.mesh(st, cnt, nb=27, floor=True, pad=st * 4, dense=getattr(c, 'dense', ())); fine = {q: v.copy() for q, v in hi[0].items()}
+    for x in hi: getattr(c, 'part', lambda m: None)(x)
     for i, x in enumerate(hi): balls(x, getattr(c, 'balls', []), *((9, 4), (7, 3), (5, 2))[i]); beads(x, getattr(c, 'beads', []), i); spines(x, c, i, fine); x['ao'] = x['ao'] ** getattr(c, 'shade', 1.)     # shade: below 1 the hollows are less dark, for what sits close to the ground in the open
     return hi, J, m
 if __name__ == '__main__':
