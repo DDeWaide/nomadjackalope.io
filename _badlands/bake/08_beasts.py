@@ -134,6 +134,7 @@ def spines(m, c, lv, M):
         pick = [0]; d = np.linalg.norm(P - P[0], axis=1)
         for _ in range(min(cnt[lv], len(P)) - 1): i = int(np.argmax(d * (.8 + .4 * R.random(len(P))))); pick.append(i); d = np.minimum(d, np.linalg.norm(P - P[i], axis=1))
         P, Q, W, L, O = (q[pick] for q in (P, Q, W, L, O)); n = len(P); long = long_(P, Q) * (.80 + .40 * R.random(n)); st = steep + .16 * (R.random(n) - .5) * 2; D = Q * np.sin(st)[:, None] + L * np.cos(st)[:, None] + .20 * (R.random((n, 3)) - .5) * 2; D /= np.linalg.norm(D, axis=1, keepdims=True)
+        if quill is None: P = P + Q * (.007, .013, .015)[lv]     # straight locks lie on the coat, and the coat's innermost skin stands out a little when there are few skins: laid on the bare body they would be under it
         X = np.cross(D, Q); X /= np.linalg.norm(X, axis=1, keepdims=True) + 1e-9; Y = np.cross(D, X); r = wide[lv]; turn = R.random(n) * 2.09; rings = [(0., 1.)] + ([(.52, .62)] if lv == 0 and quill is not None else []); vs, ns, gs, cs, hs, ao = [], [], [], [], [], []
         bow = Q * .10 - L * .05     # hair bows a little outward on its way
         for w0, w in rings:
@@ -290,8 +291,9 @@ def badger():                                   # the American badger, in its tr
     c.cone(J['tail1'], J['tail2'], .032, .028, .02, I['tail1'], grey, hair=.030); c.cone(J['tail2'], (0, .084, .368), .026, .012, .015, I['tail2'], (172, 154, 128), hair=.030); c.dense = [((0, .150, -.300), .090, 1.5)]
     # the long hair: a fringe down the sides and over the rump, grizzled with pale points, by which it looks like a mat that walks
     side_ = lambda P, N: (np.abs(P[:, 0]) > .085) * (P[:, 1] < .150) * (P[:, 1] > .070) * (P[:, 2] > -.17) * (N[:, 1] < .55) * (np.abs(N[:, 0]) + np.abs(N[:, 2]) * .6 > .3); top = lambda P, N: (P[:, 1] > .125) * (P[:, 2] > -.16) * .6; behind_ = lambda P, N: (P[:, 2] > .20) * (P[:, 1] > .060) * 1.
-    c.spines = [((150, 60, 20), side_, lambda P, N: .050 + 0 * P[:, 0], .09, (.0050, .0072, .0110), (140, 131, 118), (210, 201, 184), None), ((60, 20, 0), top, lambda P, N: .038 + 0 * P[:, 0], .11, (.0044, .0064, .0100), (108, 100, 90), (190, 181, 165), None), ((50, 18, 6), behind_, lambda P, N: .046 + 0 * P[:, 0], .14, (.0050, .0070, .0110), (132, 123, 110), (206, 196, 178), None)]
-    return c, J, .0040, (4200, 1400, 90), dict(step=.17, high=.155)
+    lock = lambda n, where, long, steep, root, tip: (n, where, lambda P, N: long + 0 * P[:, 0], steep, (.0056, .0084, .0120), root, tip, None); dark, light = (74, 65, 56), (222, 214, 198)
+    c.spines = [lock((90, 44, 12), side_, .052, .20, (140, 131, 118), light), lock((90, 40, 8), side_, .048, .15, dark, (96, 86, 75)), lock((50, 20, 0), top, .042, .17, (108, 100, 90), (200, 191, 175)), lock((60, 26, 0), top, .042, .13, (62, 54, 47), (78, 69, 60)), lock((40, 14, 6), behind_, .048, .24, (132, 123, 110), light)]
+    return c, J, .0040, (4000, 1180, 90), dict(step=.17, high=.155)
 
 def deer(buck):                                 # mule deer: ears as long as the face, a white rump with a rope of a tail that ends in black, a dark brow over a pale face. The buck's antlers fork, and fork again
     J = dict(root=(0, .925, .40), spine=(0, .935, .06), chest=(0, .905, -.28), neck=(0, .985, -.46), head=(0, 1.345, -.655), jaw=(0, 1.275, -.700), tail1=(0, .955, .575), tail2=(0, .885, .612), tail3=(0, .790, .622), FL1=(.108, .80, -.345), FL2=(.112, .615, -.250), FL3=(.098, .360, -.292), FL4=(.098, .092, -.298), HL1=(.105, .87, .415), HL2=(.128, .630, .320), HL3=(.104, .420, .568), HL4=(.104, .092, .500), earL=(.062, 1.405, -.622)); c = clay()
