@@ -124,7 +124,7 @@ def pack(m, scale):
     n = len(m['v']); o = np.argsort(-m['w'], 1)[:, :4]; w = np.take_along_axis(m['w'], o, 1)
     if o.shape[1] < 4: o = np.pad(o, ((0, 0), (0, 4 - o.shape[1]))); w = np.pad(w, ((0, 0), (0, 4 - w.shape[1])))
     w = w / w.sum(1, keepdims=True); wi = np.round(w * 255).astype(int); wi[:, 0] += 255 - wi.sum(1); d = np.dtype([('p', '<i2', 3), ('a', '<i2'), ('n', 'i1', 3), ('g', 'i1'), ('c', 'u1', 3), ('h', 'u1'), ('b', 'u1', 4), ('w', 'u1', 4), ('f', 'i1', 4), ('x', 'u1', 4)]); q = np.zeros(n, d)
-    q['p'] = np.round(m['v'] / scale * 32767); q['a'] = np.round(np.clip(m['ao'], 0, 1) * 32767); q['n'] = np.round(m['n'] * 127); q['g'] = np.round(np.clip(m['g'], 0, 1) * 127); q['c'] = np.round(np.clip(m['c'], 0, 1) ** (1 / 2.2) * 255); q['h'] = np.round(np.clip(m['h'] / .16, 0, 1) * 255); q['b'] = o; q['w'] = wi; q['f'][:, :3] = np.round(m['flow'] * 127)
+    q['p'] = np.round(m['v'] / scale * 32767); q['a'] = np.round(np.clip(m['ao'], 0, 1) * 32767); q['n'] = np.round(m['n'] * 127); q['g'] = np.round(np.clip(m['g'], 0, 1) * 127); q['c'] = np.round(np.clip(m['c'], 0, 1) ** (1 / 2.2) * 255); q['h'] = np.round(np.clip(m['h'] / .16, 0, 1) * 255); q['b'] = o; q['w'] = wi; q['f'][:, :3] = np.round(m['flow'] * 127); q['f'][:, 3] = 127 * (m['q'] > .5) if 'q' in m else 0     # a point of a spike, not of the skin
     f = np.asarray(m['f']); return q.tobytes(), n, f.astype('<u2' if n < 65536 else '<u4').tobytes(), f.size
 @njit(fastmath=True)
 def raster(V, F, N, C, A, w, h, img, zb):
