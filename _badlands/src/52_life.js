@@ -85,7 +85,7 @@ class Herd { constructor(kind, x, z, list, o = {}) { Object.assign(this, { kind,
   /* who of them is nearest to somebody */
   nearest(a) { let q = null, d = 1e9; for (const b of this.who) { const e = far2(b, a.x, a.z); if (e < d) { d = e; q = b; } } return { b: q, d }; }
   /* the whole herd is off */
-  flee() { if (this.run > 2) return; const dx = this.x - eyeP.x, dz = this.z - eyeP.z, l = Math.hypot(dx, dz) || 1, p = life.site(this.x + dx / l * 230, this.z + dz / l * 230, 0, 160, this.ground || gentle, 60) || { x: this.x + dx / l * 150, z: this.z + dz / l * 150 }; this.home = { x: p.x, z: p.z }; this.setOff(p, 90); this.run = 30; } }
+  flee() { if (this.run > 2) return; const dx = this.x - eyeP.x, dz = this.z - eyeP.z, l = Math.hypot(dx, dz) || 1, far = i => { const q = life.site(this.x + dx / l * 230, this.z + dz / l * 230, 0, 160, this.ground || gentle, 16); return q && (i > 5 || this.room(q.x, q.z)) ? q : i < 7 ? far(i + 1) : null; }, p = far(0) || { x: this.x + dx / l * 150, z: this.z + dz / l * 150 };     /* to where all of them find a place to stand */ this.home = { x: p.x, z: p.z }; this.setOff(p, 90); this.run = 30; } }
 
 /* ---------- a prairie dog town: everyone has a mound; one bark and it is empty ---------- */
 class Town { constructor(t) { this.t = t; this.dogs = []; this.alarm = 0; this.bark = 3; }
