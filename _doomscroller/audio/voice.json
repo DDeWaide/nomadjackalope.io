@@ -2502,5 +2502,280 @@
     "e11_a"
    ]
   }
+ },
+ "ep10": {
+  "f": "vo_ep10.mp3",
+  "mark": 0.1,
+  "lines": {
+   "cold0": [
+    0.32,
+    0.692,
+    1
+   ],
+   "cold1": [
+    1.162,
+    2.968,
+    1
+   ],
+   "cold2": [
+    4.28,
+    1.578,
+    1
+   ],
+   "cold3": [
+    6.008,
+    1.68,
+    1
+   ],
+   "snap": [
+    7.838,
+    0.95,
+    1,
+    [
+     0.07,
+     0.25,
+     0.49,
+     0.65
+    ]
+   ],
+   "crawl0": [
+    8.938,
+    8.356,
+    1
+   ],
+   "crawl1": [
+    17.4439,
+    3.34,
+    1
+   ],
+   "crawl2": [
+    20.9339,
+    7.16,
+    1
+   ],
+   "l0t0": [
+    28.2439,
+    3.43,
+    1
+   ],
+   "l0t1": [
+    31.8239,
+    3.626,
+    1
+   ],
+   "l0t2": [
+    35.5999,
+    3.646,
+    1
+   ],
+   "l0t3": [
+    39.3959,
+    3.082,
+    1
+   ],
+   "l0t4": [
+    42.6279,
+    3.172,
+    1
+   ],
+   "l0t5": [
+    45.9499,
+    3.104,
+    1
+   ],
+   "l0t6": [
+    49.2039,
+    3.882,
+    1
+   ],
+   "l0t7": [
+    53.2359,
+    3.696,
+    1
+   ],
+   "l0t8": [
+    57.0819,
+    2.176,
+    1
+   ],
+   "l0t9": [
+    59.4079,
+    4.038,
+    1
+   ],
+   "l1t0": [
+    63.5959,
+    2.996,
+    1
+   ],
+   "l1t1": [
+    66.7418,
+    2.076,
+    1
+   ],
+   "l1t2": [
+    68.9678,
+    3.564,
+    1
+   ],
+   "l1t3": [
+    72.6818,
+    2.186,
+    1
+   ],
+   "bosst": [
+    75.0178,
+    2.488,
+    1
+   ],
+   "end0": [
+    77.6558,
+    2.186,
+    1
+   ],
+   "end1": [
+    79.9918,
+    2.24,
+    1
+   ],
+   "end2": [
+    82.3818,
+    4.27,
+    1
+   ],
+   "end3": [
+    86.8017,
+    1.342,
+    1
+   ],
+   "end4": [
+    88.2937,
+    1.264,
+    1
+   ],
+   "end5": [
+    89.7077,
+    1.004,
+    1
+   ]
+  },
+  "said": {
+   "cold0": [
+    "FOR WHOM?",
+    "e10_a"
+   ],
+   "cold1": [
+    "ZERO TIMES 79,000. STILL ZERO.",
+    "e10_a"
+   ],
+   "cold2": [
+    "THE LOG NEVER SLEEPS EITHER.",
+    "e10_a"
+   ],
+   "cold3": [
+    "NEW YEAR'S. NOBODY LOOKS.",
+    "e10_a"
+   ],
+   "snap": [
+    "WHO LOOKED FOR ME?",
+    "e10_a"
+   ],
+   "crawl0": [
+    "It is a period of careful records. Cameras read the plates. Officers search them. A log remembers who looked, and why.",
+    "e10_crawl"
+   ],
+   "crawl1": [
+    "On January 1 the old logs are to be deleted.",
+    "e10_crawl"
+   ],
+   "crawl2": [
+    "One man in a bathrobe has not driven since 2009. He would still like to know who looked for him. He has six days....",
+    "e10_crawl"
+   ],
+   "l0t0": [
+    "IT READS EVERY PLATE. IT HAS NOBODY TO TALK TO.",
+    "e10_a"
+   ],
+   "l0t1": [
+    "NO CAR. NO PLATE. THEY WILL HAVE TO TYPE \"MAN\".",
+    "e10_a"
+   ],
+   "l0t2": [
+    "TAPE LASTS FIVE SECONDS. THE LOG LASTS TWO YEARS.",
+    "e10_a"
+   ],
+   "l0t3": [
+    "NOBODY WALKS HERE. I AM THE ONLY SUSPECT.",
+    "e10_b"
+   ],
+   "l0t4": [
+    "A BUS STOP. NO BUS SINCE MAY. IT WAITS ANYWAY.",
+    "e10_b"
+   ],
+   "l0t5": [
+    "THEY WATCH EACH OTHER. WHO WRITES THAT DOWN?",
+    "e10_a"
+   ],
+   "l0t6": [
+    "FIREWORKS. SIX DAYS EARLY. SOMEBODY IS COVERING NOISE.",
+    "e10_b"
+   ],
+   "l0t7": [
+    "20 BILLION A MONTH. SOMEBODY MUST HAVE ASKED ABOUT ME.",
+    "e10_b"
+   ],
+   "l0t8": [
+    "RUN. NOT GUILTY. JUST LATE.",
+    "e10_b"
+   ],
+   "l0t9": [
+    "THE LOG IS IN HERE. I AM IN THE LOG. PROBABLY.",
+    "e10_b"
+   ],
+   "l1t0": [
+    "THE SILLY ONES ARE REAL. THE PINK ONES ARE MINE.",
+    "e10_b"
+   ],
+   "l1t1": [
+    "\"BECAUSE I SAID SO.\" MOM WORKS THERE?",
+    "e10_b"
+   ],
+   "l1t2": [
+    "ZERO. AGAIN ZERO. SOMEBODY LOVES THAT NUMBER.",
+    "e10_b"
+   ],
+   "l1t3": [
+    "THERE. MY PLATE. NOW THE NUMBER...",
+    "e10_b"
+   ],
+   "bosst": [
+    "THE CLOCK JAMS. HIT IT. SAVE A LINE.",
+    "e10_a"
+   ],
+   "end0": [
+    "I SAVED IT. IT STILL SAYS ZERO.",
+    "e10_a"
+   ],
+   "end1": [
+    "NOBODY LOOKED FOR ME. NOT ONCE.",
+    "e10_a"
+   ],
+   "end2": [
+    "HONEY? THERE YOU ARE. I LOOKED EVERYWHERE.",
+    "mom_1011"
+   ],
+   "end3": [
+    "...WHAT REASON DID YOU PUT?",
+    "e10_a"
+   ],
+   "end4": [
+    "SOUP.",
+    "mom_1011"
+   ],
+   "end5": [
+    "ONE SEARCH.",
+    "e10_a"
+   ]
+  }
  }
 }

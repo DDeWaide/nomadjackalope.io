@@ -94,7 +94,7 @@ Everything is in D minor around one motif, D F E A, a question that only resolve
   3. `python3 audio/voice.py cut NNN` finds the lines by their words, finishes them to -18 LUFS and writes `audio/out/vo_epN.mp3`. `voice.py check` lists lines whose words changed after they were recorded.
   4. `python3 audio/build_audio.py voices manifest` puts the times into the game. Build, then `python3 tools/test_voices.py /tmp/ds NNN` must end with `PROBLEMS 0`: every line is spoken, none late, none cut off.
 
-  The recordings themselves stay outside the repo. An episode without a voice file plays fine: his lines are then only typed. As of Jan 2, 2027 that is only episode 010 (29 lines; Mom's two are recorded, his 27 cost about 1,300 credits; the words are ready in `voice.py`). A line that hangs on one word is worth a take of its own (`STRESS` in `voice.py`).
+  The recordings themselves stay outside the repo. An episode without a voice file plays fine: his lines are then only typed. As of Jan 2, 2027 all eleven episodes have their voices. A line that hangs on one word is worth a take of its own (`STRESS` in `voice.py`).
 
 ### 5. Build and test
 
