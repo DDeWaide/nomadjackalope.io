@@ -18,12 +18,13 @@ The Game keeps a few things in the storage of your headset or browser, so that y
 - Your settings for music and for the dark halo while moving
 - How much detail your device can draw smoothly
 - How smoothly the last few visits ran (pictures per second), and the step at which a visit broke off, if one did
+- Only if you let the Game play itself as a tour: how smoothly each scene ran, and for each moment you mark with the trigger the Game's own view at that moment, where in its land it was, and which way you were looking. The marks of older tours are deleted when a new one begins
 
 None of this is sent to us or to anyone else. To delete it, uninstall the app, or clear the site data for nomadjackalope.io in your browser. The field book can also be emptied on the Game's front page, which removes its pictures as well. The front page lets you look at these pictures and save one to your own downloads; a picture leaves your device only if you send it somewhere yourself.
 
 ## Headset and Controllers
 
-The Game uses the position of your head and your controllers, and the buttons you press, to draw the picture and to move you. This happens on your device, picture by picture. It is not recorded and not sent.
+The Game uses the position of your head and your controllers, and the buttons you press, to draw the picture and to move you. This happens on your device, picture by picture. It is not recorded, except for a moment you mark yourself in the tour (see above), and it is not sent.
 
 The Game does not use the cameras, the microphone, eye tracking, hand tracking, your location or the outline of your play area.
 
