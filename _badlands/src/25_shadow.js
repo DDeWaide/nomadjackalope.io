@@ -64,7 +64,7 @@ hills.row = 0; BL.hillStep = (all, part = 1) => { const H = hills.t[0].to.h, W_ 
 const _u2 = new V3(), _cd = new V3(), _mine = new THREE.Matrix4(); casts.r = new V3(); casts.at = casts.R.map(() => new V3(1e9, 0, 0)); casts.busy = [false, false];
 /* Which sheet is drawn with this picture. A headset alone draws one at most, never two with one picture, and none with the fourth ones, which bring the sky up to date (until January 2, 2027 the two nearest and the sky all fell on the same one, every sixteenth, and it came late). What stands still is the same a tenth of a second later;
    where something walks about near you the sheet it is in comes four times in sixteen pictures, or its shadow hops */
-const due = k => { const f = BL.frameN; if (!SOLO) return !(k === 1 && f % 2 || k === 2 && f % 4 !== 1 || k === 3 && f % 12 !== 3); const q = f % 16; return k === 0 ? q % (casts.busy[0] ? 4 : 8) === 2 : k === 1 ? casts.busy[1] ? q % 4 === 3 : q === 7 : q === (k === 2 ? 5 : 13); };
+const due = k => { const f = BL.frameN; if (casts.rest) return false;     /* this picture is full already (90_main.js) */ if (!SOLO) return !(k === 1 && f % 2 || k === 2 && f % 4 !== 1 || k === 3 && f % 12 !== 3); const q = f % 16; return k === 0 ? q % (casts.busy[0] ? 4 : 8) === 2 : k === 1 ? casts.busy[1] ? q % 4 === 3 : q === 7 : q === (k === 2 ? 5 : 13); };
 /* the animals stand in the lists of those that throw a shadow in the order of how far off they are: into the nearer sheets go only those whose shadow can reach there */
 const herdIn = far => { const B = BL.beasts; if (!B || !B.rowOf) return; for (const id in B.kinds) { const c = B.kinds[id].cast; if (!c || !c.n) continue; let n = 0; while (n < c.n) { const a = B.rowOf[c.ia.array[n * 4]]; if (!a || a.d > far) break; n++; } c.g.instanceCount = n; c.m.visible = n > 0; } };
 const walkers = () => { const B = BL.beasts; casts.busy[0] = casts.busy[1] = false; if (B && B.rowOf) for (const a of B.rowOf) if (a && !a.self && (a.v > .12 || a.leap)) { if (a.d < casts.R[0] * 1.7) casts.busy[0] = true; if (a.d < casts.R[1] * 1.3) casts.busy[1] = true; } };
@@ -90,6 +90,9 @@ BL.castStep = (r, cam, back, all) => {
   if (SOLO) mine(r, all, !big && due(0)); if (gust) gust.z = blows; r.setRenderTarget(back); r.autoClear = ac; r.xr.enabled = xr; };
 /* the vertex end of a thing that throws a shadow */
 GLSL.cast = `
-uniform vec3 uOrg; uniform mat4 uCastV; uniform float uCastK; vec4 toCast(vec3 P){ vec3 q = (uCastV * vec4(P, 1.)).xyz; return vec4(q.xy, clamp(q.z, 0., 1.) * 2. - 1., 1.); }`;
+uniform vec3 uOrg; uniform mat4 uCastV; uniform float uCastK; vec4 toCast(vec3 P){ vec3 q = (uCastV * vec4(P, 1.)).xyz; return vec4(q.xy, clamp(q.z, 0., 1.) * 2. - 1., 1.); }
+/* The sun is half a degree wide: two metres behind a thing as thick as a finger it looks past both its sides, and there is no shadow left. A light sheet knows only yes and no, so the stalk of a yucca drew a bar of ten metres over the evening prairie. What is so thin
+   is therefore drawn in toward its foot where the light would carry its shadow farther than that. h: how high a corner stands over its foot */
+vec3 slight(vec3 P, vec2 foot, float h){ float f = min(1., 2.2 * max(.02, -uCastV[1][2] * 840.) / max(h, .001)); return vec3(mix(foot, P.xz, f), P.y - (1. - f) * h).xzy; }`;
 /* a mesh that is drawn for the light only. ks: in which of the four squares */
 BL.caster = (geo, vert, frag, uniforms, ks, side) => { const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader: frag || 'void main(){ gl_FragColor = vec4(1.); }', side: side === undefined ? THREE.DoubleSide : side, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 2 })); m.frustumCulled = false; m.layers.disableAll(); for (const k of ks) m.layers.enable(k); casts.scene.add(m); return m; };
