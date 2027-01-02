@@ -14,7 +14,7 @@
 const album = BL.album = { on: BL.q.get('album') !== '0' && !PR, sync: BL.q.get('album') === 'sync', W: 512, H: 384, has: {}, doing: {}, early: {}, asks: [], pend: null, raw: null, rt: null, next: 0, used: 0, rev: 0, seen: 0, bad: 0, n: 0, last: null };
 /* how large a thing is, in metres: that much and a little more is brought into the picture. What lies about (46_finds.js) says its own size */
 const SIZE = { bison: 3.2, calf: 1.3, bull: 6, wallow: 3.5, coyote: 1.3, lion: 2.2, porcupine: .8, pdog: .5, alarm: 3, ram: 1.8, deer: 2, prong: 1.7, kin: .7, dance: 7, eagle: 2.2, vulture: 2, lark: .3, bluebird: .25, owl: .3, turkey: 1.2, magpie: .6, rattler: .9, butterfly: .12, ferret: .6, badger: 1,
-  sleigh: 14, sign: .5, stem: .2, returned: 2.5, hat: .5, ring: 3.5, hare: 170, devil: 14, nests: 3, hanger: 6, hoodoo: 4, house: 8, lights: 40 };
+  sleigh: 14, sign: .5, stem: .2, returned: 2.5, hat: .5, ring: 4.2, hare: 170, devil: 14, nests: 3, hanger: 6, hoodoo: 4, house: 8, lights: 40 };
 /* where the picture is what the head looks at, it takes in 60 degrees from top to bottom; of the sky and of the lights more */
 const WIDE = { lights: 76, stars: 70, aurora: 72, meteor: 70, storm: 68, bolt: 68, bow: 68, first: 66, sunup: 66, edge: 68, table: 66, mark: 74 };
 
