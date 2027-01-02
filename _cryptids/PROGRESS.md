@@ -1,5 +1,28 @@
 # Progress
 
+## January 2, 2027: blows that find their target when he has grown, and the numbers as one goes
+
+Damon played it in the Quest: "It mostly worked. You should add in running stats in like a small display as you go, I noticed that as I grew, I could not break as much stuff because my attack was misaligned."
+
+**Why it got worse with size.** The hands grow with the creature, the town does not. At 4.5 times a person's size a swing at chest height goes by at six meters, over every car and most roofs. Measured with ordinary swings (chest height, from above, low) on a fresh street, 15 each:
+
+| size 4.5 | cars | houses | people |
+|---|---|---|---|
+| before | 3 | 7 | 0 |
+| now | 14 | 13 | 10 |
+
+(At his first size, 1.17: 13 or 14, 10, 7 or 8. People run while one swings.)
+
+- `WD.powers.sink` (`76_powers.js`): a blow of the body (`claw`, `ram`) that meets nothing up there goes on down to the highest thing below it, a roof, a car, a wreck, a person; `WD.hit` asks for it, so all 24 have it. A hand that grabs does the same. In the air it reaches less far down.
+- A click, or a swing in the giant's view, now looks for the nearest car or post before its feet when it is too tall to look at it.
+- **In the giant's view (B) swinging a hand did nothing at all, at any size**, and a grip reached for the wrong place: the hand was marked as far away in one pass of the head and unmarked in the second (`75_move.js`), and its speed began anew in every picture (`74_input.js`). Both mended.
+- Talos's hot hands looked over cars when he had grown.
+- A falling piece of a house that had rolled out of its room could stop all others from falling (`under` in `64_wreck_house.js`, a leftover mark). Met once in a test at large size, not again since.
+
+**The numbers** (`79_stats.js`): a small card low on the left, level with the eyes: height in feet, how much he has grown, houses, cars, trees, poles, neighbors he met, how many got away, the damage in made-up dollars, and a bar for the last power. Painted only when a number changes, at most twice a second; one more draw. Hold the right stick down (or N on a PC) and it is gone; the browser remembers. `?stats=0` begins without.
+
+Checked: each power of all 24 at four times their size, no fault; pretend Quest 3 (165 to 174 draws) and Quest 2 (157 to 163), swings in both views; `try_first.py` as Mothman and Talos: nothing met for the first time while playing. Not seen in a headset yet.
+
 ## January 1, 2027, later that morning: neighbors, Talos, Medusa
 
 Damon said yes to mending the three things that pulled the grade down most, with three helpers at the same time.
