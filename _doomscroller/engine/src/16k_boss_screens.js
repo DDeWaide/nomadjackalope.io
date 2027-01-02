@@ -8,11 +8,19 @@
 // What the nine cameras see. The one that shows the room without him never gets lost: if its screen is taped, another takes over.
 const SCR_CAMS = ['behind', 'above', 'close', 'late', 'empty', 'bare', 'heat', 'feet', 'home'];
 const SCR_HZ = 30, SCR_MEM = 128;                                // how often his pose is written down, and how many of them are kept
-const SCR_HOT = '#ff3b4e', SCR_WAKE = '#ffc45a', SCR_COOL = '#b7a6ff';
+const SCR_HOT = '#ff3b4e', SCR_WAKE = '#ffc45a';
+// Two skins: his own room on nine cameras (tape 008), and nine copies of him in nine tubes (episode 011, 16p_copies.js).
+const SCR_SKINS = {
+  eyes: { cams: null, cool: '#b7a6ff', words: ['#1c0d28', '#a884c0', '#ffc4e0'], plate: ['#7d6bd0', '#cfc4ff', '#0e0a18', '#8f7bff'], room: ['#9db4ff', '#dfe6ff', '#7f98ff', '#8fa6ff'] },
+  copies: { cams: ['tube0', 'tube1', 'tube2', 'tube3', 'tube4', 'tube5', 'tube6', 'tube7', 'tube8'], cool: '#ffc27a', words: ['#2a1606', '#c08a4a', '#ffe6b8'], plate: ['#c08a3a', '#ffe0a0', '#181006', '#ffae4a'], room: ['#ffcf8a', '#fff0d0', '#ffb45a', '#ffc47a'] },
+};
+function scrSkin() { const d = G.scene && G.scene.bossDef; return (d && SCR_SKINS[d.skin]) || SCR_SKINS.eyes; }
+function scrArena() { const d = G.scene && G.scene.bossDef, T = d && THEMES[d.theme]; return (T && T.arena) || 'arena_eyes'; }
+function scrReveals(sc) { return !!(sc && sc.bossDef && sc.bossDef.reveal); }          // something else than a man asleep
 const SCR_TINT = { behind: '#8f86d8', above: '#7fa8c0', close: '#c09a7a', late: '#79b48a', empty: '#8791b8', bare: '#b0a0b8', feet: '#8f9cc8', home: '#6fb0ac' };
 
 function newScreensView() {
-  const V = { c: [], cam: SCR_CAMS.slice(), n: 0, acc: 0, turn: 0, gx: 0, gy: 0, seen: 9, ouch: 9, word: 9, red: 0, gloom: 0, blink: 0, on: new Float32Array(9), fuzz: new Float32Array(9), lid: new Float32Array(9), tape: new Float32Array(9).fill(-1), peel: -1, sleep: 0, push: 0, tick: 0, air: -1, told: 0, high: 0,
+  const V = { c: [], cam: (scrSkin().cams || SCR_CAMS).slice(), n: 0, acc: 0, turn: 0, gx: 0, gy: 0, seen: 9, ouch: 9, word: 9, red: 0, gloom: 0, blink: 0, on: new Float32Array(9), fuzz: new Float32Array(9), lid: new Float32Array(9), tape: new Float32Array(9).fill(-1), peel: -1, sleep: 0, push: 0, tick: 0, air: -1, told: 0, high: 0,
     x: new Float32Array(SCR_MEM), y: new Float32Array(SCR_MEM), f: new Int8Array(SCR_MEM), q: new Uint8Array(SCR_MEM), b: new Float32Array(SCR_MEM), sx: new Float32Array(SCR_MEM), sy: new Float32Array(SCR_MEM) };
   for (let i = 0; i < 9; i++) V.c.push(makeCanvas(SCR[i].px[2], SCR[i].px[3]));
   return V;
@@ -29,7 +37,7 @@ function scrSmall(key, im, w, h, fn) {
   if (fn) fn(g, w, h);
   return (SCR_SMALL[key] = c);
 }
-function scrRoom(k) { return scrSmall('room' + k, Assets.img('arena_eyes'), Math.round(W * k), Math.round(H * k)); }
+function scrRoom(k) { return scrSmall(scrArena() + k, Assets.img(scrArena()), Math.round(W * k), Math.round(H * k)); }
 function scrHalf() { const n = heroArt(), im = Assets.img(n); return scrSmall(n + '/2', im, im ? im.width / 2 : 0, im ? im.height / 2 : 0); }
 // What a heat camera makes of him: skin is hot, cloth is warm, tin foil and rubber are stone cold.
 function scrHeat() {
@@ -166,7 +174,7 @@ const SCR_FEED = {
   },
   // Without his hat. He has never seen this angle.
   bare(g, V, w, h) {
-    const k = scrAgo(V, 0.15), im = Assets.img('arena_eyes'), cx = Math.round(clamp(V.x[k] * S - w / 2, 0, W - w)), cy = Math.round(Math.min(262 - h, V.y[k] * S - 59)), b = scrBare();
+    const k = scrAgo(V, 0.15), im = Assets.img(scrArena()), cx = Math.round(clamp(V.x[k] * S - w / 2, 0, W - w)), cy = Math.round(Math.min(262 - h, V.y[k] * S - 59)), b = scrBare();
     R(g, 0, 0, w, h, '#120f1e'); if (im) { g.globalAlpha = 0.8; g.drawImage(im, cx, Math.max(0, cy), w, h, 0, 0, w, h); g.globalAlpha = 1; }
     scrHim(g, V, k, b || Assets.img(heroArt()), 1, 1, V.x[k] * S - cx, V.y[k] * S - cy);
   },
@@ -290,8 +298,8 @@ function scrPaint(sc, V, i, t) {
     scrGrade(g, w, h, '#ff4a5a', 0.72); if (V.seen < 0.12) R(g, 0, 0, w, h, '#ffffff');          // the shutter
   } else if (b.state === 'bubbles' && b.t < 3.1 && (REDUCED || ((t * 9 + i * 0.4) | 0) % 17 !== 0)) {
     const l = (sc.bossDef.taunts[b.taunt % sc.bossDef.taunts.length] || '').split(' '), cut = scrCut(l[Math.floor(i / 3)] || ''), s = cut[i % 3], j = !REDUCED && ((t * 21 + i) | 0) % 9 === 0 ? 3 : 0, gone = b.n > Math.floor(i / 3);
-    R(g, 0, 0, w, h, '#1c0d28'); if (s) { const c = scrLetters(s, w, h, scrFit(cut, w, h)); g.globalAlpha = 0.4; g.drawImage(c, 2 + j, 1); g.globalAlpha = gone ? 0.45 : 1; g.drawImage(c, j, 0); g.globalAlpha = 1; }
-    scrGrade(g, w, h, '', 0, gone ? '#a884c0' : '#ffc4e0'); fuzz = Math.max(fuzz, 0.1);          // a word that has flown off stays as a ghost
+    R(g, 0, 0, w, h, scrSkin().words[0]); if (s) { const c = scrLetters(s, w, h, scrFit(cut, w, h)); g.globalAlpha = 0.4; g.drawImage(c, 2 + j, 1); g.globalAlpha = gone ? 0.45 : 1; g.drawImage(c, j, 0); g.globalAlpha = 1; }
+    scrGrade(g, w, h, '', 0, scrSkin().words[gone ? 1 : 2]); fuzz = Math.max(fuzz, 0.1);          // a word that has flown off stays as a ghost
   } else {
     (SCR_FEED[cam] || SCR_FEED.late)(g, V, w, h, t, sc);
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -326,7 +334,7 @@ function drawScrWall(g, ox, oy, t) {
   const V = scrView(), sc = G.scene;
   if (V && V.push >= 1) return;                                    // the picture is all there is by now
   if (V && V.gloom > 0.01) { g.globalAlpha = 0.62 * V.gloom; R(g, 0, 0, W, H, '#05040c'); g.globalAlpha = 1; }          // every screen that goes dark takes a little light out of the room
-  const led = Assets.meta('arena_eyes') && Assets.meta('arena_eyes').standby;
+  const led = Assets.meta(scrArena()) && Assets.meta(scrArena()).standby;
   for (let i = 0; i < 9; i++) {
     const q = SCR[i].px, x = q[0] + ox, y = q[1] + oy, w = q[2], h = q[3];
     if (!V) { continue; }
@@ -361,7 +369,7 @@ function screensUpdate(sc, dt) {
   V.gloom += ((down ? 1 : dark / 9 * 0.6) - V.gloom) * Math.min(1, dt * 1.6);
   V.red += ((b.state === 'calm' || (b.ph === 2 && !down) ? 1 : 0) - V.red) * Math.min(1, dt * 4);
   const open = b.state === 'dizzy' ? b.eye : -1, wake = b.state === 'aim' ? b.eye : -1;
-  V.blink += ((open >= 0 || wake >= 0 ? 1 : 0) - V.blink) * Math.min(1, dt * 7);
+  V.blink += ((open >= 0 || wake >= 0 || (b.cl > 0 && b.ct < COPY.fall + 0.3) ? 1 : 0) - V.blink) * Math.min(1, dt * 7);
   // where it looks: at the place its light falls on, before that at him
   const e = b.eye >= 0 ? SCR[b.eye] : SCR[4], tx = b.state === 'dizzy' ? b.bx : p.x, ty = b.state === 'dizzy' ? 128 : p.y - 12, dx = tx - e.x, dy = ty - (e.y - e.h / 2), l = Math.max(1, Math.hypot(dx, dy)), k = Math.min(1, dt * 9);
   V.gx += (dx / l * 17 - V.gx) * k; V.gy += (dy / l * 8 - V.gy) * k;
@@ -421,7 +429,7 @@ function screensOn(sc, e) {
       descSfx(['tape', 'tear']); sfx('bosshit', { vol: 0.8 }); hitStop(0.1); sc.slowmo(0.5, 0.16); kick(6, 0.28); flash('#ffffff', 0.22, 0.1); Post.glitch(0.3, 0.14);
       fx('spark', x, y, { n: 12, pow: 1.2 }); fx('shard', x, y, { n: 9, col: ['#c9cdd8', '#8d91a0', '#ffffff'] }); fx('ring', x, y, { r: 66, col: '#ffffff' }); Pops.pop(x, q < 3 ? y + 86 : y - 20, 'TAPED.', PAPER, 1);
       if (V.cam[q] === 'empty') for (let i = 0; i < 9; i++) if (i !== q && V.tape[i] < 0 && i !== 4) { V.cam[i] = 'empty'; break; }
-      if (scrLeft(b) === 1) for (let i = 0; i < 9; i++) if (V.tape[i] < 0) V.cam[i] = 'empty';                      // the last one left: he is not on it
+      if (scrLeft(b) === 1 && !scrSkin().cams) for (let i = 0; i < 9; i++) if (V.tape[i] < 0) V.cam[i] = 'empty';                      // the last one left: he is not on it
       return true;
     }
     case 'tick':                                                   // a roll that found nothing: once or twice he is told what he missed
@@ -440,6 +448,7 @@ function screensOn(sc, e) {
     case 'lastcard': sc.checkBossFacts(); return true;
     case 'clear': descSfx(['crt_on'], { vol: 0.45, rate: 0.8 }); if (typeof ambience === 'function') ambience('basement'); Post.set({ bloom: 0.36, vignette: 0.55, sat: 1 }); return true;
     case 'push': return true;
+    case 'copysoon': case 'copy': case 'copyland': case 'copyhome': return copyOn(sc, V, e, x, y, pan);          // one of the nine is out (16p_copies.js)
     default: return false;
   }
 }
@@ -450,13 +459,13 @@ function screensLight(st, cam, sc) {
   if (!V || V.push >= 1) return;
   for (let c = 0; c < 3; c++) {                                    // each column lights the floor in front of it
     let n = 0; for (let r = 0; r < 3; r++) n += V.on[c + r * 3] * (0.3 + 0.2 * r);
-    if (n > 0) Light.point(SCR[c].x * S, 214, 150, SCR_COOL, 0.42 * n * (1 - 0.45 * V.blink));
+    if (n > 0) Light.point(SCR[c].x * S, 214, 150, scrSkin().cool, 0.42 * n * (1 - 0.45 * V.blink));
   }
   for (let i = 0; i < 9; i++) if (V.lid[i] > 0.05) { const m = scrMid(i); Light.point(m[0], m[1] + 20, 190, V.red > 0.5 && b.state !== 'dizzy' ? '#ff5a5a' : '#ffcf8a', 0.7 * V.lid[i]); }
   if (b.state === 'dizzy') { const hot = b.t > SCR_WARM; Light.point(b.bx * S, 240, hot ? 100 : 60, hot ? '#ff7a4a' : '#ffc45a', hot ? 1 : 0.5); }
   if (b.state === 'shock') { const hot = b.t > b.wind && b.t < b.wind + SCR_ZAP; for (let c = 0; c < 3; c++) if (b.zone & (1 << c)) Light.point((c + 0.5) * 160, 246, 170, hot ? '#bfe9ff' : '#ffb347', hot ? 1 : 0.35 + 0.35 * clamp(b.t / b.wind, 0, 1)); }
   if (V.red > 0) { const a = REDUCED ? 0.5 : 0.5 + 0.5 * Math.sin(G.t * 5.2); Light.point(30, 60, 240, '#ff3a3a', 0.4 * V.red * a); Light.point(450, 60, 240, '#ff3a3a', 0.4 * V.red * a); }
-  if (V.sleep > 0) { const m = scrMid(b.last), a = V.sleep; Light.point(m[0], 226, 210, '#9db4ff', 0.95 * a); Light.point(m[0], 190, 110, '#dfe6ff', 0.6 * a); }
+  if (V.sleep > 0) { const m = scrMid(b.last), a = V.sleep; Light.point(m[0], 226, 210, scrSkin().room[0], 0.95 * a); Light.point(m[0], 190, 110, scrSkin().room[1], 0.6 * a); }
 }
 
 // ---- what shines by itself -----------------------------------------------------------------------------------------------------------
@@ -465,14 +474,14 @@ function scrPlate(g, s, t, red) {                                  // his words 
   const word = s.word, key = word + (red ? '!' : '') + (s.vx < 0 ? '<' : '>');
   let c = SCR_PLATES[key];
   if (!c) {
-    const w = txtW(word, 'ui', 1) + 22, h = 27, q = (c = SCR_PLATES[key] = makeCanvas(w + 2, h + 8)).getContext('2d'), rim = red ? '#c0384a' : '#7d6bd0', hi = red ? '#ff9aa6' : '#cfc4ff', tx = s.vx < 0 ? w - 15 : 7;
+    const w = txtW(word, 'ui', 1) + 22, h = 27, q = (c = SCR_PLATES[key] = makeCanvas(w + 2, h + 8)).getContext('2d'), K = scrSkin().plate, rim = red ? '#c0384a' : K[0], hi = red ? '#ff9aa6' : K[1], tx = s.vx < 0 ? w - 15 : 7;
     R(q, 1, 0, w, h + 1, '#050408'); R(q, 0, 1, w + 2, h - 1, '#050408'); for (let i = 0; i < 7; i++) R(q, tx + (s.vx < 0 ? i : -i) + 1, h + i, 10 - i, 1, '#050408');
     R(q, 2, 1, w - 2, h - 2, rim); R(q, 1, 2, w, h - 4, rim); R(q, 2, 1, w - 2, 1, hi); for (let i = 0; i < 5; i++) R(q, tx + (s.vx < 0 ? i : -i) + 3, h - 2 + i, 6 - i, 1, rim);
-    R(q, 3, 3, w - 4, h - 6, '#0e0a18'); q.globalAlpha = 0.5; for (let y = 4; y < h - 4; y += 2) R(q, 3, y, w - 4, 1, '#050408'); q.globalAlpha = 1;
+    R(q, 3, 3, w - 4, h - 6, K[2]); q.globalAlpha = 0.5; for (let y = 4; y < h - 4; y += 2) R(q, 3, y, w - 4, 1, '#050408'); q.globalAlpha = 1;
     txt(q, word, (w + 2) / 2, 9, 'ui', red ? '#ffc4cc' : '#efeaff', { align: 'c', sp: 1 });
   }
   g.drawImage(c, Math.round(s.x * S - c.width / 2), Math.round(s.y * S) - 25 + (REDUCED ? 0 : Math.round(Math.sin(t * 14 + s.x * S * 0.02))));
-  glow(g, s.x * S, s.y * S - 11, 40, red ? '#ff4a5a' : '#8f7bff', 0.25);
+  glow(g, s.x * S, s.y * S - 11, 40, red ? '#ff4a5a' : scrSkin().plate[3], 0.25);
 }
 function scrArc(g, x0, y0, x1, y1, n, amp, seed) {                 // one bolt, two pixels wide, white in the middle
   let px = x0, py = y0;
@@ -482,7 +491,7 @@ function screensGlow(g, st, cam, sc) {
   const V = sc.D, b = st.boss, t = G.t;
   if (!V || V.push >= 1) return;
   for (let i = 0; i < 9; i++) { const m = scrMid(i); if (V.lid[i] > 0.05) glow(g, m[0], m[1], 92, V.red > 0.5 && b.state !== 'dizzy' ? '#ff4a4a' : '#ffb347', 0.36 * V.lid[i]); }
-  if (V.sleep > 0 && V.push < 0.5) { const m = scrMid(b.last); glow(g, m[0], m[1], 110, '#7f98ff', 0.3 * V.sleep); lightBeam(g, m[0], m[1] + 10, Math.PI / 2, 220, 0.42, '#8fa6ff', 0.16 * V.sleep); }          // the only light left falls on him
+  if (V.sleep > 0 && V.push < 0.5) { const m = scrMid(b.last); glow(g, m[0], m[1], 110, scrSkin().room[2], 0.3 * V.sleep); lightBeam(g, m[0], m[1] + 10, Math.PI / 2, 220, 0.42, scrSkin().room[3], 0.16 * V.sleep); }          // the only light left falls on him
   for (let i = 0; i < st.shots.length; i++) if (st.shots[i].type === 'bubble') scrPlate(g, st.shots[i], t, V.red > 0.4);
   if (b.state === 'aim' || b.state === 'dizzy') scrBeam(g, V, b, t);
   if (b.state === 'shock') scrShock(g, b, t);
@@ -553,6 +562,7 @@ function screensEnd(sc, V, dt) {
   V.sleep = clamp((t - E.clear) / 1.1, 0, 1);
   V.push = clamp((t - E.push) / (E.near - E.push), 0, 1);
   A.pose = b.walk ? 'run' : (t > E.back ? 'idle' : ''); A.poseT = G.t; A.poseF = b.walk ? Math.floor(st.p.x * S / 14.5) % 8 : undefined;
+  if (scrReveals(sc)) { keyReveal(sc, V, t - E.clear); if (V.push === 0) scrPaintKey(V, i, t - E.clear); return; }          // not a man asleep but a door (16p_copies.js)
   if (V.sleep > 0.6 && !G.paused) {                                // the clock, and somebody breathing: slow air
     const s = Math.floor(G.t), c = mod(G.t / SCR_BREATH, 1) < 0.44 ? 0 : 1;
     if (s !== V.tick) { V.tick = s; sfx('tick', { vol: 0.3, rate: 0.6 }); }
@@ -597,16 +607,16 @@ function drawScrFront(g) {
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
   if (z < 1) g.drawImage(SCR_TMP, cx - mx * k, cy - my * k, W * k, H * k);
   const w = q[2] * k, h = q[3] * k; g.beginPath(); g.rect(cx - w / 2, cy - h / 2, w, h); g.clip();
-  g.translate(cx - w / 2, cy - h / 2); drawAsleep(g, w, h, G.t);
+  g.translate(cx - w / 2, cy - h / 2); if (scrReveals(sc)) drawKey(g, w, h, b.t - SCR_END.clear); else drawAsleep(g, w, h, G.t);
   if (!REDUCED) { g.globalAlpha = 0.05; R(g, 0, mod(G.t * 60, h + 60) - 40, w, 40, '#cfd8ff'); g.globalAlpha = 1; }
   if (mod(G.t, 1.4) < 0.9) { const u = w / W; R(g, 20 * u, 18 * u, 10 * u, 10 * u, '#2a060c'); R(g, 21 * u, 19 * u, 8 * u, 8 * u, SCR_HOT); R(g, 22 * u, 20 * u, 3 * u, 3 * u, '#ffb0b8'); }
   g.restore();
 }
 
 // The painter's room keeps its own back and front; the wall hangs itself in between.
-(function () {
-  const T = THEMES.eyes, back = T.back, front = T.frontFx;
+['eyes', 'copies'].forEach((n) => {
+  const T = THEMES[n], back = T.back, front = T.frontFx;
   T.back = function (g, cam, t) { if (back) back.call(T, g, cam, t); drawScrWall(g, -cam, shakeY(), t); };
   T.frontFx = function (g, cam, t) { if (front) front.call(T, g, cam, t); drawScrFront(g); };
-})();
-Object.assign(BOSS_LOOKS.screens, { draw() {}, down() {}, back: screensBack, light: screensLight, glow: screensGlow, on: screensOn, update: screensUpdate });
+});
+Object.assign(BOSS_LOOKS.screens, { draw: copyDraw, down() {}, back: screensBack, light: screensLight, glow: screensGlow, on: screensOn, update: screensUpdate });

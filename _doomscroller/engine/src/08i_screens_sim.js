@@ -26,8 +26,7 @@ const SCR_END = { dark: 0.55, back: 1.45, walk: 1.7, peel: 2.0, card: 3.0, clear
 
 CHUNKS.arena_screens = ['...............', '...............', '...............', '...............', '...............', '...............',
   '===.........===', '.....P.........', '###############', '###############'];
-if (!THEMES.eyes) THEMES.eyes = {};
-THEMES.eyes.chunk = 'arena_screens';
+['eyes', 'copies'].forEach((n) => { (THEMES[n] = THEMES[n] || {}).chunk = 'arena_screens'; });
 
 function scrDark(b, i) { return !!(b.dark & (1 << i)); }
 function scrLeft(b) { let n = 0; for (let i = 0; i < 9; i++) if (!scrDark(b, i)) n++; return n; }
@@ -65,7 +64,7 @@ function stepScreens(lv, st, inp, dt, def) {
   if (b.flash > 0) b.flash -= dt;
   if (b.hp < b.was) {                                             // the tape found the eye a moment ago (stepShots)
     b.was = b.hp;
-    if (b.state === 'down') { b.last = b.eye; scrOff(b); emit(st, 'last', SCR[b.last].x, SCR[b.last].y - 14, b.last); return; }
+    if (b.state === 'down') { b.last = b.eye; if (def.moves) copyHome(st, b); scrOff(b); emit(st, 'last', SCR[b.last].x, SCR[b.last].y - 14, b.last); return; }
     b.dark |= 1 << b.eye; emit(st, 'taped', SCR[b.eye].x, SCR[b.eye].y - 14, b.eye);
     scrNext(b, 'idle'); b.t = -0.35;
   }
@@ -73,19 +72,21 @@ function stepScreens(lv, st, inp, dt, def) {
   b.t += dt;
   if (b.state === 'down') { stepScreensDown(st, b, p, t0, dt); return; }
   const ph = bossPhase(b), f = [1, 1.12, 1.24][ph];
-  if (ph !== b.ph) { b.ph = ph; b.seq = 0; b.oi = 0; scrNext(b, 'calm'); emit(st, 'phase', 120, 60, ph); }
+  if (ph !== b.ph) { if (def.moves) copyHome(st, b); b.ph = ph; b.seq = 0; b.oi = 0; scrNext(b, 'calm'); emit(st, 'phase', 120, 60, ph); }
   // what is already in the air: words sink to their lane, orbs take their places
   for (let i = 0; i < st.shots.length; i++) { const s = st.shots[i]; if (s.lane !== undefined) s.y += clamp(s.lane - s.y, -240 * dt, 240 * dt); else if (s.type === 'paper' && !s.aim) scrThrow(lv, b, p, s); }
   for (let i = 0; i < st.ents.length; i++) { const e = st.ents[i]; if (e.tx !== undefined) { const k = Math.min(1, dt * 1.7); e.ox += (e.tx - e.ox) * k; e.oy += (e.ty - e.oy) * k; } }
+
+  if (def.moves) copyStep(lv, st, b, p, dt, ph);                   // one of the nine may be out (08l_copy_sim.js)
 
   if (b.state === 'intro') { if (b.t > 2.7) scrNext(b, 'idle'); }
   else if (b.state === 'calm') { if (b.t > 2) scrNext(b, 'idle'); }
   else if (b.state === 'idle') {
     if (b.t > 1.05 / f) {
-      const moves = SCR_MOVES[ph];
+      const moves = (def.moves || SCR_MOVES)[ph];
       let m = moves[b.seq % moves.length];
       b.seq++;
-      if (m === 'germs' && st.ents.length > 1) { m = moves[b.seq % moves.length]; b.seq++; }
+      if ((m === 'germs' && st.ents.length > 1) || (m === 'copy' && b.cl > 0)) { m = moves[b.seq % moves.length]; b.seq++; }
       if (m === 'eye') {
         scrNext(b, 'aim'); b.eye = scrPick(b, -1); b.bd = p.x < VW / 2 ? -1 : 1; b.bx = b.bd < 0 ? VW - 8 : 8; b.pass = 0;       // the light starts on the far side
         emit(st, 'aim', b.bx, 128, b.eye);
@@ -93,6 +94,7 @@ function stepScreens(lv, st, inp, dt, def) {
         scrNext(b, m);
         if (m === 'bubbles') { b.side = p.x < VW / 2 ? 1 : -1; emit(st, 'words', 120, 60, b.taunt); }
         else if (m === 'shock') scrCharge(st, b, p, ph, (ph === 2 ? 1.28 : 1.12) / f);
+        else if (m === 'copy') emit(st, 'copysoon', 120, 60, b.co);
       }
     }
   } else if (b.state === 'aim') {
@@ -119,6 +121,9 @@ function stepScreens(lv, st, inp, dt, def) {
       b.n = 1;
     }
     if (b.t > 1.7) scrNext(b, 'idle');
+  } else if (b.state === 'copy') {
+    if (b.n === 0 && b.t > 0.7) { b.n = 1; copyOut(st, b, p, ph); }
+    if (b.t > 1.5) scrNext(b, 'idle');
   } else if (b.state === 'shock') {
     const w = b.wind;
     if (t0 <= w && b.t > w) emit(st, 'zap', 120, 128, b.zone);

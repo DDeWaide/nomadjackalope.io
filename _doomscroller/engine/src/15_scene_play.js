@@ -32,7 +32,7 @@ function PlayScene(i) { this.i = i; }
 PlayScene.prototype.enter = function () {
   const boss = this.isBoss = isBossLevel(this.i), d = levelDef(this.i);
   this.bossDef = boss ? d : null;
-  this.def = boss ? { theme: d.theme, music: d.music, amb: d.amb, chunks: ['arena'], slots: {}, rules: d.rules, toss: d.toss, facts: d.facts || [], thoughts: d.thought ? [{ at: 0, text: d.thought, face: d.thoughtFace || 'suspicious' }] : [] } : d;
+  this.def = boss ? { theme: d.theme, music: d.music, amb: d.amb, chunks: ['arena'], slots: {}, rules: d.rules, toss: d.toss, skins: d.skins, facts: d.facts || [], thoughts: d.thought ? [{ at: 0, text: d.thought, face: d.thoughtFace || 'suspicious' }] : [] } : d;
   this.look = boss ? bossLook(d) : null;
   this.lv = buildLevel(this.def);
   this.st = newState(this.lv, G.hero, this.bossDef);
@@ -166,7 +166,7 @@ PlayScene.prototype.onEvent = function (e) {
       fx('ring', x, y, { r: 90, col: RED }); fx('spark', x, y, { n: 14, col: ['#ff3b4e', '#ffb3ba', '#ffffff'] }); this.shout(EPISODE.snap || "IT'S ALL CONNECTED.", RED, 1.7, null, 'NOTHING CAN TOUCH ME.'); break;
     case 'frenzyEnd': sfx('frenzyEnd'); this.warped = false; this.mood(); break;
     case 'checkpoint': sfx('checkpoint'); fx('ring', x, y - 36, { r: 56, col: GREEN }); fx('star', x, y - 40, { n: 14, col: [GREEN, '#ffffff', '#e6ffea'], pow: 1.3 }); Pops.pop(x, y - 62, 'PINNED.', GREEN, 1); break;
-    case 'crumble': sfx('crumble', { pan: pan }); fx(this.V.name === 'lab' || this.V.name === 'street' || this.V.name === 'moon' || this.V.name === 'servers' ? 'shard' : 'dust', x, y + 10, { n: 4, pow: 0.6 }); break;
+    case 'crumble': sfx('crumble', { pan: pan }); fx(this.V.name === 'lab' || this.V.name === 'testlab' || this.V.name === 'street' || this.V.name === 'moon' || this.V.name === 'servers' ? 'shard' : 'dust', x, y + 10, { n: 4, pow: 0.6 }); break;
     case 'drop': sfx('drop', { pan: pan }); break;
     case 'spray': sfx('spray', { pan: pan }); fx('ink', x + d.dir * 40, y - 24, { n: 9, dir: d.dir, pow: 0.8 }); break;
     case 'thought': this.say(d.text, d.face, this.isBoss ? 'bosst' : 'l' + this.i + 't' + d.i); break;
@@ -536,4 +536,4 @@ function enemySheets(def) {
   return out;
 }
 LEVEL_ASSETS.platform = (def) => enemySheets(def).concat(['pick_ice', def.exitArt === 'rover' ? 'rover' : '', def.exitArt === 'hatch' ? 'exit_hatch' : '']).filter(Boolean);
-LEVEL_ASSETS.boss = (def) => { const L = bossLook(def); return (L.assets || [bossSheet(def), bossRevealSheet(def)]).concat(def.summon ? ['en_' + def.summon] : []); };
+LEVEL_ASSETS.boss = (def) => { const L = bossLook(def), own = L.assets ? L.assets.map((n) => (def.reveal && /^reveal_/.test(n) ? bossRevealSheet(def) : n)) : [bossSheet(def), bossRevealSheet(def)]; return own.concat(def.summon ? ['en_' + ((def.skins || {})[def.summon] || def.summon)] : []); };

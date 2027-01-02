@@ -30,6 +30,7 @@ const SONGS = {
   reality: { bpm: 72, d: 26.666666667, f: "mus_reality.mp3", loop: 1, s: 0.25, v: 0.84, w: 0.243333333 },
   servers: { bpm: 126.09, d: 30.453333333, f: "mus_servers.mp3", k: 5, loop: 1, s: 0.25, w: 0.186666667 },
   signal: { bpm: 64, d: 30.0, f: "mus_signal.mp3", loop: 1, s: 0.25, w: 0.133333333 },
+  silent: { bpm: 174, d: 49.656666667, f: "mus_silent.mp3", loop: 1, s: 0.25, w: 0.166666667 },
   wall: { bpm: 88, d: 43.636666667, f: "mus_wall.mp3", loop: 1, s: 0.25, w: 0.093333333 },
 };
 const SFX = { file: "sfx.mp3", mark: 0.1, clips: {

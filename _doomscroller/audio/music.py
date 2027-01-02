@@ -1,8 +1,8 @@
-"""The score. Twenty-one cues around one motif: D F E A, a question that is only answered when his mother sends him to bed.
+"""The score. Twenty-two cues around one motif: D F E A, a question that is only answered when his mother sends him to bed.
 
 Most cues start from a recording (made with ElevenLabs, always on an exact grid), cut to a whole number of bars. On top
 play the same few instruments everywhere: a worn music box, tired analogue strings, a double bass, a theremin, and the
-sounds of his desk. wall, signal, reality, muzak, gate, poly, ident and clear are written here from the first note.
+sounds of his desk. wall, signal, reality, muzak, gate, poly, silent, ident and clear are written here from the first note.
 """
 import pathlib
 from functools import lru_cache
@@ -406,6 +406,68 @@ def poly():
     return c, dict(press=1.6, warm=1.2)
 
 
+def silent():
+    """A carol everybody knows (Franz Xaver Gruber, 1818), in the wrong mode and too fast to sleep to: a waltz for an office at
+    night. First the music box has it, over a bass that tiptoes. Then the lasers keep the time, a theremin sings along, and in
+    every long note the box asks its own question instead. The last chord leans back to the top: nobody gets any peace."""
+    c = Song(174, 36)                                                            # two rounds of 24 bars, three beats each
+    s, r = c.sec, np.random.default_rng(24)
+    # where it was major it is D minor now; where it came home it does not quite
+    tune = [[("A5", 1.5), ("Bb5", .5), ("A5", 1), ("F5", 3)], [("A5", 1.5), ("Bb5", .5), ("A5", 1), ("F5", 3)], [("E6", 2), ("E6", 1), ("C#6", 3)], [("D6", 2), ("D6", 1), ("A5", 3)],
+            [("Bb5", 2), ("Bb5", 1), ("D6", 1.5), ("C6", .5), ("Bb5", 1)], [("A5", 1.5), ("Bb5", .5), ("A5", 1), ("F5", 3)], [("Bb5", 2), ("Bb5", 1), ("D6", 1.5), ("C6", .5), ("Bb5", 1)], [("A5", 1.5), ("Bb5", .5), ("A5", 1), ("F5", 3)],
+            [("E6", 2), ("E6", 1), ("G6", 1.5), ("E6", .5), ("C#6", 1)], [("D6", 3), ("F6", 3)], [("D6", 1.5), ("A5", .5), ("F5", 1), ("A5", 1.5), ("G5", .5), ("E5", 1)], [("D5", 6)]]
+    book = [b.split() for b in (                                                 # bass, its fifth, what the strings hold
+        "D2 A2 D4 F4 A4", "D2 A2 D4 F4 A4", "C2 A2 D4 F4 A4", "B1 F2 D4 F4 G#4", "A1 E2 C#4 E4 G4", "A1 E2 C#4 E4 Bb4", "D2 A2 D4 F4 A4", "D2 A2 C4 F4 A4",
+        "G1 D2 Bb3 D4 G4", "G1 D2 Bb3 D4 F4", "D2 A2 D4 F4 A4", "Bb1 F2 D4 F4 A4", "G1 D2 Bb3 D4 G4", "G#1 D2 B3 D4 F4", "D2 A2 D4 F4 A4", "D2 A2 C4 F#4 Eb5",
+        "A1 E2 C#4 E4 G4", "A1 E2 C#4 G4 Bb4", "D2 A2 D4 F4 A4", "Bb1 F2 D4 F4 Ab4", "A1 D2 D4 F4 A4", "A1 E2 C#4 G4 Bb4", "D2 A2 D4 F4 E5", "A1 E2 C#4 G4 Eb5")]
+    bx, hi = box(c, 1.5, 3, 0.36, 1.5, 1.0, 0.18), box(c, 1, 3, 0.4, 1.2, 1.2, 0.3)
+    for lap in (0, 1):
+        o = lap * 72
+        for m, bar in enumerate(tune):
+            at = o + m * 6
+            for n, d in bar:
+                late = r.normal(0, 0.012)                                         # a spring that is almost run down
+                c.play("box", bx(n), at + late, 0 if d > 1 else -2.5, -0.14)
+                if d >= 1.5:
+                    c.play("box", bx(under(n)), at + late + 0.02, -9, 0.1)
+                if lap:                                                          # and somebody hums with it, in another room
+                    c.play("ghost", hall(tines(under(n), s(d) * 0.9, 0.55, int(at)), 2.0, 0.35, 0.3, tail=0.8), at, -2, 0.3)
+                at += d
+        for b, (ro, fi, *ch) in enumerate(book):
+            t, nxt = o + b * 3, book[(b + 1) % 24][0]
+            walk = lap and b % 4 == 3
+            c.play("bass", upright(ro, s(1.5 if not walk else 0.8), b, 0.6), t, 0)
+            c.play("bass", upright(fi, s(0.5), b + 1, 0.4), t + (1.5 if lap else 2), -5)
+            if walk:
+                c.play("bass", upright(fi, s(0.6), b + 2, 0.5), t + 1, -3)
+            if lap:
+                c.play("bass", upright(nxt, s(0.35), b + 3, 0.35), t + 2.5, -7)
+            for q in (1, 2):                                                      # the waltz: two light steps on the glass
+                for i, n in enumerate(ch):
+                    c.play("step", pizz(n, b * 3 + i + q, 0.22), t + q + i * 0.012, -1.5 * q, -0.3 + 0.25 * i)
+            c.play("strings", hall(strings(ch, s(3.0), 620 + 260 * lap, s(0.9), 0.7, 5, 0.008, b, 0.3), 2.2, 0.28, 0.25, tail=0.9), t, 0)
+            # bells on a harness that nobody is in
+            for q, g in ((0, 0), (1, -6), (1.5, -8), (2, -4)) if lap else ((0, -2), (2, -6)):
+                c.play("sleigh", sleigh(b * 4 + int(q * 2), 1.0), t + q, g, 0.38)
+            c.play("drum", kick(0.34, 46, 7, 10), t, 0 if lap else -4)
+            if lap:
+                c.play("drum", kick(0.26, 52, 6, 15), t + 1.5, -7)
+                for q in range(6):                                                # the grid: it ticks before it burns
+                    c.play("tick", lp(hat(0.03, (b * 6 + q) % 23, 6400), 9000), t + q / 2, (0, -8, -4, -8, -3, -8)[q] + r.uniform(-1, 1), 0.2 * (-1) ** q)
+                if b % 4 == 1:
+                    c.play("drum", timpani(ro if ro[-1] == "2" else ro[:-1] + "2", 1.2, b), t + 2, -9)
+    for lap, bars, g in ((0, (22,), -3), (1, (1, 3, 7, 11, 15, 22), -1)):         # in the long notes, his own question
+        for b in bars:
+            for q, n in zip(ASK, ("D6", "F6", "E6", "A6")):
+                c.play("ask", hi(n), lap * 72 + b * 3 + q * 0.8 + (0 if b == 22 else 0.4), g, 0.34)
+    c.play("song", hall(theremin([(n, s(d)) for bar in tune[8:] for n, d in bar], glide=0.12, seed=3), 2.4, 0.4, 0.3, tail=1.2), 72 + 48, 0, -0.25)
+    c.play("song", hall(theremin([(n, s(d)) for bar in tune[2:4] for n, d in bar], glide=0.12, seed=4), 2.4, 0.4, 0.3, tail=1.2), 72 + 12, -3, -0.25)
+    c.weigh(box=-20.5, bass=-20, step=-27, strings=-26.5, sleigh=-31, drum=-22, tick=-33, ask=-29, ghost=-29, song=-27)
+    c.air(-55, 1500, 8000, 24, 6)
+    c.lean(0.35)
+    return c, dict(press=1.8, warm=1.2)
+
+
 def ident():
     """Three and a half seconds of a news channel that does not exist."""
     c = Song(150, 1, loop=False, tail=1.95)
@@ -767,7 +829,7 @@ def crawl():
     return c, dict(press=1.8, warm=1.2, target=-16.5, end=30.4)
 
 
-CUES = {f.__name__: f for f in (wall, coldopen, crawl, ep1, ep2, feed, moon, closed, servers, desk, signal, compound, descent, boss, ending, reality, muzak, gate, poly, ident, clear)}
+CUES = {f.__name__: f for f in (wall, coldopen, crawl, ep1, ep2, feed, moon, closed, servers, desk, signal, compound, descent, boss, ending, reality, muzak, gate, poly, silent, ident, clear)}
 SHIFT = {"ep2": -5, "servers": 5}                                                # semitones from D: pitched pickups follow the key of the song
 
 
