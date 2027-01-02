@@ -71,8 +71,8 @@ const Room = (() => {
   /* ten mirrored wedges round the line from the player's seat to the chest. They are painted on the walls: nothing moves but the paint */
   const KAL = `
     uniform float uK, uKT, uHasSnap; uniform sampler2D tSnap; uniform vec3 uEye0, uAx, uAy, uTint;
-    vec3 hue(vec3 c, float a){ const vec3 k = vec3(.57735); return max(c * cos(a) + cross(k, c) * sin(a) + k * dot(k, c) * (1. - cos(a)), 0.); }
-    vec3 bow(float t){ return .5 + .5 * cos(6.28318 * (t + vec3(0., .33, .67))); }
+    vec3 hue(vec3 c, float a){ float q = abs(a); return mix(c, dot(c, vec3(.3, .59, .11)) * mix(vec3(1.65, .82, .16), a > 0. ? vec3(2., .12, .05) : vec3(.14, 1.12, .24), smoothstep(.16, .40, q)), smoothstep(.14, .56, q) * .74); }
+    vec3 bow(float t){ float x = cos(6.2832 * t); return mix(vec3(1., .55, .10), x > 0. ? vec3(1., .02, .025) : vec3(.015, .50, .07), smoothstep(.08, .62, abs(x))); }
     float tri(float x){ return abs(fract(x) - .5) * 2.; }
     vec3 kaleido(vec3 col, vec3 p, float shade){
       vec3 d = normalize(p - uEye0); float r = acos(clamp(dot(d, uAx), -.9999, .9999)) * .31831; const float SG = .628318;

@@ -115,12 +115,15 @@ const U = {
 };
 const GLSL = `
 uniform float uTime, uTrip, uGent, uSnow, uXmas, uFur, uFly, uLFOn, uTx; uniform vec2 uBend, uHazeR; uniform vec3 uFocus, uHaze, uRim, uWarm, uSunD, uSunC; uniform vec4 uSeen, uLFr, uRect, uPulse; uniform sampler2D uNoise, uLF;
-vec3 pal(float t){ return .5 + .5 * cos(6.2832 * (t + vec3(0., .33, .67))); }
-vec3 hue(vec3 c, float a){ const vec3 k = vec3(.57735); return c * cos(a) + cross(k, c) * sin(a) + k * dot(k, c) * (1. - cos(a)); }
+/* The colours of the trip are those of Christmas: red, gold, green, gold and round again. Red and green never meet, there is always gold between them, or they would make brown.
+   hue() dips a thing into gold light and then into red or green, by how far a is above or below nought. Half red on white would be pink, so what takes colour takes much of it */
+vec3 pal(float t){ float x = cos(6.2832 * t); return mix(vec3(1., .55, .10), x > 0. ? vec3(1., .02, .025) : vec3(.015, .50, .07), smoothstep(.08, .62, abs(x))); }
+vec3 hue(vec3 c, float a){ float q = abs(a); return mix(c, dot(c, vec3(.3, .59, .11)) * mix(vec3(1.65, .82, .16), a > 0. ? vec3(2., .12, .05) : vec3(.14, 1.12, .24), smoothstep(.16, .40, q)), smoothstep(.14, .56, q) * .74); }
 vec4 bend(vec4 m){ float d = m.z * m.z; m.y -= d * uBend.x; m.x += d * uBend.y; return m; }
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 `;
-const SMALL_GLSL = `uniform float uTime, uTrip, uGent, uXmas; uniform vec2 uBend; vec3 pal(float t){ return .5 + .5 * cos(6.2832 * (t + vec3(0., .33, .67))); } vec4 bend(vec4 m){ float d = m.z * m.z; m.y -= d * uBend.x; m.x += d * uBend.y; return m; }\n`;
+/* burst(): a starburst as Christmas lights throw them, p from -1 to 1: four long rays, four short ones between them, a hot heart and a soft glow */
+const SMALL_GLSL = `uniform float uTime, uTrip, uGent, uXmas; uniform vec2 uBend; float burst(vec2 p){ float f = max(1. - length(p), 0.); vec2 q = vec2(p.x + p.y, p.x - p.y) * .7071; f *= f; return f * (.30 + .035 / (abs(p.x) + .022) * step(abs(p.x), .3) + .035 / (abs(p.y) + .022) * step(abs(p.y), .3) + f * (.022 / (abs(q.x) + .022) + .022 / (abs(q.y) + .022))) + f * f * f * .9; } vec3 pal(float t){ float x = cos(6.2832 * t); return mix(vec3(1., .55, .10), x > 0. ? vec3(1., .02, .025) : vec3(.015, .50, .07), smoothstep(.08, .62, abs(x))); } vec4 bend(vec4 m){ float d = m.z * m.z; m.y -= d * uBend.x; m.x += d * uBend.y; return m; }\n`;
 const smallU = o => ({ uTime: U.uTime, uTrip: U.uTrip, uGent: U.uGent, uXmas: U.uXmas, uBend: U.uBend, uNoise: U.uNoise, ...o });
 
 /* Turns a plain material into a painted one: snow, candlelight, haze, rim light, the trip, and see-through trees.
@@ -171,9 +174,9 @@ ${o.trans ? `{ vec3 vd2_ = normalize(vWP - cameraPosition); float b_ = pow(clamp
   float rim_ = pow(1. - abs(dot(n_, vd_)), 3.); outgoingLight += mix(uRim, rb_ * 1.5, uTrip * uTrip * .8 * uGent) * rim_ * ${(o.rim === undefined ? .3 : o.rim).toFixed(2)} * (1. + uTrip * uGent) * (.3 + diffuseColor.rgb);
   ${o.fGlow || ''}
   float l_ = dot(outgoingLight, vec3(.3, .59, .11)); outgoingLight = max(mix(vec3(l_), outgoingLight, 1. + uTrip * ${(o.sat === undefined ? .38 : o.sat).toFixed(2)}), 0.);
-  float ht_ = uTrip * uTrip * uGent; outgoingLight = max(hue(outgoingLight, sin(ph_ * 6.2832) * ht_ * ${(o.hue === undefined ? .7 : o.hue).toFixed(2)}), 0.); outgoingLight = mix(outgoingLight, l_ * 1.5 * rb_ + rb_ * .03, ht_ * ${(o.tint === undefined ? .22 : o.tint).toFixed(2)});
+  float ht_ = uTrip * uTrip * uGent; outgoingLight = max(hue(outgoingLight, cos(ph_ * 6.2832) * ht_ * ${(o.hue === undefined ? .7 : o.hue).toFixed(2)}), 0.); outgoingLight = mix(outgoingLight, l_ * 1.5 * rb_ + rb_ * .03, ht_ * ${(o.tint === undefined ? .22 : o.tint).toFixed(2)});
   float pr_ = length(vWP.xz - uPulse.xy) - uPulse.z; float pk_ = exp(-pr_ * pr_ * .55) * uPulse.w; outgoingLight = mix(outgoingLight, (l_ * 1.6 + .12) * pal(d_ * .12 + uTime * .2) * 1.7, pk_ * ${(o.wave === undefined ? .75 : o.wave).toFixed(2)});
-  float hz_ = smoothstep(uHazeR.x, uHazeR.y, d_) ; vec3 hc_ = mix(uHaze, uHaze * .7 + pal(ph_ * .5 + .1) * .16, ht_); { float s_ = pow(clamp(dot(-vd_, uSunD) * .5 + .5, 0., 1.), 5.); hc_ += uSunC * s_ * .16; hz_ *= 1. - .35 * smoothstep(1., 9., vWP.y); } outgoingLight = mix(outgoingLight, hc_, hz_ * .92); }
+  float hz_ = smoothstep(uHazeR.x, uHazeR.y, d_) ; vec3 hc_ = mix(uHaze, uHaze * .40 + rb_ * .12, ht_); { float s_ = pow(clamp(dot(-vd_, uSunD) * .5 + .5, 0., 1.), 5.); hc_ += uSunC * s_ * .16; hz_ *= 1. - .35 * smoothstep(1., 9., vWP.y); } outgoingLight = mix(outgoingLight, hc_, hz_ * .92); }
 #include <opaque_fragment>
 gl_FragColor.a = clamp(cov_ + (ign(gl_FragCoord.xy) - .5) * .24 * step(.001, cov_) * step(cov_, .999), 0., 1.);`);
   };
@@ -209,7 +212,7 @@ float frost(vec2 p){ float v = 0., k = 1.; for (int i = 0; i < 6; i++) { p = abs
   // from the middle of the trip on, frost draws glowing patterns over the ground
   fGlow: `{ float w_ = smoothstep(.42, .95, uTrip) * uGent * (1. - .9 * uFly); if (w_ > .001) { vec2 q_ = mod(vWP.xz * FROSTSCALE + 1.7, 3.4) - 1.7; float t_ = uTime * .05; q_ = mat2(cos(t_), sin(t_), -sin(t_), cos(t_)) * q_; float f_ = frost(q_ * 1.25); float cr_ = .55 + .45 * sin(length(vWP.xz - uFocus.xz) * .35 - uTime * .7); outgoingLight = mix(outgoingLight, outgoingLight * .72, w_ * .6) + pal(f_ * .22 + ph_ + .1) * f_ * w_ * (.12 + .34 * cr_); } }`
 };
-const groundOpts = (lift, scale) => ({ rim: .12, tint: .16, fHead: GROUND.fHead + ' float vK2_ = 0.;', vWorld: GROUND.vWorld.replace('GROUNDLIFT', lift), fColor: GROUND.fColor, fNormal: GROUND.fNormal, fGlow: GROUND.fGlow.replace('FROSTSCALE', scale) });
+const groundOpts = (lift, scale) => ({ rim: .12, tint: .16, hue: .5, fHead: GROUND.fHead + ' float vK2_ = 0.;', vWorld: GROUND.vWorld.replace('GROUNDLIFT', lift), fColor: GROUND.fColor, fNormal: GROUND.fNormal, fGlow: GROUND.fGlow.replace('FROSTSCALE', scale) });
 
 const M = {};
 function makeMaterials() {
@@ -242,7 +245,7 @@ function makeMaterials() {
   // fly agaric: wet scarlet cap, everything on it by vertex colour. It glows a little from the first bite on.
   M.agaric = pho({ specular: 0x9a8a80, shininess: 150 }, { rim: .5, hue: .12, tint: 0, fGlow: 'outgoingLight += diffuseColor.rgb * (.1 + uTrip * .55 + .12 * sin(uTime * 1.6 + vWP.x * 3.));' });
   M.agaricS = pho({ specular: 0xffe0d0, shininess: 95 }, { rim: .5, hue: .12, tint: 0, vHead: 'attribute float aT;', vBody: '{ float g_ = smoothstep(aT, aT + .07, uTrip); transformed *= g_; }', fGlow: 'outgoingLight += diffuseColor.rgb * (.06 + uTrip * .5);' });
-  M.deer = lam({ map: TX.pelt, bumpMap: TX.pelt, bumpScale: 1.6 }, { rim: .55, hue: .1, tint: .04, snow: .1, fGlow: 'outgoingLight += diffuseColor.rgb * uFly * .4;' });
+  M.deer = lam({ map: TX.pelt, bumpMap: TX.pelt, bumpScale: 1.6 }, { rim: .22, hue: .1, tint: .01, snow: .1, fGlow: 'outgoingLight += diffuseColor.rgb * uFly * vec3(.40, .34, .24);' });
   M.antler = lam({ bumpMap: TX.noise, bumpScale: 2 }, { rim: .6, tint: .05, fGlow: 'outgoingLight += pal(uTime * .12 + vWP.y * .35 + vWP.x * .1) * smoothstep(.5, 1., uTrip) * mix(1.1, .75, uFly) * (.5 + .5 * uGent);' });
   M.sleigh = pho({ specular: 0x884433, shininess: 40, color: 0x8a5a34 }, { rim: .7, hue: .08, tint: .02, fGlow: 'outgoingLight += diffuseColor.rgb * (.05 + uFly * .32);' });
   M.gold = pho({ specular: 0xffffff, shininess: 80 }, { rim: 1.2, hue: .15, tint: .05, fGlow: 'outgoingLight += diffuseColor.rgb * .16;' });

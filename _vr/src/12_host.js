@@ -50,13 +50,14 @@ VR.enter = async (ar = false) => {
   VR.ar = ar; VR.xr = s; VR.way = VR.pickWay(s); VR.heads = 0; VR.since = performance.now(); seat.ready = false; VR.renderer.xr.setFramebufferScaleFactor(VR.tier.scale * (VR.sharp || 1));
   /* the headset's own picture needs no soft edges of its own when the eyes are drawn elsewhere first */
   const L0 = window.XRWebGLLayer; if (VR.way === 'classic' && VR.sizeStart() && L0) window.XRWebGLLayer = function (a, b, o) { return new L0(a, b, Object.assign({}, o, { antialias: false })); };
+  VR.mvWant = VR.way === 'layer'; mv.from = mv.n; VR.viewsEnter();
   try { if (VR.way === 'classic') asClassic(s); await VR.renderer.xr.setSession(s); } catch (e) { VR.xr = null; VR.ar = false; s.end().catch(() => { }); throw e; } finally { delete s.renderState; if (L0) window.XRWebGLLayer = L0; }
   /* the page's own picture is as large as both eyes now and nobody sees it: its memory goes back until the headset comes off */
   { const L = VR.renderer.xr.getBaseLayer(), cv = VR.renderer.domElement; if (L && (L.textureWidth || L.framebuffer)) cv.width = cv.height = 16; }
   VR.renderer.xr.setFoveation(Math.min(1, VR.tier.fov + (VR.level ? steps[VR.level].fov : 0))); VR.startPace();
   { const rs = VR.renderer.xr.getReferenceSpace(); if (rs && rs.addEventListener) rs.addEventListener('reset', () => { seat.ready = false; }); }
   if (s.updateTargetFrameRate && s.supportedFrameRates && [...s.supportedFrameRates].includes(72)) s.updateTargetFrameRate(+VR.q.get('hz') || 72).catch(() => { });
-  s.addEventListener('end', () => { if (VR.way === 'layer' && !VR.heads && performance.now() - VR.since > 5000) { try { localStorage.setItem('vr:classic', VR.stamp); } catch (e) { } } VR.keepLevel && VR.keepLevel(); VR.pageLog && VR.pageLog(); VR.sizeEnd(); VR.xr = null; VR.ar = false; seat.ready = false; VR.size(); VR.on && VR.on('left'); }); s.addEventListener('visibilitychange', () => { if (s.visibilityState !== 'visible') VR.on && VR.on('hidden'); }); VR.on && VR.on('entered'); return s;
+  s.addEventListener('end', () => { if (VR.way === 'layer' && !VR.heads && performance.now() - VR.since > 5000) { try { localStorage.setItem('vr:classic', VR.stamp); } catch (e) { } } VR.keepLevel && VR.keepLevel(); VR.pageLog && VR.pageLog(); VR.sizeEnd(); VR.viewsEnd(); VR.xr = null; VR.ar = false; seat.ready = false; VR.size(); VR.on && VR.on('left'); }); s.addEventListener('visibilitychange', () => { if (s.visibilityState !== 'visible') VR.on && VR.on('hidden'); }); VR.on && VR.on('entered'); return s;
 };
 const _a = new V3(), _b = new V3(), _q = new Q4(), _q2 = new Q4(), _m = new M4(), _s = new V3(1, 1, 1), xrToRig = new M4();
 /* Puts the chest in front of the player: the middle of the miniature `up` below the eyes and `dist` ahead of them */
@@ -97,11 +98,11 @@ VR.tick = (dt, xf = null) => {
   /* the shadow map is drawn inside render(), before the eye buffer is cleared, so the eyes are still one unbroken pass */
   const sm = r.shadowMap, sun = g && VR.stage && g.sun ? g.sun() : null; sm.autoUpdate = false; sm.needsUpdate = !!sun && (cut || VR.frameN % VR.tier.every === 0 || !sun.shadow.map); if (sun && VR.facade[g.id]) sm.type = VR.facade[g.id].keep.type;
   /* the eyes */
-  VR.lookId = g && VR.stage ? g.id : 'host'; VR.eyes = true; r.xr.enabled = true; r.setRenderTarget(eyeRT);
+  VR.lookId = g && VR.stage ? g.id : 'host'; VR.eyes = true; r.xr.enabled = true; if (mv.on && !VR.blind) VR.viewsAim(r.xr.isPresenting); else r.setRenderTarget(eyeRT);
   let small = false; if (r.xr.isPresenting) { const A = r.xr.getCamera(); small = !VR.blind && VR.sizeIn(eyeRT, A.cameras); for (const c of A.cameras) { c.matrix.premultiply(xrToRig); const e = c.matrix.elements; e[12] *= S; e[13] *= S; e[14] *= S; } if (VR.pairs && !VR.blind) { rig.updateWorldMatrix(true, false); r.xr.updateCamera(vrCam); r.xr.cameraAutoUpdate = !VR.duoIn(A); } }
   else { vrCam.fov = im ? 78 : flatHead.fov; vrCam.position.copy(headR.p).multiplyScalar(S); vrCam.quaternion.copy(headR.q); vrCam.updateProjectionMatrix(); }
   r.setClearColor(0x060403, VR.ar ? 0 : 1);
-  if (!VR.blind) { VR.chipOn(); VR.imNow = !!im; VR.clipOn(true); r.render(scene, vrCam); VR.clipOn(false); if (duo.on) { VR.duoOut(); r.xr.cameraAutoUpdate = true; } if (small) VR.sizeOut(eyeRT); VR.chipOff(); } VR.eyes = false;
+  if (!VR.blind) { VR.chipOn(); VR.imNow = !!im; VR.clipOn(true); r.render(scene, vrCam); VR.clipOn(false); if (duo.on) { VR.duoOut(); r.xr.cameraAutoUpdate = true; } if (small) VR.sizeOut(eyeRT); VR.chipOff(); if (mv.on) { VR.viewsDone(r.xr.isPresenting); r.setRenderTarget(eyeRT); } } VR.eyes = false;
   VR.stats && VR.stats(dt, xf);
 };
 /* compile everything a scene holds ahead of time, so the first look does not stutter */

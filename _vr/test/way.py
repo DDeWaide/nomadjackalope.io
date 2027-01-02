@@ -31,7 +31,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required'])
     pg = b.new_context(viewport={'width': 840, 'height': 440}, device_scale_factor=1, user_agent=UA).new_page(); logs = []
     pg.on('console', lambda m: logs.append(m.type + ': ' + m.text[:400]) if m.type in ('error', 'warning') and 'GPU stall' not in m.text and 'r150' not in m.text and '404' not in m.text else None); pg.on('pageerror', lambda e: logs.append('PAGEERROR ' + str(e)[:600]))
-    pg.add_init_script(SETUP); pg.set_default_timeout(400000); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/vr/index.html?{q}&shots=1'); pg.wait_for_function('window.VR && VR.ready', timeout=120000); pg.evaluate('t => { window.__then = t; }', open(os.environ['THEN'], encoding='utf-8').read() if os.environ.get('THEN') else '')
+    pg.add_init_script(SETUP); pg.set_default_timeout(400000); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}{os.environ.get("PAGE", "/vr/")}index.html?{q}&shots=1'); pg.wait_for_function('window.VR && VR.ready', timeout=120000); pg.evaluate('t => { window.__then = t; }', open(os.environ['THEN'], encoding='utf-8').read() if os.environ.get('THEN') else '')
     r = pg.evaluate("""(async () => {
       HEAD(.2, 1.22, .1, .2, .7, -.9); let looks = 0; const tick = VR.tick; VR.tick = (dt, xf) => { if (xf) looks++; return tick(dt, xf); };
       let err = null; try { await VR.enter(false); } catch (e) { err = String(e); } const t0 = performance.now(); while (looks < 12 && performance.now() - t0 < 20000) await new Promise(ok => setTimeout(ok, 100));

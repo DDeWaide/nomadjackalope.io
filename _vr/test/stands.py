@@ -40,7 +40,7 @@ FAKE = re.search(r'FAKE = r"""(.*?)"""', (HERE / 'alone.py').read_text(encoding=
 with sync_playwright() as p:
     for gid in [a for a in args if a in PLACES] or list(PLACES):
         b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio']); pg = b.new_context(viewport={'width': 320, 'height': 340}).new_page(); pg.set_default_timeout(280000); pg.add_init_script(FAKE); errs = []; t = time.time()
-        pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('console', lambda m: said.append(m.text[:300]) if m.type == 'error' and '404' not in m.text else None); said = []; pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/vr/index.html?{q}')
+        pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('console', lambda m: said.append(m.text[:300]) if m.type == 'error' and '404' not in m.text else None); said = []; pg.goto(f'http://127.0.0.1:{srv.server_address[1]}{os.environ.get("PAGE", "/vr/")}index.html?{q}')
         try: pg.wait_for_function('window.VR && (VR.ready || VR.dead)', timeout=60000); dead = pg.evaluate('VR.ready ? 0 : VR.dead')
         except Exception as e: dead = 'nothing for a minute'
         r = {'err': f'the page did not reach its doors: {dead} {errs + said}'} if dead else pg.evaluate(WALK, [gid, PLACES[gid]]); b.close()

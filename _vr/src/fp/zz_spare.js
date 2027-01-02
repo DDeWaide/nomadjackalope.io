@@ -32,11 +32,16 @@ if (VR.spareOn()) {
   /* the edges of his prints only where there is one; the soft waves of the snow only in the snow */
   GROUND.fNormal = `
 { vec2 mu_ = (vWP.xz - uRect.xy) * uRect.zw, g2_ = vec2(0.), q_ = gn_.xy * 1.35; if (textureLod(uDecal, mu_, 0.).r > .004) g2_ = vec2(textureLod(uDecal, mu_ + vec2(uTx, 0.), 0.).r - textureLod(uDecal, mu_ - vec2(uTx, 0.), 0.).r, textureLod(uDecal, mu_ + vec2(0., uTx), 0.).r - textureLod(uDecal, mu_ - vec2(0., uTx), 0.).r);
-  if (uSnow > .002) { float e_ = .07; vec2 h_ = vec2(texture2D(uNoise, (vWP.xz + vec2(e_, 0.)) * .17).g - texture2D(uNoise, (vWP.xz - vec2(e_, 0.)) * .17).g, texture2D(uNoise, (vWP.xz + vec2(0., e_)) * .17).g - texture2D(uNoise, (vWP.xz - vec2(0., e_)) * .17).g); vec2 fz_ = uEye1 > .5 ? texture2D(uNoise, vWP.xz * .9).gb - texture2D(uNoise, vWP.xz * .9 + .013).gb : vec2(0.); q_ = mix(q_, h_ * -3.4 + fz_ * 1.1 + gn_.xy * .2, gn_.w); }
+  if (uSnow > .002) { float e_ = .07; float h0_ = texture2D(uNoise, vWP.xz * .17).g; vec2 h_ = vec2(texture2D(uNoise, (vWP.xz + vec2(e_, 0.)) * .17).g - h0_, texture2D(uNoise, (vWP.xz + vec2(0., e_)) * .17).g - h0_) * 2.; vec2 fz_ = uEye1 > .5 ? (texture2D(uNoise, vWP.xz * .9).gb - .5) * .16 : vec2(0.); q_ = mix(q_, h_ * -3.4 + fz_ * 1.1 + gn_.xy * .2, gn_.w); }
   normal = normalize(normal + mat3(viewMatrix) * vec3(q_.x + g2_.x * (.6 + uSnow * 1.1), 0., q_.y + g2_.y * (.6 + uSnow * 1.1))); }`;
 
+  /* the glowing pattern in the frost: four folds of it instead of six, how it lies worked out once for the whole picture, in candle gold, and only as far as one can make it out */
+  U.uFrost_ = { value: new T.Vector3(1, 0, 0) }; { const d0 = draw; draw = function (real) { const a = U.uTime.value * .05; U.uFrost_.value.set(Math.cos(a), Math.sin(a), sstep(.42, .95, U.uTrip.value) * U.uGent.value * (1 - .9 * U.uFly.value)); d0(real); }; }
+  GROUND.fHead = GROUND.fHead.replace('i < 6', 'i < 4') + ' uniform vec3 uFrost_;'; if (!GROUND.fHead.includes('i < 4')) console.warn('VR: the frost was not found');
+  GROUND.fGlow = `if (uFrost_.z > .001 && d_ < 21.) { vec2 q_ = mod(vWP.xz * FROSTSCALE + 1.7, 3.4) - 1.7; float f_ = frost(vec2(uFrost_.x * q_.x - uFrost_.y * q_.y, uFrost_.y * q_.x + uFrost_.x * q_.y) * 1.25) * uFrost_.z * clamp(2.6 - d_ * .125, 0., 1.); outgoingLight += (vec3(1., .56, .12) + rb_ * .5) * (f_ * .26); }`;
+
   /* --- needles and leaves: one shader with and without colour --- */
-  const mm = makeMaterials; makeMaterials = () => { mm(); for (const k of ['fir', 'twig']) VR.frontMat(M[k]);
+  const mm = makeMaterials; makeMaterials = () => { mm(); for (const k of ['fir', 'twig', 'furW']) VR.frontMat(M[k]); /* furW: the fur at his wrists, a third of what he sees by the end, nine skins one over the other */
     /* looked at along the floor a picture was read eight times for one point */
     for (const [k, n] of [['g_leaf', 4], ['g_moss', 4], ['g_leaf_n', 2], ['g_moss_n', 2], ['fir', 2], ['plant', 2], ['fir_n', 1], ['plant_n', 1]]) if (TX[k]) TX[k].anisotropy = Math.min(TX[k].anisotropy, n); };
   vkFirst.early.push(() => { const g = forest.scene.children.find(o => o.material === M.ground); if (g) g.renderOrder = 800; return []; });   /* after whatever stands on it */
