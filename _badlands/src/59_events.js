@@ -29,7 +29,7 @@ BL.stages.push(['Asking what else may come', async scene => { const quad = [-1, 
 }]);
 
 /* ---- the rut: two bulls, a roar, dust, and one of them goes home */
-const rut = BL.rut = { on: false }, RUTX = 1.32; const bellow = (b, g = 1) => { BL.play('bellow' + (Math.random() < .5 ? 1 : 2), { at: { x: b.x, y: b.y + 1.3, z: b.z }, near: 13, gain: 1.25 * g, rate: rnd(.74, .88), lag: 1 }); b.jaw = 1.2; };
+const rut = BL.rut = { on: false }, RUTX = 1.32; const bellow = (b, g = 1) => { BL.play('bellow', { at: { x: b.x, y: b.y + 1.3, z: b.z }, near: 13, gain: 1.25 * g, rate: rnd(.94, 1.05), lag: 1 }); b.jaw = 1.2; };
 BL.startRut = h => { const u = [eyeP.x - h.x, eyeP.z - h.z], d = Math.hypot(...u) || 1; u[0] /= d; u[1] /= d; const r = d > h.R + 34 ? h.R + 11 : 0, c = r ? [h.x + u[0] * r, h.z + u[1] * r] : [h.x - u[1] * (h.R + 12), h.z + u[0] * (h.R + 12)], p = life.site(c[0], c[1], 0, 26, (x, z) => W.steep(x, z, null, 6) < 9 && cov(x, z, 2) < .25 && Math.hypot(x - eyeP.x, z - eyeP.z) > 13, 70); if (!p) return false;
   const [a, b] = h.m.filter(b => b.role === 'bull'); if (!b) return false;
   let f = Math.atan2(p.x - eyeP.x, p.z - eyeP.z); Object.assign(rut, { on: true, h, a, b, x: p.x, z: p.z, ax: f + 1.57 + rnd(-.35, .35), act: 'come', t: 0, round: 0, off: 0, push: 0, roar: 1.5, dust: 0 }); for (const q of [a, b]) { q.busy = true; q.lieTo = 0; q.act = 'graze'; } h.t = Math.max(h.t, 90); return true; };
