@@ -24,14 +24,16 @@ BL.sinceDusk = () => sky.hours >= 12 ? sky.hours - duskOf(sky.doy) : sky.hours +
 const dirOf = (o, v) => v.set(Math.sin(o.az) * Math.cos(o.el * DEG), Math.sin(o.el * DEG), -Math.cos(o.az) * Math.cos(o.el * DEG));
 const sunDir = sky.sun = new V3(), moonDir = sky.moon = new V3(), tmpC = new V3();
 
-/* ---------- the air, in kilometres ---------- */
-const air = BL.air = { Rg: 6360, Rt: 6460, eye: .86, br: [5.802e-3, 13.558e-3, 33.1e-3], bm: 2.6e-3, be: 2.95e-3, bo: [.65e-3, 1.881e-3, .085e-3], TW: 256, TH: 32, MW: 48, MH: 12 };
+/* ---------- the air, in kilometres ----------
+   bo is the ozone, and it is what makes a twilight blue: it takes the orange and the red nearest to it out of light that has come a long way. The red of bo is a red so deep that ozone hardly touches it. That is right for the gold of a low sun and wrong
+   after sunset: until January 2, 2027 the whole sky was pink and magenta then, up to the top. So for light that comes level with the ground or from below it, its red counts for more (dusk). By day and while the sun stands over 3 degrees nothing has changed */
+const air = BL.air = { Rg: 6360, Rt: 6460, eye: .86, br: [5.802e-3, 13.558e-3, 33.1e-3], bm: 2.6e-3, be: 2.95e-3, bo: [.65e-3, 1.881e-3, .085e-3], dusk: 1.55e-3, TW: 256, TH: 32, MW: 48, MH: 12 };
 const airAt = h => [Math.exp(-h / 8), Math.exp(-h / 1.2), Math.max(0, 1 - Math.abs(h - 25) / 15)];
 const elT = t => Math.sign(t) * t * t * 90, tEl = e => Math.sign(e) * Math.sqrt(Math.abs(e) / 90);           /* fine steps near the horizon, wide ones above */
 const hitTop = (r, mu) => -r * mu + Math.sqrt(Math.max(0, r * r * (mu * mu - 1) + air.Rt * air.Rt)), hitsGround = (r, mu) => mu < 0 && r * r * (mu * mu - 1) + air.Rg * air.Rg >= 0;
 air.make = () => {
   const { TW, TH, MW, MH, Rg } = air, T = air.T = new Float32Array(TW * TH * 4), M = air.M = new Float32Array(MW * MH * 4);
-  for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) { const h = 100 * Math.pow(j / (TH - 1), 2), r = Rg + h + .001, mu = Math.sin(elT(-.47 + 1.47 * i / (TW - 1)) * DEG), k = (j * TW + i) * 4; T[k + 3] = 1; if (hitsGround(r, mu)) continue; const L = hitTop(r, mu), n = 48; let a = 0, b = 0, c = 0, p = 0; for (let s = 0; s < n; s++) { const q = Math.pow((s + 1) / n, 2) * L, t = (p + q) / 2, d = airAt(Math.sqrt(r * r + t * t + 2 * r * t * mu) - Rg); a += d[0] * (q - p); b += d[1] * (q - p); c += d[2] * (q - p); p = q; } for (let s = 0; s < 3; s++) T[k + s] = Math.exp(-(air.br[s] * a + air.be * b + air.bo[s] * c)); }
+  for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) { const h = 100 * Math.pow(j / (TH - 1), 2), r = Rg + h + .001, mu = Math.sin(elT(-.47 + 1.47 * i / (TW - 1)) * DEG), k = (j * TW + i) * 4; if (hitsGround(r, mu)) continue; const L = hitTop(r, mu), n = 48; let a = 0, b = 0, c = 0, p = 0; for (let s = 0; s < n; s++) { const q = Math.pow((s + 1) / n, 2) * L, t = (p + q) / 2, d = airAt(Math.sqrt(r * r + t * t + 2 * r * t * mu) - Rg); a += d[0] * (q - p); b += d[1] * (q - p); c += d[2] * (q - p); p = q; } for (let s = 0; s < 4; s++) T[k + s] = Math.exp(-(air.br[s % 3] * a + air.be * b + (air.bo[s % 3] + (s ? 0 : air.dusk * sstep(.05, -.03, mu))) * c)); }     /* the fourth is the red without the dusk */
   /* light that has bounced more than once, taken as even from all sides */
   const N = 32, dirs = []; for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + .5) / N, a = i * 2.39996323, r = Math.sqrt(1 - y * y); dirs.push([r * Math.cos(a), y, r * Math.sin(a)]); } const tr = [0, 0, 0], one = [0, 0, 0], fms = [0, 0, 0];
   for (let j = 0; j < MH; j++) for (let i = 0; i < MW; i++) { const h = 100 * Math.pow((j + .02) / (MH - 1), 2), r = Rg + h + .001, ms = Math.sin(elT(-.47 + 1.47 * i / (MW - 1)) * DEG), sx = Math.sqrt(1 - ms * ms); one[0] = one[1] = one[2] = fms[0] = fms[1] = fms[2] = 0;
@@ -39,9 +41,11 @@ air.make = () => {
       if (gr) { const x = d[0] * L, y = r + d[1] * L, z = d[2] * L, l = Math.sqrt(x * x + y * y + z * z), m = (x * sx + y * ms) / l; if (m > 0) { air.trans(.01, m, tr); for (let c = 0; c < 3; c++) one[c] += V[c] * tr[c] * m * [.24, .21, .16][c] / Math.PI / N; } } }
     const k = (j * MW + i) * 4; for (let c = 0; c < 3; c++) M[k + c] = one[c] / (1 - Math.min(.95, fms[c])); M[k + 3] = 1; }
 };
-const pick4 = (A, w, h, u, v, o) => { const x = clamp(u) * (w - 1), y = clamp(v) * (h - 1), i = Math.min(w - 2, x | 0), j = Math.min(h - 2, y | 0), a = x - i, b = y - j, k = (j * w + i) * 4, q = w * 4; for (let c = 0; c < 3; c++) o[c] = (A[k + c] * (1 - a) + A[k + 4 + c] * a) * (1 - b) + (A[k + q + c] * (1 - a) + A[k + q + 4 + c] * a) * b; return o; };
+const pick4 = (A, w, h, u, v, o) => { const x = clamp(u) * (w - 1), y = clamp(v) * (h - 1), i = Math.min(w - 2, x | 0), j = Math.min(h - 2, y | 0), a = x - i, b = y - j, k = (j * w + i) * 4, q = w * 4; for (let c = 0; c < o.length; c++) o[c] = (A[k + c] * (1 - a) + A[k + 4 + c] * a) * (1 - b) + (A[k + q + c] * (1 - a) + A[k + q + 4 + c] * a) * b; return o; };
 const airU = mu => (tEl(Math.asin(clamp(mu, -1, 1)) / DEG) + .47) / 1.47;
 air.trans = (h, mu, o) => pick4(air.T, air.TW, air.TH, airU(mu), Math.sqrt(Math.max(0, h) / 100), o); air.multi = (h, mu, o) => pick4(air.M, air.MW, air.MH, airU(mu), Math.sqrt(Math.max(0, h) / 100), o);
+/* what comes straight from the sun or the moon onto land and clouds, with all its red */
+const _t4 = [0, 0, 0, 0]; air.gold = (h, mu, o) => { air.trans(h, mu, _t4); o[0] = _t4[3]; o[1] = _t4[1]; o[2] = _t4[2]; return o; };
 /* the sky's light from one direction, for the lights list: sums of L.d (direction) and L.c (strength) */
 const _t3 = [0, 0, 0], _m3 = [0, 0, 0];
 air.look = (d, lights, out, n = 12) => { const r0 = air.Rg + air.eye, L = hitTop(r0, d.y), V = [1, 1, 1]; let p = 0; out[0] = out[1] = out[2] = 0;
@@ -156,7 +160,7 @@ BL.skyStep = dt => {
   sky.sunEl = s.el; sky.sunAz = s.az; sky.moonEl = m.el; sky.phase = ph; dirOf(s, sunDir); dirOf(m, moonDir);
   /* strengths at the top of the air. The moon is drawn many times stronger than life, or a screen could not show its light */
   const I = 20 * sky.dim, mi = .0105 * Math.pow(lit, 1.6) * sstep(-3, 3, m.el); sunL.c = [I, I * .97, I * .93]; moonL.c = [mi * .80, mi * .90, mi * 1.12]; U.uSunD.value.copy(sunDir); U.uMoonD.value.copy(moonDir); U.uSunI.value.set(...sunL.c); U.uMoonI.value.set(...moonL.c);
-  const night = U.uNight.value = 1 - sstep(-14, -4, s.el), tr = air.trans(air.eye, sunDir.y + .0025, [0, 0, 0]), up = sstep(-.9, .3, s.el), tm = air.trans(air.eye, moonDir.y, [0, 0, 0]);
+  const night = U.uNight.value = 1 - sstep(-14, -4, s.el), tr = air.gold(air.eye, sunDir.y + .0025, [0, 0, 0]), up = sstep(-.9, .3, s.el), tm = air.gold(air.eye, moonDir.y, [0, 0, 0]);
   /* the storm, seen from the light: whether it stands between you and the sun (shade), between the sun and all you can see (wide), and how much of the sky over you it takes (gloom). Low sun comes in under it from the side long before it is gone */
   const from = up > 0 ? sunDir : moonDir, lx = clamp(from.x / Math.max(from.y, .05) * 1.15, -42, 42), shade = sky.shade = BL.lid(lx), wide = BL.lid(lx - 8) * shade * BL.lid(lx + 8), snowy = U.uSnow.value, low = mix(mix(.19, .075, sky.deep), .86, snowy); let gl = 0, gw = 0; for (const r of ROUND) { r.m = BL.lid(clamp(r.d.x / r.d.y * 1.2, -42, 42)); gl += r.m * r.d.y; gw += r.d.y; } const gloom = sky.gloom = gl / gw;
   warmed(tr, .43, .13); const sc = tmpC.set(sunL.c[0] * tr[0], sunL.c[1] * tr[1], sunL.c[2] * tr[2]).multiplyScalar(up * (1 - .96 * wide) / Math.PI);
