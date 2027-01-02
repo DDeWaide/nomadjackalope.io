@@ -1,7 +1,7 @@
-"""Every sound but the music: the place itself, and the visitors.   python3 _badlands/audio/sounds.py VSCO_DIR ESC_DIR CREEK_DIR
-The place is made of field recordings, each given to the public domain (CC0) by the person who made it; the visitors sing with the same
+"""Every sound but the music: the place itself, and the visitors.   python3 _badlands/audio/sounds.py VSCO_DIR ESC_DIR CREEK_DIR NPS_DIR
+The place is made of field recordings: most by the National Park Service and its partners (public domain, see parks()), the rest each given to the public domain (CC0) by the person who made it; the visitors sing with the same
 recorded harp, strings and flute as the music (see music.py for VSCO_DIR). ESC_DIR is a clone of github.com/karolpiczak/ESC-50: of its clips only those are used
-that its LICENSE file marks CC0.   python3 _badlands/audio/sounds.py --water CREEK_DIR   makes only the feet in the creek and leaves all others as they are (they alone are made, with ElevenLabs, see water()). Writes badlands/audio/*.mp3 and sounds.json, which also says who recorded what."""
+that its LICENSE file marks CC0.   python3 _badlands/audio/sounds.py --water CREEK_DIR   makes only the feet in the creek and leaves all others as they are (they alone are made, with ElevenLabs, see water()); --parks NPS_DIR ESC_DIR only the recordings of the National Park Service, see parks(), and the feet in the snow. Writes badlands/audio/*.mp3 and sounds.json, which also says who recorded what."""
 import json, os, pathlib, subprocess, sys
 import numpy as np
 from scipy.io import wavfile
@@ -31,7 +31,7 @@ def out(name, y, db=-20., loop=None, kbps=80, who=None, mono=False, lead=.5):
     y = y * gain(db) / (np.sqrt((y ** 2).mean()) + 1e-9); p = np.abs(y).max()
     if p > .8: y = np.tanh(y / p * 1.3) / np.tanh(1.3) * .8
     if mono: y = y.mean(1)
-    w = OUT / (name + '.wav'); wavfile.write(w, SR, (y * 32767).astype(np.int16)); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(w), '-codec:a', 'libmp3lame', '-b:a', f'{kbps}k', str(OUT / (name + '.mp3'))], check=True); w.unlink(); LIST[name] = dict(e, who=who or 'VS Chamber Orchestra: Community Edition (CC0)')
+    w = OUT / (name + '.wav'); wavfile.write(w, SR, (y * 32767).astype(np.int16)); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(w), '-codec:a', 'libmp3lame', '-b:a', f'{kbps}k', str(OUT / (name + '.mp3'))], check=True); w.unlink(); LIST[name] = dict(e, secs=round(len(y) / SR, 2), who=who or 'VS Chamber Orchestra: Community Edition (CC0)')
 def swell(P, n, secs, back=.55, **k):
     """a note that comes out of its own echo: first the recording backwards, then forwards"""
     x = P.play(n, secs=secs, fade_in=.02, fade_out=secs * .5, **k)
@@ -83,33 +83,69 @@ def tools(E):
     return clip, join, wide, fade, cut, slow
 def place(E):
     clip, join, wide, fade, cut, slow = tools(E)
-    y, w = join(['3-117504-A', '3-117504-B']); out('wind', wide(band(y, 60)), -22, loop=1.6, who=w); y, w = join(['5-179496-A', '5-179496-B']); out('gust', wide(band(y, 90)), -22, loop=1.6, who=w)
-    y, w = clip('3-129678-A'); out('crickets', wide(band(y, 1800)), -26, loop=1.2, who=w); y, w = clip('5-198278-A'); out('flies', band(y, 120), -26, loop=1., who=w, mono=True, kbps=56)
-    y, w = join(['4-187769-A', '4-187769-B']); out('birds', wide(band(y, 700)), -27, loop=1.2, who=w); y, w = clip('2-122616-A'); out('thrush', fade(band(y, 1100)), -24, who=w, mono=True, kbps=64)
+    snow(E); y, w = clip('5-198278-A'); out('flies', band(y, 120), -26, loop=1., who=w, mono=True, kbps=56)
     y, w = clip('3-157149-A'); out('rain', wide(band(y, 150)), -22, loop=1.2, who=w)
-    for i, n in enumerate(['4-156993-A', '3-144891-B', '5-156999-A']): y, w = clip(n); y = slow(y, .82); t = np.concatenate([y, np.zeros(int(3 * SR))]); T = Tape(len(t) / SR); T.put(np.stack([t, t], 1), 0, 0, 0, .8); out(f'thunder{i + 1}', fade(T.mix(6, 900), .02, 2), -17, who=w)
-    y, w = clip('1-202111-A'); y = slow(band(y, 40), .74); out('bellow1', fade(cut(y, .55, 2.95), .06, .5), -17, who=w, mono=True); out('bellow2', fade(cut(y, 3.9, 6.5), .08, .5), -17, who=w, mono=True)
-    y, w = clip('2-158746-A'); y = slow(band(y, 50), .52)
-    for i, (a, b) in enumerate(((0, 2.0), (2.1, 3.9), (4.9, 6.5))): out(f'grunt{i + 1}', fade(band(cut(y, a, b), None, 1500), .04, .4), -21, who=w, mono=True, kbps=64)
-    y, w = clip('3-257858-A'); y = slow(band(y, 60), .60); out('snort', fade(cut(y, 3.9, 5.6), .04, .5), -20, who=w, mono=True, kbps=64)
+    for i, n in enumerate(['4-156993-A']): y, w = clip(n); y = slow(y, .82); t = np.concatenate([y, np.zeros(int(3 * SR))]); T = Tape(len(t) / SR); T.put(np.stack([t, t], 1), 0, 0, 0, .8); out(f'thunder{i + 1}', fade(T.mix(6, 900), .02, 2), -17, who=w)
     y, w = clip('4-174860-B'); out('herd', fade(band(cut(y, .3, 2.6), 40, 2500), .05, .5), -22, who=w, mono=True, kbps=64)
-    y, w = clip('4-138344-A'); out('raven', fade(slow(cut(y, 0, 2.6), .72)), -23, who=w, mono=True, kbps=64); y, w = clip('4-181563-A'); out('fire', y, -25, loop=1., who=w, mono=True, kbps=64)
+    y, w = clip('4-181563-A'); out('fire', y, -25, loop=1., who=w, mono=True, kbps=64)
     # a prairie dog's bark, from a small bird's: two of its chirps, taken down to a prairie dog's pitch. The alarm is the same, over and over
     y, w = clip('3-181132-A'); y = band(y, 1500); e = np.convolve(np.abs(y), np.ones(600) / 600, 'same'); p, _ = signal.find_peaks(e, distance=int(.18 * SR)); p = sorted([q for q in p if .1 * SR < q < len(y) - .2 * SR], key=lambda q: -e[q])[:2]; ch = [fade(slow(y[q - int(.05 * SR):q + int(.09 * SR)], .62), .008, .06) for q in p]
     for i, c in enumerate(ch): c = c / np.abs(c).max(); two = np.zeros(int(.42 * SR)); two[:len(c)] += c; d = slow(c, .80) * .7; two[int(.11 * SR):int(.11 * SR) + len(d)] += d[:len(two) - int(.11 * SR)]; ch[i] = two; out(f'chirp{i + 1}', two, -22, who=w, mono=True, kbps=64)
     a = np.zeros(int(5.2 * SR)); r = np.random.default_rng(3)
     for k in range(17): c = slow(ch[k % 2], r.uniform(.94, 1.1)); i = int((k * .27 + r.uniform(0, .05)) * SR); m = min(len(c), len(a) - i); a[i:i + m] += c[:m] * r.uniform(.5, 1)
     out('bark', a, -21, who=w, mono=True, kbps=64)
-    # coyotes, from a dog that sang one night: the same voice at several pitches, far off, with the walls answering
-    y, w = clip('2-122104-A'); y = band(y, 260); T = Tape(17)
-    for k in range(11): v = slow(y, [1.42, 1.62, 1.30, 1.78, 1.5][k % 5] * r.uniform(.96, 1.04)); T.put(np.stack([v, v], 1) * (np.minimum(1, np.arange(len(v)) / (.2 * SR)))[:, None], .2 + k * 1.15 + r.uniform(-.3, .3), -4 + r.uniform(-7, 0), r.uniform(-.5, .5), .75)
-    out('howl', fade(T.mix(3.6, 3200, 1.3), .02, 3), -20, who=w, kbps=80, mono=True)
     # a rattle: one crunch of dry leaves, fifty times a second, never twice the same
     y, w = clip('4-218304-A'); y = band(y, 3800); e = np.convolve(np.abs(y), np.ones(300) / 300, 'same'); p, _ = signal.find_peaks(e, distance=int(.10 * SR)); p = sorted([q for q in p if 2000 < q < len(y) - 3000], key=lambda q: -e[q])[:9]; T_ = np.zeros(int(3.4 * SR)); t = 0.
     while t < 3.25: q = p[int(r.integers(0, len(p)))] + int(r.integers(-300, 900)); g = y[q:q + 560] * np.hanning(560); i = int(t * SR); T_[i:i + 560] += g / (np.abs(g).max() + 1e-6) * r.uniform(.5, 1.) * (.8 + .2 * np.sin(t * 9)); t += 1 / r.uniform(46, 56)
     out('rattle', T_, -23, loop=.4, who=w, mono=True, kbps=80)
     y, w = clip('4-218304-A'); e = np.convolve(np.abs(y), np.ones(900) / 900, 'same'); p, _ = signal.find_peaks(e, distance=int(.22 * SR), height=np.percentile(e, 70)); p = [q for q in p if .12 * SR < q < len(y) - .2 * SR][:4]
     for i, q in enumerate(p): out(f'step{i + 1}', fade(band(y[q - int(.06 * SR):q + int(.14 * SR)], 180), .01, .08), -27, who=w, mono=True, kbps=56)
+
+def snow(E):
+    """feet in the snow: six steps of one walk"""
+    clip, join, wide, fade, cut, slow = tools(E); y, w = clip('5-263501-A'); y = band(y, 130); e = np.convolve(np.abs(y), np.ones(1300) / 1300, 'same'); up = [q for q in range(1, len(e)) if e[q] > .22 * e.max() >= e[q - 1]]; on = [q for k, q in enumerate(up) if k == 0 or q - up[k - 1] > .22 * SR][:6]
+    for i, q in enumerate(on): m = min(len(y), q + int(.30 * SR)); out(f'snow{i + 1}', fade(y[max(0, q - int(.03 * SR)):m], .01, .09), -28, who=w, mono=True, kbps=56)
+
+def parks(N, E):
+    """Recordings made in the national parks by the National Park Service and its partners, which it gives to everybody: "in the public domain and may be downloaded and used without limitation", with the wish that it be named. From the sound libraries of Yellowstone
+    (nps.gov/yell/learn/photosmultimedia/soundlibrary.htm) and Rocky Mountain (nps.gov/romo/learn/photosmultimedia/soundlibrary.htm) and the sound gallery of the Natural Sounds and Night Skies Division (nps.gov/subjects/sound/gallery.htm), fetched on January 2, 2027.
+    NPS_DIR holds the files under the names they have there. Until then a European thrush sang for the meadowlark, a dog for the coyotes, pigs and bulls for the bison. Each call is cut out where it stands clear, what rustled behind it is taken away, and nothing of it is changed in pitch or speed"""
+    clip, join, wide, fade, cut, slow = tools(E); YE, RO, GA = 'National Park Service, Yellowstone', 'National Park Service, Rocky Mountain', 'National Park Service, Natural Sounds and Night Skies Division'; MSU = 'National Park Service and MSU Acoustic Atlas, Yellowstone'
+    def tape(n, ch=1, at=0., secs=1e4): r = subprocess.run(['ffmpeg', '-loglevel', 'error', '-ss', str(at), '-i', str(pathlib.Path(N) / (n + '.mp3')), '-t', str(secs), '-f', 'f32le', '-ac', str(ch), '-ar', str(SR), '-'], capture_output=True, check=True); y = np.frombuffer(r.stdout, np.float32).astype(np.float64); return y if ch == 1 else y.reshape(-1, ch)
+    def clear(y, a, b, lo, hi, k=2.2, rest=.05):
+        """the piece from a to b without the noise that is there all the time: of every pitch only what stands out of its usual strength"""
+        o = max(0., a - 14); y = y[int(o * SR):int((b + 14) * SR)]; a -= o; b -= o; x = signal.sosfiltfilt(signal.butter(4, [lo / (SR / 2), min(.98, hi / (SR / 2))], 'band', output='sos'), y); f, t, Z = signal.stft(x, SR, nperseg=1024, noverlap=768); M = np.abs(Z); n = np.percentile(M, 42, axis=1, keepdims=True); g = np.clip((M - k * n) / (M + 1e-12), rest, 1); g = signal.convolve2d(g, np.ones((3, 3)) / 9, 'same', 'symm'); _, o = signal.istft(Z * g, SR, nperseg=1024, noverlap=768); return o[int(a * SR):int(b * SR)]
+    def calls(name, f, L, lo, hi, db, who, kbps=64, k=2.2, i0=0, a=.012, b=.10):
+        y = tape(f)
+        for i, (t0, t1) in enumerate(L): out(f'{name}{i0 + i + 1}', fade(clear(y, t0, t1, lo, hi, k), a, b), db, who=who, mono=True, kbps=kbps)
+    def bed(name, y, secs, db, who, F=2.5, **k): n = int((secs + F) * SR); assert len(y) >= n, (name, len(y) / SR, secs + F); out(name, y[:n], db, loop=F, who=who, **k)
+    # the singers of the prairie, spring and early summer
+    calls('lark', 'yell-YELLWEME20150425ms', [(2.02, 3.66), (11.58, 13.12), (21.02, 22.62)], 1350, 9500, -24, 'Western meadowlark, by Jennifer Jerrett (' + MSU + ', public domain)')
+    calls('sparrow', 'romo-VESP2ROMO5192016UpperBeaverMeadows', [(2.3, 5.0), (17.6, 20.75), (32.05, 34.95), (44.15, 47.1)], 1900, 11000, -26, 'Vesper sparrow, by Jacob Job (' + RO + ', public domain)')
+    calls('bluebird', 'romo-MOBLROMO5232017UppearBeaverMeadows', [(.58, 2.35), (8.45, 9.45), (12.45, 13.95)], 1300, 9000, -27, 'Mountain bluebird, by Jacob Job (' + RO + ', public domain)')
+    calls('killdeer', 'nri-KILLDEER1', [(.08, 1.34), (1.62, 3.5)], 1500, 9000, -25, 'Killdeer (' + GA + ', public domain)'); calls('swallow', 'romo-VGSW2ROMO5192016AlluvialFan', [(11.35, 13.85), (14.45, 16.75), (6.95, 9.95)], 2200, 9500, -28, 'Violet-green swallows, by Jacob Job (' + RO + ', public domain)')
+    calls('gobble', 'romo-WITU2ROMO5192016AlluvialFan', [(.66, 1.85), (4.08, 5.45), (9.52, 10.9)], 260, 9000, -22, 'Wild turkey, by Jacob Job (' + RO + ', public domain)')
+    # by night: the poorwill of the summer; over the land in spring and fall: cranes
+    calls('poorwill', 'nri-CommonPoorwillGRBA', [(1.02, 4.85), (2.66, 6.2)], 800, 5000, -25, 'Common poorwill (' + GA + ', public domain)'); calls('crane', 'yell-YELLFLBCSACR20075171', [(5.9, 11.15), (11.35, 16.7), (2.4, 5.7)], 380, 6000, -23, 'Sandhill cranes (' + YE + ', public domain)', b=.5)
+    # those who stay the winter
+    calls('raven', 'yell-RavenBlackSandBasin', [(3.84, 6.1), (6.5, 8.9)], 320, 9000, -23, 'Common raven, by David Restivo (' + YE + ', public domain)'); calls('raven', 'romo-CORAROMO6222015CubLakeTrail', [(1.05, 2.72), (5.55, 6.52)], 620, 5200, -23, 'Common raven, by Jacob Job (' + RO + ', public domain)', i0=2)
+    calls('magpie', 'romo-BBMAROMO6242015MorainePark', [(2.97, 3.62), (5.3, 6.28), (1.05, 1.6)], 1500, 10000, -25, 'Black-billed magpie, by Jacob Job (' + RO + ', public domain)'); calls('magpie', 'romo-BBMA2ROMO6242015MorainePark', [(15.2, 16.9), (19.68, 21.35)], 900, 10000, -25, 'Black-billed magpie, by Jacob Job (' + RO + ', public domain)', i0=3)
+    calls('solitaire', 'yell-YELLTSOL20160506SM3', [(.72, 1.3), (2.18, 2.85), (3.9, 4.55), (7.6, 8.25)], 2000, 9000, -27, "Townsend's solitaire, by Jennifer Jerrett (" + MSU + ', public domain)', k=3.)
+    # the bison: bulls in the rut, what they say among themselves, and grass torn off
+    b = 'Bison, by Shan Burson (' + YE + ', public domain)'; calls('bellow', 'yell-YELLMM8K2005914Bison', [(1.55, 3.1), (5.42, 6.6), (9.2, 10.2)], 45, 6000, -17, b, 80, 1.5, b=.25); calls('bellow', 'yell-YELLMM8K2005918Bison', [(6.02, 7.6), (9.52, 11.1), (22.95, 25.0), (26.0, 28.35)], 45, 6000, -17, b, 80, 1.5, 3, b=.25)
+    calls('grunt', 'yell-YELLMM8K2005914Bison', [(.92, 1.5), (4.82, 5.5), (8.5, 9.2)], 45, 3000, -23, b, 64, 1.6, b=.15); b = 'Bison eating, by Jennifer Jerrett (' + YE + ', public domain)'; calls('graze', 'yell-YELLBisonEating150313', [(10.2, 12.0), (17.4, 19.1), (26.0, 28.0), (43.0, 44.9)], 160, 9000, -25, b, 64, 1.4, b=.3); calls('snort', 'yell-YELLBisonEating150313', [(24.05, 25.3)], 90, 9000, -21, b, 64, 1.5, b=.35)
+    # coyotes: one begins, two more fall in, and then all of them; and one by itself
+    y = tape('yell-YELLCoyotes150315'); z = clear(y, 2.35, 32.5, 330, 6000, 1.7, .04); out('howl1', fade(z, .05, 3.5), -20, who='Coyotes near Blacktail Pond, by Jennifer Jerrett (' + MSU + ', public domain)', kbps=72, mono=True); y = tape('yell-Coyotes'); out('howl2', fade(clear(y, 12.4, 33.2, 330, 6000, 1.7, .04), .4, 3.), -20, who='Coyotes along the Gibbon River, by Neal Herbert (' + YE + ', public domain)', kbps=72, mono=True)
+    calls('yip', 'nri-CoyotesChaseGRSA', [(.3, 2.95), (8.2, 11.35)], 420, 4200, -22, 'Coyote, Great Sand Dunes (' + GA + ', public domain)', k=2.6, b=.4)
+    # two rams run at each other in the late fall, somewhere among the walls; and thunder that rolls
+    calls('rams', 'nri-BighornSheepRammingHeadsZION', [(5.02, 8.6)], 70, 9000, -24, 'Bighorn sheep, Zion (' + GA + ', public domain)', k=1.6, a=.004, b=1.4)
+    y = tape('romo-ThunderstormROMO662017HollowellPark1', 1, 985, 95); w = 'Thunder, by Jacob Job (' + RO + ', public domain)'
+    for i, (a, z) in enumerate(((15.6, 28.5), (64.4, 78.))): out(f'thunder{i + 2}', fade(clear(y, a, z, 28, 1500, 1.2), .05, 4), -17, who=w, mono=True, kbps=80)
+    # beds: wind at the foot of a canyon wall, the same in the grass, a strong one; crickets; frogs in the spring, and the spadefoots that come up after a great rain
+    y = tape('romo-WindAmbientGemLakeROMO52516Final1', 2); w = 'Wind by a canyon wall, by Jacob Job (' + RO + ', public domain)'; bed('wind', band(y[int(14 * SR):], 130, None, 3), 24, -23, w, kbps=72); bed('gust', band(y[int(212.5 * SR):], 130, None, 3), 22, -22, w, kbps=72); bed('rustle', band(y[int(100 * SR):], 1300, 9000, 3), 21, -25, w, kbps=72)
+    y = tape('nri-Cricket', 2); y = np.stack([signal.sosfiltfilt(signal.butter(4, [3800 / (SR / 2), 6000 / (SR / 2)], 'band', output='sos'), y[:, c]) for c in (0, 1)], 1); bed('crickets', y[int(5.2 * SR):], 17, -27, 'Crickets, Mojave (' + GA + ', public domain)', kbps=72)
+    y = tape('romo-MoraineParkWesternchorusfrogsROMO51916Final', 1, 31, 30); bed('frogs', band(y, 800, 7000, 3), 24, -25, 'Chorus frogs, by Jacob Job (' + RO + ', public domain)', F=1.2, kbps=64, mono=True); y = tape('yell-YELLSpadefootToads20150520T14ms'); bed('spadefoots', band(y[int(8 * SR):], 700, 6500, 3), 22, -25, 'Spadefoot toads, by Jennifer Jerrett (' + MSU + ', public domain)', F=1.5, kbps=64, mono=True)
+    y = tape('nri-GrasshopperYOSE'); out('hopper1', fade(band(y, 900)[int(.80 * SR):int(1.42 * SR)], .02, .2), -26, who='Grasshopper, Yosemite (' + GA + ', public domain)', mono=True, kbps=64)
 
 def water(C):
     """feet in the creek, made with ElevenLabs (eleven_text_to_sound_v3) in Damon's own account on January 1, 2027. CREEK_DIR holds three takes, which are not in this repository: walk-1.mp3 and walk-2.mp3, two of slow steps in shallow water
@@ -129,5 +165,6 @@ def water(C):
     for i, (k, at) in enumerate(((1, 4.05), (1, 3.58), (2, 3.84), (2, 5.65), (1, 7.26), (2, 10.39))): out(f'dash{i + 1}', step(k, at, True), -25, who=who, mono=True, kbps=64)
 
 if __name__ == '__main__':
+    if sys.argv[1] == '--parks': LIST.update(json.loads((OUT / 'sounds.json').read_text())); parks(sys.argv[2], sys.argv[3]); snow(sys.argv[3]); (OUT / 'sounds.json').write_text(json.dumps(LIST, indent=0)); sys.exit()
     if sys.argv[1] == '--water': LIST.update(json.loads((OUT / 'sounds.json').read_text())); water(sys.argv[2]); (OUT / 'sounds.json').write_text(json.dumps(LIST, indent=0)); sys.exit()
-    OUT.mkdir(exist_ok=True); visitors(sys.argv[1]); place(sys.argv[2]); water(sys.argv[3]); (OUT / 'sounds.json').write_text(json.dumps(LIST, indent=0)); print(len(LIST), 'sounds,', sum(f.stat().st_size for f in OUT.glob('*.mp3')) // 1024, 'KB with the music')
+    OUT.mkdir(exist_ok=True); visitors(sys.argv[1]); place(sys.argv[2]); water(sys.argv[3]); parks(sys.argv[4], sys.argv[2]); (OUT / 'sounds.json').write_text(json.dumps(LIST, indent=0)); print(len(LIST), 'sounds,', sum(f.stat().st_size for f in OUT.glob('*.mp3')) // 1024, 'KB with the music')

@@ -24,31 +24,26 @@
 },
 "wind": {
 "lead": 0.5,
-"loop": 7.9,
-"who": "winter wind 01a.aiff by klangfabrik (freesound.org, CC0)"
+"loop": 24.0,
+"secs": 25.0,
+"who": "Wind by a canyon wall, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
 },
 "gust": {
 "lead": 0.5,
-"loop": 7.9,
-"who": "111224_04 wind.WAV by toiletrolltube (freesound.org, CC0)"
+"loop": 22.0,
+"secs": 23.0,
+"who": "Wind by a canyon wall, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
 },
 "crickets": {
 "lead": 0.5,
-"loop": 3.8,
-"who": "crickets by FreethinkerAnon (freesound.org, CC0)"
+"loop": 17.0,
+"secs": 18.0,
+"who": "Crickets, Mojave (National Park Service, Natural Sounds and Night Skies Division, public domain)"
 },
 "flies": {
 "lead": 0.5,
 "loop": 4.0,
 "who": "Flies by miklovan (freesound.org, CC0)"
-},
-"birds": {
-"lead": 0.5,
-"loop": 8.3,
-"who": "binaural-birds-06-05-2013.flac by dwareing (freesound.org, CC0)"
-},
-"thrush": {
-"who": "Song thrush (pevchiy drozd) by urupin (freesound.org, CC0)"
 },
 "rain": {
 "lead": 0.5,
@@ -59,34 +54,35 @@
 "who": "Thunder.wav by chrscrwfrd18 (freesound.org, CC0)"
 },
 "thunder2": {
-"who": "20120202 Bangkok Thunderstorm by kijjaz (freesound.org, CC0)"
+"secs": 12.9,
+"who": "Thunder, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
 },
 "thunder3": {
-"who": "Lightening.wav by chrscrwfrd18 (freesound.org, CC0)"
+"secs": 13.6,
+"who": "Thunder, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
 },
 "bellow1": {
-"who": "Two bulls singing in the desert of Arizona by felix.blume (freesound.org, CC0)"
+"secs": 1.55,
+"who": "Bison, by Shan Burson (National Park Service, Yellowstone, public domain)"
 },
 "bellow2": {
-"who": "Two bulls singing in the desert of Arizona by felix.blume (freesound.org, CC0)"
+"secs": 1.18,
+"who": "Bison, by Shan Burson (National Park Service, Yellowstone, public domain)"
 },
 "grunt1": {
-"who": "A pig grunting, grumbling and falling asleep (France, Limousin) by felix.blume (freesound.org, CC0)"
+"secs": 0.58,
+"who": "Bison, by Shan Burson (National Park Service, Yellowstone, public domain)"
 },
 "grunt2": {
-"who": "A pig grunting, grumbling and falling asleep (France, Limousin) by felix.blume (freesound.org, CC0)"
+"secs": 0.68,
+"who": "Bison, by Shan Burson (National Park Service, Yellowstone, public domain)"
 },
 "grunt3": {
-"who": "A pig grunting, grumbling and falling asleep (France, Limousin) by felix.blume (freesound.org, CC0)"
-},
-"snort": {
-"who": "Pig_Grunts_Snorts_Breathing_Hackney_City_Farm.wav by tompallant (freesound.org, CC0)"
+"secs": 0.7,
+"who": "Bison, by Shan Burson (National Park Service, Yellowstone, public domain)"
 },
 "herd": {
 "who": "Cows herd walking in the bush in Africa (Mali) by felix.blume (freesound.org, CC0)"
-},
-"raven": {
-"who": "crow.wav by UncleSigmund (freesound.org, CC0)"
 },
 "fire": {
 "lead": 0.5,
@@ -113,9 +109,6 @@
 },
 "bark": {
 "who": "bird chirps.wav by keweldog (freesound.org, CC0)"
-},
-"howl": {
-"who": "Dog barking at night (nice reflection).wav by rickyjezz (freesound.org, CC0)"
 },
 "rattle": {
 "lead": 0.5,
@@ -157,5 +150,255 @@
 },
 "dash6": {
 "who": "made with ElevenLabs"
+},
+"rustle": {
+"lead": 0.5,
+"loop": 21.0,
+"secs": 22.0,
+"who": "Wind by a canyon wall, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"snow1": {
+"secs": 0.33,
+"who": "footsteps wet snow.wav by lwdickens (freesound.org, CC0)"
+},
+"snow2": {
+"secs": 0.33,
+"who": "footsteps wet snow.wav by lwdickens (freesound.org, CC0)"
+},
+"snow3": {
+"secs": 0.33,
+"who": "footsteps wet snow.wav by lwdickens (freesound.org, CC0)"
+},
+"snow4": {
+"secs": 0.33,
+"who": "footsteps wet snow.wav by lwdickens (freesound.org, CC0)"
+},
+"snow5": {
+"secs": 0.33,
+"who": "footsteps wet snow.wav by lwdickens (freesound.org, CC0)"
+},
+"snow6": {
+"secs": 0.33,
+"who": "footsteps wet snow.wav by lwdickens (freesound.org, CC0)"
+},
+"lark1": {
+"secs": 1.64,
+"who": "Western meadowlark, by Jennifer Jerrett (National Park Service and MSU Acoustic Atlas, Yellowstone, public domain)"
+},
+"lark2": {
+"secs": 1.54,
+"who": "Western meadowlark, by Jennifer Jerrett (National Park Service and MSU Acoustic Atlas, Yellowstone, public domain)"
+},
+"lark3": {
+"secs": 1.6,
+"who": "Western meadowlark, by Jennifer Jerrett (National Park Service and MSU Acoustic Atlas, Yellowstone, public domain)"
+},
+"sparrow1": {
+"secs": 2.7,
+"who": "Vesper sparrow, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"sparrow2": {
+"secs": 3.15,
+"who": "Vesper sparrow, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"sparrow3": {
+"secs": 2.9,
+"who": "Vesper sparrow, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"sparrow4": {
+"secs": 2.95,
+"who": "Vesper sparrow, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"bluebird1": {
+"secs": 1.77,
+"who": "Mountain bluebird, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"bluebird2": {
+"secs": 1.0,
+"who": "Mountain bluebird, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"bluebird3": {
+"secs": 1.5,
+"who": "Mountain bluebird, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"killdeer1": {
+"secs": 1.26,
+"who": "Killdeer (National Park Service, Natural Sounds and Night Skies Division, public domain)"
+},
+"killdeer2": {
+"secs": 1.88,
+"who": "Killdeer (National Park Service, Natural Sounds and Night Skies Division, public domain)"
+},
+"swallow1": {
+"secs": 2.5,
+"who": "Violet-green swallows, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"swallow2": {
+"secs": 2.3,
+"who": "Violet-green swallows, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"swallow3": {
+"secs": 3.0,
+"who": "Violet-green swallows, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"gobble1": {
+"secs": 1.19,
+"who": "Wild turkey, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"gobble2": {
+"secs": 1.37,
+"who": "Wild turkey, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"gobble3": {
+"secs": 1.38,
+"who": "Wild turkey, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"poorwill1": {
+"secs": 3.83,
+"who": "Common poorwill (National Park Service, Natural Sounds and Night Skies Division, public domain)"
+},
+"poorwill2": {
+"secs": 3.54,
+"who": "Common poorwill (National Park Service, Natural Sounds and Night Skies Division, public domain)"
+},
+"crane1": {
+"secs": 5.25,
+"who": "Sandhill cranes (National Park Service, Yellowstone, public domain)"
+},
+"crane2": {
+"secs": 5.35,
+"who": "Sandhill cranes (National Park Service, Yellowstone, public domain)"
+},
+"crane3": {
+"secs": 3.3,
+"who": "Sandhill cranes (National Park Service, Yellowstone, public domain)"
+},
+"raven1": {
+"secs": 2.26,
+"who": "Common raven, by David Restivo (National Park Service, Yellowstone, public domain)"
+},
+"raven2": {
+"secs": 2.4,
+"who": "Common raven, by David Restivo (National Park Service, Yellowstone, public domain)"
+},
+"raven3": {
+"secs": 1.67,
+"who": "Common raven, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"raven4": {
+"secs": 0.97,
+"who": "Common raven, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"magpie1": {
+"secs": 0.65,
+"who": "Black-billed magpie, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"magpie2": {
+"secs": 0.98,
+"who": "Black-billed magpie, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"magpie3": {
+"secs": 0.55,
+"who": "Black-billed magpie, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"magpie4": {
+"secs": 1.7,
+"who": "Black-billed magpie, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"magpie5": {
+"secs": 1.67,
+"who": "Black-billed magpie, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"solitaire1": {
+"secs": 0.58,
+"who": "Townsend's solitaire, by Jennifer Jerrett (National Park Service and MSU Acoustic Atlas, Yellowstone, public domain)"
+},
+"solitaire2": {
+"secs": 0.67,
+"who": "Townsend's solitaire, by Jennifer Jerrett (National Park Service and MSU Acoustic Atlas, Yellowstone, public domain)"
+},
+"solitaire3": {
+"secs": 0.65,
+"who": "Townsend's solitaire, by Jennifer Jerrett (National Park Service and MSU Acoustic Atlas, Yellowstone, public domain)"
+},
+"solitaire4": {
+"secs": 0.65,
+"who": "Townsend's solitaire, by Jennifer Jerrett (National Park Service and MSU Acoustic Atlas, Yellowstone, public domain)"
+},
+"bellow3": {
+"secs": 1.0,
+"who": "Bison, by Shan Burson (National Park Service, Yellowstone, public domain)"
+},
+"bellow4": {
+"secs": 1.58,
+"who": "Bison, by Shan Burson (National Park Service, Yellowstone, public domain)"
+},
+"bellow5": {
+"secs": 1.58,
+"who": "Bison, by Shan Burson (National Park Service, Yellowstone, public domain)"
+},
+"bellow6": {
+"secs": 2.05,
+"who": "Bison, by Shan Burson (National Park Service, Yellowstone, public domain)"
+},
+"bellow7": {
+"secs": 2.35,
+"who": "Bison, by Shan Burson (National Park Service, Yellowstone, public domain)"
+},
+"graze1": {
+"secs": 1.8,
+"who": "Bison eating, by Jennifer Jerrett (National Park Service, Yellowstone, public domain)"
+},
+"graze2": {
+"secs": 1.7,
+"who": "Bison eating, by Jennifer Jerrett (National Park Service, Yellowstone, public domain)"
+},
+"graze3": {
+"secs": 2.0,
+"who": "Bison eating, by Jennifer Jerrett (National Park Service, Yellowstone, public domain)"
+},
+"graze4": {
+"secs": 1.9,
+"who": "Bison eating, by Jennifer Jerrett (National Park Service, Yellowstone, public domain)"
+},
+"snort1": {
+"secs": 1.25,
+"who": "Bison eating, by Jennifer Jerrett (National Park Service, Yellowstone, public domain)"
+},
+"howl1": {
+"secs": 30.15,
+"who": "Coyotes near Blacktail Pond, by Jennifer Jerrett (National Park Service and MSU Acoustic Atlas, Yellowstone, public domain)"
+},
+"howl2": {
+"secs": 20.8,
+"who": "Coyotes along the Gibbon River, by Neal Herbert (National Park Service, Yellowstone, public domain)"
+},
+"yip1": {
+"secs": 2.65,
+"who": "Coyote, Great Sand Dunes (National Park Service, Natural Sounds and Night Skies Division, public domain)"
+},
+"yip2": {
+"secs": 3.15,
+"who": "Coyote, Great Sand Dunes (National Park Service, Natural Sounds and Night Skies Division, public domain)"
+},
+"rams1": {
+"secs": 3.58,
+"who": "Bighorn sheep, Zion (National Park Service, Natural Sounds and Night Skies Division, public domain)"
+},
+"frogs": {
+"lead": 0.5,
+"loop": 24.0,
+"secs": 25.0,
+"who": "Chorus frogs, by Jacob Job (National Park Service, Rocky Mountain, public domain)"
+},
+"spadefoots": {
+"lead": 0.5,
+"loop": 22.0,
+"secs": 23.0,
+"who": "Spadefoot toads, by Jennifer Jerrett (National Park Service and MSU Acoustic Atlas, Yellowstone, public domain)"
+},
+"hopper1": {
+"secs": 0.62,
+"who": "Grasshopper, Yosemite (National Park Service, Natural Sounds and Night Skies Division, public domain)"
 }
 }
