@@ -1,5 +1,5 @@
 /* ---------- Sandbar willow: thickets of thin red and golden rods along the larger creeks, taller than a man and, to a hare, a wood of its own.
-   Each rod is a ribbon that turns to the eye, so it can be as thin as it is and still be drawn. Leaves in summer, yellow in October, none in winter ---------- */
+   Each rod is a ribbon that turns to the eye, so it can be as thin as it is and still be drawn. Leaves from May on, yellow in October, none in winter ---------- */
 function willow(seed, stems, segs, twigs, leaves, wide) {
   let at0 = [0, 0]; const R = dice(seed), P = [], T = [], C = [], S = [], Wd = [], Ft = [], I = [], rs = () => R() * 2 - 1, red = [L3(80, 60, 50), L3(100, 60, 48), L3(128, 78, 58)], gold = [L3(96, 84, 62), L3(130, 108, 70), L3(164, 138, 92)], at = (c, t) => [0, 1, 2].map(k => t < .5 ? mix(c[0][k], c[1][k], t * 2) : mix(c[1][k], c[2][k], t * 2 - 1));
   const rod = (path, w0, w1, c, t0, t1) => { const b = Wd.length, m = path.length - 1; for (let k = 0; k <= m; k++) { const t = k / m, a = path[Math.max(0, k - 1)], e = path[Math.min(m, k + 1)], d = unit(e[0] - a[0], e[1] - a[1], e[2] - a[2]), q = at(c, mix(t0, t1, t)); for (const s of [-1, 1]) { P.push(...path[k]); T.push(...d); C.push(...q, 0); S.push(s, mix(w0, w1, t)); Ft.push(...at0); Wd.push(path[k][1]); } } for (let k = 0; k < m; k++) { const q = b + k * 2; I.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); } };
@@ -26,4 +26,4 @@ BL.stages.push(['Planting the willows', async () => {
   scatter(Object.assign({}, base, { geos: three(high ? [17, 3, 1, 7, 1.5] : SOLO ? [6, 2, 0, 4, 2.2] : [9, 3, 0, 5, 1.7]), max: high ? 2600 : 900, range: mid + 4, redo: 8, cut: [near - 2.4, near, mid - 6, mid] }));
   scatter(Object.assign({}, base, { geos: three(high ? [9, 2, 0, 4, 2.4] : [4, 2, 0, 3, 3.4]), cell: high ? 1.25 : 2.5, max: high ? 9000 : 1400, range: far, redo: 26, cut: [mid - 6, mid, far * .84, far], order: 30 }));
 }]);
-BL.steps.push(() => { if (!U.uLeafy) return; const d = sky.doy; U.uLeafy.value = clamp(Math.min((d - 126) / 34, (300 - d) / 24)); U.uGold.value = sstep(250, 274, d); });
+BL.steps.push(() => { if (!U.uLeafy) return; const d = sky.doy; U.uLeafy.value = clamp(Math.min((d - 110) / 28, (300 - d) / 24)); U.uGold.value = sstep(250, 274, d); });
