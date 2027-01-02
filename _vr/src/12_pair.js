@@ -12,6 +12,7 @@ VR.u.vrEyeL = { value: new THREE.Vector4(1, 0, 0, 0) };      /* for each eye: ho
 VR.u.vrEyeR = { value: new THREE.Vector4(1, 0, 0, 0) }; VR.u.vrHalf = { value: new THREE.Vector2() }; VR.u.vrOff = { value: new THREE.Vector3() };   /* from between the eyes to the right one, in the world */
 VR.pairs = false;
 VR.startPairs = gl => {
+  if (VR.startViews(gl)) { VR.pairs = true; return; }   /* a headset's own way, 12_views.js */
   if (VR.q.get('pair') === '0' || ((VR.own || VR.tier.id !== 'high') && !VR.q.get('pair'))) return; VR.pairs = true;
   /* Windows gives a value that is flat over a triangle to its first corner, OpenGL to its last. Chrome bridges that with a step in between which loses the
      clip planes: whatever had a flat value (the chest, the table, the candles, his gloves) hung over into the other eye. So the first corner it is */
@@ -29,7 +30,10 @@ VR.startPairs = gl => {
   gl.vertexAttribDivisor = (l, d) => G.vertexAttribDivisor(l, duo.now ? d * 2 : d);
 };
 /* the last step of every vertex shader. projectionMatrix belongs to the camera between the eyes; what lies on the far plane (a sky) has no two sides */
-const VR_DUO = (mark, hw, lit) => `  { highp vec4 c_ = gl_Position; bool b_ = VR_COPY == 1; ${mark ? 'vrEye_ = b_ ? 1. : 0.; ' : ''}${hw ? 'gl_ClipDistance[5] = 1.;' : ''}
+const VR_DUO = (mark, hw, lit) => mv.on ? `  { highp vec4 c_ = gl_Position; bool b_ = VR_COPY == 1;
+    if (vrEyeL.w > .5) { highp vec4 e_ = b_ ? vrEyeR : vrEyeL; highp float x_ = (c_.x + projectionMatrix[2][0] * c_.w) / projectionMatrix[0][0] + (c_.z < c_.w * .9999999 ? e_.z : 0.); gl_Position.x = e_.x * x_ - e_.y * c_.w;${lit ? ' vViewPosition.x -= e_.z;' : ''} }
+    else if (b_) gl_Position = vec4(2., 2., 2., 1.); }
+` : `  { highp vec4 c_ = gl_Position; bool b_ = VR_COPY == 1; ${mark ? 'vrEye_ = b_ ? 1. : 0.; ' : ''}${hw ? 'gl_ClipDistance[5] = 1.;' : ''}
     if (vrEyeL.w > .5) { highp vec4 e_ = b_ ? vrEyeR : vrEyeL; highp float x_ = (c_.x + projectionMatrix[2][0] * c_.w) / projectionMatrix[0][0] + (c_.z < c_.w * .9999999 ? e_.z : 0.);
       c_.x = (e_.x * x_ - e_.y * c_.w + (b_ ? c_.w : -c_.w)) * .5; gl_Position = c_; ${hw ? 'gl_ClipDistance[5] = b_ ? c_.x : -c_.x;' : ''}${lit ? ' vViewPosition.x -= e_.z;' : ''} }
     else if (b_) gl_Position = vec4(2., 2., 2., 1.); }
@@ -37,9 +41,9 @@ const VR_DUO = (mark, hw, lit) => `  { highp vec4 c_ = gl_Position; bool b_ = VR
 /* the camera that stands for both: between the eyes, looking their way. Nothing, if these two cannot be drawn in one walk */
 VR.duoFrom = (l, r) => {
   if (!VR.pairs) return null; const a = l.projectionMatrix.elements, b = r.projectionMatrix.elements, u = l.viewport, v = r.viewport, e = duo.m.copy(l.matrixWorldInverse).multiply(r.matrixWorld).elements, d = e[12];
-  if (!u || !v || v.x !== u.x + u.z || u.z !== v.z || u.y !== v.y || u.w !== v.w || Math.abs(a[5] - b[5]) > 1e-4 * a[5] || Math.abs(a[9] - b[9]) > 1e-4 || Math.abs(e[0] - 1) > 2e-6 || Math.abs(e[5] - 1) > 2e-6 || !(d > 0) || Math.abs(e[13]) > .01 * d || Math.abs(e[14]) > .01 * d) return null;
+  if (!u || !v || v.x !== (mv.on ? u.x : u.x + u.z) || u.z !== v.z || u.y !== v.y || u.w !== v.w || Math.abs(a[5] - b[5]) > 1e-4 * a[5] || Math.abs(a[9] - b[9]) > 1e-4 || Math.abs(e[0] - 1) > 2e-6 || Math.abs(e[5] - 1) > 2e-6 || !(d > 0) || Math.abs(e[13]) > .01 * d || Math.abs(e[14]) > .01 * d) return null;
   const c = duo.cam, h = d / 2, p = c.projectionMatrix.copy(l.projectionMatrix).elements; p[0] = Math.min(a[0], b[0]); p[8] = 0; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
-  c.matrixWorld.copy(l.matrixWorld).multiply(duo.m.makeTranslation(h, 0, 0)); c.matrixWorldInverse.copy(c.matrixWorld).invert(); c.near = l.near; c.far = l.far; c.layers.mask = l.layers.mask | r.layers.mask; c.viewport.set(u.x, u.y, u.z * 2, u.w);
+  c.matrixWorld.copy(l.matrixWorld).multiply(duo.m.makeTranslation(h, 0, 0)); c.matrixWorldInverse.copy(c.matrixWorld).invert(); c.near = l.near; c.far = l.far; c.layers.mask = l.layers.mask | r.layers.mask; c.viewport.set(u.x, u.y, mv.on ? u.z : u.z * 2, u.w);
   VR.u.vrEyeL.value.set(a[0], a[8], h, 1); VR.u.vrEyeR.value.set(b[0], b[8], -h, 1); VR.u.vrHalf.value.set(u.x + u.z, 1); VR.u.vrOff.value.setFromMatrixColumn(c.matrixWorld, 0).normalize().multiplyScalar(h); return c;
 };
 /* around the one render() call of a picture. A: Three.js's own pair of eye cameras, already where they belong */

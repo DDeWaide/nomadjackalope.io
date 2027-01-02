@@ -56,7 +56,7 @@ def main():
         ARGS = dict(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required']); keep = os.environ.get('KEEP')
         b = p.chromium.launch_persistent_context(keep, viewport={'width': 320, 'height': 240}, device_scale_factor=1, **ARGS) if keep else p.chromium.launch(**ARGS).new_context(viewport={'width': 320, 'height': 240}); pg = b.new_page(); logs = []; pg.set_default_timeout(1500000)
         pg.on('console', lambda m: logs.append(m.type + ': ' + m.text[:900]) if m.type in ('error', 'warning', 'log') and not any(w in m.text for w in ('GPU stall', 'deprecated with', '404', 'ReadPixels')) else None); pg.on('pageerror', lambda e: logs.append('PAGEERROR ' + str(e)[:1200]))
-        t = time.time(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/vr/index.html?{q}'); pg.wait_for_function('window.VR && VR.ready', timeout=60000); pg.evaluate('(() => { ' + HELP + ' })()')
+        t = time.time(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}{os.environ.get("PAGE", "/vr/")}index.html?{q}'); pg.wait_for_function('window.VR && VR.ready', timeout=60000); pg.evaluate('(() => { ' + HELP + ' })()')
         try: print('result:', json.dumps(pg.evaluate('(async () => { ' + js + ' })()'))[:6000])
         except Exception as e: print('SCRIPT ERROR', str(e)[:1800])
         print('faults:', pg.evaluate('VR.faults')); print('seconds of work for the sound engine in one second of sound (it waits for the pictures in between, so this is the most it can be):', pg.evaluate('WORK'))
